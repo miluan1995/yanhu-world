@@ -465,6 +465,7 @@ async function build(scene, ctx) {
     for (const m of [ti, ci]) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-trees'; root.add(m); }
     treeKit = { trunkG, crownG, trunkMat, crownMat };
 
+    try {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
     const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3a5224, roughness: 0.95 });
     const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
@@ -509,6 +510,7 @@ async function build(scene, ctx) {
         for (const c of cars) { c.s += c.v * dt; if (c.s > L) c.s -= L; if (c.s < 0) c.s += L; } place(); requestAnimationFrame(tickCars); };
       if (Q.get('carsmove') !== '0') requestAnimationFrame(tickCars);
     }
+    } catch (e) { console.error('saltlake r4 causeway props failed', e); }
   }
 
   // ---------- platform (观景台), 驿站, 碑 ----------
@@ -576,6 +578,7 @@ async function build(scene, ctx) {
   }
 
   // ---------- r4: platform trees + visitors ----------
+  try {
   if (treeKit && platformTrees.length) {
     const { trunkG, crownG, trunkMat, crownMat } = treeKit, n = platformTrees.length, M = new THREE.Matrix4(), q = new THREE.Quaternion();
     const ti = new THREE.InstancedMesh(trunkG, trunkMat, n), ci = new THREE.InstancedMesh(crownG, crownMat, n), col = new THREE.Color();
@@ -603,6 +606,7 @@ async function build(scene, ctx) {
       for (const m of ims) m.setMatrixAt(i, M); ims[0].setColorAt(i, c.set(PA[(rnd() * PA.length) | 0])); ims[1].setColorAt(i, c.set(SH[(rnd() * SH.length) | 0])); });
     for (const m of ims) { m.castShadow = m.receiveShadow = true; m.name = 'sl-people'; root.add(m); }
   }
+  } catch (e) { console.error('saltlake r4 platform props failed', e); }
 
   // ---------- 七彩 dyke road, 彩虹门, island, ring road ----------
   {
@@ -630,7 +634,7 @@ async function build(scene, ctx) {
       for (const [span, rise, off, r] of [[A.span, A.rise, 0, 0.9], [A.span * 0.62, A.rise * 0.72, 4.5, 0.6]]) {
         const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, s = (t - 0.5) * span; pts.push(new THREE.Vector3(A.x + ax * s + dx / L * off, y + rise * (1 - Math.pow(2 * t - 1, 2)), A.z + az * s + dz / L * off)); }
         const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, r, 10, false), archMat); m.castShadow = true; root.add(m); }
-    } else {
+    } else try {
       const rib = (span, rise, off, W, Tk) => {   // swept rectangle: W across (along the road axis u), Tk in the arch plane
         const N = 64, v = [], idx = [], P = [];
         for (let i = 0; i <= N; i++) { const th = Math.PI * i / N, s2 = -Math.cos(th) * span / 2, h = Math.pow(Math.sin(th), 0.82) * rise; P.push([s2, h]); }
@@ -643,12 +647,12 @@ async function build(scene, ctx) {
       const geos = [rib(A.span, A.rise, 0, 2.2, 0.9), rib(A.span * 0.86, A.rise * 0.84, 5.0, 1.6, 0.7)];
       // tie plates near both feet (between the ribs) and plinths
       for (const sd of [-1, 1]) for (const [fr, hh] of [[0.40, 7], [0.33, 4.5]]) { const s2 = sd * A.span * fr, b = new THREE.BoxGeometry(0.5, hh, 5.0);
-        b.rotateY(-Math.atan2(uz, ux)); b.translate(A.x + ax * s2 + ux * 2.5, y + hh / 2 + 1.0, A.z + az * s2 + uz * 2.5); geos.push(b); }
+        b.rotateY(-Math.atan2(uz, ux)); b.translate(A.x + ax * s2 + ux * 2.5, y + hh / 2 + 1.0, A.z + az * s2 + uz * 2.5); const bn = b.toNonIndexed(); bn.deleteAttribute('uv'); geos.push(bn); }
       const am = new THREE.Mesh(mergeGeometries(geos), archMat); am.castShadow = am.receiveShadow = true; am.name = 'sl-arch'; root.add(am);
       const plMat = new THREE.MeshStandardMaterial({ color: 0xb8574a, roughness: 0.8 });
       for (const sd of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(5, 0.4, 9), plMat); b.rotation.y = -Math.atan2(uz, ux);
         b.position.set(A.x + ax * sd * A.span / 2 + ux * 2.5, y + 0.2, A.z + az * sd * A.span / 2 + uz * 2.5); b.receiveShadow = true; root.add(b); }
-    }
+    } catch (e) { console.error('saltlake r4 arch failed', e); }
   }
 
   // ---------- buildings (Overture footprints + GloBFP heights; white walls, grey flat roofs) ----------
