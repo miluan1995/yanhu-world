@@ -14,7 +14,7 @@ const res = [];
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 for (const s of list) {
   const id = `${s.name}_${s.t}`; if (only.length && !only.includes(id)) continue;
-  const url = `${base}?sl=1&t=${s.t}&gi=0&cam=${s.cam}${extra}`;
+  const url = `${base}?sl=1&t=${s.t}${/[?&]gi=/.test(extra) ? '' : '&gi=0'}&cam=${s.cam}${extra}`;   // r5: EXTRA may override gi
   const r = { id, url, ok: false }; const t0 = Date.now(), T = () => (Date.now() - t0) / 1000;
   const b = await puppeteer.launch({ headless: 'shell', protocolTimeout: 900000, args });
   try {
@@ -29,6 +29,8 @@ for (const s of list) {
     const ts = Date.now(); await p.screenshot({ path: `${out}/${id}.png` }); r.screenshot_s = (Date.now() - ts) / 1000;
     const dts = await p.evaluate(() => window.__dts.slice(-30)); r.frame_ms = dts; r.median_frame_ms = [...dts].sort((a, b) => a - b)[dts.length >> 1];
     r.fps_est = r.median_frame_ms ? +(1000 / r.median_frame_ms).toFixed(2) : null;
+    r.draw = await p.evaluate(() => window.__yhDraw || null);   // r5: draw calls of the last frame (shadow+mirror+main+post)
+    r.gi = await p.evaluate(() => window.__giState || null); r.ready_s = await p.evaluate(() => window.__yhReadyAt || null);
     r.logs = logs; r.ok = true;
   } catch (e) { r.error = String(e).slice(0, 500); }
   r.total_s = T(); await b.close().catch(() => {});

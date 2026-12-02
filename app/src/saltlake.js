@@ -107,7 +107,7 @@ class PlanarMirror {
     const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
     this.rt = new THREE.WebGLRenderTarget(Math.max(2, sz.x * scale | 0), Math.max(2, sz.y * scale | 0), { type: THREE.HalfFloatType });
     this.rt.texture.generateMipmaps = false;
-    this.vcam = new THREE.PerspectiveCamera(); this.texM = new THREE.Matrix4(); this.done = false; this.hide = []; this.show = [];
+    this.vcam = new THREE.PerspectiveCamera(); this.vcam.name = 'mirror'; this.texM = new THREE.Matrix4(); this.done = false; this.hide = []; this.show = [];
     const tick = () => { this.done = false; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   }
   update() {

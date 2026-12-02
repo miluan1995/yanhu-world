@@ -34,6 +34,18 @@ const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 60
 const Q = new URLSearchParams(location.search).get('q') || 'high';
 const lighting = new Lighting(renderer, scene, camera, { mobile: isMobile, quality: Q });
 window.__yhRegister = (root) => lighting.register(root);
+// r5: per-frame draw-call accounting (renderer.info over the whole frame: shadow maps + mirror + main + post), exposed
+// as window.__yhDraw for the CI shots (tools/shots) — exclusive counts per render() call, labelled by camera
+renderer.info.autoReset = false;
+{ const _render = renderer.render.bind(renderer), I = renderer.info.render; let stack = [];
+  window.__yhPass = [];
+  renderer.render = (s, c) => { const c0 = I.calls, t0 = I.triangles; stack.push(0);
+    _render(s, c);
+    const inner = stack.pop(), dc = I.calls - c0 - inner; if (stack.length) stack[stack.length - 1] += I.calls - c0;
+    window.__yhPass.push([c === camera ? 'main' : c.isOrthographicCamera ? 'post' : (c.name || c.type), dc]); };
+  const sm = renderer.shadowMap, _smr = sm.render.bind(sm);
+  sm.render = (...a) => { const c0 = I.calls; _smr(...a); const dc = I.calls - c0; if (stack.length) stack[stack.length - 1] += dc; if (dc) window.__yhPass.push(['shadow', dc]); }; }
+
 
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); lighting.resize(innerWidth, innerHeight); });
 
@@ -331,7 +343,10 @@ renderer.setAnimationLoop(() => {
     catch (e) { console.warn('gi bake failed', e); }
     window.__yhReady = true;
   }
+  renderer.info.reset(); window.__yhPass = [];
   lighting.render(); window.__frames++;
+  { const agg = {}; for (const [k, n] of window.__yhPass) agg[k] = (agg[k] || 0) + n;
+    window.__yhDraw = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, passes: agg, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries }; }
 
   // HUD
   fpsAcc += dt; fpsN++;
