@@ -348,7 +348,7 @@ function buildFarLOD() {
   scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || skip.has(o) || o.frustumCulled === false) return;
     let v = o; while (v) { if (!v.visible) return; v = v.parent; }
     const m = Array.isArray(o.material) ? null : o.material; if (!m || m.transparent || m.isShaderMaterial || !o.geometry.attributes.position) return;
-    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 600) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 1200 || o.geometry.attributes.position.count > 400000) return;
     col.copy(m.color || col.set(1, 1, 1)); const tm = meanOf(m.map); if (tm) col.multiply(tm); else if (m.map) col.multiplyScalar(0.75);
     const g0 = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), g = new THREE.BufferGeometry();
     for (const k of ['position', 'normal', 'color']) { const at = g0.attributes[k]; if (!at) continue;   // meshopt GLBs: quantized / interleaved → float32

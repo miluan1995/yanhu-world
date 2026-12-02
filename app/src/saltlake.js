@@ -108,7 +108,7 @@ function leafCrown(rx, ry, n, cy, seed = 17) {   // n quads in an ellipsoid (rx,
     // centre: denser toward the shell (light, open crowns), random orientation, size 1.5–2.3 m
     const u = r() * 2 - 1, th = r() * 6.283, rr = Math.pow(r(), 0.45), sq = Math.sqrt(1 - u * u);
     const o = new THREE.Vector3(sq * Math.cos(th) * rx * rr * 0.8, u * ry * rr * 0.75, sq * Math.sin(th) * rx * rr * 0.8).add(c);
-    q.setFromEuler(new THREE.Euler(r() * 6.283, r() * 6.283, r() * 6.283)); const sz = 1.5 + r() * 0.8;
+    q.setFromEuler(new THREE.Euler(r() * 6.283, r() * 6.283, r() * 6.283)); const sz = 1.0 + r() * 0.5;
     a.set(sz / 2, 0, 0).applyQuaternion(q); b.set(0, sz / 2, 0).applyQuaternion(q); const base = P.length / 3;
     for (const [i, j, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) {
       v.copy(o).addScaledVector(a, i).addScaledVector(b, j); P.push(v.x, v.y, v.z);
@@ -122,9 +122,12 @@ function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leav
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d');
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   g.clearRect(0, 0, size, size);
-  for (let k = 0; k < 700; k++) {
-    const ang = r() * 6.283, rad = Math.pow(r(), 0.6) * size * 0.46, x = size / 2 + Math.cos(ang) * rad, y = size / 2 + Math.sin(ang) * rad;
-    const L = 140 + r() * 115 - (rad / size) * 40, len = size * (0.03 + r() * 0.03);
+  // r6 pass 2: a few twigs, leaves along them, lacy silhouette well inside the card (pass 1's dense disc showed square card edges)
+  const tw = []; for (let t = 0; t < 7; t++) { const a = r() * 6.283; tw.push([a, 0.25 + r() * 0.18]); }
+  for (let k = 0; k < 420; k++) {
+    const [ta, tl] = tw[k % tw.length], u = Math.pow(r(), 0.7), ang = ta + (r() - 0.5) * 0.5 * (1 - u * 0.5), rad = u * tl * size + (r() - 0.5) * size * 0.05;
+    const x = size / 2 + Math.cos(ang) * rad, y = size / 2 + Math.sin(ang) * rad;
+    const L = 140 + r() * 115 - (rad / size) * 40, len = size * (0.022 + r() * 0.02);
     g.save(); g.translate(x, y); g.rotate(r() * 6.283); g.fillStyle = `rgb(${(L * 0.92) | 0},${L | 0},${(L * 0.8) | 0})`;
     g.beginPath(); g.ellipse(0, 0, len, len * 0.42, 0, 0, 6.283); g.fill(); g.restore();
   }
@@ -495,7 +498,14 @@ async function build(scene, ctx) {
   };
   wmat.userData.hooks = ['slwater'];
   const wmesh = new THREE.Mesh(mergeGeometries(wg), wmat); wmesh.receiveShadow = true; wmesh.name = 'sl-water';
-  if (Q.get('slm') !== '0') wmesh.onBeforeRender = () => mirror.update(); else U.uMir.value = 0;
+  // r6: with the clip-plane mirror the update must not run nested inside the main render (three's global clipping state is set
+  // per render() call, a nested render leaves its plane active for the rest of the outer pass) → run it just before the first
+  // top-level render of the main camera each frame
+  if (Q.get('slm') === '0') U.uMir.value = 0;
+  else if (!MIRCLIP) wmesh.onBeforeRender = () => mirror.update();
+  else { const _rr = renderer.render.bind(renderer); let depth = 0;
+    renderer.render = (s, c) => { if (depth === 0 && c === camera && wmesh.visible) { depth++; try { mirror.update(); } finally { depth--; } }
+      depth++; try { _rr(s, c); } finally { depth--; } }; }
   if (Q.get('slw') === '0') wmesh.visible = false;
   mirror.hide.push(wmesh); if (farLOD) { mirror.hide.push(...farLOD.fine); mirror.show.push(farLOD.mir); }
   root.add(wmesh);
@@ -611,7 +621,7 @@ async function build(scene, ctx) {
     const LEAF = Q.get('leaf') !== '0';
     let crownG, leafTex = null;
     if (LEAF) {
-      crownG = leafCrown(1.9, 2.1, 26, 3.9); leafTex = leafTexture();
+      crownG = leafCrown(1.9, 2.1, 64, 3.9); leafTex = leafTexture();
     } else {
       crownG = new THREE.IcosahedronGeometry(1.9, 2); crownG.scale(1, 1.1, 1); crownG.translate(0, 3.9, 0);
       { const p = crownG.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * Math.sin(p.getX(i) * 3.1 + p.getZ(i) * 2.3) * Math.cos(p.getY(i) * 2.7) + 0.09 * Math.sin(p.getX(i) * 7.3 - p.getY(i) * 6.1 + p.getZ(i) * 5.7); p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f); } crownG.computeVertexNormals(); }
@@ -622,6 +632,8 @@ async function build(scene, ctx) {
     // r3: leaf canopies scatter sky light through: add a fraction of the zenith irradiance to every crown normal, so the
     // undersides seen from below are dim green, not black (?crownfill=, 0 = r2)
     crownMat.onBeforeCompile = (sh) => { sh.uniforms.uFill = { value: +(Q.get('crownfill') ?? 1.0) };
+      // r6 leaf cards: keep the crown's spherical normal on both card faces (no back-face flip → no dark cards)
+      if (LEAF) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
       sh.fragmentShader = 'uniform float uFill;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( STANDARD )\n iblIrradiance += uFill * getIBLIrradiance( normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );\n#endif'); };
     crownMat.userData.hooks = ['slcrown'];
     const ti = new THREE.InstancedMesh(trunkG, trunkMat, trees.length), ci = new THREE.InstancedMesh(crownG, crownMat, trees.length);
