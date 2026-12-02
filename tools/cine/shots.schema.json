@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "yanhu-world/tools/cine/shots.schema.json",
+  "title": "网上运城 shot list (cameras in metres and millimetres)",
+  "description": "World frame = the app's frame: x east m, y up m (relative to 运城钟楼 origin elevation 362.75 m), z SOUTH m. Local ENU = (x, -z, y). Camera: full-frame 36 x 24 mm sensor; at 16:9 the frame height is 20.25 mm, so three.js vertical fov = 2*atan(20.25/(2*focal_mm)). Distance rule: d_m = visible_height_m * focal_mm / 20.25. Times in seconds of the sequence clock. Frames rendered are 0..N-1 with t = t_start + k/fps (the end frame is never rendered).",
+  "type": "object",
+  "required": ["version", "frame", "shots"],
+  "properties": {
+    "version": { "const": 1 },
+    "frame": { "type": "object" },
+    "camera_model": { "type": "object" },
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "fps": { "type": "number" },
+        "size": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+        "warmup_frames": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "light": { "type": "object", "description": "Fixed Beijing date/time for render mode (no real clock)." },
+    "tracks": {
+      "type": "object",
+      "description": "Moving subjects (e-bike, car). keys: [{t, pos:[x,y,z], heading_rad}] sampled along their path; renderAt(t) places the subject by interpolating them.",
+      "additionalProperties": { "type": "object", "required": ["keys"] }
+    },
+    "sequences": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["shots"],
+        "properties": { "shots": { "type": "array", "items": { "type": "string" } }, "cuts_s": { "type": "array", "items": { "type": "number" } }, "duration_s": { "type": "number" } }
+      }
+    },
+    "shots": { "type": "array", "items": { "$ref": "#/$defs/shot" } }
+  },
+  "$defs": {
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "camera": {
+      "type": "object",
+      "required": ["pos", "target", "focal_mm"],
+      "properties": {
+        "pos": { "$ref": "#/$defs/vec3", "description": "camera position, world m" },
+        "target": { "$ref": "#/$defs/vec3", "description": "look-at point, world m (reframe by moving the target, not by rotating the camera)" },
+        "focal_mm": { "type": "number", "minimum": 8, "maximum": 300 },
+        "sensor_mm": { "type": "number", "default": 36 },
+        "vfov_deg": { "type": "number", "description": "derived, informational" },
+        "roll_deg": { "type": "number", "default": 0 }
+      }
+    },
+    "key": {
+      "type": "object",
+      "required": ["t", "pos", "target"],
+      "properties": { "t": { "type": "number" }, "pos": { "$ref": "#/$defs/vec3" }, "target": { "$ref": "#/$defs/vec3" }, "focal_mm": { "type": "number" } }
+    },
+    "shot": {
+      "type": "object",
+      "required": ["id", "kind", "camera", "t_start", "t_end"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "title": { "type": "string" },
+        "kind": { "enum": ["still", "move"] },
+        "status": { "type": "string", "description": "【估】 = estimate until the camera solve / survey confirms it" },
+        "camera": { "$ref": "#/$defs/camera" },
+        "t_start": { "type": "number" },
+        "t_end": { "type": "number" },
+        "interp": { "enum": ["linear", "catmull"], "default": "linear" },
+        "path": { "type": "array", "items": { "$ref": "#/$defs/key" }, "description": "keys may run past t_end so the camera never settles on the cut" },
+        "app_query": { "type": "object", "additionalProperties": { "type": "string" }, "description": "extra app URL params (sl, t, gi, w, season, q)" },
+        "reference": { "type": ["string", "null"], "description": "target still file name in assets/reference/user-photos/saltlake/target-yujing/ (reference only, never committed or copied into app/public)" },
+        "subject": {
+          "type": ["object", "null"],
+          "properties": { "id": { "type": "string" }, "track": { "type": "string" }, "min_width_px_1080p": { "type": "number" } }
+        },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

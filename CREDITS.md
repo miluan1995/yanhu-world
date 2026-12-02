@@ -2,11 +2,11 @@
 
 | 数据 | 用途 | 许可 |
 |---|---|---|
-| © OpenStreetMap 贡献者 | 路网、水体/绿地 | ODbL 1.0 |
+| © OpenStreetMap 贡献者 | 路网、水体/绿地、中条山风机位置（r6） | ODbL 1.0 |
 | Overture Maps Foundation / East Asian Buildings (doi:10.5281/zenodo.8174931) | 建筑轮廓 | CC BY 4.0 |
 | 3D-GloBFP (Che et al., 2024) | 建筑高度 | CC BY 4.0 |
 | Mapzen / Tilezen Terrain Tiles (SRTM) | 地形 | 公有领域 / 署名 |
-| ESA WorldCover 2021 v200 | 地表覆盖 | CC BY 4.0 |
+| ESA WorldCover 2021 v200 | 地表覆盖（盐湖条带；r6 起含中条山前平原农田/村镇与山体林草配色、村镇建筑分布） | CC BY 4.0 |
 | Copernicus GLO-30 DEM (© DLR e.V. 2010-2014, © Airbus DS 2014-2018, Copernicus / ESA) | 盐湖地形 (`data/saltlake`)；中条山正面 `data/saltlake/face.bin` + 烘焙色 `tex/face_col.jpg`（`pipeline/build_saltlake_face.py`，由 DEM 派生） | Licence for the use of the Copernicus WorldDEM-30 (COP-DEM-GLO-30-F)：允许复制、分发、公开传播、改编（署名，见下） |
 | ambientCG / Poly Haven | 盐湖泥、盐壳、堤坝贴图 | CC0 |
 | 盐池/堤坝轮廓 | 自绘矢量（参照 2024-04-09 卫星影像描绘，不含任何影像像素） | — |
@@ -24,6 +24,6 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 
 | 来源 | 用途 | 许可 |
 |---|---|---|
-| scenario-labs/skills（commit 0a105d2） | `tools/cine/` 渲染器与 QA 脚本（部分拷贝/改写，文件头注明） | MIT，© 2026 Scenario Inc. |
+| scenario-labs/skills（commit 0a105d2） | `tools/cine/` 渲染器与 QA 脚本（部分拷贝/改写，文件头注明；许可全文见 tools/cine/THIRD_PARTY_NOTICES.md） | MIT，© 2026 Scenario Inc. |
 | NVlabs/flip `flip_api.py` | `tools/cine/qa/third_party/flip/` FLIP 指标 | BSD-3-Clause，© NVIDIA |
 

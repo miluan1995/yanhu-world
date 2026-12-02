@@ -1,0 +1,2408 @@
+{
+ "schema": "yanhu-world/tools/cine/shots.schema.json",
+ "version": 1,
+ "frame": {
+  "name": "world",
+  "axes": "x east m, y up m (relative to origin elevation), z SOUTH m; local ENU = (x, -z, y)",
+  "origin": {
+   "lon": 110.99099,
+   "lat": 35.01529,
+   "elev_m": 362.75,
+   "name": "运城钟楼"
+  }
+ },
+ "camera_model": {
+  "sensor_mm": [
+   36,
+   24
+  ],
+  "frame_height_169_mm": 20.25,
+  "vfov": "2*atan(20.25/(2*focal_mm)) — three.js PerspectiveCamera.fov is vertical",
+  "distance_rule": "d_m = visible_height_m * focal_mm / 20.25  (full body 2.2 m, medium 1.0 m, close-up 0.4 m); same framing at a new focal: d2 = d1 * f2 / f1"
+ },
+ "defaults": {
+  "fps": 24,
+  "size": [
+   1920,
+   1080
+  ],
+  "warmup_frames": 8
+ },
+ "light": {
+  "date_beijing": "2025-08-28",
+  "time_beijing": "14:00",
+  "note": "屿境 target: summer, soft high sun under thin cloud 【估】. Render mode must not read the real clock."
+ },
+ "tracks": {
+  "ebike": {
+   "along": "saltlake/causeway.json cl (跨湖大道 / 盐湖大道), N→S",
+   "speed_mps": 7.0,
+   "s0_m": 60.0,
+   "lane_offset_m": 9.5,
+   "lane_note": "right outer lane 【估】 (no lane data yet)",
+   "keys": [
+    {
+     "t": 0.0,
+     "pos": [
+      1483.87,
+      -41.06,
+      1698.47
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 0.5,
+     "pos": [
+      1485.7,
+      -41.05,
+      1701.45
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 1.0,
+     "pos": [
+      1487.55,
+      -41.03,
+      1704.46
+     ],
+     "heading_rad": 0.5524
+    },
+    {
+     "t": 1.5,
+     "pos": [
+      1489.37,
+      -41.02,
+      1707.41
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 2.0,
+     "pos": [
+      1491.2,
+      -41.05,
+      1710.4
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 2.5,
+     "pos": [
+      1493.04,
+      -41.08,
+      1713.39
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 3.0,
+     "pos": [
+      1494.87,
+      -41.09,
+      1716.37
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 3.5,
+     "pos": [
+      1496.7,
+      -41.11,
+      1719.35
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 4.0,
+     "pos": [
+      1498.52,
+      -41.12,
+      1722.33
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 4.5,
+     "pos": [
+      1500.37,
+      -41.13,
+      1725.33
+     ],
+     "heading_rad": 0.5524
+    },
+    {
+     "t": 5.0,
+     "pos": [
+      1502.19,
+      -41.14,
+      1728.29
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 5.5,
+     "pos": [
+      1504.02,
+      -41.15,
+      1731.28
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 6.0,
+     "pos": [
+      1505.87,
+      -41.15,
+      1734.28
+     ],
+     "heading_rad": 0.5524
+    },
+    {
+     "t": 6.5,
+     "pos": [
+      1507.69,
+      -41.15,
+      1737.24
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 7.0,
+     "pos": [
+      1509.52,
+      -41.14,
+      1740.22
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 7.5,
+     "pos": [
+      1511.35,
+      -41.13,
+      1743.21
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 8.0,
+     "pos": [
+      1513.19,
+      -41.13,
+      1746.21
+     ],
+     "heading_rad": 0.5524
+    },
+    {
+     "t": 8.5,
+     "pos": [
+      1515.03,
+      -41.12,
+      1749.19
+     ],
+     "heading_rad": 0.5524
+    },
+    {
+     "t": 9.0,
+     "pos": [
+      1516.84,
+      -41.11,
+      1752.15
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 9.5,
+     "pos": [
+      1518.69,
+      -41.1,
+      1755.16
+     ],
+     "heading_rad": 0.5524
+    },
+    {
+     "t": 10.0,
+     "pos": [
+      1520.51,
+      -41.09,
+      1758.11
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 10.5,
+     "pos": [
+      1522.34,
+      -41.08,
+      1761.1
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 11.0,
+     "pos": [
+      1524.18,
+      -41.08,
+      1764.09
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 11.5,
+     "pos": [
+      1526.01,
+      -41.07,
+      1767.07
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 12.0,
+     "pos": [
+      1527.84,
+      -41.06,
+      1770.05
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 12.5,
+     "pos": [
+      1529.67,
+      -41.05,
+      1773.03
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 13.0,
+     "pos": [
+      1531.51,
+      -41.05,
+      1776.03
+     ],
+     "heading_rad": 0.5524
+    },
+    {
+     "t": 13.5,
+     "pos": [
+      1533.35,
+      -41.05,
+      1779.01
+     ],
+     "heading_rad": 0.5524
+    },
+    {
+     "t": 14.0,
+     "pos": [
+      1535.16,
+      -41.05,
+      1781.97
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 14.5,
+     "pos": [
+      1537.0,
+      -41.05,
+      1784.97
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 15.0,
+     "pos": [
+      1538.83,
+      -41.05,
+      1787.95
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 15.5,
+     "pos": [
+      1540.67,
+      -41.05,
+      1790.93
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 16.0,
+     "pos": [
+      1542.5,
+      -41.05,
+      1793.92
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 16.5,
+     "pos": [
+      1544.33,
+      -41.05,
+      1796.89
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 17.0,
+     "pos": [
+      1546.16,
+      -41.05,
+      1799.88
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 17.5,
+     "pos": [
+      1547.99,
+      -41.05,
+      1802.85
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 18.0,
+     "pos": [
+      1549.83,
+      -41.05,
+      1805.85
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 18.5,
+     "pos": [
+      1551.66,
+      -41.05,
+      1808.83
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 19.0,
+     "pos": [
+      1553.49,
+      -41.05,
+      1811.81
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 19.5,
+     "pos": [
+      1555.32,
+      -41.05,
+      1814.79
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 20.0,
+     "pos": [
+      1557.15,
+      -41.05,
+      1817.77
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 20.5,
+     "pos": [
+      1558.99,
+      -41.05,
+      1820.75
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 21.0,
+     "pos": [
+      1560.81,
+      -41.05,
+      1823.73
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 21.5,
+     "pos": [
+      1562.65,
+      -41.05,
+      1826.72
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 22.0,
+     "pos": [
+      1564.48,
+      -41.05,
+      1829.71
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 22.5,
+     "pos": [
+      1566.31,
+      -41.05,
+      1832.68
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 23.0,
+     "pos": [
+      1568.15,
+      -41.05,
+      1835.67
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 23.5,
+     "pos": [
+      1569.98,
+      -41.05,
+      1838.65
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 24.0,
+     "pos": [
+      1571.81,
+      -41.05,
+      1841.63
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 24.5,
+     "pos": [
+      1573.64,
+      -41.05,
+      1844.62
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 25.0,
+     "pos": [
+      1575.47,
+      -41.05,
+      1847.58
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 25.5,
+     "pos": [
+      1577.3,
+      -41.05,
+      1850.57
+     ],
+     "heading_rad": 0.5497
+    },
+    {
+     "t": 26.0,
+     "pos": [
+      1579.13,
+      -41.05,
+      1853.56
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 26.5,
+     "pos": [
+      1580.97,
+      -41.05,
+      1856.55
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 27.0,
+     "pos": [
+      1582.8,
+      -41.05,
+      1859.53
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 27.5,
+     "pos": [
+      1584.63,
+      -41.05,
+      1862.51
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 28.0,
+     "pos": [
+      1586.47,
+      -41.05,
+      1865.49
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 28.5,
+     "pos": [
+      1588.3,
+      -41.05,
+      1868.47
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 29.0,
+     "pos": [
+      1590.13,
+      -41.05,
+      1871.45
+     ],
+     "heading_rad": 0.5507
+    },
+    {
+     "t": 29.5,
+     "pos": [
+      1591.96,
+      -41.05,
+      1874.44
+     ],
+     "heading_rad": 0.5514
+    },
+    {
+     "t": 30.0,
+     "pos": [
+      1593.79,
+      -41.05,
+      1877.41
+     ],
+     "heading_rad": 0.5497
+    }
+   ]
+  }
+ },
+ "sequences": {
+  "opening_cg": {
+   "title": "开机CG draft ≈30 s",
+   "shots": [
+    "cg01_lowlead",
+    "cg02_chase",
+    "cg03_side",
+    "cg04_wide",
+    "cg05_aerial"
+   ],
+   "cuts_s": [
+    6,
+    12,
+    17,
+    22
+   ],
+   "duration_s": 30,
+   "status": "draft 【估】: approve 12 stills before animating"
+  }
+ },
+ "shots": [
+  {
+   "id": "yj00",
+   "title": "观景台 + 跨湖大道路口 (NW steep oblique)",
+   "kind": "still",
+   "status": "【估】",
+   "camera": {
+    "pos": [
+     1902.68,
+     115.75,
+     2375.35
+    ],
+    "target": [
+     2002.68,
+     -44.25,
+     2585.35
+    ],
+    "focal_mm": 24,
+    "sensor_mm": 36.0,
+    "vfov_deg": 45.75
+   },
+   "t_start": 0.0,
+   "t_end": 0.0,
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear"
+   },
+   "reference": "yj_00_5.jpg",
+   "subject": null,
+   "notes": "From saltlake-r1 shots.py \"junction\". ~160 m up, pitch ≈ -37°. 【估】"
+  },
+  {
+   "id": "yj02",
+   "title": "跨湖大道 straight ahead to the south shore",
+   "kind": "still",
+   "status": "【估】",
+   "camera": {
+    "pos": [
+     1539.07,
+     45.75,
+     1770.2
+    ],
+    "target": [
+     1931.63,
+     -84.25,
+     2409.26
+    ],
+    "focal_mm": 24,
+    "sensor_mm": 36.0,
+    "vfov_deg": 45.75
+   },
+   "t_start": 0.0,
+   "t_end": 0.0,
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear"
+   },
+   "reference": "yj_02_6.jpg",
+   "subject": null,
+   "notes": "saltlake-r1 \"causeway\" (was matched to yj_03_4; 02_6 is the same set-up). ~90 m up over the axis, pitch ≈ -10°. 【估】"
+  },
+  {
+   "id": "yj04",
+   "title": "高位斜俯: platform near, 七彩 dyke road + pond grid beyond (ENE)",
+   "kind": "still",
+   "status": "【估】",
+   "camera": {
+    "pos": [
+     1772.68,
+     185.75,
+     2855.35
+    ],
+    "target": [
+     2132.68,
+     -54.25,
+     2225.35
+    ],
+    "focal_mm": 24,
+    "sensor_mm": 36.0,
+    "vfov_deg": 45.75
+   },
+   "t_start": 0.0,
+   "t_end": 0.0,
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear"
+   },
+   "reference": "yj_04_6.jpg",
+   "subject": null,
+   "notes": "saltlake-r1 \"aerial\" (matched to yj_05_6; 04_6 same set-up). 【估】"
+  },
+  {
+   "id": "yj07",
+   "title": "causeway + pond grid, lower",
+   "kind": "still",
+   "status": "【估】",
+   "camera": {
+    "pos": [
+     1654.05,
+     75.75,
+     2110.22
+    ],
+    "target": [
+     2163.71,
+     -64.25,
+     2499.46
+    ],
+    "focal_mm": 24,
+    "sensor_mm": 36.0,
+    "vfov_deg": 45.75
+   },
+   "t_start": 0.0,
+   "t_end": 0.0,
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear"
+   },
+   "reference": "yj_07_6.jpg",
+   "subject": null,
+   "notes": "New estimate: ~120 m up, 80 m west of the axis, looking SSE-ish across to the east ponds. Needs the camera solve. 【估】"
+  },
+  {
+   "id": "yj10",
+   "title": "platform + arch close, lower, more horizon",
+   "kind": "still",
+   "status": "【估】",
+   "camera": {
+    "pos": [
+     1922.68,
+     15.75,
+     2485.35
+    ],
+    "target": [
+     1982.68,
+     -44.25,
+     2570.35
+    ],
+    "focal_mm": 24,
+    "sensor_mm": 36.0,
+    "vfov_deg": 45.75
+   },
+   "t_start": 0.0,
+   "t_end": 0.0,
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear"
+   },
+   "reference": "yj_10_0.jpg",
+   "subject": null,
+   "notes": "Same side as yj00 but ~60 m up, pitch ≈ -30° (TARGET.md). 【估】"
+  },
+  {
+   "id": "yj14",
+   "title": "platform from the W over the mirror water, arch + city on the N horizon",
+   "kind": "still",
+   "status": "【估】",
+   "camera": {
+    "pos": [
+     1812.68,
+     -6.25,
+     2595.35
+    ],
+    "target": [
+     2081.38,
+     -36.25,
+     2455.1
+    ],
+    "focal_mm": 24,
+    "sensor_mm": 36.0,
+    "vfov_deg": 45.75
+   },
+   "t_start": 0.0,
+   "t_end": 0.0,
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear"
+   },
+   "reference": "yj_14_5.jpg",
+   "subject": null,
+   "notes": "saltlake-r1 \"platform\". ~38 m up, pitch ≈ -10°. 【估】"
+  },
+  {
+   "id": "zl_top",
+   "title": "钟楼 high oblique (v18 0:21–1:21 reference)",
+   "kind": "still",
+   "status": "【估】",
+   "camera": {
+    "pos": [
+     -13.21,
+     75.0,
+     -37.76
+    ],
+    "target": [
+     0.0,
+     12.0,
+     0.0
+    ],
+    "focal_mm": 24,
+    "sensor_mm": 36.0,
+    "vfov_deg": 45.75
+   },
+   "t_start": 0.0,
+   "t_end": 0.0,
+   "app_query": {
+    "t": "noon",
+    "gi": "1",
+    "w": "clear"
+   },
+   "reference": null,
+   "subject": null,
+   "notes": "No target still committed for 钟楼; reference is the user aerial video v18 (local only). ~75 m up, 40 m north of the tower, pitch ≈ -57°. 【估】"
+  },
+  {
+   "id": "zl_orbit",
+   "title": "钟楼 orbit (v18 reference; night A/B vs v03 1:36–2:21)",
+   "kind": "move",
+   "status": "【估】",
+   "camera": {
+    "pos": [
+     -18.17,
+     32.0,
+     -51.91
+    ],
+    "target": [
+     0.0,
+     15.0,
+     0.0
+    ],
+    "focal_mm": 24,
+    "sensor_mm": 36.0,
+    "vfov_deg": 45.75
+   },
+   "t_start": 0.0,
+   "t_end": 24.0,
+   "interp": "catmull",
+   "path": [
+    {
+     "t": 0,
+     "pos": [
+      -18.17,
+      32.0,
+      -51.91
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 1,
+     "pos": [
+      -4.11,
+      32.0,
+      -54.85
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 2,
+     "pos": [
+      10.23,
+      32.0,
+      -54.04
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 3,
+     "pos": [
+      23.86,
+      32.0,
+      -49.55
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 4,
+     "pos": [
+      35.88,
+      32.0,
+      -41.69
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 5,
+     "pos": [
+      45.44,
+      32.0,
+      -30.98
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 6,
+     "pos": [
+      51.91,
+      32.0,
+      -18.17
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 7,
+     "pos": [
+      54.85,
+      32.0,
+      -4.11
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 8,
+     "pos": [
+      54.04,
+      32.0,
+      10.23
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 9,
+     "pos": [
+      49.55,
+      32.0,
+      23.86
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 10,
+     "pos": [
+      41.69,
+      32.0,
+      35.88
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 11,
+     "pos": [
+      30.98,
+      32.0,
+      45.44
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 12,
+     "pos": [
+      18.17,
+      32.0,
+      51.91
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 13,
+     "pos": [
+      4.11,
+      32.0,
+      54.85
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 14,
+     "pos": [
+      -10.23,
+      32.0,
+      54.04
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 15,
+     "pos": [
+      -23.86,
+      32.0,
+      49.55
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 16,
+     "pos": [
+      -35.88,
+      32.0,
+      41.69
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 17,
+     "pos": [
+      -45.44,
+      32.0,
+      30.98
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 18,
+     "pos": [
+      -51.91,
+      32.0,
+      18.17
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 19,
+     "pos": [
+      -54.85,
+      32.0,
+      4.11
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 20,
+     "pos": [
+      -54.04,
+      32.0,
+      -10.23
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 21,
+     "pos": [
+      -49.55,
+      32.0,
+      -23.86
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 22,
+     "pos": [
+      -41.69,
+      32.0,
+      -35.88
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 23,
+     "pos": [
+      -30.98,
+      32.0,
+      -45.44
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 24,
+     "pos": [
+      -18.17,
+      32.0,
+      -51.91
+     ],
+     "target": [
+      0.0,
+      15.0,
+      0.0
+     ],
+     "focal_mm": 24
+    }
+   ],
+   "app_query": {
+    "t": "noon",
+    "gi": "1",
+    "w": "clear"
+   },
+   "reference": null,
+   "subject": {
+    "id": "zhonglou",
+    "min_width_px_1080p": 300
+   },
+   "notes": "Radius 55 m, 32 m up, 15°/s. Speed 【估】; keys every 1 s (15°), Catmull-Rom."
+  },
+  {
+   "id": "cg01_lowlead",
+   "title": "Camera car 7 m ahead, 1.1 m, 28 mm, looking back at the rider",
+   "kind": "move",
+   "status": "【估】 draft",
+   "camera": {
+    "pos": [
+     1489.25,
+     -39.93,
+     1703.41
+    ],
+    "target": [
+     1483.87,
+     -40.06,
+     1698.47
+    ],
+    "focal_mm": 28,
+    "sensor_mm": 36.0,
+    "vfov_deg": 39.76
+   },
+   "t_start": 0,
+   "t_end": 6,
+   "interp": "linear",
+   "path": [
+    {
+     "t": 0,
+     "pos": [
+      1489.25,
+      -39.93,
+      1703.41
+     ],
+     "target": [
+      1483.87,
+      -40.06,
+      1698.47
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 0.5,
+     "pos": [
+      1491.08,
+      -39.92,
+      1706.37
+     ],
+     "target": [
+      1485.7,
+      -40.05,
+      1701.45
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 1.0,
+     "pos": [
+      1492.9,
+      -39.95,
+      1709.35
+     ],
+     "target": [
+      1487.55,
+      -40.03,
+      1704.46
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 1.5,
+     "pos": [
+      1494.74,
+      -39.98,
+      1712.35
+     ],
+     "target": [
+      1489.37,
+      -40.02,
+      1707.41
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 2.0,
+     "pos": [
+      1496.57,
+      -39.99,
+      1715.32
+     ],
+     "target": [
+      1491.2,
+      -40.05,
+      1710.4
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 2.5,
+     "pos": [
+      1498.41,
+      -40.01,
+      1718.31
+     ],
+     "target": [
+      1493.04,
+      -40.08,
+      1713.39
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 3.0,
+     "pos": [
+      1500.23,
+      -40.02,
+      1721.28
+     ],
+     "target": [
+      1494.87,
+      -40.09,
+      1716.37
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 3.5,
+     "pos": [
+      1502.07,
+      -40.03,
+      1724.28
+     ],
+     "target": [
+      1496.7,
+      -40.11,
+      1719.35
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 4.0,
+     "pos": [
+      1503.9,
+      -40.04,
+      1727.25
+     ],
+     "target": [
+      1498.52,
+      -40.12,
+      1722.33
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 4.5,
+     "pos": [
+      1505.73,
+      -40.05,
+      1730.23
+     ],
+     "target": [
+      1500.37,
+      -40.13,
+      1725.33
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 5.0,
+     "pos": [
+      1507.57,
+      -40.05,
+      1733.23
+     ],
+     "target": [
+      1502.19,
+      -40.14,
+      1728.29
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 5.5,
+     "pos": [
+      1509.4,
+      -40.05,
+      1736.19
+     ],
+     "target": [
+      1504.02,
+      -40.15,
+      1731.28
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 6.0,
+     "pos": [
+      1511.22,
+      -40.04,
+      1739.18
+     ],
+     "target": [
+      1505.87,
+      -40.15,
+      1734.28
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 6.5,
+     "pos": [
+      1513.05,
+      -40.03,
+      1742.16
+     ],
+     "target": [
+      1507.69,
+      -40.15,
+      1737.24
+     ],
+     "focal_mm": 28
+    }
+   ],
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear",
+    "season": "summer"
+   },
+   "reference": null,
+   "subject": {
+    "id": "ebike",
+    "track": "ebike",
+    "min_width_px_1080p": 170
+   },
+   "notes": "scenario blockout ex.2 shot 1: a distant first shot loses the vehicle scale. 2 m toward the median for a 3/4 view (head-on width 0.7 m would be ~149 px at 1080p, under 170). Expected subject ≈ 1.2 m wide at 7.1 m → ≈ 260 px. Speed cue: real lamps every 35.9 m (causeway.json lamp_spacing) and trees every 7 m (the example used 25 m poles)."
+  },
+  {
+   "id": "cg02_chase",
+   "title": "Chase cam 6 m behind, 2.2 m up, 35 mm",
+   "kind": "move",
+   "status": "【估】 draft",
+   "camera": {
+    "pos": [
+     1502.72,
+     -38.94,
+     1729.14
+    ],
+    "target": [
+     1510.04,
+     -39.94,
+     1741.07
+    ],
+    "focal_mm": 35,
+    "sensor_mm": 36.0,
+    "vfov_deg": 32.27
+   },
+   "t_start": 6,
+   "t_end": 12,
+   "interp": "linear",
+   "path": [
+    {
+     "t": 6,
+     "pos": [
+      1502.72,
+      -38.94,
+      1729.14
+     ],
+     "target": [
+      1510.04,
+      -39.94,
+      1741.07
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 6.5,
+     "pos": [
+      1504.54,
+      -38.95,
+      1732.13
+     ],
+     "target": [
+      1511.87,
+      -39.93,
+      1744.06
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 7.0,
+     "pos": [
+      1506.39,
+      -38.95,
+      1735.13
+     ],
+     "target": [
+      1513.72,
+      -39.93,
+      1747.06
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 7.5,
+     "pos": [
+      1508.21,
+      -38.95,
+      1738.09
+     ],
+     "target": [
+      1515.54,
+      -39.92,
+      1750.02
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 8.0,
+     "pos": [
+      1510.04,
+      -38.94,
+      1741.07
+     ],
+     "target": [
+      1517.37,
+      -39.91,
+      1753.0
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 8.5,
+     "pos": [
+      1511.87,
+      -38.93,
+      1744.06
+     ],
+     "target": [
+      1519.22,
+      -39.9,
+      1756.01
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 9.0,
+     "pos": [
+      1513.72,
+      -38.93,
+      1747.06
+     ],
+     "target": [
+      1521.04,
+      -39.89,
+      1758.97
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 9.5,
+     "pos": [
+      1515.54,
+      -38.92,
+      1750.02
+     ],
+     "target": [
+      1522.86,
+      -39.88,
+      1761.95
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 10.0,
+     "pos": [
+      1517.37,
+      -38.91,
+      1753.0
+     ],
+     "target": [
+      1524.71,
+      -39.87,
+      1764.95
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 10.5,
+     "pos": [
+      1519.22,
+      -38.9,
+      1756.01
+     ],
+     "target": [
+      1526.53,
+      -39.87,
+      1767.92
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 11.0,
+     "pos": [
+      1521.04,
+      -38.89,
+      1758.97
+     ],
+     "target": [
+      1528.36,
+      -39.86,
+      1770.9
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 11.5,
+     "pos": [
+      1522.86,
+      -38.88,
+      1761.95
+     ],
+     "target": [
+      1530.19,
+      -39.85,
+      1773.88
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 12.0,
+     "pos": [
+      1524.71,
+      -38.87,
+      1764.95
+     ],
+     "target": [
+      1532.04,
+      -39.85,
+      1776.88
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 12.5,
+     "pos": [
+      1526.53,
+      -38.87,
+      1767.92
+     ],
+     "target": [
+      1533.86,
+      -39.85,
+      1779.84
+     ],
+     "focal_mm": 35
+    }
+   ],
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear",
+    "season": "summer"
+   },
+   "reference": null,
+   "subject": {
+    "id": "ebike",
+    "track": "ebike",
+    "min_width_px_1080p": 170
+   },
+   "notes": "Like the app third-person cam but locked (no lerp). Subject ≈ 0.7 m wide from behind at 6 m → ≈ 210 px."
+  },
+  {
+   "id": "cg03_side",
+   "title": "High side tracking, 14 m right of the rider (west belt/crest), 5 m up, 50 mm, LINEAR",
+   "kind": "move",
+   "status": "【估】 draft",
+   "camera": {
+    "pos": [
+     1515.91,
+     -36.06,
+     1777.38
+    ],
+    "target": [
+     1527.84,
+     -40.06,
+     1770.05
+    ],
+    "focal_mm": 50,
+    "sensor_mm": 36.0,
+    "vfov_deg": 22.9
+   },
+   "t_start": 12,
+   "t_end": 17,
+   "interp": "linear",
+   "path": [
+    {
+     "t": 12,
+     "pos": [
+      1515.91,
+      -36.06,
+      1777.38
+     ],
+     "target": [
+      1527.84,
+      -40.06,
+      1770.05
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 12.5,
+     "pos": [
+      1517.73,
+      -36.05,
+      1780.34
+     ],
+     "target": [
+      1529.67,
+      -40.05,
+      1773.03
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 13.0,
+     "pos": [
+      1519.59,
+      -36.05,
+      1783.38
+     ],
+     "target": [
+      1531.51,
+      -40.05,
+      1776.03
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 13.5,
+     "pos": [
+      1521.43,
+      -36.05,
+      1786.36
+     ],
+     "target": [
+      1533.35,
+      -40.05,
+      1779.01
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 14.0,
+     "pos": [
+      1523.23,
+      -36.05,
+      1789.29
+     ],
+     "target": [
+      1535.16,
+      -40.05,
+      1781.97
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 14.5,
+     "pos": [
+      1525.08,
+      -36.05,
+      1792.31
+     ],
+     "target": [
+      1537.0,
+      -40.05,
+      1784.97
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 15.0,
+     "pos": [
+      1526.9,
+      -36.05,
+      1795.27
+     ],
+     "target": [
+      1538.83,
+      -40.05,
+      1787.95
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 15.5,
+     "pos": [
+      1528.74,
+      -36.05,
+      1798.26
+     ],
+     "target": [
+      1540.67,
+      -40.05,
+      1790.93
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 16.0,
+     "pos": [
+      1530.58,
+      -36.05,
+      1801.25
+     ],
+     "target": [
+      1542.5,
+      -40.05,
+      1793.92
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 16.5,
+     "pos": [
+      1532.4,
+      -36.05,
+      1804.22
+     ],
+     "target": [
+      1544.33,
+      -40.05,
+      1796.89
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 17.0,
+     "pos": [
+      1534.23,
+      -36.05,
+      1807.2
+     ],
+     "target": [
+      1546.16,
+      -40.05,
+      1799.88
+     ],
+     "focal_mm": 50
+    },
+    {
+     "t": 17.5,
+     "pos": [
+      1536.05,
+      -36.05,
+      1810.16
+     ],
+     "target": [
+      1547.99,
+      -40.05,
+      1802.85
+     ],
+     "focal_mm": 50
+    }
+   ],
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear",
+    "season": "summer"
+   },
+   "reference": null,
+   "subject": {
+    "id": "ebike",
+    "track": "ebike",
+    "min_width_px_1080p": 170
+   },
+   "notes": "Keys LINEAR at the rider speed (blockout ex.2 shot 2). Tree rows at 13.5–16.5 m lateral sit between camera and rider: intended trunk wipes, but run the occlusion check (ray to rider head) before approving. Side-on 1.8 m at 14.5 m → ≈ 330 px."
+  },
+  {
+   "id": "cg04_wide",
+   "title": "Wide from the west mirror lake, 6 m above the water, 35 mm, slow pan with the rider",
+   "kind": "move",
+   "status": "【估】 draft",
+   "camera": {
+    "pos": [
+     1513.49,
+     -38.25,
+     1880.44
+    ],
+    "target": [
+     1546.16,
+     -40.05,
+     1799.88
+    ],
+    "focal_mm": 35,
+    "sensor_mm": 36.0,
+    "vfov_deg": 32.27
+   },
+   "t_start": 17,
+   "t_end": 22,
+   "interp": "linear",
+   "path": [
+    {
+     "t": 17,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1546.16,
+      -40.05,
+      1799.88
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 17.5,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1547.99,
+      -40.05,
+      1802.85
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 18.0,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1549.83,
+      -40.05,
+      1805.85
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 18.5,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1551.66,
+      -40.05,
+      1808.83
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 19.0,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1553.49,
+      -40.05,
+      1811.81
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 19.5,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1555.32,
+      -40.05,
+      1814.79
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 20.0,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1557.15,
+      -40.05,
+      1817.77
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 20.5,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1558.99,
+      -40.05,
+      1820.75
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 21.0,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1560.81,
+      -40.05,
+      1823.73
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 21.5,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1562.65,
+      -40.05,
+      1826.72
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 22.0,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1564.48,
+      -40.05,
+      1829.71
+     ],
+     "focal_mm": 35
+    },
+    {
+     "t": 22.5,
+     "pos": [
+      1513.49,
+      -38.25,
+      1880.44
+     ],
+     "target": [
+      1566.31,
+      -40.05,
+      1832.68
+     ],
+     "focal_mm": 35
+    }
+   ],
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear",
+    "season": "summer"
+   },
+   "reference": null,
+   "subject": {
+    "id": "ebike",
+    "track": "ebike",
+    "min_width_px_1080p": 30
+   },
+   "notes": "Signature 天空之镜 shot: causeway + its reflection. Rider ≈ 75 m away → ≈ 45 px (establishing, min 30 px)."
+  },
+  {
+   "id": "cg05_aerial",
+   "title": "Rise and tilt-up reveal to the 屿境 yj02 framing (90 m up, 24 mm)",
+   "kind": "move",
+   "status": "【估】 draft",
+   "camera": {
+    "pos": [
+     1533.85,
+     -29.07,
+     1761.67
+    ],
+    "target": [
+     1564.48,
+     -40.05,
+     1829.71
+    ],
+    "focal_mm": 28,
+    "sensor_mm": 36.0,
+    "vfov_deg": 39.76
+   },
+   "t_start": 22,
+   "t_end": 30,
+   "interp": "linear",
+   "path": [
+    {
+     "t": 22,
+     "pos": [
+      1533.85,
+      -29.07,
+      1761.67
+     ],
+     "target": [
+      1564.48,
+      -40.05,
+      1829.71
+     ],
+     "focal_mm": 28
+    },
+    {
+     "t": 22.5,
+     "pos": [
+      1533.9,
+      -28.23,
+      1761.77
+     ],
+     "target": [
+      1570.41,
+      -40.55,
+      1839.16
+     ],
+     "focal_mm": 27.75
+    },
+    {
+     "t": 23.0,
+     "pos": [
+      1534.07,
+      -25.85,
+      1762.04
+     ],
+     "target": [
+      1583.76,
+      -41.95,
+      1860.32
+     ],
+     "focal_mm": 27.5
+    },
+    {
+     "t": 23.5,
+     "pos": [
+      1534.33,
+      -22.16,
+      1762.46
+     ],
+     "target": [
+      1603.35,
+      -44.13,
+      1891.31
+     ],
+     "focal_mm": 27.25
+    },
+    {
+     "t": 24.0,
+     "pos": [
+      1534.66,
+      -17.38,
+      1763.0
+     ],
+     "target": [
+      1628.03,
+      -46.96,
+      1930.32
+     ],
+     "focal_mm": 27.0
+    },
+    {
+     "t": 24.5,
+     "pos": [
+      1535.06,
+      -11.72,
+      1763.65
+     ],
+     "target": [
+      1656.67,
+      -50.3,
+      1975.58
+     ],
+     "focal_mm": 26.75
+    },
+    {
+     "t": 25.0,
+     "pos": [
+      1535.5,
+      -5.4,
+      1764.37
+     ],
+     "target": [
+      1688.16,
+      -54.04,
+      2025.3
+     ],
+     "focal_mm": 26.5
+    },
+    {
+     "t": 25.5,
+     "pos": [
+      1535.97,
+      1.36,
+      1765.14
+     ],
+     "target": [
+      1721.42,
+      -58.03,
+      2077.81
+     ],
+     "focal_mm": 26.25
+    },
+    {
+     "t": 26.0,
+     "pos": [
+      1536.46,
+      8.34,
+      1765.93
+     ],
+     "target": [
+      1755.38,
+      -62.15,
+      2131.41
+     ],
+     "focal_mm": 26.0
+    },
+    {
+     "t": 26.5,
+     "pos": [
+      1536.95,
+      15.32,
+      1766.73
+     ],
+     "target": [
+      1789.0,
+      -66.27,
+      2184.45
+     ],
+     "focal_mm": 25.75
+    },
+    {
+     "t": 27.0,
+     "pos": [
+      1537.42,
+      22.08,
+      1767.5
+     ],
+     "target": [
+      1821.26,
+      -70.26,
+      2235.32
+     ],
+     "focal_mm": 25.5
+    },
+    {
+     "t": 27.5,
+     "pos": [
+      1537.86,
+      28.4,
+      1768.22
+     ],
+     "target": [
+      1851.15,
+      -74.0,
+      2282.45
+     ],
+     "focal_mm": 25.25
+    },
+    {
+     "t": 28.0,
+     "pos": [
+      1538.26,
+      34.06,
+      1768.86
+     ],
+     "target": [
+      1877.69,
+      -77.34,
+      2324.3
+     ],
+     "focal_mm": 25.0
+    },
+    {
+     "t": 28.5,
+     "pos": [
+      1538.59,
+      38.85,
+      1769.41
+     ],
+     "target": [
+      1899.94,
+      -80.17,
+      2359.35
+     ],
+     "focal_mm": 24.75
+    },
+    {
+     "t": 29.0,
+     "pos": [
+      1538.85,
+      42.54,
+      1769.83
+     ],
+     "target": [
+      1916.95,
+      -82.35,
+      2386.15
+     ],
+     "focal_mm": 24.5
+    },
+    {
+     "t": 29.5,
+     "pos": [
+      1539.02,
+      44.91,
+      1770.1
+     ],
+     "target": [
+      1927.81,
+      -83.75,
+      2403.25
+     ],
+     "focal_mm": 24.25
+    },
+    {
+     "t": 30.0,
+     "pos": [
+      1539.07,
+      45.75,
+      1770.2
+     ],
+     "target": [
+      1931.63,
+      -84.25,
+      2409.26
+     ],
+     "focal_mm": 24
+    },
+    {
+     "t": 30.5,
+     "pos": [
+      1539.07,
+      45.75,
+      1770.2
+     ],
+     "target": [
+      1931.63,
+      -84.25,
+      2409.26
+     ],
+     "focal_mm": 24
+    }
+   ],
+   "app_query": {
+    "sl": "1",
+    "t": "noon",
+    "gi": "0",
+    "w": "clear",
+    "season": "summer"
+   },
+   "reference": null,
+   "subject": {
+    "id": "ebike",
+    "track": "ebike",
+    "min_width_px_1080p": 40
+   },
+   "notes": "Ends exactly on shot yj02 (屿境 盐湖公路 causeway frame). Focal eases 28 → 24 mm over 8 s (0.02 mm/frame at 24 fps, under the 0.5 mm/frame audit limit). Rider shrinks below the min after ~t 25 s by design; gate subject width only for t < 25 s."
+  }
+ ]
+}

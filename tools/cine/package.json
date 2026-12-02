@@ -1,0 +1,15 @@
+{
+  "name": "yanhu-world-cine",
+  "private": true,
+  "type": "module",
+  "description": "Frame-exact renderer + motion QA for 网上运城 (see README.md)",
+  "license": "MIT",
+  "scripts": {
+    "render": "node render.mjs",
+    "seek": "node qa/seek_check.mjs",
+    "shots": "python3 gen_shots.py"
+  },
+  "dependencies": {
+    "puppeteer": "^25.19.0"
+  }
+}
