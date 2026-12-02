@@ -127,6 +127,25 @@ const GROUND_ALBEDO = 0.22;   // grey paving / asphalt mix around the plaza 【�
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace(
   'float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );',
   'float fogFactor = 1.0 - exp( - fogDensity * vFogDepth );');
+// r6 (?sl=1): height-dependent haze. The boundary-layer aerosol thins with height (scale height HS 【估 1.2 km, summer】), so
+// the optical depth of a ray is k0·d·(e^-a − e^-b)/(b − a) with a, b the camera / fragment heights above the lake in HS
+// units (k0 = 3.912 / visibility at lake level). The 中条山 crest and the cumulus sit in clearer air than the plain; looking
+// down from a drone the path stays in the dense layer. Replaces the per-mesh fog fudges as the shared model (?hfog=0 off,
+// ?hfog=<metres> scale height).
+const HFOG = SL ? +(QS.get('hfog') ?? 1200) : 0;
+if (HFOG > 0) {
+  const HREF = -44.25;   // lake level, local metres (data/saltlake/meta.json water_level)
+  THREE.ShaderChunk.fog_pars_vertex = THREE.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth; varying float vFogY;');
+  THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;',
+    'vFogDepth = - mvPosition.z; vFogY = cameraPosition.y + ( transpose( mat3( viewMatrix ) ) * mvPosition.xyz ).y;');
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;',
+    `varying float vFogDepth; varying float vFogY;
+  #define YH_HFOG 1
+  float yhFogF( float h0, float h1 ) { float a = max( h0 - (${HREF.toFixed(2)}), 0.0 ) / ${HFOG.toFixed(1)}, b = max( h1 - (${HREF.toFixed(2)}), 0.0 ) / ${HFOG.toFixed(1)};
+    float d = b - a; return abs( d ) < 1e-3 ? exp( - a ) : ( exp( - a ) - exp( - b ) ) / d; }`);
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * vFogDepth );',
+    'float fogFactor = 1.0 - exp( - fogDensity * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );');
+}
 
 // debug views (pass 2, skill validation step): albedo = base colour only, unlit, no post; clay = textures off,
 // 0.5 grey, normal lighting + post. Applied per mesh as materials get registered (GLBs register on load).

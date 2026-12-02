@@ -35,7 +35,10 @@ export class Weather {
     this.state.fogNear = k === 'fog' ? 10 : k === 'snow' ? 60 : k === 'rain' ? 150 : 600;
     this.state.fogFar = k === 'fog' ? 220 : k === 'snow' ? 700 : k === 'rain' ? 1200 : (vis ? Math.max(1500, vis * 0.25) : 3200);
     // meteorological visibility (m) → Koschmieder fog in lighting.js. Clear-day default 15 km 【估】 (运城 haze).
-    this.state.vis = k === 'fog' ? 300 : k === 'snow' ? 1500 : k === 'rain' ? 4000 : (vis || 15000);
+    // r6: ?vis= (m) overrides the clear-day value; the salt-lake strip's summer hero day is clearer (the reference stills keep
+    // 中条山 dark teal and contrasty at 10–12 km → visibility ≳ 30 km 【估】)
+    const Qv = new URLSearchParams(location.search), CLR = +(Qv.get('vis') || (Qv.get('sl') === '1' ? 30000 : 15000));
+    this.state.vis = k === 'fog' ? 300 : k === 'snow' ? 1500 : k === 'rain' ? 4000 : (vis || CLR);
     this.pts.visible = k === 'rain' || k === 'snow';
     this.mat.size = k === 'snow' ? 0.12 : 0.05; this.mat.opacity = k === 'snow' ? 0.9 : 0.55;
     this.fall = k === 'snow' ? 1.2 : 14; this.k = k;

@@ -14,7 +14,7 @@ COPERNICUS by the European Union and ESA; all rights reserved.
 import json, math, os
 import numpy as np, tifffile
 from PIL import Image
-from scipy.ndimage import map_coordinates, gaussian_filter
+from scipy.ndimage import map_coordinates, gaussian_filter, spline_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.abspath(os.path.join(HERE, '..', '..', 'assets', 'saltlake', 'raw'))
@@ -33,10 +33,11 @@ X0, X1 = far['x0'] + C0 * far['step'], far['x0'] + C1 * far['step']
 Z0, Z1 = far['z0'] + R0 * far['step'], far['z0'] + R1 * far['step']
 
 mos = np.concatenate([tifffile.imread(os.path.join(RAW, f'cop30_N34_00_E{e}_00.tif')).astype(np.float32) for e in (110, 111)], axis=1)
+MOS3 = spline_filter(mos, order=3, mode='nearest')   # r6: prefilter once (was redone on every call)
 def dem(x, z):   # bicubic sample at local x/z
     lon = LON0 + x / MX; lat = LAT0 - z / MY
     col = (lon - 110.0) * 3600.0; row = (35.0 - lat) * 3600.0
-    return map_coordinates(mos, [row, col], order=3, mode='nearest')
+    return map_coordinates(MOS3, [row, col], order=3, mode='nearest', prefilter=False)
 
 # ---- 50 m geometry grid ----
 S = 50.0; nx = int(round((X1 - X0) / S)) + 1; nz = int(round((Z1 - Z0) / S)) + 1
@@ -51,39 +52,99 @@ ii, jj = np.meshgrid(np.arange(nz), np.arange(nx), indexing='ij'); d = np.minimu
 bw = np.clip(d / 6.0, 0, 1).astype(np.float32); H = Fb + (H - Fb) * bw
 H.tofile(os.path.join(OUT, 'face.bin'))
 
-# ---- 25 m baked colour ----
-T = 25.0; tx = int(round((X1 - X0) / T)); tz = int(round((Z1 - Z0) / T))
+# ---- r6: 12.5 m baked colour, land cover from ESA WorldCover 2021 (10 m, CC BY 4.0) ----
+# r4/r5 coloured the plain and the slopes by elevation only → a flat olive band in front of a pale, uniform range. The
+# summer stills show a farmland/village band (white houses, field strips) and a dark teal forested range with bright
+# grass/rock faces. WorldCover classes now drive the palette: 10 tree → dark teal, 30 grass → pale sage (sunlit faces),
+# 40 crop → per-field strip tones, 50 built-up → pale grey roofs with dark gaps, 60 bare → pale stone. Tones 【估】 from
+# the reference stills (colours only, no pixels). WorldCover crop: assets/saltlake/landcover/run_wc_face.py.
+WC = os.path.abspath(os.path.join(RAW, '..', 'landcover'))
+wc = np.load(os.path.join(WC, 'wc_face.npy')); wco = json.load(open(os.path.join(WC, 'wc_face_a.json')))['origin']; WDEG = 1 / 12000
+T = float(os.environ.get('FACE_T', 12.5)); tx = int(round((X1 - X0) / T)); tz = int(round((Z1 - Z0) / T))
 cx, cz = np.meshgrid(X0 + (np.arange(tx) + 0.5) * T, Z0 + (np.arange(tz) + 0.5) * T)
 h = dem(cx, cz).astype(np.float64); e = h - ORIGIN_ELEV - WL
-gzz, gxx = np.gradient(gaussian_filter(h, 0.7), T)
+def wcs(x, z):   # nearest WorldCover class at local x/z (0 outside the crop)
+    lon = LON0 + x / MX; lat = LAT0 - z / MY
+    c = np.floor((lon - wco[0]) / WDEG).astype(int); r = np.floor((wco[1] - lat) / WDEG).astype(int)
+    ok = (r >= 0) & (r < wc.shape[0]) & (c >= 0) & (c < wc.shape[1])
+    out = np.zeros(x.shape, np.uint8); out[ok] = wc[r[ok], c[ok]]; return out
+cls = wcs(cx, cz)
+frac = lambda k, sg: gaussian_filter((cls == k).astype(np.float32), sg)
+fT, fG, fC, fB, fBa = frac(10, 0.8), frac(30, 0.8), frac(40, 0.8), frac(50, 0.6), frac(60, 0.8)
+gzz, gxx = np.gradient(gaussian_filter(h, 0.7 * 25 / T), T)
 nrm = np.stack([-gxx, np.ones_like(h), -gzz], -1); nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
 slope = 1 - nrm[..., 1]
-# curvature at two scales (metres above the local mean): ~75 m and ~250 m
-c1 = h - gaussian_filter(h, 2.0); c2 = h - gaussian_filter(h, 8.0); c3 = h - gaussian_filter(h, 20.0)
-# weight the broad spur/valley scale (200–500 m) over the fine 50 m rills, which read as loess-like lace at 25 m texels
-cv = 0.15 * c1 + 0.35 * c2 + 0.5 * c3 * 0.6
+k = 25 / T
+c1 = h - gaussian_filter(h, 2.0 * k); c2 = h - gaussian_filter(h, 8.0 * k); c3 = h - gaussian_filter(h, 20.0 * k)
+cv = 0.25 * c1 + 0.35 * c2 + 0.5 * c3 * 0.6
 lin = lambda hx: np.array([((int(hx[i:i + 2], 16) / 255) / 12.92 if int(hx[i:i + 2], 16) / 255 <= 0.04045 else ((int(hx[i:i + 2], 16) / 255 + 0.055) / 1.055) ** 2.4) for i in (1, 3, 5)])
-cFarm, cFoot, cSlope, cRock, cTop = lin('#4a5838'), lin('#4f6449'), lin('#3f5c4e'), lin('#8a978c'), lin('#55695d')
-cRidge, cGully = lin('#b7c0ae'), lin('#173230')   # r4 pass 2: wider ridge/gully separation (summer stills read sharp spurs)
 cl = lambda a: np.clip(a, 0, 1)[..., None]
-C = np.where((e < 40)[..., None], cFarm + (cFoot - cFarm) * 0.25, 0)
-C = np.where(((e >= 40) & (e < 220))[..., None], cFarm + (cFoot - cFarm) * cl((e - 40) / 180), C)
-hi = cFoot + (cSlope - cFoot) * cl((e - 220) / 250); hi = hi + (cTop - hi) * cl((e - 800) / 400)
-C = np.where((e >= 220)[..., None], hi, C)
-C = C + (cRock - C) * (cl((slope - 0.16) / 0.22) * 0.85 * (e > 150)[..., None])
+rng = np.random.default_rng(6)
+# cropland: strip fields ≈ 40 × 160 m, axis rotated per 600 m block (the plain's field grain follows the canals) 【估】
+FC = [lin(c) for c in ('#55663c', '#4b6a36', '#6c7446', '#7c7a50', '#5e6b45', '#3f5e33', '#77705a')]
+blk = (np.floor(cx / 600).astype(np.int64) * 7919 + np.floor(cz / 600).astype(np.int64) * 104729)
+ang = ((blk * 2654435761) % 1000) / 1000 * 0.6 - 0.3 + np.where((blk % 2) == 0, 0, np.pi / 2)
+u = cx * np.cos(ang) + cz * np.sin(ang); v = -cx * np.sin(ang) + cz * np.cos(ang)
+fid = (np.floor(u / 40).astype(np.int64) * 73856093) ^ (np.floor(v / 160).astype(np.int64) * 19349663) ^ blk
+crop = np.stack(FC)[(np.abs(fid) % len(FC))]
+crop = crop * (0.9 + 0.2 * ((np.abs(fid * 31) % 97) / 97))[..., None]
+# built-up: pale roofs / walls with dark lanes (texel noise), 【估】
+bn = rng.random(cx.shape)
+built = np.where((bn > 0.45)[..., None], lin('#c9c8c2'), np.where((bn > 0.2)[..., None], lin('#8f8d86'), lin('#4a4a44')))
+cTree, cGrass, cGrassHi, cBare, cWater = lin('#1f3a35'), lin('#5d7a62'), lin('#9db29c'), lin('#a3a291'), lin('#3d5a5a')
+cRidge, cGully = lin('#b9c6b2'), lin('#132a28')
+# mountain grass: brighter with elevation / slope (sunlit rock-and-grass faces in the stills)
+grass = cGrass + (cGrassHi - cGrass) * cl((e - 300) / 600 + (slope - 0.2) * 1.5)
+C = (fT[..., None] * cTree + fG[..., None] * grass + fC[..., None] * crop + fB[..., None] * built + fBa[..., None] * cBare)
+wsum = (fT + fG + fC + fB + fBa)[..., None]
+C = np.where(wsum > 0.05, C / np.maximum(wsum, 1e-3), lin('#55663c'))
+C = np.where((cls == 80)[..., None] & (e < 30)[..., None], cWater, C)
 w = cl((e - 120) / 200)
-C = C + (cRidge - C) * cl(cv / 24) * 0.85 * w
+C = C + (cRidge - C) * cl(cv / 24) * 0.6 * w
 gw = cl(-cv / 24) * w
-C = C + (cGully - C) * gw * 0.8; C = C * (1 - cl(-cv / 35) * 0.5 * w)
-# two-sided hillshade: summer noon stills light the spurs' W and E facets alike (sun high, N face toward camera)
+C = C + (cGully - C) * gw * 0.7; C = C * (1 - cl(-cv / 35) * 0.45 * w)
+# two-sided hillshade (summer noon: sun high, the spurs' W and E facets both read lit; N face toward the lake)
 L1 = np.array([-0.55, 0.62, 0.2]); L1 /= np.linalg.norm(L1); L2 = np.array([0.55, 0.62, 0.2]); L2 /= np.linalg.norm(L2)
 hs = 0.5 * np.clip(nrm @ L1, 0, 1) + 0.5 * np.clip(nrm @ L2, 0, 1)
-C = C * (1 + 1.25 * w * (hs[..., None] * 1.6 - 1.0))
+C = C * (1 + 1.4 * w * (hs[..., None] * 1.6 - 1.0))
 srgb = np.where(C <= 0.0031308, C * 12.92, 1.055 * np.power(np.clip(C, 0, None), 1 / 2.4) - 0.055)
-Image.fromarray((np.clip(srgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'tex', 'face_col.jpg'), quality=88)
+Image.fromarray((np.clip(srgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'tex', 'face_col.jpg'), quality=86)
+
+# ---- r6: village / town buildings (instances) from WorldCover built-up, visible side of the range only ----
+# one house per 30 m cell whose built-up fraction ≥ 0.3; footprint 9–16 × 8–13 m, 2–4 storeys; 4 % 6–18-storey slabs
+# where the cell is ≥ 85 % built (解州 / 盐湖 south-shore towns) — all sizes 【估】 (no height data for the plain)
+G = 30.0; gxn = int((X1 - X0) / G); gzn = int((Z1 - Z0) / G)
+bx, bz = np.meshgrid(X0 + (np.arange(gxn) + 0.5) * G, Z0 + (np.arange(gzn) + 0.5) * G)
+bsub = np.zeros(bx.shape)
+for oy in (-11, -4, 4, 11):
+    for ox in (-11, -4, 4, 11): bsub += (wcs(bx + ox, bz + oy) == 50)
+bf = bsub / 16
+by = dem(bx, bz) - ORIGIN_ELEV
+# visibility from above the causeway (local 1400, WL+60, 2600): march the DEM along the ray, 40 samples
+ox_, oy_, oz_ = 1400.0, WL + 60.0, 2600.0
+vis = np.ones(bx.shape, bool)
+for t in np.linspace(0.05, 0.97, 40):
+    px = ox_ + (bx - ox_) * t; pz = oz_ + (bz - oz_) * t; py = oy_ + (by + 8 - oy_) * t
+    vis &= dem(px, pz) - ORIGIN_ELEV < py
+sel = (bf >= 0.3) & vis & (by - WL < 400)
+n = int(sel.sum()); jx = rng.uniform(-6, 6, n); jz = rng.uniform(-6, 6, n)
+W_ = rng.uniform(9, 16, n); D_ = rng.uniform(8, 13, n); H_ = rng.choice([6.5, 9.5, 12.5], n, p=[0.45, 0.4, 0.15])
+tall = (bf[sel] >= 0.85) & (rng.random(n) < 0.04); H_[tall] = rng.uniform(18, 54, tall.sum()); W_[tall] = rng.uniform(30, 60, tall.sum()); D_[tall] = 14
+rot = (np.round(rng.uniform(0, 1, n)) * 0.0 + ang[0, 0] * 0) + rng.normal(0, 0.08, n) + 0.33
+inst = np.stack([bx[sel] + jx, by[sel] - 0.5, bz[sel] + jz, W_, D_, H_, rot], 1).astype(np.float32)
+inst.tofile(os.path.join(OUT, 'villages.bin'))
+# ---- r6: wind turbines on the 中条山 crest (OpenStreetMap, ODbL: assets/saltlake/osm/wind_turbines_overpass.json) ----
+wt = json.load(open(os.path.join(RAW, '..', 'osm', 'wind_turbines_overpass.json')))['elements']
+tw = []
+for el in wt:
+    x = (el['lon'] - LON0) * MX; z = (LAT0 - el['lat']) * MY
+    if X0 - 6000 < x < X1 + 6000 and Z0 - 2000 < z < Z1: tw.append([round(x, 1), round(float(dem(np.array([x]), np.array([z]))[0] - ORIGIN_ELEV), 1), round(z, 1)])
+json.dump({'t': tw, 'hub': 80, 'rotor': 41, 'note': 'positions © OpenStreetMap contributors (ODbL); hub height / rotor radius 【估】 (typical 2 MW class)'},
+          open(os.path.join(OUT, 'turbines.json'), 'w'))
+print('villages', n, 'tall', int(tall.sum()), 'turbines', len(tw))
 
 json.dump(dict(nx=nx, nz=nz, step=S, x0=round(X0, 2), z0=round(Z0, 2), x1=round(X1, 2), z1=round(Z1, 2), file='face.bin',
                tex='tex/face_col.jpg', far_rows=[R0, R1], far_cols=[C0, C1],
                note='produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved'),
           open(os.path.join(OUT, 'face.json'), 'w'), indent=1)
-print('face', nx, nz, 'max %.0f' % H.max(), 'tex', tx, tz)
+print('face', nx, nz, 'T', T, 'max %.0f' % H.max(), 'tex', tx, tz)

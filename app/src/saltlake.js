@@ -100,6 +100,60 @@ function rippleNormals(size = 256, seed = 5) {
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
+// ---------- r6: foliage cards + leaf texture + cumulus sprites (own code, MIT like the repo) ----------
+function leafCrown(rx, ry, n, cy, seed = 17) {   // n quads in an ellipsoid (rx, ry) centred at height cy; spherical normals
+  let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const P = [], N = [], UV = [], I = [], c = new THREE.Vector3(0, cy, 0), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion();
+  for (let k = 0; k < n; k++) {
+    // centre: denser toward the shell (light, open crowns), random orientation, size 1.5–2.3 m
+    const u = r() * 2 - 1, th = r() * 6.283, rr = Math.pow(r(), 0.45), sq = Math.sqrt(1 - u * u);
+    const o = new THREE.Vector3(sq * Math.cos(th) * rx * rr * 0.8, u * ry * rr * 0.75, sq * Math.sin(th) * rx * rr * 0.8).add(c);
+    q.setFromEuler(new THREE.Euler(r() * 6.283, r() * 6.283, r() * 6.283)); const sz = 1.5 + r() * 0.8;
+    a.set(sz / 2, 0, 0).applyQuaternion(q); b.set(0, sz / 2, 0).applyQuaternion(q); const base = P.length / 3;
+    for (const [i, j, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) {
+      v.copy(o).addScaledVector(a, i).addScaledVector(b, j); P.push(v.x, v.y, v.z);
+      const nn = v.clone().sub(c); nn.y *= 0.8; nn.y += 0.35 * ry; nn.normalize(); N.push(nn.x, nn.y, nn.z); UV.push(uu, vv); }
+    I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
+}
+function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leaves, luminance 0.55–1 with a faint green cast
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d');
+  let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  g.clearRect(0, 0, size, size);
+  for (let k = 0; k < 700; k++) {
+    const ang = r() * 6.283, rad = Math.pow(r(), 0.6) * size * 0.46, x = size / 2 + Math.cos(ang) * rad, y = size / 2 + Math.sin(ang) * rad;
+    const L = 140 + r() * 115 - (rad / size) * 40, len = size * (0.03 + r() * 0.03);
+    g.save(); g.translate(x, y); g.rotate(r() * 6.283); g.fillStyle = `rgb(${(L * 0.92) | 0},${L | 0},${(L * 0.8) | 0})`;
+    g.beginPath(); g.ellipse(0, 0, len, len * 0.42, 0, 0, 6.283); g.fill(); g.restore();
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus: gaussian puffs on a flat base, fbm-eroded,
+  // lit by the transmittance toward a high sun (density summed upward) → bright cauliflower tops, grey-blue flat bases
+  const img = { data: new Uint8Array(W * 2 * H * 2 * 4) };   // DataTexture rows bottom-up: row index flipped below
+  let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let cell = 0; cell < 4; cell++) {
+    const puffs = [], np = 22 + (r() * 14 | 0), spread = 0.24 + r() * 0.08, tall = 0.5 + r() * 0.35;
+    for (let k = 0; k < np; k++) { const x = (r() + r() + r() - 1.5) * spread * 1.4, hmax = tall * (1 - Math.min(1, Math.abs(x) / (spread * 1.6)) ** 2);
+      puffs.push([x * W + W / 2, H * 0.92 - (0.12 + r() * hmax * 0.8) * H, (0.07 + r() * 0.09) * W * (0.6 + hmax)]); }
+    const D = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let d = 0;
+      for (const [px, py, pr] of puffs) { const dx = x - px, dy = y - py, q = (dx * dx + dy * dy) / (pr * pr); if (q < 4) d += Math.exp(-q * 1.6); }
+      const n = 0.5 * Math.sin(x * 0.11 + y * 0.07 + cell) * Math.sin(y * 0.13 - x * 0.05) + 0.25 * Math.sin(x * 0.31 + y * 0.23) * Math.sin(y * 0.29 - x * 0.17 + cell * 2);
+      d = (d + n * 0.18) * Math.min(1, Math.max(0, (H * 0.93 - y) / (H * 0.04)));   // flat base
+      D[y * W + x] = d; }
+    const ox = (cell & 1) * W, oy = (cell >> 1) * H;
+    for (let x = 0; x < W; x++) { let acc = 0;
+      for (let y = 0; y < H; y++) { const d = D[y * W + x]; acc += Math.max(d, 0) * 0.06; const T = Math.exp(-acc * 1.7);
+        const a = Math.min(1, Math.max(0, (d - 0.18) / 0.3)), L = 0.58 + 0.42 * T, i = ((2 * H - 1 - (oy + y)) * W * 2 + ox + x) * 4;
+        img.data[i] = 255 * Math.min(1, L * 0.97); img.data[i + 1] = 255 * Math.min(1, L * 0.99); img.data[i + 2] = 255 * Math.min(1, L * 1.0 + (1 - T) * 0.06); img.data[i + 3] = 255 * a; } }
+  }
+  const t = new THREE.DataTexture(img.data, W * 2, H * 2); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
 // ---------- planar reflection (Reflector.js method, MIT) ----------
 class PlanarMirror {
   constructor(renderer, scene, camera, y, scale = 0.5) {
@@ -250,9 +304,12 @@ async function build(scene, ctx) {
     // backdrop aerial perspective: the scene fog uses the day's visibility (15 km clear default), which would erase a
     // ridge 12–20 km away; the target film shows it clearly through haze → this mesh fogs at 0.3× the density 【估】
     // r3: the veil over 中条山 in the target is teal-blue, not the horizon grey → fog colour pulled toward teal (?fartint=)
+    // r6: with the shared height-dependent haze (lighting.js, ?hfog=) the backdrop uses the scene's own extinction (×1); the
+    // 0.14 fudge stays only for ?hfog=0
+    const HFOGON = Q.get('hfog') !== '0';
     const tealFog = lin('#5f8f93');
-    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || 0.14) }; sh.uniforms.uTeal = { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
-      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
+    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || (HFOGON ? 1 : 0.14)) }; sh.uniforms.uTeal = { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
+      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
     const farMeshes = mergeTiles(farGeos).map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
     // ---- r4: 中条山 face from Copernicus GLO-30 (pipeline/build_saltlake_face.py): 50 m grid, 32-cell chunks (50 m where the
@@ -287,6 +344,36 @@ async function build(scene, ctx) {
     }
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);
     farLOD = { fine: MIRFACE && FACE ? farMeshes.filter(m => m.name !== 'sl-face') : farMeshes, mir: mirFar };
+    // ---- r6: villages / towns of the plain band (pipeline/build_saltlake_face.py: one house per 30 m cell of ESA WorldCover
+    // built-up, visible side of the range only; sizes 【估】) and the crest wind farm (OpenStreetMap turbine nodes, ODbL;
+    // hub 80 m / rotor 41 m 【估】). One instanced draw each, fogged like the backdrop. ?vill=0 / ?wind=0 off.
+    try {
+      if (Q.get('vill') !== '0') {
+        const V = new Float32Array(await (await fetch(B + 'villages.bin')).arrayBuffer()), n = V.length / 7;
+        if (n) {
+          const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
+          const vm = new THREE.MeshStandardMaterial({ roughness: 0.85 }); vm.onBeforeCompile = fm.onBeforeCompile; vm.userData.hooks = ['slvill'];
+          const im = new THREE.InstancedMesh(bg, vm, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+          const PAL = [['#ece9e1', 0.5], ['#c4c2bb', 0.22], ['#a98e74', 0.12], ['#8d8c88', 0.1], ['#7c97b3', 0.06]];
+          let sd = 5; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+          for (let i = 0; i < n; i++) { const o = i * 7; M.compose(new THREE.Vector3(V[o], V[o + 1], V[o + 2]), q.setFromAxisAngle(Y, V[o + 6]), new THREE.Vector3(V[o + 3], V[o + 5], V[o + 4]));
+            im.setMatrixAt(i, M); let x = r(), hx = PAL[0][0]; for (const [h, w] of PAL) { if ((x -= w) <= 0) { hx = h; break; } } im.setColorAt(i, c.set(hx)); }
+          im.castShadow = false; im.receiveShadow = false; im.name = 'sl-villages'; im.computeBoundingSphere(); root.add(im);
+        }
+      }
+      const TJ = Q.get('wind') !== '0' ? await fetch(B + 'turbines.json').then(r => r.json()).catch(() => null) : null;
+      if (TJ && TJ.t.length) {
+        const hub = TJ.hub, R = TJ.rotor, parts = [];
+        const tw = new THREE.CylinderGeometry(1.3, 2.2, hub, 8); tw.translate(0, hub / 2, 0); parts.push(tw);
+        const na = new THREE.BoxGeometry(3.4, 3.4, 10); na.translate(0, hub + 1, 1.5); parts.push(na);
+        for (let k = 0; k < 3; k++) { const bl = new THREE.BoxGeometry(2.2, R, 0.5); bl.translate(0, R / 2 + 1.5, 0); bl.rotateZ(k * Math.PI * 2 / 3 + 0.4); bl.translate(0, hub + 1, -3.6); parts.push(bl); }
+        const tg = mergeGeometries(parts.map(g => g.toNonIndexed()));
+        const tm = new THREE.MeshStandardMaterial({ color: 0xf2f2ef, roughness: 0.5 }); tm.onBeforeCompile = fm.onBeforeCompile; tm.userData.hooks = ['slwind'];
+        const im = new THREE.InstancedMesh(tg, tm, TJ.t.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+        TJ.t.forEach(([x, y, z], i) => { M.compose(new THREE.Vector3(x, y - 1, z), q.setFromAxisAngle(Y, (i % 7) * 0.05 - 0.15), one); im.setMatrixAt(i, M); });
+        im.castShadow = false; im.name = 'sl-wind'; im.computeBoundingSphere(); root.add(im);
+      }
+    } catch (e) { console.error('saltlake r6 villages/wind failed', e); }
   }
 
   // ---------- brine ----------
@@ -456,13 +543,22 @@ async function build(scene, ctx) {
     add(ribbon(cl, cy, [[b0, 0, b0, KH], [-b0, KH, -b0, 0], [b0, KH, b0 + 0.3, KH], [-b0 - 0.3, KH, -b0, KH], [w1, KH, w1, BH + 0.1], [-w1, BH + 0.1, -w1, KH]]), kerbMat);
     add(ribbon(cl, cy, [[b0 + 0.3, KH, b1, BH], [-b1, BH, -b0 - 0.3, KH]]), grassMat);
     add(ribbon(cl, cy, [[b1, KH, w1, KH], [-w1, KH, -b1, KH]], { vScale: 1 }), walkMat);
-    add(ribbon(cl, cy, [[w1, BH + 0.1, c1, BH + 0.1], [-c1, BH + 0.1, -w1, BH + 0.1]]), crestMat);
+    // r6: sides swapped to match the reference stills (junction still looks NW: the 观景台 side = west has the pale walk and
+    // a white wall at the water, the east side a dark rock revetment with a green verge and trees) — r1–r5 had them mirrored
+    add(ribbon(cl, cy, [[w1, BH + 0.1, c1, BH + 0.1]]), crestMat);
+    add(ribbon(cl, cy, [[-c1, BH + 0.1, -w1, BH + 0.1]]), grassMat);
     const drop = meta.water_level - 1.2;
-    // west: riprap slope 1:1.5 down to the bed 【估】; east: vertical white retaining wall + 0.9 m parapet (target stills)
-    const rip = ribbon(cl, cy.map(y => y), [[c1, BH + 0.1, c1 + 1.5 * 5, BH + 0.1 - 5]]);
+    // east: dark rock riprap 1:1.5 down to the bed 【估】; west: vertical white retaining wall + 0.9 m parapet, open where the
+    // 观景台 joins the walk
+    ripMat.color.set(0x6f675c);
+    const rip = ribbon(cl, cy.map(y => y), [[-c1 - 1.5 * 5, BH + 0.1 - 5, -c1, BH + 0.1]]);
     add(rip, ripMat);
-    const wallE = ribbon(cl, cy, [[-c1, BH + 0.1 + 0.9, -c1, drop - cy[0]], [-c1 + 0.25, BH + 0.1, -c1 + 0.25, BH + 1.0], [-c1, BH + 1.0, -c1 + 0.25, BH + 1.0]]);
-    add(wallE, wallMat);
+    { const P0 = feats.platform.edge, runs = []; let cur = null;
+      cl.forEach((p, i) => { const far_ = Math.hypot(p[0] - P0[0], p[1] - P0[1]) > feats.platform.r + 4;
+        if (far_) { if (!cur) runs.push(cur = { p: [], y: [] }); cur.p.push(p); cur.y.push(cy[i]); } else cur = null; });
+      const geos = []; for (const r of runs) if (r.p.length > 1)
+        geos.push(...ribbon(r.p, r.y, [[c1, drop - cy[0], c1, BH + 0.1 + 0.9], [c1 - 0.25, BH + 1.0, c1 - 0.25, BH + 0.1], [c1 - 0.25, BH + 1.0, c1, BH + 1.0]]));
+      if (geos.length) add(geos, wallMat); }
     // lamps (both carriageway edges, ≈36 m 【估】) — instanced pole + arm + head
     const st = cw.lamps, N = st.length * 2;
     const poleG = new THREE.CylinderGeometry(0.09, 0.14, 11, 8); poleG.translate(0, 5.5, 0);
@@ -490,10 +586,20 @@ async function build(scene, ctx) {
     const TSP = +(Q.get('treesp') || 5);
     for (const o of rows) for (let s = 4 + (o > 0 ? 0 : TSP / 2); s < cw.length - 3; s += TSP) trees.push([o, s + (rnd() - 0.5) * 1.2, 0.8 + rnd() * 0.45]);
     const trunkG = new THREE.CylinderGeometry(0.12, 0.18, 2.6, 6); trunkG.translate(0, 1.3, 0);
-    const crownG = new THREE.IcosahedronGeometry(1.9, 2); crownG.scale(1, 1.1, 1); crownG.translate(0, 3.9, 0);
-    { const p = crownG.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * Math.sin(p.getX(i) * 3.1 + p.getZ(i) * 2.3) * Math.cos(p.getY(i) * 2.7) + 0.09 * Math.sin(p.getX(i) * 7.3 - p.getY(i) * 6.1 + p.getZ(i) * 5.7); p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f); } crownG.computeVertexNormals(); }
+    // r6: foliage cards instead of the faceted icosahedron crown (read as low-poly at every distance): ~26 alpha-tested
+    // quads scattered through the crown ellipsoid with spherical normals (soft canopy shading, light through the gaps), one
+    // procedural leaf-cluster texture (own code; luminance only, the per-instance colour sets the hue). ?leaf=0 → r5 crowns.
+    const LEAF = Q.get('leaf') !== '0';
+    let crownG, leafTex = null;
+    if (LEAF) {
+      crownG = leafCrown(1.9, 2.1, 26, 3.9); leafTex = leafTexture();
+    } else {
+      crownG = new THREE.IcosahedronGeometry(1.9, 2); crownG.scale(1, 1.1, 1); crownG.translate(0, 3.9, 0);
+      { const p = crownG.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * Math.sin(p.getX(i) * 3.1 + p.getZ(i) * 2.3) * Math.cos(p.getY(i) * 2.7) + 0.09 * Math.sin(p.getX(i) * 7.3 - p.getY(i) * 6.1 + p.getZ(i) * 5.7); p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f); } crownG.computeVertexNormals(); }
+    }
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b4a3b, roughness: 0.9 });
-    const crownMat = new THREE.MeshStandardMaterial({ color: 0x4f6a2e, roughness: 0.9 });   // r1b: smooth lumpy crowns (flat-shaded d1 read as low-poly at eye level)
+    const crownMat = LEAF ? new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 })
+      : new THREE.MeshStandardMaterial({ color: 0x4f6a2e, roughness: 0.9 });   // r1b: smooth lumpy crowns (flat-shaded d1 read as low-poly at eye level)
     // r3: leaf canopies scatter sky light through: add a fraction of the zenith irradiance to every crown normal, so the
     // undersides seen from below are dim green, not black (?crownfill=, 0 = r2)
     crownMat.onBeforeCompile = (sh) => { sh.uniforms.uFill = { value: +(Q.get('crownfill') ?? 1.0) };
@@ -770,6 +876,40 @@ async function build(scene, ctx) {
     const tickC = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) { cm.emissive.copy(L.sunCol || cm.emissive); cm.emissiveIntensity = (+(Q.get('cloudE') || 0.4)) * L.sunI + 0.02; } requestAnimationFrame(tickC); };
     requestAnimationFrame(tickC);
   }
+
+  // ---------- r6: cumulus towers low over the horizon (reference: big puffy cumulus above 中条山 and in the mirror) ----------
+  // Instanced cylindrical billboards (yaw toward the camera only, so the planar-mirror camera — same x/z — sees the same
+  // cloud flipped, as a real reflection), 2×2 procedural atlas, 36 clouds on a 7–28 km ring, bases 1.4–2.1 km above the lake
+  // 【估 cover/sizes】; fogged by the shared height haze (clear air at cloud height). ?cu=0 off, ?cun= count, ?cubk= brightness.
+  if (Q.get('cu') !== '0') try {
+    const n = +(Q.get('cun') || 36), atlas = cumulusAtlas();
+    const pg = new THREE.PlaneGeometry(1, 0.5); pg.translate(0, 0.25, 0);
+    const cell = new Float32Array(n); const list = [];
+    let sd = 97; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const C0 = new THREE.Vector3(1800, 0, 2400);
+    for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 7000 + Math.pow(r(), 0.8) * 21000, w = 1800 + r() * 2800;
+      list.push([C0.x + Math.cos(a) * d, WL + 1400 + r() * 700, C0.z + Math.sin(a) * d, w, (r() * 4) | 0, d]); }
+    list.sort((p, q) => q[5] - p[5]);   // far first (one transparent object: instance order = draw order)
+    const cmat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, depthWrite: false, fog: true, color: 0xffffff });
+    cmat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCell;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vMapUv * 0.5 + vec2( mod( aCell, 2.0 ), 1.0 - floor( aCell / 2.0 ) ) * 0.5;\n#endif')
+        .replace('#include <project_vertex>', `
+          vec3 ctr = ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; float sc = length( instanceMatrix[ 0 ].xyz );
+          vec3 toC = cameraPosition - ctr; toC.y = 0.0; toC = normalize( toC + vec3( 1e-5, 0.0, 0.0 ) );
+          vec3 rgt = normalize( cross( vec3( 0.0, 1.0, 0.0 ), toC ) );
+          vec4 mvPosition = viewMatrix * vec4( ctr + rgt * position.x * sc + vec3( 0.0, position.y * sc, 0.0 ), 1.0 );
+          gl_Position = projectionMatrix * mvPosition;`);
+    };
+    cmat.userData.hooks = ['slcu'];
+    const im = new THREE.InstancedMesh(pg, cmat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion();
+    list.forEach(([x, y, z, w, c], i) => { M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(w, w, w)); im.setMatrixAt(i, M); cell[i] = c; });
+    pg.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 1));
+    im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'sl-cumulus'; im.renderOrder = -1; root.add(im);
+    const CBK = +(Q.get('cubk') || 0.42), cw0 = new THREE.Color();
+    const tickU = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) { cw0.copy(L.sunCol || cw0.set(1, 1, 1)); cmat.color.copy(cw0).multiplyScalar(CBK * L.sunI + 0.03); } requestAnimationFrame(tickU); };
+    requestAnimationFrame(tickU);
+  } catch (e) { console.error('saltlake r6 cumulus failed', e); }
 
   // r4 debug: ?mirhide=sl-cw,sl-trees,... hides meshes (by name prefix) from the planar reflection only; 'sl-far-mirror' drops
   // the 400 m backdrop copy from it
