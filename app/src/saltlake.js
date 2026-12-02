@@ -417,7 +417,9 @@ async function build(scene, ctx) {
 
   // ---------- brine ----------
   const normTex = rippleNormals();
-  const mirror = new PlanarMirror(renderer, scene, camera, WL, Q.get('slr') ? +Q.get('slr') : 0.5);
+  // r7: 0.75 scale + MSAA 4 (runs e1/e2 vs a1/a2, cmp/stair_mirms0_ms4_slr75_slr1.png): the ridge-reflection staircase is gone at
+  // 0.75, full res is only marginally crisper; 0.5 + MSAA still showed the ×2 steps
+  const mirror = new PlanarMirror(renderer, scene, camera, WL, Q.get('slr') ? +Q.get('slr') : 0.75);
   // Seasons (user 2026-12-02 21:22: hero/default = 屿境 summer look — olive-green ponds, blue-grey mirror lake;
   // everything else only via ?season=). Colours: measured offline from reference stills (not in repo).
   //   summer (default): grid ponds olive/sage (Apr-2024 swatches, per pond), 七彩 pond olive #5e6a4e, open lake body
@@ -425,7 +427,8 @@ async function build(scene, ctx) {
   //   spring: per-pond nearest Apr-2024 ortho swatch (as traced) · qicai: Jul–Aug red/rose/violet (v19) · winter: 硝花 white
   const season = ({ pink: 'qicai', violet: 'qicai' })[Q.get('season')] || Q.get('season') || 'summer';   // ?season=pink|qicai|spring|winter; default summer
   // r5: open-lake / basin body colour (?wbody=hex). r3 #33525a; offline reference W lake #276674 (lit) / #1e3d40 (shade)
-  const OPEN_BODY = '#' + (Q.get('wbody') || '27606c');   // r5 default: b2 run (causeway sat .19 → .26)
+  // r7: same luminance, more cyan (dissolved-salt brine absorbs red strongest; the target's near lake is cyan-teal): #27606c → #1d6577
+  const OPEN_BODY = '#' + (Q.get('wbody') || '1d6577');   // r5 default 27606c: b2 run (causeway sat .19 → .26)
   const SUMMER = ['#64725d', '#5c6859', '#717965', '#525d50', '#687265', '#5f6b55'];
   const QICAI = ['#cc2a25', '#b6406b', '#c95779', '#ba5ba7', '#907bc6', '#cd234a', '#6b753e'];
   const hash = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
