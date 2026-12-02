@@ -87,6 +87,8 @@ const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
 // exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
 const EXPO = +(QS.get('expo') || (SL ? 1.0 : 0.72));
 const GRADE = QS.get('grade') ? QS.get('grade') !== '0' : SL;   // r2: on for the salt-lake strip; city opt-in (?grade=1) until it is validated there
+// r4 salt-lake sky defaults (pale hazy summer blue, white-grey horizon); ?skyhz= ?skyhzn= ?skyhzng= override
+const SL_SKY = { hz: 0.3, hzn: 0, hzng: 1.0 };
 const SUNMODE = new URLSearchParams(location.search).get('sun') || 'csm';      // pass 2 A/B: csm | sunlight (r187 SunLight)
 
 // elevation°, sky horizontal irradiance RGB, sun direct-normal irradiance RGB
@@ -158,12 +160,20 @@ export class Lighting {
     // pass 2 (round 2): the turbidity/rayleigh change alone left the zenith navy (s3 north_noon). Winter haze over 运城
     // reads milky grey-blue in every reference frame, so lift the upper sky toward a pale grey of its own blue level
     // (energy-ish preserving: target = max(b, luminance) × cool grey). skyHaze 0 = off (?sky=p1). 【估】 strength.
-    u.skyHaze = { value: SKYP1 ? 0 : +(QS.get('skyhz') ?? (SL ? 0.3 : 0.5)) };   // r2: 屿境 summer sky is clear blue → 0.3 on ?sl=1
+    u.skyHaze = { value: SKYP1 ? 0 : +(QS.get('skyhz') ?? (SL ? SL_SKY.hz : 0.5)) };   // r2: 0.3 on ?sl=1; r4: pale hazy summer blue (SL_SKY)
+    // r4 (?sl=1): the summer reference sky is a pale hazy blue with a bright white-grey band over the horizon (offline
+    // reference, not in repo); Preetham + haze still read deep navy at the zenith and blue at the horizon. skyHzn lifts
+    // the low sky toward a white-grey of the zenith's own brightness × skyHznG (0 = r3 look). The fog colour is metered
+    // from this band, so the distant shore/city veil follows. City keeps 0.
+    u.skyHzn = { value: SKYP1 ? 0 : +(QS.get('skyhzn') ?? (SL ? SL_SKY.hzn : 0)) };
+    u.skyHznG = { value: +(QS.get('skyhzng') ?? SL_SKY.hzng) };
     sky.material.fragmentShader = sky.material.fragmentShader
-      .replace('void main() {', 'uniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nvoid main() {')
+      .replace('void main() {', 'uniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nuniform float skyHzn;\nuniform float skyHznG;\nvoid main() {')
       .replace('gl_FragColor = vec4( texColor, 1.0 );', `{ float hz = skyHaze * smoothstep( 0.05, 0.75, direction.y );
         float lv = max( texColor.b, dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) );
-        texColor = mix( texColor, vec3( lv ) * vec3( 0.86, 0.93, 1.0 ), hz ); }
+        texColor = mix( texColor, vec3( lv ) * vec3( 0.86, 0.93, 1.0 ), hz );
+        float hb = skyHzn * ( 1.0 - smoothstep( -0.02, 0.32, direction.y ) );
+        texColor = mix( texColor, vec3( max( lv, dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * skyHznG ) * vec3( 0.95, 0.97, 1.0 ), hb ); }
       gl_FragColor = vec4( min( texColor * skyScale, vec3( skyMax ) ), 1.0 );`);
     sky.material.needsUpdate = true;
 

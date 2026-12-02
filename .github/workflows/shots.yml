@@ -10,7 +10,7 @@ on:
     branches: [main]
     paths: ['app/**', 'tools/shots/**']
 permissions: { contents: read }
-concurrency: { group: 'shots-${{ github.ref }}', cancel-in-progress: true }
+concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}', cancel-in-progress: true }
 jobs:
   shots:
     runs-on: ubuntu-latest
