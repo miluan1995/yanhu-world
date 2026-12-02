@@ -197,8 +197,8 @@ async function build(scene, ctx) {
       if (e > 120 && CURV) { const i = (k / nx) | 0, j = k - i * nx, h = FH[k];
         const r1 = (Hf(i, j + 1) + Hf(i, j - 1) + Hf(i + 1, j) + Hf(i - 1, j)) / 4, r2 = (Hf(i, j + 2) + Hf(i, j - 2) + Hf(i + 2, j) + Hf(i - 2, j) + Hf(i + 2, j + 2) + Hf(i - 2, j - 2) + Hf(i + 2, j - 2) + Hf(i - 2, j + 2)) / 8;
         const cv = (h - r1) * 0.6 + (h - r2) * 0.4, w = Math.min((e - 120) / 200, 1) * CURV;
-        if (cv > 0) cc.lerp(cRidge, Math.min(cv / 28, 1) * 0.65 * w);
-        else { cc.lerp(cGully, Math.min(-cv / 28, 1) * 0.6 * w); cc.multiplyScalar(1 - Math.min(-cv / 40, 1) * 0.35 * w); } }
+        if (cv > 0) cc.lerp(cRidge, Math.min(cv / 22, 1) * 0.85 * w);
+        else { cc.lerp(cGully, Math.min(-cv / 22, 1) * 0.8 * w); cc.multiplyScalar(1 - Math.min(-cv / 30, 1) * 0.5 * w); } }
       col[k * 3] = cc.r; col[k * 3 + 1] = cc.g; col[k * 3 + 2] = cc.b; }
     // chunked LOD (perf on 2-core / SwiftShader): 32-cell chunks, 100 m where a chunk's relief is > 400 m (中条山 face),
     // 200 m for 120–400 m, 400 m on the plain; 40 m skirts hide the T-junction cracks; each chunk is frustum-culled on its own. The planar
@@ -226,7 +226,7 @@ async function build(scene, ctx) {
     // ridge 12–20 km away; the target film shows it clearly through haze → this mesh fogs at 0.3× the density 【估】
     // r3: the veil over 中条山 in the target is teal-blue, not the horizon grey → fog colour pulled toward teal (?fartint=)
     const tealFog = lin('#5f8f93');
-    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || 0.22) }; sh.uniforms.uTeal = { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.45) };
+    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || 0.14) }; sh.uniforms.uTeal = { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
       sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.27, uTint );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
     const farMeshes = farGeos.map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
@@ -250,7 +250,7 @@ async function build(scene, ctx) {
     if (season === 'spring') return [p.c, p.k === 'open' ? 1 : 0.75];
     if (season === 'winter') return [p.k === 'open' ? '#8f948f' : '#e2e2de', p.k === 'open' ? 1 : 0.25];
     if (season === 'qicai') return p.k === 'open' ? ['#3f525a', 1] : [QICAI[hash(p.id) % QICAI.length], 0.45];
-    if (p.k === 'open' || p.k === 'far') return ['#3f525a', 1];
+    if (p.k === 'open' || p.k === 'far') return ['#33525a', 1];   // r3: a touch more teal (屿境 W lake #276674/#1e3d40 under blue sky)
     if (p.k === 'qicai') return ['#5e6a4e', 0.45];
     return [SUMMER[hash(p.id) % SUMMER.length], 0.6];
   };
@@ -262,7 +262,7 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 0.02), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.62) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
@@ -402,7 +402,7 @@ async function build(scene, ctx) {
     const crownMat = new THREE.MeshStandardMaterial({ color: 0x4f6a2e, roughness: 0.9 });   // r1b: smooth lumpy crowns (flat-shaded d1 read as low-poly at eye level)
     // r3: leaf canopies scatter sky light through: add a fraction of the zenith irradiance to every crown normal, so the
     // undersides seen from below are dim green, not black (?crownfill=, 0 = r2)
-    crownMat.onBeforeCompile = (sh) => { sh.uniforms.uFill = { value: +(Q.get('crownfill') ?? 0.45) };
+    crownMat.onBeforeCompile = (sh) => { sh.uniforms.uFill = { value: +(Q.get('crownfill') ?? 1.0) };
       sh.fragmentShader = 'uniform float uFill;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( STANDARD )\n iblIrradiance += uFill * getIBLIrradiance( normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );\n#endif'); };
     crownMat.userData.hooks = ['slcrown'];
     const ti = new THREE.InstancedMesh(trunkG, trunkMat, trees.length), ci = new THREE.InstancedMesh(crownG, crownMat, trees.length);
@@ -537,7 +537,7 @@ async function build(scene, ctx) {
     const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, alphaMap: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, emissive: 0xdfe6ee, emissiveIntensity: 0, fog: true });
     // r3: real cumulus sits in clearer air than the ground haze: with the scene fog (15 km visibility) the deck was
     // fog-grey beyond ~5 km, so the low sky band and its reflection in the west/east lake had no clouds (?cloudfog=)
-    cm.onBeforeCompile = (sh) => { sh.uniforms.uCF = { value: +(Q.get('cloudfog') ?? 0.25) };
+    cm.onBeforeCompile = (sh) => { sh.uniforms.uCF = { value: +(Q.get('cloudfog') ?? 0.15) };
       sh.fragmentShader = 'uniform float uCF;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp( - fogDensity * uCF * vFogDepth );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif'); };
     cm.userData.hooks = ['slcloud'];
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), cm); cloud.rotation.x = -Math.PI / 2; cloud.position.set(1800, 1800, 2400); cloud.renderOrder = -1;
