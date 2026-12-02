@@ -350,7 +350,9 @@ async function build(scene, ctx) {
       #include <opaque_fragment>`);
   };
   wmat.userData.hooks = ['slwater'];
-  const wmesh = new THREE.Mesh(mergeGeometries(wg), wmat); wmesh.receiveShadow = true; wmesh.name = 'sl-water';
+  // r4: the P008 'ghost' persisted with the mirror off and with 0.3/0.6 m water steps, and its curved edges sit at the CSM
+  // cascade range (≤420 m): shadow-cascade seams on the flat brine. The mirror-dominated surface takes no shadows (?wshadow=1 restores)
+  const wmesh = new THREE.Mesh(mergeGeometries(wg), wmat); wmesh.receiveShadow = Q.get('wshadow') === '1'; wmesh.name = 'sl-water';
   if (Q.get('slm') !== '0') wmesh.onBeforeRender = () => mirror.update(); else U.uMir.value = 0;
   if (Q.get('slw') === '0') wmesh.visible = false;
   mirror.hide.push(wmesh); if (farLOD) { mirror.hide.push(...farLOD.fine); mirror.show.push(farLOD.mir); }
