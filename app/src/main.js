@@ -350,8 +350,13 @@ function buildFarLOD() {
     const m = Array.isArray(o.material) ? null : o.material; if (!m || m.transparent || m.isShaderMaterial || !o.geometry.attributes.position) return;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 600) return;
     col.copy(m.color || col.set(1, 1, 1)); const tm = meanOf(m.map); if (tm) col.multiply(tm); else if (m.map) col.multiplyScalar(0.75);
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
-    g.morphAttributes = {}; g.applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals();
+    const g0 = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), g = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'color']) { const at = g0.attributes[k]; if (!at) continue;   // meshopt GLBs: quantized / interleaved → float32
+      const n = at.count, isz = k === 'color' ? 3 : at.itemSize, arr = new Float32Array(n * isz);
+      for (let i = 0; i < n; i++) { arr[i * isz] = at.getX(i); if (isz > 1) arr[i * isz + 1] = at.getY(i); if (isz > 2) arr[i * isz + 2] = at.getZ(i); }
+      g.setAttribute(k, new THREE.BufferAttribute(arr, isz)); }
+    g0.dispose();
+    g.applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals();
     const n = g.attributes.position.count, vc = new Float32Array(n * 3), oc = g.attributes.color && m.vertexColors ? g.attributes.color : null;
     for (let i = 0; i < n; i++) { vc[i * 3] = col.r * (oc ? oc.getX(i) : 1); vc[i * 3 + 1] = col.g * (oc ? oc.getY(i) : 1); vc[i * 3 + 2] = col.b * (oc ? oc.getZ(i) : 1); }
     g.setAttribute('color', new THREE.BufferAttribute(vc, 3));

@@ -164,6 +164,7 @@ function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus:
 }
 
 // ---------- planar reflection (Reflector.js method, MIT) ----------
+const MIRCLIP = new URLSearchParams(location.search).get('mirclip') !== '0';
 class PlanarMirror {
   constructor(renderer, scene, camera, y, scale = 0.5) {
     Object.assign(this, { renderer, scene, camera, y });
@@ -185,17 +186,24 @@ class PlanarMirror {
     vc.far = cam.far; vc.near = cam.near; vc.fov = cam.fov; vc.updateMatrixWorld(); vc.projectionMatrix.copy(cam.projectionMatrix);
     this.texM.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
     // oblique near plane = water plane (Lengyel), as in Reflector.js
+    // r6: the oblique near plane skews the far plane and spends the depth range on it: at 8–20 km (中条山, its foothills and the
+    // villages) the mirror's depth test stair-stepped the reflected ridge (same with ripples off and with a full-res RT, runs
+    // c1/c2/f1). Default now = a user clip plane at the water (renderer.clippingPlanes) with the normal projection;
+    // ?mirclip=0 → r1–r5 oblique matrix.
+    if (!MIRCLIP) {
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(N, P).applyMatrix4(vc.matrixWorldInverse);
     const clip = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), pm = vc.projectionMatrix.elements;
     const q = new THREE.Vector4((Math.sign(clip.x) + pm[8]) / pm[0], (Math.sign(clip.y) + pm[9]) / pm[5], -1, (1 + pm[10]) / pm[14]);
     clip.multiplyScalar(2 / clip.dot(q)); pm[2] = clip.x; pm[6] = clip.y; pm[10] = clip.z + 1 - 0.003; pm[14] = clip.w;
-    vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
+    vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert(); }
     const r = this.renderer, prevRT = r.getRenderTarget(), prevAuto = r.shadowMap.autoUpdate, prevXR = r.xr.enabled;
     for (const o of this.hide) o.visible = false; for (const o of this.show) o.visible = true;
     r.xr.enabled = false; r.shadowMap.autoUpdate = false;
     r.setRenderTarget(this.rt); r.state.buffers.depth.setMask(true); if (r.autoClear === false) r.clear();
     const C = window.__yhCull; if (C) C.apply(vc, 2);                 // r5: contribution culling for the mirror camera
+    const prevClip = r.clippingPlanes; if (MIRCLIP) { this.cp = this.cp || [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(this.y - 0.05))]; r.clippingPlanes = this.cp; }
     r.render(this.scene, vc);
+    r.clippingPlanes = prevClip;
     if (C) C.apply(this.camera);
     r.xr.enabled = prevXR; r.shadowMap.autoUpdate = prevAuto; r.setRenderTarget(prevRT);
     for (const o of this.hide) o.visible = true; for (const o of this.show) o.visible = false;
