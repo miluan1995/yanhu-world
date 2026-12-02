@@ -50,9 +50,9 @@ const AOComposite = {
 const GradeShader = {
   // defaults = r2 pick (variant E2 + vibrance); r3: crush 0.02 → 0 and a 0.035 toe lift (?glift=)
   uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(1024, 576) }, sharp: { value: 0.9 }, con: { value: 1.25 },
-    pivot: { value: 0.42 }, crush: { value: 0.0 }, lift: { value: 0.035 }, cool: { value: 0.02 }, olive: { value: 0.35 }, sat: { value: 1.4 }, vib: { value: 0.5 }, grain: { value: 0.012 } },
+    pivot: { value: 0.42 }, shoulder: { value: 1.0 }, crush: { value: 0.0 }, lift: { value: 0.035 }, cool: { value: 0.02 }, olive: { value: 0.35 }, sat: { value: 1.4 }, vib: { value: 0.5 }, grain: { value: 0.012 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float sharp, con, pivot, crush, lift, cool, olive, sat, vib, grain; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float sharp, con, pivot, shoulder, crush, lift, cool, olive, sat, vib, grain; varying vec2 vUv;
     float h12(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 px = 1.5 / res;
@@ -64,6 +64,9 @@ const GradeShader = {
       // S-curve: linear gain about the pivot, rolled off smoothly into 0 and 1
       float Lc = pivot + (L - pivot) * con;
       Lc = mix(Lc, smoothstep(0.0, 1.0, clamp(Lc, 0.0, 1.0)), 0.25);
+      // r4 highlight shoulder: above 'shoulder' roll off with tanh so cloud tops / bright mirror stop near p99 ≈ 0.87–0.92
+      // (targets 220–239) instead of clipping; 1.0 = off (city)
+      if (shoulder < 0.999 && Lc > shoulder) Lc = shoulder + (1.0 - shoulder) * tanh((Lc - shoulder) / (1.0 - shoulder));
       Lc = clamp(Lc, 0.0, 1.0);
       c *= Lc / max(L, 1e-4);
       float sh = 1.0 - smoothstep(0.0, 0.32, Lc);                      // shadow weight
@@ -83,10 +86,14 @@ const GradeShader = {
 const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
 const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
+// r4 picks (runs sA/sB/sC/V1/V2/xE/xN/xV, see work notes): haze .8, horizon band .7, view gain 3.5 on the anti-solar side,
+// exposure 1.1, grade saturation 1.25 (platform sat .35 → target .18)
+const SL_SKY = { hz: 0.8, hzn: 0.7, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
 // r2 exposure: noon frames measured ~20 % darker than the targets (p50 100 vs 123). EXPO scales the metered
 // exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
-const EXPO = +(QS.get('expo') || (SL ? 1.0 : 0.72));
+const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : 0.72));
 const GRADE = QS.get('grade') ? QS.get('grade') !== '0' : SL;   // r2: on for the salt-lake strip; city opt-in (?grade=1) until it is validated there
+// r4 salt-lake sky defaults (pale hazy summer blue, white-grey horizon); ?skyhz= ?skyhzn= ?skyhzng= override
 const SUNMODE = new URLSearchParams(location.search).get('sun') || 'csm';      // pass 2 A/B: csm | sunlight (r187 SunLight)
 
 // elevation°, sky horizontal irradiance RGB, sun direct-normal irradiance RGB
@@ -158,12 +165,28 @@ export class Lighting {
     // pass 2 (round 2): the turbidity/rayleigh change alone left the zenith navy (s3 north_noon). Winter haze over 运城
     // reads milky grey-blue in every reference frame, so lift the upper sky toward a pale grey of its own blue level
     // (energy-ish preserving: target = max(b, luminance) × cool grey). skyHaze 0 = off (?sky=p1). 【估】 strength.
-    u.skyHaze = { value: SKYP1 ? 0 : +(QS.get('skyhz') ?? (SL ? 0.3 : 0.5)) };   // r2: 屿境 summer sky is clear blue → 0.3 on ?sl=1
+    u.skyHaze = { value: SKYP1 ? 0 : +(QS.get('skyhz') ?? (SL ? SL_SKY.hz : 0.5)) };   // r2: 0.3 on ?sl=1; r4: pale hazy summer blue (SL_SKY)
+    // r4 (?sl=1): the summer reference sky is a pale hazy blue with a bright white-grey band over the horizon (offline
+    // reference, not in repo); Preetham + haze still read deep navy at the zenith and blue at the horizon. skyHzn lifts
+    // the low sky toward a white-grey of the zenith's own brightness × skyHznG (0 = r3 look). The fog colour is metered
+    // from this band, so the distant shore/city veil follows. City keeps 0.
+    u.skyHzn = { value: SKYP1 ? 0 : +(QS.get('skyhzn') ?? (SL ? SL_SKY.hzn : 0)) };
+    u.skyHznG = { value: +(QS.get('skyhzng') ?? SL_SKY.hzng) };
+    // r4: zenith lift (upper sky × skyZL relative to the horizon: the hazy reference sky is nearly flat in brightness, the
+    // Preetham zenith ~3× darker) and a view-only gain skyView on the visible sky + its mirror image; the env/IBL capture
+    // runs with skyView = 1 so ambient light stays calibrated to the irradiance table (?skyzl= ?skyview=)
+    u.skyZL = { value: +(QS.get('skyzl') ?? (SL ? SL_SKY.zl : 1)) };
+    u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : 1)) };
     sky.material.fragmentShader = sky.material.fragmentShader
-      .replace('void main() {', 'uniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nvoid main() {')
+      .replace('void main() {', 'uniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nuniform float skyHzn;\nuniform float skyHznG;\nuniform float skyZL;\nuniform float skyView;\nvoid main() {')
       .replace('gl_FragColor = vec4( texColor, 1.0 );', `{ float hz = skyHaze * smoothstep( 0.05, 0.75, direction.y );
         float lv = max( texColor.b, dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) );
-        texColor = mix( texColor, vec3( lv ) * vec3( 0.86, 0.93, 1.0 ), hz ); }
+        texColor = mix( texColor, vec3( lv ) * vec3( 0.86, 0.93, 1.0 ), hz );
+        float hb = skyHzn * ( 1.0 - smoothstep( -0.02, 0.32, direction.y ) );
+        texColor = mix( texColor, vec3( max( lv, dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * skyHznG ) * vec3( 0.95, 0.97, 1.0 ), hb );
+        // skyView weighted to the anti-solar half: the hazy reference sky away from the sun is nearly as bright as toward it
+        float aw = 0.5 - 0.5 * dot( direction, normalize( vSunDirection ) );
+        texColor *= mix( 1.0, skyZL, smoothstep( 0.02, 0.6, direction.y ) ) * mix( 1.0, skyView, aw ); }
       gl_FragColor = vec4( min( texColor * skyScale, vec3( skyMax ) ), 1.0 );`);
     sky.material.needsUpdate = true;
 
@@ -217,8 +240,8 @@ export class Lighting {
       if (GRADE) {
         const g = this.grade = new ShaderPass(GradeShader); g.uniforms.res.value.copy(size);
         // salt-lake defaults are the r2 picks; city (?grade=1) gets a gentler, unvalidated version 【估】
-        const D = SL ? {} : { sharp: 0.3, con: 1.08, crush: 0.015, lift: 0.0, cool: 0.01, olive: 0.0, sat: 1.12, grain: 0.008 };
-        for (const k of ['sharp', 'con', 'pivot', 'crush', 'lift', 'cool', 'olive', 'sat', 'vib', 'grain']) {
+        const D = SL ? { shoulder: SL_SKY.shoulder, sat: SL_SKY.sat } : { sharp: 0.3, con: 1.08, crush: 0.015, lift: 0.0, cool: 0.01, olive: 0.0, sat: 1.12, grain: 0.008 };
+        for (const k of ['sharp', 'con', 'pivot', 'shoulder', 'crush', 'lift', 'cool', 'olive', 'sat', 'vib', 'grain']) {
           const q = QS.get('g' + k); if (q !== null) g.uniforms[k].value = +q; else if (D[k] !== undefined) g.uniforms[k].value = D[k];
         }
         this.gradeBase = { sat: g.uniforms.sat.value, vib: g.uniforms.vib.value, olive: g.uniforms.olive.value };
@@ -321,10 +344,10 @@ export class Lighting {
     if (this._calBusy) { this._calNext = [skyE, sunLum, sunDir.clone(), alt]; return; }
     const r = this.renderer, u = this.su;
     const keep = [u.skyScale.value, u.skyMax.value, this.groundMat.color.clone()];
-    u.skyScale.value = 1; u.skyMax.value = 1e9; this.groundMat.color.setRGB(0, 0, 0);
+    u.skyScale.value = 1; u.skyMax.value = 1e9; this.groundMat.color.setRGB(0, 0, 0); const sv = u.skyView.value; u.skyView.value = 1;
     const disc = u.showSunDisc ? u.showSunDisc.value : null; if (u.showSunDisc) u.showSunDisc.value = false;
     this.cubeCam.position.set(0, 0, 0);
-    this.cubeCam.update(r, this.envScene);
+    this.cubeCam.update(r, this.envScene); u.skyView.value = sv;
     const faces = [0, 1, 2, 4, 5];
     if (!this.envRT || !r.readRenderTargetPixelsAsync || QS.get('calsync') === '1') {
       const bufs = faces.map(() => new Uint16Array(32 * 32 * 4));
@@ -364,7 +387,8 @@ export class Lighting {
     const g = GROUND_ALBEDO * (sunLum * Math.max(Math.sin(alt), 0) / Math.PI + target);
     this.groundMat.color.setRGB(g * 0.95, g * 0.92, g * 0.86);
     if (u.showSunDisc) u.showSunDisc.value = false;
-    this.cubeCam.update(r, this.envScene);
+    const sv = u.skyView.value; u.skyView.value = 1;
+    this.cubeCam.update(r, this.envScene); u.skyView.value = sv;
     if (u.showSunDisc) u.showSunDisc.value = disc;
     const prev = this.envRT;
     this.envRT = this.pmrem.fromCubemap(this.cubeRT.texture);

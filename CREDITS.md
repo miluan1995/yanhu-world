@@ -7,7 +7,7 @@
 | 3D-GloBFP (Che et al., 2024) | 建筑高度 | CC BY 4.0 |
 | Mapzen / Tilezen Terrain Tiles (SRTM) | 地形 | 公有领域 / 署名 |
 | ESA WorldCover 2021 v200 | 地表覆盖 | CC BY 4.0 |
-| Copernicus GLO-30 DEM (© DLR e.V. 2010-2014, © Airbus DS 2014-2018, Copernicus / ESA) | 盐湖地形 (`data/saltlake`) | Copernicus DEM licence (署名) |
+| Copernicus GLO-30 DEM (© DLR e.V. 2010-2014, © Airbus DS 2014-2018, Copernicus / ESA) | 盐湖地形 (`data/saltlake`)；中条山正面 `data/saltlake/face.bin` + 烘焙色 `tex/face_col.jpg`（`pipeline/build_saltlake_face.py`，由 DEM 派生） | Licence for the use of the Copernicus WorldDEM-30 (COP-DEM-GLO-30-F)：允许复制、分发、公开传播、改编（署名，见下） |
 | ambientCG / Poly Haven | 盐湖泥、盐壳、堤坝贴图 | CC0 |
 | 盐池/堤坝轮廓 | 自绘矢量（参照 2024-04-09 卫星影像描绘，不含任何影像像素） | — |
 | ambientCG Leaking001, Leaking008, ManholeCover008, Grate001 (Lennart Demes) | 钟楼城台流痕、井盖、雨水箅子贴花 (`tex/aging/decals_cc0.webp`) | CC0 |
@@ -15,5 +15,7 @@
 | 钟楼 / 广场 GLB (`models/`) | 自建 Blender 程序化几何与纹理（不含照片像素） | 本仓库 |
 | Open-Meteo | 实时天气（运行时请求） | CC BY 4.0 |
 | three.js | 渲染 | MIT |
+
+Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 
 仓库不含任何第三方照片；社交平台与新闻图片仅作离线参考，不收录、不转载。

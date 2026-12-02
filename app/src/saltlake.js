@@ -147,7 +147,8 @@ async function build(scene, ctx) {
   const { renderer, camera, base } = ctx;
   const B = base + 'saltlake/', TEXB = B + 'tex/';
   const fj = (f) => fetch(B + f).then(r => r.json());
-  const [meta, water, dykes, cw, feats, blds, far] = await Promise.all(['meta.json', 'water.json', 'dykes.json', 'causeway.json', 'features.json', 'buildings.json', 'far.json'].map(fj));
+  const [meta, water, dykes, cw, feats, blds, far, face] = await Promise.all(['meta.json', 'water.json', 'dykes.json', 'causeway.json', 'features.json', 'buildings.json', 'far.json',
+    'face.json'].map(f => fj(f).catch(() => null)));
   // backdrop (中条山 ~10–20 km south) needs a longer far plane than the city's 6 km
   camera.far = Math.max(camera.far, 45000); camera.updateProjectionMatrix();
   const root = new THREE.Group(); root.name = 'saltlake'; scene.add(root);
@@ -169,7 +170,7 @@ async function build(scene, ctx) {
     for (let i = 0; i < nz - 1; i++) for (let j = 0; j < nx - 1; j++) { const a = i * nx + j, b = a + 1, c = a + nx, d = c + 1; idx[n++] = a; idx[n++] = c; idx[n++] = b; idx[n++] = b; idx[n++] = c; idx[n++] = d; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
     const tex = await loader.loadAsync(B + G.file); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); m.receiveShadow = true; root.add(m);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); m.receiveShadow = true; m.name = 'sl-terrain'; root.add(m);
   }
 
   let farLOD = null;
@@ -221,7 +222,11 @@ async function build(scene, ctx) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g; };
     const fineS = +(Q.get('farlod') || 1), CH = 32, farGeos = [];
+    // r4: chunks covered by the GLO-30 face grid (face.json far_rows/far_cols) are drawn from it instead (?face=0 off)
+    const FACE = face && Q.get('face') !== '0';
+    const inFace = (i0, j0) => FACE && i0 >= face.far_rows[0] && i0 < face.far_rows[1] && j0 >= face.far_cols[0] && j0 < face.far_cols[1];
     for (let i0 = 0; i0 < nz - 1; i0 += CH) for (let j0 = 0; j0 < nx - 1; j0 += CH) {
+      if (inFace(i0, j0)) continue;
       let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + CH, nz - 1); i++) for (let j = j0; j <= Math.min(j0 + CH, nx - 1); j++) { const h = FH[i * nx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
       if (hi < WL - 1) continue;                                   // fully under the far water sheet
       const rel = hi - Math.max(lo, WL); farGeos.push(chunk(i0, j0, CH, rel > 400 ? fineS : rel > 120 ? Math.max(fineS, 2) : 4)); }   // 100 m on the 中条山 face, 200 m foothills, 400 m plain
@@ -235,6 +240,35 @@ async function build(scene, ctx) {
       sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
     const farMeshes = farGeos.map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
+    // ---- r4: 中条山 face from Copernicus GLO-30 (pipeline/build_saltlake_face.py): 50 m grid, 32-cell chunks (50 m where the
+    // chunk relief > 300 m, 100 m for 100–300 m, 200 m below), draped with a 25 m baked colour (summer palette + broad
+    // spur/valley curvature + two-sided hillshade, derived from the DEM only). Same fog/teal veil as the far mesh.
+    if (FACE) {
+      const GH = new Float32Array(await (await fetch(B + face.file)).arrayBuffer()), gnx = face.nx, gnz = face.nz, gs = face.step;
+      const ftex = await loader.loadAsync(B + face.tex); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
+      const Hg = (i, j) => GH[Math.min(Math.max(i, 0), gnz - 1) * gnx + Math.min(Math.max(j, 0), gnx - 1)];
+      const fchunk = (i0, j0, n, S) => {
+        const i1 = Math.min(i0 + n, gnz - 1), j1 = Math.min(j0 + n, gnx - 1), I = [], J = [];
+        for (let i = i0; i < i1; i += S) I.push(i); I.push(i1); for (let j = j0; j < j1; j += S) J.push(j); J.push(j1);
+        const P = [], N = [], UV = [], idx = [];
+        const vert = (i, j, dy) => { const x = face.x0 + j * gs, z = face.z0 + i * gs, h = Hg(i, j);
+          const gx = (Hg(i, j + 1) - Hg(i, j - 1)) / (2 * gs), gz = (Hg(i + 1, j) - Hg(i - 1, j)) / (2 * gs), L = Math.hypot(gx, 1, gz);
+          P.push(x, h + dy, z); N.push(-gx / L, 1 / L, -gz / L); UV.push((x - face.x0) / (face.x1 - face.x0), 1 - (z - face.z0) / (face.z1 - face.z0)); return P.length / 3 - 1; };
+        const W = J.length; for (const i of I) for (const j of J) vert(i, j, 0);
+        for (let a = 0; a < I.length - 1; a++) for (let b = 0; b < W - 1; b++) { const p = a * W + b, q = p + 1, r = p + W, t = r + 1; idx.push(p, r, q, q, r, t); }
+        const skirt = (list) => { for (let m = 0; m < list.length - 1; m++) { const [i, j] = list[m], [i2, j2] = list[m + 1];
+          const a0 = vert(i, j, 0), b0 = vert(i2, j2, 0), a1 = vert(i, j, -40), b1 = vert(i2, j2, -40); idx.push(a0, a1, b0, b0, a1, b1, a0, b0, a1, b0, b1, a1); } };
+        skirt(J.map(j => [I[0], j])); skirt(J.map(j => [I[I.length - 1], j])); skirt(I.map(i => [i, J[0]])); skirt(I.map(i => [i, J[W - 1]]));
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g; };
+      const facm = new THREE.MeshStandardMaterial({ map: ftex, roughness: 1 });
+      facm.onBeforeCompile = fm.onBeforeCompile; facm.userData.hooks = ['slface'];
+      const FC = 32;
+      for (let i0 = 0; i0 < gnz - 1; i0 += FC) for (let j0 = 0; j0 < gnx - 1; j0 += FC) {
+        let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + FC, gnz - 1); i++) for (let j = j0; j <= Math.min(j0 + FC, gnx - 1); j++) { const h = GH[i * gnx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
+        if (hi < WL - 1) continue;
+        const rel = hi - Math.max(lo, WL), m = new THREE.Mesh(fchunk(i0, j0, FC, rel > 300 ? 1 : rel > 100 ? 2 : 4), facm); m.name = 'sl-face'; root.add(m); farMeshes.push(m); }
+    }
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);
     farLOD = { fine: farMeshes, mir: mirFar };
   }
@@ -269,17 +303,21 @@ async function build(scene, ctx) {
   const pushW = (g, look) => { const n = g.attributes.position.count, col = new Float32Array(n * 3), mir = new Float32Array(n), c = lin(look[0]);
     for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; mir[i] = look[1]; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aMir', new THREE.BufferAttribute(mir, 1)); wg.push(g); };
-  for (const p of water.ponds) pushW(triPoly(p, WL), pondLook(p));
-  for (const p of far.water) pushW(triPoly(p, WL - 0.02), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
+  // r4: the open-lake polygons underlap the basins and the far sheet underlaps both; with the 45 km far plane the r3 2 cm
+  // steps z-fought (depth step ≈ 0.05 m at 500 m, 0.2 m at 1 km) → the ghosted streaks / light rectangle beside the
+  // causeway on basin P008. Steps now 0.3 m (open) and 0.6 m (far), below the mirror plane (?wstep=, metres).
+  const WS = +(Q.get('wstep') ?? 0.3);
+  for (const p of water.ponds) pushW(triPoly(p, p.k === 'open' ? WL - WS : WL), pondLook(p));
+  for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.75) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMir = aMir;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat; vec3 wN;`)
+      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint; vec3 wN;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec2 p = vWP.xz;
@@ -293,6 +331,9 @@ async function build(scene, ctx) {
       }`)
       .replace('#include <opaque_fragment>', `
       {
+        // r4: the target's sun sits behind thin cloud — no hard sun glint on the brine; the r3 glint blew the causeway
+        // frame's p99 out (240 vs 221) → keep uGlint of the direct sun specular (?glint=, 1 = r3)
+        outgoingLight -= reflectedLight.directSpecular * (1.0 - uGlint);
         vec3 V = normalize(cameraPosition - vWP);
         float cosT = clamp(dot(V, wN), 0.0, 1.0);
         float F0 = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
@@ -331,11 +372,11 @@ async function build(scene, ctx) {
       : new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), normalMap: tx('dyke_nor.jpg', false, 4), color: 0xcfcdc4, roughness: 0.95 });
     const sideMat = new THREE.MeshStandardMaterial({ map: tx('mud_col.jpg', true, 2.5), normalMap: tx('mud_nor.jpg', false, 2.5), color: 0x8b8a80, roughness: 0.55, side: THREE.DoubleSide });   // wet mud at the waterline
     const mt = new THREE.Mesh(mergeGeometries(tops), topMat), ms = new THREE.Mesh(mergeGeometries(sides), sideMat);
-    mt.receiveShadow = ms.receiveShadow = true; mt.castShadow = true; root.add(mt, ms);
+    mt.receiveShadow = ms.receiveShadow = true; mt.castShadow = true; mt.name = ms.name = 'sl-dyke'; root.add(mt, ms);
   }
 
   // ---------- causeway ----------
-  const cl = cw.cl, cy = cw.y, half = cw.width / 2;
+  const cl = cw.cl, cy = cw.y, half = cw.width / 2; let treeKit = null;
   {
     const S = cw.section, cH = S.carriage / 2;              // ±12 carriageway
     // markings texture: one 15 m repeat across the 24 m carriageway
@@ -371,7 +412,7 @@ async function build(scene, ctx) {
     const crestMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.85 });
     const ripMat = new THREE.MeshStandardMaterial({ map: tx('rip_col.jpg', true, 3), normalMap: tx('rip_nor.jpg', false, 3), color: 0xb0a89c, roughness: 0.95, side: THREE.DoubleSide });
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.7, side: THREE.DoubleSide });
-    const add = (geos, mat, cast = false) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; m.castShadow = cast; root.add(m); return m; };
+    const add = (geos, mat, cast = false) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; m.castShadow = cast; m.name = 'sl-cw'; root.add(m); return m; };
     // kerbs (0.2 m up) and belts / walks on both sides (o>0 = west)
     const KH = 0.2, BH = 0.25;
     add(ribbon(cl, cy, [[b0, 0, b0, KH], [-b0, KH, -b0, 0], [b0, KH, b0 + 0.3, KH], [-b0 - 0.3, KH, -b0, KH], [w1, KH, w1, BH + 0.1], [-w1, BH + 0.1, -w1, KH]]), kerbMat);
@@ -403,11 +444,13 @@ async function build(scene, ctx) {
       M.compose(new THREE.Vector3(x + rx * o, y + KH, z + rz * o), q, sc);
       for (const m of im) m.setMatrixAt(k, M); k++; void ang;
     }
-    for (const m of im) { m.castShadow = true; m.receiveShadow = true; root.add(m); }
+    for (const m of im) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-lamps'; root.add(m); }
     // trees: 4 rows (2 per green belt) every 7 m 【估】, two species-ish shapes
     const rows = [b0 + 1.6, b1 - 1.6, -b0 - 1.6, -b1 + 1.6], trees = [];
     let rs = 9; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
-    for (const o of rows) for (let s = 4 + (o > 0 ? 0 : 3.5); s < cw.length - 3; s += cw.tree_spacing) trees.push([o, s + (rnd() - 0.5) * 1.2, 0.8 + rnd() * 0.45]);
+    // r4: denser rows (offline reference: an almost closed canopy along the road) → 5 m (?treesp=, r3 7 m)
+    const TSP = +(Q.get('treesp') || 5);
+    for (const o of rows) for (let s = 4 + (o > 0 ? 0 : TSP / 2); s < cw.length - 3; s += TSP) trees.push([o, s + (rnd() - 0.5) * 1.2, 0.8 + rnd() * 0.45]);
     const trunkG = new THREE.CylinderGeometry(0.12, 0.18, 2.6, 6); trunkG.translate(0, 1.3, 0);
     const crownG = new THREE.IcosahedronGeometry(1.9, 2); crownG.scale(1, 1.1, 1); crownG.translate(0, 3.9, 0);
     { const p = crownG.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * Math.sin(p.getX(i) * 3.1 + p.getZ(i) * 2.3) * Math.cos(p.getY(i) * 2.7) + 0.09 * Math.sin(p.getX(i) * 7.3 - p.getY(i) * 6.1 + p.getZ(i) * 5.7); p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f); } crownG.computeVertexNormals(); }
@@ -423,35 +466,113 @@ async function build(scene, ctx) {
     trees.forEach(([o, s, f], i) => { const [x, y, z, tx_, tz_] = at(Math.max(0, s)); const rx = -tz_, rz = tx_;
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + BH, z + rz * o), q, new THREE.Vector3(f, f, f));
       ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, col.setHSL(0.2 + rnd() * 0.06, 0.38 + rnd() * 0.15, 0.2 + rnd() * 0.07)); });
-    for (const m of [ti, ci]) { m.castShadow = true; m.receiveShadow = true; root.add(m); }
+    for (const m of [ti, ci]) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-trees'; root.add(m); }
+    treeKit = { trunkG, crownG, trunkMat, crownMat };
+
+    try {
+    // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
+    const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3a5224, roughness: 0.95 });
+    const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
+    add(ribbon(cl, cy, [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
+      [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], { flipWalls: false }), hedgeMat, true).material.side = THREE.DoubleSide;
+    // r4 · utility poles: grey concrete poles with two cross-arms in the east belt, ≈50 m apart 【估 spacing】
+    { const pg = new THREE.CylinderGeometry(0.13, 0.2, 12, 8); pg.translate(0, 6, 0);
+      const a1 = new THREE.BoxGeometry(0.12, 0.12, 2.6); a1.translate(0, 11.4, 0); const a2 = a1.clone(); a2.translate(0, -1.3, 0);
+      const insG = new THREE.CylinderGeometry(0.06, 0.06, 0.25, 6); const ins = []; for (const dz of [-1.1, -0.4, 0.4, 1.1]) { const g = insG.clone(); g.translate(0, 11.6, dz); ins.push(g); }
+      const poleGeo = mergeGeometries([pg, a1, a2, ...ins]);
+      const pMat = new THREE.MeshStandardMaterial({ color: 0x9c9b96, roughness: 0.8 });
+      const list = []; for (let s = 20; s < cw.length - 10; s += 50) list.push(s);
+      const pim = new THREE.InstancedMesh(poleGeo, pMat, list.length);
+      list.forEach((s, i) => { const [x, y, z, tx_, tz_] = at(s), rx = -tz_, rz = tx_, o = -(hm + 1.6);
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-tz_, tx_)); M.compose(new THREE.Vector3(x + rx * o, y + BH, z + rz * o), q, sc); pim.setMatrixAt(i, M); });
+      pim.castShadow = pim.receiveShadow = true; root.add(pim); }
+    // r4 · traffic on 盐湖大道: simple instanced low-poly cars, 3 lanes each way, plausible colour mix, moving along the
+    // lanes (right-hand traffic); denser within 400 m of the 观景台 junction 【估 density】 (?cars=0 off, ?cars=N density ×)
+    const CARS = Q.get('cars') === null ? 1 : +Q.get('cars');
+    if (CARS > 0) {
+      const body = new THREE.BoxGeometry(4.5, 0.72, 1.82); body.translate(0, 0.32 + 0.36, 0);
+      const cab = new THREE.BoxGeometry(2.4, 0.58, 1.62); cab.translate(-0.25, 1.04 + 0.29, 0);
+      const under = new THREE.BoxGeometry(4.1, 0.34, 1.7); under.translate(0, 0.17 + 0.03, 0);
+      const PAL = [[0xf1f1ee, 0.36], [0xb9bcbf, 0.2], [0x1b1c1f, 0.14], [0x6a6d71, 0.12], [0xa3241f, 0.08], [0x2c4d86, 0.06], [0x7a6a55, 0.04]];
+      const pick = () => { let r = rnd(); for (const [c, w] of PAL) { if ((r -= w) <= 0) return c; } return PAL[0][0]; };
+      const P0 = feats.platform.edge; let sJ = 0, dJ = 1e9; for (let s = 0; s < cw.length; s += 5) { const [x, , z] = at(s), d = Math.hypot(x - P0[0], z - P0[1]); if (d < dJ) { dJ = d; sJ = s; } }
+      const cars = [];
+      for (const o of [1.9, 5.6, 9.4, -1.9, -5.6, -9.4]) for (let s = rnd() * 30; s < cw.length; s += (30 + rnd() * 60) / CARS * (Math.abs(s - sJ) < 400 ? 0.55 : 1))
+        cars.push({ o: o + (rnd() - 0.5) * 0.4, s, v: (o > 0 ? 1 : -1) * (Math.abs(o) > 8 ? 9 + rnd() * 3 : 12 + rnd() * 5), c: pick() });
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.4 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x1d2328, roughness: 0.1, metalness: 0.6 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 });
+      const ims = [new THREE.InstancedMesh(body, bodyMat, cars.length), new THREE.InstancedMesh(cab, glassMat, cars.length), new THREE.InstancedMesh(under, darkMat, cars.length)];
+      const cc2 = new THREE.Color(); cars.forEach((c, i) => ims[0].setColorAt(i, cc2.set(c.c)));
+      const Yv = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3();
+      const place = () => { cars.forEach((c, i) => { const [x, y, z, tx_, tz_] = at(c.s), rx = -tz_, rz = tx_;
+        q.setFromAxisAngle(Yv, Math.atan2(-tz_, tx_) + (c.v < 0 ? Math.PI : 0)); M.compose(pos.set(x + rx * c.o, y, z + rz * c.o), q, sc); for (const m of ims) m.setMatrixAt(i, M); });
+        for (const m of ims) m.instanceMatrix.needsUpdate = true; };
+      place(); for (const m of ims) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.name = 'sl-cars'; root.add(m); }
+      let tl = performance.now(); const L = cw.length;
+      const tickCars = () => { const t = performance.now(), dt = Math.min((t - tl) / 1000, 0.25); tl = t;
+        for (const c of cars) { c.s += c.v * dt; if (c.s > L) c.s -= L; if (c.s < 0) c.s += L; } place(); requestAnimationFrame(tickCars); };
+      if (Q.get('carsmove') !== '0') requestAnimationFrame(tickCars);
+    }
+    } catch (e) { console.error('saltlake r4 causeway props failed', e); }
   }
 
   // ---------- platform (观景台), 驿站, 碑 ----------
+  const platformTrees = []; let platformInfo = null;
   {
     const P = feats.platform, y = P.y;
     const top = triPoly({ p: P.p, h: [] }, y + 0.25 + 0.1);
-    const pave = pbr('large_grey_tiles', 1.2, { color: 0xc9c5bd });
+    // r4: grey granite paving (offline reference: mid-grey stone in 0.6 × 1.2 m running bond with darker joints and a
+    // few lighter bands) — procedural canvas, metres in world x/z (triPoly uv), tone per stone 【估】 (?pave=0 → r3 tiles)
+    let pave;
+    if (Q.get('pave') !== '0') {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d');
+      let ps = 21; const pr = () => ((ps = (ps * 16807) % 2147483647) / 2147483647);
+      g.fillStyle = '#5d5d5a'; g.fillRect(0, 0, 512, 512);                     // joints
+      const SW = 512 / 10, SH = 512 / 20;                                    // 12 m tile: 10 × 1.2 m by 20 × 0.6 m
+      for (let r = 0; r < 20; r++) for (let c = -1; c < 10; c++) { const x0 = c * SW + (r % 2) * SW / 2, v = 128 + (pr() - 0.5) * 34 + (r % 10 === 0 ? 22 : 0);
+        g.fillStyle = `rgb(${v | 0},${(v + 1) | 0},${(v - 2) | 0})`; g.fillRect(x0 + 1.2, r * SH + 1.2, SW - 2.4, SH - 2.4);
+        for (let k = 0; k < 14; k++) { const w = 128 + (pr() - 0.5) * 60; g.fillStyle = `rgba(${w | 0},${w | 0},${w | 0},0.25)`; g.fillRect(x0 + 2 + pr() * (SW - 6), r * SH + 2 + pr() * (SH - 5), 2, 2); } }
+      const pt = new THREE.CanvasTexture(cv); pt.wrapS = pt.wrapT = THREE.RepeatWrapping; pt.repeat.set(1 / 12, 1 / 12); pt.colorSpace = THREE.SRGBColorSpace; pt.anisotropy = 8;
+      pave = new THREE.MeshStandardMaterial({ map: pt, color: 0xd4d2cc, roughness: 0.85 });
+    } else pave = pbr('large_grey_tiles', 1.2, { color: 0xc9c5bd });
     const m = new THREE.Mesh(top, pave); m.receiveShadow = true; root.add(m);
     const wl = new THREE.Mesh(walls(P.p, meta.water_level - 1.2, y + 0.35), new THREE.MeshStandardMaterial({ color: 0xbdb7ac, roughness: 0.85, side: THREE.DoubleSide }));
     wl.receiveShadow = true; root.add(wl);
-    // railing along the arc: posts every 2 m + top rail
-    const arc = P.p.slice(1, -1); const posts = [];
-    for (let i = 1; i < arc.length; i++) { const [ax, az] = arc[i - 1], [bx, bz] = arc[i], L = Math.hypot(bx - ax, bz - az);
-      for (let s = 0; s < L; s += 2) posts.push([ax + (bx - ax) * s / L, az + (bz - az) * s / L]); }
-    const pg = new THREE.BoxGeometry(0.12, 1.1, 0.12); pg.translate(0, 0.55, 0);
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x7c8086, roughness: 0.4, metalness: 0.7 });
-    const pi = new THREE.InstancedMesh(pg, railMat, posts.length); const M = new THREE.Matrix4();
-    posts.forEach(([x, z], i) => { M.makeTranslation(x, y + 0.35, z); pi.setMatrixAt(i, M); }); pi.castShadow = true; root.add(pi);
-    const curve = new THREE.CatmullRomCurve3(arc.map(([x, z]) => new THREE.Vector3(x, y + 0.35 + 1.1, z)));
-    root.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 200, 0.05, 5, false), railMat));
-    // grass beds with trees 【估 from target stills】: three rounded rectangles on a ring at 0.55 R
+    // r4: low grey stone balustrade along the arc (offline reference: square posts ≈2.2 m apart, thin balusters, a heavy top
+    // rail, ≈1.1 m high, on a dark stone kerb) — replaces the r1 metal posts + tube
+    const arc = P.p.slice(1, -1); const posts = [], bal = [], segs = [];
+    for (let i = 1; i < arc.length; i++) { const [ax, az] = arc[i - 1], [bx, bz] = arc[i], L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(-(bz - az), bx - ax);
+      segs.push([(ax + bx) / 2, (az + bz) / 2, L, ang]);
+      for (let s2 = 0; s2 < L; s2 += 2.2) posts.push([ax + (bx - ax) * s2 / L, az + (bz - az) * s2 / L, ang]);
+      for (let s2 = 0.35; s2 < L; s2 += 0.36) bal.push([ax + (bx - ax) * s2 / L, az + (bz - az) * s2 / L, ang]); }
+    const stone = new THREE.MeshStandardMaterial({ color: 0x9a9890, roughness: 0.8 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x6f6e69, roughness: 0.85 });
+    const M = new THREE.Matrix4(), qq = new THREE.Quaternion(), Yax = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    const inst = (geo, mat, list, f) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((e, i) => { f(e, M); im.setMatrixAt(i, M); }); im.castShadow = im.receiveShadow = true; root.add(im); return im; };
+    const y0 = y + 0.35;
+    const postG = new THREE.BoxGeometry(0.26, 1.15, 0.26); postG.translate(0, 0.575 + 0.2, 0);
+    const balG = new THREE.CylinderGeometry(0.05, 0.07, 0.72, 6); balG.translate(0, 0.2 + 0.12 + 0.36, 0);
+    inst(postG, stone, posts, ([x, z, a], M) => M.compose(new THREE.Vector3(x, y0, z), qq.setFromAxisAngle(Yax, a), one));
+    inst(balG, stone, bal, ([x, z, a], M) => M.compose(new THREE.Vector3(x, y0, z), qq.setFromAxisAngle(Yax, a), one));
+    const railG = new THREE.BoxGeometry(1, 0.16, 0.24); railG.translate(0, 1.1 + 0.2, 0);
+    const lowG = new THREE.BoxGeometry(1, 0.12, 0.2); lowG.translate(0, 0.2 + 0.12, 0);
+    const kerbG = new THREE.BoxGeometry(1, 0.2, 0.45); kerbG.translate(0, 0.1, 0);
+    for (const [g, mat] of [[railG, stone], [lowG, stone], [kerbG, dark]]) inst(g, mat, segs, ([x, z, L, a], M) => M.compose(new THREE.Vector3(x, y0, z), qq.setFromAxisAngle(Yax, a), new THREE.Vector3(L + 0.02, 1, 1)));
+    // r4: raised grass beds with a stone kerb and small trees (offline reference: two curved beds following the arc on the
+    // south half, two straight beds at the back, 3–5 young trees each) 【估 positions】
     const [ex, ez] = P.edge, [tx_, tz_] = P.t, [wx, wz] = P.w;
     const bedMat = new THREE.MeshStandardMaterial({ color: 0x4f6a2a, roughness: 0.95 });
-    for (const a of [0.55, 1.57, 2.6]) {
-      const cx = ex + tx_ * Math.cos(a) * P.r * 0.55 + wx * Math.sin(a) * P.r * 0.55, cz = ez + tz_ * Math.cos(a) * P.r * 0.55 + wz * Math.sin(a) * P.r * 0.55;
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(14, 0.45, 5), bedMat); bed.position.set(cx, y + 0.35 + 0.22, cz);
-      bed.rotation.y = Math.atan2(-(tz_ * -Math.sin(a) + wz * Math.cos(a)), (tx_ * -Math.sin(a) + wx * Math.cos(a))); bed.receiveShadow = bed.castShadow = true; root.add(bed);
-    }
+    const at2 = (a, rr) => [ex + tx_ * Math.cos(a) * P.r * rr + wx * Math.sin(a) * P.r * rr, ez + tz_ * Math.cos(a) * P.r * rr + wz * Math.sin(a) * P.r * rr];
+    const bedGeos = [], kerbGeos = [], bedTrees = [];
+    const bedArc = (a0, a1, r0, r1) => { const pts = []; for (let k = 0; k <= 16; k++) pts.push(at2(a0 + (a1 - a0) * k / 16, r1)); for (let k = 16; k >= 0; k--) pts.push(at2(a0 + (a1 - a0) * k / 16, r0));
+      bedGeos.push(triPoly({ p: pts, h: [] }, y0 + 0.45)); kerbGeos.push(walls(pts, y0, y0 + 0.45));
+      for (let k = 0; k < 4; k++) bedTrees.push(at2(a0 + (a1 - a0) * (k + 0.5) / 4, (r0 + r1) / 2)); };
+    bedArc(0.25, 0.95, 0.66, 0.76); bedArc(2.2, 2.9, 0.66, 0.76); bedArc(1.25, 1.9, 0.30, 0.38);
+    if (bedGeos.length) { const bm = new THREE.Mesh(mergeGeometries(bedGeos), bedMat); bm.receiveShadow = true; root.add(bm);
+      const km = new THREE.Mesh(mergeGeometries(kerbGeos), new THREE.MeshStandardMaterial({ color: 0xb4b1a8, roughness: 0.8, side: THREE.DoubleSide })); km.castShadow = km.receiveShadow = true; root.add(km); }
+    platformTrees.push(...bedTrees.map(([x, z]) => [x, y0 + 0.45, z]));
+    platformInfo = { P, y0 };
     const S = feats.stele; const st = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.6 }));
     st.position.set(S.x, y + 0.35 + S.h / 2, S.z); st.rotation.y = Math.atan2(tx_, tz_); st.castShadow = true; root.add(st);
     const Yz = feats.yizhan; const yz = new THREE.Group();
@@ -459,6 +580,37 @@ async function build(scene, ctx) {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(Yz.w + 0.8, 0.35, Yz.d + 0.8), new THREE.MeshStandardMaterial({ color: 0x3f6e9e, roughness: 0.5 })); roof.position.y = Yz.h + 0.17;
     yz.add(body, roof); yz.position.set(Yz.x, y + 0.35, Yz.z); yz.rotation.y = Math.atan2(tx_, tz_); yz.traverse(o => { o.castShadow = o.receiveShadow = true; }); root.add(yz);
   }
+
+  // ---------- r4: platform trees + visitors ----------
+  try {
+  if (treeKit && platformTrees.length) {
+    const { trunkG, crownG, trunkMat, crownMat } = treeKit, n = platformTrees.length, M = new THREE.Matrix4(), q = new THREE.Quaternion();
+    const ti = new THREE.InstancedMesh(trunkG, trunkMat, n), ci = new THREE.InstancedMesh(crownG, crownMat, n), col = new THREE.Color();
+    let rs = 31; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
+    platformTrees.forEach(([x, y, z], i) => { const f = 0.55 + rnd() * 0.2; q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
+      M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(f, f * 1.1, f)); ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, col.setHSL(0.21 + rnd() * 0.05, 0.4, 0.2 + rnd() * 0.06)); });
+    for (const m of [ti, ci]) { m.castShadow = m.receiveShadow = true; root.add(m); }
+  }
+  // visitors on the 观景台: simple instanced figures (legs, torso, head), varied summer clothing 【估 count】 (?people=0 off)
+  if (platformInfo && Q.get('people') !== '0') {
+    const { P, y0 } = platformInfo, [ex, ez] = P.edge, [tx_, tz_] = P.t, [wx, wz] = P.w;
+    let rs = 77; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
+    const pts = []; let guard = 0;
+    while (pts.length < (+Q.get('people') || 46) && guard++ < 2000) { const a = 0.08 + rnd() * (Math.PI - 0.16), rr = Math.sqrt(rnd()) * 0.92;
+      if ((rr > 0.62 && rr < 0.8 && ((a > 0.2 && a < 1.0) || (a > 2.15 && a < 2.95))) || (rr > 0.26 && rr < 0.42 && a > 1.2 && a < 1.95)) continue;   // beds
+      pts.push([ex + (tx_ * Math.cos(a) + wx * Math.sin(a)) * P.r * rr, ez + (tz_ * Math.cos(a) + wz * Math.sin(a)) * P.r * rr]); }
+    const legs = new THREE.CylinderGeometry(0.16, 0.13, 0.82, 6); legs.translate(0, 0.41, 0);
+    const torso = new THREE.CylinderGeometry(0.2, 0.17, 0.62, 7); torso.translate(0, 0.82 + 0.31, 0);
+    const head = new THREE.SphereGeometry(0.115, 8, 6); head.translate(0, 1.58, 0);
+    const shirt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), pants = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), skin = new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.8 });
+    const n = pts.length, ims = [new THREE.InstancedMesh(legs, pants, n), new THREE.InstancedMesh(torso, shirt, n), new THREE.InstancedMesh(head, skin, n)];
+    const SH = [0xf2f2ee, 0xe9e6dc, 0x222326, 0xc23a33, 0x3d63a8, 0xe3c34a, 0x7fa7c9, 0xd78aa0, 0x5c6b4a], PA = [0x23262b, 0x3a4150, 0x6e6658, 0xd9d6cc, 0x1b1b1d];
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+    pts.forEach(([x, z], i) => { const f = 0.92 + rnd() * 0.14; M.compose(new THREE.Vector3(x, y0, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(1, f, 1));
+      for (const m of ims) m.setMatrixAt(i, M); ims[0].setColorAt(i, c.set(PA[(rnd() * PA.length) | 0])); ims[1].setColorAt(i, c.set(SH[(rnd() * SH.length) | 0])); });
+    for (const m of ims) { m.castShadow = m.receiveShadow = true; m.name = 'sl-people'; root.add(m); }
+  }
+  } catch (e) { console.error('saltlake r4 platform props failed', e); }
 
   // ---------- 七彩 dyke road, 彩虹门, island, ring road ----------
   {
@@ -476,14 +628,35 @@ async function build(scene, ctx) {
     it.receiveShadow = true; root.add(it);
     const iw = new THREE.Mesh(walls(I.p, meta.water_level - 1.2, I.y), bankMat); root.add(iw);
     add(ribbon(feats.ringroad.p, I.y + 0.04, [[-3.5, 0, 3.5, 0]]), roadMat);
-    // 彩虹门: two white arches across the road (span ~55 m, rise 24 m 【估】)
+    // 彩虹门 r4: white double-rib arch (offline reference): two flat rectangular-section ribs (≈2.2 m wide, 0.9 m deep) on a
+    // near-elliptical line, the inner rib lower and 5 m behind, tied by vertical plates near both feet, on low red plinths.
+    // Span/rise 【估】 as r1 (?arch=r3 → round tubes).
     const A = feats.arch; const p0 = D.p[0], p1 = D.p[Math.min(3, D.p.length - 1)];
-    const dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz), ax = -dz / L, az = dx / L;
+    const dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz), ax = -dz / L, az = dx / L, ux = dx / L, uz = dz / L;
     const archMat = new THREE.MeshStandardMaterial({ color: 0xf3f3f0, roughness: 0.35, metalness: 0.1 });
-    for (const [span, rise, off, r] of [[A.span, A.rise, 0, 0.9], [A.span * 0.62, A.rise * 0.72, 4.5, 0.6]]) {
-      const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, s = (t - 0.5) * span; pts.push(new THREE.Vector3(A.x + ax * s + dx / L * off, y + rise * (1 - Math.pow(2 * t - 1, 2)), A.z + az * s + dz / L * off)); }
-      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, r, 10, false), archMat); m.castShadow = true; root.add(m);
-    }
+    if (Q.get('arch') === 'r3') {
+      for (const [span, rise, off, r] of [[A.span, A.rise, 0, 0.9], [A.span * 0.62, A.rise * 0.72, 4.5, 0.6]]) {
+        const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, s = (t - 0.5) * span; pts.push(new THREE.Vector3(A.x + ax * s + dx / L * off, y + rise * (1 - Math.pow(2 * t - 1, 2)), A.z + az * s + dz / L * off)); }
+        const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, r, 10, false), archMat); m.castShadow = true; root.add(m); }
+    } else try {
+      const rib = (span, rise, off, W, Tk) => {   // swept rectangle: W across (along the road axis u), Tk in the arch plane
+        const N = 64, v = [], idx = [], P = [];
+        for (let i = 0; i <= N; i++) { const th = Math.PI * i / N, s2 = -Math.cos(th) * span / 2, h = Math.pow(Math.sin(th), 0.82) * rise; P.push([s2, h]); }
+        for (let i = 0; i <= N; i++) { const [s2, h] = P[i], [sa, ha] = P[Math.max(i - 1, 0)], [sb, hb] = P[Math.min(i + 1, N)];
+          let nx_ = -(hb - ha), ny_ = sb - sa; const l = Math.hypot(nx_, ny_) || 1; nx_ /= l; ny_ /= l;   // in-plane normal (outward)
+          for (const [o, d] of [[-W / 2, -Tk / 2], [W / 2, -Tk / 2], [W / 2, Tk / 2], [-W / 2, Tk / 2]]) { const ss = s2 + nx_ * d, hh = h + ny_ * d;
+            v.push(A.x + ax * ss + ux * (off + o), y + Math.max(hh, 0), A.z + az * ss + uz * (off + o)); } }
+        for (let i = 0; i < N; i++) for (let f = 0; f < 4; f++) { const a = i * 4 + f, b = i * 4 + (f + 1) % 4, c = a + 4, d = b + 4; idx.push(a, b, d, a, d, c); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng; };
+      const geos = [rib(A.span, A.rise, 0, 2.2, 0.9), rib(A.span * 0.86, A.rise * 0.84, 5.0, 1.6, 0.7)];
+      // tie plates near both feet (between the ribs) and plinths
+      for (const sd of [-1, 1]) for (const [fr, hh] of [[0.40, 7], [0.33, 4.5]]) { const s2 = sd * A.span * fr, b = new THREE.BoxGeometry(0.5, hh, 5.0);
+        b.rotateY(-Math.atan2(uz, ux)); b.translate(A.x + ax * s2 + ux * 2.5, y + hh / 2 + 1.0, A.z + az * s2 + uz * 2.5); const bn = b.toNonIndexed(); bn.deleteAttribute('uv'); geos.push(bn); }
+      const am = new THREE.Mesh(mergeGeometries(geos), archMat); am.castShadow = am.receiveShadow = true; am.name = 'sl-arch'; root.add(am);
+      const plMat = new THREE.MeshStandardMaterial({ color: 0xb8574a, roughness: 0.8 });
+      for (const sd of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(5, 0.4, 9), plMat); b.rotation.y = -Math.atan2(uz, ux);
+        b.position.set(A.x + ax * sd * A.span / 2 + ux * 2.5, y + 0.2, A.z + az * sd * A.span / 2 + uz * 2.5); b.receiveShadow = true; root.add(b); }
+    } catch (e) { console.error('saltlake r4 arch failed', e); }
   }
 
   // ---------- buildings (Overture footprints + GloBFP heights; white walls, grey flat roofs) ----------
@@ -560,6 +733,10 @@ async function build(scene, ctx) {
     requestAnimationFrame(tickC);
   }
 
+  // r4 debug: ?mirhide=sl-cw,sl-trees,... hides meshes (by name prefix) from the planar reflection only; 'sl-far-mirror' drops
+  // the 400 m backdrop copy from it
+  if (Q.get('mirhide')) { const L = Q.get('mirhide').split(',');
+    root.traverse(o => { if (o.isMesh && o.name && L.some(p => o.name.startsWith(p))) { if (o.name === 'sl-far-mirror') mirror.show = mirror.show.filter(x => x !== o); else mirror.hide.push(o); } }); }
   (window.__yhRegister || ctx.lighting?.register?.bind(ctx.lighting))?.(root);
   // Guard (2026-12-02): gi.js patches ShaderChunk.lights_fragment_begin to declare yhProbeOcc/yhProbeIn, but CSM's
   // setupMaterial swaps that chunk for its own copy, so CSM materials fail to compile ("yhProbeOcc undeclared").
