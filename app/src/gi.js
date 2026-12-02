@@ -62,7 +62,7 @@ const GRIDS = [
 // (the salt-lake strip, far terrain, clouds and the mirror water are kilometres away and were drawn 6× per probe).
 // When the last range is done all grids are shown together (one program switch). Time budget per frame: ?gibudget=ms.
 const FAR = 120;
-export function createProbeBaker(renderer, scene, L, lighting, { only = null, budgetMs = 6, startAfterFrames = 30 } = {}) {
+export function createProbeBaker(renderer, scene, L, lighting, { only = null, budgetMs = 6, startAfterFrames = 30, camera = null } = {}) {
   patchProbeChunks();
   const c = Math.cos(L.rot || 0), s = Math.sin(L.rot || 0);
   const W = (x, z) => [L.x + x * c + z * s, L.z - x * s + z * c];
@@ -110,6 +110,17 @@ export function createProbeBaker(renderer, scene, L, lighting, { only = null, bu
     if (state.finished) return state;
     if (wait-- > 0) return state;
     if (!wEnv) { pm = new THREE.PMREMGenerator(renderer); const white = new THREE.Scene(); white.background = WHITE; wEnv = pm.fromScene(white, 0); }
+    // shader warm-up: the first bake range used to compile every material's probe-grid variant synchronously (a
+    // multi-second stall). compileAsync (KHR_parallel_shader_compile where available) builds those programs off the
+    // frame; the bake starts once they are ready. Same again for the final all-grids variant before the grids show.
+    if (state.phase === 'compiling' || state.phase === 'final-compiling') return state;
+    if (!state.phase) {
+      state.phase = 'compiling'; const tc = performance.now(), saved = enter(jobs[0]); jobs[0].grid.visible = true;
+      let p; try { p = renderer.compileAsync(scene, camera || new THREE.PerspectiveCamera()); } finally { jobs[0].grid.visible = false; leave(saved); }
+      state.ms += performance.now() - tc;
+      p.then(() => { state.phase = 'bake'; state.compiled = true; }, () => { state.phase = 'bake'; });
+      return state;
+    }
     const t0 = performance.now(); state.frames++;
     const job = jobs.find(j => j.next < j.n);
     const saved = enter(job);
@@ -125,9 +136,14 @@ export function createProbeBaker(renderer, scene, L, lighting, { only = null, bu
     finally { leave(saved); }
     state.ms += performance.now() - t0;
     if (jobs.every(j => j.next >= j.n)) {
-      state.finished = true;
-      if (state.done === state.total) { for (const j of jobs) j.grid.visible = true; state.shown = true; }
       wEnv.dispose(); pm.dispose();
+      if (state.done === state.total) {
+        state.phase = 'final-compiling'; const tc = performance.now(); for (const j of jobs) j.grid.visible = true;
+        let p; try { p = renderer.compileAsync(scene, camera || new THREE.PerspectiveCamera()); } finally { for (const j of jobs) j.grid.visible = false; }
+        state.ms += performance.now() - tc;
+        const show = () => { for (const j of jobs) j.grid.visible = true; state.shown = true; state.finished = true; state.phase = 'done'; };
+        p.then(show, show);
+      } else state.finished = true;
       console.log('gi: baked', jobs.map(j => j.name + ' ' + j.n).join(', '), 'probes over', state.frames, 'frames,', state.ms.toFixed(0), 'ms main-thread');
     }
     return state;

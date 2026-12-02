@@ -292,7 +292,7 @@ async function build(scene, ctx) {
   //   spring: per-pond nearest Apr-2024 ortho swatch (as traced) · qicai: Jul–Aug red/rose/violet (v19) · winter: 硝花 white
   const season = ({ pink: 'qicai', violet: 'qicai' })[Q.get('season')] || Q.get('season') || 'summer';   // ?season=pink|qicai|spring|winter; default summer
   // r5: open-lake / basin body colour (?wbody=hex). r3 #33525a; offline reference W lake #276674 (lit) / #1e3d40 (shade)
-  const OPEN_BODY = '#' + (Q.get('wbody') || '33525a');
+  const OPEN_BODY = '#' + (Q.get('wbody') || '27606c');   // r5 default: b2 run (causeway sat .19 → .26)
   const SUMMER = ['#64725d', '#5c6859', '#717965', '#525d50', '#687265', '#5f6b55'];
   const QICAI = ['#cc2a25', '#b6406b', '#c95779', '#ba5ba7', '#907bc6', '#cd234a', '#6b753e'];
   const hash = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -300,14 +300,21 @@ async function build(scene, ctx) {
   // are sky mirrors in the summer stills, like the open lake; the small grid ponds and the 七彩 pond stay olive
   const cwl = cw.cl, nearCw = (x, z) => { let d = 1e9; for (let i = 1; i < cwl.length; i++) { const [ax, az] = cwl[i - 1], [bx, bz] = cwl[i], vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz))); d = Math.min(d, Math.hypot(x - ax - vx * t, z - az - vz * t)); } return d; };
   const bigBasin = (p) => { const r = p.p; let A = 0, cx = 0, cz = 0; for (let i = 0; i < r.length; i++) { const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length]; A += x1 * z2 - x2 * z1; cx += x1; cz += z1; }
-    return Math.abs(A) / 2 > 7e4 && nearCw(cx / r.length, cz / r.length) < 700; };
+    const area = Math.abs(A) / 2; if (area > 7e4 && nearCw(cx / r.length, cz / r.length) < 700) return true;
+    // r5 (P008 ghost): the 2 ha ponds P024/P026 touch the causeway on the basin side (≤ 35 m) but missed the area rule, so an
+    // olive, half-mirror, fully rippled pond sat inside the bright basin mirror — the "ghost". Ponds > 1.5 ha whose rim
+    // comes within 60 m of the causeway are basins too (reference: one continuous mirror on that side).
+    return area > 1.5e4 && r.some(([x, z]) => nearCw(x, z) < 60); };
   const pondLook = (p) => {   // → [colour, mirror weight 0..1]
     if (season === 'spring') return [p.c, p.k === 'open' ? 1 : 0.75];
     if (season === 'winter') return [p.k === 'open' ? '#8f948f' : '#e2e2de', p.k === 'open' ? 1 : 0.25];
     if (season === 'qicai') return p.k === 'open' ? ['#3f525a', 1] : [QICAI[hash(p.id) % QICAI.length], 0.45];
     if (p.k === 'open' || p.k === 'far') return [OPEN_BODY, 1];   // r3: a touch more teal (offline reference: W lake #276674/#1e3d40 under blue sky)
     if (p.k === 'qicai') return ['#5e6a4e', 0.45];
-    if (p.k === 'pond' && Q.get('basins') !== '0' && bigBasin(p)) return [OPEN_BODY, 1];
+    // r5: sheltered basins beside the causeway keep the full sky mirror at every angle (reference: bright cloud mirror right
+    // up to the causeway on the basin side), the open lake (long fetch, faint wind ripple) shows its teal body when seen
+    // steeply → basins are tagged 0.99, the mirror tier (uTier) acts only on weight 1 (open / far sheets)
+    if (p.k === 'pond' && Q.get('basins') !== '0' && bigBasin(p)) return [OPEN_BODY, 0.99];
     return [SUMMER[hash(p.id) % SUMMER.length], 0.6];
   };
   const wg = [];
@@ -318,11 +325,14 @@ async function build(scene, ctx) {
   // steps z-fought (depth step ≈ 0.05 m at 500 m, 0.2 m at 1 km) → the ghosted streaks / light rectangle beside the
   // causeway on basin P008. Steps now 0.3 m (open) and 0.6 m (far), below the mirror plane (?wstep=, metres).
   const WS = +(Q.get('wstep') ?? 0.3);
-  for (const p of water.ponds) pushW(triPoly(p, p.k === 'open' ? WL - WS : WL), pondLook(p));
+  // r5: basins and grid ponds were both drawn at WL; where their traced polygons overlap (slivers ≤ 2.4 k m², r4 shapely check)
+  // the two classes z-fought at identical depth (the curved sliver beside the causeway in ?wdbg=1). Non-basin ponds now sit
+  // WS/2 lower than the basins (still above the open sheet), so the basin always wins an overlap.
+  for (const p of water.ponds) { const look = pondLook(p); pushW(triPoly(p, p.k === 'open' ? WL - WS : look[1] >= 0.95 ? WL : WL - WS / 2), look); }
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 0) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
@@ -353,7 +363,7 @@ async function build(scene, ctx) {
         // r5 (?mirtier=1): the floor fades in with grazing angle instead of applying at every angle — looking steeply down
         // (near the camera) the brine shows its teal body, toward the horizon it is the full sky mirror (offline reference:
         // deep teal lake beside the causeway, bright cloud mirror farther out). 1 − cosθ: 0.36 at 40° down, 0.9 at 6°.
-        float floorF = uMirF * mix(1.0, smoothstep(0.25, 0.8, 1.0 - cosT), uTier);
+        float floorF = uMirF * mix(1.0, smoothstep(0.25, 0.8, 1.0 - cosT), uTier * step(0.995, vMir));
         float F = mix(F0, floorF + (1.0 - floorF) * F0, step(0.95, vMir)) * vMir;
         vec4 rp = texM * vec4(vWP + vec3(wN.x, 0.0, wN.z) * 2.5, 1.0);
         vec3 R = texture2D(tRefl, rp.xy / rp.w).rgb;
