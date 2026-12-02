@@ -177,6 +177,7 @@ export class Lighting {
     // pass 2: paler zenith + fewer/thinner clouds (pass-1 zenith read navy, south frame had a brown cloud blob; the photos
     // show a milky, almost white winter haze). ?sky=p1 restores the pass-1 values for A/B.
     const SKYP = SKYP1 ? { T: 7, R: 1.2, cc: 0.25, cd: 0.45 } : { T: 10, R: 0.8, cc: 0.12, cd: 0.22 };
+    if (QS.get('skyt')) SKYP.T = +QS.get('skyt'); if (QS.get('skyr')) SKYP.R = +QS.get('skyr');   // r7 test knobs (Preetham turbidity / rayleigh)
     this.skyP = SKYP;
     u.turbidity.value = SKYP.T; u.rayleigh.value = SKYP.R; u.mieCoefficient.value = 0.005; u.mieDirectionalG.value = 0.8;
     if (u.cloudCoverage) { u.cloudCoverage.value = SKYP.cc; u.cloudDensity.value = SKYP.cd; }
