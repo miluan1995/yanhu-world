@@ -222,13 +222,15 @@ export class Lighting {
     this._buf = new Uint16Array(32 * 32 * 4);
 
     // sun: CSM on desktop, a single light on mobile
+    // r7 perf (?sl=1): 2 cascades over the same 420 m (?csmc=): the third cascade re-drew ~55 strip casters per frame
+    // (platform shadow pass 164 of 451 draws); the strip's shadows that matter (trees, lamps, people, cars) sit < 400 m
     if (!mobile && SUNMODE === 'sunlight') {
       // r187 SunLight: built-in 2-cascade CSM on WebGL, no target; shadow.camera.far = max shadow distance
       const sl = this.sunLight = new SunLight(0xffffff, 1); sl.castShadow = true;
       sl.shadow.mapSize.set(quality === 'low' ? 1024 : 2048, quality === 'low' ? 1024 : 2048);
       sl.shadow.camera.far = 420; sl.shadow.bias = 0; sl.shadow.normalBias = 0.05; scene.add(sl);
     } else if (!mobile) {
-      this.csm = new CSM({ maxFar: 420, cascades: 3, mode: 'practical', parent: scene, shadowMapSize: quality === 'low' ? 1024 : 2048,
+      this.csm = new CSM({ maxFar: 420, cascades: +(QS.get('csmc') ?? (SL ? 2 : 3)), mode: 'practical', parent: scene, shadowMapSize: quality === 'low' ? 1024 : 2048,
         lightDirection: new THREE.Vector3(-1, -1, -1).normalize(), camera, lightMargin: 120, lightFar: 900, shadowBias: 0 });   // pass 2: depth bias 0 (−0.00015 × 900 m ≈ 13.5 cm detach); normalBias per cascade texel below
       this.csm.fade = true;
       this._nb();

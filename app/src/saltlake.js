@@ -667,7 +667,10 @@ async function build(scene, ctx) {
         #if NUM_DIR_LIGHTS > 0
         { vec3 Vv = normalize(vViewPosition); float bk = pow(max(dot(Vv, -directionalLights[0].direction), 0.0), 3.0) * 0.7 + 0.3 * max(dot(-normal, directionalLights[0].direction), 0.0);
           reflectedLight.directDiffuse += uTrans * bk * directionalLights[0].color * diffuseColor.rgb * vec3(0.9, 1.05, 0.55); }
-        #endif`); }
+        #endif
+        // the spherical crown normal faces away from the eye on far-side cards → dotNV 0 → Fresnel 1: blue-grey sky 'shards'
+        // over the walk (r6 eye shot) — leaves are a matte, diffuse-dominated surface, keep 15 % of the specular
+        reflectedLight.directSpecular *= 0.15; reflectedLight.indirectSpecular *= 0.15;`); }
       // r6 leaf cards: keep the crown's spherical normal on both card faces (no back-face flip → no dark cards)
       if (LEAF) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
       sh.fragmentShader = 'uniform float uFill;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( STANDARD )\n iblIrradiance += uFill * getIBLIrradiance( normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );\n#endif'); };
