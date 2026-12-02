@@ -48,11 +48,11 @@ const AOComposite = {
 // local contrast 1.4 vs 5.4). Order: 1.5 px unsharp (local contrast) → S-curve about a pivot → shadow crush + cool
 // toe → greens pushed toward olive → saturation → tiny dither grain. Every term has a URL knob; ?grade=0 off.
 const GradeShader = {
-  // defaults = r2 pick (variant E2 + less crush + vibrance, see work/saltlake-r2/REPORT.md)
+  // defaults = r2 pick (variant E2 + vibrance); r3: crush 0.02 → 0 and a 0.035 toe lift (?glift=)
   uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(1024, 576) }, sharp: { value: 0.9 }, con: { value: 1.25 },
-    pivot: { value: 0.42 }, crush: { value: 0.02 }, cool: { value: 0.02 }, olive: { value: 0.35 }, sat: { value: 1.4 }, vib: { value: 0.5 }, grain: { value: 0.012 } },
+    pivot: { value: 0.42 }, crush: { value: 0.0 }, lift: { value: 0.035 }, cool: { value: 0.02 }, olive: { value: 0.35 }, sat: { value: 1.4 }, vib: { value: 0.5 }, grain: { value: 0.012 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float sharp, con, pivot, crush, cool, olive, sat, vib, grain; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float sharp, con, pivot, crush, lift, cool, olive, sat, vib, grain; varying vec2 vUv;
     float h12(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 px = 1.5 / res;
@@ -68,6 +68,8 @@ const GradeShader = {
       c *= Lc / max(L, 1e-4);
       float sh = 1.0 - smoothstep(0.0, 0.32, Lc);                      // shadow weight
       c = max(c - crush * sh, 0.0) + cool * sh * vec3(-0.6, 0.1, 0.8) * Lc;
+      // r3 toe lift: r2 crushed p1 to 4–6 vs the targets' 13–33; raise the floor with a faint teal-green tint (屿境 shadows #112019/#152527)
+      c = lift * vec3(0.85, 1.0, 0.98) + c * (1.0 - lift);
       // greens → olive: where G dominates, lift R a little and pull B (yellower, less teal) 【估】 after 屿境 ponds
       float gm = clamp((c.g - max(c.r, c.b)) * 6.0, 0.0, 1.0);
       c += olive * gm * vec3(0.06, -0.005, -0.05) * (0.3 + Lc);
@@ -215,8 +217,8 @@ export class Lighting {
       if (GRADE) {
         const g = this.grade = new ShaderPass(GradeShader); g.uniforms.res.value.copy(size);
         // salt-lake defaults are the r2 picks; city (?grade=1) gets a gentler, unvalidated version 【估】
-        const D = SL ? {} : { sharp: 0.3, con: 1.08, crush: 0.015, cool: 0.01, olive: 0.0, sat: 1.12, grain: 0.008 };
-        for (const k of ['sharp', 'con', 'pivot', 'crush', 'cool', 'olive', 'sat', 'vib', 'grain']) {
+        const D = SL ? {} : { sharp: 0.3, con: 1.08, crush: 0.015, lift: 0.0, cool: 0.01, olive: 0.0, sat: 1.12, grain: 0.008 };
+        for (const k of ['sharp', 'con', 'pivot', 'crush', 'lift', 'cool', 'olive', 'sat', 'vib', 'grain']) {
           const q = QS.get('g' + k); if (q !== null) g.uniforms[k].value = +q; else if (D[k] !== undefined) g.uniforms[k].value = D[k];
         }
         this.gradeBase = { sat: g.uniforms.sat.value, vib: g.uniforms.vib.value, olive: g.uniforms.olive.value };
