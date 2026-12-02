@@ -164,11 +164,12 @@ const zlF = zl13Facade();
 const zlMat = new THREE.MeshStandardMaterial({ map: zlF.map, vertexColors: true, roughness: 0.88, emissiveMap: zlF.emissive, emissive: 0xffffff, emissiveIntensity: 0 });
 interiorWindows(zlMat, [2, 13]);
 ageFacade(wallMat, [1, 1]); ageFacade(zlMat, [2, 13], { zl: true });   // pass 2 weathering (?age=0 off)
+const cityChunks = [];   // r6: kept for the far-city LOD (?farcity=)
 for (const { r, w, z } of chunks.values()) {
   for (const [list, mat] of [[w, wallMat], [r, roofMat], [z, zlMat]]) {
     if (!list.length) continue;
     const m = new THREE.Mesh(mergeGeometries(list), mat);
-    m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); scene.add(m); list.forEach(g => g.dispose());
+    m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); scene.add(m); list.forEach(g => g.dispose()); cityChunks.push(m);
   }
 }
 prog(0.75, '地标（钟楼 / 鼓楼 占位）');
@@ -325,6 +326,39 @@ function simDate() {
     reset() { for (const [o] of list) o.visible = true; },
   };
   console.log('cull: candidates', list.length);
+  window.__yhCull.exclude = (set) => { for (let i = list.length - 1; i >= 0; i--) if (set.has(list[i][0])) { list[i][0].visible = true; list.splice(i, 1); } window.__yhCull.n = list.length; };
+}
+
+// r6 perf · far-city LOD (salt-lake strip only): seen from the strip (2–4 km south) the city's ~30 building chunks × 3
+// materials and the 钟楼 GLB (~45 parts) were still ~130 draws in the main pass, the same again in the GTAO prepass and in
+// the planar mirror. Each group gets a proxy merged per material (world-space copy, no shadows); while the camera is more
+// than FARD m outside the group's bounding sphere the proxy is drawn instead of the parts. ?farcity=0 off, ?farcity=<m>.
+const FARD = +(new URLSearchParams(location.search).get('farcity') ?? 1200);
+let farLOD = null;
+function buildFarLOD() {
+  const groups = [], byRoot = new Map();
+  if (cityChunks.length) byRoot.set('city', cityChunks.slice());
+  scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return; let a = o; while (a && !(a.name && /^zl_/.test(a.name))) a = a.parent; if (!a) return;
+    let r = o; while (r.parent && r.parent !== scene) r = r.parent; (byRoot.get(r) || byRoot.set(r, []).get(r)).push(o); });
+  scene.updateMatrixWorld(true);
+  for (const [, parts] of byRoot) {
+    if (parts.length < 4) continue;
+    const by = new Map();
+    for (const o of parts) { const g = o.geometry, k = o.material.uuid + '|' + Object.keys(g.attributes).sort().join(',') + '|' + (g.index ? 1 : 0);
+      (by.get(k) || by.set(k, { mat: o.material, geos: [] }).get(k)).geos.push(g.clone().applyMatrix4(o.matrixWorld)); }
+    const proxy = [];
+    for (const { mat, geos } of by.values()) { try { const mg = mergeGeometries(geos); geos.forEach(g => g.dispose()); if (!mg) continue;
+      mg.computeBoundingSphere(); const m = new THREE.Mesh(mg, mat); m.castShadow = false; m.receiveShadow = true; m.visible = false; m.name = 'farlod'; m.matrixAutoUpdate = false; scene.add(m); proxy.push(m); } catch (e) { console.warn('farlod merge', e); } }
+    const sp = new THREE.Box3(); parts.forEach(o => sp.expandByObject(o)); const sph = sp.getBoundingSphere(new THREE.Sphere());
+    groups.push({ parts, proxy, sph, on: false });
+  }
+  window.__yhCull?.exclude?.(new Set(groups.flatMap(g => g.parts)));
+  console.log('farlod groups', groups.map(g => g.parts.length + '→' + g.proxy.length).join(' '));
+  return {
+    update(cam) { const p = cam.getWorldPosition(new THREE.Vector3());
+      for (const g of groups) { const on = p.distanceTo(g.sph.center) - g.sph.radius > FARD; if (on === g.on) continue; g.on = on;
+        for (const o of g.parts) o.visible = !on; for (const o of g.proxy) o.visible = on; } },
+  };
 }
 
 // ---------- loop ----------
@@ -390,6 +424,8 @@ renderer.setAnimationLoop(() => {
   }
   if (giDone && !window.__yhReady) window.__yhReady = true;            // offline renders (tools/cine) wait for the finished bake
   if (!window.__yhInteractiveAt && window.__frames > 2) window.__yhInteractiveAt = performance.now() / 1000;
+  if (!farLOD && FARD > 0 && new URLSearchParams(location.search).get('sl') === '1' && (window.__yhPending || 0) <= 0 && window.__frames > 1) farLOD = buildFarLOD();
+  if (farLOD && giDone) farLOD.update(camera);                       // (the GI bake's cube renders keep the full-detail parts)
   window.__yhCull && window.__yhCull.apply(camera);
   renderer.info.reset(); window.__yhPass = [];
   lighting.render(); window.__frames++;

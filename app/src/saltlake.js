@@ -844,6 +844,11 @@ async function build(scene, ctx) {
     { const [x, z] = ll(110.99764, 35.00864), g0 = hAt(x, z);
       box(16, 1.0, 9, brick, x, g0, z); box(14, 6.0, 7, wallR, x, g0 + 1.0, z);
       const r = new THREE.Mesh(hip(14, 7, 4.6, 1.8), tile); r.position.set(x, g0 + 7.0, z); r.castShadow = true; temple.add(r); }
+    // r6 perf: 14 boxes/roofs → one mesh per material (3 draws), seen only from 1–2.5 km
+    if (Q.get('templemerge') !== '0') { temple.updateMatrixWorld(true); const by = new Map();
+      for (const m of temple.children) { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrix); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+        (by.get(m.material) || by.set(m.material, []).get(m.material)).push(g); }
+      temple.clear(); for (const [mat, gs] of by) { const mm = new THREE.Mesh(mergeGeometries(gs), mat); mm.castShadow = mm.receiveShadow = true; temple.add(mm); } }
     root.add(temple);
   }
 
