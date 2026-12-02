@@ -329,31 +329,42 @@ function simDate() {
   window.__yhCull.exclude = (set) => { for (let i = list.length - 1; i >= 0; i--) if (set.has(list[i][0])) { list[i][0].visible = true; list.splice(i, 1); } window.__yhCull.n = list.length; };
 }
 
-// r6 perf · far-city LOD (salt-lake strip only): seen from the strip (2–4 km south) the city's ~30 building chunks × 3
-// materials and the 钟楼 GLB (~45 parts) were still ~130 draws in the main pass, the same again in the GTAO prepass and in
-// the planar mirror. Each group gets a proxy merged per material (world-space copy, no shadows); while the camera is more
-// than FARD m outside the group's bounding sphere the proxy is drawn instead of the parts. ?farcity=0 off, ?farcity=<m>.
+// r6 perf · far-city LOD (salt-lake strip only): seen from the strip (2–4 km south) the city — building chunks, 钟楼/plaza GLB
+// parts (each its own material), roads, clutter, props — was ~200 objects in the main pass, again in the GTAO prepass and in
+// the planar mirror. Every static opaque mesh outside the strip is copied (world space) into 800 m tiles with ONE vertex-colour
+// material (colour = material colour × its texture's mean, measured once on a 8×8 canvas; compressed textures → ×0.75 【估】).
+// A tile's proxy replaces its parts while the camera is > FARD m outside the tile. ?farcity=0 off, ?farcity=<m>.
 const FARD = +(new URLSearchParams(location.search).get('farcity') ?? 1200);
 let farLOD = null;
 function buildFarLOD() {
-  const groups = [], byRoot = new Map();
-  if (cityChunks.length) byRoot.set('city', cityChunks.slice());
-  scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return; let a = o; while (a && !(a.name && /^zl_/.test(a.name))) a = a.parent; if (!a) return;
-    let r = o; while (r.parent && r.parent !== scene) r = r.parent; (byRoot.get(r) || byRoot.set(r, []).get(r)).push(o); });
-  scene.updateMatrixWorld(true);
-  for (const [, parts] of byRoot) {
-    if (parts.length < 4) continue;
-    const by = new Map();
-    for (const o of parts) { const g = o.geometry, k = o.material.uuid + '|' + Object.keys(g.attributes).sort().join(',') + '|' + (g.index ? 1 : 0);
-      (by.get(k) || by.set(k, { mat: o.material, geos: [] }).get(k)).geos.push(g.clone().applyMatrix4(o.matrixWorld)); }
-    const proxy = [];
-    for (const { mat, geos } of by.values()) { try { const mg = mergeGeometries(geos); geos.forEach(g => g.dispose()); if (!mg) continue;
-      mg.computeBoundingSphere(); const m = new THREE.Mesh(mg, mat); m.castShadow = false; m.receiveShadow = true; m.visible = false; m.name = 'farlod'; m.matrixAutoUpdate = false; scene.add(m); proxy.push(m); } catch (e) { console.warn('farlod merge', e); } }
-    const sp = new THREE.Box3(); parts.forEach(o => sp.expandByObject(o)); const sph = sp.getBoundingSphere(new THREE.Sphere());
-    groups.push({ parts, proxy, sph, on: false });
-  }
+  const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
+  window.__yhCull?.reset(); scene.updateMatrixWorld(true);
+  const texMean = new Map(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const g2 = cv.getContext('2d', { willReadFrequently: true });
+  const meanOf = (t) => { if (!t) return null; if (texMean.has(t)) return texMean.get(t); let c = null;
+    try { const im = t.image; if (im && (im.width || im.videoWidth) && !t.isCompressedTexture) { g2.clearRect(0, 0, 8, 8); g2.drawImage(im, 0, 0, 8, 8); const d = g2.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0;
+      for (let i = 0; i < 256; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } c = new THREE.Color().setRGB(r / 64 / 255, g / 64 / 255, b / 64 / 255, THREE.SRGBColorSpace); } } catch (e) { c = null; }
+    texMean.set(t, c); return c; };
+  const tiles = new Map(), T = 800, sp = new THREE.Sphere(), col = new THREE.Color();
+  scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || skip.has(o) || o.frustumCulled === false) return;
+    let v = o; while (v) { if (!v.visible) return; v = v.parent; }
+    const m = Array.isArray(o.material) ? null : o.material; if (!m || m.transparent || m.isShaderMaterial || !o.geometry.attributes.position) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 600) return;
+    col.copy(m.color || col.set(1, 1, 1)); const tm = meanOf(m.map); if (tm) col.multiply(tm); else if (m.map) col.multiplyScalar(0.75);
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
+    g.morphAttributes = {}; g.applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals();
+    const n = g.attributes.position.count, vc = new Float32Array(n * 3), oc = g.attributes.color && m.vertexColors ? g.attributes.color : null;
+    for (let i = 0; i < n; i++) { vc[i * 3] = col.r * (oc ? oc.getX(i) : 1); vc[i * 3 + 1] = col.g * (oc ? oc.getY(i) : 1); vc[i * 3 + 2] = col.b * (oc ? oc.getZ(i) : 1); }
+    g.setAttribute('color', new THREE.BufferAttribute(vc, 3));
+    const key = Math.floor(sp.center.x / T) + ',' + Math.floor(sp.center.z / T); const t = tiles.get(key) || tiles.set(key, { parts: [], geos: [] }).get(key); t.parts.push(o); t.geos.push(g); });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), holder = new THREE.Group(); holder.name = 'farlod'; scene.add(holder);
+  const groups = [];
+  for (const t of tiles.values()) { if (t.parts.length < 3) { t.geos.forEach(g => g.dispose()); continue; }
+    let mg = null; try { mg = mergeGeometries(t.geos); } catch (e) { mg = null; } t.geos.forEach(g => g.dispose()); if (!mg) continue;
+    mg.computeBoundingSphere(); const pm = new THREE.Mesh(mg, mat); pm.name = 'farlod'; pm.castShadow = false; pm.receiveShadow = true; pm.visible = false; holder.add(pm);
+    groups.push({ parts: t.parts, proxy: [pm], sph: mg.boundingSphere.clone(), on: false }); }
+  window.__yhRegister?.(holder);
   window.__yhCull?.exclude?.(new Set(groups.flatMap(g => g.parts)));
-  console.log('farlod groups', groups.map(g => g.parts.length + '→' + g.proxy.length).join(' '));
+  console.log('farlod tiles', groups.length, 'parts', groups.reduce((a, g) => a + g.parts.length, 0));
   return {
     update(cam) { const p = cam.getWorldPosition(new THREE.Vector3());
       for (const g of groups) { const on = p.distanceTo(g.sph.center) - g.sph.radius > FARD; if (on === g.on) continue; g.on = on;

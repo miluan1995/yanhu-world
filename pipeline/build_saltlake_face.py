@@ -28,7 +28,8 @@ meta = json.load(open(os.path.join(OUT, 'meta.json'))); WL = meta['water_level']
 far = json.load(open(os.path.join(OUT, 'far.json')))
 
 # box aligned to far chunks (32 cells × 100 m): rows 160..352, cols 256..544 (r4c: front ridge seen from the causeway is 8–11 km out, rows 174–247) of far.bin
-R0, R1, C0, C1 = 160, 352, 256, 544
+# r6: rows from 128 (was 160) so the south-shore farmland/town band in front of the range is drawn from this bake too
+R0, R1, C0, C1 = 128, 352, 256, 544
 X0, X1 = far['x0'] + C0 * far['step'], far['x0'] + C1 * far['step']
 Z0, Z1 = far['z0'] + R0 * far['step'], far['z0'] + R1 * far['step']
 
@@ -45,6 +46,8 @@ gx, gz = np.meshgrid(X0 + np.arange(nx) * S, Z0 + np.arange(nz) * S)
 # light pre-filter (σ≈1 cell) so the 50 m grid does not alias the 30 m DSM
 H = (dem(gx, gz) - ORIGIN_ELEV).astype(np.float32)
 H[H <= WL + 0.6] = WL - 2.0
+# r6: under the strip's own 8 m terrain (meta.terrain extent + 60 m) the face grid dives below the lake (no overlap)
+SE = meta['extent']; H[(gx > SE['x0'] - 60) & (gx < SE['x1'] + 60) & (gz > SE['z0'] - 60) & (gz < SE['z1'] + 60)] = WL - 2.0
 F = np.fromfile(os.path.join(OUT, 'far.bin'), np.float32).reshape(far['nz'], far['nx'])
 fi = (gz - far['z0']) / far['step']; fj = (gx - far['x0']) / far['step']
 Fb = map_coordinates(F, [fi, fj], order=1, mode='nearest').astype(np.float32)
@@ -91,16 +94,17 @@ crop = crop * (0.9 + 0.2 * ((np.abs(fid * 31) % 97) / 97))[..., None]
 # built-up: pale roofs / walls with dark lanes (texel noise), 【估】
 bn = rng.random(cx.shape)
 built = np.where((bn > 0.45)[..., None], lin('#c9c8c2'), np.where((bn > 0.2)[..., None], lin('#8f8d86'), lin('#4a4a44')))
-cTree, cGrass, cGrassHi, cBare, cWater = lin('#1f3a35'), lin('#5d7a62'), lin('#9db29c'), lin('#a3a291'), lin('#3d5a5a')
+cTree, cGrass, cGrassHi, cBare, cWater = lin('#1b3530'), lin('#3b5646'), lin('#7f977f'), lin('#a3a291'), lin('#3d5a5a')
 cRidge, cGully = lin('#b9c6b2'), lin('#132a28')
-# mountain grass: brighter with elevation / slope (sunlit rock-and-grass faces in the stills)
-grass = cGrass + (cGrassHi - cGrass) * cl((e - 300) / 600 + (slope - 0.2) * 1.5)
+# r6 pass 2: the stills show a dark teal range whose pale faces are the low spurs / fans; grass brightens on steep low slopes only
+low = np.clip((700 - e) / 400, 0, 1)
+grass = cGrass + (cGrassHi - cGrass) * cl((slope - 0.18) * 2.5 * low)
 C = (fT[..., None] * cTree + fG[..., None] * grass + fC[..., None] * crop + fB[..., None] * built + fBa[..., None] * cBare)
 wsum = (fT + fG + fC + fB + fBa)[..., None]
 C = np.where(wsum > 0.05, C / np.maximum(wsum, 1e-3), lin('#55663c'))
 C = np.where((cls == 80)[..., None] & (e < 30)[..., None], cWater, C)
 w = cl((e - 120) / 200)
-C = C + (cRidge - C) * cl(cv / 24) * 0.6 * w
+C = C + (cRidge - C) * cl(cv / 24) * 0.6 * w * (0.35 + 0.65 * low)[..., None]
 gw = cl(-cv / 24) * w
 C = C + (cGully - C) * gw * 0.7; C = C * (1 - cl(-cv / 35) * 0.45 * w)
 # two-sided hillshade (summer noon: sun high, the spurs' W and E facets both read lit; N face toward the lake)
@@ -126,7 +130,8 @@ vis = np.ones(bx.shape, bool)
 for t in np.linspace(0.05, 0.97, 40):
     px = ox_ + (bx - ox_) * t; pz = oz_ + (bz - oz_) * t; py = oy_ + (by + 8 - oy_) * t
     vis &= dem(px, pz) - ORIGIN_ELEV < py
-sel = (bf >= 0.3) & vis & (by - WL < 400)
+inS = (bx > SE['x0'] - 60) & (bx < SE['x1'] + 60) & (bz > SE['z0'] - 60) & (bz < SE['z1'] + 60)   # the strip has its own buildings
+sel = (bf >= 0.3) & vis & (by - WL < 400) & ~inS
 n = int(sel.sum()); jx = rng.uniform(-6, 6, n); jz = rng.uniform(-6, 6, n)
 W_ = rng.uniform(9, 16, n); D_ = rng.uniform(8, 13, n); H_ = rng.choice([6.5, 9.5, 12.5], n, p=[0.45, 0.4, 0.15])
 tall = (bf[sel] >= 0.85) & (rng.random(n) < 0.04); H_[tall] = rng.uniform(18, 54, tall.sum()); W_[tall] = rng.uniform(30, 60, tall.sum()); D_[tall] = 14

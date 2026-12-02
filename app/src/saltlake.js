@@ -135,20 +135,29 @@ function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus:
   const img = { data: new Uint8Array(W * 2 * H * 2 * 4) };   // DataTexture rows bottom-up: row index flipped below
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let cell = 0; cell < 4; cell++) {
-    const puffs = [], np = 22 + (r() * 14 | 0), spread = 0.24 + r() * 0.08, tall = 0.5 + r() * 0.35;
-    for (let k = 0; k < np; k++) { const x = (r() + r() + r() - 1.5) * spread * 1.4, hmax = tall * (1 - Math.min(1, Math.abs(x) / (spread * 1.6)) ** 2);
-      puffs.push([x * W + W / 2, H * 0.92 - (0.12 + r() * hmax * 0.8) * H, (0.07 + r() * 0.09) * W * (0.6 + hmax)]); }
-    const D = new Float32Array(W * H);
+    // r6 pass 2: 2–4 towers per cloud, many small puffs (cauliflower), flat shared base (pass 1 read as single round domes)
+    const puffs = [], nt = 2 + (r() * 3 | 0);
+    for (let t = 0; t < nt; t++) { const tx = (r() - 0.5) * 0.62, th = (0.35 + r() * 0.5) * (1 - Math.abs(tx) * 0.9), tw = 0.1 + r() * 0.08;
+      for (let k = 0; k < 26; k++) { const v = r(), x = tx + (r() - 0.5) * 2 * tw * (1.15 - v * 0.6), y = v * th;
+        puffs.push([x * W + W / 2, H * 0.9 - (0.06 + y * 0.92) * H, (0.035 + r() * 0.05) * W * (1.25 - v * 0.5)]); } }
+    for (let k = 0; k < 18; k++) puffs.push([(r() - 0.5) * 0.8 * W + W / 2, H * (0.82 + r() * 0.06), (0.03 + r() * 0.03) * W]);   // skirt along the base
+    const D = new Float32Array(W * H), D0 = new Float32Array(W * H);   // D0: puffs only (shading), D: + edge noise (alpha)
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let d = 0;
-      for (const [px, py, pr] of puffs) { const dx = x - px, dy = y - py, q = (dx * dx + dy * dy) / (pr * pr); if (q < 4) d += Math.exp(-q * 1.6); }
+      for (const [px, py, pr] of puffs) { const dx = x - px, dy = y - py, q = (dx * dx + dy * dy) / (pr * pr); if (q < 4) d += Math.exp(-q * 2.2); }
       const n = 0.5 * Math.sin(x * 0.11 + y * 0.07 + cell) * Math.sin(y * 0.13 - x * 0.05) + 0.25 * Math.sin(x * 0.31 + y * 0.23) * Math.sin(y * 0.29 - x * 0.17 + cell * 2);
       d = (d + n * 0.18) * Math.min(1, Math.max(0, (H * 0.93 - y) / (H * 0.04)));   // flat base
-      D[y * W + x] = d; }
+      d *= Math.min(1, x / (W * 0.06), (W - 1 - x) / (W * 0.06), y / (H * 0.05));   // stay inside the atlas cell
+      D[y * W + x] = d; D0[y * W + x] = d - n * 0.18 * Math.min(1, Math.max(0, (H * 0.93 - y) / (H * 0.04))); }
     const ox = (cell & 1) * W, oy = (cell >> 1) * H;
+    // shading: transmittance toward the sun (summed density above) × a puff term from the density gradient (each puff's
+    // sun-facing upper edge bright, its underside grey) × a darker flat base
     for (let x = 0; x < W; x++) { let acc = 0;
-      for (let y = 0; y < H; y++) { const d = D[y * W + x]; acc += Math.max(d, 0) * 0.06; const T = Math.exp(-acc * 1.7);
-        const a = Math.min(1, Math.max(0, (d - 0.18) / 0.3)), L = 0.58 + 0.42 * T, i = ((2 * H - 1 - (oy + y)) * W * 2 + ox + x) * 4;
-        img.data[i] = 255 * Math.min(1, L * 0.97); img.data[i + 1] = 255 * Math.min(1, L * 0.99); img.data[i + 2] = 255 * Math.min(1, L * 1.0 + (1 - T) * 0.06); img.data[i + 3] = 255 * a; } }
+      for (let y = 0; y < H; y++) { const d = D[y * W + x]; acc += Math.max(d, 0) * 0.035; const T = Math.exp(-acc * 1.2);
+        const gx = (D0[y * W + Math.min(x + 3, W - 1)] - D0[y * W + Math.max(x - 3, 0)]), gy = (D0[Math.min(y + 3, H - 1) * W + x] - D0[Math.max(y - 3, 0) * W + x]);
+        const gl = Math.hypot(gx, gy) + 1e-6, lam = (-gx / gl) * 0.35 + (-gy / gl) * -0.94, pf = Math.min(1, gl * 4);
+        const sh = 0.8 + 0.26 * lam * pf, base = 0.84 + 0.16 * Math.min(1, (H * 0.9 - y) / (H * 0.22));
+        const a = Math.min(1, Math.max(0, (d - 0.22) / 0.25)), L = Math.min(1.05, sh * (0.8 + 0.2 * T) * base), i = ((2 * H - 1 - (oy + y)) * W * 2 + ox + x) * 4;
+        img.data[i] = 255 * Math.min(1, L * 0.97); img.data[i + 1] = 255 * Math.min(1, L * 0.985); img.data[i + 2] = 255 * Math.min(1, L * 1.0 + (1 - T) * 0.04); img.data[i + 3] = 255 * a; } }
   }
   const t = new THREE.DataTexture(img.data, W * 2, H * 2); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
@@ -354,7 +363,7 @@ async function build(scene, ctx) {
           const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
           const vm = new THREE.MeshStandardMaterial({ roughness: 0.85 }); vm.onBeforeCompile = fm.onBeforeCompile; vm.userData.hooks = ['slvill'];
           const im = new THREE.InstancedMesh(bg, vm, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-          const PAL = [['#ece9e1', 0.5], ['#c4c2bb', 0.22], ['#a98e74', 0.12], ['#8d8c88', 0.1], ['#7c97b3', 0.06]];
+          const PAL = [['#f4f2ec', 0.58], ['#d6d4cd', 0.2], ['#b49a80', 0.1], ['#9a9994', 0.07], ['#7c97b3', 0.05]];
           let sd = 5; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
           for (let i = 0; i < n; i++) { const o = i * 7; M.compose(new THREE.Vector3(V[o], V[o + 1], V[o + 2]), q.setFromAxisAngle(Y, V[o + 6]), new THREE.Vector3(V[o + 3], V[o + 5], V[o + 4]));
             im.setMatrixAt(i, M); let x = r(), hx = PAL[0][0]; for (const [h, w] of PAL) { if ((x -= w) <= 0) { hx = h; break; } } im.setColorAt(i, c.set(hx)); }
@@ -367,7 +376,7 @@ async function build(scene, ctx) {
         const tw = new THREE.CylinderGeometry(1.3, 2.2, hub, 8); tw.translate(0, hub / 2, 0); parts.push(tw);
         const na = new THREE.BoxGeometry(3.4, 3.4, 10); na.translate(0, hub + 1, 1.5); parts.push(na);
         for (let k = 0; k < 3; k++) { const bl = new THREE.BoxGeometry(2.2, R, 0.5); bl.translate(0, R / 2 + 1.5, 0); bl.rotateZ(k * Math.PI * 2 / 3 + 0.4); bl.translate(0, hub + 1, -3.6); parts.push(bl); }
-        const tg = mergeGeometries(parts.map(g => g.toNonIndexed()));
+        const tg = mergeGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g)));
         const tm = new THREE.MeshStandardMaterial({ color: 0xf2f2ef, roughness: 0.5 }); tm.onBeforeCompile = fm.onBeforeCompile; tm.userData.hooks = ['slwind'];
         const im = new THREE.InstancedMesh(tg, tm, TJ.t.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
         TJ.t.forEach(([x, y, z], i) => { M.compose(new THREE.Vector3(x, y - 1, z), q.setFromAxisAngle(Y, (i % 7) * 0.05 - 0.15), one); im.setMatrixAt(i, M); });
@@ -426,7 +435,7 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 0.5) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
@@ -459,6 +468,8 @@ async function build(scene, ctx) {
         // deep teal lake beside the causeway, bright cloud mirror farther out). 1 − cosθ: 0.36 at 40° down, 0.9 at 6°.
         // r5 pass 2: uTier 0.5 (steep floor ≈ 0.39): at 1 the junction/aerial views (looking steeply down at the open lake) went dark
         // teal (junction p50 148 → 107, sat .15 → .31) where the reference still shows a bright cloud mirror
+        // r6: uTier back to 1 — the r5 junction 'regression' was a mirrored review camera (fixed in shots.json); open water seen
+        // steeply is dark like the aerial/causeway stills (Fresnel), sheltered basins (0.99) keep the floor at every angle
         float floorF = uMirF * mix(1.0, smoothstep(0.25, 0.8, 1.0 - cosT), uTier * step(0.995, vMir));
         float F = mix(F0, floorF + (1.0 - floorF) * F0, step(0.95, vMir)) * vMir;
         vec4 rp = texM * vec4(vWP + vec3(wN.x, 0.0, wN.z) * 2.5, 1.0);
@@ -911,7 +922,7 @@ async function build(scene, ctx) {
     list.forEach(([x, y, z, w, c], i) => { M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(w, w, w)); im.setMatrixAt(i, M); cell[i] = c; });
     pg.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 1));
     im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'sl-cumulus'; im.renderOrder = -1; root.add(im);
-    const CBK = +(Q.get('cubk') || 0.42), cw0 = new THREE.Color();
+    const CBK = +(Q.get('cubk') || 0.55), cw0 = new THREE.Color();
     const tickU = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) { cw0.copy(L.sunCol || cw0.set(1, 1, 1)); cmat.color.copy(cw0).multiplyScalar(CBK * L.sunI + 0.03); } requestAnimationFrame(tickU); };
     requestAnimationFrame(tickU);
   } catch (e) { console.error('saltlake r6 cumulus failed', e); }
