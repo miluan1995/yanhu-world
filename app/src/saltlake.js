@@ -704,9 +704,21 @@ async function build(scene, ctx) {
     // lanes (right-hand traffic); denser within 400 m of the 观景台 junction 【估 density】 (?cars=0 off, ?cars=N density ×)
     const CARS = Q.get('cars') === null ? 1 : +Q.get('cars');
     if (CARS > 0) {
-      const body = new THREE.BoxGeometry(4.5, 0.72, 1.82); body.translate(0, 0.32 + 0.36, 0);
-      const cab = new THREE.BoxGeometry(2.4, 0.58, 1.62); cab.translate(-0.25, 1.04 + 0.29, 0);
-      const under = new THREE.BoxGeometry(4.1, 0.34, 1.7); under.translate(0, 0.17 + 0.03, 0);
+      // r7 (?carv=1 → r4 boxes): sedan side profile extruded with a bevel (hood / windscreen / roof / boot slopes), a tapered
+      // glass house, four wheels in the dark under-part — still 3 instanced draws, ~0.9 k tris per car 【估 generic sedan】
+      let body, cab, under;
+      if (Q.get('carv') !== '1') {
+        const ext = (pts, depth, bev) => { const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+          const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -depth / 2); return g; };
+        body = ext([[-2.2, 0.36], [2.2, 0.36], [2.22, 0.7], [1.95, 0.84], [0.95, 0.95], [-1.55, 0.97], [-2.15, 0.88], [-2.22, 0.62]], 1.68, 0.06);
+        cab = ext([[0.92, 0.95], [0.18, 1.38], [-1.05, 1.4], [-1.6, 0.97]], 1.5, 0.05);
+        const parts = [new THREE.BoxGeometry(4.0, 0.22, 1.6).translate(0, 0.3, 0)];
+        for (const [wx_, wz_] of [[1.38, 0.8], [1.38, -0.8], [-1.32, 0.8], [-1.32, -0.8]]) parts.push(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 12).rotateX(Math.PI / 2).translate(wx_, 0.33, wz_));
+        under = mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g));
+      } else {
+        body = new THREE.BoxGeometry(4.5, 0.72, 1.82); body.translate(0, 0.32 + 0.36, 0);
+        cab = new THREE.BoxGeometry(2.4, 0.58, 1.62); cab.translate(-0.25, 1.04 + 0.29, 0);
+        under = new THREE.BoxGeometry(4.1, 0.34, 1.7); under.translate(0, 0.17 + 0.03, 0); }
       const PAL = [[0xf1f1ee, 0.36], [0xb9bcbf, 0.2], [0x1b1c1f, 0.14], [0x6a6d71, 0.12], [0xa3241f, 0.08], [0x2c4d86, 0.06], [0x7a6a55, 0.04]];
       const pick = () => { let r = rnd(); for (const [c, w] of PAL) { if ((r -= w) <= 0) return c; } return PAL[0][0]; };
       const P0 = feats.platform.edge; let sJ = 0, dJ = 1e9; for (let s = 0; s < cw.length; s += 5) { const [x, , z] = at(s), d = Math.hypot(x - P0[0], z - P0[1]); if (d < dJ) { dJ = d; sJ = s; } }
@@ -813,9 +825,19 @@ async function build(scene, ctx) {
     while (pts.length < (+Q.get('people') || 46) && guard++ < 2000) { const a = 0.08 + rnd() * (Math.PI - 0.16), rr = Math.sqrt(rnd()) * 0.92;
       if ((rr > 0.62 && rr < 0.8 && ((a > 0.2 && a < 1.0) || (a > 2.15 && a < 2.95))) || (rr > 0.26 && rr < 0.42 && a > 1.2 && a < 1.95)) continue;   // beds
       pts.push([ex + (tx_ * Math.cos(a) + wx * Math.sin(a)) * P.r * rr, ez + (tz_ * Math.cos(a) + wz * Math.sin(a)) * P.r * rr]); }
-    const legs = new THREE.CylinderGeometry(0.16, 0.13, 0.82, 6); legs.translate(0, 0.41, 0);
-    const torso = new THREE.CylinderGeometry(0.2, 0.17, 0.62, 7); torso.translate(0, 0.82 + 0.31, 0);
-    const head = new THREE.SphereGeometry(0.115, 8, 6); head.translate(0, 1.58, 0);
+    // r7 (?peoplev=1 → r4 figures): two legs, shoulders wider than the waist, arms hanging in the shirt colour, neck + head
+    let legs, torso, head;
+    if (Q.get('peoplev') !== '1') {
+      const ni = (g) => g.index ? g.toNonIndexed() : g;
+      legs = mergeGeometries([-0.085, 0.085].map(o => ni(new THREE.CylinderGeometry(0.075, 0.06, 0.84, 6).translate(o, 0.42, 0))));
+      const tg = new THREE.CylinderGeometry(0.21, 0.16, 0.6, 8); tg.scale(1, 1, 0.62); tg.translate(0, 0.84 + 0.3, 0);
+      const arms = [-1, 1].map(sd => ni(new THREE.CylinderGeometry(0.052, 0.042, 0.62, 5).rotateZ(sd * 0.09).translate(sd * 0.245, 1.12, 0)));
+      torso = mergeGeometries([ni(tg), ...arms]);
+      head = mergeGeometries([ni(new THREE.SphereGeometry(0.105, 10, 8).scale(0.92, 1.1, 1).translate(0, 1.6, 0)), ni(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 6).translate(0, 1.47, 0))]);
+    } else {
+      legs = new THREE.CylinderGeometry(0.16, 0.13, 0.82, 6); legs.translate(0, 0.41, 0);
+      torso = new THREE.CylinderGeometry(0.2, 0.17, 0.62, 7); torso.translate(0, 0.82 + 0.31, 0);
+      head = new THREE.SphereGeometry(0.115, 8, 6); head.translate(0, 1.58, 0); }
     const shirt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), pants = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), skin = new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.8 });
     const n = pts.length, ims = [new THREE.InstancedMesh(legs, pants, n), new THREE.InstancedMesh(torso, shirt, n), new THREE.InstancedMesh(head, skin, n)];
     const SH = [0xf2f2ee, 0xe9e6dc, 0x222326, 0xc23a33, 0x3d63a8, 0xe3c34a, 0x7fa7c9, 0xd78aa0, 0x5c6b4a], PA = [0x23262b, 0x3a4150, 0x6e6658, 0xd9d6cc, 0x1b1b1d];
