@@ -11,7 +11,7 @@ import { buildLandmarks } from './landmarks.js';
 import { buildRoads } from './roads.js';
 import { pbr, setAniso, facadeTexture, facadeEmissive, zl13Facade } from './materials.js';
 import { interiorWindows } from './windows.js';
-import { bakeProbes } from './gi.js';
+import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
@@ -262,8 +262,7 @@ if (shotCam) { const st = document.createElement('style'); st.textContent = 'bod
 window.__frames = 0;
 // pass 2: probe-grid sky occlusion, baked once after the GLBs are in (?gi=0 off; ?gi=plaza → that grid only)
 const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile ? '0' : '1');
-window.__yhReady = false; let giDone = GI === '0';
-if (giDone) window.__yhReady = true;
+window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the bake no longer blocks; __yhReady = bake finished (or gi=0)
 ctl.onKey = (k) => { if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
 
 // ---------- weather / time ----------
@@ -277,8 +276,14 @@ document.getElementById('panel').addEventListener('click', (e) => {
 });
 weather.setMode('auto');
 
+// r5: the salt-lake strip's hero look is the summer 屿境 stills, but the fixed noon/dusk/night modes kept today's date —
+// a December sun (≈31° at noon, N faces of 中条山 in shadow) under a summer scene. With ?sl=1 the fixed modes now use a
+// mid-summer date (?date=MM-DD, ?date=now keeps today); dusk follows the summer sunset (19:40 北京, sun ≈3° up).
+const SLQ = new URLSearchParams(location.search), SL_DATE = SLQ.get('sl') === '1' && (SLQ.get('season') || 'summer') === 'summer' && SLQ.get('date') !== 'now'
+  ? (SLQ.get('date') || '07-15').split('-').map(Number) : null;
 function simDate() {
   const d = beijingNow();
+  if (SL_DATE && timeMode !== 'auto') { d.setUTCMonth(SL_DATE[0] - 1, SL_DATE[1]); if (timeMode === 'dusk') { d.setUTCHours(19, 40, 0); return d; } }
   if (timeMode === 'noon') d.setUTCHours(12, 30, 0); // 12:30 北京
   if (timeMode === 'dusk') d.setUTCHours(17, 20, 0); // 17:20 北京
   if (timeMode === 'night') d.setUTCHours(21, 30, 0); // 21:30 北京
@@ -337,12 +342,16 @@ renderer.setAnimationLoop(() => {
   for (const l of landmarks) l.setNight && l.setNight(lights, lk);
   weather.update(dt, camera, pos);
 
+  // r5: progressive GI bake (gi.js createProbeBaker) — a few probes per frame after the first frames, page stays interactive
   if (!giDone && (window.__yhPending || 0) <= 0 && window.__frames > 2) {
-    giDone = true;
-    try { window.__gi = bakeProbes(renderer, scene, landmarks.find(l => l.kind === 'zhonglou'), lighting, { only: GI === '1' ? null : GI.split(',') }); }
-    catch (e) { console.warn('gi bake failed', e); }
-    window.__yhReady = true;
+    if (!giBaker) try { giBaker = createProbeBaker(renderer, scene, landmarks.find(l => l.kind === 'zhonglou'), lighting,
+      { only: GI === '1' ? null : GI.split(','), budgetMs: +(new URLSearchParams(location.search).get('gibudget') || 6) }); window.__gi = giBaker; }
+      catch (e) { console.warn('gi bake failed', e); giDone = true; }
+    if (giBaker) { const st = giBaker.step(); window.__giState = { done: st.done, total: st.total, frames: st.frames, ms: Math.round(st.ms), shown: st.shown };
+      if (st.finished) giDone = true; }
   }
+  if (giDone && !window.__yhReady) window.__yhReady = true;            // offline renders (tools/cine) wait for the finished bake
+  if (!window.__yhInteractiveAt && window.__frames > 2) window.__yhInteractiveAt = performance.now() / 1000;
   renderer.info.reset(); window.__yhPass = [];
   lighting.render(); window.__frames++;
   { const agg = {}; for (const [k, n] of window.__yhPass) agg[k] = (agg[k] || 0) + n;

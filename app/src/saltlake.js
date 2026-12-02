@@ -222,6 +222,12 @@ async function build(scene, ctx) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g; };
     const fineS = +(Q.get('farlod') || 1), CH = 32, farGeos = [];
+    // r5 perf: the 314 far + 216 face chunks were one draw call each (530 draws in the main pass alone, the platform view's
+    // CPU cost on a 2060S). Chunks keep their own LOD but are merged into FMG×FMG super-tiles (1.6 km far / 1.6 km face),
+    // which still frustum-cull as tiles (?farmerge=1 → r4 per-chunk meshes)
+    const FMG = Math.max(1, +(Q.get('farmerge') || 4));
+    const mergeTiles = (geos) => { const by = new Map(); for (const g of geos) { const k = g.userData.tile; (by.get(k) || by.set(k, []).get(k)).push(g); }
+      return [...by.values()].map(list => { if (list.length === 1) return list[0]; const m = mergeGeometries(list); list.forEach(g => g.dispose()); m.computeBoundingSphere(); return m; }); };
     // r4: chunks covered by the GLO-30 face grid (face.json far_rows/far_cols) are drawn from it instead (?face=0 off)
     const FACE = face && Q.get('face') !== '0';
     const inFace = (i0, j0) => FACE && i0 >= face.far_rows[0] && i0 < face.far_rows[1] && j0 >= face.far_cols[0] && j0 < face.far_cols[1];
@@ -229,7 +235,7 @@ async function build(scene, ctx) {
       if (inFace(i0, j0)) continue;
       let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + CH, nz - 1); i++) for (let j = j0; j <= Math.min(j0 + CH, nx - 1); j++) { const h = FH[i * nx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
       if (hi < WL - 1) continue;                                   // fully under the far water sheet
-      const rel = hi - Math.max(lo, WL); farGeos.push(chunk(i0, j0, CH, rel > 400 ? fineS : rel > 120 ? Math.max(fineS, 2) : 4)); }   // 100 m on the 中条山 face, 200 m foothills, 400 m plain
+      const rel = hi - Math.max(lo, WL), g = chunk(i0, j0, CH, rel > 400 ? fineS : rel > 120 ? Math.max(fineS, 2) : 4); g.userData.tile = ((i0 / CH / FMG) | 0) + ',' + ((j0 / CH / FMG) | 0); farGeos.push(g); }   // 100 m on the 中条山 face, 200 m foothills, 400 m plain
     const gMir = chunk(0, 0, Math.max(nx, nz), 4);
     const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     // backdrop aerial perspective: the scene fog uses the day's visibility (15 km clear default), which would erase a
@@ -239,7 +245,7 @@ async function build(scene, ctx) {
     fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || 0.14) }; sh.uniforms.uTeal = { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
       sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
-    const farMeshes = farGeos.map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
+    const farMeshes = mergeTiles(farGeos).map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
     // ---- r4: 中条山 face from Copernicus GLO-30 (pipeline/build_saltlake_face.py): 50 m grid, 32-cell chunks (50 m where the
     // chunk relief > 300 m, 100 m for 100–300 m, 200 m below), draped with a 25 m baked colour (summer palette + broad
     // spur/valley curvature + two-sided hillshade, derived from the DEM only). Same fog/teal veil as the far mesh.
@@ -263,11 +269,12 @@ async function build(scene, ctx) {
         g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g; };
       const facm = new THREE.MeshStandardMaterial({ map: ftex, roughness: 1 });
       facm.onBeforeCompile = fm.onBeforeCompile; facm.userData.hooks = ['slface'];
-      const FC = 32;
+      const FC = 32, faceGeos = [];
       for (let i0 = 0; i0 < gnz - 1; i0 += FC) for (let j0 = 0; j0 < gnx - 1; j0 += FC) {
         let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + FC, gnz - 1); i++) for (let j = j0; j <= Math.min(j0 + FC, gnx - 1); j++) { const h = GH[i * gnx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
         if (hi < WL - 1) continue;
-        const rel = hi - Math.max(lo, WL), m = new THREE.Mesh(fchunk(i0, j0, FC, rel > 300 ? 1 : rel > 100 ? 2 : 4), facm); m.name = 'sl-face'; root.add(m); farMeshes.push(m); }
+        const rel = hi - Math.max(lo, WL), g = fchunk(i0, j0, FC, rel > 300 ? 1 : rel > 100 ? 2 : 4); g.userData.tile = ((i0 / FC / FMG) | 0) + ',' + ((j0 / FC / FMG) | 0); faceGeos.push(g); }
+      for (const g of mergeTiles(faceGeos)) { const m = new THREE.Mesh(g, facm); m.name = 'sl-face'; root.add(m); farMeshes.push(m); }
     }
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);
     farLOD = { fine: farMeshes, mir: mirFar };
@@ -282,6 +289,8 @@ async function build(scene, ctx) {
   //                     dark blue-grey #3f525a with full mirror; ponds keep a weaker mirror (opaque algae brine)
   //   spring: per-pond nearest Apr-2024 ortho swatch (as traced) · qicai: Jul–Aug red/rose/violet (v19) · winter: 硝花 white
   const season = ({ pink: 'qicai', violet: 'qicai' })[Q.get('season')] || Q.get('season') || 'summer';   // ?season=pink|qicai|spring|winter; default summer
+  // r5: open-lake / basin body colour (?wbody=hex). r3 #33525a; offline reference W lake #276674 (lit) / #1e3d40 (shade)
+  const OPEN_BODY = '#' + (Q.get('wbody') || '33525a');
   const SUMMER = ['#64725d', '#5c6859', '#717965', '#525d50', '#687265', '#5f6b55'];
   const QICAI = ['#cc2a25', '#b6406b', '#c95779', '#ba5ba7', '#907bc6', '#cd234a', '#6b753e'];
   const hash = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -294,9 +303,9 @@ async function build(scene, ctx) {
     if (season === 'spring') return [p.c, p.k === 'open' ? 1 : 0.75];
     if (season === 'winter') return [p.k === 'open' ? '#8f948f' : '#e2e2de', p.k === 'open' ? 1 : 0.25];
     if (season === 'qicai') return p.k === 'open' ? ['#3f525a', 1] : [QICAI[hash(p.id) % QICAI.length], 0.45];
-    if (p.k === 'open' || p.k === 'far') return ['#33525a', 1];   // r3: a touch more teal (offline reference: W lake #276674/#1e3d40 under blue sky)
+    if (p.k === 'open' || p.k === 'far') return [OPEN_BODY, 1];   // r3: a touch more teal (offline reference: W lake #276674/#1e3d40 under blue sky)
     if (p.k === 'qicai') return ['#5e6a4e', 0.45];
-    if (p.k === 'pond' && Q.get('basins') !== '0' && bigBasin(p)) return ['#33525a', 1];
+    if (p.k === 'pond' && Q.get('basins') !== '0' && bigBasin(p)) return [OPEN_BODY, 1];
     return [SUMMER[hash(p.id) % SUMMER.length], 0.6];
   };
   const wg = [];
@@ -311,13 +320,13 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMir = aMir;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint; vec3 wN;`)
+      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier; vec3 wN;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec2 p = vWP.xz;
@@ -339,7 +348,11 @@ async function build(scene, ctx) {
         float F0 = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
         // 屿境 'sky mirror': the dense, dead-still brine of the open lake reads almost as bright as the sky even at
         // −20…−40° pitch (TARGET.md §1) — far stronger than clean-water Schlick. Artistic floor 【估】, ?mirf= to tune.
-        float F = mix(F0, uMirF + (1.0 - uMirF) * F0, step(0.95, vMir)) * vMir;
+        // r5 (?mirtier=1): the floor fades in with grazing angle instead of applying at every angle — looking steeply down
+        // (near the camera) the brine shows its teal body, toward the horizon it is the full sky mirror (offline reference:
+        // deep teal lake beside the causeway, bright cloud mirror farther out). 1 − cosθ: 0.36 at 40° down, 0.9 at 6°.
+        float floorF = uMirF * mix(1.0, smoothstep(0.25, 0.8, 1.0 - cosT), uTier);
+        float F = mix(F0, floorF + (1.0 - floorF) * F0, step(0.95, vMir)) * vMir;
         vec4 rp = texM * vec4(vWP + vec3(wN.x, 0.0, wN.z) * 2.5, 1.0);
         vec3 R = texture2D(tRefl, rp.xy / rp.w).rgb;
         // r3: brine haze greys the mirrored sky (blue-grey in the stills, not the deep blue of the sky itself) (?mirsat=)

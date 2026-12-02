@@ -54,6 +54,87 @@ const GRIDS = [
   { name: 'guijie_s', x: [-14, 14], z: [88, 200], y: [0, 15], step: 5, ystep: 5 },
 ];
 
+// r5: progressive bake. The r4 one-shot bake blocked the main thread (~40 s on an M1, ~130 s on a 2060S), so the page was
+// not interactive until it finished. Now the grids are created hidden (a hidden LightProbeGrid is skipped by
+// WebGLRenderer.projectObject, so frames render exactly as with ?gi=0), and every frame step() bakes a small range of
+// probes (r187 bake({ start, count }) publishes a range) inside the bake state, then restores the live state before
+// the frame is drawn. Per probe the cube camera only draws objects whose bounds come within its 120 m far plane
+// (the salt-lake strip, far terrain, clouds and the mirror water are kilometres away and were drawn 6× per probe).
+// When the last range is done all grids are shown together (one program switch). Time budget per frame: ?gibudget=ms.
+const FAR = 120;
+export function createProbeBaker(renderer, scene, L, lighting, { only = null, budgetMs = 6, startAfterFrames = 30 } = {}) {
+  patchProbeChunks();
+  const c = Math.cos(L.rot || 0), s = Math.sin(L.rot || 0);
+  const W = (x, z) => [L.x + x * c + z * s, L.z - x * s + z * c];
+  const jobs = [];
+  for (const g of GRIDS) {
+    if (only && !only.includes(g.name)) continue;
+    const pts = [[g.x[0], g.z[0]], [g.x[1], g.z[0]], [g.x[1], g.z[1]], [g.x[0], g.z[1]]].map(([x, z]) => W(x, z));
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const nx = Math.max(2, Math.round((x1 - x0) / g.step)), nz = Math.max(2, Math.round((z1 - z0) / g.step)), ny = Math.max(2, Math.round((g.y[1] - g.y[0]) / g.ystep));
+    const grid = new LightProbeGridWebGL(x1 - x0, g.y[1] - g.y[0], z1 - z0, nx, ny, nz);
+    grid.position.set((x0 + x1) / 2, L.y + (g.y[0] + g.y[1]) / 2, (z0 + z1) / 2);
+    grid.visible = false; grid.name = 'gi-' + g.name; scene.add(grid); grid.updateMatrixWorld(true);
+    const box = new THREE.Box3(new THREE.Vector3(x0, L.y + g.y[0], z0), new THREE.Vector3(x1, L.y + g.y[1], z1)).expandByScalar(FAR);
+    jobs.push({ name: g.name, n: nx * ny * nz, grid, box, next: 0 });
+  }
+  const state = { total: jobs.reduce((a, j) => a + j.n, 0), done: 0, frames: 0, ms: 0, finished: jobs.length === 0, shown: false };
+  let pm = null, wEnv = null, wait = startAfterFrames, perProbe = 20;
+  const sph = new THREE.Sphere();
+  function enter(job) {
+    const saved = { bg: scene.background, env: scene.environment, envI: scene.environmentIntensity, fog: scene.fog ? scene.fog.density : 0, lights: [], hid: [] };
+    scene.traverse(o => { if (o.isLight && !o.isLightProbeGrid) { saved.lights.push([o, o.intensity]); o.intensity = 0; } });
+    // cull whole subtrees that cannot reach any probe of this grid (bounds farther than the cube camera's far plane)
+    const cull = (o) => { for (const ch of o.children) { if (!ch.visible || ch.isLight || ch.isCamera) continue;
+      if (ch.isMesh || ch.isLine || ch.isPoints) { const g = ch.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+        sph.copy(g.boundingSphere).applyMatrix4(ch.matrixWorld); if (ch.isInstancedMesh) { if (!ch.boundingSphere) ch.computeBoundingSphere(); sph.copy(ch.boundingSphere).applyMatrix4(ch.matrixWorld); }
+        if (!job.box.intersectsSphere(sph)) { ch.visible = false; saved.hid.push(ch); continue; } }
+      else if (ch.name === 'saltlake') { ch.visible = false; saved.hid.push(ch); continue; }
+      cull(ch); } };
+    cull(scene);
+    if (lighting.sky) lighting.sky.visible = false;
+    scene.background = WHITE; scene.environment = wEnv.texture; scene.environmentIntensity = 1;
+    if (scene.fog) scene.fog.density = 0;
+    return saved;
+  }
+  function leave(saved) {
+    for (const [o, i] of saved.lights) o.intensity = i;
+    for (const o of saved.hid) o.visible = true;
+    if (lighting.sky) lighting.sky.visible = true;
+    scene.background = saved.bg; scene.environment = saved.env; scene.environmentIntensity = saved.envI;
+    if (scene.fog) scene.fog.density = saved.fog;
+  }
+  const WHITE = new THREE.Color(1, 1, 1);
+  function step() {
+    if (state.finished) return state;
+    if (wait-- > 0) return state;
+    if (!wEnv) { pm = new THREE.PMREMGenerator(renderer); const white = new THREE.Scene(); white.background = WHITE; wEnv = pm.fromScene(white, 0); }
+    const t0 = performance.now(); state.frames++;
+    const job = jobs.find(j => j.next < j.n);
+    const saved = enter(job);
+    try {
+      // probes this frame: fit the CPU budget from the running per-probe cost (at least one)
+      const k = Math.max(1, Math.min(job.n - job.next, Math.floor(budgetMs / Math.max(0.5, perProbe))));
+      const tb = performance.now();
+      job.grid.bake(renderer, scene, { cubemapSize: 16, near: 0.2, far: FAR, start: job.next, count: k });
+      job.grid.visible = false;                                    // bake() restores it, but be explicit: stay hidden until all are done
+      perProbe = 0.7 * perProbe + 0.3 * (performance.now() - tb) / k;
+      job.next += k; state.done += k;
+    } catch (e) { console.warn('gi bake step failed', e); state.finished = true; }
+    finally { leave(saved); }
+    state.ms += performance.now() - t0;
+    if (jobs.every(j => j.next >= j.n)) {
+      state.finished = true;
+      if (state.done === state.total) { for (const j of jobs) j.grid.visible = true; state.shown = true; }
+      wEnv.dispose(); pm.dispose();
+      console.log('gi: baked', jobs.map(j => j.name + ' ' + j.n).join(', '), 'probes over', state.frames, 'frames,', state.ms.toFixed(0), 'ms main-thread');
+    }
+    return state;
+  }
+  return { step, state, grids: jobs };
+}
+
 export function bakeProbes(renderer, scene, L, lighting, { only = null } = {}) {
   patchProbeChunks();
   const t0 = performance.now(), c = Math.cos(L.rot || 0), s = Math.sin(L.rot || 0);
