@@ -42,7 +42,13 @@ renderer.info.autoReset = false;
   renderer.render = (s, c) => { const c0 = I.calls, t0 = I.triangles; stack.push(0);
     _render(s, c);
     const inner = stack.pop(), dc = I.calls - c0 - inner; if (stack.length) stack[stack.length - 1] += I.calls - c0;
-    window.__yhPass.push([c === camera ? 'main' : c.isOrthographicCamera ? 'post' : (c.name || c.type), dc]); };
+    window.__yhPass.push([c === camera ? 'main' : c.isOrthographicCamera ? 'post' : (c.name || c.type), dc]);
+    if (c === camera && stack.length === 0 && window.__yhHist === undefined && window.__frames > 5) {   // one-off: what the main pass draws
+      const L = renderer.renderLists.get(s, 0), h = {};
+      for (const it of [...L.opaque, ...L.transmissive, ...L.transparent]) { let o = it.object, k = null; while (o && !k) { k = o.name || null; o = o.parent; }
+        k = k || ((it.object.isInstancedMesh ? 'I:' : '') + it.material.type.replace('Material', '') + ':' + it.geometry.type.replace('Geometry', ''));
+        h[k] = (h[k] || 0) + 1; }
+      window.__yhHist = h; } };
   const sm = renderer.shadowMap, _smr = sm.render.bind(sm);
   sm.render = (...a) => { const c0 = I.calls; _smr(...a); const dc = I.calls - c0; if (stack.length) stack[stack.length - 1] += dc; if (dc) window.__yhPass.push(['shadow', dc]); }; }
 
@@ -103,7 +109,9 @@ const heightAt = (x, z) => {
 // ---------- buildings ----------
 prog(0.45, '楼体（Overture + 3D-GloBFP 高度）');
 const bdata = await fetchJSON('buildings.json');
-const CHUNK = 400;
+// r5 perf: 400 → 800 m building chunks (91 → ~30 chunks × 3 materials); seen from the 盐湖 platform the whole city is in view
+// and each chunk was drawn in the main pass, the GTAO prepass and the mirror (?bchunk= to compare)
+const CHUNK = +(new URLSearchParams(location.search).get('bchunk') || 800);
 const chunks = new Map();
 const colGrid = new Map(); const CG = 50; // collision grid
 const tint = [0xf2eee6, 0xe6ded0, 0xf4f1ec, 0xdcd6cc, 0xe9e2d6, 0xd7d9da];
