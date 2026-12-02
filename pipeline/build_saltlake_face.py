@@ -64,7 +64,7 @@ c1 = h - gaussian_filter(h, 2.0); c2 = h - gaussian_filter(h, 8.0); c3 = h - gau
 cv = 0.15 * c1 + 0.35 * c2 + 0.5 * c3 * 0.6
 lin = lambda hx: np.array([((int(hx[i:i + 2], 16) / 255) / 12.92 if int(hx[i:i + 2], 16) / 255 <= 0.04045 else ((int(hx[i:i + 2], 16) / 255 + 0.055) / 1.055) ** 2.4) for i in (1, 3, 5)])
 cFarm, cFoot, cSlope, cRock, cTop = lin('#4a5838'), lin('#4f6449'), lin('#3f5c4e'), lin('#8a978c'), lin('#55695d')
-cRidge, cGully = lin('#a9b3a2'), lin('#1f3c3a')
+cRidge, cGully = lin('#b7c0ae'), lin('#173230')   # r4 pass 2: wider ridge/gully separation (summer stills read sharp spurs)
 cl = lambda a: np.clip(a, 0, 1)[..., None]
 C = np.where((e < 40)[..., None], cFarm + (cFoot - cFarm) * 0.25, 0)
 C = np.where(((e >= 40) & (e < 220))[..., None], cFarm + (cFoot - cFarm) * cl((e - 40) / 180), C)
@@ -72,13 +72,13 @@ hi = cFoot + (cSlope - cFoot) * cl((e - 220) / 250); hi = hi + (cTop - hi) * cl(
 C = np.where((e >= 220)[..., None], hi, C)
 C = C + (cRock - C) * (cl((slope - 0.16) / 0.22) * 0.85 * (e > 150)[..., None])
 w = cl((e - 120) / 200)
-C = C + (cRidge - C) * cl(cv / 30) * 0.75 * w
-gw = cl(-cv / 30) * w
-C = C + (cGully - C) * gw * 0.7; C = C * (1 - cl(-cv / 45) * 0.35 * w)
+C = C + (cRidge - C) * cl(cv / 24) * 0.85 * w
+gw = cl(-cv / 24) * w
+C = C + (cGully - C) * gw * 0.8; C = C * (1 - cl(-cv / 35) * 0.5 * w)
 # two-sided hillshade: summer noon stills light the spurs' W and E facets alike (sun high, N face toward camera)
 L1 = np.array([-0.55, 0.62, 0.2]); L1 /= np.linalg.norm(L1); L2 = np.array([0.55, 0.62, 0.2]); L2 /= np.linalg.norm(L2)
 hs = 0.5 * np.clip(nrm @ L1, 0, 1) + 0.5 * np.clip(nrm @ L2, 0, 1)
-C = C * (1 + 0.9 * w * (hs[..., None] * 1.6 - 1.0))
+C = C * (1 + 1.25 * w * (hs[..., None] * 1.6 - 1.0))
 srgb = np.where(C <= 0.0031308, C * 12.92, 1.055 * np.power(np.clip(C, 0, None), 1 / 2.4) - 0.055)
 Image.fromarray((np.clip(srgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'tex', 'face_col.jpg'), quality=88)
 
