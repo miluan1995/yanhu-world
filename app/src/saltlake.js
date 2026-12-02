@@ -497,7 +497,7 @@ async function build(scene, ctx) {
       const pick = () => { let r = rnd(); for (const [c, w] of PAL) { if ((r -= w) <= 0) return c; } return PAL[0][0]; };
       const P0 = feats.platform.edge; let sJ = 0, dJ = 1e9; for (let s = 0; s < cw.length; s += 5) { const [x, , z] = at(s), d = Math.hypot(x - P0[0], z - P0[1]); if (d < dJ) { dJ = d; sJ = s; } }
       const cars = [];
-      for (const o of [1.9, 5.6, 9.4, -1.9, -5.6, -9.4]) for (let s = rnd() * 30; s < cw.length; s += (22 + rnd() * 50) / CARS * (Math.abs(s - sJ) < 400 ? 0.5 : 1))
+      for (const o of [1.9, 5.6, 9.4, -1.9, -5.6, -9.4]) for (let s = rnd() * 30; s < cw.length; s += (30 + rnd() * 60) / CARS * (Math.abs(s - sJ) < 400 ? 0.55 : 1))
         cars.push({ o: o + (rnd() - 0.5) * 0.4, s, v: (o > 0 ? 1 : -1) * (Math.abs(o) > 8 ? 9 + rnd() * 3 : 12 + rnd() * 5), c: pick() });
       const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.4 });
       const glassMat = new THREE.MeshStandardMaterial({ color: 0x1d2328, roughness: 0.1, metalness: 0.6 });

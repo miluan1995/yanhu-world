@@ -86,12 +86,14 @@ const GradeShader = {
 const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
 const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
+// r4 picks (runs sA/sB/sC/V1/V2/xE/xN/xV, see work notes): haze .8, horizon band .7, view gain 3.5 on the anti-solar side,
+// exposure 1.1, grade saturation 1.25 (platform sat .35 → target .18)
+const SL_SKY = { hz: 0.8, hzn: 0.7, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
 // r2 exposure: noon frames measured ~20 % darker than the targets (p50 100 vs 123). EXPO scales the metered
 // exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
-const EXPO = +(QS.get('expo') || (SL ? 1.0 : 0.72));
+const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : 0.72));
 const GRADE = QS.get('grade') ? QS.get('grade') !== '0' : SL;   // r2: on for the salt-lake strip; city opt-in (?grade=1) until it is validated there
 // r4 salt-lake sky defaults (pale hazy summer blue, white-grey horizon); ?skyhz= ?skyhzn= ?skyhzng= override
-const SL_SKY = { hz: 0.3, hzn: 0, hzng: 1.0, zl: 1, view: 1, shoulder: 0.75 };
 const SUNMODE = new URLSearchParams(location.search).get('sun') || 'csm';      // pass 2 A/B: csm | sunlight (r187 SunLight)
 
 // elevation°, sky horizontal irradiance RGB, sun direct-normal irradiance RGB
@@ -182,7 +184,9 @@ export class Lighting {
         texColor = mix( texColor, vec3( lv ) * vec3( 0.86, 0.93, 1.0 ), hz );
         float hb = skyHzn * ( 1.0 - smoothstep( -0.02, 0.32, direction.y ) );
         texColor = mix( texColor, vec3( max( lv, dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * skyHznG ) * vec3( 0.95, 0.97, 1.0 ), hb );
-        texColor *= mix( 1.0, skyZL, smoothstep( 0.02, 0.6, direction.y ) ) * skyView; }
+        // skyView weighted to the anti-solar half: the hazy reference sky away from the sun is nearly as bright as toward it
+        float aw = 0.5 - 0.5 * dot( direction, normalize( vSunDirection ) );
+        texColor *= mix( 1.0, skyZL, smoothstep( 0.02, 0.6, direction.y ) ) * mix( 1.0, skyView, aw ); }
       gl_FragColor = vec4( min( texColor * skyScale, vec3( skyMax ) ), 1.0 );`);
     sky.material.needsUpdate = true;
 
@@ -236,7 +240,7 @@ export class Lighting {
       if (GRADE) {
         const g = this.grade = new ShaderPass(GradeShader); g.uniforms.res.value.copy(size);
         // salt-lake defaults are the r2 picks; city (?grade=1) gets a gentler, unvalidated version 【估】
-        const D = SL ? { shoulder: SL_SKY.shoulder } : { sharp: 0.3, con: 1.08, crush: 0.015, lift: 0.0, cool: 0.01, olive: 0.0, sat: 1.12, grain: 0.008 };
+        const D = SL ? { shoulder: SL_SKY.shoulder, sat: SL_SKY.sat } : { sharp: 0.3, con: 1.08, crush: 0.015, lift: 0.0, cool: 0.01, olive: 0.0, sat: 1.12, grain: 0.008 };
         for (const k of ['sharp', 'con', 'pivot', 'shoulder', 'crush', 'lift', 'cool', 'olive', 'sat', 'vib', 'grain']) {
           const q = QS.get('g' + k); if (q !== null) g.uniforms[k].value = +q; else if (D[k] !== undefined) g.uniforms[k].value = D[k];
         }
