@@ -167,7 +167,7 @@ function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus:
 }
 
 // ---------- planar reflection (Reflector.js method, MIT) ----------
-const MIRCLIP = new URLSearchParams(location.search).get('mirclip') !== '0';
+const MIRCLIP = new URLSearchParams(location.search).get('mirclip') === '1';   // r6: opt-in (did not remove the stair-step, runs h0 vs g1)
 class PlanarMirror {
   constructor(renderer, scene, camera, y, scale = 0.5) {
     Object.assign(this, { renderer, scene, camera, y });

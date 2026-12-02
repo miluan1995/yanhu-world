@@ -344,11 +344,12 @@ function buildFarLOD() {
     try { const im = t.image; if (im && (im.width || im.videoWidth) && !t.isCompressedTexture) { g2.clearRect(0, 0, 8, 8); g2.drawImage(im, 0, 0, 8, 8); const d = g2.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0;
       for (let i = 0; i < 256; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } c = new THREE.Color().setRGB(r / 64 / 255, g / 64 / 255, b / 64 / 255, THREE.SRGBColorSpace); } } catch (e) { c = null; }
     texMean.set(t, c); return c; };
-  const tiles = new Map(), T = 800, sp = new THREE.Sphere(), col = new THREE.Color();
-  scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || skip.has(o) || o.frustumCulled === false) return;
-    let v = o; while (v) { if (!v.visible) return; v = v.parent; }
-    const m = Array.isArray(o.material) ? null : o.material; if (!m || m.transparent || m.isShaderMaterial || !o.geometry.attributes.position) return;
-    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 1200 || o.geometry.attributes.position.count > 400000) return;
+  const tiles = new Map(), T = 800, sp = new THREE.Sphere(), col = new THREE.Color(), skipR = {};
+  const no = (k) => { skipR[k] = (skipR[k] || 0) + 1; };
+  scene.traverse(o => { if (!o.isMesh || skip.has(o)) return; if (o.isInstancedMesh || o.isSkinnedMesh) return no('inst'); if (o.frustumCulled === false) return no('nocull');
+    let v = o; while (v) { if (!v.visible) return no('hidden'); v = v.parent; }
+    const m = Array.isArray(o.material) ? null : o.material; if (!m || m.transparent || m.isShaderMaterial || !o.geometry.attributes.position) return no('mat');
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 1200 || o.geometry.attributes.position.count > 3000000) return no('big');
     col.copy(m.color || col.set(1, 1, 1)); const tm = meanOf(m.map); if (tm) col.multiply(tm); else if (m.map) col.multiplyScalar(0.75);
     const g0 = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), g = new THREE.BufferGeometry();
     for (const k of ['position', 'normal', 'color']) { const at = g0.attributes[k]; if (!at) continue;   // meshopt GLBs: quantized / interleaved → float32
@@ -369,7 +370,7 @@ function buildFarLOD() {
     groups.push({ parts: t.parts, proxy: [pm], sph: mg.boundingSphere.clone(), on: false }); }
   window.__yhRegister?.(holder);
   window.__yhCull?.exclude?.(new Set(groups.flatMap(g => g.parts)));
-  console.log('farlod tiles', groups.length, 'parts', groups.reduce((a, g) => a + g.parts.length, 0));
+  console.log('farlod tiles', groups.length, 'parts', groups.reduce((a, g) => a + g.parts.length, 0), 'skipped', JSON.stringify(skipR));
   return {
     update(cam) { const p = cam.getWorldPosition(new THREE.Vector3());
       for (const g of groups) { const on = p.distanceTo(g.sph.center) - g.sph.radius > FARD; if (on === g.on) continue; g.on = on;
