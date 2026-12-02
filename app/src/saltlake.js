@@ -332,7 +332,7 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 0.5) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
@@ -363,6 +363,8 @@ async function build(scene, ctx) {
         // r5 (?mirtier=1): the floor fades in with grazing angle instead of applying at every angle — looking steeply down
         // (near the camera) the brine shows its teal body, toward the horizon it is the full sky mirror (offline reference:
         // deep teal lake beside the causeway, bright cloud mirror farther out). 1 − cosθ: 0.36 at 40° down, 0.9 at 6°.
+        // r5 pass 2: uTier 0.5 (steep floor ≈ 0.39): at 1 the junction/aerial views (looking steeply down at the open lake) went dark
+        // teal (junction p50 148 → 107, sat .15 → .31) where the reference still shows a bright cloud mirror
         float floorF = uMirF * mix(1.0, smoothstep(0.25, 0.8, 1.0 - cosT), uTier * step(0.995, vMir));
         float F = mix(F0, floorF + (1.0 - floorF) * F0, step(0.95, vMir)) * vMir;
         vec4 rp = texM * vec4(vWP + vec3(wN.x, 0.0, wN.z) * 2.5, 1.0);

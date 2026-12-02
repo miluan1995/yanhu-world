@@ -383,7 +383,7 @@ renderer.setAnimationLoop(() => {
   if (!giDone && window.__yhCull) window.__yhCull.reset();             // the GI cube renders see the full scene
   if (!giDone && (window.__yhPending || 0) <= 0 && window.__frames > 2) {
     if (!giBaker) try { giBaker = createProbeBaker(renderer, scene, landmarks.find(l => l.kind === 'zhonglou'), lighting,
-      { camera, only: GI === '1' ? null : GI.split(','), budgetMs: +(new URLSearchParams(location.search).get('gibudget') || 6) }); window.__gi = giBaker; }
+      { camera, only: GI === '1' ? null : GI.split(','), budgetMs: +(new URLSearchParams(location.search).get('gibudget') || 6), startAfterFrames: +(new URLSearchParams(location.search).get('giwait') ?? 30) }); window.__gi = giBaker; }
       catch (e) { console.warn('gi bake failed', e); giDone = true; }
     if (giBaker) { const st = giBaker.step(); window.__giState = { done: st.done, total: st.total, frames: st.frames, ms: Math.round(st.ms), shown: st.shown, phase: st.phase, compiled: !!st.compiled, at: Math.round(performance.now() / 100) / 10 };
       if (st.finished) giDone = true; }
