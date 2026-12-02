@@ -18,6 +18,12 @@ export class Weather {
       const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code,cloud_cover,visibility,precipitation,snowfall&timezone=Asia%2FShanghai`;
       const j = await (await fetch(u)).json(); this.live = j.current; if (this.mode === 'auto') this.apply();
     } catch (e) { this.live = null; }
+    // r7: live aerosol optical depth (Open-Meteo air-quality API, CAMS, no key) → sky turbidity / milkiness in lighting.js.
+    // Only in auto (real-time) mode; manual 晴 and the review shots keep the hero day (causeway target).
+    try {
+      const a = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&current=aerosol_optical_depth,dust&timezone=Asia%2FShanghai`)).json();
+      this.aq = a.current || null; if (this.mode === 'auto') this.apply();
+    } catch (e) { this.aq = null; }
   }
   setMode(m) { this.mode = m; this.apply(); }
   kind() {
@@ -39,6 +45,8 @@ export class Weather {
     // 中条山 dark teal and contrasty at 10–12 km → visibility ≳ 30 km 【估】)
     const Qv = new URLSearchParams(location.search), CLR = +(Qv.get('vis') || (Qv.get('sl') === '1' ? 30000 : 15000));
     this.state.vis = k === 'fog' ? 300 : k === 'snow' ? 1500 : k === 'rain' ? 4000 : (vis || CLR);
+    // r7: aerosol optical depth at 550 nm (null = hero day). ?aod= overrides in any mode (tests).
+    const qa = Qv.get('aod'); this.state.aod = qa !== null ? +qa : (this.mode === 'auto' && this.aq && this.aq.aerosol_optical_depth != null ? this.aq.aerosol_optical_depth : null);
     this.pts.visible = k === 'rain' || k === 'snow';
     this.mat.size = k === 'snow' ? 0.12 : 0.05; this.mat.opacity = k === 'snow' ? 0.9 : 0.55;
     this.fall = k === 'snow' ? 1.2 : 14; this.k = k;

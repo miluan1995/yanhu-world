@@ -346,11 +346,31 @@ function buildFarLOD() {
     texMean.set(t, c); return c; };
   const tiles = new Map(), T = 800, sp = new THREE.Sphere(), col = new THREE.Color(), skipR = {};
   const no = (k) => { skipR[k] = (skipR[k] || 0) + 1; };
-  scene.traverse(o => { if (!o.isMesh || skip.has(o)) return; if (o.isInstancedMesh || o.isSkinnedMesh) return no('inst'); if (o.frustumCulled === false) return no('nocull');
+  // r7: instanced meshes (21 city IMs: street trees, lamps, clutter, props) are flattened instance by instance into the tiles
+  // too (instanceMatrix × geometry, instanceColor × material colour), capped at 400 k triangles per IM; an IM is hidden only
+  // while every tile holding its instances shows its proxy (ims[], below).
+  const ims = [], M4 = new THREE.Matrix4(), ic = new THREE.Color(), v3 = new THREE.Vector3();
+  scene.traverse(o => { if (!o.isMesh || skip.has(o)) return; if (o.isSkinnedMesh) return no('skin'); if (o.frustumCulled === false && !o.isInstancedMesh) return no('nocull');
     let v = o; while (v) { if (!v.visible) return no('hidden'); v = v.parent; }
     const m = Array.isArray(o.material) ? null : o.material; if (!m || m.transparent || m.isShaderMaterial || !o.geometry.attributes.position) return no('mat');
+    if (m.alphaTest > 0 || m.alphaMap || m.polygonOffset) return no('alpha');   // r7: cut-outs / decals would turn into opaque quads
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 1200 || o.geometry.attributes.position.count > 3000000) return no('big');
     col.copy(m.color || col.set(1, 1, 1)); const tm = meanOf(m.map); if (tm) col.multiply(tm); else if (m.map) col.multiplyScalar(0.75);
+    if (o.isInstancedMesh) {
+      const per = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+      if (per * o.count > 400000) return no('inst-big');
+      const base = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()), bg = new THREE.BufferGeometry();
+      for (const k of ['position', 'normal']) { const at = base.attributes[k]; if (!at) continue; const n = at.count, arr = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { arr[i * 3] = at.getX(i); arr[i * 3 + 1] = at.getY(i); arr[i * 3 + 2] = at.getZ(i); } bg.setAttribute(k, new THREE.BufferAttribute(arr, 3)); }
+      base.dispose(); if (!bg.attributes.normal) bg.computeVertexNormals();
+      const entry = { o, groups: new Set(), keys: new Set() }; ims.push(entry);
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M4); M4.premultiply(o.matrixWorld); const g = bg.clone(); g.applyMatrix4(M4);
+        const c = col.clone(); if (o.instanceColor) { o.getColorAt(i, ic); c.multiply(ic); }
+        const n = g.attributes.position.count, vc = new Float32Array(n * 3); for (let j = 0; j < n; j++) { vc[j * 3] = c.r; vc[j * 3 + 1] = c.g; vc[j * 3 + 2] = c.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(vc, 3)); v3.setFromMatrixPosition(M4);
+        const key = Math.floor(v3.x / T) + ',' + Math.floor(v3.z / T); const t = tiles.get(key) || tiles.set(key, { parts: [], geos: [], ims: new Set() }).get(key);
+        (t.ims || (t.ims = new Set())).add(entry); t.geos.push(g); entry.keys.add(key); }
+      bg.dispose(); return; }
     const g0 = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), g = new THREE.BufferGeometry();
     for (const k of ['position', 'normal', 'color']) { const at = g0.attributes[k]; if (!at) continue;   // meshopt GLBs: quantized / interleaved → float32
       const n = at.count, isz = k === 'color' ? 3 : at.itemSize, arr = new Float32Array(n * isz);
@@ -361,20 +381,25 @@ function buildFarLOD() {
     const n = g.attributes.position.count, vc = new Float32Array(n * 3), oc = g.attributes.color && m.vertexColors ? g.attributes.color : null;
     for (let i = 0; i < n; i++) { vc[i * 3] = col.r * (oc ? oc.getX(i) : 1); vc[i * 3 + 1] = col.g * (oc ? oc.getY(i) : 1); vc[i * 3 + 2] = col.b * (oc ? oc.getZ(i) : 1); }
     g.setAttribute('color', new THREE.BufferAttribute(vc, 3));
-    const key = Math.floor(sp.center.x / T) + ',' + Math.floor(sp.center.z / T); const t = tiles.get(key) || tiles.set(key, { parts: [], geos: [] }).get(key); t.parts.push(o); t.geos.push(g); });
+    const key = Math.floor(sp.center.x / T) + ',' + Math.floor(sp.center.z / T); const t = tiles.get(key) || tiles.set(key, { parts: [], geos: [], ims: new Set() }).get(key); t.parts.push(o); t.geos.push(g); });
+  // r7: tiles with < 3 parts used to be dropped (their meshes stayed in every pass) → fold them into 2.4 km tiles
+  for (const [key, t] of [...tiles]) { if (t.parts.length + t.ims.size >= 3) continue; const [i, j] = key.split(',').map(Number), k2 = 'R' + Math.floor(i / 3) + ',' + Math.floor(j / 3);
+    const r = tiles.get(k2) || tiles.set(k2, { parts: [], geos: [], ims: new Set() }).get(k2); r.parts.push(...t.parts); r.geos.push(...t.geos); t.ims.forEach(e => { r.ims.add(e); e.keys.delete(key); e.keys.add(k2); }); tiles.delete(key); }
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), holder = new THREE.Group(); holder.name = 'farlod'; scene.add(holder);
   const groups = [];
-  for (const t of tiles.values()) { if (t.parts.length < 3) { t.geos.forEach(g => g.dispose()); continue; }
-    let mg = null; try { mg = mergeGeometries(t.geos); } catch (e) { mg = null; } t.geos.forEach(g => g.dispose()); if (!mg) continue;
+  for (const t of tiles.values()) { if (t.parts.length + t.ims.size < 2) { t.geos.forEach(g => g.dispose()); t.ims.forEach(e => e.dead = true); continue; }
+    let mg = null; try { mg = mergeGeometries(t.geos); } catch (e) { mg = null; } t.geos.forEach(g => g.dispose()); if (!mg) { t.ims.forEach(e => e.dead = true); continue; }
     mg.computeBoundingSphere(); const pm = new THREE.Mesh(mg, mat); pm.name = 'farlod'; pm.castShadow = false; pm.receiveShadow = true; pm.visible = false; holder.add(pm);
-    groups.push({ parts: t.parts, proxy: [pm], sph: mg.boundingSphere.clone(), on: false }); }
+    const grp = { parts: t.parts, proxy: [pm], sph: mg.boundingSphere.clone(), on: false }; groups.push(grp); t.ims.forEach(e => e.groups.add(grp)); }
+  const imsLive = ims.filter(e => !e.dead && e.groups.size);
   window.__yhRegister?.(holder);
-  window.__yhCull?.exclude?.(new Set(groups.flatMap(g => g.parts)));
-  console.log('farlod tiles', groups.length, 'parts', groups.reduce((a, g) => a + g.parts.length, 0), 'skipped', JSON.stringify(skipR));
+  window.__yhCull?.exclude?.(new Set([...groups.flatMap(g => g.parts), ...imsLive.map(e => e.o)]));
+  console.log('farlod tiles', groups.length, 'parts', groups.reduce((a, g) => a + g.parts.length, 0), 'ims', imsLive.length, 'skipped', JSON.stringify(skipR));
   return {
-    update(cam) { const p = cam.getWorldPosition(new THREE.Vector3());
-      for (const g of groups) { const on = p.distanceTo(g.sph.center) - g.sph.radius > FARD; if (on === g.on) continue; g.on = on;
-        for (const o of g.parts) o.visible = !on; for (const o of g.proxy) o.visible = on; } },
+    update(cam) { const p = cam.getWorldPosition(new THREE.Vector3()); let ch = false;
+      for (const g of groups) { const on = p.distanceTo(g.sph.center) - g.sph.radius > FARD; if (on === g.on) continue; g.on = on; ch = true;
+        for (const o of g.parts) o.visible = !on; for (const o of g.proxy) o.visible = on; }
+      if (ch) for (const e of imsLive) { let all = true; for (const g of e.groups) if (!g.on) { all = false; break; } e.o.visible = !all; } },
   };
 }
 

@@ -103,35 +103,49 @@ function rippleNormals(size = 256, seed = 5) {
 // ---------- r6: foliage cards + leaf texture + cumulus sprites (own code, MIT like the repo) ----------
 function leafCrown(rx, ry, n, cy, seed = 17) {   // n quads in an ellipsoid (rx, ry) centred at height cy; spherical normals
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const P = [], N = [], UV = [], I = [], c = new THREE.Vector3(0, cy, 0), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion();
+  const P = [], N = [], UV = [], I = [], CC = [], c = new THREE.Vector3(0, cy, 0), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion();
   for (let k = 0; k < n; k++) {
     // centre: denser toward the shell (light, open crowns), random orientation, size 1.5–2.3 m
     const u = r() * 2 - 1, th = r() * 6.283, rr = Math.pow(r(), 0.45), sq = Math.sqrt(1 - u * u);
     const o = new THREE.Vector3(sq * Math.cos(th) * rx * rr * 0.8, u * ry * rr * 0.75, sq * Math.sin(th) * rx * rr * 0.8).add(c);
     q.setFromEuler(new THREE.Euler(r() * 6.283, r() * 6.283, r() * 6.283)); const sz = 1.0 + r() * 0.5;
     a.set(sz / 2, 0, 0).applyQuaternion(q); b.set(0, sz / 2, 0).applyQuaternion(q); const base = P.length / 3;
+    // r7: per-card occlusion + tint — cards deep in the crown and low on it get less sky (0.45–1), ±8 % hue/lum jitter
+    const ao = 0.45 + 0.55 * Math.min(1, rr * 0.8 + 0.2 + 0.25 * u), jit = 0.92 + r() * 0.16, warm = (r() - 0.5) * 0.12;
     for (const [i, j, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) {
       v.copy(o).addScaledVector(a, i).addScaledVector(b, j); P.push(v.x, v.y, v.z);
-      const nn = v.clone().sub(c); nn.y *= 0.8; nn.y += 0.35 * ry; nn.normalize(); N.push(nn.x, nn.y, nn.z); UV.push(uu, vv); }
+      const nn = v.clone().sub(c); nn.y *= 0.8; nn.y += 0.35 * ry; nn.normalize(); N.push(nn.x, nn.y, nn.z); UV.push(uu, vv);
+      CC.push(ao * jit * (1 + warm), ao * jit, ao * jit * (1 - warm)); }
     I.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(CC, 3)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
 function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leaves, luminance 0.55–1 with a faint green cast
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d');
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   g.clearRect(0, 0, size, size);
   // r6 pass 2: a few twigs, leaves along them, lacy silhouette well inside the card (pass 1's dense disc showed square card edges)
+  // r7: a matching tangent-space normal map — every leaf tilted its own way (random nx, ny) and domed along its midrib,
+  // so a card is lit leaf by leaf instead of as one flat sheet; leaves darken toward their base (inner shadow)
+  const cn = document.createElement('canvas'); cn.width = cn.height = size; const gn = cn.getContext('2d'); gn.fillStyle = 'rgb(128,128,255)'; gn.fillRect(0, 0, size, size);
   const tw = []; for (let t = 0; t < 7; t++) { const a = r() * 6.283; tw.push([a, 0.25 + r() * 0.18]); }
   for (let k = 0; k < 420; k++) {
     const [ta, tl] = tw[k % tw.length], u = Math.pow(r(), 0.7), ang = ta + (r() - 0.5) * 0.5 * (1 - u * 0.5), rad = u * tl * size + (r() - 0.5) * size * 0.05;
     const x = size / 2 + Math.cos(ang) * rad, y = size / 2 + Math.sin(ang) * rad;
-    const L = 140 + r() * 115 - (rad / size) * 40, len = size * (0.022 + r() * 0.02);
-    g.save(); g.translate(x, y); g.rotate(r() * 6.283); g.fillStyle = `rgb(${(L * 0.92) | 0},${L | 0},${(L * 0.8) | 0})`;
-    g.beginPath(); g.ellipse(0, 0, len, len * 0.42, 0, 0, 6.283); g.fill(); g.restore();
+    const L = 140 + r() * 115 - (rad / size) * 40, len = size * (0.022 + r() * 0.02), rot = r() * 6.283;
+    g.save(); g.translate(x, y); g.rotate(rot);
+    const gr = g.createLinearGradient && g.createLinearGradient(-len, 0, len, 0), top = `rgb(${(L * 0.95) | 0},${L | 0},${(L * 0.8) | 0})`;
+    if (gr && gr.addColorStop) { gr.addColorStop(0, `rgb(${(L * 0.62) | 0},${(L * 0.7) | 0},${(L * 0.5) | 0})`); gr.addColorStop(1, top); }
+    g.fillStyle = gr && gr.addColorStop ? gr : top; g.beginPath(); g.ellipse(0, 0, len, len * 0.42, 0, 0, 6.283); g.fill(); g.restore();
+    const tx = (r() - 0.5) * 1.2, ty = (r() - 0.5) * 1.2;
+    for (const [side, d] of [[-1, 0.35], [1, -0.35]]) {   // two halves either side of the midrib, tilted apart
+      const nx = tx + Math.cos(rot + 1.5708) * d, ny = ty + Math.sin(rot + 1.5708) * d, nl = Math.hypot(nx, ny, 1);
+      gn.save(); gn.translate(x, y); gn.rotate(rot); gn.fillStyle = `rgb(${((nx / nl * 0.5 + 0.5) * 255) | 0},${((-ny / nl * 0.5 + 0.5) * 255) | 0},${((1 / nl * 0.5 + 0.5) * 255) | 0})`;
+      gn.beginPath(); gn.ellipse(0, side * len * 0.21, len, len * 0.21, 0, 0, 6.283); gn.fill(); gn.restore(); }
   }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.userData.normal = new THREE.CanvasTexture(cn); t.userData.normal.anisotropy = 4; return t;
 }
 function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus: gaussian puffs on a flat base, fbm-eroded,
   // lit by the transmittance toward a high sun (density summed upward) → bright cauliflower tops, grey-blue flat bases
@@ -619,7 +633,7 @@ async function build(scene, ctx) {
     // r4: denser rows (offline reference: an almost closed canopy along the road) → 5 m (?treesp=, r3 7 m)
     const TSP = +(Q.get('treesp') || 5);
     for (const o of rows) for (let s = 4 + (o > 0 ? 0 : TSP / 2); s < cw.length - 3; s += TSP) trees.push([o, s + (rnd() - 0.5) * 1.2, 0.8 + rnd() * 0.45]);
-    const trunkG = new THREE.CylinderGeometry(0.12, 0.18, 2.6, 6); trunkG.translate(0, 1.3, 0);
+    const trunkG = new THREE.CylinderGeometry(0.09, 0.15, 2.6, 7); trunkG.translate(0, 1.3, 0);   // r7: slimmer, tapered (r6 0.12/0.18 read as posts)
     // r6: foliage cards instead of the faceted icosahedron crown (read as low-poly at every distance): ~26 alpha-tested
     // quads scattered through the crown ellipsoid with spherical normals (soft canopy shading, light through the gaps), one
     // procedural leaf-cluster texture (own code; luminance only, the per-instance colour sets the hue). ?leaf=0 → r5 crowns.
@@ -632,11 +646,28 @@ async function build(scene, ctx) {
       { const p = crownG.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * Math.sin(p.getX(i) * 3.1 + p.getZ(i) * 2.3) * Math.cos(p.getY(i) * 2.7) + 0.09 * Math.sin(p.getX(i) * 7.3 - p.getY(i) * 6.1 + p.getZ(i) * 5.7); p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f); } crownG.computeVertexNormals(); }
     }
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b4a3b, roughness: 0.9 });
-    const crownMat = LEAF ? new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 })
+    // r7 (?leaf=1 → r6 cards): per-leaf normal map, per-card occlusion/tint (vertex colour × instance colour), alpha-to-coverage
+    // on the MSAA main target (soft leaf edges instead of pixel stairs), wind sway, sun transmission through back-lit leaves
+    const LEAF7 = LEAF && Q.get('leaf') !== '1';
+    const crownMat = LEAF ? new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85,
+        ...(LEAF7 ? { normalMap: leafTex.userData.normal, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true, alphaToCoverage: true } : {}) })
       : new THREE.MeshStandardMaterial({ color: 0x4f6a2e, roughness: 0.9 });   // r1b: smooth lumpy crowns (flat-shaded d1 read as low-poly at eye level)
     // r3: leaf canopies scatter sky light through: add a fraction of the zenith irradiance to every crown normal, so the
     // undersides seen from below are dim green, not black (?crownfill=, 0 = r2)
     crownMat.onBeforeCompile = (sh) => { sh.uniforms.uFill = { value: +(Q.get('crownfill') ?? 1.0) };
+      if (LEAF7) { sh.uniforms.uTime = U.uTime; sh.uniforms.uTrans = { value: +(Q.get('leaftr') ?? 0.35) };
+        sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec2 ph = vec2(0.0);
+          #ifdef USE_INSTANCING
+          ph = instanceMatrix[3].xz;
+          #endif
+          float hgt = max(transformed.y - 2.4, 0.0);
+          transformed.xz += vec2(sin(uTime * 1.7 + ph.x * 0.31 + transformed.y), cos(uTime * 1.3 + ph.y * 0.27 + transformed.x)) * 0.035 * hgt; }`);
+        sh.fragmentShader = 'uniform float uTrans;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        { vec3 Vv = normalize(vViewPosition); float bk = pow(max(dot(Vv, -directionalLights[0].direction), 0.0), 3.0) * 0.7 + 0.3 * max(dot(-normal, directionalLights[0].direction), 0.0);
+          reflectedLight.directDiffuse += uTrans * bk * directionalLights[0].color * diffuseColor.rgb * vec3(0.9, 1.05, 0.55); }
+        #endif`); }
       // r6 leaf cards: keep the crown's spherical normal on both card faces (no back-face flip → no dark cards)
       if (LEAF) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
       sh.fragmentShader = 'uniform float uFill;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( STANDARD )\n iblIrradiance += uFill * getIBLIrradiance( normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );\n#endif'); };
@@ -645,7 +676,7 @@ async function build(scene, ctx) {
     const col = new THREE.Color();
     trees.forEach(([o, s, f], i) => { const [x, y, z, tx_, tz_] = at(Math.max(0, s)); const rx = -tz_, rz = tx_;
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + BH, z + rz * o), q, new THREE.Vector3(f, f, f));
-      ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, col.setHSL(0.2 + rnd() * 0.06, 0.38 + rnd() * 0.15, 0.2 + rnd() * 0.07)); });
+      ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, LEAF7 ? col.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.2, 0.15 + rnd() * 0.07) : col.setHSL(0.2 + rnd() * 0.06, 0.38 + rnd() * 0.15, 0.2 + rnd() * 0.07)); });
     for (const m of [ti, ci]) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-trees'; root.add(m); }
     treeKit = { trunkG, crownG, trunkMat, crownMat };
 

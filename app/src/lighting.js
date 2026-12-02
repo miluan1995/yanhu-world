@@ -314,11 +314,20 @@ export class Lighting {
     const sunCol = lum(t.sun) > 0 ? new THREE.Color(t.sun[0], t.sun[1], t.sun[2]).multiplyScalar(1 / Math.max(t.sun[0], t.sun[1], t.sun[2])) : new THREE.Color(1, 0.6, 0.3);
     this.sunI = sunLum; this.sunCol = sunCol;
     this.su.sunPosition.value.copy(sunDir);
-    const P = this.skyP; this.su.rayleigh.value = P.R + oc * 2; this.su.turbidity.value = P.T + oc * 8;
+    const P = this.skyP;
+    // r7: real-time haze. Hero day (manual 晴 / review shots / no data) = the causeway target's clear summer day, tuned at
+    // Preetham T 10 + skyHaze; a live aerosol optical depth (weather.js, CAMS via Open-Meteo) scales both around the hero
+    // day's AOD 【估 0.25】: T ∝ √(AOD/0.25) (4–22), milky veil +0.35 per +0.5 AOD (cap 1). Mapping 【估】 (Preetham T vs AOD
+    // is not one-to-one; hazy-day reference stills read T ≈ 14–18).
+    let T = P.T, hzv = this.hz0 ?? (this.hz0 = this.su.skyHaze.value);
+    if (wx.aod != null && isFinite(wx.aod)) { const a = Math.max(wx.aod, 0.02); T = THREE.MathUtils.clamp(P.T * Math.sqrt(a / 0.25), 4, 22);
+      hzv = THREE.MathUtils.clamp(this.hz0 + 0.7 * (a - 0.25), 0, 1); }
+    this.su.skyHaze.value = hzv;
+    this.su.rayleigh.value = P.R + oc * 2; this.su.turbidity.value = T + oc * 8;
     if (this.su.cloudCoverage) this.su.cloudCoverage.value = P.cc + oc * 0.7;
 
     // sky calibration + env (only when the sun moved or weather changed)
-    const key = el.toFixed(1) + '|' + oc.toFixed(2);
+    const key = el.toFixed(1) + '|' + oc.toFixed(2) + '|' + T.toFixed(1);
     if (key !== this.lastKey) { this.lastKey = key; this._calibrate(skyE, sunLum, sunDir, alt); }
 
     // lights
