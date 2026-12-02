@@ -172,7 +172,12 @@ class PlanarMirror {
   constructor(renderer, scene, camera, y, scale = 0.5) {
     Object.assign(this, { renderer, scene, camera, y });
     const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
-    this.rt = new THREE.WebGLRenderTarget(Math.max(2, sz.x * scale | 0), Math.max(2, sz.y * scale | 0), { type: THREE.HalfFloatType });
+    // r7: the reflected 中条山 'staircase' (r5–r6, five hypotheses) is plain edge aliasing of the mirror RT: three's RTs carry
+    // no AA (the main pass gets MSAA + SMAA), and at half resolution every aliased ridge/facet edge is magnified ×2 on the
+    // brine (r6 c2 full-res crop: the steps shrink to 1 px but stay). MSAA on the mirror RT (?mirms=, 0 = r6) — the fix
+    // three.js forum / PR #31542 give for the Reflector (discourse.threejs.org/t/poor-resolution-in-reflector/26595).
+    this.scale = scale; const ms = +(new URLSearchParams(location.search).get('mirms') ?? 4);
+    this.rt = new THREE.WebGLRenderTarget(Math.max(2, sz.x * scale | 0), Math.max(2, sz.y * scale | 0), { type: THREE.HalfFloatType, samples: ms });
     this.rt.texture.generateMipmaps = false;
     this.vcam = new THREE.PerspectiveCamera(); this.vcam.name = 'mirror'; this.texM = new THREE.Matrix4(); this.done = false; this.hide = []; this.show = [];
     const tick = () => { this.done = false; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
@@ -211,7 +216,7 @@ class PlanarMirror {
     r.xr.enabled = prevXR; r.shadowMap.autoUpdate = prevAuto; r.setRenderTarget(prevRT);
     for (const o of this.hide) o.visible = true; for (const o of this.show) o.visible = false;
   }
-  resize(w, h, scale = 0.5) { this.rt.setSize(Math.max(2, w * scale | 0), Math.max(2, h * scale | 0)); }
+  resize(w, h, scale = this.scale) { this.rt.setSize(Math.max(2, w * scale | 0), Math.max(2, h * scale | 0)); }
 }
 
 // never let the opt-in strip block the main world: any failure is logged and the city still loads
@@ -962,6 +967,25 @@ async function build(scene, ctx) {
   addEventListener('resize', () => { const s = renderer.getDrawingBufferSize(new THREE.Vector2()); mirror.resize(s.x, s.y); });
   const t0 = performance.now();
   const tick = () => { U.uTime.value = (performance.now() - t0) / 1000; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  // r7 debug ?chips=1: black/white test chips pinned in front of the camera at 20 m / 400 m / 4 km (top row of the frame,
+  // NDC y 0.86), per distance: unlit black (fog on), lit black albedo 0.03, lit white 0.9, unlit black with fog off.
+  // Reading them in the shot separates the display toe + grade lift (near unlit black) from haze (far unlit black) from
+  // ambient/sky light (lit black vs unlit black) — diagnosis of the lifted p1 in the aerial/causeway frames.
+  if (Q.get('chips')) {
+    const D = [20, 400, 4000], kinds = [new THREE.MeshBasicMaterial({ color: 0x000000 }), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.03, 0.03, 0.03), roughness: 1 }),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(0.9, 0.9, 0.9), roughness: 1 }), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })];
+    const chips = []; D.forEach((d, a) => kinds.forEach((m, b) => { const c = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); c.frustumCulled = false; c.renderOrder = 9;
+      c.userData.ndc = [-0.92 + (a * 4 + b) * 0.07, 0.86]; c.userData.d = d; c.name = 'sl-chip'; scene.add(c); chips.push(c); }));
+    const v = new THREE.Vector3(), cp = new THREE.Vector3();
+    const tickC = () => { camera.updateMatrixWorld(); cp.setFromMatrixPosition(camera.matrixWorld);
+      for (const c of chips) { v.set(c.userData.ndc[0], c.userData.ndc[1], 0.5).unproject(camera).sub(cp).normalize();
+        c.position.copy(cp).addScaledVector(v, c.userData.d); c.quaternion.copy(camera.quaternion);
+        c.scale.setScalar(c.userData.d * 0.05); }
+      requestAnimationFrame(tickC); };
+    requestAnimationFrame(tickC);
+    mirror.hide.push(...chips);
+    window.__chips = chips.map(c => ({ ndc: c.userData.ndc, d: c.userData.d, kind: c.material.type + (c.material.fog ? '' : ':nofog') }));
+  }
   window.__sl = { root, mirror, meta, U };
   return root;
 }
