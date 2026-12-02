@@ -303,8 +303,12 @@ async function build(scene, ctx) {
   const pushW = (g, look) => { const n = g.attributes.position.count, col = new Float32Array(n * 3), mir = new Float32Array(n), c = lin(look[0]);
     for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; mir[i] = look[1]; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aMir', new THREE.BufferAttribute(mir, 1)); wg.push(g); };
-  for (const p of water.ponds) pushW(triPoly(p, WL), pondLook(p));
-  for (const p of far.water) pushW(triPoly(p, WL - 0.02), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
+  // r4: the open-lake polygons underlap the basins and the far sheet underlaps both; with the 45 km far plane the r3 2 cm
+  // steps z-fought (depth step ≈ 0.05 m at 500 m, 0.2 m at 1 km) → the ghosted streaks / light rectangle beside the
+  // causeway on basin P008. Steps now 0.3 m (open) and 0.6 m (far), below the mirror plane (?wstep=, metres).
+  const WS = +(Q.get('wstep') ?? 0.3);
+  for (const p of water.ponds) pushW(triPoly(p, p.k === 'open' ? WL - WS : WL), pondLook(p));
+  for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
     uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) } };

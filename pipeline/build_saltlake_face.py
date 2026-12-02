@@ -27,8 +27,8 @@ ORIGIN_ELEV = world['origin']['elev_m']
 meta = json.load(open(os.path.join(OUT, 'meta.json'))); WL = meta['water_level']
 far = json.load(open(os.path.join(OUT, 'far.json')))
 
-# box aligned to far chunks (32 cells × 100 m): rows 192..352, cols 256..544 of far.bin
-R0, R1, C0, C1 = 192, 352, 256, 544
+# box aligned to far chunks (32 cells × 100 m): rows 160..352, cols 256..544 (r4c: front ridge seen from the causeway is 8–11 km out, rows 174–247) of far.bin
+R0, R1, C0, C1 = 160, 352, 256, 544
 X0, X1 = far['x0'] + C0 * far['step'], far['x0'] + C1 * far['step']
 Z0, Z1 = far['z0'] + R0 * far['step'], far['z0'] + R1 * far['step']
 
