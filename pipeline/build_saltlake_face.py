@@ -94,7 +94,7 @@ crop = crop * (0.9 + 0.2 * ((np.abs(fid * 31) % 97) / 97))[..., None]
 # built-up: pale roofs / walls with dark lanes (texel noise), 【估】
 bn = rng.random(cx.shape)
 built = np.where((bn > 0.45)[..., None], lin('#c9c8c2'), np.where((bn > 0.2)[..., None], lin('#8f8d86'), lin('#4a4a44')))
-cTree, cGrass, cGrassHi, cBare, cWater = lin('#1b3530'), lin('#3b5646'), lin('#7f977f'), lin('#a3a291'), lin('#3d5a5a')
+cTree, cGrass, cGrassHi, cBare, cWater = lin('#173230'), lin('#2c4a47'), lin('#8ea89f'), lin('#a3a291'), lin('#3d5a5a')   # r6 pass 3: teal, not sage
 cRidge, cGully = lin('#b9c6b2'), lin('#132a28')
 # r6 pass 2: the stills show a dark teal range whose pale faces are the low spurs / fans; grass brightens on steep low slopes only
 low = np.clip((700 - e) / 400, 0, 1)
