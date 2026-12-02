@@ -1,0 +1,377 @@
+// 网上盐湖 · physically based daylight + post (realism pass 1, 2026-12-02).
+// - Sun colour + sun/sky ratio by elevation: SKY_TABLE ported from EL4CTEO blender-time-of-day scene_mood.py
+//   (MIT; measured on Blender 5.2 multiple-scattering sky: horizontal sky irradiance + direct-normal sun, RGB).
+// - Sky = three Sky (Preetham + clouds) scaled so its upper-hemisphere radiance matches the table; the same sky
+//   (plus a ground bounce disc) is PMREM-filtered into scene.environment, so reflections and ambient agree with
+//   what you see.
+// - Exposure meters the horizontal illuminance with partial adaptation (dusk stays darker than noon).
+// - Fog: Koschmieder extinction k = 3.912 / visibility, applied as exp(-k·d) (not three's exp²), coloured by
+//   the sky's own horizon radiance.
+// - Desktop: CSM (3 cascades around the camera), GTAO, subtle bloom, AgX via OutputPass. Mobile: AgX + env +
+//   fog + no shadows/post (old tier kept).
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { CSM } from 'three/addons/csm/CSM.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SunLight } from 'three/addons/lights/SunLight.js';
+
+// pass 2 · AO darkens indirect light only (scottstts / 0xDarkMatter render-pipeline.md §6, MIT — method).
+// Quick form: GTAO runs as a texture only; this pass applies it luminance-weighted (lit pixels — mostly direct
+// sun — are barely touched, dim pixels — mostly sky/indirect — get the full AO), fades it out 250→500 m and
+// skips the sky. Replaces GTAOPass's own blend that multiplied the whole frame (sunlit walls went grey).
+const AOComposite = {
+  uniforms: { tDiffuse: { value: null }, tAO: { value: null }, tDepth: { value: null }, cameraNear: { value: 0.3 }, cameraFar: { value: 6000 },
+    exposure: { value: 1 }, strength: { value: 0.9 }, showAO: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `#include <packing>
+    uniform sampler2D tDiffuse, tAO, tDepth; uniform float cameraNear, cameraFar, exposure, strength, showAO; varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      float d = texture2D(tDepth, vUv).x;
+      if (d >= 0.99999) { gl_FragColor = c; return; }                       // sky
+      float z = -perspectiveDepthToViewZ(d, cameraNear, cameraFar);
+      float ao = texture2D(tAO, vUv).r;
+      float L = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) * exposure;          // ≈ display brightness before AgX
+      float w = 0.95 * (1.0 - 0.8 * smoothstep(0.16, 0.85, L));               // bright (sunlit) pixels keep their light
+      w *= 1.0 - smoothstep(250.0, 500.0, z);
+      gl_FragColor = vec4(c.rgb * mix(1.0, ao, w * strength), c.a);
+      if (showAO > 0.5) gl_FragColor = vec4(vec3(mix(1.0, ao, w * strength)) / max(exposure, 1e-3) * 0.7, 1.0);   // ?view=ao: applied AO factor
+    }` };
+
+// r2 (salt-lake strip, 2026-12-02) · display-space colour grade after AgX/sRGB (OutputPass). Own code. AgX alone leaves
+// the frame low-contrast and desaturated vs the 屿境 target stills (causeway p50 100 vs 123, sat 0.20 vs 0.37, 8×8
+// local contrast 1.4 vs 5.4). Order: 1.5 px unsharp (local contrast) → S-curve about a pivot → shadow crush + cool
+// toe → greens pushed toward olive → saturation → tiny dither grain. Every term has a URL knob; ?grade=0 off.
+const GradeShader = {
+  // defaults = r2 pick (variant E2 + less crush + vibrance, see work/saltlake-r2/REPORT.md)
+  uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(1024, 576) }, sharp: { value: 0.9 }, con: { value: 1.25 },
+    pivot: { value: 0.42 }, crush: { value: 0.02 }, cool: { value: 0.02 }, olive: { value: 0.35 }, sat: { value: 1.4 }, vib: { value: 0.5 }, grain: { value: 0.012 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float sharp, con, pivot, crush, cool, olive, sat, vib, grain; varying vec2 vUv;
+    float h12(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main() {
+      vec2 px = 1.5 / res;
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 bl = 0.25 * (texture2D(tDiffuse, vUv + vec2(px.x, 0.)).rgb + texture2D(tDiffuse, vUv - vec2(px.x, 0.)).rgb
+                      + texture2D(tDiffuse, vUv + vec2(0., px.y)).rgb + texture2D(tDiffuse, vUv - vec2(0., px.y)).rgb);
+      c = max(c + sharp * (c - bl), 0.0);
+      float L = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      // S-curve: linear gain about the pivot, rolled off smoothly into 0 and 1
+      float Lc = pivot + (L - pivot) * con;
+      Lc = mix(Lc, smoothstep(0.0, 1.0, clamp(Lc, 0.0, 1.0)), 0.25);
+      Lc = clamp(Lc, 0.0, 1.0);
+      c *= Lc / max(L, 1e-4);
+      float sh = 1.0 - smoothstep(0.0, 0.32, Lc);                      // shadow weight
+      c = max(c - crush * sh, 0.0) + cool * sh * vec3(-0.6, 0.1, 0.8) * Lc;
+      // greens → olive: where G dominates, lift R a little and pull B (yellower, less teal) 【估】 after 屿境 ponds
+      float gm = clamp((c.g - max(c.r, c.b)) * 6.0, 0.0, 1.0);
+      c += olive * gm * vec3(0.06, -0.005, -0.05) * (0.3 + Lc);
+      float L2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      // saturation + vibrance: vib > 0 boosts muted pixels more than already-saturated ones (keeps a navy zenith from going inky)
+      float sv = (max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) / max(max(c.r, max(c.g, c.b)), 1e-4);
+      c = mix(vec3(L2), c, max(sat + vib * (0.45 - sv), 0.0));
+      c += grain * (h12(gl_FragCoord.xy) - 0.5);
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }` };
+const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
+const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
+const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
+// r2 exposure: noon frames measured ~20 % darker than the targets (p50 100 vs 123). EXPO scales the metered
+// exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
+const EXPO = +(QS.get('expo') || (SL ? 1.0 : 0.72));
+const GRADE = QS.get('grade') ? QS.get('grade') !== '0' : SL;   // r2: on for the salt-lake strip; city opt-in (?grade=1) until it is validated there
+const SUNMODE = new URLSearchParams(location.search).get('sun') || 'csm';      // pass 2 A/B: csm | sunlight (r187 SunLight)
+
+// elevation°, sky horizontal irradiance RGB, sun direct-normal irradiance RGB
+const SKY_TABLE = [
+  [-12, [0.00052, 0.00434, 0.02001], [0, 0, 0]], [-9, [0.00134, 0.01087, 0.05], [0, 0, 0]],
+  [-6, [0.0056, 0.02903, 0.12731], [0, 0, 0]], [-4, [0.04899, 0.08454, 0.27704], [0, 0, 0]],
+  [-2, [0.37054, 0.38863, 0.76517], [0, 0, 0]], [0, [1.22718, 1.29752, 1.90794], [4.0847, 0.5232, 0.0]],
+  [1, [1.72506, 1.96472, 2.74431], [17.8917, 3.9918, 0.0]], [2, [2.18728, 2.69088, 3.72502], [33.7886, 10.5753, 0.0666]],
+  [4, [2.97495, 4.12061, 5.93637], [61.1676, 27.8893, 4.5117]], [6, [3.61373, 5.3837, 8.18156], [81.6948, 45.2236, 12.9207]],
+  [10, [4.57352, 7.33074, 11.97798], [108.1851, 72.2033, 32.4792]], [15, [5.4053, 8.96377, 15.17675], [126.7271, 93.6768, 53.019]],
+  [20, [6.01476, 10.11608, 17.36756], [137.6212, 107.1634, 68.0404]], [30, [6.90652, 11.77815, 20.50427], [149.517, 122.6031, 87.2194]],
+  [45, [7.84406, 13.52765, 23.82461], [157.6205, 133.5704, 102.1744]], [60, [8.48658, 14.73384, 26.12468], [161.3662, 138.7539, 109.6074]],
+  [90, [9.00377, 15.70996, 27.99332], [163.7695, 142.0494, 114.3969]],
+];
+const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+export function skyAt(elDeg) {
+  const T = SKY_TABLE;
+  if (elDeg <= T[0][0]) return { sky: T[0][1], sun: T[0][2] };
+  for (let i = 1; i < T.length; i++) if (elDeg <= T[i][0]) {
+    const [e0, s0, d0] = T[i - 1], [e1, s1, d1] = T[i], t = (elDeg - e0) / (e1 - e0);
+    return { sky: s0.map((v, k) => v + (s1[k] - v) * t), sun: d0.map((v, k) => v + (d1[k] - v) * t) };
+  }
+  return { sky: T.at(-1)[1], sun: T.at(-1)[2] };
+}
+const SUN45 = lum(SKY_TABLE[14][2]);
+const SUN_I = 3.2;            // three.js sun intensity at 45° elevation (scene units; only ratios matter)
+const K = SUN_I / SUN45;      // table → scene units
+const GROUND_ALBEDO = 0.22;   // grey paving / asphalt mix around the plaza 【估】
+
+// Koschmieder fog as exp(-k d): patch the FOG_EXP2 branch once (applies to every built-in material).
+THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace(
+  'float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );',
+  'float fogFactor = 1.0 - exp( - fogDensity * vFogDepth );');
+
+// debug views (pass 2, skill validation step): albedo = base colour only, unlit, no post; clay = textures off,
+// 0.5 grey, normal lighting + post. Applied per mesh as materials get registered (GLBs register on load).
+const _vo = new WeakMap();
+function viewOverride(o, m) {
+  const arr = Array.isArray(o.material);
+  const swap = (mm) => {
+    if (_vo.has(mm)) return _vo.get(mm);
+    const n = VIEW === 'albedo'
+      ? new THREE.MeshBasicMaterial({ fog: false, map: mm.map || null, color: mm.color, vertexColors: mm.vertexColors, side: mm.side, alphaTest: mm.alphaTest, transparent: mm.transparent })
+      : new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 0.9, side: mm.side });   // 0x808080 sRGB ≈ 0.22 linear albedo
+    if (VIEW === 'albedo') n.toneMapped = false;
+    _vo.set(mm, n); return n;
+  };
+  o.material = arr ? o.material.map(swap) : swap(m);
+}
+
+export class Lighting {
+  constructor(renderer, scene, camera, { mobile = false, quality = 'high' } = {}) {
+    Object.assign(this, { renderer, scene, camera, mobile, quality });
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = !mobile;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    // sky (scaled Preetham + clouds)
+    const sky = this.sky = new Sky(); sky.scale.setScalar(20000); scene.add(sky);
+    const u = this.su = sky.material.uniforms;
+    // pass 2: paler zenith + fewer/thinner clouds (pass-1 zenith read navy, south frame had a brown cloud blob; the photos
+    // show a milky, almost white winter haze). ?sky=p1 restores the pass-1 values for A/B.
+    const SKYP = SKYP1 ? { T: 7, R: 1.2, cc: 0.25, cd: 0.45 } : { T: 10, R: 0.8, cc: 0.12, cd: 0.22 };
+    this.skyP = SKYP;
+    u.turbidity.value = SKYP.T; u.rayleigh.value = SKYP.R; u.mieCoefficient.value = 0.005; u.mieDirectionalG.value = 0.8;
+    if (u.cloudCoverage) { u.cloudCoverage.value = SKYP.cc; u.cloudDensity.value = SKYP.cd; }
+    u.skyScale = { value: 1 }; u.skyMax = { value: 1e9 };   // skyMax: clamp the sun disc so bloom/env don't veil the frame (pass-1 fix)
+    // pass 2 (round 2): the turbidity/rayleigh change alone left the zenith navy (s3 north_noon). Winter haze over 运城
+    // reads milky grey-blue in every reference frame, so lift the upper sky toward a pale grey of its own blue level
+    // (energy-ish preserving: target = max(b, luminance) × cool grey). skyHaze 0 = off (?sky=p1). 【估】 strength.
+    u.skyHaze = { value: SKYP1 ? 0 : +(QS.get('skyhz') ?? (SL ? 0.3 : 0.5)) };   // r2: 屿境 summer sky is clear blue → 0.3 on ?sl=1
+    sky.material.fragmentShader = sky.material.fragmentShader
+      .replace('void main() {', 'uniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nvoid main() {')
+      .replace('gl_FragColor = vec4( texColor, 1.0 );', `{ float hz = skyHaze * smoothstep( 0.05, 0.75, direction.y );
+        float lv = max( texColor.b, dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+        texColor = mix( texColor, vec3( lv ) * vec3( 0.86, 0.93, 1.0 ), hz ); }
+      gl_FragColor = vec4( min( texColor * skyScale, vec3( skyMax ) ), 1.0 );`);
+    sky.material.needsUpdate = true;
+
+    // env capture scene: a second Sky sharing uniforms + a ground disc for the bounce
+    this.envScene = new THREE.Scene();
+    const sky2 = new THREE.Mesh(sky.geometry, sky.material); sky2.scale.setScalar(1000); this.envScene.add(sky2);
+    this.groundMat = new THREE.MeshBasicMaterial({ color: 0x404040, side: THREE.DoubleSide, toneMapped: false });
+    const gd = new THREE.Mesh(new THREE.CircleGeometry(900, 32), this.groundMat); gd.rotation.x = -Math.PI / 2; gd.position.y = -2; this.envScene.add(gd);
+    this.cubeRT = new THREE.WebGLCubeRenderTarget(32, { type: THREE.HalfFloatType });
+    this.cubeCam = new THREE.CubeCamera(0.5, 5000, this.cubeRT);
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+    this.envRT = null; this.lastKey = '';
+    this._buf = new Uint16Array(32 * 32 * 4);
+
+    // sun: CSM on desktop, a single light on mobile
+    if (!mobile && SUNMODE === 'sunlight') {
+      // r187 SunLight: built-in 2-cascade CSM on WebGL, no target; shadow.camera.far = max shadow distance
+      const sl = this.sunLight = new SunLight(0xffffff, 1); sl.castShadow = true;
+      sl.shadow.mapSize.set(quality === 'low' ? 1024 : 2048, quality === 'low' ? 1024 : 2048);
+      sl.shadow.camera.far = 420; sl.shadow.bias = 0; sl.shadow.normalBias = 0.05; scene.add(sl);
+    } else if (!mobile) {
+      this.csm = new CSM({ maxFar: 420, cascades: 3, mode: 'practical', parent: scene, shadowMapSize: quality === 'low' ? 1024 : 2048,
+        lightDirection: new THREE.Vector3(-1, -1, -1).normalize(), camera, lightMargin: 120, lightFar: 900, shadowBias: 0 });   // pass 2: depth bias 0 (−0.00015 × 900 m ≈ 13.5 cm detach); normalBias per cascade texel below
+      this.csm.fade = true;
+      this._nb();
+    } else {
+      this.sun = new THREE.DirectionalLight(0xffffff, 1); scene.add(this.sun, this.sun.target);
+    }
+    scene.fog = new THREE.FogExp2(0xb9c6d2, 3.912 / 15000);
+    this.registered = new WeakSet();
+
+    // post (desktop)
+    if (!mobile && quality !== 'off' && VIEW !== 'nopost' && VIEW !== 'albedo') {
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 });
+      const comp = this.composer = new EffectComposer(renderer, rt);
+      comp.addPass(new RenderPass(scene, camera));
+      if (quality !== 'low') {
+        const ao = this.gtao = new GTAOPass(scene, camera, size.x, size.y);
+        ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 12 });
+        ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
+        ao.output = GTAOPass.OUTPUT.Diffuse;   // pass 2: GTAO only produces the AO texture; AOComposite applies it
+        comp.addPass(ao);
+        const ac = this.aoComp = new ShaderPass(AOComposite);
+        ac.uniforms.tAO.value = ao.gtaoMap; ac.uniforms.tDepth.value = ao.depthTexture; ac.uniforms.showAO.value = VIEW === 'ao' ? 1 : 0;
+        comp.addPass(ac);
+      }
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.12, 0.5, 4.0);   // pass 2: size arg is reset by addPass anyway (was a no-op size/2)
+      comp.addPass(this.bloom);
+      comp.addPass(new OutputPass());
+      if (GRADE) {
+        const g = this.grade = new ShaderPass(GradeShader); g.uniforms.res.value.copy(size);
+        // salt-lake defaults are the r2 picks; city (?grade=1) gets a gentler, unvalidated version 【估】
+        const D = SL ? {} : { sharp: 0.3, con: 1.08, crush: 0.015, cool: 0.01, olive: 0.0, sat: 1.12, grain: 0.008 };
+        for (const k of ['sharp', 'con', 'pivot', 'crush', 'cool', 'olive', 'sat', 'vib', 'grain']) {
+          const q = QS.get('g' + k); if (q !== null) g.uniforms[k].value = +q; else if (D[k] !== undefined) g.uniforms[k].value = D[k];
+        }
+        this.gradeBase = { sat: g.uniforms.sat.value, vib: g.uniforms.vib.value, olive: g.uniforms.olive.value };
+        comp.addPass(g);
+      }
+    }
+  }
+
+  // make a material CSM-aware and add optional shader hooks, keeping existing onBeforeCompile hooks
+  register(root) {
+    root.traverse((o) => {
+      if (!o.isMesh && !o.isInstancedMesh) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) continue;
+        if (VIEW === 'albedo' || VIEW === 'clay') { viewOverride(o, m); continue; }   // per mesh (materials are shared)
+        if (this.registered.has(m)) continue;
+        this.registered.add(m);
+        const orig = m.onBeforeCompile, hasOrig = orig !== THREE.Material.prototype.onBeforeCompile;
+        const tag = (m.userData.hooks || []).join('+') + (hasOrig ? '+own' + m.uuid.slice(0, 4) : '');
+        if (this.csm) {
+          this.csm.setupMaterial(m);
+          const csmHook = m.onBeforeCompile;
+          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (hasOrig) orig.call(m, sh, r); };
+        }
+        m.customProgramCacheKey = () => 'yh:' + (this.csm ? 'csm:' : '') + tag;
+        m.needsUpdate = true;
+      }
+    });
+  }
+
+  // normalBias ≈ 1.5 shadow texels of each cascade (world metres), recomputed when frustums change
+  _nb() {
+    if (!this.csm) return;
+    const ms = this.csm.shadowMapSize;
+    this.csm.lights.forEach((l, i) => { const f = this.csm.frustums[i]; let w = 20;
+      if (f && f.vertices) { const v = f.vertices.far; w = Math.max(v[0].distanceTo(v[2]), 1); }
+      l.shadow.normalBias = Math.min(Math.max(1.5 * w / ms, 0.02), 0.5); });
+  }
+
+  resize(w, h) {
+    if (this.composer) { this.composer.setSize(w, h); this.gtao && this.gtao.setSize(w, h); this.grade && this.grade.uniforms.res.value.copy(this.renderer.getDrawingBufferSize(new THREE.Vector2())); }
+    this.csm && (this.csm.updateFrustums(), this._nb());
+  }
+
+  // sunDir: unit vector to the sun (world); alt in rad; wx = weather.state; vis: metres; focus: player pos
+  update(sunDir, alt, wx, vis, focus) {
+    const el = THREE.MathUtils.radToDeg(alt), oc = wx.overcast || 0;
+    const t = skyAt(el);
+    const sunLum = lum(t.sun) * K * (1 - 0.85 * oc);
+    const skyE = lum(t.sky) * K * (1 + 0.6 * oc);        // overcast: more diffuse, less direct
+    const sunCol = lum(t.sun) > 0 ? new THREE.Color(t.sun[0], t.sun[1], t.sun[2]).multiplyScalar(1 / Math.max(t.sun[0], t.sun[1], t.sun[2])) : new THREE.Color(1, 0.6, 0.3);
+    this.sunI = sunLum; this.sunCol = sunCol;
+    this.su.sunPosition.value.copy(sunDir);
+    const P = this.skyP; this.su.rayleigh.value = P.R + oc * 2; this.su.turbidity.value = P.T + oc * 8;
+    if (this.su.cloudCoverage) this.su.cloudCoverage.value = P.cc + oc * 0.7;
+
+    // sky calibration + env (only when the sun moved or weather changed)
+    const key = el.toFixed(1) + '|' + oc.toFixed(2);
+    if (key !== this.lastKey) { this.lastKey = key; this._calibrate(skyE, sunLum, sunDir, alt); }
+
+    // lights
+    const ck = this.camera.fov + ':' + this.camera.aspect;
+    if (this.csm && ck !== this._ck) { this._ck = ck; this.csm.updateFrustums(); this._nb(); }
+    const dir = sunDir.clone().negate();
+    if (this.sunLight) {
+      this.sunLight.position.copy(sunDir); this.sunLight.intensity = sunLum; this.sunLight.color.copy(sunCol); this.sunLight.castShadow = sunLum > 0.01;
+    } else if (this.csm) {
+      this.csm.lightDirection.copy(dir);
+      for (const l of this.csm.lights) { l.intensity = sunLum; l.color.copy(sunCol); l.castShadow = sunLum > 0.01; }
+      this.csm.update();
+    } else {
+      this.sun.position.copy(focus).addScaledVector(sunDir, 400); this.sun.target.position.copy(focus);
+      this.sun.intensity = sunLum; this.sun.color.copy(sunCol);
+    }
+    // exposure: meter horizontal illuminance with partial adaptation
+    const E = sunLum * Math.max(Math.sin(alt), 0) + skyE + 1e-4;
+    const E0 = SUN_I * Math.sin(Math.PI / 3) + lum(skyAt(60).sky) * K;   // noon-ish reference
+    const Eeff = Math.pow(E, 0.55) * Math.pow(E0, 0.45);   // pass-1: 0.75 → 0.55, dusk exposure 19.8 → 7.9 (darker, like the photos)
+    this.exposure = Math.min(EXPO * Math.PI / Eeff, 40);   // pass-1: 0.62 → 0.72 (noon frames read dark vs photos); r2: EXPO (sl 1.0)
+    this.renderer.toneMappingExposure = this.exposure;
+    this.lampK = 1.2 / this.exposure;   // artificial lights/emissives are display-referred: tuned at exposure ≈1.2 【估】
+    // fog
+    const k = 3.912 / Math.max(vis, 50);
+    this.scene.fog.density = k;
+    this.scene.fog.color.copy(this.horizon || new THREE.Color(0.6, 0.65, 0.7));
+    if (this.bloom) this.bloom.threshold = 2.2 / this.exposure;
+    // grade strength follows daylight: low sun is already warm and saturated, the full day push turned dusk mustard (r2)
+    if (this.grade) { const w = THREE.MathUtils.smoothstep(el, 3, 20), g = this.grade.uniforms, B = this.gradeBase;
+      g.sat.value = 1 + (B.sat - 1) * (0.25 + 0.75 * w); g.vib.value = B.vib * w; g.olive.value = B.olive * w; }
+    if (this.aoComp) { const u = this.aoComp.uniforms; u.exposure.value = this.exposure; u.cameraNear.value = this.camera.near; u.cameraFar.value = this.camera.far; u.tAO.value = this.gtao.gtaoMap; u.tDepth.value = this.gtao.depthTexture; }
+    return { exposure: this.exposure, sunI: sunLum, skyE };
+  }
+
+  // r2 hang fix (2026-12-02): the sky metering read the 32² cube back with synchronous readPixels. In SwiftShader with
+  // the heavy ?sl=1 scene (planar mirror + 3 CSM cascades + GTAO queued behind it) each blocking read waits for the
+  // whole GPU backlog: a 晴/雨 click (weather → new calibration key) froze the page 90–160 s and timed shots out.
+  // Now only the very first calibration (before anything heavy is queued) reads synchronously; later ones read into
+  // PBOs (readRenderTargetPixelsAsync, fence-polled) and swap the env in when the data lands, a few frames later.
+  _calibrate(skyE, sunLum, sunDir, alt) {
+    if (this._calBusy) { this._calNext = [skyE, sunLum, sunDir.clone(), alt]; return; }
+    const r = this.renderer, u = this.su;
+    const keep = [u.skyScale.value, u.skyMax.value, this.groundMat.color.clone()];
+    u.skyScale.value = 1; u.skyMax.value = 1e9; this.groundMat.color.setRGB(0, 0, 0);
+    const disc = u.showSunDisc ? u.showSunDisc.value : null; if (u.showSunDisc) u.showSunDisc.value = false;
+    this.cubeCam.position.set(0, 0, 0);
+    this.cubeCam.update(r, this.envScene);
+    const faces = [0, 1, 2, 4, 5];
+    if (!this.envRT || !r.readRenderTargetPixelsAsync || QS.get('calsync') === '1') {
+      const bufs = faces.map(() => new Uint16Array(32 * 32 * 4));
+      try { faces.forEach((f, k) => r.readRenderTargetPixels(this.cubeRT, 0, 0, 32, 32, bufs[k], f)); this._calFinish(bufs, skyE, sunLum, alt, disc); }
+      catch (e) { this._calFinish(null, skyE, sunLum, alt, disc); }
+      return;
+    }
+    // async: put the live sky back while the PBO reads are in flight
+    u.skyScale.value = keep[0]; u.skyMax.value = keep[1]; this.groundMat.color.copy(keep[2]); if (u.showSunDisc) u.showSunDisc.value = disc;
+    this._calBusy = true;
+    const bufs = faces.map(() => new Uint16Array(32 * 32 * 4));
+    Promise.all(faces.map((f, k) => r.readRenderTargetPixelsAsync(this.cubeRT, 0, 0, 32, 32, bufs[k], f)))
+      .then(() => this._calFinish(bufs, skyE, sunLum, alt, disc), () => this._calFinish(null, skyE, sunLum, alt, disc))
+      .finally(() => { this._calBusy = false; const n = this._calNext; this._calNext = null; if (n) this._calibrate(...n); });
+  }
+
+  _calFinish(bufs, skyE, sunLum, alt, disc) {
+    const r = this.renderer, u = this.su, faces = [0, 1, 2, 4, 5];
+    // +Y face (index 2) and the four side faces (lower half black: ground disc is black while metering)
+    let top = 0, side = 0, ns = 0, hz = [0, 0, 0], hn = 0;
+    const half = THREE.DataUtils.fromHalfFloat;
+    if (bufs) faces.forEach((f, k) => { const buf = bufs[k];
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+        const i = (y * 32 + x) * 4, R = half(buf[i]), G = half(buf[i + 1]), B = half(buf[i + 2]);
+        const L = 0.2126 * R + 0.7152 * G + 0.0722 * B;
+        if (f === 2) top += L / 1024;
+        else { side += L; ns++; if (y >= 12 && y <= 19 && L > 1e-6) { hz[0] += R; hz[1] += G; hz[2] += B; hn++; } }
+      } });
+    else { top = 1; side = 1; ns = 2; }
+    const up = 0.5 * top + 0.5 * (2 * side / Math.max(ns, 1));
+    hn = Math.max(hn, 1);
+    const raw = Math.max(up, 1e-7);
+    const target = skyE / Math.PI;                 // mean radiance that gives horizontal irradiance skyE
+    const s = target / raw;
+    u.skyScale.value = s; u.skyMax.value = target * 12;   // sun disc ≈12× mean sky: still clips white after AgX
+    this.horizon = new THREE.Color(hz[0] / hn * s, hz[1] / hn * s, hz[2] / hn * s);
+    const g = GROUND_ALBEDO * (sunLum * Math.max(Math.sin(alt), 0) / Math.PI + target);
+    this.groundMat.color.setRGB(g * 0.95, g * 0.92, g * 0.86);
+    if (u.showSunDisc) u.showSunDisc.value = false;
+    this.cubeCam.update(r, this.envScene);
+    if (u.showSunDisc) u.showSunDisc.value = disc;
+    const prev = this.envRT;
+    this.envRT = this.pmrem.fromCubemap(this.cubeRT.texture);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 1.35;   // pass-1: hazy-sky diffuse boost for Yuncheng (shade sides read too dark) 【估】
+    prev && prev.dispose();
+  }
+
+  render() {
+    if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
+  }
+}

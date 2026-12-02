@@ -4,7 +4,7 @@ const LAT = 35.0153, LON = 110.9910;
 const WMO = (c) => c === 0 ? '晴' : c <= 2 ? '少云' : c === 3 ? '阴' : c <= 48 ? '雾' : c <= 57 ? '毛毛雨' : c <= 67 ? '雨' : c <= 77 ? '雪' : c <= 82 ? '阵雨' : c <= 86 ? '阵雪' : '雷雨';
 export class Weather {
   constructor(scene, low) {
-    this.mode = 'auto'; this.live = null; this.state = { overcast: 0, fogNear: 600, fogFar: 3200 };
+    this.mode = 'auto'; this.live = null; this.state = { overcast: 0, fogNear: 600, fogFar: 3200, vis: 15000 };
     const N = low ? 2500 : 7000; this.N = N;
     const g = new THREE.BufferGeometry(); this.p = new Float32Array(N * 3);
     for (let i = 0; i < N * 3; i++) this.p[i] = (Math.random() - 0.5) * 60;
@@ -34,6 +34,8 @@ export class Weather {
     const vis = this.mode === 'auto' && this.live?.visibility ? Math.min(this.live.visibility, 20000) : null;
     this.state.fogNear = k === 'fog' ? 10 : k === 'snow' ? 60 : k === 'rain' ? 150 : 600;
     this.state.fogFar = k === 'fog' ? 220 : k === 'snow' ? 700 : k === 'rain' ? 1200 : (vis ? Math.max(1500, vis * 0.25) : 3200);
+    // meteorological visibility (m) → Koschmieder fog in lighting.js. Clear-day default 15 km 【估】 (运城 haze).
+    this.state.vis = k === 'fog' ? 300 : k === 'snow' ? 1500 : k === 'rain' ? 4000 : (vis || 15000);
     this.pts.visible = k === 'rain' || k === 'snow';
     this.mat.size = k === 'snow' ? 0.12 : 0.05; this.mat.opacity = k === 'snow' ? 0.9 : 0.55;
     this.fall = k === 'snow' ? 1.2 : 14; this.k = k;

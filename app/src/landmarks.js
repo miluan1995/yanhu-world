@@ -1,21 +1,114 @@
-// 地标：钟楼 = 程序化精模（官方尺寸 + 照片比例）；鼓楼 = 同构造缩放占位（城台尺寸【待确认】，灰瓦暗红木作）。
+// 地标：钟楼 = Blender 精模 GLB（pipeline/blender/zhonglou.py，meshopt + KTX2）+ 钟楼广场与周边仿古体块；
+// GLB 未加载完 / 加载失败 / ?glb=0 时用程序化 tower.js 作为回退。鼓楼 = 同构造缩放占位（城台尺寸【待确认】）。
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { buildTower } from './tower.js';
-export function buildLandmarks(scene, list) {
+import { ageMasonry } from './aging.js';
+
+const MODELS = import.meta.env.BASE_URL + 'models/';
+const useGLB = new URLSearchParams(location.search).get('glb') !== '0';
+let loader = null;
+function gltfLoader(renderer) {
+  if (loader) return loader;
+  loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (renderer) loader.setKTX2Loader(new KTX2Loader().setTranscoderPath(import.meta.env.BASE_URL + 'basis/').detectSupport(renderer));
+  return loader;
+}
+
+// tower-local (x, z) → world, same transform as the THREE.Group (rotation.y = rot)
+const toWorld = (L, x, z) => { const c = Math.cos(L.rot || 0), s = Math.sin(L.rot || 0); return [L.x + x * c + z * s, L.z - x * s + z * c]; };
+function colRec(pts, top) {
+  const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]);
+  return { p: pts, top, minx: Math.min(...xs), maxx: Math.max(...xs), minz: Math.min(...zs), maxz: Math.max(...zs) };
+}
+
+// wall-base grime: darker, slightly browner albedo in the first ~1.2 m above the ground (splash, dust, damp)
+export function addGrime(m, groundY = 0, strength = 0.3) {
+  m.userData.hooks = [...(m.userData.hooks || []), 'grime'];
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { float h = vGW.y - ${groundY.toFixed(2)};
+        float n = fract(sin(dot(floor(vGW.xz * 2.5 + vec2(vGW.y * 0.3)), vec2(12.9898, 78.233))) * 43758.5453);
+        float g = 1.0 - smoothstep(0.0, 1.0 + 0.5 * n, h);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.70, 0.64), g * ${strength.toFixed(2)} / 0.3); }`);
+  };
+}
+const GRIME = /brick|wall|render|stone|platform/i;
+
+function placeGLB(scene, L, file, onReady) {
+  window.__yhPending = (window.__yhPending || 0) + 1;
+  const done = () => { window.__yhPending--; };
+  gltfLoader().load(MODELS + file, (g) => {
+    const root = g.scene;
+    const seen = new Set();
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8;
+      if (!seen.has(o.material)) { seen.add(o.material); const n = o.material.name;
+        if (GRIME.test(n)) addGrime(o.material, L.y + 0.04);
+        // pass 2 weathering (aging.js): AO grime everywhere except glass/metal/signs; per-kind stains/wear/dust
+        if (!/glass|gold|iron|sign|guard|rail|alu|beast/i.test(n)) ageMasonry(o.material, {
+          kind: /brick/i.test(n) ? 'brick' : /paving|apron|platform|asphalt/i.test(n) ? 'paving' : 'stone', groundY: L.y + 0.04,
+          tower: { x: L.x, z: L.z, rot: L.rot || 0, half: 10.4 } }); } } });
+    if (window.__yhRegister) window.__yhRegister(root);
+    root.position.set(L.x, L.y, L.z); root.rotation.y = L.rot || 0;
+    scene.add(root); onReady && onReady(root); done();
+  }, undefined, (e) => { done(); console.warn('GLB load failed, keeping procedural fallback:', file, e?.message || e); });
+}
+
+// night / dusk floodlighting (盬街望钟楼亮灯 2026-11 frame): warm gold on the timber pavilion, cool-white wash
+// up the 城台 from ground spots, warm glow in the arches. Intensities 【估】, tuned by eye against that frame.
+function towerNight(scene, L, root) {
+  const warm = new THREE.Color(0xffb866), mats = new Set();
+  root.traverse(o => { if (o.isMesh && /wood|column|dougong|dg_|beast|gold|lattice|shanhua|soffit|jianbian|tile_top|zhengwen|zoushou/i.test(o.material.name)) mats.add(o.material); });
+  for (const m of mats) { m.emissive = warm.clone(); if (m.map) m.emissiveMap = m.map; m.emissiveIntensity = 0; }
+  // pass-1: 城台 brick albedo 125/255 sRGB reads darker than the photos (lit wall ≈ #a1a09e) → lift 18 % 【估】
+  root.traverse(o => { if (o.isMesh && /brick/i.test(o.material.name) && !o.material.userData.lifted) { o.material.color.multiplyScalar(1.18); o.material.userData.lifted = 1; } });
+  // pass 2: the pass-1 runtime roof multipliers (tile_top / jianbian / ridge) now live in pipeline/blender/textures.py ROOF
+  // and are baked into the re-exported GLB — removed here so they don't apply twice.
+  const spots = [], c = Math.cos(L.rot || 0), s = Math.sin(L.rot || 0);
+  const W = (x, z) => new THREE.Vector3(L.x + x * c + z * s, L.y, L.z - x * s + z * c);
+  // pass 2: one wide, soft wash per face from further out (two spots at ±6 m drew two hard lobes either side of the
+  // arch; the 2026-11 night frame shows an even cool-white wash), decay 2 + finite distance (was 1.6 / 1.5) 【估】
+  for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+    const sp = new THREE.SpotLight(0xdfe6ff, 0, 45, 1.05, 1.0, 2);
+    const p = W(dx * 19, dz * 19); p.y += 0.4; sp.position.copy(p);
+    sp.target.position.copy(W(dx * 10.4, dz * 10.4)); sp.target.position.y += 5.5;
+    scene.add(sp, sp.target); spots.push(sp);
+  }
+  const arch = new THREE.PointLight(0xffc27a, 0, 18, 2); arch.position.copy(W(0, 0)); arch.position.y += 3; scene.add(arch);
+  return (n, k = 1) => { // n: 0 day … 1 night; k: exposure compensation (lighting.lampK)
+    for (const m of mats) m.emissiveIntensity = 0.3 * n * k;   // pass-1: 0.55 → 0.3 (walls read salmon/white)
+    for (const sp of spots) sp.intensity = 900 * n * k;   // decay 2 from 9 m: ≈ old 170 @ decay 1.6 on the wall 【估, re-tuned by eye】
+    arch.intensity = 300 * n * k;
+  };
+}
+
+export async function buildLandmarks(scene, list, renderer) {
   const col = [];
+  gltfLoader(renderer);
   for (const L of list) {
     const opts = L.kind === 'gulou'
       ? { scale: [L.base / 20.8, L.top / 28.82], roofColor: 0x55585b, ridgeColor: 0x45474a, woodColor: 0x7d241a }
       : {};
     const t = buildTower(L, undefined, opts); scene.add(t.group);
     const sx = opts.scale ? opts.scale[0] : 1, sy = opts.scale ? opts.scale[1] : 1;
-    const c = Math.cos(L.rot || 0), s = Math.sin(L.rot || 0);
     for (const p of t.piers) {
-      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
-        const lx = (p.cx + u * p.r) * sx, lz = (p.cz + v * p.r) * sx;
-        return [L.x + lx * c + lz * s, L.z - lx * s + lz * c];
-      });
-      const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]);
-      col.push({ p: pts, top: L.y + t.baseH * sy, minx: Math.min(...xs), maxx: Math.max(...xs), minz: Math.min(...zs), maxz: Math.max(...zs) });
+      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => toWorld(L, (p.cx + u * p.r) * sx, (p.cz + v * p.r) * sx));
+      col.push(colRec(pts, L.y + t.baseH * sy));
+    }
+    if (L.kind === 'zhonglou' && useGLB) {
+      placeGLB(scene, L, 'zhonglou.glb', (root) => { scene.remove(t.group); L.glb = true; L.setNight = towerNight(scene, L, root); });
+      placeGLB(scene, L, 'zhonglou_plaza.glb');
+      try { // collision for the plaza massing (tower-local footprints exported by the Blender script)
+        const pz = await (await fetch(MODELS + 'zhonglou_plaza.json')).json();
+        for (const b of pz.blocks) col.push(colRec(b.p.map(([x, z]) => toWorld(L, x, z)), L.y + b.h));
+      } catch (e) { console.warn('plaza collision json missing', e); }
     }
   }
   return col;

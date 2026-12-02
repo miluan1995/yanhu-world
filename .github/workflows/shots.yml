@@ -1,0 +1,40 @@
+name: Review shots (salt-lake ?sl=1)
+# Headless SwiftShader shots of the fixed review list, uploaded as an artifact. Comparison against reference
+# stills is done offline — no reference imagery is stored in this repo or used here.
+on:
+  workflow_dispatch:
+    inputs:
+      extra: { description: 'extra query string, e.g. &expo=1.0', required: false, default: '' }
+      only: { description: 'comma list of shot ids (causeway_noon,...); empty = all', required: false, default: '' }
+  push:
+    branches: [main]
+    paths: ['app/**', 'tools/shots/**']
+permissions: { contents: read }
+concurrency: { group: 'shots-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+        working-directory: app
+      - run: npx vite build
+        working-directory: app
+      - run: npm install --no-audit --no-fund
+        working-directory: tools/shots
+      - name: serve dist
+        run: |
+          (cd app/dist && python3 -m http.server 4330 --bind 127.0.0.1 > /tmp/http.log 2>&1 &)
+          sleep 2; curl -sf http://127.0.0.1:4330/ > /dev/null
+      - name: shots
+        working-directory: tools/shots
+        env: { ONLY: '${{ inputs.only }}', EXTRA: '${{ inputs.extra }}' }
+        run: |
+          nproc; free -m
+          node shots.mjs http://127.0.0.1:4330/ "$GITHUB_WORKSPACE/out" 1024 576 "$EXTRA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'shots-${{ github.run_number }}', path: out, retention-days: 7 }

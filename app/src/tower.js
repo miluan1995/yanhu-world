@@ -2,8 +2,8 @@
 // 官方尺寸：城台占地 432.64 m²（≈20.8 m 见方），台高 8.8 m，平座每边 9.58 m，脊刹顶 28.82 m。
 // 其余分件尺寸（柱高、出檐、斗拱高）为按照片比例估算，标【估】。
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { pbr, boxUV, dougongTexture, latticeTexture } from './materials.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { pbr, boxUV, dougongTexture, latticeTexture, greyBrickMat, tongwaMat } from './materials.js';
 
 const ZHONGLOU = {
   base: 20.8, baseH: 8.8, arch: 4.6, archSpring: 3.6, batter: 0.35,
@@ -18,7 +18,7 @@ const ZHONGLOU = {
   roof: 'glazed-green',
 };
 
-function eave(outer, inner, y0, rise, lift, segA = 14, segT = 6) {
+function eave(outer, inner, y0, rise, lift, segA = 14, segT = 6, t0 = 0, t1 = 1) {
   // four concave sides with 翼角起翘 (corners lifted and flung out)
   const pos = [], uv = [], idx = [];
   const sides = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -26,7 +26,7 @@ function eave(outer, inner, y0, rise, lift, segA = 14, segT = 6) {
   for (const [dx, dz] of sides) {
     const px = -dz, pz = dx, base = pos.length / 3;
     for (let j = 0; j <= segT; j++) {
-      const t = j / segT, h = outer + (inner - outer) * t;
+      const t = t0 + (t1 - t0) * j / segT, h = outer + (inner - outer) * t;
       for (let i = 0; i <= segA; i++) {
         const s = -1 + 2 * i / segA, a = s * h, c = Math.pow(Math.abs(s), 4) * (1 - t);
         const fling = lift * 0.7 * c;
@@ -76,18 +76,22 @@ function bandUV(g, half) { // u = perimeter metres, v = height
 
 export function buildTower(L, cfg = ZHONGLOU, opts = {}) {
   const C = cfg, grp = new THREE.Group();
-  const brick = pbr('brick_wall_10', 2.2, { color: 0xffffff });
-  const tileCol = opts.roofColor ?? 0x3f8a64;
-  const tiles = pbr('roof_tiles', 1.6, { color: tileCol, roughness: 0.35, metalness: 0.05 });
-  const ridgeM = new THREE.MeshStandardMaterial({ color: opts.ridgeColor ?? 0x2f7a55, roughness: 0.35 });
-  const red = pbr('wood_table_001', 2, { color: opts.woodColor ?? 0xb02a1c, roughness: 0.55 });
-  const soff = new THREE.MeshStandardMaterial({ color: 0x3b2c24, roughness: 0.9 });
+  // colours sampled from 2025 aerial photos (offline reference, not in repo): 城台 #a6a29e, 柱/枋 #6e3524, 瓦面灰 + 孔雀蓝绿琉璃剪边
+  const brick = greyBrickMat(2);
+  const tiles = tongwaMat([128, 126, 119]);
+  const tilesG = tongwaMat([64, 138, 126], { roughness: 0.3, metalness: 0.05 });
+  const ridgeM = new THREE.MeshStandardMaterial({ color: opts.ridgeColor ?? 0x3d7d70, roughness: 0.3 });
+  const red = pbr('wood_table_001', 2, { color: opts.woodColor ?? 0x9a4a2c, roughness: 0.6 });
+  const soff = new THREE.MeshStandardMaterial({ color: 0x4a3226, roughness: 0.9 });
   const dgT = dougongTexture(); dgT.repeat.set(1 / 1.6, 1);
   const dg = new THREE.MeshStandardMaterial({ map: dgT, roughness: 0.8 });
   const latT = latticeTexture(); latT.repeat.set(1 / 1.8, 1);
   const lat = new THREE.MeshStandardMaterial({ map: latT, roughness: 0.7 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.3, metalness: 0.7 });
-  const plaster = new THREE.MeshStandardMaterial({ color: 0x9e9c96, roughness: 0.95 });
+  const plaster = new THREE.MeshStandardMaterial({ color: 0x97928c, roughness: 0.95 });
+  const iron = new THREE.MeshStandardMaterial({ color: 0x2c2c2e, roughness: 0.5, metalness: 0.6 });
+  // eave = grey 筒瓦 field + glazed band at the eave edge (剪边)
+  const roofEave = (o, i, y, rs, lf) => { add(eave(o, i, y, rs, lf, 14, 2, 0, 0.2), tilesG); add(eave(o, i, y, rs, lf, 14, 5, 0.2, 1), tiles); return eave(o, i, y, rs, lf); };
   const add = (geos, mat, shadow = true) => { const m = new THREE.Mesh(Array.isArray(geos) ? mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)) : geos, mat); m.castShadow = shadow; m.receiveShadow = true; grp.add(m); return m; };
 
   // ---------- 城台 (十字券洞) ----------
@@ -122,7 +126,7 @@ export function buildTower(L, cfg = ZHONGLOU, opts = {}) {
   add(boxUV(mergeGeometries(baseGeos.map(g => g.index ? g.toNonIndexed() : g))), brick);
   // top paving + 匾额 above each arch
   { const g = new THREE.BoxGeometry(s - 2 * inset - 1.2, 0.1, s - 2 * inset - 1.2); g.translate(0, h + 0.05, 0); add(g, plaster); }
-  for (let d = 0; d < 4; d++) { const g = new THREE.BoxGeometry(2.6, 1.0, 0.12); g.translate(0, crown + 1.5, s / 2 + 0.02); g.rotateY(d * Math.PI / 2); add(g, new THREE.MeshStandardMaterial({ color: 0x2e3b3f, roughness: 0.6 })); }
+  for (let d = 0; d < 4; d++) { const g = new THREE.BoxGeometry(2.6, 1.0, 0.12); g.translate(0, crown + 1.5, s / 2 + 0.02); g.rotateY(d * Math.PI / 2); add(g, new THREE.MeshStandardMaterial({ color: 0xbdb4a4, roughness: 0.8 })); }
 
   // ---------- 一层 ----------
   const F = C.f1, y1 = F.y + F.plinth;
@@ -137,8 +141,8 @@ export function buildTower(L, cfg = ZHONGLOU, opts = {}) {
   add(bandUV(mergeGeometries(ring(F.wallHalf, F.colH, 0.4, y1).map(g => g.toNonIndexed())), F.wallHalf), lat);
   add(bandUV(mergeGeometries(ring(F.colHalf + F.colR, 0.8, 0.5, y1 + F.colH).map(g => g.toNonIndexed())), F.colHalf), dg);
   const ey1 = y1 + F.colH + 0.8;
-  const E1 = C.e1, r1 = eave(E1.outer, E1.inner, ey1, E1.rise, E1.lift);
-  add(r1, tiles); add(soffit(r1, 0.35), soff, false); add(hipRidges(E1.outer, E1.inner, ey1, E1.rise, E1.lift, 0.16), ridgeM);
+  const E1 = C.e1, r1 = roofEave(E1.outer, E1.inner, ey1, E1.rise, E1.lift);
+  add(soffit(r1, 0.35), soff, false); add(hipRidges(E1.outer, E1.inner, ey1, E1.rise, E1.lift, 0.16), ridgeM);
 
   // ---------- 平座 + 二层 ----------
   const P = C.pz, yP = ey1 + E1.rise;
@@ -158,15 +162,15 @@ export function buildTower(L, cfg = ZHONGLOU, opts = {}) {
   }
   add(c2, red);
   add(bandUV(mergeGeometries(ring(F2.colHalf + 0.2, 0.7, 0.5, y2 + F2.h).map(g => g.toNonIndexed())), F2.colHalf), dg);
-  const ey2 = y2 + F2.h + 0.7, E2 = C.e2, r2 = eave(E2.outer, E2.inner, ey2, E2.rise, E2.lift);
-  add(r2, tiles); add(soffit(r2, 0.3), soff, false); add(hipRidges(E2.outer, E2.inner, ey2, E2.rise, E2.lift, 0.14), ridgeM);
+  const ey2 = y2 + F2.h + 0.7, E2 = C.e2, r2 = roofEave(E2.outer, E2.inner, ey2, E2.rise, E2.lift);
+  add(soffit(r2, 0.3), soff, false); add(hipRidges(E2.outer, E2.inner, ey2, E2.rise, E2.lift, 0.14), ridgeM);
 
   // ---------- 三层（阁）+ 十字歇山顶 ----------
   const F3 = C.f3, y3 = ey2 + E2.rise;
   add(bandUV(mergeGeometries(ring(F3.wallHalf, F3.h, 0.35, y3).map(g => g.toNonIndexed())), F3.wallHalf), lat);
   add(bandUV(mergeGeometries(ring(F3.wallHalf + 0.25, 0.6, 0.5, y3 + F3.h).map(g => g.toNonIndexed())), F3.wallHalf), dg);
-  const T = C.top, ey3 = y3 + F3.h + 0.6, r3 = eave(T.outer, T.inner, ey3, T.skirtRise, T.lift);
-  add(r3, tiles); add(soffit(r3, 0.3), soff, false); add(hipRidges(T.outer, T.inner, ey3, T.skirtRise, T.lift, 0.13), ridgeM);
+  const T = C.top, ey3 = y3 + F3.h + 0.6, r3 = roofEave(T.outer, T.inner, ey3, T.skirtRise, T.lift);
+  add(soffit(r3, 0.3), soff, false); add(hipRidges(T.outer, T.inner, ey3, T.skirtRise, T.lift, 0.13), ridgeM);
   // two crossing gable prisms (歇山上部) → 十字歇山
   const yk = ey3 + T.skirtRise, k = T.inner, R = k + 0.35, ry = T.ridgeY;
   const gable = [], shan = [];
@@ -185,13 +189,15 @@ export function buildTower(L, cfg = ZHONGLOU, opts = {}) {
     const rg = new THREE.BoxGeometry(2 * R + 0.4, 0.5, 0.35); rg.translate(0, ry + 0.15, 0); rg.rotateY(rot); add(rg, ridgeM);
   }
   add(gable, tiles); add(soffit(mergeGeometries(gable), 0.2), soff, false);
-  const shM = new THREE.MeshStandardMaterial({ color: 0x9c2418, roughness: 0.6, side: THREE.DoubleSide }); add(shan, shM);
+  const shM = new THREE.MeshStandardMaterial({ color: 0x7a4630, roughness: 0.7, side: THREE.DoubleSide }); add(shan, shM);
   // 宝顶 / 脊刹 to official 28.82 m
   const fin = [], fy = ry + 0.4, fh = C.finial - fy;
   { const g = new THREE.CylinderGeometry(0.55, 0.75, fh * 0.25, 12); g.translate(0, fy + fh * 0.125, 0); fin.push(g); }
   { const g = new THREE.SphereGeometry(0.6, 16, 12); g.translate(0, fy + fh * 0.4, 0); fin.push(g); }
-  { const g = new THREE.CylinderGeometry(0.12, 0.35, fh * 0.45, 10); g.translate(0, fy + fh * 0.775, 0); fin.push(g); }
   add(fin, gold);
+  // 铁刹 (iron trident spire, dark) per photo
+  { const g = new THREE.CylinderGeometry(0.06, 0.12, fh * 0.5, 8); g.translate(0, fy + fh * 0.75, 0); add(g, iron);
+    const t = new THREE.TorusGeometry(0.45, 0.04, 6, 16, Math.PI); t.rotateZ(Math.PI); t.translate(0, fy + fh * 0.82, 0); add(t, iron); }
 
   grp.position.set(L.x, L.y, L.z); grp.rotation.y = L.rot || 0;
   if (opts.scale) grp.scale.set(opts.scale[0], opts.scale[1], opts.scale[0]);

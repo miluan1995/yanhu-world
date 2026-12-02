@@ -1,0 +1,37 @@
+// CI review shots for the salt-lake strip (?sl=1). Own code, MIT like the repo.
+// usage: node shots.mjs BASE_URL OUT_DIR [W H] [EXTRA_QUERY]
+// Reads shots.json ({name, t, cam}); one page per shot, software GL (SwiftShader). Clicks 晴 once the app has drawn
+// two frames (fixed weather), waits for 3 more frames, screenshots, and logs timings to OUT_DIR/timing.json.
+// No reference imagery here: comparison against target stills happens offline, outside the repo.
+import puppeteer from 'puppeteer';
+import fs from 'node:fs';
+const [base, out, W = '1024', H = '576', extra = ''] = process.argv.slice(2);
+const list = JSON.parse(fs.readFileSync(new URL('./shots.json', import.meta.url)));
+const only = (process.env.ONLY || '').split(',').filter(Boolean);
+fs.mkdirSync(out, { recursive: true });
+const args = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const res = [];
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+for (const s of list) {
+  const id = `${s.name}_${s.t}`; if (only.length && !only.includes(id)) continue;
+  const url = `${base}?sl=1&t=${s.t}&gi=0&cam=${s.cam}${extra}`;
+  const r = { id, url, ok: false }; const t0 = Date.now(), T = () => (Date.now() - t0) / 1000;
+  const b = await puppeteer.launch({ headless: 'shell', protocolTimeout: 900000, args });
+  try {
+    const p = await b.newPage(); await p.setViewport({ width: +W, height: +H });
+    const logs = []; p.on('console', m => logs.length < 60 && logs.push(m.type() + ': ' + m.text().slice(0, 300))); p.on('pageerror', e => logs.push('ERR ' + e.message));
+    await p.evaluateOnNewDocument(() => { window.__dts = []; let l = 0; const f = (t) => { if (l) window.__dts.push(Math.round(t - l)); l = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await p.goto(url, { waitUntil: 'networkidle0', timeout: 300000 }); r.load_s = T();
+    const waitF = async (n, max) => { const s0 = Date.now(); while (Date.now() - s0 < max) { if ((await p.evaluate(() => window.__frames || 0)) >= n) return true; await sleep(1000); } return false; };
+    r.frame2 = await waitF(2, 600000); r.first_frames_s = T();
+    const f0 = await p.evaluate(() => { const f = window.__frames; document.querySelector('[data-w="clear"]').click(); return f; });
+    r.after_click = await waitF(f0 + 3, 600000); r.settled_s = T();
+    const ts = Date.now(); await p.screenshot({ path: `${out}/${id}.png` }); r.screenshot_s = (Date.now() - ts) / 1000;
+    const dts = await p.evaluate(() => window.__dts.slice(-30)); r.frame_ms = dts; r.median_frame_ms = [...dts].sort((a, b) => a - b)[dts.length >> 1];
+    r.fps_est = r.median_frame_ms ? +(1000 / r.median_frame_ms).toFixed(2) : null;
+    r.logs = logs; r.ok = true;
+  } catch (e) { r.error = String(e).slice(0, 500); }
+  r.total_s = T(); await b.close().catch(() => {});
+  console.log(JSON.stringify({ id, ok: r.ok, load_s: r.load_s, first_frames_s: r.first_frames_s, settled_s: r.settled_s, screenshot_s: r.screenshot_s, total_s: r.total_s, fps_est: r.fps_est, error: r.error }));
+  res.push(r); fs.writeFileSync(`${out}/timing.json`, JSON.stringify(res, null, 1));
+}

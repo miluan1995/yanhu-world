@@ -1,0 +1,58 @@
+{
+ "bbox_lonlat": [
+  110.982,
+  34.988,
+  111.027,
+  35.0
+ ],
+ "origin": {
+  "lon": 110.99099,
+  "lat": 35.01529,
+  "elev_m": 362.75,
+  "name": "运城钟楼"
+ },
+ "water_level": -44.25,
+ "water_abs_m": 318.5,
+ "deck": -41.05,
+ "dyke_top": -43.45,
+ "terrain": {
+  "file": "terrain.bin",
+  "nx": 514,
+  "nz": 167,
+  "step": 8.0,
+  "x0": -819.63,
+  "z0": 1702.38
+ },
+ "ground": {
+  "file": "ground.jpg",
+  "w": 4096,
+  "h": 1325,
+  "x0": -819.63,
+  "z0": 1702.38,
+  "x1": 3284.37,
+  "z1": 3029.967890625
+ },
+ "extent": {
+  "x0": -819.63,
+  "x1": 3284.37,
+  "z0": 1702.38,
+  "z1": 3030.38
+ },
+ "counts": {
+  "ponds": 47,
+  "dykes": 86,
+  "buildings": 98,
+  "lamps_per_side": 46
+ },
+ "sources": [
+  "Copernicus GLO-30 DEM",
+  "ESA WorldCover 2021 v200 (CC BY 4.0)",
+  "OpenStreetMap contributors (ODbL)",
+  "Overture Maps / East Asian Buildings (CC BY 4.0)",
+  "3D-GloBFP (Che et al. 2024, CC BY 4.0)",
+  "pond/dyke outlines: own trace (vectors only) on Esri World Imagery 2024-04-09 reference",
+  "far backdrop: AWS Terrain Tiles terrarium z12/z10 (SRTM/GMTED)",
+  "textures: ambientCG Ground094A/Snow010A/Ground054, Poly Haven brown_mud_dry (CC0)"
+ ],
+ "estimates": "【估】 deck WL+3.2 m, dyke top WL+0.8 m, causeway section, lamp/tree spacing, platform r=58 m, arch span/rise, 驿站/stele size+position"
+}

@@ -1,8 +1,9 @@
 // OSM road centrelines → draped ribbon meshes: carriageway (asphalt), kerb + raised sidewalk (pavers),
 // markings (黄双实线 on two-way main roads, 白虚线 lane line on one-way). 盬街 = 青石板, pedestrian.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr, markingTexture } from './materials.js';
+import { ageMasonry } from './aging.js';
 
 const SIDEWALK = { trunk: 4, primary: 4, secondary: 3.5, tertiary: 3, residential: 2, unclassified: 2, living_street: 1.5 };
 const LIFT = { gujie: 0.09, footway: 0.06, path: 0.06, steps: 0.06, pedestrian: 0.07, service: 0.05 };
@@ -76,9 +77,11 @@ export function buildRoads(scene, roads, heightAt) {
   const add = (list, mat, order) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeometries(list), mat); m.receiveShadow = true; m.renderOrder = order; scene.add(m); };
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
   add(asphalt, po(pbr('asphalt_02', 4, { color: 0xd0d0d0 }), -1), 1);
-  add(walk, po(pbr('pavement_04', 2.5), -2), 2);
-  add(stone, po(pbr('large_grey_tiles', 2, { color: 0xc8c6c0 }), -2), 2);
-  add(kerbs, new THREE.MeshStandardMaterial({ color: 0xa9a7a0, roughness: 0.9, side: THREE.DoubleSide }), 2);
+  add(walk, ageMasonry(po(pbr('pavement_04', 2.5), -2), { kind: 'paving' }), 2);
+  // pass 2: 盬街 stone read brown (albedo view #666055 vs photo paving 正南 #7f838a / 北 #d1cfc9) → cool, lighter tint
+  const stoneM = pbr('large_grey_tiles', 2); stoneM.color.setRGB(0.74, 0.86, 1.07);
+  add(stone, ageMasonry(po(stoneM, -2), { kind: 'paving' }), 2);
+  add(kerbs, ageMasonry(new THREE.MeshStandardMaterial({ color: 0xa9a7a0, roughness: 0.9, side: THREE.DoubleSide }), { kind: 'kerb' }), 2);
   const mk = (k) => { const t = markingTexture(k); t.repeat.set(1, k === 'dash' ? 1 / 6 : 1 / 4); return po(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, depthWrite: false }), -4); };
   for (const g of dash) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / 0.16); }
   for (const g of dbl) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / 0.4); }

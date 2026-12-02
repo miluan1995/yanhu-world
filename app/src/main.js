@@ -1,14 +1,20 @@
 // 网上盐湖 · 白模原型 v0.1
 // Real terrain + OSM roads (baked ground) + extruded Overture/GloBFP footprints, third-person walk.
 import * as THREE from 'three';
-import { Sky } from 'three/examples/jsm/objects/Sky.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Lighting } from './lighting.js';
+import { buildProps } from './props.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sunPosition, beijingNow } from './sun.js';
 import { Weather } from './weather.js';
 import { Controls } from './controls.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildRoads } from './roads.js';
-import { pbr, setAniso, facadeTexture, facadeEmissive } from './materials.js';
+import { pbr, setAniso, facadeTexture, facadeEmissive, zl13Facade } from './materials.js';
+import { interiorWindows } from './windows.js';
+import { bakeProbes } from './gi.js';
+import { ageFacade, ageMasonry } from './aging.js';
+import { buildClutter } from './clutter.js';
+import { buildDecals } from './decals.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -19,32 +25,17 @@ const prog = (p, m) => { lbar.style.width = (p * 100) + '%'; lmsg.textContent = 
 const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.55;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = !isMobile;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 6000);
-scene.fog = new THREE.Fog(0xb9c6d2, 600, 3200);
+// quality tier: ?q=high|low|off (desktop default high; mobile always the light tier)
+const Q = new URLSearchParams(location.search).get('q') || 'high';
+const lighting = new Lighting(renderer, scene, camera, { mobile: isMobile, quality: Q });
+window.__yhRegister = (root) => lighting.register(root);
 
-const sky = new Sky(); sky.scale.setScalar(20000); scene.add(sky);
-const su = sky.material.uniforms;
-su.turbidity.value = 6; su.rayleigh.value = 1.6; su.mieCoefficient.value = 0.006; su.mieDirectionalG.value = 0.8;
-
-const hemi = new THREE.HemisphereLight(0xcfdcea, 0x6b6456, 0.9); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-sun.castShadow = !isMobile;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -140, right: 140, top: 140, bottom: -140, near: 1, far: 900 });
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
-scene.add(sun, sun.target);
-const streetGlow = new THREE.PointLight(0xffc27a, 0, 60, 1.6); scene.add(streetGlow);
-
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); lighting.resize(innerWidth, innerHeight); });
 
 // ---------- load data ----------
 const fetchJSON = (f) => fetch(BASE + f).then(r => r.json());
@@ -104,6 +95,7 @@ const CHUNK = 400;
 const chunks = new Map();
 const colGrid = new Map(); const CG = 50; // collision grid
 const tint = [0xf2eee6, 0xe6ded0, 0xf4f1ec, 0xdcd6cc, 0xe9e2d6, 0xd7d9da];
+const clutterWalls = []; let bIdx = 0;
 for (const b of bdata.b) {
   const p = b.p; if (p.length < 3) continue;
   // ensure CCW in x/-z plane for ShapeUtils
@@ -121,16 +113,20 @@ for (const b of bdata.b) {
     wv.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
     for (let q = 0; q < 6; q++) wn.push(nxv, 0, nzv);
     // u: whole bays per wall so windows never cut at corners; v: floors of 3 m
-    const bays = Math.max(1, Math.round(len / 3.4)), u0 = 0, u1 = bays, v0 = -2 / 3, v1 = b.h / 3;
-    wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
+    const bays = Math.max(1, Math.round(len / 3.4));
+    if (b.f === 'zl13') { const u1 = Math.max(1, Math.round(bays / 2)), v0 = -2 / b.h; wu.push(0, v0, u1, v0, u1, 1, 0, v0, u1, 1, 0, 1); } // whole-height 钟楼小区 facade, 2 bays per tile
+    else { const u0 = 0, u1 = bays, v0 = -2 / 3, v1 = b.h / 3; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
     per += len;
+    clutterWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
   }
   const mk = (v, nn, uu) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); return g; };
   const gR = mk(rv, rn, ru), gW = mk(wv, wn, wu);
-  const c = new THREE.Color(b.f === 'zl13' ? 0xf1e6d2 : tint[(b.id ? b.id.charCodeAt(b.id.length - 1) : 0) % tint.length]);
-  for (const g of [gR, gW]) { const cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = c.r; cols[q + 1] = c.g; cols[q + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); }
+  const c = new THREE.Color(b.f === 'zl13' ? 0xffffff : tint[(b.id ? b.id.charCodeAt(b.id.length - 1) : 0) % tint.length]);
+  // aAge (pass 2 weathering): metres per facade v, v at the roof line, per-building seed
+  const age = b.f === 'zl13' ? [b.h, 1, ++bIdx % 997] : [3, b.h / 3, ++bIdx % 997];
+  for (const g of [gR, gW]) { const cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3), ag = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = c.r; cols[q + 1] = c.g; cols[q + 2] = c.b; ag[q] = age[0]; ag[q + 1] = age[1]; ag[q + 2] = age[2]; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3)); }
   const cx = p[0][0], cz = p[0][1], key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
-  (chunks.get(key) || chunks.set(key, { r: [], w: [] }).get(key)); chunks.get(key).r.push(gR); chunks.get(key).w.push(gW);
+  (chunks.get(key) || chunks.set(key, { r: [], w: [], z: [] }).get(key)); chunks.get(key).r.push(gR); chunks.get(key)[b.f === 'zl13' ? 'z' : 'w'].push(gW);
   // collision record
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const [x, z] of p) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
@@ -142,16 +138,22 @@ for (const b of bdata.b) {
 }
 const facade = facadeTexture(), facadeE = facadeEmissive();
 const wallMat = new THREE.MeshStandardMaterial({ map: facade, vertexColors: true, roughness: 0.85, emissiveMap: facadeE, emissive: 0xffffff, emissiveIntensity: 0 });
+interiorWindows(wallMat, [1, 1]);   // pass 2: interior-mapped night windows (wolffe, MIT)
 const roofMat = pbr('plastered_wall_02', 6, { vertexColors: true, color: 0xb8b4ac });
-for (const { r, w } of chunks.values()) {
-  for (const [list, mat] of [[w, wallMat], [r, roofMat]]) {
+const zlF = zl13Facade();
+const zlMat = new THREE.MeshStandardMaterial({ map: zlF.map, vertexColors: true, roughness: 0.88, emissiveMap: zlF.emissive, emissive: 0xffffff, emissiveIntensity: 0 });
+interiorWindows(zlMat, [2, 13]);
+ageFacade(wallMat, [1, 1]); ageFacade(zlMat, [2, 13], { zl: true });   // pass 2 weathering (?age=0 off)
+for (const { r, w, z } of chunks.values()) {
+  for (const [list, mat] of [[w, wallMat], [r, roofMat], [z, zlMat]]) {
+    if (!list.length) continue;
     const m = new THREE.Mesh(mergeGeometries(list), mat);
     m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); scene.add(m); list.forEach(g => g.dispose());
   }
 }
 prog(0.75, '地标（钟楼 / 鼓楼 占位）');
 const landmarks = await fetchJSON('landmarks.json');
-const lmCollide = buildLandmarks(scene, landmarks);
+const lmCollide = await buildLandmarks(scene, landmarks, renderer);
 for (const rec of lmCollide) {
   for (let gx = Math.floor(rec.minx / CG); gx <= Math.floor(rec.maxx / CG); gx++)
     for (let gz = Math.floor(rec.minz / CG); gz <= Math.floor(rec.maxz / CG); gz++) {
@@ -161,6 +163,12 @@ for (const rec of lmCollide) {
 prog(0.85, '路面（OSM 路网）');
 const roads = await fetchJSON('roads.json');
 buildRoads(scene, roads, heightAt);
+prog(0.92, '行道树 / 路灯 / 车辆');
+const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);
+if (new URLSearchParams(location.search).get('sl') === '1') await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (round 1, opt-in)
+if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
+buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
+lighting.register(scene);
 
 // ---------- collision helpers ----------
 function pushOut(pos, r, feetY) {
@@ -233,6 +241,17 @@ let vy = 0, heading = Math.PI, onGround = true;
 const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 { const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = heightAt(pos.x, pos.z); } }
+// photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
+const shotCam = (() => { const q = new URLSearchParams(location.search).get('cam'); if (!q) return null;
+  const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
+  const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
+  document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();
+if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #panel,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump{display:none!important}'; document.head.appendChild(st); }
+window.__frames = 0;
+// pass 2: probe-grid sky occlusion, baked once after the GLBs are in (?gi=0 off; ?gi=plaza → that grid only)
+const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile ? '0' : '1');
+window.__yhReady = false; let giDone = GI === '0';
+if (giDone) window.__yhReady = true;
 ctl.onKey = (k) => { if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
 
 // ---------- weather / time ----------
@@ -255,7 +274,7 @@ function simDate() {
 }
 
 // ---------- loop ----------
-const clock = new THREE.Clock();
+const timer = new THREE.Timer(); timer.connect(document);   // r183+: Timer replaces Clock (pass 2)
 const sunDir = new THREE.Vector3();
 let fpsAcc = 0, fpsN = 0, placeT = 0, clockT = 0;
 document.getElementById('loading').style.opacity = 0;
@@ -263,7 +282,7 @@ setTimeout(() => document.getElementById('loading').remove(), 700);
 prog(1, '');
 
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  timer.update(); const dt = Math.min(timer.getDelta(), 0.05);
   const M = MODES[mode];
   // movement
   const { fwd, side, run, jump } = ctl.input();
@@ -274,7 +293,7 @@ renderer.setAnimationLoop(() => {
     heading += Math.atan2(Math.sin(want - heading), Math.cos(want - heading)) * Math.min(1, dt * (mode === 'walk' ? 10 : 4));
     const mag = Math.min(1, Math.hypot(fwd, side));
     pos.x -= Math.sin(ang) * speed * mag * dt; pos.z -= Math.cos(ang) * speed * mag * dt;
-    const t = clock.elapsedTime * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag;
+    const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag;
   } else { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
   const ground = heightAt(pos.x, pos.z);
   if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
@@ -290,26 +309,29 @@ renderer.setAnimationLoop(() => {
   const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
   cp.y = Math.max(cp.y, heightAt(cp.x, cp.z) + 0.5);
   camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); camera.lookAt(tgt);
+  if (shotCam) { camera.position.copy(shotCam.p); camera.fov = shotCam.fov; camera.updateProjectionMatrix(); camera.lookAt(shotCam.t); player.visible = false; }
 
   // sun & sky
   const d = simDate();
   const s = sunPosition(d, world.origin.lat, world.origin.lon); // alt, az (rad)
   sunDir.set(Math.cos(s.alt) * Math.sin(s.az), Math.sin(s.alt), -Math.cos(s.alt) * Math.cos(s.az));
-  su.sunPosition.value.copy(sunDir);
   const day = THREE.MathUtils.smoothstep(s.alt, -0.12, 0.12);
   const wx = weather.state;
-  sun.position.copy(pos).addScaledVector(sunDir, 400); sun.target.position.copy(pos);
-  sun.intensity = 2.6 * day * (1 - 0.75 * wx.overcast);
-  sun.color.setHSL(0.09, 0.6 * (1 - THREE.MathUtils.smoothstep(s.alt, 0, 0.5)), 0.5 + 0.5 * THREE.MathUtils.smoothstep(s.alt, 0, 0.4));
-  hemi.intensity = 0.12 + 1.5 * day;
-  streetGlow.intensity = (1 - day) * 40; wallMat.emissiveIntensity = (1 - day) * 0.9; streetGlow.position.set(pos.x, pos.y + 6, pos.z);
-  renderer.toneMappingExposure = 0.35 + 0.65 * day;
-  su.rayleigh.value = 1.6 + wx.overcast * 2; su.turbidity.value = 6 + wx.overcast * 12;
-  const fogCol = new THREE.Color().setHSL(0.58, 0.15 * (1 - wx.overcast), 0.08 + 0.65 * day);
-  scene.fog.color.copy(fogCol); scene.fog.near = wx.fogNear; scene.fog.far = wx.fogFar;
+  lighting.update(sunDir, s.alt, wx, wx.vis || 15000, pos);
+  const lk = lighting.lampK || 1;
+  wallMat.emissiveIntensity = (1 - day) * 0.9 * lk; zlMat.emissiveIntensity = (1 - day) * 0.9 * lk;
+  props.update(day, lk, camera, dt);
+  const lights = THREE.MathUtils.smoothstep(-s.alt, -0.05, 0.08); // on from ~3° above the horizon
+  for (const l of landmarks) l.setNight && l.setNight(lights, lk);
   weather.update(dt, camera, pos);
 
-  renderer.render(scene, camera);
+  if (!giDone && (window.__yhPending || 0) <= 0 && window.__frames > 2) {
+    giDone = true;
+    try { window.__gi = bakeProbes(renderer, scene, landmarks.find(l => l.kind === 'zhonglou'), lighting, { only: GI === '1' ? null : GI.split(',') }); }
+    catch (e) { console.warn('gi bake failed', e); }
+    window.__yhReady = true;
+  }
+  lighting.render(); window.__frames++;
 
   // HUD
   fpsAcc += dt; fpsN++;
