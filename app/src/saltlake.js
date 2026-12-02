@@ -184,6 +184,8 @@ async function build(scene, ctx) {
     // round 1b: summer 中条山 palette from the 屿境 causeway stills (yj_02_6/03_4): olive farmland belt, teal-green
     // forested slopes, pale grey-green bare rock on steep spurs / gully walls 【估】. Slope from the z12 normals.
     const cc = new THREE.Color();
+    const HILL = +(Q.get('hill') ?? 0.8), HL = new THREE.Vector3(-0.5, 0.707, 0.5).normalize().toArray();   // light from the SW (x east, z south)
+    const CURV = +(Q.get('curv') ?? 1), cRidge = lin('#a9b3a2'), cGully = lin('#1f3c3a');
     const cFarm = lin('#4a5838'), cFoot = lin('#4f6449'), cSlope = lin('#3f5c4e'), cRock = lin('#8a978c'), cTop = lin('#55695d');
     let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     for (let k = 0; k < nx * nz; k++) { const e = FH[k] - WL, sl = 1 - nrm[k * 3 + 1];
@@ -191,6 +193,17 @@ async function build(scene, ctx) {
       else if (e < 220) cc.copy(cFarm).lerp(cFoot, (e - 40) / 180);
       else cc.copy(cFoot).lerp(cSlope, Math.min((e - 220) / 250, 1)).lerp(cTop, Math.max(0, Math.min((e - 800) / 400, 1)));
       if (e > 150) cc.lerp(cRock, Math.min(Math.max((sl - 0.16) / 0.22, 0), 0.85));
+      // r3: ridge/gully read from DEM curvature (height above the mean of the 1- and 2-cell rings, metres): the summer
+      // stills show pale lit spurs and dark teal gullies on the 中条山 face; smooth vertex colours read as rolling hills.
+      if (e > 120 && CURV) { const i = (k / nx) | 0, j = k - i * nx, h = FH[k];
+        const r1 = (Hf(i, j + 1) + Hf(i, j - 1) + Hf(i + 1, j) + Hf(i - 1, j)) / 4, r2 = (Hf(i, j + 2) + Hf(i, j - 2) + Hf(i + 2, j) + Hf(i - 2, j) + Hf(i + 2, j + 2) + Hf(i - 2, j - 2) + Hf(i + 2, j - 2) + Hf(i - 2, j + 2)) / 8;
+        const cv = (h - r1) * 0.6 + (h - r2) * 0.4, w = Math.min((e - 120) / 200, 1) * CURV;
+        if (cv > 0) cc.lerp(cRidge, Math.min(cv / 12, 1) * 0.85 * w);
+        else { cc.lerp(cGully, Math.min(-cv / 12, 1) * 0.8 * w); cc.multiplyScalar(1 - Math.min(-cv / 18, 1) * 0.5 * w); }
+        // baked hillshade (DEM normals, key from the SW, 45° up): the camera sees the N face, which the real sun leaves in
+        // flat shade; the summer stills read the spurs by their W-lit facets 【估】 (?hill=, 0 off)
+        const hs = Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]);
+        cc.multiplyScalar(1 + HILL * w * (hs * 1.5 - 0.95)); }
       col[k * 3] = cc.r; col[k * 3 + 1] = cc.g; col[k * 3 + 2] = cc.b; }
     // chunked LOD (perf on 2-core / SwiftShader): 32-cell chunks, 100 m where a chunk's relief is > 400 m (中条山 face),
     // 200 m for 120–400 m, 400 m on the plain; 40 m skirts hide the T-junction cracks; each chunk is frustum-culled on its own. The planar
@@ -216,7 +229,10 @@ async function build(scene, ctx) {
     const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     // backdrop aerial perspective: the scene fog uses the day's visibility (15 km clear default), which would erase a
     // ridge 12–20 km away; the target film shows it clearly through haze → this mesh fogs at 0.3× the density 【估】
-    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || 0.22) }; sh.fragmentShader = 'uniform float uFarFog;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif'); };
+    // r3: the veil over 中条山 in the target is teal-blue, not the horizon grey → fog colour pulled toward teal (?fartint=)
+    const tealFog = lin('#5f8f93');
+    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || 0.14) }; sh.uniforms.uTeal = { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
+      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
     const farMeshes = farGeos.map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);
@@ -235,12 +251,18 @@ async function build(scene, ctx) {
   const SUMMER = ['#64725d', '#5c6859', '#717965', '#525d50', '#687265', '#5f6b55'];
   const QICAI = ['#cc2a25', '#b6406b', '#c95779', '#ba5ba7', '#907bc6', '#cd234a', '#6b753e'];
   const hash = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  // r3: the large basins either side of the causeway's north half (P002/P005/P006/P008: > 7 ha, < 700 m from the causeway)
+  // are sky mirrors in the summer stills, like the open lake; the small grid ponds and the 七彩 pond stay olive
+  const cwl = cw.cl, nearCw = (x, z) => { let d = 1e9; for (let i = 1; i < cwl.length; i++) { const [ax, az] = cwl[i - 1], [bx, bz] = cwl[i], vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz))); d = Math.min(d, Math.hypot(x - ax - vx * t, z - az - vz * t)); } return d; };
+  const bigBasin = (p) => { const r = p.p; let A = 0, cx = 0, cz = 0; for (let i = 0; i < r.length; i++) { const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length]; A += x1 * z2 - x2 * z1; cx += x1; cz += z1; }
+    return Math.abs(A) / 2 > 7e4 && nearCw(cx / r.length, cz / r.length) < 700; };
   const pondLook = (p) => {   // → [colour, mirror weight 0..1]
     if (season === 'spring') return [p.c, p.k === 'open' ? 1 : 0.75];
     if (season === 'winter') return [p.k === 'open' ? '#8f948f' : '#e2e2de', p.k === 'open' ? 1 : 0.25];
     if (season === 'qicai') return p.k === 'open' ? ['#3f525a', 1] : [QICAI[hash(p.id) % QICAI.length], 0.45];
-    if (p.k === 'open' || p.k === 'far') return ['#3f525a', 1];
+    if (p.k === 'open' || p.k === 'far') return ['#33525a', 1];   // r3: a touch more teal (offline reference: W lake #276674/#1e3d40 under blue sky)
     if (p.k === 'qicai') return ['#5e6a4e', 0.45];
+    if (p.k === 'pond' && Q.get('basins') !== '0' && bigBasin(p)) return ['#33525a', 1];
     return [SUMMER[hash(p.id) % SUMMER.length], 0.6];
   };
   const wg = [];
@@ -251,13 +273,13 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 0.02), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.62) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.75) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMir = aMir;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF; vec3 wN;`)
+      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat; vec3 wN;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec2 p = vWP.xz;
@@ -279,6 +301,8 @@ async function build(scene, ctx) {
         float F = mix(F0, uMirF + (1.0 - uMirF) * F0, step(0.95, vMir)) * vMir;
         vec4 rp = texM * vec4(vWP + vec3(wN.x, 0.0, wN.z) * 2.5, 1.0);
         vec3 R = texture2D(tRefl, rp.xy / rp.w).rgb;
+        // r3: brine haze greys the mirrored sky (blue-grey in the stills, not the deep blue of the sky itself) (?mirsat=)
+        R = mix(vec3(dot(R, vec3(0.2126, 0.7152, 0.0722))), R, uMirSat);
         // body colour: diffuse lighting already in outgoingLight; brine is dense and shallow, keep uBody of it
         outgoingLight = mix(outgoingLight, outgoingLight * uBody * (1.0 - F) + R * F, uMir);
       }
@@ -389,6 +413,11 @@ async function build(scene, ctx) {
     { const p = crownG.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * Math.sin(p.getX(i) * 3.1 + p.getZ(i) * 2.3) * Math.cos(p.getY(i) * 2.7) + 0.09 * Math.sin(p.getX(i) * 7.3 - p.getY(i) * 6.1 + p.getZ(i) * 5.7); p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f); } crownG.computeVertexNormals(); }
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b4a3b, roughness: 0.9 });
     const crownMat = new THREE.MeshStandardMaterial({ color: 0x4f6a2e, roughness: 0.9 });   // r1b: smooth lumpy crowns (flat-shaded d1 read as low-poly at eye level)
+    // r3: leaf canopies scatter sky light through: add a fraction of the zenith irradiance to every crown normal, so the
+    // undersides seen from below are dim green, not black (?crownfill=, 0 = r2)
+    crownMat.onBeforeCompile = (sh) => { sh.uniforms.uFill = { value: +(Q.get('crownfill') ?? 1.0) };
+      sh.fragmentShader = 'uniform float uFill;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( STANDARD )\n iblIrradiance += uFill * getIBLIrradiance( normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );\n#endif'); };
+    crownMat.userData.hooks = ['slcrown'];
     const ti = new THREE.InstancedMesh(trunkG, trunkMat, trees.length), ci = new THREE.InstancedMesh(crownG, crownMat, trees.length);
     const col = new THREE.Color();
     trees.forEach(([o, s, f], i) => { const [x, y, z, tx_, tz_] = at(Math.max(0, s)); const rx = -tz_, rz = tx_;
@@ -519,6 +548,11 @@ async function build(scene, ctx) {
     const t = new THREE.DataTexture(a, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
     const SZ = 60000; t.repeat.set(SZ / 9000, SZ / 9000);
     const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, alphaMap: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, emissive: 0xdfe6ee, emissiveIntensity: 0, fog: true });
+    // r3: real cumulus sits in clearer air than the ground haze: with the scene fog (15 km visibility) the deck was
+    // fog-grey beyond ~5 km, so the low sky band and its reflection in the west/east lake had no clouds (?cloudfog=)
+    cm.onBeforeCompile = (sh) => { sh.uniforms.uCF = { value: +(Q.get('cloudfog') ?? 0.15) };
+      sh.fragmentShader = 'uniform float uCF;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp( - fogDensity * uCF * vFogDepth );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif'); };
+    cm.userData.hooks = ['slcloud'];
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), cm); cloud.rotation.x = -Math.PI / 2; cloud.position.set(1800, 1800, 2400); cloud.renderOrder = -1;
     cloud.castShadow = false; cloud.receiveShadow = false; root.add(cloud);
     // underside brightness: tie the emissive to the sun so the deck reads white at noon and warm-dim at dusk
