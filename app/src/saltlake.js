@@ -503,7 +503,7 @@ async function build(scene, ctx) {
   // top-level render of the main camera each frame
   if (Q.get('slm') === '0') U.uMir.value = 0;
   else if (!MIRCLIP) wmesh.onBeforeRender = () => mirror.update();
-  else { const _rr = renderer.render.bind(renderer); let depth = 0;
+  else if (renderer.render) { const _rr = renderer.render.bind(renderer); let depth = 0;
     renderer.render = (s, c) => { if (depth === 0 && c === camera && wmesh.visible) { depth++; try { mirror.update(); } finally { depth--; } }
       depth++; try { _rr(s, c); } finally { depth--; } }; }
   if (Q.get('slw') === '0') wmesh.visible = false;
