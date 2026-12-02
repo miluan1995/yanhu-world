@@ -182,6 +182,7 @@ if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(sc
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
 
+
 // ---------- collision helpers ----------
 function pushOut(pos, r, feetY) {
   const k = Math.floor(pos.x / CG) + ',' + Math.floor(pos.z / CG);
@@ -290,6 +291,34 @@ function simDate() {
   return d;
 }
 
+// r5 perf · contribution culling: a static mesh whose bounding sphere spans < ?cull= px (default 1.5) on screen is skipped
+// for that camera. The platform view (盐湖 观景台, looking N at the city 3 km away) drew the whole city — clutter, decals,
+// props, landmark parts — in the main pass, the GTAO prepass and again in the planar mirror (1275 draws/frame). The mirror
+// (half-res, rippled) culls at 2× the threshold. Only meshes < 60 m radius that never move are candidates (the player,
+// moving cars and big merged terrain/building chunks are left alone). ?cull=0 off.
+{
+  const CULLPX = +(new URLSearchParams(location.search).get('cull') ?? 1.5), list = [];
+  if (CULLPX > 0) {
+    scene.updateMatrixWorld(true);
+    const skip = new Set(); player.traverse(o => skip.add(o));
+    scene.traverse(o => { if (!o.isMesh || skip.has(o) || o.frustumCulled === false || o.isSkinnedMesh) return;
+      let v = o; while (v) { if (!v.visible) return; v = v.parent; }
+      let sp; if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp = o.boundingSphere.clone(); }
+      else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp = o.geometry.boundingSphere.clone(); }
+      sp.applyMatrix4(o.matrixWorld); if (!(sp.radius < 60)) return; list.push([o, sp]); });
+  }
+  const cp = new THREE.Vector3(), sz = new THREE.Vector2();
+  window.__yhCull = {
+    n: list.length, hidden: 0,
+    apply(cam, k = 1) { if (!list.length) return; cam.updateMatrixWorld(); cp.setFromMatrixPosition(cam.matrixWorld); renderer.getDrawingBufferSize(sz);
+      const a = CULLPX * k * THREE.MathUtils.degToRad(cam.fov) / sz.y; let h = 0;
+      for (const [o, sp] of list) { const d = cp.distanceTo(sp.center), vis = d <= sp.radius || sp.radius / d >= a; o.visible = vis; if (!vis) h++; }
+      this.hidden = h; },
+    reset() { for (const [o] of list) o.visible = true; },
+  };
+  console.log('cull: candidates', list.length);
+}
+
 // ---------- loop ----------
 const timer = new THREE.Timer(); timer.connect(document);   // r183+: Timer replaces Clock (pass 2)
 const sunDir = new THREE.Vector3();
@@ -343,6 +372,7 @@ renderer.setAnimationLoop(() => {
   weather.update(dt, camera, pos);
 
   // r5: progressive GI bake (gi.js createProbeBaker) — a few probes per frame after the first frames, page stays interactive
+  if (!giDone && window.__yhCull) window.__yhCull.reset();             // the GI cube renders see the full scene
   if (!giDone && (window.__yhPending || 0) <= 0 && window.__frames > 2) {
     if (!giBaker) try { giBaker = createProbeBaker(renderer, scene, landmarks.find(l => l.kind === 'zhonglou'), lighting,
       { only: GI === '1' ? null : GI.split(','), budgetMs: +(new URLSearchParams(location.search).get('gibudget') || 6) }); window.__gi = giBaker; }
@@ -352,10 +382,11 @@ renderer.setAnimationLoop(() => {
   }
   if (giDone && !window.__yhReady) window.__yhReady = true;            // offline renders (tools/cine) wait for the finished bake
   if (!window.__yhInteractiveAt && window.__frames > 2) window.__yhInteractiveAt = performance.now() / 1000;
+  window.__yhCull && window.__yhCull.apply(camera);
   renderer.info.reset(); window.__yhPass = [];
   lighting.render(); window.__frames++;
   { const agg = {}; for (const [k, n] of window.__yhPass) agg[k] = (agg[k] || 0) + n;
-    window.__yhDraw = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, passes: agg, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries }; }
+    window.__yhDraw = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, passes: agg, culled: window.__yhCull?.hidden, cullN: window.__yhCull?.n, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries }; }
 
   // HUD
   fpsAcc += dt; fpsN++;

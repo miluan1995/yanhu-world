@@ -119,7 +119,7 @@ class PlanarMirror {
     const view = new THREE.Vector3(cw.x, 2 * this.y - cw.y, cw.z);
     const look = new THREE.Vector3(0, 0, -1).applyMatrix4(rot).add(cw); look.y = 2 * this.y - look.y;
     const vc = this.vcam; vc.position.copy(view); vc.up.set(0, 1, 0).applyMatrix4(rot); vc.up.y *= -1; vc.lookAt(look);
-    vc.far = cam.far; vc.near = cam.near; vc.updateMatrixWorld(); vc.projectionMatrix.copy(cam.projectionMatrix);
+    vc.far = cam.far; vc.near = cam.near; vc.fov = cam.fov; vc.updateMatrixWorld(); vc.projectionMatrix.copy(cam.projectionMatrix);
     this.texM.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
     // oblique near plane = water plane (Lengyel), as in Reflector.js
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(N, P).applyMatrix4(vc.matrixWorldInverse);
@@ -131,7 +131,9 @@ class PlanarMirror {
     for (const o of this.hide) o.visible = false; for (const o of this.show) o.visible = true;
     r.xr.enabled = false; r.shadowMap.autoUpdate = false;
     r.setRenderTarget(this.rt); r.state.buffers.depth.setMask(true); if (r.autoClear === false) r.clear();
+    const C = window.__yhCull; if (C) C.apply(vc, 2);                 // r5: contribution culling for the mirror camera
     r.render(this.scene, vc);
+    if (C) C.apply(this.camera);
     r.xr.enabled = prevXR; r.shadowMap.autoUpdate = prevAuto; r.setRenderTarget(prevRT);
     for (const o of this.hide) o.visible = true; for (const o of this.show) o.visible = false;
   }
