@@ -7,6 +7,8 @@ import { sunPosition, beijingNow } from './sun.js';
 import { Weather } from './weather.js';
 import { Controls } from './controls.js';
 import { buildLandmarks } from './landmarks.js';
+import { buildRoads } from './roads.js';
+import { pbr, setAniso, facadeTexture, facadeEmissive } from './materials.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -23,6 +25,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
+setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 6000);
@@ -50,13 +53,13 @@ const world = await fetchJSON('world.json');
 const T = world.terrain;
 prog(0.15, '地形 (Terrain Tiles / SRTM)');
 const Hgrid = new Float32Array(await (await fetch(BASE + T.file)).arrayBuffer());
+// exact height of the rendered terrain triangles (cells split along b–c, same as the mesh index)
 const heightAt = (x, z) => {
   const fj = (x - T.x0) / T.step, fi = (z - T.z0) / T.step;
   const j0 = Math.min(Math.max(Math.floor(fj), 0), T.nx - 2), i0 = Math.min(Math.max(Math.floor(fi), 0), T.nz - 2);
   const tx = Math.min(Math.max(fj - j0, 0), 1), tz = Math.min(Math.max(fi - i0, 0), 1);
-  const a = Hgrid[i0 * T.nx + j0] * (1 - tx) + Hgrid[i0 * T.nx + j0 + 1] * tx;
-  const b = Hgrid[(i0 + 1) * T.nx + j0] * (1 - tx) + Hgrid[(i0 + 1) * T.nx + j0 + 1] * tx;
-  return a * (1 - tz) + b * tz;
+  const a = Hgrid[i0 * T.nx + j0], b = Hgrid[i0 * T.nx + j0 + 1], c = Hgrid[(i0 + 1) * T.nx + j0], d = Hgrid[(i0 + 1) * T.nx + j0 + 1];
+  return tx + tz <= 1 ? a + (b - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (b - d) * (1 - tz);
 };
 
 // terrain mesh
@@ -80,7 +83,17 @@ const heightAt = (x, z) => {
   prog(0.3, '地表（ESA WorldCover + OSM 路网）');
   const tex = await new THREE.TextureLoader().loadAsync(BASE + G.file);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
+  // macro colour (baked land cover) × tiled detail (CC0 concrete/paving, 1 tile = 3 m) to kill the blur up close
+  const detail = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.jpg');
+  detail.wrapS = detail.wrapT = THREE.RepeatWrapping; detail.colorSpace = THREE.SRGBColorSpace; detail.anisotropy = 8;
+  const gmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
+  const span = [G.x1 - G.x0, G.z1 - G.z0];
+  gmat.onBeforeCompile = (sh) => {
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.detailScale = { value: new THREE.Vector2(span[0] / 3, span[1] / 3) };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D detailMap; uniform vec2 detailScale;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 d = texture2D(detailMap, vMapUv * detailScale).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }');
+  };
+  const m = new THREE.Mesh(g, gmat);
   m.receiveShadow = true; scene.add(m);
 }
 
@@ -90,7 +103,7 @@ const bdata = await fetchJSON('buildings.json');
 const CHUNK = 400;
 const chunks = new Map();
 const colGrid = new Map(); const CG = 50; // collision grid
-const tint = [0xeae7e1, 0xe3e0d9, 0xefece6, 0xdcd9d2];
+const tint = [0xf2eee6, 0xe6ded0, 0xf4f1ec, 0xdcd6cc, 0xe9e2d6, 0xd7d9da];
 for (const b of bdata.b) {
   const p = b.p; if (p.length < 3) continue;
   // ensure CCW in x/-z plane for ShapeUtils
@@ -98,25 +111,26 @@ for (const b of bdata.b) {
   if (THREE.ShapeUtils.isClockWise(contour)) contour.reverse();
   const tris = THREE.ShapeUtils.triangulateShape(contour, []);
   const y0 = b.y - 2, y1 = b.y + b.h, n = contour.length;
-  const verts = [], norms = [];
-  for (const t of tris) for (const k of t) { verts.push(contour[k].x, y1, -contour[k].y); norms.push(0, 1, 0); }
+  const rv = [], rn = [], ru = [], wv = [], wn = [], wu = [];
+  for (const t of tris) for (const k of t) { rv.push(contour[k].x, y1, -contour[k].y); rn.push(0, 1, 0); ru.push(contour[k].x, contour[k].y); }
+  let per = 0;
   for (let k = 0; k < n; k++) {
     const A = contour[k], B = contour[(k + 1) % n];
-    const ax = A.x, az = -A.y, bx = B.x, bz = -B.y;
-    let nxv = (bz - az), nzv = -(bx - ax); // outward for CCW (x,-z)
-    const L = Math.hypot(nxv, nzv) || 1; nxv /= L; nzv /= L;
-    nxv = -nxv; nzv = -nzv;
-    verts.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
-    for (let q = 0; q < 6; q++) norms.push(nxv, 0, nzv);
+    const ax = A.x, az = -A.y, bx = B.x, bz = -B.y, len = Math.hypot(bx - ax, bz - az);
+    let nxv = -(bz - az), nzv = (bx - ax); const L = len || 1; nxv /= L; nzv /= L;
+    wv.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
+    for (let q = 0; q < 6; q++) wn.push(nxv, 0, nzv);
+    // u: whole bays per wall so windows never cut at corners; v: floors of 3 m
+    const bays = Math.max(1, Math.round(len / 3.4)), u0 = 0, u1 = bays, v0 = -2 / 3, v1 = b.h / 3;
+    wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
+    per += len;
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(norms, 3));
-  const c = new THREE.Color(b.f === 'zl13' ? 0xf1e6d2 : tint[(b.id ? b.id.charCodeAt(b.id.length - 1) : 0) % 4]);
-  const cols = new Float32Array(verts.length); for (let q = 0; q < cols.length; q += 3) { cols[q] = c.r; cols[q + 1] = c.g; cols[q + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const mk = (v, nn, uu) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); return g; };
+  const gR = mk(rv, rn, ru), gW = mk(wv, wn, wu);
+  const c = new THREE.Color(b.f === 'zl13' ? 0xf1e6d2 : tint[(b.id ? b.id.charCodeAt(b.id.length - 1) : 0) % tint.length]);
+  for (const g of [gR, gW]) { const cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = c.r; cols[q + 1] = c.g; cols[q + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); }
   const cx = p[0][0], cz = p[0][1], key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
-  (chunks.get(key) || chunks.set(key, []).get(key)).push(g);
+  (chunks.get(key) || chunks.set(key, { r: [], w: [] }).get(key)); chunks.get(key).r.push(gR); chunks.get(key).w.push(gW);
   // collision record
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const [x, z] of p) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
@@ -126,13 +140,15 @@ for (const b of bdata.b) {
       const k = gx + ',' + gz; (colGrid.get(k) || colGrid.set(k, []).get(k)).push(rec);
     }
 }
-const bmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
-for (const list of chunks.values()) {
-  const m = new THREE.Mesh(mergeGeometries(list), bmat);
-  m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); scene.add(m);
-  list.forEach(g => g.dispose());
+const facade = facadeTexture(), facadeE = facadeEmissive();
+const wallMat = new THREE.MeshStandardMaterial({ map: facade, vertexColors: true, roughness: 0.85, emissiveMap: facadeE, emissive: 0xffffff, emissiveIntensity: 0 });
+const roofMat = pbr('plastered_wall_02', 6, { vertexColors: true, color: 0xb8b4ac });
+for (const { r, w } of chunks.values()) {
+  for (const [list, mat] of [[w, wallMat], [r, roofMat]]) {
+    const m = new THREE.Mesh(mergeGeometries(list), mat);
+    m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); scene.add(m); list.forEach(g => g.dispose());
+  }
 }
-
 prog(0.75, '地标（钟楼 / 鼓楼 占位）');
 const landmarks = await fetchJSON('landmarks.json');
 const lmCollide = buildLandmarks(scene, landmarks);
@@ -142,7 +158,9 @@ for (const rec of lmCollide) {
       const k = gx + ',' + gz; (colGrid.get(k) || colGrid.set(k, []).get(k)).push(rec);
     }
 }
+prog(0.85, '路面（OSM 路网）');
 const roads = await fetchJSON('roads.json');
+buildRoads(scene, roads, heightAt);
 
 // ---------- collision helpers ----------
 function pushOut(pos, r, feetY) {
@@ -214,7 +232,7 @@ const pos = new THREE.Vector3(world.spawn.x, 0, world.spawn.z); pos.y = heightAt
 let vy = 0, heading = Math.PI, onGround = true;
 const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
-{ const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); }
+{ const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = heightAt(pos.x, pos.z); } }
 ctl.onKey = (k) => { if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
 
 // ---------- weather / time ----------
@@ -284,7 +302,7 @@ renderer.setAnimationLoop(() => {
   sun.intensity = 2.6 * day * (1 - 0.75 * wx.overcast);
   sun.color.setHSL(0.09, 0.6 * (1 - THREE.MathUtils.smoothstep(s.alt, 0, 0.5)), 0.5 + 0.5 * THREE.MathUtils.smoothstep(s.alt, 0, 0.4));
   hemi.intensity = 0.12 + 1.5 * day;
-  streetGlow.intensity = (1 - day) * 40; streetGlow.position.set(pos.x, pos.y + 6, pos.z);
+  streetGlow.intensity = (1 - day) * 40; wallMat.emissiveIntensity = (1 - day) * 0.9; streetGlow.position.set(pos.x, pos.y + 6, pos.z);
   renderer.toneMappingExposure = 0.35 + 0.65 * day;
   su.rayleigh.value = 1.6 + wx.overcast * 2; su.turbidity.value = 6 + wx.overcast * 12;
   const fogCol = new THREE.Color().setHSL(0.58, 0.15 * (1 - wx.overcast), 0.08 + 0.65 * day);

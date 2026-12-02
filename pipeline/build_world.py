@@ -169,7 +169,7 @@ for f in json.load(open(os.path.join(ASSETS, 'osm/osm_all.geojson')))['features'
         try: w = max(w * 0.5, int(p['lanes']) * 3.5 * (1 if p.get('oneway') == 'yes' else 2) + 2)
         except ValueError: pass
     pts = [[round(x, 1), round(z, 1)] for x, z in (ll2xz(lon, lat) for lon, lat in g['coordinates'])]
-    roads.append(dict(id=f.get('id'), c=cls, w=round(w, 1), n=name, p=pts, br=p.get('bridge') == 'yes'))
+    roads.append(dict(id=f.get('id'), c=cls, w=round(w, 1), n=name, p=pts, br=p.get('bridge') == 'yes', oneway=p.get('oneway') == 'yes'))
 json.dump(roads, open(os.path.join(OUT, 'roads.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('roads', len(roads))
 
@@ -213,12 +213,15 @@ img.save(os.path.join(OUT, 'ground.jpg'), quality=82)
 print('ground', TW, TH)
 
 # ---------------- landmarks ----------------
+_gj = [r for r in roads if r['c'] == 'gujie'][0]['p']
+_ux, _uz = _gj[0][0] - _gj[1][0], _gj[0][1] - _gj[1][1]
+ZL_ROT = math.atan2(_ux, _uz) % math.pi  # 券洞轴线对齐盬街
 lx, lz = ll2xz(110.99099, 35.01529); gx, gz = ll2xz(110.9945, 35.0159)
 landmarks = [
     dict(id='LM01', name='运城钟楼', kind='zhonglou', x=round(lx, 2), z=round(lz, 2), y=round(h_at(lx, lz), 2),
-         base=20.8, baseH=8.8, top=28.82, note='台基8.8 m、脊刹28.82 m、城台约20.8 m见方（官方432.64 m²）；方向按十字券洞正南北'),
+         base=20.8, baseH=8.8, top=28.82, rot=round(ZL_ROT, 4), note='台基8.8 m、脊刹28.82 m、城台约20.8 m见方（官方432.64 m²）；方向按十字券洞正南北'),
     dict(id='LM02', name='运城鼓楼', kind='gulou', x=round(gx, 2), z=round(gz, 2), y=round(h_at(gx, gz), 2),
-         base=14.0, baseH=6.0, top=24.0, note='通高24 m官方；城台尺寸【待确认】，此处14 m/6 m为占位'),
+         base=14.0, baseH=6.0, top=24.0, rot=0, note='通高24 m官方；城台尺寸【待确认】，此处14 m/6 m为占位'),
 ]
 json.dump(landmarks, open(os.path.join(OUT, 'landmarks.json'), 'w'), ensure_ascii=False, indent=1)
 
