@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>网上盐湖 · 白模原型 v0.1</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#9fb4c8;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas{display:block}
+  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1d232b;color:#e9e4da;z-index:20;transition:opacity .6s}
+  #loading h1{font-weight:500;letter-spacing:.3em;margin:0 0 12px}
+  #loading .bar{width:220px;height:3px;background:#39414c}#loading .bar i{display:block;height:100%;width:0;background:#d8c39a;transition:width .2s}
+  #hud{position:fixed;left:12px;top:12px;color:#fff;text-shadow:0 1px 3px #0008;font-size:13px;line-height:1.6;z-index:5;pointer-events:none}
+  #hud b{font-size:16px;font-weight:600}
+  #panel{position:fixed;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:260px;justify-content:flex-end;z-index:6}
+  #panel button{background:#000a;color:#fff;border:1px solid #fff3;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+  #panel button.on{background:#d8c39aee;color:#222}
+  #help{position:fixed;left:12px;bottom:12px;color:#fff;font-size:12px;text-shadow:0 1px 3px #000a;z-index:5;pointer-events:none;opacity:.85}
+  #joy{position:fixed;left:24px;bottom:34px;width:130px;height:130px;border-radius:50%;background:#0003;border:1px solid #fff4;display:none;z-index:7}
+  #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fff8}
+  #jump{position:fixed;right:28px;bottom:44px;width:70px;height:70px;border-radius:50%;background:#0004;border:1px solid #fff5;color:#fff;display:none;z-index:7;font-size:14px}
+  @media (pointer:coarse){#joy,#jump{display:block}#help{display:none}}
+</style>
+</head>
+<body>
+<div id="loading"><h1>网上盐湖</h1><div style="opacity:.7;margin-bottom:16px">运城 · 盐湖区 · 白模原型 v0.1</div><div class="bar"><i id="lbar"></i></div><div id="lmsg" style="margin-top:10px;font-size:12px;opacity:.6">加载中</div></div>
+<div id="hud"><b id="place">运城钟楼</b><br><span id="clock"></span> · <span id="wx"></span><br><span id="mode"></span> · <span id="fps"></span></div>
+<div id="panel">
+  <button data-m="walk" class="on">步行</button><button data-m="ebike">电动车</button><button data-m="car">汽车</button>
+  <button data-w="auto" class="on">实时天气</button><button data-w="clear">晴</button><button data-w="rain">雨</button><button data-w="snow">雪</button><button data-w="fog">雾</button>
+  <button data-t="auto" class="on">北京时间</button><button data-t="noon">正午</button><button data-t="dusk">黄昏</button><button data-t="night">夜</button>
+</div>
+<div id="help">WASD/方向键 移动 · Shift 跑 · 空格 跳 · 鼠标拖动 转视角 · 滚轮 远近 · 1/2/3 步行/电动车/汽车</div>
+<div id="credit" style="position:fixed;right:10px;bottom:6px;font-size:10px;color:#fff;opacity:.7;text-shadow:0 1px 2px #000;z-index:5">数据 © OpenStreetMap 贡献者 (ODbL) · Overture Maps · 3D-GloBFP · ESA WorldCover · Terrain Tiles</div>
+<div id="joy"><i></i></div><button id="jump">跳</button>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

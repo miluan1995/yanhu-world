@@ -1,0 +1,50 @@
+{
+ "origin": {
+  "lon": 110.99099,
+  "lat": 35.01529,
+  "elev_m": 362.75,
+  "name": "运城钟楼"
+ },
+ "frame": "x east m, z south m, y up m (relative to origin elev)",
+ "bbox_lonlat": [
+  110.982,
+  35.0,
+  111.018,
+  35.036
+ ],
+ "extent": {
+  "x0": -819.63,
+  "x1": 2462.53,
+  "z0": -2297.62,
+  "z1": 1696.31
+ },
+ "terrain": {
+  "file": "terrain.bin",
+  "nx": 412,
+  "nz": 501,
+  "step": 8.0,
+  "x0": -819.63,
+  "z0": -2297.62
+ },
+ "ground": {
+  "file": "ground.jpg",
+  "w": 3366,
+  "h": 4095,
+  "x0": -819.63,
+  "z0": -2297.62,
+  "x1": 2461.73,
+  "z1": 1694.4
+ },
+ "spawn": {
+  "x": -14.9,
+  "z": -42.5,
+  "yaw": -2.805
+ },
+ "sources": [
+  "OpenStreetMap contributors (ODbL)",
+  "Overture Maps / East Asian Buildings doi:10.5281/zenodo.8174931 (CC BY 4.0)",
+  "3D-GloBFP (Che et al. 2024, CC BY 4.0)",
+  "Mapzen/Tilezen Terrain Tiles (SRTM, public domain)",
+  "ESA WorldCover 2021 v200 (CC BY 4.0)"
+ ]
+}

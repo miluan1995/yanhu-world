@@ -1,0 +1,57 @@
+// 运城实时天气 (Open-Meteo, no key) + manual 晴/雨/雪/雾. Particles follow the camera.
+import * as THREE from 'three';
+const LAT = 35.0153, LON = 110.9910;
+const WMO = (c) => c === 0 ? '晴' : c <= 2 ? '少云' : c === 3 ? '阴' : c <= 48 ? '雾' : c <= 57 ? '毛毛雨' : c <= 67 ? '雨' : c <= 77 ? '雪' : c <= 82 ? '阵雨' : c <= 86 ? '阵雪' : '雷雨';
+export class Weather {
+  constructor(scene, low) {
+    this.mode = 'auto'; this.live = null; this.state = { overcast: 0, fogNear: 600, fogFar: 3200 };
+    const N = low ? 2500 : 7000; this.N = N;
+    const g = new THREE.BufferGeometry(); this.p = new Float32Array(N * 3);
+    for (let i = 0; i < N * 3; i++) this.p[i] = (Math.random() - 0.5) * 60;
+    g.setAttribute('position', new THREE.BufferAttribute(this.p, 3));
+    this.mat = new THREE.PointsMaterial({ color: 0xdfe8f0, size: 0.08, transparent: true, opacity: 0.7, depthWrite: false });
+    this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.visible = false; scene.add(this.pts);
+    this.fetchLive(); setInterval(() => this.fetchLive(), 15 * 60e3);
+  }
+  async fetchLive() {
+    try {
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code,cloud_cover,visibility,precipitation,snowfall&timezone=Asia%2FShanghai`;
+      const j = await (await fetch(u)).json(); this.live = j.current; if (this.mode === 'auto') this.apply();
+    } catch (e) { this.live = null; }
+  }
+  setMode(m) { this.mode = m; this.apply(); }
+  kind() {
+    if (this.mode !== 'auto') return this.mode;
+    const c = this.live?.weather_code ?? 0;
+    if (c >= 71 && c <= 77 || c === 85 || c === 86) return 'snow';
+    if (c >= 51 && c <= 67 || c >= 80) return 'rain';
+    if (c === 45 || c === 48) return 'fog';
+    return 'clear';
+  }
+  apply() {
+    const k = this.kind(), cc = (this.mode === 'auto' ? (this.live?.cloud_cover ?? 20) : { clear: 10, rain: 95, snow: 90, fog: 70 }[k]) / 100;
+    this.state.overcast = Math.max(cc * 0.8, k === 'clear' ? 0 : 0.7);
+    const vis = this.mode === 'auto' && this.live?.visibility ? Math.min(this.live.visibility, 20000) : null;
+    this.state.fogNear = k === 'fog' ? 10 : k === 'snow' ? 60 : k === 'rain' ? 150 : 600;
+    this.state.fogFar = k === 'fog' ? 220 : k === 'snow' ? 700 : k === 'rain' ? 1200 : (vis ? Math.max(1500, vis * 0.25) : 3200);
+    this.pts.visible = k === 'rain' || k === 'snow';
+    this.mat.size = k === 'snow' ? 0.12 : 0.05; this.mat.opacity = k === 'snow' ? 0.9 : 0.55;
+    this.fall = k === 'snow' ? 1.2 : 14; this.k = k;
+  }
+  label() {
+    const L = this.live; const t = L ? Math.round(L.temperature_2m) + '°C ' : '';
+    if (this.mode !== 'auto') return { clear: '晴', rain: '雨', snow: '雪', fog: '雾' }[this.mode] + '（手动）';
+    return L ? '运城 ' + t + WMO(L.weather_code) : '运城天气读取中';
+  }
+  update(dt, cam, pos) {
+    if (!this.pts.visible) return;
+    const p = this.p, t = performance.now() / 1000;
+    for (let i = 0; i < this.N; i++) {
+      let y = p[i * 3 + 1] - this.fall * dt;
+      if (this.k === 'snow') p[i * 3] += Math.sin(t + i) * 0.3 * dt;
+      if (y < -10) y += 30; p[i * 3 + 1] = y;
+    }
+    this.pts.geometry.attributes.position.needsUpdate = true;
+    this.pts.position.set(pos.x, pos.y + 10, pos.z);
+  }
+}
