@@ -68,7 +68,7 @@ const GradeShader = {
       c *= Lc / max(L, 1e-4);
       float sh = 1.0 - smoothstep(0.0, 0.32, Lc);                      // shadow weight
       c = max(c - crush * sh, 0.0) + cool * sh * vec3(-0.6, 0.1, 0.8) * Lc;
-      // r3 toe lift: r2 crushed p1 to 4–6 vs the targets' 13–33; raise the floor with a faint teal-green tint (屿境 shadows #112019/#152527)
+      // r3 toe lift: r2 crushed p1 to 4–6 vs the targets' 13–33; raise the floor with a faint teal-green tint (reference shadows #112019/#152527, offline reference not in repo)
       c = lift * vec3(0.85, 1.0, 0.98) + c * (1.0 - lift);
       // greens → olive: where G dominates, lift R a little and pull B (yellower, less teal) 【估】 after 屿境 ponds
       float gm = clamp((c.g - max(c.r, c.b)) * 6.0, 0.0, 1.0);

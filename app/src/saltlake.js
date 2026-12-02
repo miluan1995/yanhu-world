@@ -184,6 +184,7 @@ async function build(scene, ctx) {
     // round 1b: summer 中条山 palette from the 屿境 causeway stills (yj_02_6/03_4): olive farmland belt, teal-green
     // forested slopes, pale grey-green bare rock on steep spurs / gully walls 【估】. Slope from the z12 normals.
     const cc = new THREE.Color();
+    const HILL = +(Q.get('hill') ?? 0.8), HL = new THREE.Vector3(-0.5, 0.707, 0.5).normalize().toArray();   // light from the SW (x east, z south)
     const CURV = +(Q.get('curv') ?? 1), cRidge = lin('#a9b3a2'), cGully = lin('#1f3c3a');
     const cFarm = lin('#4a5838'), cFoot = lin('#4f6449'), cSlope = lin('#3f5c4e'), cRock = lin('#8a978c'), cTop = lin('#55695d');
     let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -192,13 +193,17 @@ async function build(scene, ctx) {
       else if (e < 220) cc.copy(cFarm).lerp(cFoot, (e - 40) / 180);
       else cc.copy(cFoot).lerp(cSlope, Math.min((e - 220) / 250, 1)).lerp(cTop, Math.max(0, Math.min((e - 800) / 400, 1)));
       if (e > 150) cc.lerp(cRock, Math.min(Math.max((sl - 0.16) / 0.22, 0), 0.85));
-      // r3: ridge/gully read from DEM curvature (height above the mean of the 1- and 2-cell rings, metres): the 屿境
+      // r3: ridge/gully read from DEM curvature (height above the mean of the 1- and 2-cell rings, metres): the summer
       // stills show pale lit spurs and dark teal gullies on the 中条山 face; smooth vertex colours read as rolling hills.
       if (e > 120 && CURV) { const i = (k / nx) | 0, j = k - i * nx, h = FH[k];
         const r1 = (Hf(i, j + 1) + Hf(i, j - 1) + Hf(i + 1, j) + Hf(i - 1, j)) / 4, r2 = (Hf(i, j + 2) + Hf(i, j - 2) + Hf(i + 2, j) + Hf(i - 2, j) + Hf(i + 2, j + 2) + Hf(i - 2, j - 2) + Hf(i + 2, j - 2) + Hf(i - 2, j + 2)) / 8;
         const cv = (h - r1) * 0.6 + (h - r2) * 0.4, w = Math.min((e - 120) / 200, 1) * CURV;
-        if (cv > 0) cc.lerp(cRidge, Math.min(cv / 22, 1) * 0.85 * w);
-        else { cc.lerp(cGully, Math.min(-cv / 22, 1) * 0.8 * w); cc.multiplyScalar(1 - Math.min(-cv / 30, 1) * 0.5 * w); } }
+        if (cv > 0) cc.lerp(cRidge, Math.min(cv / 12, 1) * 0.85 * w);
+        else { cc.lerp(cGully, Math.min(-cv / 12, 1) * 0.8 * w); cc.multiplyScalar(1 - Math.min(-cv / 18, 1) * 0.5 * w); }
+        // baked hillshade (DEM normals, key from the SW, 45° up): the camera sees the N face, which the real sun leaves in
+        // flat shade; the summer stills read the spurs by their W-lit facets 【估】 (?hill=, 0 off)
+        const hs = Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]);
+        cc.multiplyScalar(1 + HILL * w * (hs * 1.5 - 0.95)); }
       col[k * 3] = cc.r; col[k * 3 + 1] = cc.g; col[k * 3 + 2] = cc.b; }
     // chunked LOD (perf on 2-core / SwiftShader): 32-cell chunks, 100 m where a chunk's relief is > 400 m (中条山 face),
     // 200 m for 120–400 m, 400 m on the plain; 40 m skirts hide the T-junction cracks; each chunk is frustum-culled on its own. The planar
@@ -246,12 +251,18 @@ async function build(scene, ctx) {
   const SUMMER = ['#64725d', '#5c6859', '#717965', '#525d50', '#687265', '#5f6b55'];
   const QICAI = ['#cc2a25', '#b6406b', '#c95779', '#ba5ba7', '#907bc6', '#cd234a', '#6b753e'];
   const hash = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  // r3: the large basins either side of the causeway's north half (P002/P005/P006/P008: > 7 ha, < 700 m from the causeway)
+  // are sky mirrors in the summer stills, like the open lake; the small grid ponds and the 七彩 pond stay olive
+  const cwl = cw.cl, nearCw = (x, z) => { let d = 1e9; for (let i = 1; i < cwl.length; i++) { const [ax, az] = cwl[i - 1], [bx, bz] = cwl[i], vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz))); d = Math.min(d, Math.hypot(x - ax - vx * t, z - az - vz * t)); } return d; };
+  const bigBasin = (p) => { const r = p.p; let A = 0, cx = 0, cz = 0; for (let i = 0; i < r.length; i++) { const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length]; A += x1 * z2 - x2 * z1; cx += x1; cz += z1; }
+    return Math.abs(A) / 2 > 7e4 && nearCw(cx / r.length, cz / r.length) < 700; };
   const pondLook = (p) => {   // → [colour, mirror weight 0..1]
     if (season === 'spring') return [p.c, p.k === 'open' ? 1 : 0.75];
     if (season === 'winter') return [p.k === 'open' ? '#8f948f' : '#e2e2de', p.k === 'open' ? 1 : 0.25];
     if (season === 'qicai') return p.k === 'open' ? ['#3f525a', 1] : [QICAI[hash(p.id) % QICAI.length], 0.45];
-    if (p.k === 'open' || p.k === 'far') return ['#33525a', 1];   // r3: a touch more teal (屿境 W lake #276674/#1e3d40 under blue sky)
+    if (p.k === 'open' || p.k === 'far') return ['#33525a', 1];   // r3: a touch more teal (offline reference: W lake #276674/#1e3d40 under blue sky)
     if (p.k === 'qicai') return ['#5e6a4e', 0.45];
+    if (p.k === 'pond' && Q.get('basins') !== '0' && bigBasin(p)) return ['#33525a', 1];
     return [SUMMER[hash(p.id) % SUMMER.length], 0.6];
   };
   const wg = [];
