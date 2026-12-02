@@ -320,13 +320,13 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 0) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMir = aMir;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier; vec3 wN;`)
+      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg; vec3 wN;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec2 p = vWP.xz;
@@ -359,6 +359,10 @@ async function build(scene, ctx) {
         R = mix(vec3(dot(R, vec3(0.2126, 0.7152, 0.0722))), R, uMirSat);
         // body colour: diffuse lighting already in outgoingLight; brine is dense and shallow, keep uBody of it
         outgoingLight = mix(outgoingLight, outgoingLight * uBody * (1.0 - F) + R * F, uMir);
+        // r5 debug ?wdbg=1: water class (red = mirror 1 open/basin, green = 0.6 pond, blue = qicai 0.45) at a fixed
+        // display level; ?wdbg=2: depth of this water sheet below WL (open −0.3 / far −0.6 / ponds 0) in the green channel
+        if (uDbg > 1.5) outgoingLight = vec3(0.3, clamp(-(vWP.y - ${WL.toFixed(3)}) * 1.5, 0.0, 1.0), 0.3);
+        else if (uDbg > 0.5) outgoingLight = vec3(step(0.95, vMir), step(0.5, vMir) * step(vMir, 0.7), step(vMir, 0.5)) * 0.6;
       }
       #include <opaque_fragment>`);
   };

@@ -30,7 +30,7 @@ for (const s of list) {
     const dts = await p.evaluate(() => window.__dts.slice(-30)); r.frame_ms = dts; r.median_frame_ms = [...dts].sort((a, b) => a - b)[dts.length >> 1];
     r.fps_est = r.median_frame_ms ? +(1000 / r.median_frame_ms).toFixed(2) : null;
     r.draw = await p.evaluate(() => window.__yhDraw || null);   // r5: draw calls of the last frame (shadow+mirror+main+post)
-    r.gi = await p.evaluate(() => window.__giState || null); r.ready_s = await p.evaluate(() => window.__yhReadyAt || null);
+    r.gi = await p.evaluate(() => window.__giState || null); r.interactive_s = await p.evaluate(() => window.__yhInteractiveAt || null);
     r.logs = logs; r.ok = true;
   } catch (e) { r.error = String(e).slice(0, 500); }
   r.total_s = T(); await b.close().catch(() => {});
