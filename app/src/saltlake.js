@@ -238,7 +238,14 @@ async function build(scene, ctx) {
       let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + CH, nz - 1); i++) for (let j = j0; j <= Math.min(j0 + CH, nx - 1); j++) { const h = FH[i * nx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
       if (hi < WL - 1) continue;                                   // fully under the far water sheet
       const rel = hi - Math.max(lo, WL), g = chunk(i0, j0, CH, rel > 400 ? fineS : rel > 120 ? Math.max(fineS, 2) : 4); g.userData.tile = ((i0 / CH / FMG) | 0) + ',' + ((j0 / CH / FMG) | 0); farGeos.push(g); }   // 100 m on the 中条山 face, 200 m foothills, 400 m plain
-    const gMir = chunk(0, 0, Math.max(nx, nz), 4);
+    // r5: the mirror copy used to be the whole 400 m grid, including the 中条山 face → the ridge's reflection was a 400 m
+    // staircase right above the horizon. Now the mirror draws the 50 m GLO-30 face tiles themselves and a 400 m copy of the
+    // far grid only outside the face box (?mirface=0 → r4 whole-grid copy)
+    const MIRFACE = Q.get('mirface') !== '0';
+    let gMir;
+    if (MIRFACE && FACE) { const mg = []; for (let i0 = 0; i0 < nz - 1; i0 += CH) for (let j0 = 0; j0 < nx - 1; j0 += CH) { if (inFace(i0, j0)) continue; mg.push(chunk(i0, j0, CH, 4)); }
+      gMir = mergeGeometries(mg); mg.forEach(g => g.dispose()); gMir.computeBoundingSphere(); }
+    else gMir = chunk(0, 0, Math.max(nx, nz), 4);
     const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     // backdrop aerial perspective: the scene fog uses the day's visibility (15 km clear default), which would erase a
     // ridge 12–20 km away; the target film shows it clearly through haze → this mesh fogs at 0.3× the density 【估】
@@ -279,7 +286,7 @@ async function build(scene, ctx) {
       for (const g of mergeTiles(faceGeos)) { const m = new THREE.Mesh(g, facm); m.name = 'sl-face'; root.add(m); farMeshes.push(m); }
     }
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);
-    farLOD = { fine: farMeshes, mir: mirFar };
+    farLOD = { fine: MIRFACE && FACE ? farMeshes.filter(m => m.name !== 'sl-face') : farMeshes, mir: mirFar };
   }
 
   // ---------- brine ----------
