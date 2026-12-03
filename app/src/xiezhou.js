@@ -129,7 +129,7 @@ async function build(scene, meta, B, renderer) {
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * st, z = E.z0 + i * st, h = H[i * n + j]; P.push(x, h, z);
       const hx = (H[i * n + Math.min(j + 1, n - 1)] - H[i * n + Math.max(j - 1, 0)]) / (2 * st), hz = (H[Math.min(i + 1, n - 1) * n + j] - H[Math.max(i - 1, 0) * n + j]) / (2 * st);
       const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.5); if (near[i * n + j]) col.lerp(town, 0.6); if (inCourt(x, z)) col.copy(C.pave);
-      col.multiplyScalar(1 - Math.min(0.35, Math.hypot(hx, hz) * 0.8)); Cc.push(col.r, col.g, col.b); }
+      col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25)); Cc.push(col.r, col.g, col.b); }   // gentle slope shade: the DSM noise made smooth (levelled) areas read as pale halos
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; I.push(a, c, b, b, c, d); }
     // 40 m skirts on the four edges (the neighbouring far chunks are a coarser 100–400 m grid) 【same as saltlake.js far chunks】
     const edge = (list) => { for (let k = 0; k < list.length - 1; k++) { const a = list[k], b = list[k + 1], va = P.length / 3; P.push(P[a * 3], P[a * 3 + 1] - 40, P[a * 3 + 2], P[b * 3], P[b * 3 + 1] - 40, P[b * 3 + 2]);
