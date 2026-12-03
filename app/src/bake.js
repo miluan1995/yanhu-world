@@ -5,7 +5,7 @@
 //  - sun visibility scales the DIRECT light, only beyond the CSM range (realtime shadows there already → no double shadow);
 //  - sky occlusion scales the INDIRECT light (like an aoMap), faded in with distance so it does not stack on GTAO up close;
 //  - both only on up-facing receiver surfaces (terrain, causeway deck, dykes, roofs, far plain), never on the casters.
-// Knobs: ?bks= sun strength (1), ?bka= occlusion strength (1), ?bksf=a,b sun fade-in metres (330,420),
+// Knobs: ?bks= sun strength (1; >1 = vis^k), ?bka= occlusion strength (1; >1 = occ^k), ?bksf=a,b sun fade-in metres (330,420),
 // ?bkaf=a,b occlusion fade-in metres (20,80), ?bktao=1 keeps the r8 canopy discs (hidden by default: the bake replaces them).
 const RECV = /^(sl-terrain|sl-far|sl-far-mirror|sl-face|sl-cw|sl-dyke)$/;   // sl-far-mirror shares the far material
 
@@ -49,8 +49,10 @@ export async function applyBake(root, { THREE, base, Q }) {
         ` + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { vec2 bk = yhBake( vBkW );
           float ny = smoothstep( 0.35, 0.8, inverseTransformDirection( normal, viewMatrix ).y ), dz = vViewPosition.z;
-          float ws = ny * uBkK.x * smoothstep( uBkSF.x, uBkSF.y, dz ), wa = ny * uBkK.y * smoothstep( uBkAF.x, uBkAF.y, dz );
-          float sv = mix( 1.0, bk.x, clamp( ws, 0.0, 1.0 ) ), ao = mix( 1.0, bk.y, clamp( wa, 0.0, 1.0 ) );
+          // strength k: k <= 1 blends toward 1 (as before), k > 1 deepens as bk^k (keeps 1 at 1 → open areas untouched)
+          float ks = max( uBkK.x, 1.0 ), ka = max( uBkK.y, 1.0 );
+          float sv = mix( 1.0, pow( bk.x, ks ), clamp( ny * smoothstep( uBkSF.x, uBkSF.y, dz ) * min( uBkK.x, 1.0 ), 0.0, 1.0 ) );
+          float ao = mix( 1.0, pow( bk.y, ka ), clamp( ny * smoothstep( uBkAF.x, uBkAF.y, dz ) * min( uBkK.y, 1.0 ), 0.0, 1.0 ) );
           reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv;
           reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao; }`);
     };
