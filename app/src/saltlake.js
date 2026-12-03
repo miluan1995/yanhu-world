@@ -554,6 +554,9 @@ async function build(scene, ctx) {
     // up to the causeway on the basin side), the open lake (long fetch, faint wind ripple) shows its teal body when seen
     // steeply → basins are tagged 0.99, the mirror tier (uTier) acts only on weight 1 (open / far sheets)
     if (p.k === 'pond' && Q.get('basins') !== '0' && bigBasin(p)) return [OPEN_BODY, 0.99];
+    // r14: per-pond summer colour sampled from Sentinel-2 L2A 2024-08-12 (pond interior median, scaled to this palette's
+    // mean; water.json cs) instead of the id hash (?pondc=0 → hash palette)
+    if (p.cs && Q.get('pondc') !== '0') return [p.cs, 0.6];
     return [SUMMER[hash(p.id) % SUMMER.length], 0.6];
   };
   const wg = [];
