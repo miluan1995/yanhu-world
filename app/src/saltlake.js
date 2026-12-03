@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr } from './materials.js';
+import { volumetricCumulus } from './vcloud.js';
 
 const Q = new URLSearchParams(location.search);
 
@@ -1118,7 +1119,7 @@ async function build(scene, ctx) {
   // 【估 cover/sizes】; fogged by the shared height haze (clear air at cloud height). ?cu=0 off, ?cun= count, ?cubk= brightness.
   if (Q.get('cu') !== '0') try {
     const n = +(Q.get('cun') || 80), CUW = +(Q.get('cuw') || 0.55),   // r8 c3: 36 × 1 → 80 × .55 (target: many small cumulus over the ridge; FLIP neutral)
-      atlas = cumulusAtlas();   // r8: ?cuw= cloud size ×
+      atlasF = () => cumulusAtlas();   // r8: ?cuw= cloud size ×   // r10: built only for the sprite path
     const pg = new THREE.PlaneGeometry(1, 0.5); pg.translate(0, 0.25, 0);
     const cell = new Float32Array(n); const list = [];
     let sd = 97; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -1126,7 +1127,14 @@ async function build(scene, ctx) {
     for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 7000 + Math.pow(r(), 0.8) * 21000, w = (1800 + r() * 2800) * CUW;
       list.push([C0.x + Math.cos(a) * d, WL + 1400 + r() * 700, C0.z + Math.sin(a) * d, w, (r() * 4) | 0, d]); }
     list.sort((p, q) => q[5] - p[5]);   // far first (one transparent object: instance order = draw order)
-    const cmat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, depthWrite: false, fog: true, color: 0xffffff });
+    // r10: volumetric (ray-marched box) cumulus by default — vcloud.js; ?cuq=0 = r9 billboard sprites
+    const CUQ = Q.get('cuq') !== null ? +Q.get('cuq') : (ctx.lighting?.mobile || new URLSearchParams(location.search).get('q') === 'low' ? 1 : 2);
+    if (CUQ > 0) {
+      const vim = volumetricCumulus(list, { tier: CUQ, Q }); root.add(vim); window.__slcu = vim.userData.info;
+      const tickV = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) vim.userData.tick(L, L.su?.sunPosition?.value); requestAnimationFrame(tickV); };
+      requestAnimationFrame(tickV);
+    } else {
+    const cmat = new THREE.MeshBasicMaterial({ map: atlasF(), transparent: true, depthWrite: false, fog: true, color: 0xffffff });
     cmat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCell;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vMapUv * 0.5 + vec2( mod( aCell, 2.0 ), 1.0 - floor( aCell / 2.0 ) ) * 0.5;\n#endif')
@@ -1145,6 +1153,7 @@ async function build(scene, ctx) {
     const CBK = +(Q.get('cubk') || 0.55), cw0 = new THREE.Color();
     const tickU = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) { cw0.copy(L.sunCol || cw0.set(1, 1, 1)); cmat.color.copy(cw0).multiplyScalar(CBK * L.sunI + 0.03); } requestAnimationFrame(tickU); };
     requestAnimationFrame(tickU);
+    }
   } catch (e) { console.error('saltlake r6 cumulus failed', e); }
 
   // r4 debug: ?mirhide=sl-cw,sl-trees,... hides meshes (by name prefix) from the planar reflection only; 'sl-far-mirror' drops
