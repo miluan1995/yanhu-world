@@ -75,3 +75,13 @@ Python 移植），均为本仓库自写代码。
 | 3D-GloBFP（Che et al. 2024, ESSD 16:5357），tiles 2285 / 2307（figshare 54101471 / 54107147） | 楼体轮廓 + 机器学习高度（97 %） | CC BY 4.0，https://doi.org/10.5194/essd-16-5357-2024 |
 | CMAB（Zhang, Zhao, Long 2025, Sci Data 12:430），city 341 | 第二高度（2.6 %）、功能类别（屋顶形式推断） | CC BY 4.0，https://doi.org/10.6084/m9.figshare.27992417 |
 | meshoptimizer `gltfpack` 1.3（npm，构建工具，仓库不含其代码） | glTF meshopt 压缩 + 量化 | MIT |
+
+## city-4（v0.17）：城区街道层、塔楼层数、堤东岸植被
+- 城区 LOD0 街道层（`pipeline/build_city.py` street 段 + `app/src/city.js` streetKit）：车行道 / 路缘石 / 人行道 / 广场 / 水面 /
+  行道树与绿地树，几何全部来自上表 OpenStreetMap（ODbL）道路、用地与水系；车道线为着色器程序生成（本仓库自写）；
+  路宽、人行道宽、默认车道数、树距为【估】。
+- 塔楼高度 `pipeline/city/tower_heights.json`（towers-r15b，955 个轮廓的层数 / 高度）：OpenStreetMap building:levels（ODbL）
+  与公开楼盘 / 二手房列表页（房天下、58 同城、新闻）人工摘录的层数事实（仅数字，逐栋来源 URL 存于仓库外）；band-* /
+  nearest-estate 规则为【估】，只抬高不降低。
+- 盐湖堤东岸植被 `app/public/data/saltlake/bank.json`：Contains modified Copernicus Sentinel data 2024（Sentinel-2 L2A，
+  2024-05-14 / 2024-08-12，Earth Search 公开 COG），按堤中线逐站取 NDVI 与反照率。

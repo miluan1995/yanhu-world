@@ -91,6 +91,23 @@ H = dem_at(lon, lat) - ORIGIN_ELEV
 
 # ---------------- buildings (needed for the tile set) ----------------
 B = json.load(open(os.path.join(SRC, 'buildings_city.json')))
+# city-4: r15 tower heights (pipeline/city/tower_heights.json, towers-r15b; ?CITY_TOWERS=0 off). Sets both h and lv (facade()
+# re-derives h = lv × style floor). med-confidence 'uniform' / 'osm:building:levels' replace; low-confidence rules (band-*,
+# listing, nearest-estate, low uniform) only raise: they apply when their height is above the city height, else the city
+# height stays. Ids are checked by centroid (±3 m) so a rebuilt source pack cannot shift them onto other footprints.
+TOWER_STATS = dict(r15_items=0, r15_replace=0, r15_raise=0, r15_kept=0, r15_nomatch=0)
+_tf = os.path.join(HERE, 'city', 'tower_heights.json')
+if os.environ.get('CITY_TOWERS', '1') == '1' and os.path.exists(_tf):
+    _ov = json.load(open(_tf))['items']; _bi = {b['i']: b for b in B}; TOWER_STATS['r15_items'] = len(_ov)
+    for _k, o in _ov.items():
+        b = _bi.get(int(_k))
+        if b is None or abs(o['x'] - b['x']) > 3 or abs(o['z'] - b['z']) > 3: TOWER_STATS['r15_nomatch'] += 1; continue
+        if o['conf'] == 'med' and o['rule'] in ('uniform', 'osm:building:levels'):
+            b['h0'] = b['h']; b['lv0'] = b.get('lv'); b['h'] = o['h']; b['lv'] = o['lv']; b['hs'] = 'r15:' + o['rule']; TOWER_STATS['r15_replace'] += 1
+        elif o['h'] > b['h']:
+            b['h0'] = b['h']; b['lv0'] = b.get('lv'); b['h'] = o['h']; b['lv'] = o['lv']; b['hs'] = 'r15:' + o['rule']; TOWER_STATS['r15_raise'] += 1
+        else: TOWER_STATS['r15_kept'] += 1
+print('r15 towers', TOWER_STATS)
 by_tile = {}
 for b in B:
     tc = int((b['x'] - X0) // TS); tr = int((b['z'] - Z0) // TS)
@@ -489,6 +506,245 @@ def terrain_mesh(r, c, step, with_col=False):
     sk([j for j in range(W)]); sk([(NI - 1) * W + j for j in range(W)]); sk([i * W for i in range(NI)]); sk([i * W + W - 1 for i in range(NI)])
     return m
 
+# ---------------- city-4: street-level ground detail in LOD0 (roads, kerbs, sidewalks, plazas, water, trees) ----------------
+# OSM ways → draped ribbons on the 12.5 m city terrain. Carriageway width = the ground-paint width (WIDTH / lanes tag);
+# sidewalks + kerbs (0.15 m) outside it per class, trees in the sidewalk 1 m from the kerb every 8 m; plazas (pedestrian
+# areas, parking, squares) as paving; waterways / water polygons as water sheets; park / garden / forest / grass trees.
+# Lane markings are drawn in the road shader (city.js) from per-vertex data, so no texture is shipped.
+# Widths, sidewalk widths, lane defaults, tree spacing: 【估】 (no survey; OSM width/lanes tags win where present).
+from shapely.geometry import box as sbox, Point as SPoint
+from shapely.strtree import STRtree
+import shapely
+STREET = os.environ.get('CITY_STREET', '1') == '1'
+SIDEWALK = dict(trunk=3.5, primary=4.5, secondary=4.0, tertiary=3.5, residential=2.5, unclassified=2.0, living_street=1.5)   # links / ramps: none
+LANES = dict(motorway=4, trunk=6, primary=6, secondary=4, tertiary=2, residential=2, unclassified=2, living_street=1, service=1)
+RANK = dict(motorway=1, trunk=2, primary=3, secondary=4, tertiary=5, motorway_link=5, trunk_link=5, primary_link=5, secondary_link=6,
+            tertiary_link=6, residential=7, unclassified=7, living_street=8, service=9, pedestrian=10, footway=11, path=11, cycleway=11, steps=11)
+WALKW = dict(pedestrian=8.0, footway=2.5, path=2.0, cycleway=2.5, steps=2.5)
+WATERW = dict(river=14.0, canal=8.0, stream=5.0, ditch=4.0, drain=3.0)
+SEG = 15.0
+xzll = lambda lon, lat: ((lon - LON0) * MX, -(lat - LAT0) * MY)
+def in_holes(x, z, m=0.0):
+    return any(R[0] - m <= x <= R[1] + m and R[2] - m <= z <= R[3] + m for R in (NORTH, STRIP))
+def tile_of(x, z):
+    return (int((z - Z0) // TS), int((x - X0) // TS))
+ST_ROAD, ST_WALK, ST_WATER, ST_TREES = {}, {}, {}, {}
+def _M(d, k):
+    if k not in d: d[k] = Mesh()
+    return d[k]
+def _hy(x, z): return float(h_at(np.array([x]), np.array([z]))[0])
+
+ACTIVE = {(r, c) for r, c in TILES if (ROWS is None or r in ROWS) and (not ONLY or ONLY == '%d,%d' % (r, c))}
+def street_prep():
+    node_n, node_w = {}, {}
+    ways = []
+    for r in osm['roads']:
+        t = r['t']; c = t.get('highway')
+        if c is None or c in ('track', 'construction', 'proposed', 'platform', 'abandoned', 'disused', 'razed', 'bus_stop'): continue
+        car = c not in WALKW
+        w = WIDTH.get(c) if car else WALKW[c]
+        if not w: continue
+        if t.get('width'):
+            try: w = max(2.0, min(60.0, float(str(t['width']).split()[0].replace('m', ''))))
+            except ValueError: pass
+        elif car and t.get('lanes') and c in ('primary', 'secondary', 'tertiary', 'trunk'):
+            try: w = max(w * 0.5, int(t['lanes']) * 3.5 * (1 if t.get('oneway') == 'yes' else 2) + 2)
+            except ValueError: pass
+        lanes = LANES.get(c, 1)
+        try: lanes = int(t['lanes']) if t.get('lanes') else lanes
+        except ValueError: pass
+        ow = 1 if t.get('oneway') == 'yes' or c in ('motorway',) or c.endswith('_link') else 0
+        if ow and not t.get('lanes'): lanes = max(1, lanes // 2)
+        keys = [(round(lo, 7), round(la, 7)) for lo, la in r['p']]
+        for k in set(keys): node_n[k] = node_n.get(k, 0) + 1; node_w[k] = max(node_w.get(k, 0), w + 2 * SIDEWALK.get(c, 0) if car else w)
+        closed = keys[0] == keys[-1] and len(keys) > 3
+        ways.append(dict(c=c, car=car, w=w, sw=SIDEWALK.get(c, 0.0) if car else 0.0, lanes=lanes, ow=ow, keys=keys, closed=closed,
+                         pts=[xzll(lo, la) for lo, la in r['p']], area=t.get('area') == 'yes'))
+    return ways, node_n, node_w
+
+def ribbon_way(wy, node_n, node_w):
+    pts, keys = wy['pts'], wy['keys']
+    # densify, keep along-distance s and junction stations
+    P, S, J = [pts[0]], [0.0], []
+    if node_n.get(keys[0], 0) > 1: J.append((0.0, node_w[keys[0]]))
+    for k in range(1, len(pts)):
+        a, b = pts[k - 1], pts[k]; L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if L < 0.05: continue
+        n = max(1, int(math.ceil(L / SEG)))
+        for q in range(1, n + 1): P.append((a[0] + (b[0] - a[0]) * q / n, a[1] + (b[1] - a[1]) * q / n)); S.append(S[-1] + L / n)
+        if node_n.get(keys[k], 0) > 1: J.append((S[-1], node_w[keys[k]]))
+    N = len(P)
+    if N < 2: return
+    # miter normals (left = (-tz, tx) in x/z; z south)
+    nrm = []
+    for i in range(N):
+        a, b = P[max(i - 1, 0)], P[min(i + 1, N - 1)]
+        d0 = (P[i][0] - P[max(i - 1, 0)][0], P[i][1] - P[max(i - 1, 0)][1]); d1 = (P[min(i + 1, N - 1)][0] - P[i][0], P[min(i + 1, N - 1)][1] - P[i][1])
+        def un(d): L = math.hypot(*d); return (d[0] / L, d[1] / L) if L > 1e-6 else None
+        u0, u1 = un(d0), un(d1); u0 = u0 or u1; u1 = u1 or u0
+        n0 = (-u0[1], u0[0]); n1 = (-u1[1], u1[0]); m = (n0[0] + n1[0], n0[1] + n1[1]); ml = math.hypot(*m)
+        if ml < 1e-6: m = n1; ml = 1
+        m = (m[0] / ml, m[1] / ml); cs = max(0.5, m[0] * n1[0] + m[1] * n1[1]); nrm.append((m[0] / cs, m[1] / cs))
+    jd = []
+    for s in S:
+        d = 1e3
+        for sj, wj in J: d = min(d, abs(s - sj) - (wj * 0.5 + 1.0))
+        jd.append(d)
+    w, sw, hw = wy['w'], wy['sw'], wy['w'] / 2
+    rk = (12 - RANK.get(wy['c'], 11)) * 0.006
+    # runs of segments in the same tile, outside the holes
+    seg_tile = []
+    for i in range(N - 1):
+        mx, mz = (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2
+        seg_tile.append(None if in_holes(mx, mz, hw + sw) else tile_of(mx, mz))
+    i = 0
+    while i < N - 1:
+        tk = seg_tile[i]
+        if tk is None or tk not in ACTIVE: i += 1; continue
+        j = i
+        while j + 1 < N - 1 and seg_tile[j + 1] == tk: j += 1
+        emit_run(wy, P, S, nrm, jd, i, j + 1, tk, w, sw, hw, rk)
+        i = j + 1
+
+def emit_run(wy, P, S, nrm, jd, a, b, tk, w, sw, hw, rk):
+    car = wy['car']; m = _M(ST_ROAD if car else ST_WALK, tk)
+    base = m.n; idxs = range(a, b + 1)
+    hs = []
+    for i in idxs:
+        (x, z), (nx, nz) = P[i], nrm[i]
+        yl = _hy(x + nx * hw, z + nz * hw); yr = _hy(x - nx * hw, z - nz * hw); hs.append((yl, yr))
+    ROADC = (0.11, 0.11, 0.115) if car else (0.62, 0.6, 0.56)
+    code = (wy['lanes'] + 16 * wy['ow'], RANK.get(wy['c'], 11))
+    for q, i in enumerate(idxs):
+        (x, z), (nx, nz) = P[i], nrm[i]; yl, yr = hs[q]; off = 0.2 + rk if car else 0.18
+        if car:
+            m.v((x + nx * hw, yl + off, z + nz * hw), (0, 1, 0), (0.0, S[i]), ROADC, (w, code[0]), (code[1], jd[i]))
+            m.v((x - nx * hw, yr + off, z - nz * hw), (0, 1, 0), (w, S[i]), ROADC, (w, code[0]), (code[1], jd[i]))
+        else:
+            m.v((x + nx * hw, yl + off, z + nz * hw), (0, 1, 0), (x + nx * hw - (X0 + tk[1] * TS), z + nz * hw - (Z0 + tk[0] * TS)), ROADC)
+            m.v((x - nx * hw, yr + off, z - nz * hw), (0, 1, 0), (x - nx * hw - (X0 + tk[1] * TS), z - nz * hw - (Z0 + tk[0] * TS)), ROADC)
+    for q in range(len(idxs) - 1):
+        k = base + 2 * q; m.I += [k, k + 2, k + 1, k + 1, k + 2, k + 3]
+    if not (car and sw > 0): return
+    # sidewalks + kerbs (cut within junctions: jd < 0), street trees
+    wk = _M(ST_WALK, tk); ox, oz = X0 + tk[1] * TS, Z0 + tk[0] * TS
+    KERB, PAVE = (0.58, 0.57, 0.55), (0.50, 0.47, 0.43)
+    for side in (1, -1):
+        prev = None
+        for q, i in enumerate(idxs):
+            ok = jd[i] > 0
+            (x, z), (nx, nz) = P[i], nrm[i]; yr_ = hs[q][0] if side == 1 else hs[q][1]
+            ex, ez = x + side * nx * hw, z + side * nz * hw; fx, fz = x + side * nx * (hw + sw), z + side * nz * (hw + sw)
+            yo = _hy(fx, fz); yk = max(yr_, yo) + 0.36 + rk; yrd = yr_ + 0.2 + rk
+            if ok:
+                kn = (-side * nx, 0, -side * nz)
+                v = [wk.v((ex, yrd, ez), kn, (0, 0), KERB), wk.v((ex, yk, ez), kn, (0, 0.15), KERB),
+                     wk.v((ex, yk, ez), (0, 1, 0), (ex - ox, ez - oz), KERB), wk.v((fx, yk, fz), (0, 1, 0), (fx - ox, fz - oz), PAVE),
+                     wk.v((fx, yo - 0.05, fz), (side * nx, 0.3, side * nz), (fx - ox, fz - oz), PAVE)]
+                if prev is not None:
+                    p_ = prev
+                    for (u0, u1) in ((0, 1), (2, 3), (3, 4)):
+                        wk.I += [p_[u0], v[u0], p_[u1], p_[u1], v[u0], v[u1]]
+                prev = v
+            else: prev = None
+        # trees 1.0 m inside the sidewalk from the kerb, every 8 m 【估】
+        if sw >= 2.0 and RANK.get(wy['c'], 11) <= 7:
+            s0 = S[a]; nxt = math.ceil(s0 / 8.0) * 8.0
+            for q in range(len(idxs) - 1):
+                i = idxs[q]
+                while nxt <= S[i + 1]:
+                    t = (nxt - S[i]) / max(1e-6, S[i + 1] - S[i])
+                    jj = jd[i] * (1 - t) + jd[i + 1] * t
+                    if jj > 3.0:
+                        x = P[i][0] + (P[i + 1][0] - P[i][0]) * t; z = P[i][1] + (P[i + 1][1] - P[i][1]) * t
+                        nx = nrm[i][0] * (1 - t) + nrm[i + 1][0] * t; nz = nrm[i][1] * (1 - t) + nrm[i + 1][1] * t
+                        tx_, tz_ = x + side * nx * (hw + 1.0), z + side * nz * (hw + 1.0)
+                        if tile_of(tx_, tz_) == tk and not in_holes(tx_, tz_): _M(ST_TREES, tk).v((tx_, _hy(tx_, tz_) + 0.36, tz_), (0, 1, 0), (0, 0), (0.9 + 0.3 * hsh(int(nxt), side), hsh(int(nxt), 7 + side), 0))
+                    nxt += 8.0
+
+def poly_tiles(poly, mesh_d, y_mode, col, uvworld=True, dy=0.08):
+    """clip a shapely polygon to each tile it touches (minus the holes), earcut, drape at min terrain (flat sheet)"""
+    if poly.is_empty or not poly.is_valid: poly = poly.buffer(0)
+    if poly.is_empty: return
+    holes = sbox(NORTH[0], NORTH[2], NORTH[1], NORTH[3]).union(sbox(STRIP[0], STRIP[2], STRIP[1], STRIP[3]))
+    poly = poly.difference(holes)
+    if poly.is_empty: return
+    x0_, z0_, x1_, z1_ = poly.bounds
+    for r in range(max(0, int((z0_ - Z0) // TS)), min(NR, int((z1_ - Z0) // TS) + 1)):
+        for c in range(max(0, int((x0_ - X0) // TS)), min(NT, int((x1_ - X0) // TS) + 1)):
+            if (r, c) not in ACTIVE: continue
+            q = poly.intersection(sbox(X0 + c * TS, Z0 + r * TS, X0 + (c + 1) * TS, Z0 + (r + 1) * TS))
+            for g in getattr(q, 'geoms', [q]):
+                if g.is_empty or g.geom_type != 'Polygon' or g.area < 4: continue
+                ext = np.array(g.exterior.coords)[:-1]; rings = [ext] + [np.array(h.coords)[:-1] for h in g.interiors]
+                allp = np.concatenate(rings); hh = h_at(allp[:, 0], allp[:, 1])
+                y = float(hh.min() if y_mode == 'min' else np.median(hh)) + dy
+                m = _M(mesh_d, (r, c)); base = m.n; ox, oz = X0 + c * TS, Z0 + r * TS
+                for x, z in allp: m.v((x, y, z), (0, 1, 0), (x - ox, z - oz), col)
+                ends = np.cumsum([len(rg) for rg in rings]).astype(np.uint32)
+                idx = mapbox_earcut.triangulate_float64(allp.astype(np.float64), ends)
+                for k in range(0, len(idx), 3):
+                    a_, b_, c_ = idx[k], idx[k + 1], idx[k + 2]
+                    (ax, az), (bx, bz), (cx2, cz2) = allp[a_], allp[b_], allp[c_]
+                    cr = (bx - ax) * (cz2 - az) - (bz - az) * (cx2 - ax)
+                    m.I += [base + a_, base + c_, base + b_] if cr > 0 else [base + a_, base + b_, base + c_]
+
+TREE_SP = dict(forest=7.0, wood=7.0, park=10.0, garden=9.0, grass=18.0, cemetery=12.0, orchard=5.0, village_green=12.0, recreation_ground=14.0)
+def street_build():
+    ways, node_n, node_w = street_prep()
+    za, zb = min(Z0 + r * TS for r, c in ACTIVE) - 100 if ACTIVE else 0, max(Z0 + (r + 1) * TS for r, c in ACTIVE) + 100 if ACTIVE else 0
+    for wy in ways:
+        if not ACTIVE or not any(za <= p_[1] <= zb for p_ in wy['pts']): continue
+        if wy['closed'] and (wy['area'] or wy['c'] == 'pedestrian'):
+            try: poly_tiles(Polygon(wy['pts']), ST_WALK, 'median', (0.55, 0.52, 0.47))
+            except Exception: pass
+            continue
+        ribbon_way(wy, node_n, node_w)
+    # plazas / parking
+    fp_polys = [Polygon(b['p']) for b in B]
+    bt = STRtree(fp_polys)
+    for f in osm['landuse']:
+        t = f['t']; k = t.get('amenity') if t.get('amenity') == 'parking' else ('square' if t.get('place') == 'square' else None)
+        if k and len(f['p']) >= 4:
+            try: poly_tiles(Polygon([xzll(*q) for q in f['p']]), ST_WALK, 'median', (0.46, 0.45, 0.43) if k == 'parking' else (0.6, 0.57, 0.52))
+            except Exception: pass
+    # water
+    for f in osm['water']:
+        t = f['t']; ww = WATERW.get(t.get('waterway'))
+        try:
+            if len(f['p']) >= 4 and f['p'][0] == f['p'][-1] and not ww: poly_tiles(Polygon([xzll(*q) for q in f['p']]), ST_WATER, 'min', (1, 1, 1), dy=0.1)
+            elif ww and len(f['p']) >= 2:
+                from shapely.geometry import LineString
+                poly_tiles(LineString([xzll(*q) for q in f['p']]).buffer(ww / 2, cap_style=2, join_style=2), ST_WATER, 'min', (1, 1, 1), dy=0.1)
+        except Exception as e: print('water skip', e)
+    # green-space trees: jittered grid, off buildings and off roads
+    for f in osm['landuse']:
+        t = f['t']; k = t.get('landuse') or t.get('leisure') or t.get('natural')
+        sp_ = TREE_SP.get(k)
+        if not sp_ or len(f['p']) < 4: continue
+        try: g = Polygon([xzll(*q) for q in f['p']]).buffer(0)
+        except Exception: continue
+        if g.is_empty or g.area < 150: continue
+        x0_, z0_, x1_, z1_ = g.bounds; seed = int(abs(x0_ * 7 + z0_ * 13)) % 9973
+        gx_, gz_ = np.meshgrid(np.arange(x0_ + sp_ / 2, x1_, sp_), np.arange(z0_ + sp_ / 2, z1_, sp_)); gx_ = gx_.ravel(); gz_ = gz_.ravel()
+        if len(gx_) > 40000: continue
+        rng = np.random.default_rng(seed); jx_ = gx_ + (rng.random(len(gx_)) - 0.5) * sp_ * 0.8; jz_ = gz_ + (rng.random(len(gz_)) - 0.5) * sp_ * 0.8
+        ok = shapely.contains_xy(g, jx_, jz_)
+        rows_ = ((jz_ - Z0) // TS).astype(int); cols_ = ((jx_ - X0) // TS).astype(int)
+        ok &= np.array([(a_, b_) in ACTIVE for a_, b_ in zip(rows_, cols_)], bool) if len(jx_) else ok
+        for R in (NORTH, STRIP): ok &= ~((jx_ >= R[0]) & (jx_ <= R[1]) & (jz_ >= R[2]) & (jz_ <= R[3]))
+        if not ok.any(): continue
+        jx_, jz_ = jx_[ok], jz_[ok]; pts_ = shapely.points(jx_, jz_)
+        hit = bt.query(pts_, predicate='intersects'); keep = np.ones(len(jx_), bool); keep[hit[0]] = False
+        for jx, jz, kp in zip(jx_, jz_, keep):
+            if not kp: continue
+            d_, rr = nearest(jx, jz)
+            if d_ < 2.0: continue
+            _M(ST_TREES, tile_of(jx, jz)).v((jx, _hy(jx, jz), jz), (0, 1, 0), (0, 0), (0.8 + 0.5 * hsh(int(jx), int(jz)), hsh(int(jz), int(jx) + 3), 1 if k in ('forest', 'wood') else 0))
+    for d in (ST_ROAD, ST_WALK, ST_WATER, ST_TREES): print('street', {k: 0 for k in []}, sum(m.n for m in d.values()), 'verts in', len(d), 'tiles')
+if STREET:
+    street_build()
+
 # ---------------- minimal glTF 2.0 writer ----------------
 def glb(path, meshes, origin, images=None, nodes_in=None):
     """meshes: list of (Mesh, material_name, image_index|None); or nodes_in = [(name, origin, meshes)] → one node per entry."""
@@ -509,14 +765,28 @@ def glb(path, meshes, origin, images=None, nodes_in=None):
     for nname, origin, meshes in nodes_in:
       prims = []
       for m, mat, tex in meshes:
+          if getattr(m, 'mode', 4) == 0:   # city-4: point primitive (tree positions; COLOR_0 = scale, variant, kind)
+              if not m.n: continue
+              P = (np.array(m.P, np.float64) - np.array(origin)).astype(np.float32)
+              attrs = dict(POSITION=add_acc(P, 'VEC3', minmax=True), COLOR_0=add_acc(np.array(m.C, np.float32), 'VEC3'))
+              md = dict(name=mat, pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=1))
+              key = (mat, None)
+              if key not in matidx: mats.append(md); matidx[key] = len(mats) - 1
+              prims.append(dict(attributes=attrs, mode=0, material=matidx[key])); continue
           if not m.I: continue
           P = (np.array(m.P, np.float64) - np.array(origin)).astype(np.float32)
           attrs = dict(POSITION=add_acc(P, 'VEC3', minmax=True), NORMAL=add_acc(np.array(m.N, np.float32), 'VEC3'),
                        TEXCOORD_0=add_acc(np.array(m.U, np.float32), 'VEC2'), COLOR_0=add_acc(np.array(m.C, np.float32), 'VEC3'))
+          if mat == 'city_road':
+              attrs['TEXCOORD_1'] = add_acc(np.array(m.A, np.float32), 'VEC2'); attrs['TEXCOORD_2'] = add_acc(np.array(m.F, np.float32), 'VEC2')
           if mat in ('city_wall', 'city_roof'):
               attrs['TEXCOORD_1'] = add_acc(np.array(m.A, np.float32), 'VEC2'); attrs['TEXCOORD_2'] = add_acc(np.array(m.F, np.float32), 'VEC2')
               if mat == 'city_roof': attrs['TEXCOORD_3'] = add_acc(np.array(m.R, np.float32), 'VEC2')
           idx = np.array(m.I, np.uint32)
+          if mat in ('city_road', 'city_walk', 'city_water') and len(idx):   # city-4: wind every triangle to face its vertex normal
+              T3 = idx.reshape(-1, 3); PP = np.array(m.P, np.float64); NN = np.array(m.N, np.float64)
+              gn = np.cross(PP[T3[:, 1]] - PP[T3[:, 0]], PP[T3[:, 2]] - PP[T3[:, 0]]); flip = (gn * NN[T3[:, 0]]).sum(1) < 0
+              T3[flip] = T3[flip][:, [0, 2, 1]]; idx = T3.ravel().astype(np.uint32)
           ia = add_acc(idx, 'SCALAR', comp=5125, target=34963)
           md = dict(name=mat, pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.95))
           if tex is not None: md['pbrMetallicRoughness']['baseColorTexture'] = dict(index=tex)
@@ -556,6 +826,9 @@ for r, c in TILES:
         bases = []; facs = []
         for b in bl:
             p = np.array(b['p']); bases.append(float(h_at(p[:, 0], p[:, 1]).min())); f = facade(b); facs.append(f)
+            if 'h0' in b:   # r15: final height vs what the city layer had (same facade rules)
+                dh = f['h'] - facade(dict(b, h=b['h0'], lv=b['lv0']))['h']
+                if abs(dh) >= 1: fstats['r15_changed'] += 1; fstats['r15_up' if dh > 0 else 'r15_down'] += 1; fstats['r15_dh_sum'] += round(dh, 1)
             fstats['s%d' % f['s']] += 1; fstats['shop'] += f['shop']; fstats['canopy_edges'] += len(f['se']); fstats['lv'] += bool(b.get('lv'))
             fstats['roof_' + roof_kind(f, f['h'], b['i'], obb(ccw_xz([tuple(q) for q in b['p']])))] += 1
         ent = dict(r=r, c=c, x0=tx0, z0=tz0, nb=len(bl), files=[])
@@ -563,7 +836,13 @@ for r, c in TILES:
         mw, mr = Mesh(), Mesh()
         for b, base, f in zip(bl, bases, facs): building(mw, mr, b, base, 0, b['i'], f)
         t0 = terrain_mesh(r, c, 12.5)
-        f0 = 't_%d_%d_l0.glb' % (r, c); glb(os.path.join(OUT, f0), [(t0, 'city_ground', 0), (mw, 'city_wall', None), (mr, 'city_roof', None)], org, [jpg(gsub, 512, 80)])
+        l0parts = [(t0, 'city_ground', 0), (mw, 'city_wall', None), (mr, 'city_roof', None)]
+        for dct, nm in ((ST_ROAD, 'city_road'), (ST_WALK, 'city_walk'), (ST_WATER, 'city_water'), (ST_TREES, 'city_treepts')):   # city-4 street detail
+            sm = dct.get((r, c))
+            if sm is not None and sm.n:
+                if nm == 'city_treepts': sm.mode = 0
+                l0parts.append((sm, nm, None)); fstats[nm + '_v'] += sm.n
+        f0 = 't_%d_%d_l0.glb' % (r, c); glb(os.path.join(OUT, f0), l0parts, org, [jpg(gsub, 512, 80)])
         # LOD1: 25 m terrain + simplified extrusions, one vertex-colour mesh
         mb = Mesh()
         for b, base, f in zip(bl, bases, facs):
@@ -585,6 +864,7 @@ tag = ('_r' + '_'.join(map(str, ROWS))) if ROWS is not None else ''
 if lod2_parts:
     glb(os.path.join(OUT, 'lod2%s.glb' % tag), None, None, nodes_in=[('l2_%d_%d' % (r, c), org, [(m, 'city_vc', None)]) for m, org, r, c in lod2_parts])
     manifest['lod2'] = ['lod2%s.glb' % tag]
+fstats.update({k: v for k, v in TOWER_STATS.items() if ROWS is None or ROWS[0] == 0})   # counted once (row group 0)
 manifest['facade_stats'] = dict(fstats)
 json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('buildings', sum(t['nb'] for t in manifest['tiles']), dict(fstats))

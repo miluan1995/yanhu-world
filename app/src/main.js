@@ -230,7 +230,8 @@ prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);
 if (new URLSearchParams(location.search).get('sl') === '1') await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (round 1, opt-in)
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); v0.16: on by default with the salt-lake world (?sl=1), ?city=0 off
-{ const q = new URLSearchParams(location.search); if ((q.get('city') ?? (q.get('sl') === '1' ? '1' : '0')) === '1') await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
+let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
+{ const q = new URLSearchParams(location.search); if ((q.get('city') ?? (q.get('sl') === '1' ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -474,19 +475,21 @@ renderer.setAnimationLoop(() => {
     pos.x -= Math.sin(ang) * speed * mag * dt; pos.z -= Math.cos(ang) * speed * mag * dt;
     const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag;
   } else { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
-  const ground = heightAt(pos.x, pos.z);
+  const E = world.extent, inN = (x, z) => x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1;
+  const groundAt = (x, z) => (CITY && !inN(x, z) ? CITY.heightAt(x, z) : null) ?? heightAt(x, z);
+  const ground = groundAt(pos.x, pos.z);
   if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
   vy -= 9.8 * dt; pos.y += vy * dt;
   if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
-  pushOut(pos, M.r, pos.y);
-  const E = world.extent; pos.x = Math.min(Math.max(pos.x, E.x0 + 5), E.x1 - 5); pos.z = Math.min(Math.max(pos.z, E.z0 + 5), E.z1 - 5);
+  pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y);
+  const EX = CITY ? CITY.extent : E; pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
   player.position.copy(pos); player.rotation.y = heading;
 
   // camera
   const dist = ctl.dist * (mode === 'car' ? 2.2 : mode === 'ebike' ? 1.4 : 1);
   const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
   const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
-  cp.y = Math.max(cp.y, heightAt(cp.x, cp.z) + 0.5);
+  cp.y = Math.max(cp.y, groundAt(cp.x, cp.z) + 0.5);
   camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); camera.lookAt(tgt);
   if (shotCam) { camera.position.copy(shotCam.p); camera.fov = shotCam.fov; camera.updateProjectionMatrix(); camera.lookAt(shotCam.t); player.visible = false; }
 

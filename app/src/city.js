@@ -38,9 +38,15 @@ async function build(scene, { camera, base, mats }) {
   const fetchGLB = async (f) => { window.__cityBusy++;
     try { const buf = await (await fetch(B + f)).arrayBuffer(); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
       return await new Promise((res, rej) => loader.parse(buf, B, res, rej)); } finally { window.__cityBusy--; } };
+  // city-4 street detail (LOD0): roads with shader lane markings, kerbs / sidewalks / plazas (paving), water, instanced trees
+  const street = streetKit(Q);
   // material swap: glTF material names come from the pipeline (city_ground / city_wall / city_roof / city_vc)
-  const prep = (obj, lod) => {
-    obj.traverse(o => { if (!o.isMesh) return;
+  const prep = (obj, lod, e) => {
+    obj.updateMatrixWorld(true);
+    const pts = []; obj.traverse(o => { if (o.isPoints && o.material?.name === 'city_treepts') pts.push(o); });
+    for (const o of pts) { const im = street.trees(o, lod); o.parent.remove(o); o.geometry.dispose(); if (im) obj.add(im); }
+    obj.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return;
+      const sm = street.mat(o); if (sm) { o.name = 'city-l' + lod; return; }
       const name = o.material?.name, g = o.geometry;
       if (name === 'city_wall' || name === 'city_roof') {
         // city-2 vertex streams (build_city.py): uv1 = (v at the roof line, seed/997); walls uv2 = (style + 8·shop, metres per
@@ -56,14 +62,15 @@ async function build(scene, { camera, base, mats }) {
         g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3));
         if (wall) g.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); else g.setAttribute('aRoof', new THREE.BufferAttribute(ar, 3));
         for (const k of ['uv1', 'uv2', 'uv3']) if (g.attributes[k]) g.deleteAttribute(k);
-        o.material = name === 'city_wall' ? mats.wallMat : mats.roofMat;
+        o.material = name === 'city_wall' ? mats.wallMat : mats.roofMat; if (name === 'city_wall') o.userData.cityWalls = true;
         o.castShadow = lod === 0; o.receiveShadow = true;
       } else if (name === 'city_ground') {
         const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false; if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace; }
-        groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false;
-      } else { o.material.dispose?.(); o.material = vcMat; o.receiveShadow = lod < 2; o.castShadow = false; }
+        groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;
+      } else { o.material.dispose?.(); o.material = vcMat; o.receiveShadow = lod < 2; o.castShadow = false; o.userData.cityWalls = lod === 1; }
       o.name = 'city-l' + lod;
     });
+    obj.userData.col = collisionOf(obj, e, lod);   // city-4: walk / drive on the city tiles
     window.__yhRegister?.(obj);
     return obj;
   };
@@ -143,12 +150,118 @@ async function build(scene, { camera, base, mats }) {
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
       const alt = e.obj[e.want === 0 ? 1 : 0]; if (alt && e.cur !== (e.want === 0 ? 1 : 0)) { e.cur = e.want === 0 ? 1 : 0; show(e); }
       if (!e.loading && inflight < MAXQ) { e.loading = true; inflight++; const lod = e.want;
-        fetchGLB(e.t.files[lod]).then(g => { const s = prep(g.scene, lod); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
+        fetchGLB(e.t.files[lod]).then(g => { const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
     }
     const st = window.__cityStats.lod = [0, 0, 0]; for (const e of tiles.values()) st[e.cur]++;
   };
   update(); setInterval(update, 300);
   console.log('city: tiles', tiles.size, 'buildings', man.tiles.reduce((s, t) => s + t.nb, 0));
-  return { root, manifest: man };
+  // city-4: ground height + building collision for the player outside the north world (LOD0 grid, else LOD1)
+  const tileAt = (x, z) => tiles.get(Math.floor((z - man.z0) / T) + ',' + Math.floor((x - man.x0) / T));
+  const colOf = (x, z) => { const e = tileAt(x, z); if (!e) return null; return (e.obj[0] && e.obj[0].userData.col) || (e.obj[1] && e.obj[1].userData.col) || null; };
+  const api = { root, manifest: man, extent: { x0: man.x0, x1: man.x1, z0: man.z0, z1: man.z1 },
+    heightAt(x, z) { const c = colOf(x, z); if (!c || !c.H) return null; const fj = (x - c.x0) / c.st, fi = (z - c.z0) / c.st;
+      const j = Math.min(Math.max(Math.floor(fj), 0), c.n - 2), i = Math.min(Math.max(Math.floor(fi), 0), c.n - 2), tx = Math.min(Math.max(fj - j, 0), 1), tz = Math.min(Math.max(fi - i, 0), 1);
+      const H = c.H, n = c.n, a = H[i * n + j], b = H[i * n + j + 1], cc = H[(i + 1) * n + j], d = H[(i + 1) * n + j + 1];
+      if (!(a > -1e8 && b > -1e8 && cc > -1e8 && d > -1e8)) return null;
+      return (a * (1 - tx) + b * tx) * (1 - tz) + (cc * (1 - tx) + d * tx) * tz; },
+    pushOut(pos, r, feetY) { const c = colOf(pos.x, pos.z); if (!c || !c.seg) return; const list = c.seg.get(Math.floor(pos.x / 20) + ',' + Math.floor(pos.z / 20)); if (!list) return;
+      const S = c.S; for (const k of list) { const ax = S[k], az = S[k + 1], bx = S[k + 2], bz = S[k + 3], top = S[k + 4]; if (feetY > top - 0.3) continue;
+        const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1; let t = ((pos.x - ax) * ex + (pos.z - az) * ez) / L2; t = Math.max(0, Math.min(1, t));
+        const qx = ax + ex * t, qz = az + ez * t, dx = pos.x - qx, dz = pos.z - qz, d = Math.hypot(dx, dz);
+        if (d < r) { if (d < 1e-4) continue; pos.x = qx + dx / d * r; pos.z = qz + dz / d * r; } } } };
+  window.__city = api;
+  return api;
+}
+
+// height grid (ground mesh vertices snapped to their 12.5 / 25 m grid) + wall base segments (vertical triangles' low edges)
+function collisionOf(obj, e, lod) {
+  if (!e || lod > 1) return null;
+  const st = lod === 0 ? 12.5 : 25, n = Math.round(e.t.x0 !== undefined ? 1600 / st : 0) + 1, H = new Float32Array(n * n).fill(-1e9);
+  const x0 = e.t.x0, z0 = e.t.z0, v = new THREE.Vector3(), segs = [];
+  obj.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; const g = o.geometry, P = g.attributes.position, nm = o.material?.userData?.cityKind || o.material?.name;
+    if (o.userData.cityGround) { for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+        const j = Math.round((v.x - x0) / st), k = Math.round((v.z - z0) / st); if (j < 0 || k < 0 || j >= n || k >= n) continue;
+        if (Math.abs(v.x - x0 - j * st) > 0.6 || Math.abs(v.z - z0 - k * st) > 0.6) continue; if (v.y > H[k * n + j]) H[k * n + j] = v.y; } return; }
+    if (!o.userData.cityWalls) return;
+    const I = g.index, cnt = I ? I.count : P.count, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let t = 0; t < cnt; t += 3) { a.fromBufferAttribute(P, I ? I.getX(t) : t).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, I ? I.getX(t + 1) : t + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, I ? I.getX(t + 2) : t + 2).applyMatrix4(o.matrixWorld);
+      const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, wx = c.x - a.x, wy = c.y - a.y, wz = c.z - a.z, ny = uz * wx - ux * wz, nl = Math.hypot(uy * wz - uz * wy, ny, ux * wy - uy * wx) || 1;
+      if (Math.abs(ny / nl) > 0.2) continue;
+      const q = [a, b, c].sort((p, r) => p.y - r.y); if (Math.abs(q[0].y - q[1].y) > 0.5 || Math.hypot(q[0].x - q[1].x, q[0].z - q[1].z) < 0.3) continue;
+      segs.push(q[0].x, q[0].z, q[1].x, q[1].z, q[2].y); } });
+  const S = new Float32Array(segs), seg = new Map();
+  for (let k = 0; k < S.length; k += 5) { const x0_ = Math.floor(Math.min(S[k], S[k + 2]) / 20 - 0.1), x1_ = Math.floor(Math.max(S[k], S[k + 2]) / 20 + 0.1), z0_ = Math.floor(Math.min(S[k + 1], S[k + 3]) / 20 - 0.1), z1_ = Math.floor(Math.max(S[k + 1], S[k + 3]) / 20 + 0.1);
+    for (let gx = x0_; gx <= x1_; gx++) for (let gz = z0_; gz <= z1_; gz++) { const key = gx + ',' + gz; (seg.get(key) || seg.set(key, []).get(key)).push(k); } }
+  return { H, n, st, x0, z0, S, seg };
+}
+
+// city-4 street kit: shared materials for the LOD0 street layers + instanced trees from the tile's point primitive
+function streetKit(Q) {
+  const off = Q.get('street') === '0';
+  const worldPos = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vStW;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvStW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vStW;\nfloat stH(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat stN(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(stH(i), stH(i + vec2(1, 0)), f.x), mix(stH(i + vec2(0, 1)), stH(i + vec2(1, 1)), f.x), f.y); }'); };
+  // road: asphalt (vertex colour) + value-noise wear; markings from aRdU (m across, m along), aRdA (width, lanes + 16·oneway),
+  // aRdB (class rank, distance to the nearest junction): white edge lines, yellow double centre line on rank ≤ 5 two-way roads,
+  // dashed 6 / 9 m lane lines, faded inside junctions 【估 GB 5768 practice】
+  const road = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  road.onBeforeCompile = (sh) => { worldPos(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRdU; attribute vec2 aRdA; attribute vec2 aRdB; varying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRdU = aRdU; vRdA = aRdA; vRdB = aRdB;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;\nfloat rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1.0 - smoothstep(hw - fw * 0.5, hw + fw * 0.5, abs(x - c)); }')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float x = vRdU.x, s = vRdU.y, w = vRdA.x, lanes = mod(vRdA.y, 16.0), ow = step(15.5, vRdA.y), rk = vRdB.x, jd = vRdB.y;
+        float n = stN(vStW.xz * 0.35) * 0.6 + stN(vStW.xz * 2.1) * 0.4; diffuseColor.rgb *= 0.82 + 0.36 * n;
+        float on = (rk < 8.5 ? 1.0 : 0.0) * smoothstep(0.0, 1.5, jd), dash = step(fract(s / 15.0), 0.4);
+        float white = 0.0, yel = 0.0;
+        if (rk < 7.5 && w > 6.0) white = max(rdL(x, 0.45, 0.08), rdL(x, w - 0.45, 0.08));
+        if (ow < 0.5 && lanes >= 2.0) { if (rk < 5.5) yel = max(rdL(x, w * 0.5 - 0.15, 0.075), rdL(x, w * 0.5 + 0.15, 0.075)); else white = max(white, rdL(x, w * 0.5, 0.075) * step(fract(s / 6.0), 0.33)); }
+        float per = ow > 0.5 ? lanes : floor(lanes * 0.5), lw = (ow > 0.5 ? w : w * 0.5) / max(per, 1.0);
+        for (int k = 1; k < 4; k++) { if (float(k) >= per) break; float c = float(k) * lw; white = max(white, rdL(x, c, 0.075) * dash); if (ow < 0.5) white = max(white, rdL(x, w - c, 0.075) * dash); }
+        float wear = 0.75 + 0.25 * stN(vStW.xz * 1.3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.72, 0.68), white * on * wear);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.44, 0.08), yel * on * wear); }`); };
+  road.userData.cityKind = 'city_road';
+  // kerbs / sidewalks / plazas: vertex colour × 0.5 m paver joints (uv = metres) + mottling
+  const walk = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  walk.onBeforeCompile = (sh) => { worldPos(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 p = vStW.xz; vec2 g = abs(fract(p * vec2(2.0, 4.0)) - 0.5); float fw = max(fwidth(p.x * 4.0), 1e-3);
+        float j = smoothstep(0.5 - fw, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.3, 0.9, fw * 4.0));
+        float n = stN(p * 0.5) * 0.5 + stH(floor(p * vec2(2.0, 4.0))) * 0.5; diffuseColor.rgb *= (0.86 + 0.24 * n) * (1.0 - 0.28 * j); }`); };
+  walk.userData.cityKind = 'city_walk';
+  const water = new THREE.MeshStandardMaterial({ color: 0x2f4a4c, roughness: 0.1, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  water.userData.cityKind = 'city_water';
+  // trees: one low-poly broadleaf (5-sided trunk + 20-face crown), flat shaded, vertex colours; instance scale / tint from COLOR_0
+  const tg = (() => { const t = new THREE.CylinderGeometry(0.13, 0.2, 2.6, 5); t.translate(0, 1.3, 0);
+    const c = new THREE.IcosahedronGeometry(1, 0); c.scale(2.3, 2.0, 2.3); c.translate(0, 3.9, 0);
+    const col = (g, r, gg, b) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = r; a[i * 3 + 1] = gg; a[i * 3 + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); };
+    const t2 = t.toNonIndexed(), c2 = c.toNonIndexed(); t2.deleteAttribute('uv'); c2.deleteAttribute('uv'); col(t2, 0.16, 0.12, 0.08); col(c2, 0.09, 0.15, 0.05);
+    for (const g of [t2, c2]) g.computeVertexNormals(); return [t2, c2]; })();
+  const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true });
+  return {
+    mat(o) { if (off && /^city_(road|walk|water)$/.test(o.material?.name || '')) { o.visible = false; return true; }
+      const nm = o.material?.name, g = o.geometry;
+      if (nm === 'city_road') { const u = g.attributes.uv, a = g.attributes.uv1, b = g.attributes.uv2;
+        const cp = (at) => { const n = at.count, f = new Float32Array(n * 2); for (let i = 0; i < n; i++) { f[i * 2] = at.getX(i); f[i * 2 + 1] = at.getY(i); } return new THREE.BufferAttribute(f, 2); };
+        if (u && a && b) { g.setAttribute('aRdU', cp(u)); g.setAttribute('aRdA', cp(a)); g.setAttribute('aRdB', cp(b)); }
+        for (const k of ['uv', 'uv1', 'uv2']) if (g.attributes[k]) g.deleteAttribute(k);
+        o.material.dispose?.(); o.material = road; o.receiveShadow = true; o.castShadow = false; return true; }
+      if (nm === 'city_walk') { o.material.dispose?.(); o.material = walk; o.receiveShadow = true; o.castShadow = false; if (g.attributes.uv) g.deleteAttribute('uv'); return true; }
+      if (nm === 'city_water') { o.material.dispose?.(); o.material = water; o.receiveShadow = true; o.castShadow = false; return true; }
+      return false; },
+    trees(pts, lod) { if (off || Q.get('ctrees') === '0') return null;
+      const P = pts.geometry.attributes.position, C = pts.geometry.attributes.color, n = P.count; if (!n) return null;
+      const g = new THREE.Group(); g.name = 'city-trees'; const ims = tg.map(geo => new THREE.InstancedMesh(geo, treeMat, n));
+      const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld);
+        const s = C ? C.getX(i) : 1, var_ = C ? C.getY(i) : 0.5, forest = C ? C.getZ(i) > 0.5 : false;
+        q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
+        M.compose(v, q, sc); ims[0].setMatrixAt(i, M); ims[1].setMatrixAt(i, M);
+        cc.setRGB(0.85 + 0.3 * var_, 0.9 + 0.2 * (1 - var_), 0.8 + 0.2 * var_).multiplyScalar(forest ? 0.8 : 1); ims[1].setColorAt(i, cc); }
+      for (const im of ims) { im.castShadow = lod === 0; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'city-trees'; g.add(im); }
+      return g; },
+  };
 }
