@@ -9,6 +9,16 @@ wall colours (sRGB hex, numbers only) come from the 豆包 F-group street photos
   shopfront = ground floor within reach of a primary/secondary/tertiary/named road; colour picked per building
   (deterministic hash) from the style's measured palette.
 Writes also a per-building CSV next to --csv (local work file, not part of the app).
+
+r13 adds per-building roof / storey fields (read by app/src/roofs.js + main.js; the same keys are the interface for the
+city-wip tiles):
+  rf   one char per building: '0' auto by style, 'f' flat+parapet, 'g' 硬山 gable, 'x' 悬山 gable, 'n' plain slab
+       (set from OSM roof:shape when a footprint matches an OSM building that has it; else '0' = style rule 【估】)
+  lv   {index: building:levels} from OSM (wins over the GloBFP height; height tag → round(h / floor))
+  se   {index: [edge, ...]} edges of the footprint (p[k] → p[k+1]) whose midpoint is ≤ 10 m from a non-service road:
+       shop buildings get the entrance canopy there
+  hide [index, ...] city footprints that a hand-made landmark model replaces when that model is loaded (?sl=1: 池神庙)
+OSM matching uses --osm <osm_city.json> (the city-1 extract, lon/lat): OSM centroid inside the footprint.
 """
 import json, math, sys, csv, hashlib, os
 
@@ -35,8 +45,37 @@ def seg_d(px, pz, a, b):
     t = max(0.0, min(1.0, ((px - ax) * dx + (pz - az) * dz) / L2))
     return math.hypot(px - ax - t * dx, pz - az - t * dz)
 
+ORIG = (110.99099, 35.01529)
+def ll2xz(lon, lat):
+    return ((lon - ORIG[0]) * 111320 * math.cos(math.radians(ORIG[1])), -(lat - ORIG[1]) * 110540)
+
+def pip(x, z, p):
+    ins = False; n = len(p)
+    for i in range(n):
+        (ax, az), (bx, bz) = p[i], p[i - 1]
+        if (az > z) != (bz > z) and x < (bx - ax) * (z - az) / (bz - az) + ax: ins = not ins
+    return ins
+
+ROOF_SHAPE = {'gabled': 'g', 'flat': 'f', 'hipped': 'x', 'pyramidal': 'x', 'half-hipped': 'x', 'skillion': 'f', 'dome': 'n'}
+
+def osm_tags(path, B):
+    """{index: tags} for footprints matched by an OSM building centroid (inside) — levels / height / roof:shape / name"""
+    if not path or not os.path.exists(path): return {}
+    O = json.load(open(path))['buildings']
+    cen = [(sum(q[0] for q in b['p']) / len(b['p']), sum(q[1] for q in b['p']) / len(b['p'])) for b in B]
+    out = {}
+    for o in O:
+        t = o['t']
+        if not any(k in t for k in ('building:levels', 'height', 'roof:shape', 'name')): continue
+        pts = [ll2xz(*q) for q in o['p'][:-1]]; x = sum(p[0] for p in pts) / len(pts); z = sum(p[1] for p in pts) / len(pts)
+        for i, b in enumerate(B):
+            if abs(cen[i][0] - x) < 250 and abs(cen[i][1] - z) < 250 and (pip(x, z, b['p']) or pip(cen[i][0], cen[i][1], pts)):
+                out.setdefault(i, {}).update(t)
+    return out
+
 def main():
     roads = json.load(open(os.path.join(D, 'roads.json')))
+    osm_path = sys.argv[sys.argv.index('--osm') + 1] if '--osm' in sys.argv else None
     segs = []
     for r in roads:
         if r['c'] in ('footway', 'path', 'steps', 'service'): continue
@@ -60,6 +99,8 @@ def main():
     for which, path in (('city', 'buildings.json'), ('strip', os.path.join('saltlake', 'buildings.json'))):
         B = json.load(open(os.path.join(D, path)))['b']
         S, SH, C = [], [], []
+        RF, LV, SE, HIDE = [], {}, {}, []
+        OT = osm_tags(osm_path, B) if which == 'city' else {}
         for i, b in enumerate(B):
             p = b['p']; n = len(p); h = b['h']; bid = b.get('id', f'S{i:03d}')
             cx = sum(q[0] for q in p) / n; cz = sum(q[1] for q in p) / n
@@ -89,18 +130,35 @@ def main():
             shop = 1 if (s in (5, 7)) or (s in (1, 2, 3, 4) and road is not None and d < 8 and cls in ('primary', 'secondary', 'tertiary', 'trunk', 'residential', 'unclassified', 'gujie', 'pedestrian')) else 0
             pal = st[3]; ci = int(H(bid, 1) * len(pal)) % len(pal)
             S.append(s); SH.append(shop); C.append(pal[ci][0])
+            t = OT.get(i, {}); rf = ROOF_SHAPE.get(t.get('roof:shape', ''), '0')
+            if t.get('name') == '三大殿' or t.get('building') == 'temple': HIDE.append(i); rf = 'n'
+            RF.append(rf)
+            try:
+                if 'building:levels' in t: LV[i] = int(float(t['building:levels']))
+                elif 'height' in t: LV[i] = max(1, round(float(t['height'].split()[0]) / (st[2] or 3.0)))
+            except ValueError: pass
+            if shop and which == 'city':
+                e = []
+                for k in range(n):
+                    a, c2 = p[k], p[(k + 1) % n]
+                    if math.hypot(c2[0] - a[0], c2[1] - a[1]) < 3: continue
+                    dd, rr = nearest((a[0] + c2[0]) / 2, (a[1] + c2[1]) / 2)
+                    if rr is not None and dd < 10: e.append(k)
+                if e: SE[i] = e
             fl = 1 if s == 6 else max(1, round(h / st[2]))
             rows.append([which, bid, name or ('—' if which == 'city' else '盐湖北岸'), fl, round(h, 1), st[1], pal[ci][0], st[4], 'y' if shop else 'n',
                          f'style {st[0]} ← {pal[ci][1]}', 'rule 【估】' if s else 'unchanged'])
-        out[which] = {'s': ''.join(map(str, S)), 'shop': ''.join(map(str, SH)), 'c': C, 'n': len(B)}
+        out[which] = {'s': ''.join(map(str, S)), 'shop': ''.join(map(str, SH)), 'c': C, 'n': len(B),
+                      'rf': ''.join(RF), 'lv': LV, 'se': SE, 'hide': HIDE}
     json.dump(out, open(os.path.join(D, 'facades.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
-    if len(sys.argv) > 2 and sys.argv[1] == '--csv':
-        with open(sys.argv[2], 'w', newline='') as f:
+    if '--csv' in sys.argv:
+        with open(sys.argv[sys.argv.index('--csv') + 1], 'w', newline='') as f:
             w = csv.writer(f); w.writerow(['set', 'name', 'street', 'floors', 'height_m', 'bay_m', 'wall_hex', 'roof', 'shopfront', 'source', 'confidence'])
             w.writerows(rows)
     import collections
     for which in ('city', 'strip'):
-        print(which, collections.Counter(out[which]['s']), 'shops', out[which]['shop'].count('1'))
+        print(which, collections.Counter(out[which]['s']), 'shops', out[which]['shop'].count('1'), 'rf', collections.Counter(out[which]['rf']),
+              'lv', len(out[which]['lv']), 'se', len(out[which]['se']), 'hide', out[which]['hide'])
 
 if __name__ == '__main__':
     main()

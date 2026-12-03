@@ -15,6 +15,7 @@ import { interiorWindows } from './windows.js';
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
+import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from './roofs.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
 
@@ -121,9 +122,19 @@ const clutterWalls = []; let bIdx = 0;
 // r12: per-building facade style / shopfront / wall colour (data/facades.json, tools/facades/gen_facades.py; ?fac=0 → v0.12)
 const FAC = new URLSearchParams(location.search).get('fac') !== '0' ? await fetchJSON('facades.json').catch(() => null) : null;
 let bI = -1;
-for (const b of bdata.b) {
-  bI++; const fac = FAC && b.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null;
-  const fBay = fac ? fac.bay : 3.4, fFl = fac ? (fac.floor || Math.max(2.5, b.h)) : 3;
+// r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
+const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
+const HIDE = new Set(R13 && new URLSearchParams(location.search).get('sl') === '1' ? (FB.hide || []) : []);
+// ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m
+// old-street shophouse, 5.0 m commercial; upper floors keep the style floor height
+const GH = { 0: 4.2, 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0, 7: 5.0 };
+for (const b0 of bdata.b) {
+  bI++; if (HIDE.has(bI)) continue;
+  const fac = FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null;
+  const fBay = fac ? fac.bay : 3.4, fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
+  const shopB = R13 && fac && fac.shop && fac.s !== 6, gH = shopB ? (GH[fac.s] || 4.2) : fFl;
+  let b = b0; const lv = R13 && FB.lv && FB.lv[bI];
+  if (lv && fac && fac.floor) b = { ...b0, h: (shopB ? gH + (lv - 1) * fFl : lv * fFl) };   // OSM building:levels wins over GloBFP height
   const p = b.p; if (p.length < 3) continue;
   // ensure CCW in x/-z plane for ShapeUtils
   const contour = p.map(([x, z]) => new THREE.Vector2(x, -z));
@@ -142,19 +153,37 @@ for (const b of bdata.b) {
     // u: whole bays per wall so windows never cut at corners; v: floors of 3 m
     const bays = Math.max(1, Math.round(len / fBay));
     if (b.f === 'zl13') { const u1 = Math.max(1, Math.round(bays / 2)), v0 = -2 / b.h; wu.push(0, v0, u1, v0, u1, 1, 0, v0, u1, 1, 0, 1); } // whole-height 钟楼小区 facade, 2 bays per tile
+    else if (shopB && b.h > gH + 0.5) {   // r13: ground floor gH tall (v 0..1 = shop row), upper floors fFl each from there
+      const u1 = bays, v0 = -2 / gH, yg = b.y + gH, v2 = 1 + (b.h - gH) / fFl; wu.push(0, v0, u1, v0, u1, 1, 0, v0, u1, 1, 0, 1);
+      wv.push(ax, yg, az, bx, yg, bz, bx, y1, bz, ax, yg, az, bx, y1, bz, ax, y1, az); for (let q = 0; q < 6; q++) wn.push(nxv, 0, nzv);
+      wu.push(0, 1, u1, 1, u1, v2, 0, 1, u1, v2, 0, v2);
+      for (const q of [2, 4, 5]) wv[wv.length - 18 - 18 + q * 3 + 1] = yg;   // lower quad's top vertices → ground-floor line
+    }
     else { const u0 = 0, u1 = bays, v0 = -2 / fFl, v1 = b.h / fFl; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
     per += len;
     clutterWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
   }
   const mk = (v, nn, uu) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); return g; };
-  const gR = mk(rv, rn, ru), gW = mk(wv, wn, wu);
   const c = new THREE.Color(b.f === 'zl13' ? 0xffffff : tint[(b.id ? b.id.charCodeAt(b.id.length - 1) : 0) % tint.length]);
+  // r13 roof kit + canopies → extra roof vertices with their own colours (aRoof kind ≠ 0)
+  let kit = null;
+  if (R13) {
+    kit = new RoofAcc(); const o = obb(p), kind = roofKind(fac, b, bI, o, FB.rf[bI]);
+    buildRoof(kit, b, bI, p, y1, fac, fac ? new THREE.Color(fac.color) : c, kind, o);
+    const se = shopB && FB.se && FB.se[bI];
+    if (se) { let A2 = 0; for (let k = 0; k < p.length; k++) { const a = p[k], q = p[(k + 1) % p.length]; A2 += a[0] * q[1] - q[0] * a[1]; }
+      for (const k of se) canopy(kit, p[k], p[(k + 1) % p.length], b.y + gH * 0.77, Math.sign(A2) || 1, bI, k); }
+    rv.push(...kit.v); rn.push(...kit.n); ru.push(...kit.u);
+  }
+  const gR = mk(rv, rn, ru), gW = mk(wv, wn, wu);
   // aAge (pass 2 weathering): metres per facade v, v at the roof line, per-building seed
   const age = b.f === 'zl13' ? [b.h, 1, ++bIdx % 997] : [fFl, b.h / fFl, ++bIdx % 997];
   if (FAC && b.f !== 'zl13') { const n = gW.attributes.position.count, af = new Float32Array(n * 2), fs = fac ? fac.s : 0, sh = fac ? fac.shop : 0;
     for (let q = 0; q < n; q++) { af[q * 2] = fs; af[q * 2 + 1] = sh; } gW.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); }
   const cW = fac ? new THREE.Color(fac.color) : c;
   for (const g of [gR, gW]) { const cc = g === gW ? cW : c, cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3), ag = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = cc.r; cols[q + 1] = cc.g; cols[q + 2] = cc.b; ag[q] = age[0]; ag[q + 1] = age[1]; ag[q + 2] = age[2]; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3)); }
+  if (R13) { const cnt = gR.attributes.position.count, k0 = cnt - kit.v.length / 3, ar = new Float32Array(cnt * 3), cols = gR.attributes.color.array;
+    ar.set(kit.r, k0 * 3); cols.set(kit.c, k0 * 3); gR.setAttribute('aRoof', new THREE.BufferAttribute(ar, 3)); }
   const cx = p[0][0], cz = p[0][1], key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
   (chunks.get(key) || chunks.set(key, { r: [], w: [], z: [] }).get(key)); chunks.get(key).r.push(gR); chunks.get(key)[b.f === 'zl13' ? 'z' : 'w'].push(gW);
   // collision record
@@ -170,6 +199,7 @@ const facade = facadeTexture(), facadeE = facadeEmissive();
 const wallMat = new THREE.MeshStandardMaterial({ map: facade, vertexColors: true, roughness: 0.85, emissiveMap: facadeE, emissive: 0xffffff, emissiveIntensity: 0 });
 interiorWindows(wallMat, [1, 1]);   // pass 2: interior-mapped night windows (wolffe, MIT)
 const roofMat = pbr('plastered_wall_02', 6, { vertexColors: true, color: 0xb8b4ac });
+if (R13) patchRoofMat(roofMat);   // r13: tile courses / solar tubes / kit colours from aRoof
 const zlF = zl13Facade();
 const zlMat = new THREE.MeshStandardMaterial({ map: zlF.map, vertexColors: true, roughness: 0.88, emissiveMap: zlF.emissive, emissive: 0xffffff, emissiveIntensity: 0 });
 interiorWindows(zlMat, [2, 13]);
