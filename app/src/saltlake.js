@@ -172,7 +172,7 @@ function worldDetail(mat, kind, wl = 0) {
         diffuseColor.rgb *= ( 0.9 + 0.14 * m1 ) * ( 0.9 + 0.2 * m2 ) * ( 1.0 - 0.35 * joint );
         diffuseColor.rgb *= mix( 1.0, 0.82, smoothstep( 0.55, 0.85, wdN( vWdP * vec3( 0.4, 3.0, 0.4 ) ) ) * ( 1.0 - smoothstep( 0.1, 0.25, vWdN.y ) ) ); }` : kind === 'hedge' ? `{
         // r11: filter-width fade (skill rule 9) — the 19/m leaf noise aliased into pixel blocks beyond ~5 m (?hedgeaa=0 = r10)
-        float fw = ${HEDGEAA ? 'length( fwidth( vWdP ) )' : '0.0'};
+        float fw = ${HEDGEAA ? 'min( length( dFdx( vWdP ) ), length( dFdy( vWdP ) ) )' : '0.0'};   // r11e: minor axis, so the grazing top face keeps its leaves
         // r11b: the square 'pixel blocks' were the axis-aligned value-noise lattice itself → two rotated lattices per octave
         float a1 = 1.0 - smoothstep( 0.12, 0.45, fw ), a2 = 1.0 - smoothstep( 0.03, 0.12, fw );
         ${HEDGEAA ? `const mat3 wdR = mat3( 0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64 );
