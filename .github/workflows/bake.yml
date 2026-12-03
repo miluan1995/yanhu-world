@@ -6,8 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       scale: { description: 'resolution scale (1 = strip 1 m/px, plain 5 m/px; 0.25 = quick test)', required: false, default: '1' }
+  push:   # workflow_dispatch only works once the file is on main; on bake-wip a push to tools/bake/ runs it (scale from tools/bake/scale.txt)
+    branches: [bake-wip]
+    paths: ['tools/bake/**', '.github/workflows/bake.yml']
 permissions: { contents: read }
-concurrency: { group: 'bake-${{ github.ref }}-${{ inputs.scale }}', cancel-in-progress: true }
+concurrency: { group: 'bake-${{ github.ref }}', cancel-in-progress: true }
 env: { BLENDER_VER: '4.2.3', BLENDER_SERIES: '4.2' }
 jobs:
   bake:
@@ -35,7 +38,8 @@ jobs:
       - name: bake
         run: |
           nproc; free -m
-          "$RUNNER_TEMP/blender/blender" -b --factory-startup -noaudio -P tools/bake/bake_blender.py -- "$RUNNER_TEMP/bake_in" "$GITHUB_WORKSPACE/out" "${{ inputs.scale }}" 2>&1 | grep -v '^Fra:' | tee "$GITHUB_WORKSPACE/bake.log"
+          SCALE="${{ inputs.scale }}"; [ -n "$SCALE" ] || SCALE=$(cat tools/bake/scale.txt 2>/dev/null || echo 1); echo "scale $SCALE"
+          "$RUNNER_TEMP/blender/blender" -b --factory-startup -noaudio -P tools/bake/bake_blender.py -- "$RUNNER_TEMP/bake_in" "$GITHUB_WORKSPACE/out" "$SCALE" 2>&1 | grep -v '^Fra:' | tee "$GITHUB_WORKSPACE/bake.log"
           test -f out/bake.json
       - name: pack (lossless webp)
         run: |
