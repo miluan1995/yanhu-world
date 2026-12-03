@@ -746,11 +746,12 @@ async function build(scene, ctx) {
     ripMat.color.set(+('0x' + (Q.get('ripc') || '33302b')));   // r11 darker wet rock (runs r1/r2: causeway p1 49.5 → 44.5, FLIP =; r8 4a453f, r7 6f675c, ?ripc=)
     const rip = ribbon(cl, cy.map(y => y), [[-c1 - 1.5 * 5, BH + 0.1 - 5, -c1, BH + 0.1]]);
     add(rip, ripMat);
-    // r14 (darks as content, ?shrub=0 off): the causeway still's darkest 3 % (sRGB ≈ 21/40/34, p1 33) sit on the east bank —
+    // r14 (darks as content, ?shrub=1 on, default off): the causeway still's darkest 3 % (sRGB ≈ 21/40/34, p1 33) sit on the east bank —
     // dense low shrubs over the upper revetment, in self-shade; ours was lit grey rock (51/54/52, p1 44). A 0.5–0.6 m shrub
     // mat on the upper 2.4 m of the 1:1.5 riprap slope, privet leaf-clump shading with dark gaps (worldDetail 'hedge'),
     // casting onto the rock below. Colour 【估】 from the reference's dark-bank tone (colour only, no pixels).
-    if (Q.get('shrub') !== '0') { const shrubMat = new THREE.MeshStandardMaterial({ color: +('0x' + (Q.get('shrubc') || '3b5a34')), roughness: 0.95, side: THREE.DoubleSide });
+    if (Q.get('shrub') === '1') {   // r14 runs c1/c3: raised p1 (44 → 51–54; our darkest 1 % are the carriageway/kerb shadows, not the bank) → off by default
+      const shrubMat = new THREE.MeshStandardMaterial({ color: +('0x' + (Q.get('shrubc') || '3b5a34')), roughness: 0.95, side: THREE.DoubleSide });
       if (EYER) worldDetail(shrubMat, 'hedge');
       add(ribbon(cl, cy, [[-c1 - 1.5 * 2.4, BH + 0.1 - 2.4 + 0.5, -c1 - 1.5 * 1.2, BH + 0.1 - 1.2 + 0.75], [-c1 - 1.5 * 1.2, BH + 0.1 - 1.2 + 0.75, -c1, BH + 0.1 + 0.6]]), shrubMat, true); }
     { const P0 = feats.platform.edge, runs = []; let cur = null;

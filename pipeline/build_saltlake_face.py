@@ -46,6 +46,15 @@ X1, Z1 = X0 + (nx - 1) * S, Z0 + (nz - 1) * S   # r14: box snapped to whole cell
 gx, gz = np.meshgrid(X0 + np.arange(nx) * S, Z0 + np.arange(nz) * S)
 H = (dem(gx, gz) - ORIGIN_ELEV).astype(np.float32)
 H[H <= WL + 0.6] = WL - 2.0
+# r14: lake / pond water from Sentinel-2 2024-08-12 (MNDWI > 0 or SCL water, ≥ half of the 30 m cell) goes under the lake
+# too — the DSM leaves 1–3 m dyke/bank bits above WL that drew as dark saw-tooth islands in the east lake (S2 sees water)
+_S2F = os.environ.get('FACE_S2', os.path.join(HERE, '..', '..', 's2big.npz'))
+if _S2F != '0' and os.path.exists(_S2F):
+    _Sb = np.load(_S2F); _w = (((_Sb['green'] - _Sb['swir16']) / (_Sb['green'] + _Sb['swir16'] + 1e-6) > 0) | (_Sb['scl'] == 6)).astype(np.float32)
+    _fi = (gz - float(_Sb['z0'])) / float(_Sb['st']) - 0.5; _fj = (gx - float(_Sb['x0'])) / float(_Sb['st']) - 0.5
+    _in = (_fi > 0) & (_fi < _w.shape[0] - 1) & (_fj > 0) & (_fj < _w.shape[1] - 1)
+    _wf = map_coordinates(_w, [_fi, _fj], order=1, mode='nearest')
+    _sub = _in & (_wf > 0.5) & (H < WL + 6.0); H[_sub] = WL - 2.0; print('S2 water cells under the lake', int(_sub.sum()))
 # r6: under the strip's own 8 m terrain (meta.terrain extent + 60 m) the face grid dives below the lake (no overlap)
 SE = meta['extent']; H[(gx > SE['x0'] - 60) & (gx < SE['x1'] + 60) & (gz > SE['z0'] - 60) & (gz < SE['z1'] + 60)] = WL - 2.0
 F = np.fromfile(os.path.join(OUT, 'far.bin'), np.float32).reshape(far['nz'], far['nx'])
