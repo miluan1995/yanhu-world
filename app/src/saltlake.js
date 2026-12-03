@@ -758,6 +758,36 @@ async function build(scene, ctx) {
     ripMat.color.set(+('0x' + (Q.get('ripc') || '33302b')));   // r11 darker wet rock (runs r1/r2: causeway p1 49.5 → 44.5, FLIP =; r8 4a453f, r7 6f675c, ?ripc=)
     const rip = ribbon(cl, cy.map(y => y), [[-c1 - 1.5 * 5, BH + 0.1 - 5, -c1, BH + 0.1]]);
     add(rip, ripMat);
+    // city-4 (?bank=0 off): east bank land cover from Sentinel-2 (data/saltlake/bank.json, per centre-line station: NDVI and
+    // linear albedo 26–38 m east of the centre line, 2024-05 / 2024-08 median). 96 % of the stations are vegetated (NDVI 0.32–0.61)
+    // where we drew bare riprap: a lumpy shrub canopy 0.5–1.5 m over the slope from the crest down to the water line, vertex
+    // colour = the S2 albedo, darkened in the hollows between clumps (self-shade); stations with NDVI < 0.25 keep the bare rock.
+    if (Q.get('bank') !== '0') {
+      const BK = await fetch(B + 'bank.json').then(r => r.ok ? r.json() : null).catch(() => null);
+      if (BK && BK.ndvi.length === cl.length) {
+        const NJ = 7, v = [], col = [], idx = [], N = cl.length, hash = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
+        const gain = +(Q.get('bankg') || 1), top = BH + 0.1;
+        for (let i = 0; i < N; i++) {
+          const a = cl[Math.max(i - 1, 0)], b = cl[Math.min(i + 1, N - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, rx = -(b[1] - a[1]) / L, rz = (b[0] - a[0]) / L;
+          const hgt = Math.max(0.5, cy[i] + top - meta.water_level - 0.15), cov = THREE.MathUtils.smoothstep(BK.ndvi[i], 0.22, 0.32), al = BK.alb[i];
+          for (let j = 0; j <= NJ; j++) {
+            const t = j / NJ, o = -c1 + 0.4 - t * 1.5 * hgt, ys = cy[i] + top - (0.4 / 1.5) - t * hgt;   // slope surface (1:1.5)
+            const bump = (j === 0 || j === NJ) ? 0.15 : 0.5 + 1.0 * hash(i * 0.37 | 0, j) * (0.6 + 0.4 * hash(i, j + 9));
+            const y = ys + (cov > 0 ? bump * cov : -0.3);
+            v.push(cl[i][0] + rx * o, y, cl[i][1] + rz * o);
+            const sh = 0.45 + 0.55 * Math.min(1, bump / 1.2);   // hollows darker
+            col.push(al[0] * sh * gain, al[1] * sh * gain, al[2] * sh * gain);
+          }
+          if (i) for (let j = 0; j < NJ; j++) { const k0 = (i - 1) * (NJ + 1) + j, k1 = i * (NJ + 1) + j;
+            if (BK.ndvi[i] < 0.22 && BK.ndvi[i - 1] < 0.22) continue; idx.push(k0, k1, k0 + 1, k0 + 1, k1, k1 + 1); }
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setIndex(idx); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
+        const bankMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+        if (EYER) worldDetail(bankMat, 'hedge');
+        const bm = new THREE.Mesh(g, bankMat); bm.castShadow = bm.receiveShadow = true; bm.name = 'sl-cw'; root.add(bm);
+      }
+    }
     // r14 (darks as content, ?shrub=1 on, default off): the causeway still's darkest 3 % (sRGB ≈ 21/40/34, p1 33) sit on the east bank —
     // dense low shrubs over the upper revetment, in self-shade; ours was lit grey rock (51/54/52, p1 44). A 0.5–0.6 m shrub
     // mat on the upper 2.4 m of the 1:1.5 riprap slope, privet leaf-clump shading with dark gaps (worldDetail 'hedge'),
