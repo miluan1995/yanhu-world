@@ -18,7 +18,7 @@ import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from './roofs.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
-import { mergeStatic, diag } from './merge.js';
+import { mergeStatic, diag, distanceRules, gtaoDistance } from './merge.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -383,7 +383,7 @@ function simDate() {
 // material (colour = material colour × its texture's mean, measured once on a 8×8 canvas; compressed textures → ×0.75 【估】).
 // A tile's proxy replaces its parts while the camera is > FARD m outside the tile. ?farcity=0 off, ?farcity=<m>.
 const FARD = +(new URLSearchParams(location.search).get('farcity') ?? 1200);
-let farLOD = null, nMerged = false;
+let farLOD = null, nMerged = false, distRules = null;
 window.__yhDiag = () => diag(scene, camera);
 function buildFarLOD() {
   const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
@@ -523,7 +523,9 @@ renderer.setAnimationLoop(() => {
   if (!nMerged && new URLSearchParams(location.search).get('sl') === '1' && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player], cell: NM });
-      window.__yhCull?.exclude?.(r.removed); } }
+      window.__yhCull?.exclude?.(r.removed); }
+    distRules = distanceRules(scene, camera); gtaoDistance(lighting.gtao, camera); }
+  if (distRules) distRules.update();
   if (!farLOD && FARD > 0 && new URLSearchParams(location.search).get('sl') === '1' && (window.__yhPending || 0) <= 0 && window.__frames > 1) farLOD = buildFarLOD();
   if (farLOD && giDone) farLOD.update(camera);                       // (the GI bake's cube renders keep the full-detail parts)
   window.__yhCull && window.__yhCull.apply(camera);

@@ -72,3 +72,48 @@ export function diag(scene, camera) {
   }
   return { inView: out, casters: cast };
 }
+
+// city-4 perf · distance rules (all off with ?perfd=0):
+//  · strip detail (?sldet=, m, default 1500): the salt-lake strip's small parts (causeway kit, lamps, trees, cars, people, arch,
+//    temple, platform, pond walls …) are hidden while the camera is farther than this from their bounding sphere — from the
+//    north world (spawn ≈ 2 km away) they were 85 of the ~190 meshes in view and again in the mirror. Terrain / far / face /
+//    water / dykes / villages / turbines / clouds stay. Only while the camera is outside the strip's terrain rect (+300 m).
+//  · small shadow casters (?shd=, m, default 200): non-instanced casters with radius < 10 m stop casting beyond this distance
+//    (CSM far cascade reaches 420 m; their shadows are a few texels there).
+const KEEP = /^sl-(terrain|far|face|far-mirror|villages|villages-shadow|wind|cumulus|water|dyke|tao|chip)$/;
+export function distanceRules(scene, camera) {
+  const Q = new URLSearchParams(location.search); if (Q.get('perfd') === '0') return null;
+  const SLD = +(Q.get('sldet') ?? 1500), SHD = +(Q.get('shd') ?? 200);
+  const sl = scene.getObjectByName('saltlake'), det = [], cast = [], box = new THREE.Box3();
+  scene.updateMatrixWorld(true);
+  if (sl && SLD > 0) for (const o of sl.children) {
+    if (KEEP.test(o.name || '') || !o.visible || o.isLight) continue;
+    let sp = new THREE.Sphere();
+    if (o.isInstancedMesh) { o.computeBoundingSphere(); sp.copy(o.boundingSphere).applyMatrix4(o.matrixWorld); }
+    else { box.setFromObject(o); if (box.isEmpty()) continue; box.getBoundingSphere(sp); }
+    if (sp.radius > 1500) continue; det.push({ o, sp, far: false });
+  }
+  if (SHD > 0) { const sp = new THREE.Sphere(); scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.castShadow) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+    if (sp.radius < 10) cast.push({ o, sp: sp.clone(), off: false }); }); }
+  // only while the camera is outside the strip (its own terrain rect + 300 m): every review shot on the strip keeps all detail
+  const st = sl && sl.getObjectByName('sl-terrain'), R = st ? new THREE.Box3().setFromObject(st).expandByVector(new THREE.Vector3(300, 1e5, 300)) : null;
+  const cp = new THREE.Vector3(); let k = 0;
+  console.log('distance rules: strip detail', det.length, 'small casters', cast.length);
+  return { det, cast, update() { cp.setFromMatrixPosition(camera.matrixWorld);
+    const outside = R ? !R.containsPoint(cp) : true;
+    for (const e of det) { const far = outside && cp.distanceTo(e.sp.center) - e.sp.radius > SLD;
+      if (far) e.o.visible = false; else if (e.far) e.o.visible = true; e.far = far; }
+    if ((k++ & 7) === 0) for (const e of cast) { const off = cp.distanceTo(e.sp.center) - e.sp.radius > SHD; if (off !== e.off) { e.o.castShadow = !off; e.off = off; } } } };
+}
+
+// GTAO normal/depth prepass distance (?aod=, m, default 400): meshes whose bounding sphere lies entirely beyond it are left out
+// of the AO prepass (no AO there — at 400 m the 1.2 m AO radius is sub-pixel); they still draw in the main pass.
+export function gtaoDistance(ao, camera) {
+  const D = +(new URLSearchParams(location.search).get('aod') ?? 400); if (!ao || !(D > 0) || new URLSearchParams(location.search).get('perfd') === '0') return;
+  const prev = ao._overrideVisibility.bind(ao), sp = new THREE.Sphere(), cp = new THREE.Vector3();
+  ao._overrideVisibility = function () { prev(); cp.setFromMatrixPosition(camera.matrixWorld); const cache = this._visibilityCache;
+    this.scene.traverse(o => { if (!o.visible || !(o.isMesh)) return; const g = o.geometry; let r;
+      if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere); }
+      sp.applyMatrix4(o.matrixWorld); if (cp.distanceTo(sp.center) - sp.radius > D) { o.visible = false; cache.push(o); } }); };
+}
