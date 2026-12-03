@@ -177,7 +177,7 @@ function worldDetail(mat, kind, wl = 0) {
 }
 function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus: gaussian puffs on a flat base, fbm-eroded,
   // lit by the transmittance toward a high sun (density summed upward) → bright cauliflower tops, grey-blue flat bases
-  const CUS = +(new URLSearchParams(location.search).get('cusoft') ?? 0);   // r9 softness (see shading below)
+  const CUS = +(new URLSearchParams(location.search).get('cusoft') ?? 1);   // r9 a2: FLIP neutral, local 8.4 → 7.4, visibly softer → default 1   // r9 softness (see shading below)
   const img = { data: new Uint8Array(W * 2 * H * 2 * 4) };   // DataTexture rows bottom-up: row index flipped below
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let cell = 0; cell < 4; cell++) {
@@ -515,6 +515,10 @@ async function build(scene, ctx) {
   // the two classes z-fought at identical depth (the curved sliver beside the causeway in ?wdbg=1). Non-basin ponds now sit
   // WS/2 lower than the basins (still above the open sheet), so the basin always wins an overlap.
   for (const p of water.ponds) { const look = pondLook(p); pushW(triPoly(p, p.k === 'open' ? WL - WS : look[1] >= 0.95 ? WL : WL - WS / 2), look); }
+  // r9: dykes submerged by the summer high water (?dsub, see dykes below) become open-lake water (their footprint has no pond
+  // polygon under it, so without this the lake bed showed through as brown strips)
+  const DSUBW = season === 'summer' ? +(Q.get('dsub') ?? 600) : 0;
+  if (DSUBW > 0) for (const d of dykes.d) if (d.p.some(([x, z]) => nearCw(x, z) < DSUBW)) pushW(triPoly(d, WL - WS), pondLook({ k: 'open', id: 'dsub' }));
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
@@ -604,7 +608,7 @@ async function build(scene, ctx) {
     // r9 (?dsub= m, 0 = off): summer high water. The 2024 trace has long low dykes running out from the causeway into the
     // open lake / basins (e.g. two ~16 m wide spits 50–560 m out); the summer 屿境 stills show uninterrupted water there, so
     // in summer dykes that come within dsub m of the causeway centreline are treated as submerged (not drawn).
-    const DSUB = season === 'summer' ? +(Q.get('dsub') ?? 0) : 0;
+    const DSUB = season === 'summer' ? +(Q.get('dsub') ?? 600) : 0;   // r9 run a1: causeway FLIP .547 → .537
     const subm = (d) => DSUB > 0 && d.p.some(([x, z]) => nearCw(x, z) < DSUB);
     for (const d of dykes.d) { if (subm(d)) continue; tops.push(triPoly(d, dykes.top)); sides.push(walls(d.p, dykes.bed, dykes.top, true, 0.9)); for (const h of d.h) sides.push(walls(h, dykes.bed, dykes.top, true, -0.9)); }
     // summer (屿境 stills): dyke crowns read pale grey-beige, not the brown of the CC0 soil albedo → drop the albedo map
