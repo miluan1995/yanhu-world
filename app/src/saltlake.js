@@ -532,7 +532,12 @@ async function build(scene, ctx) {
   const DSUBW = season === 'summer' ? +(Q.get('dsub') ?? 600) : 0;
   if (DSUBW > 0) for (const d of dykes.d) if (d.p.some(([x, z]) => nearCw(x, z) < DSUBW)) {   // bbox + 20 m (covers the clamped DEM too)
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of d.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    pushW(triPoly({ p: [[x0 - 20, z0 - 20], [x1 + 20, z0 - 20], [x1 + 20, z1 + 20], [x0 - 20, z1 + 20]], h: [] }, WL - WS), pondLook({ k: 'open', id: 'dsub' })); }
+    // r10: ?wdbg=2 showed the dark-blue bands inside the bright basin mirror are exactly these fills where no basin covers
+    // them (the dyke footprint between two basins): open-lake class (weight 1) → steep-angle tier + darker open body. The fill
+    // now takes the basin look (0.99) and sits 1.5 steps down, so real open-lake polygons (−1 step) and basins (WL) win any
+    // overlap and the fill only shows in the gaps (?dsubl=0 = r9 open-lake fill at −1 step)
+    const DL = Q.get('dsubl') !== '0';
+    pushW(triPoly({ p: [[x0 - 20, z0 - 20], [x1 + 20, z0 - 20], [x1 + 20, z1 + 20], [x0 - 20, z1 + 20]], h: [] }, DL ? WL - 1.5 * WS : WL - WS), DL ? [OPEN_BODY, 0.99] : pondLook({ k: 'open', id: 'dsub' })); }
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },

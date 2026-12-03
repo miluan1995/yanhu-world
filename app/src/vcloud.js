@@ -74,6 +74,7 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
         // r10b: dome profile (flattened hemisphere → taller cone with vSeed.w), flat dense base (r10a read as thin pillars)
         float R = 0.97 * sqrt( max( 1.0 - pow( h, 1.6 - 0.7 * vSeed.w ), 0.0 ) ) * smoothstep( 0.0, 0.03, h );
         float env = clamp( 1.0 - r / max( R, 1e-3 ), 0.0, 1.0 );
+        if ( env <= 0.0 ) return 0.0;   // outside the envelope: no texture fetch (most of each box is empty)
         vec4 n = texture( uNoise, q * vec3( 1.15, 1.6, 1.15 ) + vSeed.xyz );
         float d = clamp( ( n.r - ( 1.0 - env ) * mix( 0.6, 1.1, h ) - ( 1.0 - uCov ) * 0.4 + 0.2 ) / 0.25, 0.0, 1.0 ) * smoothstep( 0.0, 0.12, env );
         if ( d <= 0.0 ) return 0.0;
