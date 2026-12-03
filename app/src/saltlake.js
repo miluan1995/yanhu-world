@@ -196,7 +196,8 @@ function worldDetail(mat, kind, wl = 0) {
 // concrete pavers in the reference stills (sampled ≈ #717273 in the graded drone frames, plaza #848b8c) → own canvas:
 // 0.6 × 0.3 m running bond along the walk, per-stone tone ±6 %, aggregate speckle, a few darker worn/stained stones,
 // joints as grooves in a matching normal map. 512 px = 2.4 m. Own code, no photo pixels.
-function paverTexture(base = 150, seed = 31) {
+// r11 runs a3/a4/a5 (eye): walkt 150/115/95 → FLIP .703/.679/.663, walk renders luma 178/146/127 → default 95.
+function paverTexture(base = 95, seed = 31) {
   const S = 512, PX = S / 2.4, cv = document.createElement('canvas'), cn = document.createElement('canvas'); cv.width = cv.height = cn.width = cn.height = S;
   const g = cv.getContext('2d'), h = new Float32Array(S * S); let ps = seed; const r = () => ((ps = (ps * 16807) % 2147483647) / 2147483647);
   const col = new Float32Array(S * S).fill(base * 0.62);                   // joints (sand-filled, darker)
@@ -715,7 +716,7 @@ async function build(scene, ctx) {
     const grassMat = Q.get('grasst') === '0' ? new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 })
       : new THREE.MeshStandardMaterial({ map: tx('grass_col.jpg', true, 1.6), normalMap: tx('grass_nor.jpg', false, 1.6), color: 0x92c58e, roughness: 0.95 });
     const walkMat = Q.get('walkp') === '0' ? pbr('pavement_04', 3, { color: 0xd8d3ca })
-      : (() => { const P = paverTexture(+(Q.get('walkt') || 150)); const m = new THREE.MeshStandardMaterial({ ...P, color: 0xffffff, roughness: 0.88 }); m.normalScale.set(0.7, 0.7); return m; })();
+      : (() => { const P = paverTexture(+(Q.get('walkt') || 95)); const m = new THREE.MeshStandardMaterial({ ...P, color: 0xffffff, roughness: 0.88 }); m.normalScale.set(0.7, 0.7); return m; })();
     const crestMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.85 });
     const ripMat = new THREE.MeshStandardMaterial({ map: tx('rip_col.jpg', true, 3), normalMap: tx('rip_nor.jpg', false, 3), color: 0xb0a89c, roughness: 0.95, side: THREE.DoubleSide });
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.7, side: THREE.DoubleSide });

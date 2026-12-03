@@ -46,7 +46,8 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
   const N = tier <= 1 ? 32 : 48, STEPS = tier <= 1 ? 10 : tier >= 3 ? 28 : 16, LSTEPS = tier <= 1 ? 2 : tier >= 3 ? 4 : 3;
   // r11: start-jitter amplitude (?cujit=; 1 = r10 full step). Without temporal accumulation the full-step IGN jitter shows
   // as edge grain at 10 steps; a smaller amplitude trades it for faint banding.
-  const JIT = (+(Q && Q.get ? (Q.get('cujit') ?? 1) : 1)).toFixed(3);
+  // r11 runs j1/j5/j25 (sky, tier 1): cloud high-frequency std 13.5 / 10.8 / 7.9 for 1 / .5 / .25 → tier 1 default .25.
+  const JIT = (+(Q && Q.get ? (Q.get('cujit') ?? (tier <= 1 ? 0.25 : 1)) : (tier <= 1 ? 0.25 : 1))).toFixed(3);
   const tex = noise3D(N);
   const HX = 0.5, HY = 0.3, HZ = 0.42;   // box = width × 0.6 w × 0.84 w, base on the instance origin
   const g = new THREE.BoxGeometry(2 * HX, 2 * HY, 2 * HZ); g.translate(0, HY, 0);
