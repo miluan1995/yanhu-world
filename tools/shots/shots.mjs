@@ -14,7 +14,7 @@ const res = [];
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 for (const s of list) {
   const id = `${s.name}_${s.t}`; if (only.length && !only.includes(id)) continue;
-  const url = `${base}?sl=1&t=${s.t}${/[?&]gi=/.test(extra) ? '' : '&gi=0'}&cam=${s.cam}${extra}`;   // r5: EXTRA may override gi
+  const url = `${base}?sl=1&t=${s.t}${/[?&]gi=/.test(extra) ? '' : '&gi=0'}&cam=${s.cam}${s.x || ''}${extra}`;   // r9: per-shot extra (s.x, e.g. &wx=haze)   // r5: EXTRA may override gi
   const r = { id, url, ok: false }; const t0 = Date.now(), T = () => (Date.now() - t0) / 1000;
   const b = await puppeteer.launch({ headless: 'shell', protocolTimeout: 900000, args });
   try {
@@ -32,6 +32,7 @@ for (const s of list) {
     r.draw = await p.evaluate(() => window.__yhDraw || null);   // r5: draw calls of the last frame (shadow+mirror+main+post)
     r.hist = await p.evaluate(() => window.__yhHist || null);
     r.gi = await p.evaluate(() => window.__giState || null); r.interactive_s = await p.evaluate(() => window.__yhInteractiveAt || null);
+    r.cubench = await p.evaluate(() => (window.__cubench ? window.__cubench() : null)).catch((e) => String(e).slice(0, 200));   // r10: ?cubench=1 cloud-pass timing
     r.logs = logs; r.ok = true;
   } catch (e) { r.error = String(e).slice(0, 500); }
   r.total_s = T(); await b.close().catch(() => {});

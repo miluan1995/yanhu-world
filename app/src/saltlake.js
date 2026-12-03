@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr } from './materials.js';
+import { volumetricCumulus } from './vcloud.js';
 
 const Q = new URLSearchParams(location.search);
 
@@ -147,8 +148,39 @@ function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leav
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   t.userData.normal = new THREE.CanvasTexture(cn); t.userData.normal.anisotropy = 4; return t;
 }
+// r9 · eye-level material detail without new textures (?eyer=0 off): world-space value noise modulates the albedo in the
+// fragment shader. 'hedge' = clipped-privet leaf clumps (dark gaps, lighter sunlit tips, lighter top face); 'wall' =
+// weathered concrete (mottling, faint 3 m panel joints, darker wet band toward the waterline at wl). Own code.
+// r10: hedge mean gain — r9's 0.62 base darkened the hedge ~16 % on average (eye p50 108 → 97); ?eyehg= (0.62 = r9)
+const EYEHG = (+(new URLSearchParams(location.search).get('eyehg') ?? 0.74)).toFixed(3);
+function worldDetail(mat, kind, wl = 0) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uWL = { value: wl };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWdP; varying vec3 vWdN;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n{ vec4 wp_ = modelMatrix * vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n wp_ = modelMatrix * instanceMatrix * vec4( transformed, 1.0 );\n#endif\n vWdP = wp_.xyz; vWdN = normalize( mat3( modelMatrix ) * objectNormal ); }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWdP; varying vec3 vWdN; uniform float uWL;
+      float wdH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+      float wdN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+        return mix( mix( mix( wdH( i ), wdH( i + vec3( 1, 0, 0 ) ), f.x ), mix( wdH( i + vec3( 0, 1, 0 ) ), wdH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+                    mix( mix( wdH( i + vec3( 0, 0, 1 ) ), wdH( i + vec3( 1, 0, 1 ) ), f.x ), mix( wdH( i + vec3( 0, 1, 1 ) ), wdH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (kind === 'hedge' ? `{
+        float n1 = wdN( vWdP * 6.0 ), n2 = wdN( vWdP * 19.0 ), n3 = wdN( vWdP * 0.7 );
+        float leaf = smoothstep( 0.25, 0.75, n1 * 0.6 + n2 * 0.4 );
+        float gap = smoothstep( 0.62, 0.9, 1.0 - n2 ) * 0.55;
+        diffuseColor.rgb *= ( ${EYEHG} + 0.62 * leaf ) * ( 1.0 - gap ) * ( 0.85 + 0.3 * n3 ) * ( 1.0 + 0.22 * smoothstep( 0.5, 0.95, vWdN.y ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.12, 1.05, 0.8 ), smoothstep( 0.6, 0.9, n1 ) * 0.5 ); }` : `{
+        float m1 = wdN( vWdP * 0.9 ), m2 = wdN( vWdP * 7.0 ), m3 = wdN( vWdP * vec3( 0.15, 2.5, 0.15 ) );
+        float jx = abs( fract( ( vWdP.x + vWdP.z ) / 3.0 ) - 0.5 );
+        diffuseColor.rgb *= ( 0.86 + 0.14 * m1 ) * ( 0.95 + 0.07 * m2 ) * ( 0.94 + 0.06 * m3 ) * ( 1.0 - 0.18 * ( 1.0 - smoothstep( 0.0, 0.012, 0.5 - jx ) ) );
+        float wet = 1.0 - smoothstep( uWL + 0.2, uWL + 1.6 + 0.6 * m1, vWdP.y );
+        diffuseColor.rgb *= mix( 1.0, 0.55, wet ) * mix( 1.0, 0.9, smoothstep( 0.55, 0.8, m3 ) ); }`));
+  };
+  mat.customProgramCacheKey = () => 'wd-' + kind + EYEHG; mat.needsUpdate = true; return mat;
+}
 function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus: gaussian puffs on a flat base, fbm-eroded,
   // lit by the transmittance toward a high sun (density summed upward) → bright cauliflower tops, grey-blue flat bases
+  const CUS = +(new URLSearchParams(location.search).get('cusoft') ?? 1);   // r9 a2: FLIP neutral, local 8.4 → 7.4, visibly softer → default 1   // r9 softness (see shading below)
   const img = { data: new Uint8Array(W * 2 * H * 2 * 4) };   // DataTexture rows bottom-up: row index flipped below
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let cell = 0; cell < 4; cell++) {
@@ -173,7 +205,10 @@ function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus:
         const gx = (D0[y * W + Math.min(x + 3, W - 1)] - D0[y * W + Math.max(x - 3, 0)]), gy = (D0[Math.min(y + 3, H - 1) * W + x] - D0[Math.max(y - 3, 0) * W + x]);
         const gl = Math.hypot(gx, gy) + 1e-6, lam = (-gx / gl) * 0.35 + (-gy / gl) * -0.94, pf = Math.min(1, gl * 4);
         const sh = 0.8 + 0.26 * lam * pf, base = 0.84 + 0.16 * Math.min(1, (H * 0.9 - y) / (H * 0.22));
-        const a = Math.min(1, Math.max(0, (d - 0.22) / 0.25)), L = Math.min(1.05, sh * (0.8 + 0.2 * T) * base), i = ((2 * H - 1 - (oy + y)) * W * 2 + ox + x) * 4;
+        // r9 ?cusoft (0 = r8): wider alpha ramp with a smooth toe (wispy, not cut-out edges), flatter puff relief and more
+        // self-shadowing from the summed density (grey-blue cores/bases → reads volumetric, less cartoon cauliflower)
+        const a = CUS > 0 ? Math.pow(Math.min(1, Math.max(0, (d - 0.22 + 0.14 * CUS) / (0.25 + 0.45 * CUS))), 1 + 0.6 * CUS) : Math.min(1, Math.max(0, (d - 0.22) / 0.25)),
+          L = Math.min(1.05, (1 + (sh - 1) * (1 - 0.6 * CUS)) * (0.8 + 0.2 * T - 0.18 * CUS * (1 - T)) * base), i = ((2 * H - 1 - (oy + y)) * W * 2 + ox + x) * 4;
         img.data[i] = 255 * Math.min(1, L * 0.97); img.data[i + 1] = 255 * Math.min(1, L * 0.985); img.data[i + 2] = 255 * Math.min(1, L * 1.0 + (1 - T) * 0.04); img.data[i + 3] = 255 * a; } }
   }
   const t = new THREE.DataTexture(img.data, W * 2, H * 2); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -257,6 +292,15 @@ async function build(scene, ctx) {
 
   // ---------- terrain ----------
   const Hs = new Float32Array(await (await fetch(B + T.file)).arrayBuffer());
+  // r9: with the near-causeway dykes submerged (?dsub), the 30 m DEM still pokes 1–4 m above WL in their footprints (brown
+  // flats in the causeway shot where the summer still shows open water) → clamp terrain inside a submerged dyke's bbox (+20 m)
+  // to WL − 1 m, except within 45 m of the causeway centreline (its own embankment)
+  { const DS = (Q.get('season') || 'summer') === 'summer' ? +(Q.get('dsub') ?? 600) : 0;
+    if (DS > 0 && Q.get('dsubt') !== '0') { const cl_ = cw.cl, nc = (x, z) => { let d = 1e9; for (let i = 1; i < cl_.length; i++) { const [ax, az] = cl_[i - 1], [bx, bz] = cl_[i], vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz))); d = Math.min(d, Math.hypot(x - ax - vx * t, z - az - vz * t)); } return d; };
+      for (const d of dykes.d) { if (!d.p.some(([x, z]) => nc(x, z) < DS)) continue;
+        let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of d.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+        const j0 = Math.max(0, Math.floor((x0 - 20 - T.x0) / T.step)), j1 = Math.min(T.nx - 1, Math.ceil((x1 + 20 - T.x0) / T.step)), i0 = Math.max(0, Math.floor((z0 - 20 - T.z0) / T.step)), i1 = Math.min(T.nz - 1, Math.ceil((z1 + 20 - T.z0) / T.step));
+        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * T.nx + j; if (Hs[k] > WL - 1 && nc(T.x0 + j * T.step, T.z0 + i * T.step) > 45) Hs[k] = WL - 1; } } } }
   {
     const G = meta.ground, nx = T.nx, nz = T.nz, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
     for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j, x = T.x0 + j * T.step, z = T.z0 + i * T.step;
@@ -405,6 +449,17 @@ async function build(scene, ctx) {
           for (let i = 0; i < n; i++) { const o = i * 7; M.compose(new THREE.Vector3(V[o], V[o + 1], V[o + 2]), q.setFromAxisAngle(Y, V[o + 6]), new THREE.Vector3(V[o + 3], V[o + 5], V[o + 4]));
             im.setMatrixAt(i, M); let x = r(), hx = PAL[0][0]; for (const [h, w] of PAL) { if ((x -= w) <= 0) { hx = h; break; } } im.setColorAt(i, c.set(hx)); }
           im.castShadow = false; im.receiveShadow = false; im.name = 'sl-villages'; im.computeBoundingSphere(); root.add(im);
+          // r9 (?vshad= opacity, 0 = off): villages sit far beyond the 420 m shadow cascades, so they read as pale floating
+          // boxes in the aerial view where the target has dark cast shadows / dark lanes between houses. One instanced draw of
+          // dark ground quads: the footprint grown by 1.5 m and pushed away from the (summer-noon, south) sun by 0.3 × height
+          // 【估 sun alt ~70°】; the part under the house is hidden by the house.
+          const VSH = +(Q.get('vshad') ?? 0);
+          if (VSH > 0) { const sg = new THREE.PlaneGeometry(1, 1); sg.rotateX(-Math.PI / 2);
+            const sm = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: VSH, depthWrite: false, fog: true });
+            const si = new THREE.InstancedMesh(sg, sm, n), off = new THREE.Vector3();
+            for (let i = 0; i < n; i++) { const o = i * 7, h = V[o + 5]; q.setFromAxisAngle(Y, V[o + 6]); off.set(0, 0, -0.3 * h);
+              M.compose(new THREE.Vector3(V[o], V[o + 1] + 0.4, V[o + 2]).add(off), q, new THREE.Vector3(V[o + 3] + 3, 1, V[o + 4] + 3)); si.setMatrixAt(i, M); }
+            si.castShadow = si.receiveShadow = false; si.name = 'sl-villages-shadow'; si.renderOrder = 1; si.computeBoundingSphere(); root.add(si); }
         }
       }
       const TJ = Q.get('wind') !== '0' ? await fetch(B + 'turbines.json').then(r => r.json()).catch(() => null) : null;
@@ -472,6 +527,17 @@ async function build(scene, ctx) {
   // the two classes z-fought at identical depth (the curved sliver beside the causeway in ?wdbg=1). Non-basin ponds now sit
   // WS/2 lower than the basins (still above the open sheet), so the basin always wins an overlap.
   for (const p of water.ponds) { const look = pondLook(p); pushW(triPoly(p, p.k === 'open' ? WL - WS : look[1] >= 0.95 ? WL : WL - WS / 2), look); }
+  // r9: dykes submerged by the summer high water (?dsub, see dykes below) become open-lake water (their footprint has no pond
+  // polygon under it, so without this the lake bed showed through as brown strips)
+  const DSUBW = season === 'summer' ? +(Q.get('dsub') ?? 600) : 0;
+  if (DSUBW > 0) for (const d of dykes.d) if (d.p.some(([x, z]) => nearCw(x, z) < DSUBW)) {   // bbox + 20 m (covers the clamped DEM too)
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of d.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    // r10: ?wdbg=2 showed the dark-blue bands inside the bright basin mirror are exactly these fills where no basin covers
+    // them (the dyke footprint between two basins): open-lake class (weight 1) → steep-angle tier + darker open body. The fill
+    // now takes the basin look (0.99) and sits 1.5 steps down, so real open-lake polygons (−1 step) and basins (WL) win any
+    // overlap and the fill only shows in the gaps (?dsubl=0 = r9 open-lake fill at −1 step)
+    const DL = Q.get('dsubl') !== '0';
+    pushW(triPoly({ p: [[x0 - 20, z0 - 20], [x1 + 20, z0 - 20], [x1 + 20, z1 + 20], [x0 - 20, z1 + 20]], h: [] }, DL ? WL - 1.5 * WS : WL - WS), DL ? [OPEN_BODY, 0.99] : pondLook({ k: 'open', id: 'dsub' })); }
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
@@ -558,7 +624,12 @@ async function build(scene, ctx) {
   // ---------- dykes ----------
   {
     const tops = [], sides = [];
-    for (const d of dykes.d) { tops.push(triPoly(d, dykes.top)); sides.push(walls(d.p, dykes.bed, dykes.top, true, 0.9)); for (const h of d.h) sides.push(walls(h, dykes.bed, dykes.top, true, -0.9)); }
+    // r9 (?dsub= m, 0 = off): summer high water. The 2024 trace has long low dykes running out from the causeway into the
+    // open lake / basins (e.g. two ~16 m wide spits 50–560 m out); the summer 屿境 stills show uninterrupted water there, so
+    // in summer dykes that come within dsub m of the causeway centreline are treated as submerged (not drawn).
+    const DSUB = season === 'summer' ? +(Q.get('dsub') ?? 600) : 0;   // r9 run a1: causeway FLIP .547 → .537
+    const subm = (d) => DSUB > 0 && d.p.some(([x, z]) => nearCw(x, z) < DSUB);
+    for (const d of dykes.d) { if (subm(d)) continue; tops.push(triPoly(d, dykes.top)); sides.push(walls(d.p, dykes.bed, dykes.top, true, 0.9)); for (const h of d.h) sides.push(walls(h, dykes.bed, dykes.top, true, -0.9)); }
     // summer (屿境 stills): dyke crowns read pale grey-beige, not the brown of the CC0 soil albedo → drop the albedo map
     // in summer, keep its normal map; other seasons keep the soil texture
     const topMat = season === 'summer' ? new THREE.MeshStandardMaterial({ normalMap: tx('dyke_nor.jpg', false, 4), color: 0xa9a69b, roughness: 0.95 })
@@ -607,6 +678,7 @@ async function build(scene, ctx) {
     const crestMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.85 });
     const ripMat = new THREE.MeshStandardMaterial({ map: tx('rip_col.jpg', true, 3), normalMap: tx('rip_nor.jpg', false, 3), color: 0xb0a89c, roughness: 0.95, side: THREE.DoubleSide });
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.7, side: THREE.DoubleSide });
+    const EYER = Q.get('eyer') !== '0'; if (EYER) { worldDetail(wallMat, 'wall', meta.water_level); worldDetail(crestMat, 'wall', meta.water_level); }   // r9 eye-level detail
     const add = (geos, mat, cast = false) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; m.castShadow = cast; m.name = 'sl-cw'; root.add(m); return m; };
     // kerbs (0.2 m up) and belts / walks on both sides (o>0 = west)
     const KH = 0.2, BH = 0.25;
@@ -752,6 +824,7 @@ async function build(scene, ctx) {
     try {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
     const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3a5224, roughness: 0.95 });
+    if (EYER) worldDetail(hedgeMat, 'hedge');
     const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
     add(ribbon(cl, cy, [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
       [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], { flipWalls: false }), hedgeMat, true).material.side = THREE.DoubleSide;
@@ -896,16 +969,22 @@ async function build(scene, ctx) {
     let legs, torso, head;
     if (Q.get('peoplev') !== '1') {
       const ni = (g) => g.index ? g.toNonIndexed() : g;
-      legs = mergeGeometries([-0.085, 0.085].map(o => ni(new THREE.CylinderGeometry(0.075, 0.06, 0.84, 6).translate(o, 0.42, 0))));
+      // r9 (?walk2=0 → r7 pose): mid-stride legs (±0.24 rad about the hip), counter-swinging arms, slight forward lean, and a
+      // two-tone head (dark hair cap / back of head, skin face) via vertex colours — same 3 instanced draws
+      const W2 = Q.get('walk2') !== '0', st = W2 ? 0.24 : 0, hip = 0.84;
+      legs = mergeGeometries([-0.085, 0.085].map((o, k) => ni(new THREE.CylinderGeometry(0.075, 0.06, 0.84, 6).translate(0, -0.42, 0).rotateX((k ? 1 : -1) * st).translate(o, hip, 0))));
       const tg = new THREE.CylinderGeometry(0.21, 0.16, 0.6, 8); tg.scale(1, 1, 0.62); tg.translate(0, 0.84 + 0.3, 0);
-      const arms = [-1, 1].map(sd => ni(new THREE.CylinderGeometry(0.052, 0.042, 0.62, 5).rotateZ(sd * 0.09).translate(sd * 0.245, 1.12, 0)));
-      torso = mergeGeometries([ni(tg), ...arms]);
+      const arms = [-1, 1].map(sd => ni(new THREE.CylinderGeometry(0.052, 0.042, 0.62, 5).translate(0, -0.29, 0).rotateX(sd * st * 0.8).rotateZ(sd * 0.09).translate(sd * 0.245, 1.41, 0)));
+      torso = mergeGeometries([ni(tg), ...arms]); if (W2) torso.rotateX(0.05);
       head = mergeGeometries([ni(new THREE.SphereGeometry(0.105, 10, 8).scale(0.92, 1.1, 1).translate(0, 1.6, 0)), ni(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 6).translate(0, 1.47, 0))]);
+      if (W2) { const hp = head.attributes.position, hc = new Float32Array(hp.count * 3), cs = new THREE.Color(0xc79a7c).convertSRGBToLinear(), chr = new THREE.Color(0x15110e).convertSRGBToLinear();
+        for (let i = 0; i < hp.count; i++) { const y = hp.getY(i), z = hp.getZ(i), hair = y > 1.64 || (y > 1.52 && z < 0.02); const cc = hair ? chr : cs; hc[i * 3] = cc.r; hc[i * 3 + 1] = cc.g; hc[i * 3 + 2] = cc.b; }
+        head.setAttribute('color', new THREE.BufferAttribute(hc, 3)); }
     } else {
       legs = new THREE.CylinderGeometry(0.16, 0.13, 0.82, 6); legs.translate(0, 0.41, 0);
       torso = new THREE.CylinderGeometry(0.2, 0.17, 0.62, 7); torso.translate(0, 0.82 + 0.31, 0);
       head = new THREE.SphereGeometry(0.115, 8, 6); head.translate(0, 1.58, 0); }
-    const shirt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), pants = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), skin = new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.8 });
+    const shirt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), pants = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), skin = head.attributes.color ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75 }) : new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.8 });
     const n = pts.length, ims = [new THREE.InstancedMesh(legs, pants, n), new THREE.InstancedMesh(torso, shirt, n), new THREE.InstancedMesh(head, skin, n)];
     const SH = [0xf2f2ee, 0xe9e6dc, 0x222326, 0xc23a33, 0x3d63a8, 0xe3c34a, 0x7fa7c9, 0xd78aa0, 0x5c6b4a], PA = [0x23262b, 0x3a4150, 0x6e6658, 0xd9d6cc, 0x1b1b1d];
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
@@ -1047,7 +1126,7 @@ async function build(scene, ctx) {
   // 【估 cover/sizes】; fogged by the shared height haze (clear air at cloud height). ?cu=0 off, ?cun= count, ?cubk= brightness.
   if (Q.get('cu') !== '0') try {
     const n = +(Q.get('cun') || 80), CUW = +(Q.get('cuw') || 0.55),   // r8 c3: 36 × 1 → 80 × .55 (target: many small cumulus over the ridge; FLIP neutral)
-      atlas = cumulusAtlas();   // r8: ?cuw= cloud size ×
+      atlasF = () => cumulusAtlas();   // r8: ?cuw= cloud size ×   // r10: built only for the sprite path
     const pg = new THREE.PlaneGeometry(1, 0.5); pg.translate(0, 0.25, 0);
     const cell = new Float32Array(n); const list = [];
     let sd = 97; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -1055,7 +1134,14 @@ async function build(scene, ctx) {
     for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 7000 + Math.pow(r(), 0.8) * 21000, w = (1800 + r() * 2800) * CUW;
       list.push([C0.x + Math.cos(a) * d, WL + 1400 + r() * 700, C0.z + Math.sin(a) * d, w, (r() * 4) | 0, d]); }
     list.sort((p, q) => q[5] - p[5]);   // far first (one transparent object: instance order = draw order)
-    const cmat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, depthWrite: false, fog: true, color: 0xffffff });
+    // r10: volumetric (ray-marched box) cumulus by default — vcloud.js; ?cuq=0 = r9 billboard sprites
+    const CUQ = Q.get('cuq') !== null ? +Q.get('cuq') : (ctx.lighting?.mobile || new URLSearchParams(location.search).get('q') === 'low' ? 1 : 2);
+    if (CUQ > 0) {
+      const vim = volumetricCumulus(list, { tier: CUQ, Q }); root.add(vim); window.__slcu = vim.userData.info;
+      const tickV = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) vim.userData.tick(L, L.su?.sunPosition?.value); requestAnimationFrame(tickV); };
+      requestAnimationFrame(tickV);
+    } else {
+    const cmat = new THREE.MeshBasicMaterial({ map: atlasF(), transparent: true, depthWrite: false, fog: true, color: 0xffffff });
     cmat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCell;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vMapUv * 0.5 + vec2( mod( aCell, 2.0 ), 1.0 - floor( aCell / 2.0 ) ) * 0.5;\n#endif')
@@ -1074,8 +1160,18 @@ async function build(scene, ctx) {
     const CBK = +(Q.get('cubk') || 0.55), cw0 = new THREE.Color();
     const tickU = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) { cw0.copy(L.sunCol || cw0.set(1, 1, 1)); cmat.color.copy(cw0).multiplyScalar(CBK * L.sunI + 0.03); } requestAnimationFrame(tickU); };
     requestAnimationFrame(tickU);
+    }
   } catch (e) { console.error('saltlake r6 cumulus failed', e); }
 
+  // r10 debug ?cubench=1: time the cumulus mesh alone (moved into an empty scene, same camera, gl.finish) against the
+  // scene without post, ×N each — a relative cost; on the CI runner this is SwiftShader (CPU), on a real GPU run it there.
+  if (Q.get('cubench')) window.__cubench = () => { const cu = root.getObjectByName('sl-cumulus'); if (!cu) return { none: true };
+    const gl = renderer.getContext(), N = +(Q.get('cubench')) > 1 ? +(Q.get('cubench')) : 5, bs = new THREE.Scene(), par = cu.parent;
+    const px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);   // readPixels blocks until the GPU is done (finish alone did not)
+    renderer.setRenderTarget(null);
+    const time = (sc) => { renderer.render(sc, camera); sync(); let t = 0; for (let i = 0; i < N; i++) { const t0 = performance.now(); renderer.render(sc, camera); sync(); t += performance.now() - t0; } return t / N; };
+    const empty = time(bs); bs.add(cu); const cloud = time(bs); par.add(cu); const full = time(scene); par.remove(cu); const noCu = time(scene); par.add(cu);
+    return { n: N, empty_ms: +empty.toFixed(2), cloud_only_ms: +cloud.toFixed(2), scene_ms: +full.toFixed(2), scene_without_cu_ms: +noCu.toFixed(2), info: window.__slcu || 'sprites' }; };
   // r4 debug: ?mirhide=sl-cw,sl-trees,... hides meshes (by name prefix) from the planar reflection only; 'sl-far-mirror' drops
   // the 400 m backdrop copy from it
   if (Q.get('mirhide')) { const L = Q.get('mirhide').split(',');

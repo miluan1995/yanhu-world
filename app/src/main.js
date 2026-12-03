@@ -1,5 +1,6 @@
 // 网上盐湖 · 白模原型 v0.1
 // Real terrain + OSM roads (baked ground) + extruded Overture/GloBFP footprints, third-person walk.
+import './wxpreset.js';   // r9: ?wx= weather preset fills query defaults first (must stay the first import)
 import * as THREE from 'three';
 import { Lighting } from './lighting.js';
 import { buildProps } from './props.js';
