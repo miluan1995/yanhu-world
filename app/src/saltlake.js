@@ -402,6 +402,7 @@ async function build(scene, ctx) {
     const CURV = +(Q.get('curv') ?? 1), cRidge = lin('#a9b3a2'), cGully = lin('#1f3c3a');
     const cFarm = lin('#4a5838'), cFoot = lin('#4f6449'), cSlope = lin('#3f5c4e'), cRock = lin('#8a978c'), cTop = lin('#55695d');
     const s2c = [0, 0, 0];
+    window.__slPal = { cFarm, cFoot, cSlope, cRock, cTop, cRidge, cGully, HILL, HL, CURV, WL };   // city-10: ridge.js colours the 30 m west face with the same palette
     let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     for (let k = 0; k < nx * nz; k++) { const e = FH[k] - WL, sl = 1 - nrm[k * 3 + 1];
       if (e < 40) cc.copy(cFarm).lerp(cFoot, rnd() * 0.5);
@@ -476,13 +477,14 @@ async function build(scene, ctx) {
     // city-8 (v0.21): ring / corridor patches (ring.js) punch holes once loaded — uHoleF: far-backdrop ground replaced by a
     // patch's own GLO-30 ground (non-instanced meshes: far / face / mirror copy); uHoleV: WorldCover village houses replaced by
     // the patch's 3D-GloBFP footprints (instanced meshes: villages, turbines). Rect x0 z0 x1 z1; all-zero = unused.
-    const HOLES = window.__slHoles = { far: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, vill: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) } };
+    const HOLES = window.__slHoles = { far: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, vill: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, ridge: { value: new THREE.Vector4() } };   // city-10: ridge = the 30 m west face rect (ridge.js), non-instanced only
     fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || (HFOGON ? 1 : 0.14)) }; sh.uniforms.uTeal = { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
-      sh.uniforms.uHoleF = HOLES.far; sh.uniforms.uHoleV = HOLES.vill;
+      sh.uniforms.uHoleF = HOLES.far; sh.uniforms.uHoleV = HOLES.vill; sh.uniforms.uRidge = HOLES.ridge;
       sh.vertexShader = 'varying vec2 vHoleXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vHoleXZ = ( modelMatrix * hw ).xz; }');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 24; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 8; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
-      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[8]; uniform vec4 uHoleV[24]; varying vec2 vHoleXZ;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 24; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n if ( vHoleXZ.x > uRidge.x && vHoleXZ.x < uRidge.z && vHoleXZ.y > uRidge.y && vHoleXZ.y < uRidge.w ) discard;\n#endif\n for ( int k = 0; k < 8; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
+      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[8]; uniform vec4 uHoleV[24]; uniform vec4 uRidge; varying vec2 vHoleXZ;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
+    window.__slFarMat = fm; window.__slFarOBC = fm.onBeforeCompile;   // city-10: ridge.js draws the 30 m west face with the backdrop material (fog, teal veil)
     const farMeshes = mergeTiles(farGeos).map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
     if (xzFar) { const m = new THREE.Mesh(xzFar, fm); m.receiveShadow = false; m.name = 'sl-far-xz'; root.add(m); farMeshes.push(m); window.__slFarXZ = m; }
     window.__slFarMeshes = farMeshes.slice();   // city-8: ring.js samples the backdrop colours under a 'far' patch (seamless ground)
@@ -502,6 +504,15 @@ async function build(scene, ctx) {
           if (ww <= 0) continue; S2G.at(x, z, o); const k = (i * tw + j) * 4; for (let c = 0; c < 3; c++) d[k + c] = d[k + c] + (enc(o[c]) - d[k + c]) * ww; nb++; }
         if (nb) { c2.putImageData(id, 0, 0); ftex.image = cv; ftex.needsUpdate = true; } console.log('s2 ground: face bake px', nb, 'of', tw * th); }
       const Hg = (i, j) => GH[Math.min(Math.max(i, 0), gnz - 1) * gnx + Math.min(Math.max(j, 0), gnx - 1)];
+      // city-10 (xzair): the face grid's outer 300 m blends to the far grid, which reads the 硝池 ponds ~2–4 m above the brine →
+      // a 250 m strip of the face bake (pond imagery) stood above the far water sheet along the face box's west edge, a
+      // hard-edged teal 'water' sheet at x = face.x0. Cells within 300 m of the face edges that lie inside a far lake polygon
+      // dive under the sheet like the rest of the lake bed (WL − 2 m). ?facelake=0 off
+      if (Q.get('facelake') !== '0') { const polys = (far.water || []).map(w => w.p), E = 300 / gs; let nfix = 0;
+        const inP = (x, z) => { for (const p of polys) { let ins = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) { const [ax, az] = p[a], [bx, bz] = p[b]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) ins = !ins; } if (ins) return true; } return false; };
+        for (let i = 0; i < gnz; i++) for (let j = 0; j < gnx; j++) { if (Math.min(i, j, gnz - 1 - i, gnx - 1 - j) > E) continue; const k = i * gnx + j;
+          if (GH[k] > WL - 2 && inP(face.x0 + j * gs, face.z0 + i * gs)) { GH[k] = WL - 2; nfix++; } }
+        console.log('face edge lake cells', nfix); }
       const fchunk = (i0, j0, n, S, nj = n) => {
         const i1 = Math.min(i0 + n, gnz - 1), j1 = Math.min(j0 + nj, gnx - 1), I = [], J = [];
         for (let i = i0; i < i1; i += S) I.push(i); I.push(i1); for (let j = j0; j < j1; j += S) J.push(j); J.push(j1);
