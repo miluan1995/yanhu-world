@@ -180,6 +180,7 @@ async function build(scene, { camera, base, mats }) {
   update(); setInterval(update, 300);
   console.log('city: tiles', tiles.size, 'buildings', man.tiles.reduce((s, t) => s + t.nb, 0));
   // city-4: ground height + building collision for the player outside the north world (LOD0 grid, else LOD1)
+  const RSURF = Q.get('rsurf') !== '0';
   const tileAt = (x, z) => tiles.get(Math.floor((z - man.z0) / T) + ',' + Math.floor((x - man.x0) / T));
   const colOf = (x, z) => { const e = tileAt(x, z); if (!e) return null; return (e.obj[0] && e.obj[0].userData.col) || (e.obj[1] && e.obj[1].userData.col) || null; };
   const api = { root, manifest: man, extent: { x0: man.x0, x1: man.x1, z0: man.z0, z1: man.z1 },
@@ -187,7 +188,10 @@ async function build(scene, { camera, base, mats }) {
       const j = Math.min(Math.max(Math.floor(fj), 0), c.n - 2), i = Math.min(Math.max(Math.floor(fi), 0), c.n - 2), tx = Math.min(Math.max(fj - j, 0), 1), tz = Math.min(Math.max(fi - i, 0), 1);
       const H = c.H, n = c.n, a = H[i * n + j], b = H[i * n + j + 1], cc = H[(i + 1) * n + j], d = H[(i + 1) * n + j + 1];
       if (!(a > -1e8 && b > -1e8 && cc > -1e8 && d > -1e8)) return null;
-      return (a * (1 - tx) + b * tx) * (1 - tz) + (cc * (1 - tx) + d * tx) * tz; },
+      const hg = (a * (1 - tx) + b * tx) * (1 - tz) + (cc * (1 - tx) + d * tx) * tz;
+      if (c.RS && RSURF) { const rj = Math.floor((x - c.x0) / c.rs), ri = Math.floor((z - c.z0) / c.rs);   // city-5: road / sidewalk top
+        if (rj >= 0 && ri >= 0 && rj < c.rn && ri < c.rn) { const r = c.RS[ri * c.rn + rj]; if (r > hg && r < hg + 1.5) return r; } }
+      return hg; },
     pushOut(pos, r, feetY) { const c = colOf(pos.x, pos.z); if (!c || !c.seg) return; const list = c.seg.get(Math.floor(pos.x / 20) + ',' + Math.floor(pos.z / 20)); if (!list) return;
       const S = c.S; for (const k of list) { const ax = S[k], az = S[k + 1], bx = S[k + 2], bz = S[k + 3], top = S[k + 4]; if (feetY > top - 0.3) continue;
         const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1; let t = ((pos.x - ax) * ex + (pos.z - az) * ez) / L2; t = Math.max(0, Math.min(1, t));
@@ -201,11 +205,13 @@ async function build(scene, { camera, base, mats }) {
 function collisionOf(obj, e, lod) {
   if (!e || lod > 1) return null;
   const st = lod === 0 ? 12.5 : 25, n = Math.round(e.t.x0 !== undefined ? 1600 / st : 0) + 1, H = new Float32Array(n * n).fill(-1e9);
-  const x0 = e.t.x0, z0 = e.t.z0, v = new THREE.Vector3(), segs = [];
+  const x0 = e.t.x0, z0 = e.t.z0, v = new THREE.Vector3(), segs = [], roadMs = [];
   obj.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; const g = o.geometry, P = g.attributes.position, nm = o.material?.userData?.cityKind || o.material?.name;
     if (o.userData.cityGround) { for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
         const j = Math.round((v.x - x0) / st), k = Math.round((v.z - z0) / st); if (j < 0 || k < 0 || j >= n || k >= n) continue;
         if (Math.abs(v.x - x0 - j * st) > 0.6 || Math.abs(v.z - z0 - k * st) > 0.6) continue; if (v.y > H[k * n + j]) H[k * n + j] = v.y; } return; }
+    const kind = o.material?.userData?.cityKind;
+    if (lod === 0 && (kind === 'city_road' || kind === 'city_walk')) { roadMs.push(o); return; }
     if (!o.userData.cityWalls) return;
     const I = g.index, cnt = I ? I.count : P.count, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     for (let t = 0; t < cnt; t += 3) { a.fromBufferAttribute(P, I ? I.getX(t) : t).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, I ? I.getX(t + 1) : t + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, I ? I.getX(t + 2) : t + 2).applyMatrix4(o.matrixWorld);
@@ -213,10 +219,25 @@ function collisionOf(obj, e, lod) {
       if (Math.abs(ny / nl) > 0.2) continue;
       const q = [a, b, c].sort((p, r) => p.y - r.y); if (Math.abs(q[0].y - q[1].y) > 0.5 || Math.hypot(q[0].x - q[1].x, q[0].z - q[1].z) < 0.3) continue;
       segs.push(q[0].x, q[0].z, q[1].x, q[1].z, q[2].y); } });
+  // city-5 walk test: the carriageway sits 0.2 m and the sidewalks 0.36 m above the 12.5 m terrain grid, so feet on the
+  // grid sank 0.17–0.29 m into the road (CI &walktest). Top faces of the road / sidewalk ribbons are rasterized into a 2.5 m
+  // surface grid (max y per cell centre, barycentric) that heightAt takes when it is above the terrain.
+  let RS = null; const rs = 2.5, rn = Math.round(1600 / rs);
+  if (roadMs.length) { RS = new Float32Array(rn * rn).fill(-1e9); const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const o of roadMs) { const g = o.geometry, P = g.attributes.position, I = g.index, cnt = I ? I.count : P.count;
+      for (let t = 0; t < cnt; t += 3) { a.fromBufferAttribute(P, I ? I.getX(t) : t).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, I ? I.getX(t + 1) : t + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, I ? I.getX(t + 2) : t + 2).applyMatrix4(o.matrixWorld);
+        const d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z); if (Math.abs(d) < 1e-6) continue;
+        const ny = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z), area = Math.abs(d) / 2, slope = Math.max(Math.abs(a.y - b.y), Math.abs(b.y - c.y), Math.abs(a.y - c.y));
+        if (slope > 0.12 + 0.5 * Math.sqrt(area)) continue;   // kerb faces / skirts (vertical) — top faces only
+        const j0 = Math.max(0, Math.ceil((Math.min(a.x, b.x, c.x) - x0) / rs - 0.5)), j1 = Math.min(rn - 1, Math.floor((Math.max(a.x, b.x, c.x) - x0) / rs - 0.5));
+        const i0 = Math.max(0, Math.ceil((Math.min(a.z, b.z, c.z) - z0) / rs - 0.5)), i1 = Math.min(rn - 1, Math.floor((Math.max(a.z, b.z, c.z) - z0) / rs - 0.5));
+        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const px = x0 + (j + 0.5) * rs, pz = z0 + (i + 0.5) * rs;
+          const l1 = ((b.z - c.z) * (px - c.x) + (c.x - b.x) * (pz - c.z)) / d, l2 = ((c.z - a.z) * (px - c.x) + (a.x - c.x) * (pz - c.z)) / d, l3 = 1 - l1 - l2;
+          if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue; const y = l1 * a.y + l2 * b.y + l3 * c.y; if (y > RS[i * rn + j]) RS[i * rn + j] = y; } } } }
   const S = new Float32Array(segs), seg = new Map();
   for (let k = 0; k < S.length; k += 5) { const x0_ = Math.floor(Math.min(S[k], S[k + 2]) / 20 - 0.1), x1_ = Math.floor(Math.max(S[k], S[k + 2]) / 20 + 0.1), z0_ = Math.floor(Math.min(S[k + 1], S[k + 3]) / 20 - 0.1), z1_ = Math.floor(Math.max(S[k + 1], S[k + 3]) / 20 + 0.1);
     for (let gx = x0_; gx <= x1_; gx++) for (let gz = z0_; gz <= z1_; gz++) { const key = gx + ',' + gz; (seg.get(key) || seg.set(key, []).get(key)).push(k); } }
-  return { H, n, st, x0, z0, S, seg };
+  return { H, n, st, x0, z0, S, seg, RS, rs, rn };
 }
 
 // city-4 street kit: shared materials for the LOD0 street layers + instanced trees from the tile's point primitive

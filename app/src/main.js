@@ -525,7 +525,7 @@ renderer.setAnimationLoop(() => {
   const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
   const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
   cp.y = Math.max(cp.y, groundAt(cp.x, cp.z) + 0.5);
-  camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam) { camera.position.copy(cp); window.__snapCam = false; } camera.lookAt(tgt);
+  camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam || !(window.__frames > 0)) { camera.position.copy(cp); window.__snapCam = false; }   // city-5: first frame at the chase position (tile streaming starts there, not on the lerp path) camera.lookAt(tgt);
   if (shotCam) { camera.position.copy(shotCam.p); camera.fov = shotCam.fov; camera.updateProjectionMatrix(); camera.lookAt(shotCam.t); player.visible = false; }
 
   // sun & sky
