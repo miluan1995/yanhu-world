@@ -1,0 +1,47 @@
+name: Blender bake (sun shadow + sky occlusion, ?bake=1)
+# Exports the ?sl=1 strip's meshes from the app's own build (tools/bake/export_geo.mjs, node, no GL), bakes top-down
+# sun-visibility + sky-occlusion maps with Blender (Cycles CPU, tools/bake/bake_blender.py) and uploads the compact maps
+# (lossless WebP) as an artifact. Blender is only run as a tool here; no Blender code goes into the repo.
+on:
+  workflow_dispatch:
+    inputs:
+      scale: { description: 'resolution scale (1 = strip 1 m/px, plain 5 m/px; 0.25 = quick test)', required: false, default: '1' }
+permissions: { contents: read }
+concurrency: { group: 'bake-${{ github.ref }}-${{ inputs.scale }}', cancel-in-progress: true }
+env: { BLENDER_VER: '4.2.3', BLENDER_SERIES: '4.2' }
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+        working-directory: app
+      - name: export geometry
+        run: node tools/bake/export_geo.mjs app "$RUNNER_TEMP/bake_in"
+      - name: cache blender
+        id: cb
+        uses: actions/cache@v4
+        with: { path: '${{ runner.temp }}/blender', key: 'blender-${{ env.BLENDER_VER }}-linux-x64' }
+      - name: download blender (official tarball)
+        if: steps.cb.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/blender"
+          curl -sSfL "https://download.blender.org/release/Blender${BLENDER_SERIES}/blender-${BLENDER_VER}-linux-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP/blender" --strip-components=1
+      - name: system libs
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+      - name: bake
+        run: |
+          nproc; free -m
+          "$RUNNER_TEMP/blender/blender" -b --factory-startup -noaudio -P tools/bake/bake_blender.py -- "$RUNNER_TEMP/bake_in" "$GITHUB_WORKSPACE/out" "${{ inputs.scale }}" 2>&1 | grep -v '^Fra:' | tee "$GITHUB_WORKSPACE/bake.log"
+          test -f out/bake.json
+      - name: pack (lossless webp)
+        run: |
+          pip install -q pillow numpy
+          python3 tools/bake/pack.py out out/pack
+          ls -la out out/pack; cp bake.log out/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'bake-${{ github.run_number }}', path: out, retention-days: 7 }
