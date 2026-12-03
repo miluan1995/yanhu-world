@@ -44,3 +44,10 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 |---|---|---|
 | 自写 `app/src/facades.js` + `tools/facades/gen_facades.py` | 8 种立面（90 年代瓷砖多层、翻新灰砖、粉砖、板楼高层、老街砖混底商、青砖平房、商业玻璃幕墙、原通用开间）× 上层/底商两行画布图集；逐楼风格、底商、墙色（数值） | 本仓库 MIT |
 | 豆包 F 组街道实拍（仅本地参考，不入库） | 只读取层数/开间/阳台/底商形式与墙面颜色数值，不使用任何照片像素 | 参考，不分发 |
+
+### r13 (v0.14) 屋顶 / 底层 / 池神庙三大殿
+| 来源 | 用途 | 许可 |
+|---|---|---|
+| 自写 `app/src/roofs.js` | 按风格的屋顶：青瓦硬山/悬山、女儿墙、楼梯间、水箱、太阳能热水器、屋顶大棚、电梯机房；底商入口雨棚；瓦垄/真空管纹理为着色器程序纹理 | 本仓库 MIT |
+| OpenStreetMap（city-1 本地摘录，经 tools/facades/gen_facades.py `--osm`） | building:levels / height / roof:shape / 名称匹配到轮廓（facades.json lv / rf / hide） | ODbL，© OpenStreetMap contributors |
+| 盐湖区文物保护中心（山西新闻网 2024-11-15）、百度百科「池神庙及盐池禁墙」 | 三大殿平面尺寸（中殿 21.43×21.20 m，东西殿 18.26×17.74 m）、重檐歇山、筒板布瓦 + 琉璃剪边的形制文字描述；仅用数字与文字，不用图片 | 事实数据引用 |
