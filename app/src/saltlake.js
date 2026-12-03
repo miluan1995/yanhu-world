@@ -437,6 +437,17 @@ async function build(scene, ctx) {
           for (let i = 0; i < n; i++) { const o = i * 7; M.compose(new THREE.Vector3(V[o], V[o + 1], V[o + 2]), q.setFromAxisAngle(Y, V[o + 6]), new THREE.Vector3(V[o + 3], V[o + 5], V[o + 4]));
             im.setMatrixAt(i, M); let x = r(), hx = PAL[0][0]; for (const [h, w] of PAL) { if ((x -= w) <= 0) { hx = h; break; } } im.setColorAt(i, c.set(hx)); }
           im.castShadow = false; im.receiveShadow = false; im.name = 'sl-villages'; im.computeBoundingSphere(); root.add(im);
+          // r9 (?vshad= opacity, 0 = off): villages sit far beyond the 420 m shadow cascades, so they read as pale floating
+          // boxes in the aerial view where the target has dark cast shadows / dark lanes between houses. One instanced draw of
+          // dark ground quads: the footprint grown by 1.5 m and pushed away from the (summer-noon, south) sun by 0.3 × height
+          // 【估 sun alt ~70°】; the part under the house is hidden by the house.
+          const VSH = +(Q.get('vshad') ?? 0);
+          if (VSH > 0) { const sg = new THREE.PlaneGeometry(1, 1); sg.rotateX(-Math.PI / 2);
+            const sm = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: VSH, depthWrite: false, fog: true });
+            const si = new THREE.InstancedMesh(sg, sm, n), off = new THREE.Vector3();
+            for (let i = 0; i < n; i++) { const o = i * 7, h = V[o + 5]; q.setFromAxisAngle(Y, V[o + 6]); off.set(0, 0, -0.3 * h);
+              M.compose(new THREE.Vector3(V[o], V[o + 1] + 0.4, V[o + 2]).add(off), q, new THREE.Vector3(V[o + 3] + 3, 1, V[o + 4] + 3)); si.setMatrixAt(i, M); }
+            si.castShadow = si.receiveShadow = false; si.name = 'sl-villages-shadow'; si.renderOrder = 1; si.computeBoundingSphere(); root.add(si); }
         }
       }
       const TJ = Q.get('wind') !== '0' ? await fetch(B + 'turbines.json').then(r => r.json()).catch(() => null) : null;
