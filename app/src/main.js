@@ -228,6 +228,8 @@ buildRoads(scene, roads, heightAt);
 prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);
 if (new URLSearchParams(location.search).get('sl') === '1') await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (round 1, opt-in)
+// city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); v0.15: on by default with the salt-lake world (?sl=1), ?city=0 off
+{ const q = new URLSearchParams(location.search); if ((q.get('city') ?? (q.get('sl') === '1' ? '1' : '0')) === '1') await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -382,6 +384,7 @@ const FARD = +(new URLSearchParams(location.search).get('farcity') ?? 1200);
 let farLOD = null;
 function buildFarLOD() {
   const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
+  const cityRoot = scene.getObjectByName('city'); if (cityRoot) cityRoot.traverse(o => skip.add(o));   // city-1 tiles carry their own LODs
   window.__yhCull?.reset(); scene.updateMatrixWorld(true);
   const texMean = new Map(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const g2 = cv.getContext('2d', { willReadFrequently: true });
   const meanOf = (t) => { if (!t) return null; if (texMean.has(t)) return texMean.get(t); let c = null;

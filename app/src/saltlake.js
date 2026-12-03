@@ -326,6 +326,11 @@ async function build(scene, ctx) {
   const loader = new THREE.TextureLoader();
   const tx = (f, srgb, size) => { const t = loader.load(TEXB + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / size, 1 / size); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const WL = meta.water_level, T = meta.terrain;
+  // city-2: the streamed city tiles (city.js, on by default with ?sl=1, ?city=0 off) replace the far chunks / face chunks /
+  // generic village boxes under them; their manifest lists which (far_hole, face_hole, tiles)
+  const CITY = Q.get('city') !== '0' ? await fetch(base + 'city/manifest.json').then(r => r.ok ? r.json() : null).catch(() => null) : null;
+  const cityTiles = new Set(CITY ? CITY.tiles.map(t => t.r + ',' + t.c) : []);
+  const inCityXZ = (x, z) => CITY && cityTiles.has(Math.floor((z - CITY.z0) / CITY.tile) + ',' + Math.floor((x - CITY.x0) / CITY.tile));
 
   // extend the walkable extent so the player / shot focus can sit over the strip (player height still uses the
   // north grid; walking the strip is round 2)
@@ -411,8 +416,10 @@ async function build(scene, ctx) {
     // r4: chunks covered by the GLO-30 face grid (face.json far_rows/far_cols) are drawn from it instead (?face=0 off)
     const FACE = face && Q.get('face') !== '0';
     const inFace = (i0, j0) => FACE && i0 >= face.far_rows[0] && i0 < face.far_rows[1] && j0 >= face.far_cols[0] && j0 < face.far_cols[1];
+    // city-1 (?city=1): far chunks rows 0–3 × cols 9–12 (3.2 km) are drawn by the streamed city tiles instead (city/manifest.json far_hole)
+    const inCity = (i0, j0) => CITY && i0 / CH >= CITY.far_hole.rows[0] && i0 / CH < CITY.far_hole.rows[1] && j0 / CH >= CITY.far_hole.cols[0] && j0 / CH < CITY.far_hole.cols[1];
     for (let i0 = 0; i0 < nz - 1; i0 += CH) for (let j0 = 0; j0 < nx - 1; j0 += CH) {
-      if (inFace(i0, j0)) continue;
+      if (inFace(i0, j0) || inCity(i0, j0)) continue;
       let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + CH, nz - 1); i++) for (let j = j0; j <= Math.min(j0 + CH, nx - 1); j++) { const h = FH[i * nx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
       if (hi < WL - 1) continue;                                   // fully under the far water sheet
       const rel = hi - Math.max(lo, WL), g = chunk(i0, j0, CH, rel > 400 ? fineS : rel > 120 ? Math.max(fineS, 2) : 4); g.userData.tile = ((i0 / CH / FMG) | 0) + ',' + ((j0 / CH / FMG) | 0); farGeos.push(g); }   // 100 m on the 中条山 face, 200 m foothills, 400 m plain
@@ -421,7 +428,7 @@ async function build(scene, ctx) {
     // far grid only outside the face box (?mirface=0 → r4 whole-grid copy)
     const MIRFACE = Q.get('mirface') !== '0';
     let gMir;
-    if (MIRFACE && FACE) { const mg = []; for (let i0 = 0; i0 < nz - 1; i0 += CH) for (let j0 = 0; j0 < nx - 1; j0 += CH) { if (inFace(i0, j0)) continue; mg.push(chunk(i0, j0, CH, 4)); }
+    if (MIRFACE && FACE) { const mg = []; for (let i0 = 0; i0 < nz - 1; i0 += CH) for (let j0 = 0; j0 < nx - 1; j0 += CH) { if (inFace(i0, j0) || inCity(i0, j0)) continue; mg.push(chunk(i0, j0, CH, 4)); }
       gMir = mergeGeometries(mg); mg.forEach(g => g.dispose()); gMir.computeBoundingSphere(); }
     else gMir = chunk(0, 0, Math.max(nx, nz), 4);
     const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
@@ -476,6 +483,7 @@ async function build(scene, ctx) {
         const i0 = Math.floor(ki * FCS + 1e-6), j0 = Math.floor(kj * FCS + 1e-6), i1 = Math.min(Math.ceil((ki + 1) * FCS - 1e-6), gnz - 1), j1 = Math.min(Math.ceil((kj + 1) * FCS - 1e-6), gnx - 1);
         let lo = 1e9, hi = -1e9; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const h = GH[i * gnx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
         if (hi < WL - 1) continue;
+        if (CITY && inCityXZ(face.x0 + (j0 + j1) / 2 * gs, face.z0 + (i0 + i1) / 2 * gs)) continue;   // city-2: drawn by a city tile (chunk centre test, grid-agnostic)
         const rel = hi - Math.max(lo, WL), front = i0 * gs < 11000, shore = lo < WL - 1 && hi > WL + 0.5;
         const g = fchunk(i0, j0, i1 - i0, F30 ? (rel > 300 ? (front ? 1 : 2) : shore ? 1 : rel > 100 ? 2 : 4) : (rel > 300 ? 1 : rel > 100 ? 2 : 4), j1 - j0); g.userData.tile = ((ki / FMG) | 0) + ',' + ((kj / FMG) | 0); faceGeos.push(g); }
       for (const g of mergeTiles(faceGeos)) { const m = new THREE.Mesh(g, facm); m.name = 'sl-face'; root.add(m); farMeshes.push(m); }
@@ -487,7 +495,9 @@ async function build(scene, ctx) {
     // hub 80 m / rotor 41 m 【估】). One instanced draw each, fogged like the backdrop. ?vill=0 / ?wind=0 off.
     try {
       if (Q.get('vill') !== '0') {
-        const V = new Float32Array(await (await fetch(B + 'villages.bin')).arrayBuffer()), n = V.length / 7;
+        const V0 = new Float32Array(await (await fetch(B + 'villages.bin')).arrayBuffer()), keepV = [];
+        for (let i = 0; i < V0.length / 7; i++) if (!inCityXZ(V0[i * 7], V0[i * 7 + 2])) keepV.push(i);   // city-2: real footprints there
+        const V = new Float32Array(keepV.length * 7); keepV.forEach((k, i) => V.set(V0.subarray(k * 7, k * 7 + 7), i * 7)); const n = keepV.length;
         if (n) {
           const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
           const vm = new THREE.MeshStandardMaterial({ roughness: 0.85 }); vm.onBeforeCompile = fm.onBeforeCompile; vm.userData.hooks = ['slvill'];

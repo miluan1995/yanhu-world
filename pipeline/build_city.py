@@ -1,0 +1,589 @@
+#!/usr/bin/env python3
+"""网上运城 city-1/2 · 盐湖区城区底座 (terrain + every building footprint), tiled glTF for streaming (city.js).
+
+  python3 pipeline/build_city.py SRC_DIR        (pipeline/city/build.sh runs it in row groups + gltfpack)
+
+SRC_DIR = the city source pack made by pipeline/city/prep_city_src.py (GitHub Release asset `city-src-v2`, fetched and
+cached by the Pages / shots workflows; nothing of it is committed):
+  dem.npy + dem.json            Copernicus GLO-30 DSM crop
+  wc.npy + wc_meta.json         ESA WorldCover 2021 v200 crop (CC BY 4.0)
+  osm_city.json                 OSM roads/landuse/water/buildings (ODbL)
+  buildings_city.json           merged footprints (OSM ▸ 3D-GloBFP ▸ CMAB), per-building source/confidence, OSM levels
+Repo inputs (seams): app/public/data/terrain.bin (+world.json), saltlake/far.bin (+far.json), saltlake/face.bin
+(+face.json), saltlake/terrain.bin (+meta.json); tools/facades/gen_facades.py (facade styles / palettes).
+Output (not committed, .gitignore): app/public/data/city/manifest.json, t_<r>_<c>_l{0,1}.glb, lod2*.glb
+
+Frame: same as build_world.py — origin 运城钟楼 110.99099E 35.01529N, x east m, z south m, y up relative to 362.75 m.
+Tiles are aligned to the far backdrop's 3.2 km chunk grid (far.json) and to the GLO-30 face grid's 1.6 km chunks
+(face.json): rows 0–7 = far chunk rows 0–3 × cols 9–12 (city-1, 12.8 × 12.8 km); city-2 adds rows 8–9 (z 1183…4383,
+inside the face box) wherever a tile has land or buildings, so the city meets the 盐池 north shore. saltlake.js skips
+the far chunks and face chunks listed in the manifest (far_hole / face_hole).
+city-2: walls and roofs follow the r12/r13 rules — facade style / shop row / wall colour from gen_facades.py, OSM
+building:levels × style floor height, roofs by roofs.js roofKind (硬山 / 悬山 grey tile with aRoof = 1, flat + parapet),
+entrance canopies on road-facing shop edges. Vertex streams (gltfpack keeps TEXCOORD_n, drops custom attributes):
+  walls  uv1 = (v at the roof line, seed/997), uv2 = (style + 8·shop, metres per facade v)  → aAge, aFac
+  roofs  uv1 = (v roof, seed/997), uv2 = (aRoof kind, aRoof u), uv3 = (aRoof v, 0)          → aAge, aRoof
+LOD1/LOD2 colours are the LOD0 materials' mean albedo (facade atlas ≈ 0.6 × wall colour, roofMat plaster × #b8b4ac),
+so the near tiles no longer read darker/browner than the far boxes.
+"""
+import json, math, os, sys, struct, importlib.util, hashlib
+import numpy as np
+import mapbox_earcut
+from PIL import Image, ImageDraw, ImageFilter
+from shapely.geometry import Polygon
+
+SRC = sys.argv[1] if len(sys.argv) > 1 else '.'
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.abspath(os.path.join(HERE, '..', 'app', 'public', 'data'))
+OUT = os.environ.get('CITY_OUT') or os.path.join(DATA, 'city'); os.makedirs(OUT, exist_ok=True)
+ONLY = os.environ.get('ONLY')  # debug: "r,c"
+ROWS = [int(v) for v in os.environ['ROWS'].split(',')] if os.environ.get('ROWS') else None
+
+LON0, LAT0, ORIGIN_ELEV = 110.99099, 35.01529, 362.75
+MX = math.cos(math.radians(LAT0)) * 111320.0
+MY = 110574.0 + (111694.0 - 110574.0) * math.sin(math.radians(LAT0)) ** 2
+xz2ll = lambda x, z: (LON0 + x / MX, LAT0 - z / MY)
+far = json.load(open(os.path.join(DATA, 'saltlake/far.json')))
+face = json.load(open(os.path.join(DATA, 'saltlake/face.json')))
+slm = json.load(open(os.path.join(DATA, 'saltlake/meta.json')))
+WL = slm['water_level']
+CH_M = 32 * far['step']                       # 3200 m far chunk
+CROWS, CCOLS = (0, 4), (9, 13)
+X0 = far['x0'] + CCOLS[0] * CH_M; X1 = far['x0'] + CCOLS[1] * CH_M
+Z0 = far['z0'] + CROWS[0] * CH_M; ZF = far['z0'] + CROWS[1] * CH_M     # ZF = 1183.18 = face.z0
+TS = CH_M / 2                                  # 1600 m tile
+NT = int(round((X1 - X0) / TS))                # 8 columns
+NR = NT + 2                                    # city-2: + 2 rows south (inside the face box)
+Z1 = Z0 + NR * TS
+assert abs(ZF - face['z0']) < 0.01 and abs(((X0 - face['x0']) / TS) - round((X0 - face['x0']) / TS)) < 1e-6
+FC_OFF = int(round((X0 - face['x0']) / TS))   # face chunk column of city column 0 (face chunks = 32 × 50 m = 1600 m)
+STEP = 12.5                                    # LOD0 terrain grid
+NGX = int(round((X1 - X0) / STEP)) + 1; NGZ = int(round((Z1 - Z0) / STEP)) + 1
+world = json.load(open(os.path.join(DATA, 'world.json')))
+NORTH = (world['extent']['x0'], world['extent']['x1'], world['extent']['z0'], world['extent']['z1'])
+SE = slm['extent']; STRIP = (SE['x0'], SE['x1'], SE['z0'], SE['z1'])
+print('city extent x %.1f..%.1f z %.1f..%.1f, %d×%d tiles, grid %d×%d' % (X0, X1, Z0, Z1, NR, NT, NGZ, NGX))
+
+# ---------------- DEM: GLO-30 → bare-ground approximation ----------------
+dm = json.load(open(os.path.join(SRC, 'dem.json'))); dem = np.load(os.path.join(SRC, 'dem.npy')).astype(np.float32)
+d = dm['deg']; dlon0, dlat0 = dm['lon0'], dm['lat0']
+# GLO-30 is a DSM: roofs and tree crowns sit on it. Bare-ground approximation for the plain: 5×5 px (~130 m)
+# minimum, then a 7×7 box blur. 【估】 (no open DTM at this resolution for China)
+from numpy.lib.stride_tricks import sliding_window_view as swv
+def minf(a, r):
+    p = np.pad(a, r, mode='edge'); return swv(p, (2 * r + 1, 2 * r + 1)).min(axis=(2, 3))
+def boxf(a, r):
+    p = np.pad(a, r, mode='edge'); return swv(p, (2 * r + 1, 2 * r + 1)).mean(axis=(2, 3))
+dtm = boxf(minf(dem, 2), 3)
+def dem_at(lon, lat, A=None):
+    A = dtm if A is None else A
+    fx = (lon - dlon0) / d; fy = (dlat0 - lat) / d
+    j0 = np.clip(np.floor(fx).astype(int), 0, A.shape[1] - 2); i0 = np.clip(np.floor(fy).astype(int), 0, A.shape[0] - 2)
+    tx = np.clip(fx - j0, 0, 1); ty = np.clip(fy - i0, 0, 1)
+    a = A[i0, j0] * (1 - tx) + A[i0, j0 + 1] * tx; b = A[i0 + 1, j0] * (1 - tx) + A[i0 + 1, j0 + 1] * tx
+    return a * (1 - ty) + b * ty
+
+gx = X0 + np.arange(NGX) * STEP; gz = Z0 + np.arange(NGZ) * STEP
+GX, GZ = np.meshgrid(gx, gz)
+lon, lat = xz2ll(GX, GZ)
+H = dem_at(lon, lat) - ORIGIN_ELEV
+
+# ---------------- buildings (needed for the tile set) ----------------
+B = json.load(open(os.path.join(SRC, 'buildings_city.json')))
+by_tile = {}
+for b in B:
+    tc = int((b['x'] - X0) // TS); tr = int((b['z'] - Z0) // TS)
+    if 0 <= tc < NT and 0 <= tr < NR: by_tile.setdefault((tr, tc), []).append(b)
+
+# ---------------- tile set: rows 0–7 all; rows 8–9 where there is land (DEM above the lake) or ≥ 25 buildings ----------------
+in_rect = lambda x, z, r: (x >= r[0]) & (x <= r[1]) & (z >= r[2]) & (z <= r[3])
+TILES = []
+for r in range(NR):
+    for c in range(NT):
+        if r < 8: TILES.append((r, c)); continue
+        sel = (GX >= X0 + c * TS) & (GX < X0 + (c + 1) * TS) & (GZ >= Z0 + r * TS) & (GZ < Z0 + (r + 1) * TS)
+        sel &= ~in_rect(GX, GZ, NORTH) & ~in_rect(GX, GZ, STRIP)
+        land = float(((H > WL + 1.5) & sel).sum()) / max(1, int(((GX >= X0 + c * TS) & (GX < X0 + (c + 1) * TS) & (GZ >= Z0 + r * TS) & (GZ < Z0 + (r + 1) * TS)).sum()))
+        nb = len(by_tile.get((r, c), []))
+        keep = nb >= 25 or land >= 0.35
+        print('row %d col %d land %.2f buildings %d → %s' % (r, c, land, nb, 'city' if keep else 'face'))
+        if keep: TILES.append((r, c))
+TSET = set(TILES)
+UNC = [(X0 + c * TS, X0 + (c + 1) * TS, Z0 + r * TS, Z0 + (r + 1) * TS) for r in range(NR) for c in range(NT) if (r, c) not in TSET]
+
+# ---------------- seams: far backdrop (z < 1183), GLO-30 face (z ≥ 1183), north world + salt-lake strip (holes) ----------------
+def grid_sampler(arr, nx, nz, x0, z0, st):
+    A = arr.reshape(nz, nx)
+    def f(x, z):
+        fj = (x - x0) / st; fi = (z - z0) / st
+        j0 = np.clip(np.floor(fj).astype(int), 0, nx - 2); i0 = np.clip(np.floor(fi).astype(int), 0, nz - 2)
+        tx = np.clip(fj - j0, 0, 1); tz = np.clip(fi - i0, 0, 1)
+        a = A[i0, j0] * (1 - tx) + A[i0, j0 + 1] * tx; b = A[i0 + 1, j0] * (1 - tx) + A[i0 + 1, j0 + 1] * tx
+        return a * (1 - tz) + b * tz
+    return f
+FH = np.fromfile(os.path.join(DATA, 'saltlake', far['file']), np.float32)
+far_at = grid_sampler(FH, far['nx'], far['nz'], far['x0'], far['z0'], far['step'])
+face_at = grid_sampler(np.fromfile(os.path.join(DATA, 'saltlake', face['file']), np.float32), face['nx'], face['nz'], face['x0'], face['z0'], face['step'])
+back_at = lambda x, z: np.where(z >= ZF, face_at(x, z), far_at(x, z))
+T = world['terrain']
+north_at = grid_sampler(np.fromfile(os.path.join(DATA, T['file']), np.float32), T['nx'], T['nz'], T['x0'], T['z0'], T['step'])
+ST = slm['terrain']
+strip_at = grid_sampler(np.fromfile(os.path.join(DATA, 'saltlake', ST['file']), np.float32), ST['nx'], ST['nz'], ST['x0'], ST['z0'], ST['step'])
+# global bias: GLO-30 vs the existing grids (terrarium/SRTM) differ by a few metres → match the far grid's median (city-1 rows)
+inside_n = in_rect(GX, GZ, NORTH)
+cityrows = GZ < ZF
+bias = float(np.median((far_at(GX, GZ) - H)[(~inside_n) & cityrows][::7]))
+nb_ = float(np.median((north_at(GX, GZ) - H)[inside_n]))
+print('bias vs far %.2f m, vs north world %.2f m' % (bias, nb_))
+H = H + bias
+# lake: like the face grid, everything at or below the brine level dives 2 m under the water sheet (no z-fight)
+H[H <= WL + 0.6] = WL - 2.0
+ss = lambda t: t * t * (3 - 2 * t)
+BAND = 480.0
+# distance to the nearest ground NOT drawn by the city tiles (outside the extent or an uncovered tile) → blend to backdrop
+dout = np.minimum.reduce([GX - X0, X1 - GX, GZ - Z0, Z1 - GZ])
+for (a0, a1, b0, b1) in UNC:
+    dout = np.minimum(dout, np.hypot(np.maximum(np.maximum(a0 - GX, GX - a1), 0), np.maximum(np.maximum(b0 - GZ, GZ - b1), 0)))
+w_bk = ss(np.clip(1 - dout / BAND, 0, 1))
+H = H * (1 - w_bk) + back_at(GX, GZ) * w_bk
+def hole_blend(H, R, at, off):
+    ddx = np.maximum(np.maximum(R[0] - GX, GX - R[1]), 0); ddz = np.maximum(np.maximum(R[2] - GZ, GZ - R[3]), 0)
+    dist = np.hypot(ddx, ddz)
+    cx = np.clip(GX, R[0], R[1] - 6); cz = np.clip(GZ, R[2], R[3] - 6)
+    w = ss(np.clip(1 - dist / 300.0, 0, 1))
+    return H * (1 - w) + (at(cx, cz) - off * (dist == 0)) * w
+# north world / strip: their own terrain wins inside their rect (our triangles are cut there)
+H = hole_blend(H, NORTH, north_at, 0.3)
+H = hole_blend(H, STRIP, strip_at, 0.3)
+H = H.astype(np.float32)
+print('terrain rel range %.1f..%.1f' % (H.min(), H.max()))
+def h_at(x, z):
+    fj = (x - X0) / STEP; fi = (z - Z0) / STEP
+    j0 = np.clip(np.floor(fj).astype(int), 0, NGX - 2); i0 = np.clip(np.floor(fi).astype(int), 0, NGZ - 2)
+    tx = np.clip(fj - j0, 0, 1); tz = np.clip(fi - i0, 0, 1)
+    a = H[i0, j0] * (1 - tx) + H[i0, j0 + 1] * tx; b = H[i0 + 1, j0] * (1 - tx) + H[i0 + 1, j0 + 1] * tx
+    return a * (1 - tz) + b * tz
+
+# ---------------- ground colour: WorldCover + OSM landuse/water/roads, 3.125 m/px ----------------
+PX = 4096; SC = PX / (X1 - X0); PZ = int(round((Z1 - Z0) * SC))
+wcm = json.load(open(os.path.join(SRC, 'wc_meta.json'))); wc = np.load(os.path.join(SRC, 'wc.npy'))
+pal = {10: (78, 96, 58), 20: (110, 112, 72), 30: (118, 124, 82), 40: (138, 128, 88), 50: (150, 146, 138),
+       60: (170, 160, 140), 80: (88, 112, 118), 90: (96, 116, 92), 0: (150, 146, 138)}
+lut = np.zeros((256, 3), np.uint8) + np.array(pal[50], np.uint8)
+for k, v in pal.items(): lut[k] = v
+px = X0 + (np.arange(PX) + 0.5) / SC; pz = Z0 + (np.arange(PZ) + 0.5) / SC
+PXg, PZg = np.meshgrid(px, pz)
+plon, plat = xz2ll(PXg, PZg)
+wj = np.clip(((plon - wcm['lon0']) / wcm['deg']).astype(int), 0, wc.shape[1] - 1)
+wi = np.clip(((wcm['lat_top'] - plat) / wcm['deg']).astype(int), 0, wc.shape[0] - 1)
+rgb = lut[wc[wi, wj]]; del PXg, PZg, plon, plat, wi, wj
+img = Image.fromarray(rgb).filter(ImageFilter.GaussianBlur(1.2))
+noise = np.random.default_rng(7).normal(0, 5, (PZ, PX, 1)).astype(np.int16)
+img = Image.fromarray(np.clip(np.asarray(img).astype(np.int16) + noise, 0, 255).astype(np.uint8))
+dr = ImageDraw.Draw(img)
+osm = json.load(open(os.path.join(SRC, 'osm_city.json')))
+tp = lambda lon, lat: (((lon - LON0) * MX - X0) * SC, (-(lat - LAT0) * MY - Z0) * SC)
+LC = {'water': (70, 98, 108), 'grass': (96, 120, 70), 'park': (90, 116, 66), 'pitch': (120, 110, 90), 'playground': (130, 120, 100),
+      'forest': (70, 92, 56), 'wood': (70, 92, 56), 'farmland': (112, 116, 74), 'orchard': (96, 112, 66), 'garden': (92, 116, 70),
+      'cemetery': (110, 116, 90), 'parking': (120, 120, 118)}
+for f in osm['landuse']:
+    t = f['t']; k = t.get('natural') or t.get('leisure') or t.get('landuse') or t.get('amenity')
+    col = LC.get(k)
+    if col and len(f['p']) >= 3: dr.polygon([tp(*c) for c in f['p']], fill=col)
+for f in osm['water']:
+    if len(f['p']) >= 3 and f['p'][0] == f['p'][-1]: dr.polygon([tp(*c) for c in f['p']], fill=LC['water'])
+    elif f['t'].get('waterway'): dr.line([tp(*c) for c in f['p']], fill=LC['water'], width=max(1, int(6 * SC)))
+WIDTH = dict(motorway=26, trunk=24, primary=20, secondary=16, tertiary=12, primary_link=8, secondary_link=8, trunk_link=8, motorway_link=8,
+             tertiary_link=7, residential=7, unclassified=7, living_street=6, service=5, pedestrian=10, footway=3, path=2.5, steps=3, cycleway=3, track=4)
+roads = []
+for r in osm['roads']:
+    t = r['t']; c = t.get('highway'); w = WIDTH.get(c)
+    if t.get('railway') in ('rail',): c, w = 'rail', 5
+    if not w: continue
+    if t.get('lanes') and c in ('primary', 'secondary', 'tertiary', 'trunk'):
+        try: w = max(w * 0.5, int(t['lanes']) * 3.5 * (1 if t.get('oneway') == 'yes' else 2) + 2)
+        except ValueError: pass
+    roads.append((w, c, [tp(*q) for q in r['p']]))
+roads.sort(key=lambda r: r[0])
+SOFT = {'footway', 'path', 'steps', 'pedestrian', 'track', 'cycleway'}
+for w, c, p in roads:
+    if c not in SOFT and c != 'rail': dr.line(p, fill=(158, 154, 146), width=max(1, int((w + 6) * SC)), joint='curve')
+for w, c, p in roads:
+    col = (150, 144, 132) if c in SOFT else (96, 90, 84) if c == 'rail' else (52, 54, 56)
+    dr.line(p, fill=col, width=max(1, int(w * SC)), joint='curve')
+ground = np.asarray(img)
+print('ground', ground.shape, 'roads', len(roads))
+GBLUR = np.asarray(Image.fromarray(ground).filter(ImageFilter.BoxBlur(3))).astype(np.float32) / 255.0
+
+
+# ---------------- buildings: r12 facade styles + r13 roofs (rules from tools/facades/gen_facades.py / app/src/roofs.js) ----------------
+_spec = importlib.util.spec_from_file_location('gen_facades', os.path.join(HERE, '..', 'tools', 'facades', 'gen_facades.py'))
+GF = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(GF)
+STY = GF.STY
+GH = {0: 4.2, 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0, 7: 5.0}          # ground-floor (底商) height per style, main.js r13 【估】
+srgb2lin = lambda c: np.where(np.asarray(c) <= 0.04045, np.asarray(c) / 12.92, ((np.asarray(c) + 0.055) / 1.055) ** 2.4)
+hexlin = lambda h: tuple(float(v) for v in srgb2lin(np.array([int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)]) / 255.0))
+TINT = [0xf2eee6, 0xe6ded0, 0xf4f1ec, 0xdcd6cc, 0xe9e2d6, 0xd7d9da]
+tintl = [hexlin('#%06x' % c) for c in TINT]
+RC = {k: hexlin(v) for k, v in dict(tile='#5d6163', ridge='#44484a', cap='#b9b6ae', canopy='#d7d8d6', canopyRed='#9e3a32').items()}
+# LOD1/LOD2 albedo = LOD0 material mean (city-1 near tiles read darker/browner than the LOD2 boxes):
+#   walls: facade atlas ≈ 0.6 × wall colour (glass/frames/sign bands) 【估】; flat roofs: tint × roofMat colour #b8b4ac ×
+#   plastered_wall_02 mean (linear .494/.441/.367, measured from app/public/tex) ; tile roofs: #5d6163 × 0.86 (shader mid tone)
+ROOFMUL = tuple(a * b for a, b in zip(hexlin('#b8b4ac'), (0.494, 0.441, 0.367)))
+WALLMUL = 0.6
+# roads (OSM, xz) on a 100 m grid → nearest road for style / shop rules (gen_facades.py nearest())
+WIDTH = dict(motorway=26, trunk=24, primary=20, secondary=16, tertiary=12, primary_link=8, secondary_link=8, trunk_link=8, motorway_link=8,
+             tertiary_link=7, residential=7, unclassified=7, living_street=6, service=5, pedestrian=10, footway=3, path=2.5, steps=3, cycleway=3, track=4)
+_osm = json.load(open(os.path.join(SRC, 'osm_city.json')))
+RG = 100.0; rgrid = {}
+for r in _osm['roads']:
+    cls = r['t'].get('highway')
+    if cls in (None, 'footway', 'path', 'steps', 'service', 'track', 'cycleway'): continue
+    rr = dict(n=r['t'].get('name', ''), c=cls, w=WIDTH.get(cls, 7))
+    pts = [((lo - LON0) * MX, -(la - LAT0) * MY) for lo, la in r['p']]
+    for a, b in zip(pts, pts[1:]):
+        for gxx in range(int(min(a[0], b[0]) // RG) - 1, int(max(a[0], b[0]) // RG) + 2):
+            for gzz in range(int(min(a[1], b[1]) // RG) - 1, int(max(a[1], b[1]) // RG) + 2):
+                rgrid.setdefault((gxx, gzz), []).append((a, b, rr))
+def nearest(x, z):
+    best = (1e9, None)
+    for a, b, rr in rgrid.get((int(x // RG), int(z // RG)), []):
+        dd = GF.seg_d(x, z, a, b) - rr['w'] / 2
+        if dd < best[0]: best = (dd, rr)
+    return best
+ROOF_SHAPE = {'gabled': 'g', 'flat': 'f', 'hipped': 'x', 'pyramidal': 'x', 'half-hipped': 'x', 'skillion': 'f', 'dome': 'n'}
+SHOPCLS = ('primary', 'secondary', 'tertiary', 'trunk', 'residential', 'unclassified', 'pedestrian')
+
+def facade(b):
+    """gen_facades.py city rule → dict(s, shop, color, bay, floor, gH, h, rf, se)"""
+    p = b['p']; n = len(p); h = b['h']; bid = 'C%d' % b['i']
+    cx, cz = b['x'], b['z']; area = b['a']
+    dd, road = 1e9, None
+    for q in p[::max(1, n // 8)] + [[cx, cz]]:
+        d2, r2 = nearest(q[0], q[1])
+        if d2 < dd: dd, road = d2, r2
+    name = (road or {}).get('n') or ''; cls = (road or {}).get('c') or ''
+    core = math.hypot(cx, cz); u = GF.H(bid)
+    if h < 4.6: s = 6
+    elif h < 8.2: s = 5 if (core < 1000 or '凤凰' in name or '阜巷' in name) else 1
+    elif h < 22:
+        if area > 2500 and ('河东东街' in name or '解放路' in name or '红旗' in name) and dd < 30: s = 7
+        elif core < 700 and h < 11 and dd < 25: s = 5
+        else: s = 2 if u < 0.30 else (3 if u < 0.42 else 1)
+    else: s = 7 if (area > 4000 and h < 40 and dd < 30 and ('河东东街' in name or '解放路' in name)) else 4
+    st = STY[s]
+    shop = 1 if (s in (5, 7)) or (s in (1, 2, 3, 4) and road is not None and dd < 8 and cls in SHOPCLS) else 0
+    pal = st[3]; col = pal[int(GF.H(bid, 1) * len(pal)) % len(pal)][0]
+    fl = st[2] or max(2.5, h); gH = GH.get(s, 4.2) if (shop and s != 6) else fl
+    if b.get('lv') and st[2]: h = gH + (b['lv'] - 1) * fl if shop and s != 6 else b['lv'] * fl     # OSM building:levels wins
+    rf = ROOF_SHAPE.get(b['roof'], '0') if b['roof'] not in ('gable', 'flat', 'flat_parapet', 'flat_ind') else '0'
+    se = []
+    if shop:
+        for k in range(n):
+            a, c2 = p[k], p[(k + 1) % n]
+            if math.hypot(c2[0] - a[0], c2[1] - a[1]) < 3: continue
+            d3, r3 = nearest((a[0] + c2[0]) / 2, (a[1] + c2[1]) / 2)
+            if r3 is not None and d3 < 10: se.append(k)
+    return dict(s=s, shop=shop, color=col, bay=st[1], floor=fl, gH=gH, h=h, rf=rf, se=se)
+
+def obb(p):   # roofs.js obb(): minimum-area rectangle over the edge directions, u = long axis
+    best = None; A = abs(sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p)))) / 2
+    P = np.array(p)
+    for i in range(len(p)):
+        a, b2 = p[i], p[(i + 1) % len(p)]; L = math.hypot(b2[0] - a[0], b2[1] - a[1])
+        if L < 0.5: continue
+        ux, uz = (b2[0] - a[0]) / L, (b2[1] - a[1]) / L
+        s_ = P[:, 0] * ux + P[:, 1] * uz; t_ = -P[:, 0] * uz + P[:, 1] * ux
+        ar = (s_.max() - s_.min()) * (t_.max() - t_.min())
+        if best is None or ar < best['ar']:
+            sc, tc = (s_.min() + s_.max()) / 2, (t_.min() + t_.max()) / 2
+            best = dict(ar=ar, cx=sc * ux - tc * uz, cz=sc * uz + tc * ux, u=(ux, uz), hu=(s_.max() - s_.min()) / 2, hv=(t_.max() - t_.min()) / 2)
+    if best is None: return None
+    if best['hu'] < best['hv']: ux, uz = best['u']; best['u'] = (-uz, ux); best['hu'], best['hv'] = best['hv'], best['hu']
+    best['fill'] = A / (best['ar'] or 1); return best
+
+def hsh(i, k):   # roofs.js H()
+    x = math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - math.floor(x)
+
+def roof_kind(fac, h, i, o):   # roofs.js roofKind()
+    if fac['rf'] != '0': return fac['rf']
+    s = fac['s']
+    if not o or o['fill'] < 0.82 or o['hv'] > 9 or o['hu'] > 40: return 'n' if h < 4 else 'f'
+    if s == 6: return 'g' if hsh(i, 3) < 0.55 else 'x'
+    if s == 5 and h < 8.2 and o['hv'] < 7.5: return 'g' if hsh(i, 3) < 0.6 else ('x' if hsh(i, 4) < 0.5 else 'f')
+    return 'n' if h < 4 else 'f'
+
+class Mesh:
+    def __init__(s): s.P, s.N, s.U, s.C, s.A, s.F, s.R, s.I = [], [], [], [], [], [], [], []; s.n = 0
+    def v(s, p, n, uv, col, a=(0, 0), f=(0, 0), r=(0, 0)):
+        s.P.append(p); s.N.append(n); s.U.append(uv); s.C.append(col); s.A.append(a); s.F.append(f); s.R.append(r); s.n += 1; return s.n - 1
+    @staticmethod
+    def _front(a, b, c, nrm):
+        e1 = np.subtract(b, a); e2 = np.subtract(c, a); g = np.cross(e1, e2); return float(np.dot(g, nrm)) >= 0
+    def quad(s, a, b, c, dd, nrm, uv, col, age, f=None, r=None):
+        f = f or [(0, 0)] * 4; r = r or [(0, 0)] * 4
+        if not Mesh._front(a, b, c, nrm): a, b, c, dd = a, dd, c, b; uv = [uv[0], uv[3], uv[2], uv[1]]; f = [f[0], f[3], f[2], f[1]]; r = [r[0], r[3], r[2], r[1]]
+        k = [s.v(p, nrm, u, col, age, ff, rr) for p, u, ff, rr in zip((a, b, c, dd), uv, f, r)]
+        s.I += [k[0], k[1], k[2], k[0], k[2], k[3]]
+    def tri(s, pts, nrm, uvs, col, age, f=None, r=None):
+        f = f or [(0, 0)] * 3; r = r or [(0, 0)] * 3
+        if not Mesh._front(pts[0], pts[1], pts[2], nrm): pts = [pts[0], pts[2], pts[1]]; uvs = [uvs[0], uvs[2], uvs[1]]; f = [f[0], f[2], f[1]]; r = [r[0], r[2], r[1]]
+        s.I += [s.v(p, nrm, u, col, age, ff, rr) for p, u, ff, rr in zip(pts, uvs, f, r)]
+    def poly(s, pts2, y, col, age, f=(0, 0)):  # flat polygon (x,z) at height y, earcut, faces +y
+        arr = np.array(pts2, np.float64)
+        idx = mapbox_earcut.triangulate_float64(arr, np.array([len(arr)], np.uint32))
+        base = s.n
+        for x, z in arr: s.v((x, y, z), (0, 1, 0), (x, -z), col, age, f)
+        for k in range(0, len(idx), 3):
+            a, b2, c = idx[k], idx[k + 1], idx[k + 2]
+            (ax, az), (bx, bz), (cx2, cz2) = arr[a], arr[b2], arr[c]
+            cr = (bx - ax) * (cz2 - az) - (bz - az) * (cx2 - ax)
+            s.I += [base + a, base + c, base + b2] if cr > 0 else [base + a, base + b2, base + c]
+    def box(s, cx, y0, cz, w, dpt, h, u, col, age):   # roofs.js box(), aRoof kind 3 (plain colour)
+        ux, uz = u; vx, vz = -uz, ux; P = lambda a, b: (cx + ux * a + vx * b, cz + uz * a + vz * b)
+        W, D = w / 2, dpt / 2; y1 = y0 + h; c = [P(-W, -D), P(W, -D), P(W, D), P(-W, D)]
+        R3 = [(3, 0)] * 4
+        for k in range(4):
+            a, b2 = c[k], c[(k + 1) % 4]; L = math.hypot(b2[0] - a[0], b2[1] - a[1]) or 1
+            s.quad((b2[0], y0, b2[1]), (a[0], y0, a[1]), (a[0], y1, a[1]), (b2[0], y1, b2[1]), (-(b2[1] - a[1]) / L, 0, (b2[0] - a[0]) / L), [(0, 0)] * 4, col, age, R3)
+        s.quad(*[(q[0], y1, q[1]) for q in c], (0, 1, 0), [(0, 0)] * 4, col, age, R3)
+
+def ccw_xz(p):  # counter-clockwise seen from above (+y): area in (x, -z) > 0
+    a = sum(p[i][0] * -p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * -p[i][1] for i in range(len(p)))
+    return p if a > 0 else p[::-1]
+
+def walls(m, p, y0, y1, col, age, bay=3.4, fl=3.0, fac2=(0, 3.0), split=None):
+    """main.js wall UVs: u = whole bays, v = floors from y0 = base − 2 m; split = (ground-floor top y, gH): shop row v 0..1"""
+    n = len(p)
+    for k in range(n):
+        ax, az = p[k]; bx, bz = p[(k + 1) % n]; L = math.hypot(bx - ax, bz - az)
+        if L < 0.05: continue
+        nrm = (-(bz - az) / L, 0, (bx - ax) / L)
+        u1 = max(1, round(L / bay)) if bay else L
+        F = [fac2] * 4
+        if split and y1 > split[0] + 0.5:
+            yg, gH = split
+            m.quad((ax, y0, az), (bx, y0, bz), (bx, yg, bz), (ax, yg, az), nrm, [(0, -2 / gH), (u1, -2 / gH), (u1, 1), (0, 1)], col, age, F)
+            v2 = 1 + (y1 - yg) / fl
+            m.quad((ax, yg, az), (bx, yg, bz), (bx, y1, bz), (ax, y1, az), nrm, [(0, 1), (u1, 1), (u1, v2), (0, v2)], col, age, F)
+        else:
+            v0, v1 = -2 / fl, (y1 - y0 - 2) / fl
+            m.quad((ax, y0, az), (bx, y0, bz), (bx, y1, bz), (ax, y1, az), nrm, [(0, v0), (u1, v0), (u1, v1), (0, v1)], col, age, F)
+
+def inset(p, t):   # roofs.js inset() (p CCW-from-above after ccw_xz)
+    s_ = 1 if sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p))) > 0 else -1
+    n = len(p); out = []
+    for i in range(n):
+        a, b, c = p[(i + n - 1) % n], p[i], p[(i + 1) % n]
+        e1 = (b[0] - a[0], b[1] - a[1]); e2 = (c[0] - b[0], c[1] - b[1]); l1 = math.hypot(*e1) or 1; l2 = math.hypot(*e2) or 1
+        n1 = (-e1[1] / l1 * s_, e1[0] / l1 * s_); n2 = (-e2[1] / l2 * s_, e2[0] / l2 * s_)
+        mm = (n1[0] + n2[0], n1[1] + n2[1]); ml = math.hypot(*mm) or 1; mm = (mm[0] / ml, mm[1] / ml)
+        cosh = max(0.35, mm[0] * n1[0] + mm[1] * n1[1]); out.append((b[0] + mm[0] * t / cosh, b[1] + mm[1] * t / cosh))
+    return out
+
+def gable(mr, mw, o, y1, wallCol, xuan, i, age, fac2):   # roofs.js gable(): 硬山 / 悬山 grey tile, aRoof kind 1
+    ux, uz = o['u']; vx, vz = -uz, ux
+    P = lambda a, b, y: (o['cx'] + ux * a + vx * b, y, o['cz'] + uz * a + vz * b)
+    hu, hv, ov = o['hu'], o['hv'], 0.35; ex = 0.45 if xuan else 0.05; pitch = 0.47 + hsh(i, 11) * 0.08
+    rh = min(2.6, hv * pitch); drop = ov * pitch; ye = y1 - drop; yr = y1 + rh; U = hu + ex; sl = math.hypot(hv + ov, rh + drop)
+    def slope(a, b, c, dd, uv):
+        e1 = np.subtract(b, a); e2 = np.subtract(c, a); nn = np.cross(e1, e2); nn = nn / (np.linalg.norm(nn) or 1)
+        if nn[1] < 0: nn = -nn
+        mr.quad(a, b, c, dd, tuple(nn), [(q[0], -q[2]) for q in (a, b, c, dd)], RC['tile'], age, [(1, u_) for u_, v_ in uv], [(v_, 0) for u_, v_ in uv])
+    slope(P(-U, -hv - ov, ye), P(U, -hv - ov, ye), P(U, 0, yr), P(-U, 0, yr), [(0, sl), (2 * U, sl), (2 * U, 0), (0, 0)])
+    slope(P(U, hv + ov, ye), P(-U, hv + ov, ye), P(-U, 0, yr), P(U, 0, yr), [(2 * U, sl), (0, sl), (0, 0), (2 * U, 0)])
+    R3 = [(3, 0)] * 4
+    for sv in (-1, 1):   # eave edge (dark line)
+        a, b = P(-U, sv * (hv + ov), ye - 0.12), P(U, sv * (hv + ov), ye - 0.12)
+        mr.quad(a, b, (b[0], ye, b[2]), (a[0], ye, a[2]), (vx * sv, 0, vz * sv), [(0, 0)] * 4, RC['ridge'], age, R3)
+    for sa in (-1, 1):   # gable walls in wall colour (roofs.js: plain kit colour, aRoof kind 3)
+        A, Bq, Tq = P(sa * hu, -hv, y1), P(sa * hu, hv, y1), P(sa * hu, 0, yr - 0.05)
+        mr.tri([A, Tq, Bq], (ux * sa, 0, uz * sa), [(0, 0)] * 3, wallCol, age, [(3, 0)] * 3)
+    mr.box(o['cx'], yr - 0.08, o['cz'], 2 * U + 0.1, 0.28, 0.32, o['u'], RC['ridge'], age)
+
+def parapet(mr, p, y1, ph, wallCol, age):   # roofs.js parapet: 0.24 m thick, outer + inner faces in wall colour, light cap
+    q = inset(p, 0.24); n = len(p); y2 = y1 + ph; wc = tuple(c * 0.93 for c in wallCol); R3 = [(3, 0)] * 4
+    for k in range(n):
+        a, c = p[k], p[(k + 1) % n]; ai, ci = q[k], q[(k + 1) % n]; L = math.hypot(c[0] - a[0], c[1] - a[1])
+        if L < 0.05: continue
+        no = (-(c[1] - a[1]) / L, 0, (c[0] - a[0]) / L)
+        mr.quad((a[0], y1, a[1]), (c[0], y1, c[1]), (c[0], y2, c[1]), (a[0], y2, a[1]), no, [(0, 0)] * 4, wc, age, R3)
+        mr.quad((ci[0], y1, ci[1]), (ai[0], y1, ai[1]), (ai[0], y2, ai[1]), (ci[0], y2, ci[1]), (-no[0], 0, -no[2]), [(0, 0)] * 4, wc, age, R3)
+        mr.quad((a[0], y2, a[1]), (c[0], y2, c[1]), (ci[0], y2, ci[1]), (ai[0], y2, ai[1]), (0, 1, 0), [(0, 0)] * 4, RC['cap'], age, R3)
+
+def canopy(mr, a, c, y, i, k, age):   # roofs.js canopy(): 1.1 m deep slab over a road-facing shop edge (p CCW → outward = right normal)
+    L = math.hypot(c[0] - a[0], c[1] - a[1])
+    if L < 3: return
+    ux, uz = (c[0] - a[0]) / L, (c[1] - a[1]) / L; nx, nz = -uz, ux
+    dd, t, m = 1.1, 0.14, 0.3; col = RC['canopyRed'] if hsh(i, 50 + k) < 0.25 else RC['canopy']
+    A = (a[0] + ux * m, a[1] + uz * m); Bq = (c[0] - ux * m, c[1] - uz * m)
+    P = lambda q, o, yy: (q[0] + nx * o, yy, q[1] + nz * o); R3 = [(3, 0)] * 4
+    mr.quad(P(A, 0, y + t), P(Bq, 0, y + t), P(Bq, dd, y + t), P(A, dd, y + t), (0, 1, 0), [(0, 0)] * 4, col, age, R3)
+    mr.quad(P(A, dd, y), P(Bq, dd, y), P(Bq, dd, y + t), P(A, dd, y + t), (nx, 0, nz), [(0, 0)] * 4, col, age, R3)
+    mr.quad(P(Bq, 0, y), P(A, 0, y), P(A, dd, y), P(Bq, dd, y), (0, -1, 0), [(0, 0)] * 4, tuple(v * 0.7 for v in col), age, R3)
+
+def building(mw, mr, b, base, lod, seed, fac):
+    p = ccw_xz([tuple(q) for q in b['p']])
+    h = fac['h']; s = fac['s']
+    wcol = hexlin(fac['color']); tcol = tintl[seed % len(tintl)]
+    fl = fac['floor']; age = (h / fl, (seed % 997) / 997.0); fac2 = (s + 8 * fac['shop'], fl)
+    y0 = base - 2; top = base + h
+    o = obb(p); kind = roof_kind(fac, h, b['i'], o)
+    if lod > 0:   # LOD1 / LOD2: one vertex-colour mesh, colours = LOD0 mean albedo
+        if lod == 1:
+            P = Polygon(p).simplify(1.5, preserve_topology=True)
+            if P.is_empty or P.geom_type != 'Polygon' or len(P.exterior.coords) < 4: return
+            p = ccw_xz(list(P.exterior.coords)[:-1])
+        wl = tuple(c * WALLMUL for c in wcol)
+        if kind in ('g', 'x') and o:
+            rc = tuple(c * 0.86 for c in RC['tile']); top = base + h + min(2.6, o['hv'] * 0.5) * 0.5
+        else: rc = tuple(a * b2 for a, b2 in zip(tcol, ROOFMUL))
+        walls(mw, p, y0, top, wl, (0, 0), bay=0); mw.poly(p, top, rc, (0, 0)); return
+    split = (base + fac['gH'], fac['gH']) if fac['shop'] and s != 6 else None
+    if kind in ('g', 'x') and o:
+        walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split)
+        gable(mr, mw, o, top, wcol, kind == 'x', b['i'], age, fac2)
+    else:
+        walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split)
+        mr.poly(p, top, tcol, age)
+        if kind == 'f': parapet(mr, p, top, 1.2 if s == 4 or h > 24 else 0.9, wcol, age)
+    if fac['se']:   # edges were computed on b['p'] order; map through ccw_xz (reversed when the source was clockwise)
+        q = [tuple(v) for v in b['p']]; rev = ccw_xz(q) is not q; n = len(q)
+        for k in fac['se']:
+            a, c = (q[(k + 1) % n], q[k]) if rev else (q[k], q[(k + 1) % n])
+            canopy(mr, a, c, base + fac['gH'] * 0.77, b['i'], k, age)
+
+def terrain_mesh(r, c, step, with_col=False):
+    s = int(round(step / STEP)); n = int(TS / STEP)
+    i0, j0 = r * n, c * n
+    I = np.arange(i0, i0 + n + 1, s); J = np.arange(j0, j0 + n + 1, s)
+    tx0, tz0 = X0 + c * TS, Z0 + r * TS
+    II, JJ = np.meshgrid(I, J, indexing='ij')
+    x = gx[JJ]; z = gz[II]; y = H[II, JJ]
+    hx = (H[II, np.minimum(JJ + s, NGX - 1)] - H[II, np.maximum(JJ - s, 0)]) / (2 * step)
+    hz = (H[np.minimum(II + s, NGZ - 1), JJ] - H[np.maximum(II - s, 0), JJ]) / (2 * step)
+    L = np.sqrt(hx * hx + 1 + hz * hz)
+    m = Mesh()
+    m.P = list(zip(x.ravel(), y.ravel(), z.ravel())); m.N = list(zip((-hx / L).ravel(), (1 / L).ravel(), (-hz / L).ravel()))
+    m.U = list(zip(((x - tx0) / TS).ravel(), (1 - (z - tz0) / TS).ravel()))
+    if with_col:
+        gi = np.clip(((z - Z0) * SC).astype(int), 0, PX - 1); gj = np.clip(((x - X0) * SC).astype(int), 0, PX - 1)
+        blur = GBLUR
+        m.C = list(map(tuple, srgb2lin(blur[gi, gj]).reshape(-1, 3)))
+    else: m.C = [(1, 1, 1)] * len(m.P)
+    m.A = [(0, 0)] * len(m.P); m.F = [(0, 0)] * len(m.P); m.R = [(0, 0)] * len(m.P); m.n = len(m.P)
+    W = len(J); NI = len(I)
+    a, b2 = np.meshgrid(np.arange(NI - 1), np.arange(W - 1), indexing='ij')
+    p0 = (a * W + b2).ravel(); q = p0 + 1; rr = p0 + W; t = rr + 1
+    xm = (x[:-1, :-1] + x[1:, 1:]).ravel() / 2; zm = (z[:-1, :-1] + z[1:, 1:]).ravel() / 2
+    cut = lambda R: (R[0] + step < xm) & (xm < R[1] - step) & (R[2] + step < zm) & (zm < R[3] - step)
+    keep = ~(cut(NORTH) | cut(STRIP))   # holes: the north world and the salt-lake strip draw their own terrain
+    m.I = np.stack([p0, rr, q, q, rr, t], 1)[keep].ravel().tolist()
+    def sk(lst):
+        for k in range(len(lst) - 1):
+            a_, b_ = lst[k], lst[k + 1]; pa, pb = m.P[a_], m.P[b_]
+            base = m.n
+            for pp in (pa, pb): m.P.append((pp[0], pp[1] - 12, pp[2])); m.N.append(m.N[a_]); m.U.append(m.U[a_]); m.C.append(m.C[a_]); m.A.append((0, 0)); m.F.append((0, 0)); m.R.append((0, 0))
+            m.n += 2; m.I += [a_, base, b_, b_, base, base + 1, a_, b_, base, b_, base + 1, base]
+    sk([j for j in range(W)]); sk([(NI - 1) * W + j for j in range(W)]); sk([i * W for i in range(NI)]); sk([i * W + W - 1 for i in range(NI)])
+    return m
+
+# ---------------- minimal glTF 2.0 writer ----------------
+def glb(path, meshes, origin, images=None, nodes_in=None):
+    """meshes: list of (Mesh, material_name, image_index|None); or nodes_in = [(name, origin, meshes)] → one node per entry."""
+    if nodes_in is None: nodes_in = [(os.path.basename(path)[:-4], origin, meshes)]
+    bin_ = bytearray(); views = []; accs = []; gmeshes = []; mats = []; textures = []; imgs = []
+    def add_view(data, target=None):
+        while len(bin_) % 4: bin_.append(0)
+        views.append(dict(buffer=0, byteOffset=len(bin_), byteLength=len(data), **({'target': target} if target else {}))); bin_.extend(data); return len(views) - 1
+    def add_acc(arr, typ, comp=5126, target=34962, minmax=False, norm=False):
+        v = add_view(arr.tobytes(), target)
+        a = dict(bufferView=v, componentType=comp, count=int(arr.shape[0]), type=typ)
+        if norm: a['normalized'] = True
+        if minmax: a['min'] = arr.min(0).tolist(); a['max'] = arr.max(0).tolist()
+        accs.append(a); return len(accs) - 1
+    for k, im in enumerate(images or []):
+        v = add_view(im); imgs.append(dict(bufferView=v, mimeType='image/jpeg')); textures.append(dict(source=k, sampler=0))
+    gm = []; nodes = []; matidx = {}
+    for nname, origin, meshes in nodes_in:
+      prims = []
+      for m, mat, tex in meshes:
+          if not m.I: continue
+          P = (np.array(m.P, np.float64) - np.array(origin)).astype(np.float32)
+          attrs = dict(POSITION=add_acc(P, 'VEC3', minmax=True), NORMAL=add_acc(np.array(m.N, np.float32), 'VEC3'),
+                       TEXCOORD_0=add_acc(np.array(m.U, np.float32), 'VEC2'), COLOR_0=add_acc(np.array(m.C, np.float32), 'VEC3'))
+          if mat in ('city_wall', 'city_roof'):
+              attrs['TEXCOORD_1'] = add_acc(np.array(m.A, np.float32), 'VEC2'); attrs['TEXCOORD_2'] = add_acc(np.array(m.F, np.float32), 'VEC2')
+              if mat == 'city_roof': attrs['TEXCOORD_3'] = add_acc(np.array(m.R, np.float32), 'VEC2')
+          idx = np.array(m.I, np.uint32)
+          ia = add_acc(idx, 'SCALAR', comp=5125, target=34963)
+          md = dict(name=mat, pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.95))
+          if tex is not None: md['pbrMetallicRoughness']['baseColorTexture'] = dict(index=tex)
+          key = (mat, tex)
+          if key not in matidx: mats.append(md); matidx[key] = len(mats) - 1
+          prims.append(dict(attributes=attrs, indices=ia, material=matidx[key]))
+      if prims: gm.append(dict(primitives=prims)); nodes.append(dict(name=nname, mesh=len(gm) - 1, translation=list(map(float, origin))))
+    js = dict(asset=dict(version='2.0', generator='yanhu-world build_city.py'), scene=0, scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes,
+              meshes=gm, accessors=accs, bufferViews=views, buffers=[dict(byteLength=len(bin_))], materials=mats)
+    if imgs: js.update(images=imgs, textures=textures, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)])
+    j = json.dumps(js, separators=(',', ':')).encode()
+    while len(j) % 4: j += b' '
+    while len(bin_) % 4: bin_.append(0)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(bin_)))
+        f.write(struct.pack('<II', len(j), 0x4E4F534A)); f.write(j)
+        f.write(struct.pack('<II', len(bin_), 0x004E4942)); f.write(bin_)
+
+import io
+def jpg(arr, size, q):
+    im = Image.fromarray(arr).resize((size, size), Image.LANCZOS); bio = io.BytesIO(); im.save(bio, 'JPEG', quality=q, optimize=True); return bio.getvalue()
+
+manifest = dict(version=2, frame=world['frame'], origin=world['origin'], x0=X0, z0=Z0, x1=X1, z1=Z1, tile=TS, n=NT, rows=NR,
+                far_hole=dict(rows=list(CROWS), cols=list(CCOLS)), face_hole=[[r - 8, c + FC_OFF] for r, c in TILES if r >= 8],
+                north=list(NORTH), strip=list(STRIP), terrain_bias_m=round(bias, 2), lod_dist=[1500, 4000], tiles=[],
+                sources=['Copernicus GLO-30 DEM (bare-ground approx. 【估】)', 'ESA WorldCover 2021 v200 (CC BY 4.0)', 'OpenStreetMap contributors (ODbL)',
+                         '3D-GloBFP (Che et al. 2024, CC BY 4.0)', 'CMAB (Zhang, Zhao, Long 2025, CC BY 4.0)'])
+lod2_parts = []
+import collections
+fstats = collections.Counter()
+for r, c in TILES:
+        if ONLY and ONLY != '%d,%d' % (r, c): continue
+        if ROWS is not None and r not in ROWS: continue
+        tx0, tz0 = X0 + c * TS, Z0 + r * TS; org = (tx0, 0.0, tz0)
+        bl = by_tile.get((r, c), [])
+        gsub = ground[int(round(r * TS * SC)):int(round((r + 1) * TS * SC)), int(round(c * TS * SC)):int(round((c + 1) * TS * SC))]
+        bases = []; facs = []
+        for b in bl:
+            p = np.array(b['p']); bases.append(float(h_at(p[:, 0], p[:, 1]).min())); f = facade(b); facs.append(f)
+            fstats['s%d' % f['s']] += 1; fstats['shop'] += f['shop']; fstats['canopy_edges'] += len(f['se']); fstats['lv'] += bool(b.get('lv'))
+            fstats['roof_' + roof_kind(f, f['h'], b['i'], obb(ccw_xz([tuple(q) for q in b['p']])))] += 1
+        ent = dict(r=r, c=c, x0=tx0, z0=tz0, nb=len(bl), files=[])
+        # LOD0
+        mw, mr = Mesh(), Mesh()
+        for b, base, f in zip(bl, bases, facs): building(mw, mr, b, base, 0, b['i'], f)
+        t0 = terrain_mesh(r, c, 12.5)
+        f0 = 't_%d_%d_l0.glb' % (r, c); glb(os.path.join(OUT, f0), [(t0, 'city_ground', 0), (mw, 'city_wall', None), (mr, 'city_roof', None)], org, [jpg(gsub, 512, 80)])
+        # LOD1: 25 m terrain + simplified extrusions, one vertex-colour mesh
+        mb = Mesh()
+        for b, base, f in zip(bl, bases, facs):
+            if b['a'] >= 60: building(mb, mb, b, base, 1, b['i'], f)
+        t1 = terrain_mesh(r, c, 25.0)
+        f1 = 't_%d_%d_l1.glb' % (r, c); glb(os.path.join(OUT, f1), [(t1, 'city_ground', 0), (mb, 'city_vc', None)], org, [jpg(gsub, 128, 78)])
+        # LOD2: 50 m terrain (vertex colour) + big/tall buildings as boxes → part of the shared lod2 file
+        m2 = terrain_mesh(r, c, 50.0, with_col=True)
+        for b, base, f in zip(bl, bases, facs):
+            if f['h'] >= 18 or b['a'] >= 1200:
+                R = Polygon(b['p']).minimum_rotated_rectangle
+                if R.geom_type == 'Polygon': building(m2, m2, dict(b, p=list(R.exterior.coords)[:-1]), base, 2, b['i'], dict(f, rf='n'))
+        lod2_parts.append((m2, org, r, c))
+        ent['files'] = [f0, f1]; ent['bytes'] = [os.path.getsize(os.path.join(OUT, f)) for f in ent['files']]
+        manifest['tiles'].append(ent)
+        print('tile', r, c, 'b', len(bl), 'l0 %.0f KB' % (ent['bytes'][0] / 1024), 'l1 %.0f KB' % (ent['bytes'][1] / 1024), flush=True)
+# LOD2: one glb per row group, one node/mesh per tile; row groups built separately → manifest_r*.json (merged by build.sh)
+tag = ('_r' + '_'.join(map(str, ROWS))) if ROWS is not None else ''
+if lod2_parts:
+    glb(os.path.join(OUT, 'lod2%s.glb' % tag), None, None, nodes_in=[('l2_%d_%d' % (r, c), org, [(m, 'city_vc', None)]) for m, org, r, c in lod2_parts])
+    manifest['lod2'] = ['lod2%s.glb' % tag]
+manifest['facade_stats'] = dict(fstats)
+json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))
+print('buildings', sum(t['nb'] for t in manifest['tiles']), dict(fstats))

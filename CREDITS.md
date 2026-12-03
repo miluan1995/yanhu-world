@@ -58,3 +58,20 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 | Sentinel-2 L2A（Earth Search v1 `sentinel-2-l2a`，瓦片 49SDU/49SEU，2024-05-14、2024-08-12；2025-08-12 仅作独立检验） | 盐田池形/堤宽（B11 SWIR 线性解混求每像元陆地比例，按池/堤邻域面积对齐）、每池夏季颜色 water.json `cs`（2024-08-12 池内中位数，按夏季调色板均值缩放）、盆地低地烘焙颜色（湖面以上 <110 m，190 m 渐隐）、face 网格中 S2 判为水面的格点压到湖面下 | Copernicus Sentinel data 2024（免费使用，须署名：contains modified Copernicus Sentinel data 2024） |
 | Copernicus GLO-30 DSM | 中条山北坡与盐池盆地改为 30 m 网格（face.bin，原 50 m；?face50=1 → r13） | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA |
 | 自写 work 脚本 ponds.py / s2fetch.py（COG 区间读取）与 `pipeline/build_saltlake_face.py` 修改 | 处理流程 | MIT（同仓库） |
+
+## 城区底座 city-1/2（v0.15 起随 `?sl=1` 默认开启，`?city=0` 关闭；`pipeline/build_city.py` + `pipeline/city/`）
+
+瓦片（`app/public/data/city/`）不入库：Pages / 审阅截图工作流用 `pipeline/city/build.sh` 现场构建并缓存。输入数据包
+`city-src-v2.tar.gz`（`pipeline/city/prep_city_src.py` 生成，sha256 固定于 `pipeline/city/source.env`）放在只存数据的
+`city-src` 分支（不并入 main），包内 README.txt 附各数据署名/许可；其中 OSM 派生部分按 ODbL 提供。city-2 范围向南扩到
+盐池北岸（lat ≈ 34.976），立面/屋顶沿用 r12/r13 规则（`tools/facades/gen_facades.py` 风格与色板、roofs.js 屋顶规则的
+Python 移植），均为本仓库自写代码。
+
+| 来源 | 用途 | 许可 / 署名 |
+|---|---|---|
+| Copernicus GLO-30 DEM，tiles N34/N35 × E110/E111（AWS open data `copernicus-dem-30m`） | 12.8 × 16 km 城区地形（DSM → 5×5 最小值 + 7×7 平滑近似地面【估】；边缘与 far/face/北区网格融合） | Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved |
+| ESA WorldCover 10 m 2021 v200，tiles N33E108 / N33E111 | 地表底色（按类配色） | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium，CC BY 4.0 |
+| OpenStreetMap（API 0.6 map 调用，2026-12-03） | 道路、水体、用地、420 栋楼的轮廓与 building:levels（61 栋），立面/底商规则用的道路名与等级 | © OpenStreetMap contributors，ODbL |
+| 3D-GloBFP（Che et al. 2024, ESSD 16:5357），tiles 2285 / 2307（figshare 54101471 / 54107147） | 楼体轮廓 + 机器学习高度（97 %） | CC BY 4.0，https://doi.org/10.5194/essd-16-5357-2024 |
+| CMAB（Zhang, Zhao, Long 2025, Sci Data 12:430），city 341 | 第二高度（2.6 %）、功能类别（屋顶形式推断） | CC BY 4.0，https://doi.org/10.6084/m9.figshare.27992417 |
+| meshoptimizer `gltfpack` 1.3（npm，构建工具，仓库不含其代码） | glTF meshopt 压缩 + 量化 | MIT |
