@@ -32,6 +32,7 @@ for (const s of list) {
     r.draw = await p.evaluate(() => window.__yhDraw || null);   // r5: draw calls of the last frame (shadow+mirror+main+post)
     r.hist = await p.evaluate(() => window.__yhHist || null);
     r.gi = await p.evaluate(() => window.__giState || null); r.interactive_s = await p.evaluate(() => window.__yhInteractiveAt || null);
+    r.cubench = await p.evaluate(() => (window.__cubench ? window.__cubench() : null)).catch((e) => String(e).slice(0, 200));   // r10: ?cubench=1 cloud-pass timing
     r.logs = logs; r.ok = true;
   } catch (e) { r.error = String(e).slice(0, 500); }
   r.total_s = T(); await b.close().catch(() => {});

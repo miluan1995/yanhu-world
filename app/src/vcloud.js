@@ -50,7 +50,7 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
   const seed = new Float32Array(list.length * 4);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: true, side: THREE.FrontSide });
   const U = { uNoise: { value: tex }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uAmbC: { value: new THREE.Color(0.7, 0.76, 0.86) },
-    uSig: { value: +(Q.get('cusig') || 0.012) }, uCov: { value: +(Q.get('cucov') || 0.5) }, uDet: { value: +(Q.get('cudet') || 0.35) },
+    uSig: { value: +(Q.get('cusig') || 0.018) }, uCov: { value: +(Q.get('cucov') || 0.5) }, uDet: { value: +(Q.get('cudet') || 0.35) },
     uMs: { value: +(Q.get('cums') || 1) }, uTime: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -70,14 +70,15 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
         float h = clamp( q.y / ( 2.0 * HB.y ), 0.0, 1.0 );
         vec2 r2 = q.xz / HB.xz; float r = length( r2 );
         // cumulus envelope: wide flat base, narrowing rounded towers; vSeed.w sets how tall/towering
-        float R = mix( 0.98, 0.18 + 0.25 * vSeed.w, pow( h, 1.2 ) ) * smoothstep( 0.0, 0.06, h ) * ( 1.0 - smoothstep( 0.82 + 0.15 * vSeed.w, 1.0, h ) );
+        // r10b: dome profile (flattened hemisphere → taller cone with vSeed.w), flat dense base (r10a read as thin pillars)
+        float R = 0.97 * sqrt( max( 1.0 - pow( h, 1.6 - 0.7 * vSeed.w ), 0.0 ) ) * smoothstep( 0.0, 0.03, h );
         float env = clamp( 1.0 - r / max( R, 1e-3 ), 0.0, 1.0 );
         vec4 n = texture( uNoise, q * vec3( 1.15, 1.6, 1.15 ) + vSeed.xyz );
-        float d = clamp( ( n.r - ( 1.0 - env ) - ( 1.0 - uCov ) * 0.4 + 0.15 ) / 0.25, 0.0, 1.0 ) * smoothstep( 0.0, 0.15, env );
+        float d = clamp( ( n.r - ( 1.0 - env ) * mix( 0.6, 1.1, h ) - ( 1.0 - uCov ) * 0.4 + 0.2 ) / 0.25, 0.0, 1.0 ) * smoothstep( 0.0, 0.12, env );
         if ( d <= 0.0 ) return 0.0;
         float dn = texture( uNoise, q * 4.3 + vSeed.zxy + vec3( uTime * 0.002, 0.0, 0.0 ) ).g;
         d = clamp( d - ( 1.0 - dn ) * uDet * ( 1.0 - d ) * mix( 1.0, 0.6, h ), 0.0, 1.0 );   // erode the edges only
-        return d * mix( 0.6, 1.0, h );
+        return d * mix( 0.75, 1.0, h );
       }
       float cuHG( float c, float g ) { float g2 = g * g; return ( 1.0 - g2 ) / pow( 1.0 + g2 - 2.0 * g * c, 1.5 ); }   // ×4π`)
       .replace('#include <map_fragment>', `{
@@ -99,9 +100,9 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
             for ( int j = 0; j < NL; j++ ) { od += cuDens( q + uSun * ls * ( float( j ) + 0.5 ) ) * ls; ls *= 2.0; }
             od *= uSig * vSc;
             // multiple-scattering octaves (Wrenninge et al. 'Oz' 2013): a, b, c halved per octave
-            float ms = exp( -od ) * pA + 0.5 * exp( -od * 0.5 ) * ( cuHG( c, 0.325 ) * 0.5 + cuHG( c, -0.075 ) * 0.5 ) * uMs + 0.25 * exp( -od * 0.25 ) * uMs;
+            float ms = exp( -od ) * pA + 0.5 * exp( -od * 0.5 ) * ( cuHG( c, 0.325 ) * 0.5 + cuHG( c, -0.075 ) * 0.5 ) * uMs + 0.15 * exp( -od * 0.25 ) * uMs;
             float h = clamp( q.y / ( 2.0 * HB.y ), 0.0, 1.0 );
-            vec3 S = uSunC * ms + uAmbC * ( 0.45 + 0.55 * h );
+            vec3 S = uSunC * ms + uAmbC * ( 0.3 + 0.7 * h );
             float sg = max( d * uSig * vSc, 1e-6 ), tr = exp( -sg * dt );
             L += T * ( S - S * tr );   // (S − S·tr)/σ · σ: radiance already per unit scattering (albedo ≈ 1)
             T *= tr; if ( T < 0.02 ) break;
@@ -118,7 +119,7 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
     seed[i * 4] = r() * 7; seed[i * 4 + 1] = r() * 7; seed[i * 4 + 2] = r() * 7; seed[i * 4 + 3] = r(); });
   g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4));
   im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'sl-cumulus'; im.renderOrder = -1;
-  const SK = +(Q.get('cusun') || 0.62), AK = +(Q.get('cuamb') || 0.3), sky = new THREE.Color(0.78, 0.85, 1.0);
+  const SK = +(Q.get('cusun') || 0.5), AK = +(Q.get('cuamb') || 0.2), sky = new THREE.Color(0.78, 0.85, 1.0);
   im.userData.tick = (L, sunDir) => { if (sunDir) U.uSun.value.copy(sunDir).normalize();
     U.uSunC.value.copy(L.sunCol || U.uSunC.value).multiplyScalar(SK * L.sunI + 0.02); U.uAmbC.value.copy(sky).multiplyScalar(AK * L.sunI + 0.02);
     U.uTime.value = performance.now() / 1000; };

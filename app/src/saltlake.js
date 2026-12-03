@@ -151,6 +151,8 @@ function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leav
 // r9 · eye-level material detail without new textures (?eyer=0 off): world-space value noise modulates the albedo in the
 // fragment shader. 'hedge' = clipped-privet leaf clumps (dark gaps, lighter sunlit tips, lighter top face); 'wall' =
 // weathered concrete (mottling, faint 3 m panel joints, darker wet band toward the waterline at wl). Own code.
+// r10: hedge mean gain — r9's 0.62 base darkened the hedge ~16 % on average (eye p50 108 → 97); ?eyehg= (0.62 = r9)
+const EYEHG = (+(new URLSearchParams(location.search).get('eyehg') ?? 0.74)).toFixed(3);
 function worldDetail(mat, kind, wl = 0) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uWL = { value: wl };
@@ -166,7 +168,7 @@ function worldDetail(mat, kind, wl = 0) {
         float n1 = wdN( vWdP * 6.0 ), n2 = wdN( vWdP * 19.0 ), n3 = wdN( vWdP * 0.7 );
         float leaf = smoothstep( 0.25, 0.75, n1 * 0.6 + n2 * 0.4 );
         float gap = smoothstep( 0.62, 0.9, 1.0 - n2 ) * 0.55;
-        diffuseColor.rgb *= ( 0.62 + 0.62 * leaf ) * ( 1.0 - gap ) * ( 0.85 + 0.3 * n3 ) * ( 1.0 + 0.22 * smoothstep( 0.5, 0.95, vWdN.y ) );
+        diffuseColor.rgb *= ( ${EYEHG} + 0.62 * leaf ) * ( 1.0 - gap ) * ( 0.85 + 0.3 * n3 ) * ( 1.0 + 0.22 * smoothstep( 0.5, 0.95, vWdN.y ) );
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.12, 1.05, 0.8 ), smoothstep( 0.6, 0.9, n1 ) * 0.5 ); }` : `{
         float m1 = wdN( vWdP * 0.9 ), m2 = wdN( vWdP * 7.0 ), m3 = wdN( vWdP * vec3( 0.15, 2.5, 0.15 ) );
         float jx = abs( fract( ( vWdP.x + vWdP.z ) / 3.0 ) - 0.5 );
@@ -174,7 +176,7 @@ function worldDetail(mat, kind, wl = 0) {
         float wet = 1.0 - smoothstep( uWL + 0.2, uWL + 1.6 + 0.6 * m1, vWdP.y );
         diffuseColor.rgb *= mix( 1.0, 0.55, wet ) * mix( 1.0, 0.9, smoothstep( 0.55, 0.8, m3 ) ); }`));
   };
-  mat.customProgramCacheKey = () => 'wd-' + kind; mat.needsUpdate = true; return mat;
+  mat.customProgramCacheKey = () => 'wd-' + kind + EYEHG; mat.needsUpdate = true; return mat;
 }
 function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus: gaussian puffs on a flat base, fbm-eroded,
   // lit by the transmittance toward a high sun (density summed upward) → bright cauliflower tops, grey-blue flat bases
@@ -1156,6 +1158,13 @@ async function build(scene, ctx) {
     }
   } catch (e) { console.error('saltlake r6 cumulus failed', e); }
 
+  // r10 debug ?cubench=1: time the cumulus mesh alone (moved into an empty scene, same camera, gl.finish) against the
+  // scene without post, ×N each — a relative cost; on the CI runner this is SwiftShader (CPU), on a real GPU run it there.
+  if (Q.get('cubench')) window.__cubench = () => { const cu = root.getObjectByName('sl-cumulus'); if (!cu) return { none: true };
+    const gl = renderer.getContext(), N = +(Q.get('cubench')) > 1 ? +(Q.get('cubench')) : 5, bs = new THREE.Scene(), par = cu.parent;
+    const time = (sc) => { renderer.render(sc, camera); gl.finish(); const t0 = performance.now(); for (let i = 0; i < N; i++) renderer.render(sc, camera); gl.finish(); return (performance.now() - t0) / N; };
+    const empty = time(bs); bs.add(cu); const cloud = time(bs); par.add(cu); const full = time(scene); par.remove(cu); const noCu = time(scene); par.add(cu);
+    return { n: N, empty_ms: +empty.toFixed(2), cloud_only_ms: +cloud.toFixed(2), scene_ms: +full.toFixed(2), scene_without_cu_ms: +noCu.toFixed(2), info: window.__slcu || 'sprites' }; };
   // r4 debug: ?mirhide=sl-cw,sl-trees,... hides meshes (by name prefix) from the planar reflection only; 'sl-far-mirror' drops
   // the 400 m backdrop copy from it
   if (Q.get('mirhide')) { const L = Q.get('mirhide').split(',');
