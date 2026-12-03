@@ -91,7 +91,7 @@ const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
 // r7: hero day = the causeway target (user rule; platform/junction stills are a hazier day — live haze now comes from the AOD,
 // weather.js). Milky veil .8 → .2 and horizon band .7 → .1: runs c0/c2 showed turbidity/haze only move brightness, the band
 // over direction.y < .32 (all the sky the review cameras see) held the sky tiles at sat .17 vs .32–.60 (d1: .25 → .32 frame)
-const SL_SKY = { cy: 1.0, hz: 0.2, hzn: 0.1, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
+const SL_SKY = { cy: 0.6, hz: 0.2, hzn: 0.1, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
 // r2 exposure: noon frames measured ~20 % darker than the targets (p50 100 vs 123). EXPO scales the metered
 // exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
 const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : 0.72));
@@ -203,7 +203,8 @@ export class Lighting {
     // r8 (?skycy=, 0 = r7): the causeway hero still's open sky is a deep cyan (sRGB 37/182/211, hue 190°) where Preetham +
     // haze gives a lavender-blue (122/169/206, hue 206°): the target camera's polariser / white balance strips red from the
     // blue sky. View-only like skyView (the env/IBL capture runs with 0, so ambient light is not tinted); its mirror image
-    // in the brine follows. Above the horizon band only 【估 strength】
+    // in the brine follows. Above the horizon band only 【估 strength】. r8: b3 (obody .5) preferred 1, final f1 (obody .3,
+    // denser deck) preferred .6 (causeway FLIP .545 → .541) → .6
     u.skyCy = { value: +(QS.get('skycy') ?? (SL ? SL_SKY.cy : 0)) };
     sky.material.fragmentShader = sky.material.fragmentShader
       .replace('void main() {', 'uniform float skyCy;\nuniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nuniform float skyHzn;\nuniform float skyHznG;\nuniform float skyZL;\nuniform float skyView;\nvoid main() {')
