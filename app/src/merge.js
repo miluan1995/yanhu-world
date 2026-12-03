@@ -129,3 +129,57 @@ export function gtaoDistance(ao, camera) {
       if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere); }
       sp.applyMatrix4(o.matrixWorld); if (cp.distanceTo(sp.center) - sp.radius > D) { o.visible = false; cache.push(o); } }); };
 }
+
+// city-5 perf · shadow proxies (?shp=0 off, ?shp=<cell m>, default 200): at the spawn the 2 CSM cascades drew 275 calls —
+// every static caster (钟楼 GLB parts, landmark pieces, merged chunks, strip kit) once per cascade. Each static, opaque,
+// non-instanced caster outside the city tiles / player is copied (positions + index only, world space) into ONE depth-only
+// proxy per CELL × CELL m cell and shadow side; the proxy lives on layer 7, which only the shadow cameras see (r187
+// WebGLShadowMap uses shadow.camera.layers when it has a layer other than 0), and the original stops casting. Same
+// triangles → same shadows; main / GTAO / mirror passes untouched. Safety: every 60 frames the originals' world matrices
+// are compared with the baked ones; a cell whose part moved is dropped and its parts cast again.
+const SHL = 7;
+export function shadowProxies(scene, camera, { skipRoots = [], cell = 200 } = {}) {
+  const skip = new Set(); for (const r of skipRoots) if (r) r.traverse(o => skip.add(o));
+  scene.updateMatrixWorld(true);
+  const OBR = THREE.Object3D.prototype.onBeforeRender, sp = new THREE.Sphere(), cells = new Map(); let nIn = 0;
+  const SIDE = { 0: 1, 1: 0, 2: 2 };
+  scene.traverse(o => {
+    if (!o.isMesh || skip.has(o) || !o.castShadow || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences) return;
+    if (o.onBeforeRender !== OBR || o.frustumCulled === false || o.customDepthMaterial || o.customDistanceMaterial) return;
+    let v = o; while (v) { if (!v.visible) return; v = v.parent; }
+    const m = o.material; if (!m || Array.isArray(m) || m.transparent || m.alphaTest > 0 || m.alphaMap || m.displacementMap || m.alphaToCoverage || (m.clippingPlanes && m.clippingPlanes.length)) return;
+    const g = o.geometry; if (!g.attributes.position || g.morphAttributes.position || !(g.attributes.position.count > 0)) return;
+    if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!(sp.radius < 2000)) return;
+    const side = m.shadowSide ?? SIDE[m.side] ?? 1, key = side + '|' + Math.floor(sp.center.x / cell) + ',' + Math.floor(sp.center.z / cell);
+    (cells.get(key) || cells.set(key, { side, parts: [] }).get(key)).parts.push(o); nIn++;
+  });
+  const holder = new THREE.Group(); holder.name = 'shproxy'; scene.add(holder);
+  const live = [], mats = {};
+  for (const c of cells.values()) {
+    let nv = 0, ni = 0; for (const o of c.parts) { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+    const P = new Float32Array(nv * 3), I = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni), v = new THREE.Vector3(); let pv = 0, pi = 0;
+    for (const o of c.parts) { const g = o.geometry, at = g.attributes.position, n = at.count, flip = o.matrixWorld.determinant() < 0;
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld); P[(pv + i) * 3] = v.x; P[(pv + i) * 3 + 1] = v.y; P[(pv + i) * 3 + 2] = v.z; }
+      const idx = g.index, cnt = idx ? idx.count : n;
+      for (let t = 0; t < cnt; t += 3) { const a = idx ? idx.getX(t) : t, b = idx ? idx.getX(t + 1) : t + 1, d = idx ? idx.getX(t + 2) : t + 2;
+        I[pi++] = pv + a; I[pi++] = pv + (flip ? d : b); I[pi++] = pv + (flip ? b : d); }
+      pv += n; }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(P, 3)); pg.setIndex(new THREE.BufferAttribute(I, 1)); pg.computeBoundingSphere();
+    const mat = mats[c.side] || (mats[c.side] = new THREE.MeshBasicMaterial({ colorWrite: false, side: c.side === 1 ? THREE.BackSide : c.side === 2 ? THREE.DoubleSide : THREE.FrontSide }));
+    mat.shadowSide = c.side;   // explicit: the proxy's depth pass culls exactly like the originals' did
+    const pm = new THREE.Mesh(pg, mat); pm.name = 'shproxy'; pm.castShadow = true; pm.receiveShadow = false; pm.layers.set(SHL); pm.matrixAutoUpdate = false; holder.add(pm);
+    for (const o of c.parts) o.castShadow = false;
+    live.push({ pm, parts: c.parts, mw: c.parts.map(o => o.matrixWorld.clone()) });
+  }
+  holder.updateMatrixWorld(true);
+  const lights = []; scene.traverse(o => { if (o.isLight && o.shadow) lights.push(o); });
+  console.log('shadow proxies: casters', nIn, '→', live.length, 'proxies, lights', lights.length);
+  window.__shProxy = { casters: nIn, proxies: live.length, dropped: 0 };
+  let k = 0;
+  return { update() {
+    const mask = camera.layers.mask | (1 << SHL);
+    for (const l of lights) l.shadow.camera.layers.mask = mask;
+    if ((k++ % 60) !== 59) return;
+    for (let i = live.length - 1; i >= 0; i--) { const e = live[i];
+      if (e.parts.some((o, j) => !o.matrixWorld.equals(e.mw[j]))) { for (const o of e.parts) o.castShadow = true; holder.remove(e.pm); e.pm.geometry.dispose(); live.splice(i, 1); window.__shProxy.dropped++; } } } };
+}

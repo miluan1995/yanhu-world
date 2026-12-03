@@ -293,7 +293,7 @@ export class Lighting {
         if (this.registered.has(m)) continue;
         this.registered.add(m);
         const orig = m.onBeforeCompile, hasOrig = orig !== THREE.Material.prototype.onBeforeCompile;
-        const tag = (m.userData.hooks || []).join('+') + (hasOrig ? '+own' + m.uuid.slice(0, 4) : '');
+        const tag = (m.userData.hooks || []).join('+') + (hasOrig ? (m.userData.hookKey ? '+hk:' + m.userData.hookKey : '+own' + m.uuid.slice(0, 4)) : '');   // city-5: hookKey = one shared program for materials with the same hook (city tile grounds)
         if (this.csm) {
           this.csm.setupMaterial(m);
           const csmHook = m.onBeforeCompile;

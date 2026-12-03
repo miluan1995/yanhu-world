@@ -18,7 +18,7 @@ import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from './roofs.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
-import { mergeStatic, diag, distanceRules, gtaoDistance } from './merge.js';
+import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from './merge.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -100,11 +100,15 @@ const heightAt = (x, z) => {
   const detail = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.jpg');
   detail.wrapS = detail.wrapT = THREE.RepeatWrapping; detail.colorSpace = THREE.SRGBColorSpace; detail.anisotropy = 8;
   const gmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
+  const SEAMB = new URLSearchParams(location.search).get('cseam') !== '0' && new URLSearchParams(location.search).get('sl') === '1';
   const span = [G.x1 - G.x0, G.z1 - G.z0];
   gmat.onBeforeCompile = (sh) => {
     sh.uniforms.detailMap = { value: detail }; sh.uniforms.detailScale = { value: new THREE.Vector2(span[0] / 3, span[1] / 3) };
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D detailMap; uniform vec2 detailScale;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 d = texture2D(detailMap, vMapUv * detailScale).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }');
+      .replace('#include <map_fragment>', SEAMB ? `{ vec2 eM = min(vMapUv, 1.0 - vMapUv) * detailScale * 3.0; float eD = min(eM.x, eM.y);   // city-5 seam: metres to the rect edge
+          diffuseColor *= texture2D(map, vMapUv, 1.7 * (1.0 - smoothstep(10.0, 160.0, eD))); }   // → the city LOD0 ground's 3.1 m / px at the edge (mip bias log2 3.2)
+        { vec3 d = texture2D(detailMap, vMapUv * detailScale).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }`
+        : '#include <map_fragment>\n{ vec3 d = texture2D(detailMap, vMapUv * detailScale).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }');
   };
   const m = new THREE.Mesh(g, gmat);
   m.receiveShadow = true; scene.add(m);
@@ -309,7 +313,7 @@ const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 { const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = heightAt(pos.x, pos.z); } }
 // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
-const shotCam = (() => { const q = new URLSearchParams(location.search).get('cam'); if (!q) return null;
+let shotCam = (() => { const q = new URLSearchParams(location.search).get('cam'); if (!q) return null;
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
   const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
   document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();
@@ -383,7 +387,7 @@ function simDate() {
 // material (colour = material colour × its texture's mean, measured once on a 8×8 canvas; compressed textures → ×0.75 【估】).
 // A tile's proxy replaces its parts while the camera is > FARD m outside the tile. ?farcity=0 off, ?farcity=<m>.
 const FARD = +(new URLSearchParams(location.search).get('farcity') ?? 1200);
-let farLOD = null, nMerged = false, distRules = null;
+let farLOD = null, nMerged = false, distRules = null, shProx = null;
 window.__yhDiag = () => diag(scene, camera);
 function buildFarLOD() {
   const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
@@ -453,6 +457,37 @@ function buildFarLOD() {
   };
 }
 
+// city-5 · walk / drive path test (?walktest=walk|car, run by tools/shots/shots.mjs once the city tiles for the shot camera
+// are resident): the player physics below (same speed, radius, gravity, ground and wall push-out as the frame loop) is stepped
+// at a fixed 50 ms for `dist` m along the shot camera's heading on the city tiles; every 10 m the collision ground is checked
+// against the rendered surface (downward ray onto the city meshes). Then the player is left at the end with the chase camera.
+const groundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; return (CITY && !inN ? CITY.heightAt(x, z) : null) ?? heightAt(x, z); };
+window.__walkTest = (kind = 'walk', dist = 200) => {
+  if (!shotCam) return { err: 'no shot camera' }; if (!MODES[kind]) kind = 'walk';
+  const Mo = MODES[kind], dx = shotCam.t.x - shotCam.p.x, dz = shotCam.t.z - shotCam.p.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+  const P = new THREE.Vector3(shotCam.p.x, 0, shotCam.p.z), E = world.extent; P.y = groundAtW(P.x, P.z);
+  let v = 0, steps = 0, push = 0, pushMax = 0, nullG = 0, air = 0, maxFloat = 0, minBelow = 0, along = 0; const dt = 0.05, sp = Mo.v, maxSteps = Math.ceil(dist / (sp * dt) * 1.6);
+  const ray = new THREE.Raycaster(); ray.layers.enable(5); const cityRoot = CITY && CITY.root, samples = []; let nextS = 0; const dn = new THREE.Vector3(0, -1, 0);
+  const t0 = performance.now();
+  while (along < dist && steps < maxSteps) { steps++;
+    P.x += ux * sp * dt; P.z += uz * sp * dt;
+    const inN = P.x > E.x0 && P.x < E.x1 && P.z > E.z0 && P.z < E.z1, gC = CITY && !inN ? CITY.heightAt(P.x, P.z) : null; if (CITY && !inN && gC == null) nullG++;
+    const g = gC ?? heightAt(P.x, P.z);
+    v -= 9.8 * dt; P.y += v * dt; if (P.y <= g) { P.y = g; v = 0; } else air++;
+    maxFloat = Math.max(maxFloat, P.y - g); minBelow = Math.min(minBelow, P.y - g);
+    const bx = P.x, bz = P.z; pushOut(P, Mo.r, P.y); if (CITY && !inN) CITY.pushOut(P, Mo.r, P.y);
+    const pd = Math.hypot(P.x - bx, P.z - bz); if (pd > 0.01) push++; pushMax = Math.max(pushMax, pd);
+    along = (P.x - shotCam.p.x) * ux + (P.z - shotCam.p.z) * uz;
+    if (along >= nextS && cityRoot) { nextS += 10; ray.set(new THREE.Vector3(P.x, P.y + 60, P.z), dn); ray.far = 200;
+      const hits = ray.intersectObject(cityRoot, true).filter(h => h.object.visible && h.object.isMesh && !h.object.isInstancedMesh && h.object.name !== 'city-l2');
+      const h = hits[0]; samples.push({ s: Math.round(along), x: +P.x.toFixed(1), z: +P.z.toFixed(1), feet: +P.y.toFixed(2), surf: h ? +h.point.y.toFixed(2) : null, kind: h ? (h.object.material?.userData?.cityKind || h.object.material?.name || h.object.name) : null, dh: h ? +(P.y - h.point.y).toFixed(2) : null }); } }
+  const lat = Math.abs(-(P.x - shotCam.p.x) * uz + (P.z - shotCam.p.z) * ux), dhs = samples.filter(q => q.dh != null).map(q => Math.abs(q.dh));
+  const res = { kind, dist, steps, along: +along.toFixed(1), lateral: +lat.toFixed(2), stuck: along < dist * 0.95, pushSteps: push, pushMax: +pushMax.toFixed(2), nullGround: nullG, airSteps: air,
+    maxFloat: +maxFloat.toFixed(3), minBelow: +minBelow.toFixed(3), surfHits: dhs.length, surfDhMax: dhs.length ? +Math.max(...dhs).toFixed(2) : null, surfDhMean: dhs.length ? +(dhs.reduce((a, b) => a + b, 0) / dhs.length).toFixed(2) : null, ms: Math.round(performance.now() - t0), samples };
+  // leave the player at the end of the path, chase camera behind it looking along the path
+  setMode(kind); pos.copy(P); vy = 0; ctl.yaw = Math.atan2(-ux, -uz); heading = ctl.yaw + Math.PI; ctl.pitch = 0.25;
+  shotCam = null; player.visible = true; window.__snapCam = true; window.__walkRes = res; console.log('walktest', JSON.stringify(res).slice(0, 280)); return res; };
+
 // ---------- loop ----------
 const timer = new THREE.Timer(); timer.connect(document);   // r183+: Timer replaces Clock (pass 2)
 const sunDir = new THREE.Vector3();
@@ -490,7 +525,7 @@ renderer.setAnimationLoop(() => {
   const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
   const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
   cp.y = Math.max(cp.y, groundAt(cp.x, cp.z) + 0.5);
-  camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); camera.lookAt(tgt);
+  camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam) { camera.position.copy(cp); window.__snapCam = false; } camera.lookAt(tgt);
   if (shotCam) { camera.position.copy(shotCam.p); camera.fov = shotCam.fov; camera.updateProjectionMatrix(); camera.lookAt(shotCam.t); player.visible = false; }
 
   // sun & sky
@@ -524,8 +559,13 @@ renderer.setAnimationLoop(() => {
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
+    // city-5: depth-only shadow proxies per 200 m cell for the static casters (merge.js shadowProxies), before the distance
+    // rules collect the small casters that are still casting; ?shp=0 off
+    const SHP = +(new URLSearchParams(location.search).get('shp') ?? 200);
+    if (SHP > 0) shProx = shadowProxies(scene, camera, { skipRoots: [scene.getObjectByName('city'), scene.getObjectByName('farlod'), player], cell: SHP });
     distRules = distanceRules(scene, camera); gtaoDistance(lighting.gtao, camera); }
   if (distRules) distRules.update();
+  if (shProx) shProx.update();
   if (!farLOD && FARD > 0 && new URLSearchParams(location.search).get('sl') === '1' && (window.__yhPending || 0) <= 0 && window.__frames > 1) farLOD = buildFarLOD();
   if (farLOD && giDone) farLOD.update(camera);                       // (the GI bake's cube renders keep the full-detail parts)
   window.__yhCull && window.__yhCull.apply(camera);

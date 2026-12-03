@@ -7,7 +7,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: app/public/data/city
-        key: city-tiles-v2-${{ hashFiles('pipeline/build_city.py', 'pipeline/city/**', 'tools/facades/gen_facades.py', 'app/public/data/world.json', 'app/public/data/terrain.bin', 'app/public/data/saltlake/far.*', 'app/public/data/saltlake/face.*', 'app/public/data/saltlake/meta.json', 'app/public/data/saltlake/terrain.bin') }}
+        key: city-tiles-v2-${{ hashFiles('pipeline/build_city.py', 'pipeline/city/**', 'tools/facades/gen_facades.py', 'app/public/data/world.json', 'app/public/data/ground.jpg', 'app/public/data/terrain.bin', 'app/public/data/saltlake/far.*', 'app/public/data/saltlake/face.*', 'app/public/data/saltlake/meta.json', 'app/public/data/saltlake/terrain.bin') }}
     - if: steps.tiles.outputs.cache-hit != 'true'
       uses: actions/cache@v4
       with:

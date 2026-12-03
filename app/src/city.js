@@ -32,7 +32,20 @@ async function build(scene, { camera, base, mats }) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   const groundMats = new Map();
-  const D0 = +(Q.get('citylod0') || 900), D1 = +(Q.get('citylod1') || 3000), D1B = 1500;   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
+  // city-5 seam: the north world's ground detail (CC0 plaster, 1 tile = 3 m, mean-preserving ×(d / 0.62) at 0.75, main.js) on
+  // the city ground too, so the two grounds read the same up close where they meet; ?cseam=0 off
+  let gDetail = null;
+  if (Q.get('cseam') !== '0') { const dt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.jpg');
+    dt.wrapS = dt.wrapT = THREE.RepeatWrapping; dt.colorSpace = THREE.SRGBColorSpace; dt.anisotropy = 8;
+    gDetail = (sh) => { sh.uniforms.gDetailMap = { value: dt };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGdW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW; uniform sampler2D gDetailMap;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 d = texture2D(gDetailMap, vGdW.xz / 3.0).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }'); }; }
+  const D0 = +(Q.get('citylod0') || 900), D1 = +(Q.get('citylod1') || 3000), D1B = 1500;
+  // city-5: LOD1 ring 2.4 km for a camera near the ground (< 120 m up; beyond that the haze + the north world hide it), 3 km
+  // from the air (first-load street 4.9 → ≤ 4.5 MB); far-tile rules: a LOD0 tile's walls / roofs / trees stop casting beyond
+  // CSD m (the CSM reaches 420 m), its trees stop casting beyond TSD m and drop their trunks beyond TTD m; ?cperf=0 off
+  const D1G = +(Q.get('citylod1g') || 2400), CP = Q.get('cperf') !== '0', CSD = +(Q.get('ccsd') || 450), TSD = +(Q.get('ctsd') || 220), TTD = +(Q.get('cttd') || 350);   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
   const B0 = +(Q.get('citylod0mb') || 1.8) * 1e6;   // city-3: resident LOD0 byte budget
   window.__cityBusy = 0; window.__cityStats = { bytes: 0, loads: 0, lod: [0, 0, 0] };
   const fetchGLB = async (f) => { window.__cityBusy++;
@@ -66,10 +79,14 @@ async function build(scene, { camera, base, mats }) {
         o.castShadow = lod === 0; o.receiveShadow = true;
       } else if (name === 'city_ground') {
         const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false; if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace; }
+        if (gDetail) { m.onBeforeCompile = gDetail; m.userData.hookKey = 'city-ground-c5'; m.customProgramCacheKey = () => 'city-ground-c5'; }
         groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;
       } else { o.material.dispose?.(); o.material = vcMat; o.receiveShadow = lod < 2; o.castShadow = false; o.userData.cityWalls = lod === 1; }
       o.name = 'city-l' + lod;
     });
+    // city-5: per-tile shadow / tree distance rules (update below): the wall + roof casters and the instanced trees of this tile
+    const cst = [], trs = []; obj.traverse(o => { if (o.isInstancedMesh && o.name === 'city-trees') trs.push(o); else if (o.isMesh && o.castShadow) cst.push(o); });
+    obj.userData.cast = cst; obj.userData.trees = trs; obj.userData.castOn = true; obj.userData.treeLvl = 2;
     obj.userData.col = collisionOf(obj, e, lod);   // city-4: walk / drive on the city tiles
     window.__yhRegister?.(obj);
     return obj;
@@ -136,7 +153,8 @@ async function build(scene, { camera, base, mats }) {
     order.sort((a, b) => a[0] - b[0]);
     let b0 = 0;
     for (const [, e, v] of order) { const d = e.d, by = e.t.bytes ? e.t.bytes[0] : 6e5;
-      let want = d < D0 ? 0 : d < D1 ? 1 : 2;
+      const d1 = CP && p.y < 120 ? D1G : D1;
+      let want = d < D0 ? 0 : d < d1 ? 1 : 2;
       if (want === 0 && !v && d > 150) want = 1;
       if (want === 0 && b0 + by > B0 && b0 > 0) want = 1;
       if (want === 1 && !v && d > D1B) want = 2;
@@ -154,6 +172,10 @@ async function build(scene, { camera, base, mats }) {
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
     }
     const st = window.__cityStats.lod = [0, 0, 0]; for (const e of tiles.values()) st[e.cur]++;
+    if (CP) for (const e of tiles.values()) { const o = e.obj[0]; if (!o || !o.userData.cast) continue;
+      const on = e.d < CSD; if (on !== o.userData.castOn) { o.userData.castOn = on; for (const m of o.userData.cast) m.castShadow = on; }
+      const lvl = e.d < TSD ? 2 : e.d < TTD ? 1 : 0;   // 2: trees cast, 1: no tree shadows, 0: crowns only
+      if (lvl !== o.userData.treeLvl) { o.userData.treeLvl = lvl; o.userData.trees.forEach((im, k) => { im.castShadow = lvl === 2; if (k === 0) im.visible = lvl > 0; }); } }
   };
   update(); setInterval(update, 300);
   console.log('city: tiles', tiles.size, 'buildings', man.tiles.reduce((s, t) => s + t.nb, 0));
@@ -199,7 +221,7 @@ function collisionOf(obj, e, lod) {
 
 // city-4 street kit: shared materials for the LOD0 street layers + instanced trees from the tile's point primitive
 function streetKit(Q) {
-  const off = Q.get('street') === '0';
+  const off = Q.get('street') === '0', RDD = Q.get('cperf') === '0' ? 1e5 : +(Q.get('rdd') || 300), WDD = Q.get('cperf') === '0' ? 1e5 : 140;
   const worldPos = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vStW;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvStW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vStW;\nfloat stH(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat stN(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(stH(i), stH(i + vec2(1, 0)), f.x), mix(stH(i + vec2(0, 1)), stH(i + vec2(1, 1)), f.x), f.y); }'); };
@@ -212,9 +234,11 @@ function streetKit(Q) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRdU = aRdU; vRdA = aRdA; vRdB = aRdB;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;\nfloat rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1.0 - smoothstep(hw - fw * 0.5, hw + fw * 0.5, abs(x - c)); }')
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { float x = vRdU.x, s = vRdU.y, w = vRdA.x, lanes = mod(vRdA.y, 16.0), ow = step(15.5, vRdA.y), rk = vRdB.x, jd = vRdB.y;
-        float n = stN(vStW.xz * 0.35) * 0.6 + stN(vStW.xz * 2.1) * 0.4; diffuseColor.rgb *= (0.82 + 0.36 * n) * 0.6;   // c3 citystreet: asphalt read light grey → ×0.6 【估】
-        float on = (rk < 8.5 ? 1.0 : 0.0) * smoothstep(0.0, 1.5, jd), dash = step(fract(s / 15.0), 0.4);
+      { const float RDD = ${RDD.toFixed(1)}; float x = vRdU.x, s = vRdU.y, w = vRdA.x, lanes = mod(vRdA.y, 16.0), ow = step(15.5, vRdA.y), rk = vRdB.x, jd = vRdB.y;
+        float vd = length(vViewPosition);   // city-5: lane lines / fine wear only within RDD m (sub-pixel beyond; the loop was paid on every far road pixel)
+        float n = stN(vStW.xz * 0.35) * 0.6 + (vd < RDD ? stN(vStW.xz * 2.1) : 0.5) * 0.4; diffuseColor.rgb *= (0.82 + 0.36 * n) * 0.6;   // c3 citystreet: asphalt read light grey → ×0.6 【估】
+        if (vd < RDD) {
+        float on = (rk < 8.5 ? 1.0 : 0.0) * smoothstep(0.0, 1.5, jd) * (1.0 - smoothstep(RDD * 0.7, RDD, vd)), dash = step(fract(s / 15.0), 0.4);
         float white = 0.0, yel = 0.0;
         if (rk < 7.5 && w > 6.0) white = max(rdL(x, 0.45, 0.08), rdL(x, w - 0.45, 0.08));
         if (ow < 0.5 && lanes >= 2.0) { if (rk < 5.5) yel = max(rdL(x, w * 0.5 - 0.15, 0.075), rdL(x, w * 0.5 + 0.15, 0.075)); else white = max(white, rdL(x, w * 0.5, 0.075) * step(fract(s / 6.0), 0.33)); }
@@ -222,15 +246,16 @@ function streetKit(Q) {
         for (int k = 1; k < 4; k++) { if (float(k) >= per) break; float c = float(k) * lw; white = max(white, rdL(x, c, 0.075) * dash); if (ow < 0.5) white = max(white, rdL(x, w - c, 0.075) * dash); }
         float wear = 0.75 + 0.25 * stN(vStW.xz * 1.3);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.72, 0.68), white * on * wear);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.44, 0.08), yel * on * wear); }`); };
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.44, 0.08), yel * on * wear); } }`); };
   road.userData.cityKind = 'city_road';
   // kerbs / sidewalks / plazas: vertex colour × 0.5 m paver joints (uv = metres) + mottling
   const walk = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   walk.onBeforeCompile = (sh) => { worldPos(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 p = vStW.xz; vec2 g = abs(fract(p * vec2(2.0, 4.0)) - 0.5); float fw = max(fwidth(p.x * 4.0), 1e-3);
-        float j = smoothstep(0.5 - fw, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.3, 0.9, fw * 4.0));
-        float n = stN(p * 0.5) * 0.5 + stH(floor(p * vec2(2.0, 4.0))) * 0.5; diffuseColor.rgb *= (0.86 + 0.24 * n) * (1.0 - 0.28 * j); }`); };
+      { vec2 p = vStW.xz; float j = 0.0, h = 0.5;
+        if (length(vViewPosition) < ${WDD.toFixed(1)}) { vec2 g = abs(fract(p * vec2(2.0, 4.0)) - 0.5); float fw = max(fwidth(p.x * 4.0), 1e-3);   // city-5: joints faded out by ~80 m anyway (fw term)
+          j = smoothstep(0.5 - fw, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.3, 0.9, fw * 4.0)); h = stH(floor(p * vec2(2.0, 4.0))); }
+        float n = stN(p * 0.5) * 0.5 + h * 0.5; diffuseColor.rgb *= (0.86 + 0.24 * n) * (1.0 - 0.28 * j); }`); };
   walk.userData.cityKind = 'city_walk';
   const water = new THREE.MeshStandardMaterial({ color: 0x2f4a4c, roughness: 0.1, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   water.userData.cityKind = 'city_water';

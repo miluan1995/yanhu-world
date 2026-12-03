@@ -231,6 +231,33 @@ for w, c, p in roads:
     dr.line(p, fill=col, width=max(1, int(w * SC)), joint='curve')
 ground = np.asarray(img)
 print('ground', ground.shape, 'roads', len(roads))
+# city-5 · colour continuity at the north-world seam (CITY_SEAM=0 off): within SEAM_B m outside the north rect the tile
+# ground keeps its own detail (roads, land cover edges) but takes the north world's low-frequency colour — the north
+# ground.jpg sampled at the nearest point inside its rect (edge-clamped), both blurred to ~40 m — fading to the city's own
+# palette over the band. The two were built from different palettes (north: tan built-up, city: grey WorldCover 50), which
+# read as a hard edge where the hole meets the tiles.
+SEAM_B = 220.0
+if os.environ.get('CITY_SEAM', '1') == '1':
+    NGd = world['ground']; ng = Image.open(os.path.join(DATA, NGd['file'])).convert('RGB')
+    gw, gh = max(8, ng.width // 8), max(8, ng.height // 8)   # ≈ 8 m / px
+    ngs = np.asarray(ng.resize((gw, gh), Image.BILINEAR).filter(ImageFilter.GaussianBlur(6))).astype(np.float32)
+    bx0, bx1, bz0, bz1 = NORTH[0] - SEAM_B, NORTH[1] + SEAM_B, NORTH[2] - SEAM_B, NORTH[3] + SEAM_B
+    j0 = max(0, int((bx0 - X0) * SC)); j1 = min(PX, int((bx1 - X0) * SC) + 1); i0 = max(0, int((bz0 - Z0) * SC)); i1 = min(PZ, int((bz1 - Z0) * SC) + 1)
+    if j1 > j0 and i1 > i0:
+        sub = ground[i0:i1, j0:j1].astype(np.float32)
+        low = np.asarray(Image.fromarray(ground[i0:i1, j0:j1]).filter(ImageFilter.GaussianBlur(40.0 * SC / 2.5))).astype(np.float32)
+        XX, ZZ = np.meshgrid(px[j0:j1], pz[i0:i1])
+        cx = np.clip(XX, NORTH[0] + 4, NORTH[1] - 4); cz = np.clip(ZZ, NORTH[2] + 4, NORTH[3] - 4)
+        uj = np.clip(((cx - NGd['x0']) / (NGd['x1'] - NGd['x0']) * gw).astype(int), 0, gw - 1)
+        ui = np.clip(((cz - NGd['z0']) / (NGd['z1'] - NGd['z0']) * gh).astype(int), 0, gh - 1)
+        nlow = ngs[ui, uj]
+        dd = np.hypot(np.maximum(np.maximum(NORTH[0] - XX, XX - NORTH[1]), 0), np.maximum(np.maximum(NORTH[2] - ZZ, ZZ - NORTH[3]), 0))
+        wgt = ss(np.clip(1 - dd / SEAM_B, 0, 1))[..., None]
+        out = np.clip(sub + (nlow - low) * wgt, 0, 255).astype(np.uint8)
+        if os.environ.get('CITY_SEAMDUMP'):   # debug: before | after crops of the band
+            Image.fromarray(np.concatenate([sub.astype(np.uint8), out], 1)).save(os.environ['CITY_SEAMDUMP'])
+        ground = ground.copy(); ground[i0:i1, j0:j1] = out
+        print('seam blend: %d x %d px, mean shift %s' % (j1 - j0, i1 - i0, np.round(((nlow - low) * wgt).reshape(-1, 3).mean(0), 1).tolist()))
 GBLUR = np.asarray(Image.fromarray(ground).filter(ImageFilter.BoxBlur(3))).astype(np.float32) / 255.0
 
 
