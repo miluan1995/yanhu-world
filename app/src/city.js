@@ -55,13 +55,15 @@ async function build(scene, { camera, base, mats }) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGdW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW; uniform sampler2D gDetailMap;')
         .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 d = texture2D(gDetailMap, vGdW.xz / 3.0).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }'); }; }
-  const D0 = +(Q.get('citylod0') || 900), D1 = +(Q.get('citylod1') || 3000), D1B = 1500;
+  const D0 = +(Q.get('citylod0') || 900), D1 = +(Q.get('citylod1') || 3000);
   // city-5: LOD1 ring 2.4 km for a camera near the ground (< 120 m up; beyond that the haze + the north world hide it), 3 km
   // from the air (first-load street 4.9 → ≤ 4.5 MB); far-tile rules: a LOD0 tile's walls / roofs / trees stop casting beyond
   // CSD m (the CSM reaches 420 m), its trees stop casting beyond TSD m and drop their trunks beyond TTD m; ?cperf=0 off
-  const D1G = +(Q.get('citylod1g') || 2400), CP = Q.get('cperf') !== '0', CSD = +(Q.get('ccsd') || 450), TSD = +(Q.get('ctsd') || 220), TTD = +(Q.get('cttd') || 350), D1A = CP ? +(Q.get('citylod1a') || 2600) : D1;   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
+  const D1G = +(Q.get('citylod1g') || 2400), CP = Q.get('cperf') !== '0', CSD = +(Q.get('ccsd') || 450), TSD = +(Q.get('ctsd') || 220), TTD = +(Q.get('cttd') || 350), D1A = CP ? +(Q.get('citylod1a') || 2200) : D1, D1B = CP ? +(Q.get('citylod1b') || 1000) : 1500;   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
   const B0 = +(Q.get('citylod0mb') || 1.8) * 1e6;
-  // city-6: LOD1 ring from the air 3 → 2.6 km (citystreet 5.53 / cityshore 5.94 MB first-load; the far ring sits in the haze); ?citylod1a=   // city-3: resident LOD0 byte budget
+  // city-6: first-load ≤ 5 MB on citystreet / cityshore (were 5.53 / 5.94; tiles are 1600 m so only whole-tile steps count,
+  // checked with work/city-6/sim.py): LOD1 ring from the air 3 → 2.2 km (?citylod1a=), LOD1 for tiles outside the view wedge
+  // only within 1 km (was 1.5; ?citylod1b=) — behind the camera they stay on LOD2 until you turn   // city-3: resident LOD0 byte budget
   window.__cityBusy = 0; window.__cityStats = { bytes: 0, loads: 0, lod: [0, 0, 0] };
   const fetchGLB = async (f) => { window.__cityBusy++;
     try { const buf = await (await fetch(B + f)).arrayBuffer(); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
