@@ -529,13 +529,7 @@ async function build(scene, ctx) {
   const DSUBW = season === 'summer' ? +(Q.get('dsub') ?? 600) : 0;
   if (DSUBW > 0) for (const d of dykes.d) if (d.p.some(([x, z]) => nearCw(x, z) < DSUBW)) {   // bbox + 20 m (covers the clamped DEM too)
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of d.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    // look: a basin mirror (weight .99, drawn at WL like the basins) when most of the dyke's vertices sit next to a big basin
-    // beside the causeway, else the open lake (run f0: open-lake fill read as dark blue bands inside the bright basin mirror)
-    const pip = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, zi] = r[i], [xj, zj] = r[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-    const bas = water.ponds.filter(p => p.k === 'pond' && bigBasin(p)); let nb = 0;
-    for (const [x, z] of d.p) if (bas.some(p => [[4, 0], [-4, 0], [0, 4], [0, -4]].some(([dx, dz]) => pip(x + dx, z + dz, p.p)))) nb++;
-    const inB = nb > d.p.length / 2;
-    pushW(triPoly({ p: [[x0 - 20, z0 - 20], [x1 + 20, z0 - 20], [x1 + 20, z1 + 20], [x0 - 20, z1 + 20]], h: [] }, inB ? WL - 0.75 * WS : WL - WS), inB ? [OPEN_BODY, 0.99] : pondLook({ k: 'open', id: 'dsub' })); }
+    pushW(triPoly({ p: [[x0 - 20, z0 - 20], [x1 + 20, z0 - 20], [x1 + 20, z1 + 20], [x0 - 20, z1 + 20]], h: [] }, WL - WS), pondLook({ k: 'open', id: 'dsub' })); }
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
