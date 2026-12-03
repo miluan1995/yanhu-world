@@ -7,7 +7,7 @@
 //    (Frostbite 2016 §5.6.3) — the same recipe as takram-design-engineering/three-geospatial packages/clouds (MIT),
 //    re-implemented small here (no post pass, no temporal buffers: the clouds cover a few % of the frame).
 // Because the clouds are scene geometry, the planar mirror camera sees them too (bright reflected cumulus in the basins).
-// Quality tiers ?cuq= : 1 mobile/low (10 view steps, 2 sun steps, 32³ noise) · 2 desktop default (16, 3, 48³) · 3 (28, 4, 48³).
+// Quality tiers ?cuq= : 1 mobile/low (10 view steps, 2 sun steps, 32³ noise, no detail erosion) · 2 desktop default (16, 3, 48³) · 3 (28, 4, 48³).
 // ?cuq=0 keeps the r9 billboard sprites (handled by the caller).
 import * as THREE from 'three';
 
@@ -62,6 +62,7 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler3D;
+      #define CU_DETAIL ${tier <= 1 ? 0 : 1}   // r10c: tier 1 skips the detail erosion (with 10 steps it only aliased into grain)
       uniform sampler3D uNoise; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uAmbC; uniform float uSig, uCov, uDet, uMs, uTime;
       varying vec3 vCW; varying vec3 vWP; varying vec4 vSeed; varying float vSc;
       const vec3 HB = vec3( ${HX.toFixed(3)}, ${HY.toFixed(3)}, ${HZ.toFixed(3)} );
@@ -76,8 +77,10 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
         vec4 n = texture( uNoise, q * vec3( 1.15, 1.6, 1.15 ) + vSeed.xyz );
         float d = clamp( ( n.r - ( 1.0 - env ) * mix( 0.6, 1.1, h ) - ( 1.0 - uCov ) * 0.4 + 0.2 ) / 0.25, 0.0, 1.0 ) * smoothstep( 0.0, 0.12, env );
         if ( d <= 0.0 ) return 0.0;
+#if CU_DETAIL
         float dn = texture( uNoise, q * 4.3 + vSeed.zxy + vec3( uTime * 0.002, 0.0, 0.0 ) ).g;
         d = clamp( d - ( 1.0 - dn ) * uDet * ( 1.0 - d ) * mix( 1.0, 0.6, h ), 0.0, 1.0 );   // erode the edges only
+#endif
         return d * mix( 0.75, 1.0, h );
       }
       float cuHG( float c, float g ) { float g2 = g * g; return ( 1.0 - g2 ) / pow( 1.0 + g2 - 2.0 * g * c, 1.5 ); }   // ×4π`)

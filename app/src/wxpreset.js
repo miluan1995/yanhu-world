@@ -7,7 +7,7 @@
 // tuned on review-shot FLIP (r9).
 const PRESETS = {
   haze: { skycy: '0', aod: '0.7', oc: '0.35', skyhz: '0.45', skyhzn: '0.45', vis: '14000', cu: '0', cloud: '0.75', cloudsoft: '0.5',
-    gsat: '1.15', gvib: '0.35', skyview: '5.5', mirsat: '0.6', obdes: '0.7' },   // r9 runs a3 → j2/j4 → k2
+    gsat: '1.15', gvib: '0.35', skyview: '7', mirsat: '0.6', obdes: '0.7' },   // r9 runs a3 → j2/j4 → k2; r10: skyview 5.5 → 7 (run k3: platform FLIP .501 → .486, junction .510 → .503, aerial =)
 };
 const q = new URLSearchParams(location.search), P = PRESETS[q.get('wx')];
 if (P) { let ch = false; for (const [k, v] of Object.entries(P)) if (q.get(k) === null) { q.set(k, v); ch = true; }

@@ -1162,7 +1162,9 @@ async function build(scene, ctx) {
   // scene without post, ×N each — a relative cost; on the CI runner this is SwiftShader (CPU), on a real GPU run it there.
   if (Q.get('cubench')) window.__cubench = () => { const cu = root.getObjectByName('sl-cumulus'); if (!cu) return { none: true };
     const gl = renderer.getContext(), N = +(Q.get('cubench')) > 1 ? +(Q.get('cubench')) : 5, bs = new THREE.Scene(), par = cu.parent;
-    const time = (sc) => { renderer.render(sc, camera); gl.finish(); const t0 = performance.now(); for (let i = 0; i < N; i++) renderer.render(sc, camera); gl.finish(); return (performance.now() - t0) / N; };
+    const px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);   // readPixels blocks until the GPU is done (finish alone did not)
+    renderer.setRenderTarget(null);
+    const time = (sc) => { renderer.render(sc, camera); sync(); let t = 0; for (let i = 0; i < N; i++) { const t0 = performance.now(); renderer.render(sc, camera); sync(); t += performance.now() - t0; } return t / N; };
     const empty = time(bs); bs.add(cu); const cloud = time(bs); par.add(cu); const full = time(scene); par.remove(cu); const noCu = time(scene); par.add(cu);
     return { n: N, empty_ms: +empty.toFixed(2), cloud_only_ms: +cloud.toFixed(2), scene_ms: +full.toFixed(2), scene_without_cu_ms: +noCu.toFixed(2), info: window.__slcu || 'sprites' }; };
   // r4 debug: ?mirhide=sl-cw,sl-trees,... hides meshes (by name prefix) from the planar reflection only; 'sl-far-mirror' drops
