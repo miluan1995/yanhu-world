@@ -47,6 +47,8 @@ export class Weather {
     this.state.vis = k === 'fog' ? 300 : k === 'snow' ? 1500 : k === 'rain' ? 4000 : (vis || CLR);
     // r7: aerosol optical depth at 550 nm (null = hero day). ?aod= overrides in any mode (tests).
     const qa = Qv.get('aod'); this.state.aod = qa !== null ? +qa : (this.mode === 'auto' && this.aq && this.aq.aerosol_optical_depth != null ? this.aq.aerosol_optical_depth : null);
+    // r9: ?oc= overrides the overcast fraction in any mode (the ?wx=haze preset: diffuse grey day under manual 晴)
+    const qoc = Qv.get('oc'); if (qoc !== null) this.state.overcast = +qoc;
     this.pts.visible = k === 'rain' || k === 'snow';
     this.mat.size = k === 'snow' ? 0.12 : 0.05; this.mat.opacity = k === 'snow' ? 0.9 : 0.55;
     this.fall = k === 'snow' ? 1.2 : 14; this.k = k;

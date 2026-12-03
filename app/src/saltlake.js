@@ -147,8 +147,37 @@ function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leav
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   t.userData.normal = new THREE.CanvasTexture(cn); t.userData.normal.anisotropy = 4; return t;
 }
+// r9 · eye-level material detail without new textures (?eyer=0 off): world-space value noise modulates the albedo in the
+// fragment shader. 'hedge' = clipped-privet leaf clumps (dark gaps, lighter sunlit tips, lighter top face); 'wall' =
+// weathered concrete (mottling, faint 3 m panel joints, darker wet band toward the waterline at wl). Own code.
+function worldDetail(mat, kind, wl = 0) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uWL = { value: wl };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWdP; varying vec3 vWdN;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n{ vec4 wp_ = modelMatrix * vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n wp_ = modelMatrix * instanceMatrix * vec4( transformed, 1.0 );\n#endif\n vWdP = wp_.xyz; vWdN = normalize( mat3( modelMatrix ) * objectNormal ); }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWdP; varying vec3 vWdN; uniform float uWL;
+      float wdH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+      float wdN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+        return mix( mix( mix( wdH( i ), wdH( i + vec3( 1, 0, 0 ) ), f.x ), mix( wdH( i + vec3( 0, 1, 0 ) ), wdH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+                    mix( mix( wdH( i + vec3( 0, 0, 1 ) ), wdH( i + vec3( 1, 0, 1 ) ), f.x ), mix( wdH( i + vec3( 0, 1, 1 ) ), wdH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (kind === 'hedge' ? `{
+        float n1 = wdN( vWdP * 6.0 ), n2 = wdN( vWdP * 19.0 ), n3 = wdN( vWdP * 0.7 );
+        float leaf = smoothstep( 0.25, 0.75, n1 * 0.6 + n2 * 0.4 );
+        float gap = smoothstep( 0.62, 0.9, 1.0 - n2 ) * 0.55;
+        diffuseColor.rgb *= ( 0.62 + 0.62 * leaf ) * ( 1.0 - gap ) * ( 0.85 + 0.3 * n3 ) * ( 1.0 + 0.22 * smoothstep( 0.5, 0.95, vWdN.y ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.12, 1.05, 0.8 ), smoothstep( 0.6, 0.9, n1 ) * 0.5 ); }` : `{
+        float m1 = wdN( vWdP * 0.9 ), m2 = wdN( vWdP * 7.0 ), m3 = wdN( vWdP * vec3( 0.15, 2.5, 0.15 ) );
+        float jx = abs( fract( ( vWdP.x + vWdP.z ) / 3.0 ) - 0.5 );
+        diffuseColor.rgb *= ( 0.86 + 0.14 * m1 ) * ( 0.95 + 0.07 * m2 ) * ( 0.94 + 0.06 * m3 ) * ( 1.0 - 0.18 * ( 1.0 - smoothstep( 0.0, 0.012, 0.5 - jx ) ) );
+        float wet = 1.0 - smoothstep( uWL + 0.2, uWL + 1.6 + 0.6 * m1, vWdP.y );
+        diffuseColor.rgb *= mix( 1.0, 0.55, wet ) * mix( 1.0, 0.9, smoothstep( 0.55, 0.8, m3 ) ); }`));
+  };
+  mat.customProgramCacheKey = () => 'wd-' + kind; mat.needsUpdate = true; return mat;
+}
 function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus: gaussian puffs on a flat base, fbm-eroded,
   // lit by the transmittance toward a high sun (density summed upward) → bright cauliflower tops, grey-blue flat bases
+  const CUS = +(new URLSearchParams(location.search).get('cusoft') ?? 0);   // r9 softness (see shading below)
   const img = { data: new Uint8Array(W * 2 * H * 2 * 4) };   // DataTexture rows bottom-up: row index flipped below
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let cell = 0; cell < 4; cell++) {
@@ -173,7 +202,10 @@ function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus:
         const gx = (D0[y * W + Math.min(x + 3, W - 1)] - D0[y * W + Math.max(x - 3, 0)]), gy = (D0[Math.min(y + 3, H - 1) * W + x] - D0[Math.max(y - 3, 0) * W + x]);
         const gl = Math.hypot(gx, gy) + 1e-6, lam = (-gx / gl) * 0.35 + (-gy / gl) * -0.94, pf = Math.min(1, gl * 4);
         const sh = 0.8 + 0.26 * lam * pf, base = 0.84 + 0.16 * Math.min(1, (H * 0.9 - y) / (H * 0.22));
-        const a = Math.min(1, Math.max(0, (d - 0.22) / 0.25)), L = Math.min(1.05, sh * (0.8 + 0.2 * T) * base), i = ((2 * H - 1 - (oy + y)) * W * 2 + ox + x) * 4;
+        // r9 ?cusoft (0 = r8): wider alpha ramp with a smooth toe (wispy, not cut-out edges), flatter puff relief and more
+        // self-shadowing from the summed density (grey-blue cores/bases → reads volumetric, less cartoon cauliflower)
+        const a = CUS > 0 ? Math.pow(Math.min(1, Math.max(0, (d - 0.22 + 0.14 * CUS) / (0.25 + 0.45 * CUS))), 1 + 0.6 * CUS) : Math.min(1, Math.max(0, (d - 0.22) / 0.25)),
+          L = Math.min(1.05, (1 + (sh - 1) * (1 - 0.6 * CUS)) * (0.8 + 0.2 * T - 0.18 * CUS * (1 - T)) * base), i = ((2 * H - 1 - (oy + y)) * W * 2 + ox + x) * 4;
         img.data[i] = 255 * Math.min(1, L * 0.97); img.data[i + 1] = 255 * Math.min(1, L * 0.985); img.data[i + 2] = 255 * Math.min(1, L * 1.0 + (1 - T) * 0.04); img.data[i + 3] = 255 * a; } }
   }
   const t = new THREE.DataTexture(img.data, W * 2, H * 2); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -558,7 +590,12 @@ async function build(scene, ctx) {
   // ---------- dykes ----------
   {
     const tops = [], sides = [];
-    for (const d of dykes.d) { tops.push(triPoly(d, dykes.top)); sides.push(walls(d.p, dykes.bed, dykes.top, true, 0.9)); for (const h of d.h) sides.push(walls(h, dykes.bed, dykes.top, true, -0.9)); }
+    // r9 (?dsub= m, 0 = off): summer high water. The 2024 trace has long low dykes running out from the causeway into the
+    // open lake / basins (e.g. two ~16 m wide spits 50–560 m out); the summer 屿境 stills show uninterrupted water there, so
+    // in summer dykes that come within dsub m of the causeway centreline are treated as submerged (not drawn).
+    const DSUB = season === 'summer' ? +(Q.get('dsub') ?? 0) : 0;
+    const subm = (d) => DSUB > 0 && d.p.some(([x, z]) => nearCw(x, z) < DSUB);
+    for (const d of dykes.d) { if (subm(d)) continue; tops.push(triPoly(d, dykes.top)); sides.push(walls(d.p, dykes.bed, dykes.top, true, 0.9)); for (const h of d.h) sides.push(walls(h, dykes.bed, dykes.top, true, -0.9)); }
     // summer (屿境 stills): dyke crowns read pale grey-beige, not the brown of the CC0 soil albedo → drop the albedo map
     // in summer, keep its normal map; other seasons keep the soil texture
     const topMat = season === 'summer' ? new THREE.MeshStandardMaterial({ normalMap: tx('dyke_nor.jpg', false, 4), color: 0xa9a69b, roughness: 0.95 })
@@ -607,6 +644,7 @@ async function build(scene, ctx) {
     const crestMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.85 });
     const ripMat = new THREE.MeshStandardMaterial({ map: tx('rip_col.jpg', true, 3), normalMap: tx('rip_nor.jpg', false, 3), color: 0xb0a89c, roughness: 0.95, side: THREE.DoubleSide });
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.7, side: THREE.DoubleSide });
+    const EYER = Q.get('eyer') !== '0'; if (EYER) { worldDetail(wallMat, 'wall', meta.water_level); worldDetail(crestMat, 'wall', meta.water_level); }   // r9 eye-level detail
     const add = (geos, mat, cast = false) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; m.castShadow = cast; m.name = 'sl-cw'; root.add(m); return m; };
     // kerbs (0.2 m up) and belts / walks on both sides (o>0 = west)
     const KH = 0.2, BH = 0.25;
@@ -752,6 +790,7 @@ async function build(scene, ctx) {
     try {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
     const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3a5224, roughness: 0.95 });
+    if (EYER) worldDetail(hedgeMat, 'hedge');
     const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
     add(ribbon(cl, cy, [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
       [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], { flipWalls: false }), hedgeMat, true).material.side = THREE.DoubleSide;
