@@ -14,7 +14,7 @@ const res = [];
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 for (const s of list) {
   const id = `${s.name}_${s.t}`; if (only.length && !only.includes(id)) continue;
-  const url = `${base}?sl=1&t=${s.t}${/[?&]gi=/.test(extra) ? '' : '&gi=0'}&cam=${s.cam}${extra}`;   // r5: EXTRA may override gi
+  const url = `${base}?sl=1&t=${s.t}${/[?&]gi=/.test(extra) ? '' : '&gi=0'}&cam=${s.cam}${s.x || ''}${extra}`;   // r9: per-shot extra (s.x, e.g. &wx=haze)   // r5: EXTRA may override gi
   const r = { id, url, ok: false }; const t0 = Date.now(), T = () => (Date.now() - t0) / 1000;
   const b = await puppeteer.launch({ headless: 'shell', protocolTimeout: 900000, args });
   try {
