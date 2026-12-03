@@ -360,6 +360,32 @@ async function build(scene, ctx) {
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); m.receiveShadow = true; m.name = 'sl-terrain'; root.add(m);
   }
 
+  // city-10 (v0.22): one ground colour for the plain — the ESA WorldCover S2 true-colour composite (pipeline/ring/build_ground.py,
+  // 50 m, gain-matched to the city tiles' WorldCover palette) replaces the summer palette on the far backdrop's plain, the
+  // face bake's plain north/west of the lake and the ring ground (ring.js), so far, ring and city meet in one tan instead
+  // of the v0.20–v0.21 green-vs-tan diagonal seam (ringw). Weight: elevation fade 150–350 m above the brine (中条山 keeps
+  // its palette) × lake mask: inside the GLO-30 face box, between the lake's west and east ends, only north of the lake's
+  // north shore (the farmland belt between lake and range keeps the palette the review stills were matched to). ?s2g=0 off.
+  let S2G = null;
+  if (Q.get('s2g') !== '0') try {
+    const gj = await (await fetch(base + 'ring/ground.json')).json();
+    const bm = await createImageBitmap(await (await fetch(base + 'ring/' + gj.file)).blob());
+    const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; const c2 = cv.getContext('2d', { willReadFrequently: true }); c2.drawImage(bm, 0, 0);
+    const gp = c2.getImageData(0, 0, bm.width, bm.height).data, gnx = bm.width, gnz = bm.height, gs = (gj.x1 - gj.x0) / (gnx - 1);
+    const LUT = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; LUT[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+    const at = (x, z, o = [0, 0, 0]) => { const fj = Math.min(Math.max((x - gj.x0) / gs, 0), gnx - 1.001), fi = Math.min(Math.max((z - gj.z0) / gs, 0), gnz - 1.001), j0 = fj | 0, i0 = fi | 0, a = fj - j0, b = fi - i0;
+      for (let c = 0; c < 3; c++) { const k = (i0 * gnx + j0) * 4 + c; o[c] = (LUT[gp[k]] * (1 - a) + LUT[gp[k + 4]] * a) * (1 - b) + (LUT[gp[k + gnx * 4]] * (1 - a) + LUT[gp[k + gnx * 4 + 4]] * a) * b; } return o; };
+    // the salt lake = the far water polygon round the strip; north shore z per 50 m column
+    const lake = (far.water || []).map(w => w.p).find(p => p.some(([x, z]) => Math.abs(x - 1000) < 3000 && Math.abs(z - 2500) < 3000));
+    let lx0 = 1e9, lx1 = -1e9; const zN = new Map();
+    if (lake) { for (const [x] of lake) { lx0 = Math.min(lx0, x); lx1 = Math.max(lx1, x); }
+      for (let x = Math.floor(lx0 / 50) * 50; x <= lx1; x += 50) { let m = 1e9; for (let i = 0, j = lake.length - 1; i < lake.length; j = i++) { const [ax, az] = lake[i], [bx, bz] = lake[j]; if ((ax > x) !== (bx > x)) m = Math.min(m, az + (x - ax) / (bx - ax) * (bz - az)); } zN.set(x, m); } }
+    const FB = face ? [face.x0, face.z0, face.x1, face.z1] : null, ssf = (t) => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
+    const w = (x, z, y) => { let k = 1 - ssf((y - WL - 150) / 200);
+      if (k > 0 && FB && lake && x > FB[0] && x < FB[2] && z > FB[1] && z < FB[3] && x > lx0 && x < lx1) { const n = zN.get(Math.round(x / 50) * 50) ?? 1e9; k *= ssf((n + 100 - z) / 300); }
+      return k; };
+    S2G = window.__slGround = { at, w };
+  } catch (e) { console.warn('s2 ground', e); }
   let farLOD = null;
   // ---------- far backdrop: 中条山 + lake shores (AWS terrarium z12, 100 m grid, chunked LOD) ----------
   {
@@ -375,6 +401,7 @@ async function build(scene, ctx) {
     const HILL = +(Q.get('hill') ?? 0.8), HL = new THREE.Vector3(-0.5, 0.707, 0.5).normalize().toArray();   // light from the SW (x east, z south)
     const CURV = +(Q.get('curv') ?? 1), cRidge = lin('#a9b3a2'), cGully = lin('#1f3c3a');
     const cFarm = lin('#4a5838'), cFoot = lin('#4f6449'), cSlope = lin('#3f5c4e'), cRock = lin('#8a978c'), cTop = lin('#55695d');
+    const s2c = [0, 0, 0];
     let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     for (let k = 0; k < nx * nz; k++) { const e = FH[k] - WL, sl = 1 - nrm[k * 3 + 1];
       if (e < 40) cc.copy(cFarm).lerp(cFoot, rnd() * 0.5);
@@ -392,6 +419,7 @@ async function build(scene, ctx) {
         // flat shade; the summer stills read the spurs by their W-lit facets 【估】 (?hill=, 0 off)
         const hs = Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]);
         cc.multiplyScalar(1 + HILL * w * (hs * 1.5 - 0.95)); }
+      if (S2G) { const i = (k / nx) | 0, x = far.x0 + (k - i * nx) * st, z = far.z0 + i * st, ww = S2G.w(x, z, FH[k]); if (ww > 0) { S2G.at(x, z, s2c); cc.r += (s2c[0] - cc.r) * ww; cc.g += (s2c[1] - cc.g) * ww; cc.b += (s2c[2] - cc.b) * ww; } }   // city-10
       col[k * 3] = cc.r; col[k * 3 + 1] = cc.g; col[k * 3 + 2] = cc.b; }
     // chunked LOD (perf on 2-core / SwiftShader): 32-cell chunks, 100 m where a chunk's relief is > 400 m (中条山 face),
     // 200 m for 120–400 m, 400 m on the plain; 40 m skirts hide the T-junction cracks; each chunk is frustum-culled on its own. The planar
@@ -464,6 +492,15 @@ async function build(scene, ctx) {
     if (FACE) {
       const GH = new Float32Array(await (await fetch(B + face.file)).arrayBuffer()), gnx = face.nx, gnz = face.nz, gs = face.step;
       const ftex = await loader.loadAsync(B + face.tex); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
+      // city-10: the bake's plain north / west of the lake takes the S2 ground colour (same weight as the far backdrop)
+      if (S2G) { const im = ftex.image, tw = im.width, th = im.height, cv = document.createElement('canvas'); cv.width = tw; cv.height = th;
+        const c2 = cv.getContext('2d', { willReadFrequently: true }); c2.drawImage(im, 0, 0); const id = c2.getImageData(0, 0, tw, th), d = id.data, o = [0, 0, 0];
+        const Hg0 = (x, z) => GH[Math.min(Math.max(Math.round((z - face.z0) / gs), 0), gnz - 1) * gnx + Math.min(Math.max(Math.round((x - face.x0) / gs), 0), gnx - 1)];
+        const enc = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+        let nb = 0;
+        for (let i = 0; i < th; i++) for (let j = 0; j < tw; j++) { const x = face.x0 + (j + 0.5) / tw * (face.x1 - face.x0), z = face.z0 + (i + 0.5) / th * (face.z1 - face.z0), ww = S2G.w(x, z, Hg0(x, z));
+          if (ww <= 0) continue; S2G.at(x, z, o); const k = (i * tw + j) * 4; for (let c = 0; c < 3; c++) d[k + c] = d[k + c] + (enc(o[c]) - d[k + c]) * ww; nb++; }
+        if (nb) { c2.putImageData(id, 0, 0); ftex.image = cv; ftex.needsUpdate = true; } console.log('s2 ground: face bake px', nb, 'of', tw * th); }
       const Hg = (i, j) => GH[Math.min(Math.max(i, 0), gnz - 1) * gnx + Math.min(Math.max(j, 0), gnx - 1)];
       const fchunk = (i0, j0, n, S, nj = n) => {
         const i1 = Math.min(i0 + n, gnz - 1), j1 = Math.min(j0 + nj, gnx - 1), I = [], J = [];

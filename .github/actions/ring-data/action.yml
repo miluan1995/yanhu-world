@@ -9,7 +9,7 @@ runs:
         path: |
           app/public/data/xiezhou
           app/public/data/ring
-        key: ring-data-v1-${{ hashFiles('pipeline/ring/**', 'pipeline/xiezhou/**') }}
+        key: ring-data-v2-${{ hashFiles('pipeline/ring/**', 'pipeline/xiezhou/**') }}
     - if: steps.out.outputs.cache-hit != 'true'
       uses: actions/setup-python@v5
       with: { python-version: '3.12' }
@@ -21,8 +21,12 @@ runs:
         mkdir -p ~/ring-src
         curl -sfL --retry 3 -o ~/ring-src/$RING_SRC_FILE "$RING_SRC_URL"
         (cd ~/ring-src && echo "$RING_SRC_SHA256  $RING_SRC_FILE" | sha256sum -c - && tar xzf $RING_SRC_FILE)
-        python3 -m pip install -q numpy
+        mkdir -p ~/ground-src
+        curl -sfL --retry 3 -o ~/ground-src/$GROUND_SRC_FILE "$GROUND_SRC_URL"
+        (cd ~/ground-src && echo "$GROUND_SRC_SHA256  $GROUND_SRC_FILE" | sha256sum -c - && tar xzf $GROUND_SRC_FILE)
+        python3 -m pip install -q numpy pillow
         python3 pipeline/xiezhou/prep_xz.py ~/ring-src app/public/data/xiezhou
         python3 pipeline/ring/build_ring.py ~/ring-src app/public/data/ring
+        python3 pipeline/ring/build_ground.py ~/ground-src app/public/data/ring
     - shell: bash
       run: du -sh app/public/data/xiezhou app/public/data/ring
