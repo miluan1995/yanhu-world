@@ -1080,6 +1080,8 @@ async function build(scene, ctx) {
   // the 400 m backdrop copy from it
   if (Q.get('mirhide')) { const L = Q.get('mirhide').split(',');
     root.traverse(o => { if (o.isMesh && o.name && L.some(p => o.name.startsWith(p))) { if (o.name === 'sl-far-mirror') mirror.show = mirror.show.filter(x => x !== o); else mirror.hide.push(o); } }); }
+  // ?bake=1 (bake-wip): Blender-baked sun visibility + sky occlusion (src/bake.js, tools/bake/); off by default
+  if (Q.get('bake') === '1') try { await (await import('./bake.js')).applyBake(root, { THREE, base: B, Q }); } catch (e) { console.error('bake maps failed', e); }
   (window.__yhRegister || ctx.lighting?.register?.bind(ctx.lighting))?.(root);
   // Guard (2026-12-02): gi.js patches ShaderChunk.lights_fragment_begin to declare yhProbeOcc/yhProbeIn, but CSM's
   // setupMaterial swaps that chunk for its own copy, so CSM materials fail to compile ("yhProbeOcc undeclared").

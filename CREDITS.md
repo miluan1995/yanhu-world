@@ -28,3 +28,11 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 | scenario-labs/skills（commit 0a105d2） | `tools/cine/` 渲染器与 QA 脚本（部分拷贝/改写，文件头注明；许可全文见 tools/cine/THIRD_PARTY_NOTICES.md） | MIT，© 2026 Scenario Inc. |
 | NVlabs/flip `flip_api.py` | `tools/cine/qa/third_party/flip/` FLIP 指标 | BSD-3-Clause，© NVIDIA |
 
+
+## 烘焙工具（tools/bake，`?bake=1`，bake-wip）
+
+| 来源 | 用途 | 许可 |
+|---|---|---|
+| Blender 4.2.3 LTS（官方 tarball，仅在 GitHub Actions 中作为工具运行） | Cycles 俯视正交渲染：太阳可见度 + 天空/反弹相对光照 | GPL（工具；仓库不含 Blender 代码） |
+| bishrulhaq/placeforge-landmark `engine/pf_bake.py`（commit ab2ce92） | 方法：俯视光照图、统一灰反照率 (0.34/0.30/0.25) + 漫反射反弹、除以“开阔全日照”参照得相对光照（此处改为逐像素参照）；8 位存图先设色彩空间。`tools/bake/bake_blender.py` 为自写，文件中注明借用处 | MIT，© 2026 Bishrul Haq |
+| EL4CTEO/blender-skills `blender-asset-qa/qa_check.py`（commit e21818b） | 烘焙前硬闸门（工作流运行时克隆，不收录进仓库） | MIT，© 2026 EL4CTEO |
