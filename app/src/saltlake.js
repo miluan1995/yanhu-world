@@ -766,7 +766,7 @@ async function build(scene, ctx) {
       const BK = await fetch(B + 'bank.json').then(r => r.ok ? r.json() : null).catch(() => null);
       if (BK && BK.ndvi.length === cl.length) {
         const NJ = 7, v = [], col = [], idx = [], N = cl.length, hash = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
-        const gain = +(Q.get('bankg') || 1), top = BH + 0.1;
+        const gain = +(Q.get('bankg') || 0.55), top = BH + 0.1;   // canopy gain: S2 10 m albedo is the sunlit-top mean; inside a shrub canopy most of the visible leaf area is self-shaded 【估】 (bank1 run at 1.0 read light grey-green, p1 43 → 54)
         for (let i = 0; i < N; i++) {
           const a = cl[Math.max(i - 1, 0)], b = cl[Math.min(i + 1, N - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, rx = -(b[1] - a[1]) / L, rz = (b[0] - a[0]) / L;
           const hgt = Math.max(0.5, cy[i] + top - meta.water_level - 0.15), cov = THREE.MathUtils.smoothstep(BK.ndvi[i], 0.22, 0.32), al = BK.alb[i];
@@ -775,7 +775,7 @@ async function build(scene, ctx) {
             const bump = (j === 0 || j === NJ) ? 0.15 : 0.5 + 1.0 * hash(i * 0.37 | 0, j) * (0.6 + 0.4 * hash(i, j + 9));
             const y = ys + (cov > 0 ? bump * cov : -0.3);
             v.push(cl[i][0] + rx * o, y, cl[i][1] + rz * o);
-            const sh = 0.45 + 0.55 * Math.min(1, bump / 1.2);   // hollows darker
+            const sh = 0.3 + 0.7 * Math.min(1, bump / 1.3);   // hollows darker
             col.push(al[0] * sh * gain, al[1] * sh * gain, al[2] * sh * gain);
           }
           if (i) for (let j = 0; j < NJ; j++) { const k0 = (i - 1) * (NJ + 1) + j, k1 = i * (NJ + 1) + j;
