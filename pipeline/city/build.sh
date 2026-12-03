@@ -23,7 +23,10 @@ json.dump(M, open(os.path.join(out, 'manifest.json'), 'w'), ensure_ascii=False, 
 print('manifest', len(M['tiles']), 'tiles', sum(t['nb'] for t in M['tiles']), 'buildings', M['lod2'])
 PY
 rm -f "$OUT"/build_r*.txt
-GP=${GLTFPACK:-"npx -y gltfpack@1.3.0"}
+# city-3: install gltfpack once into a private prefix — four parallel `npx -y` installs raced on a cold npx cache
+# (EJSONPARSE on an empty package.json, run 47118406929)
+if [ -z "${GLTFPACK:-}" ]; then GPD=$(mktemp -d); npm install --prefix "$GPD" --no-audit --no-fund --silent gltfpack@1.3.0 >/dev/null; GLTFPACK="$GPD/node_modules/.bin/gltfpack"; fi
+GP=$GLTFPACK
 ls "$OUT"/*.glb | xargs -P 4 -I{} sh -c "$GP -i {} -o {}.p.glb -cc -kn -km -kv -vtf > /dev/null && mv {}.p.glb {}"
 python3 - "$OUT" <<'PY'
 import json, os, sys
