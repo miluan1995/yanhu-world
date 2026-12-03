@@ -59,7 +59,7 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 | Copernicus GLO-30 DSM | 中条山北坡与盐池盆地改为 30 m 网格（face.bin，原 50 m；?face50=1 → r13） | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA |
 | 自写 work 脚本 ponds.py / s2fetch.py（COG 区间读取）与 `pipeline/build_saltlake_face.py` 修改 | 处理流程 | MIT（同仓库） |
 
-## 城区底座 city-1/2（v0.15 起随 `?sl=1` 默认开启，`?city=0` 关闭；`pipeline/build_city.py` + `pipeline/city/`）
+## 城区底座 city-1/2（v0.16 起随 `?sl=1` 默认开启，`?city=0` 关闭；`pipeline/build_city.py` + `pipeline/city/`）
 
 瓦片（`app/public/data/city/`）不入库：Pages / 审阅截图工作流用 `pipeline/city/build.sh` 现场构建并缓存。输入数据包
 `city-src-v2.tar.gz`（`pipeline/city/prep_city_src.py` 生成，sha256 固定于 `pipeline/city/source.env`）放在只存数据的

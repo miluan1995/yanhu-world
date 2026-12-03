@@ -1,4 +1,4 @@
-// city-1/2 · 盐湖区城区底座 (v0.15: on by default with ?sl=1, ?city=0 off): GLO-30 terrain + 47 k open-data building
+// city-1/2 · 盐湖区城区底座 (v0.16: on by default with ?sl=1, ?city=0 off): GLO-30 terrain + 47 k open-data building
 // footprints around the hand-built 钟楼 world down to the 盐池 north shore, streamed as 72 glTF tiles (meshopt; built in
 // GitHub Actions by pipeline/city/build.sh, never committed) in three LODs. city-2: LOD0 walls/roofs carry the r12 facade
 // styles (aFac) and r13 roofs (aRoof: grey-tile 硬山/悬山, parapets, shop canopies):
