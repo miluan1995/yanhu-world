@@ -16,12 +16,12 @@ export class Weather {
   async fetchLive() {
     try {
       const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code,cloud_cover,visibility,precipitation,snowfall&timezone=Asia%2FShanghai`;
-      const j = await (await fetch(u)).json(); this.live = j.current; if (this.mode === 'auto') this.apply();
+      const j = await (await fetch(u, { signal: AbortSignal.timeout?.(8000) })).json();   // city-11: never hang on a dead network this.live = j.current; if (this.mode === 'auto') this.apply();
     } catch (e) { this.live = null; }
     // r7: live aerosol optical depth (Open-Meteo air-quality API, CAMS, no key) → sky turbidity / milkiness in lighting.js.
     // Only in auto (real-time) mode; manual 晴 and the review shots keep the hero day (causeway target).
     try {
-      const a = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&current=aerosol_optical_depth,dust&timezone=Asia%2FShanghai`)).json();
+      const a = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&current=aerosol_optical_depth,dust&timezone=Asia%2FShanghai`, { signal: AbortSignal.timeout?.(8000) })).json();
       this.aq = a.current || null; if (this.mode === 'auto') this.apply();
     } catch (e) { this.aq = null; }
   }

@@ -20,6 +20,13 @@ for (const s of list) {
   try {
     const p = await b.newPage(); await p.setViewport({ width: +W, height: +H });
     const logs = []; p.on('console', m => logs.length < 60 && logs.push(m.type() + ': ' + m.text().slice(0, 300))); p.on('pageerror', e => logs.push('ERR ' + e.message));
+    // city-11: the runner's open-meteo weather/air-quality fetches sometimes hang (ERR_TIMED_OUT) and held networkidle0
+    // past the 300 s navigation timeout. Shots click 晴 anyway → answer them locally with a fixed clear-sky reply
+    // (EXTRA &wxnet=1 lets the real request through)
+    if (!/[?&]wxnet=1/.test(url)) { await p.setRequestInterception(true); p.on('request', (q) => {
+      const u = q.url(); if (!/open-meteo\.com/.test(u)) return q.continue();
+      const body = /air-quality/.test(u) ? { current: { aerosol_optical_depth: null, dust: null } } : { current: { temperature_2m: 10, weather_code: 0, cloud_cover: 10, visibility: 20000, precipitation: 0, snowfall: 0 } };
+      q.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) }); }); }
     await p.evaluateOnNewDocument(() => { window.__dts = []; let l = 0; const f = (t) => { if (l) window.__dts.push(Math.round(t - l)); l = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
     await p.goto(url, { waitUntil: 'networkidle0', timeout: 300000 }); r.load_s = T();
     const waitF = async (n, max) => { const s0 = Date.now(); while (Date.now() - s0 < max) { if ((await p.evaluate(() => window.__frames || 0)) >= n) return true; await sleep(1000); } return false; };
