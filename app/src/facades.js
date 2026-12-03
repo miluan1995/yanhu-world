@@ -155,6 +155,6 @@ export function applyFacadeAtlas(mat) {
 // n = length of the buildings file it was generated from: a rebuilt buildings.json with another count → no facades (v0.12 bay)
 export function facadeFor(F, set, i, total) {
   const blk = F && F[set]; if (!blk || i >= blk.n || (total !== undefined && total !== blk.n)) return null;
-  const s = +blk.s[i], st = F.styles[s];
+  const s = parseInt(blk.s[i], 36), st = F.styles[s];   // city-7: base-36 char (class styles 8..12 = '8'..'c')
   return { s, shop: blk.shop[i] === '1' ? 1 : 0, color: blk.c[i], bay: st.bay, floor: st.floor };
 }

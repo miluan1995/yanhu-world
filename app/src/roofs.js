@@ -90,6 +90,8 @@ export function roofKind(fac, b, i, o, rf) {
   if (rf && rf !== '0') return rf;
   if (b.f === 'zl13' || b.f === 'default') return 'n';
   const s = fac ? fac.s : 0;
+  if (s === 8) return o && o.fill >= 0.85 && o.hv >= 6 && o.hu >= 12 && b.h <= 18 && H(i, 5) < 0.5 ? 's' : 'k';   // city-7: north-world industrial / shed (= build_city.py roof_kind)
+  if (s >= 9) return 'f';                                                                                          // city-7: school / hospital / mall / civic → flat + parapet
   if (!o || o.fill < 0.82 || o.hv > 9 || o.hu > 40) return b.h < 4 ? 'n' : 'f';
   if (s === 6) return H(i, 3) < 0.55 ? 'g' : 'x';                                      // 青砖平房: grey-tile gable 【估】
   if (s === 5 && b.h < 8.2 && o.hv < 7.5) return H(i, 3) < 0.6 ? 'g' : (H(i, 4) < 0.5 ? 'x' : 'f');   // old-street 1–2F shophouse: mostly tile 【估】
@@ -102,6 +104,8 @@ export function buildRoof(acc, b, i, p, y1, fac, wallCol, kind, o, opts = {}) {
   const s = fac ? fac.s : 0;
   if (kind === 'g' || kind === 'x') return gable(acc, o, y1, wallCol, kind === 'x', i);
   if (kind === 'n') return;
+  if (kind === 'k') return steelRoof(acc, p, y1, o);           // city-7 (north world): = build_city.py steel_roof / sawtooth
+  if (kind === 's' && o) return sawtooth(acc, o, y1, wallCol);
   // parapet (女儿墙): 0.9 m walk-ups, 1.2 m high-rises 【估】, 0.24 m thick
   const ph = s === 4 || b.h > 24 ? 1.2 : 0.9, th = 0.24, q = inset(p, th), sgn = Math.sign(area2(p)) || 1, n = p.length;
   const wc = wallCol.clone().multiplyScalar(0.93), y2 = y1 + ph;
@@ -144,6 +148,27 @@ export function buildRoof(acc, b, i, p, y1, fac, wallCol, kind, o, opts = {}) {
   // rooftop greenhouse (屋顶大棚) on a few walk-ups 【估 6%】
   if (H(i, 7) < 0.06 && o.hv > 4 && o.hu > 6) { const a = (H(i, 8) - 0.5) * (o.hu - 4), bb = -side * Math.max(0, o.hv - 3.2) * 0.6;
     if (inside(a, bb, 2.2) && !occ.some(([oa, ob, ra]) => Math.abs(a - oa) < ra + 3)) { const [x, z] = P(a, bb); greenhouse(acc, x, y1, z, 5.5, 3.2, o.u); } }
+}
+
+// city-7: corrugated steel (彩钢瓦) slab just above the plain roof, aRoof kind 4: u = metres along the OBB long axis
+const STEEL = new THREE.Color('#6f8aa3'), GLASSN = new THREE.Color('#3d4a55');   // = build_city.py RC steel / glassN 【估】
+function steelRoof(acc, p, y, o) {
+  const [ux, uz] = o ? o.u : [1, 0], y2 = y + 0.05;
+  const ct = p.map(([x, z]) => new THREE.Vector2(x, -z)); const tris = THREE.ShapeUtils.triangulateShape(ct, []);
+  const V = (k) => [p[k][0], y2, p[k][1]], U = (k) => [p[k][0] * ux + p[k][1] * uz, 0];
+  for (const [a, b, c] of tris) acc.tri(V(a), V(b), V(c), STEEL, 4, U(a), U(b), U(c), [0, 1, 0]);
+}
+// north-light sawtooth over the OBB: steel slopes (kind 4) + vertical glazing facing north (−z) + end triangles in wall colour
+function sawtooth(acc, o, y1, wallCol) {
+  const [ux, uz] = o.u, vx = -uz, vz = ux, hu = o.hu, hv = o.hv, sgn = vz < 0 ? 1 : -1;
+  const P = (a, b, y) => [o.cx + ux * a + vx * b * sgn, y, o.cz + uz * a + vz * b * sgn];
+  const n = Math.max(2, Math.round(2 * hv / 8)), S = 2 * hv / n, Hh = Math.min(2.2, S * 0.3), sl = Math.hypot(S, Hh);
+  for (let k = 0; k < n; k++) {
+    const b0 = -hv + k * S, b1 = b0 + S;
+    acc.quad(P(-hu, b0, y1), P(hu, b0, y1), P(hu, b1, y1 + Hh), P(-hu, b1, y1 + Hh), STEEL, 4, [[0, 0], [2 * hu, 0], [2 * hu, sl], [0, sl]]);
+    acc.quad(P(hu, b1, y1), P(-hu, b1, y1), P(-hu, b1, y1 + Hh), P(hu, b1, y1 + Hh), GLASSN);
+    for (const sa of [-1, 1]) acc.tri(P(sa * hu, b0, y1), P(sa * hu, b1, y1), P(sa * hu, b1, y1 + Hh), wallCol);
+  }
 }
 
 function solar(acc, x, z, y1) {   // 太阳能热水器: frame + tube panel tilted ~45° facing south, tank on the high (north) edge
