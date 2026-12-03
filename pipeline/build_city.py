@@ -1018,7 +1018,8 @@ for r, c in TILES:
                 band_box(mbd, b, base, f)
             if mbd.n:
                 fb = 't_%d_%d_b.glb' % (r, c); glb(os.path.join(OUT, fb), [(mbd, 'city_band', None)], org)
-                ent['files'].append(fb); ent['bytes'] = [os.path.getsize(os.path.join(OUT, f)) for f in ent['files']]
+                ent['files'].append(fb)
+        ent['bytes'] = [os.path.getsize(os.path.join(OUT, f)) for f in ent['files']]
         manifest['tiles'].append(ent)
         print('tile', r, c, 'b', len(bl), ' '.join('%s %.0f KB' % (f_.split('_')[-1][:-4], v / 1024) for f_, v in zip(ent['files'], ent['bytes'])), flush=True)
 # LOD2: one glb per row group, one node/mesh per tile; row groups built separately → manifest_r*.json (merged by build.sh)

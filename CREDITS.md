@@ -85,3 +85,15 @@ Python 移植），均为本仓库自写代码。
   nearest-estate 规则为【估】，只抬高不降低。
 - 盐湖堤东岸植被 `app/public/data/saltlake/bank.json`：Contains modified Copernicus Sentinel data 2024（Sentinel-2 L2A，
   2024-05-14 / 2024-08-12，Earth Search 公开 COG），按堤中线逐站取 NDVI 与反照率。
+
+## city-7（v0.20）：北区楼体分类、中景楼带、解州关帝庙 + 解州镇
+- 北区（钟楼手建世界）楼体分类 `tools/facades/gen_facades.py`：OpenStreetMap（ODbL）building 标签 / 名称 / landuse·amenity 面；
+  无标签的大跨低层 → 厂棚为【估】规则；立面样式与屋面颜色同 city-6（全部【估】）。
+- 中景楼带（`build_city.py` band_box）：上表 3D-GloBFP / CMAB / OSM 轮廓的外接矩形，无新数据源。
+- 解州片区 `app/public/data/xiezhou/`（`pipeline/xiezhou/prep_xz.py`）：Copernicus GLO-30 DSM 3.2 × 3.2 km（Produced using
+  Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
+  European Union and ESA; all rights reserved）；3D-GloBFP tile 2307 楼体轮廓与高度（CC BY 4.0）；OpenStreetMap 道路、水体、
+  关帝庙院墙（way 520809995，ODbL，API 0.6，2026-12-04）。
+- 解州关帝庙（`app/src/xiezhou.js`）：自写程序几何。间数 / 屋顶形制 / 崇宁殿总高 20.32 m / 春秋楼高 33 m 取自公开资料
+  （解州关帝庙官网 guandimiao.com.cn、运城市政府网、维基百科等，仅用数字与文字描述，未复制图片）；开间尺寸、进深、轴线间距、
+  门楼高度与全部颜色为【估】。

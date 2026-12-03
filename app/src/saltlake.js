@@ -420,8 +420,12 @@ async function build(scene, ctx) {
     const inFace = (i0, j0) => FACE && i0 >= face.far_rows[0] && i0 < face.far_rows[1] && j0 >= face.far_cols[0] && j0 < face.far_cols[1];
     // city-1 (?city=1): far chunks rows 0–3 × cols 9–12 (3.2 km) are drawn by the streamed city tiles instead (city/manifest.json far_hole)
     const inCity = (i0, j0) => CITY && i0 / CH >= CITY.far_hole.rows[0] && i0 / CH < CITY.far_hole.rows[1] && j0 / CH >= CITY.far_hole.cols[0] && j0 / CH < CITY.far_hole.cols[1];
+    // city-7: the far chunk holding 解州 (rows 224–256, cols 192–224 = app/public/data/xiezhou) is its own mesh, hidden by
+    // xiezhou.js once the GLO-30 patch + 关帝庙 are in (window.__slFarXZ; ?xz=0 → merged as before)
+    const XZC = (i0, j0) => Q.get('xz') !== '0' && i0 === 224 && j0 === 192; let xzFar = null;
     for (let i0 = 0; i0 < nz - 1; i0 += CH) for (let j0 = 0; j0 < nx - 1; j0 += CH) {
       if (inFace(i0, j0) || inCity(i0, j0)) continue;
+      if (XZC(i0, j0)) { xzFar = chunk(i0, j0, CH, 2); continue; }
       let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + CH, nz - 1); i++) for (let j = j0; j <= Math.min(j0 + CH, nx - 1); j++) { const h = FH[i * nx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
       if (hi < WL - 1) continue;                                   // fully under the far water sheet
       const rel = hi - Math.max(lo, WL), g = chunk(i0, j0, CH, rel > 400 ? fineS : rel > 120 ? Math.max(fineS, 2) : 4); g.userData.tile = ((i0 / CH / FMG) | 0) + ',' + ((j0 / CH / FMG) | 0); farGeos.push(g); }   // 100 m on the 中条山 face, 200 m foothills, 400 m plain
@@ -445,6 +449,7 @@ async function build(scene, ctx) {
       sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
     const farMeshes = mergeTiles(farGeos).map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
+    if (xzFar) { const m = new THREE.Mesh(xzFar, fm); m.receiveShadow = false; m.name = 'sl-far-xz'; root.add(m); farMeshes.push(m); window.__slFarXZ = m; }
     // ---- r4: 中条山 face from Copernicus GLO-30 (pipeline/build_saltlake_face.py): 50 m grid, 32-cell chunks (50 m where the
     // chunk relief > 300 m, 100 m for 100–300 m, 200 m below), draped with a 25 m baked colour (summer palette + broad
     // spur/valley curvature + two-sided hillshade, derived from the DEM only). Same fog/teal veil as the far mesh.
