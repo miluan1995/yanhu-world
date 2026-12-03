@@ -271,7 +271,10 @@ const shotCam = (() => { const q = new URLSearchParams(location.search).get('cam
 if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #panel,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump{display:none!important}'; document.head.appendChild(st); }
 window.__frames = 0;
 // pass 2: probe-grid sky occlusion, baked once after the GLBs are in (?gi=0 off; ?gi=plaza → that grid only)
-const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile ? '0' : '1');
+// r8: off by default on the salt-lake strip (?sl=1): the probe grids cover only 钟楼广场 / 盬街 in the city, yet the bake
+// (3345 probes) reset the far LOD and ran behind the strip view — run g1: 803 draws/frame (main 450) while baking, 4 probes
+// done after 209 s in SwiftShader. ?gi=1 still forces it.
+const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || new URLSearchParams(location.search).get('sl') === '1' ? '0' : '1');
 window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the bake no longer blocks; __yhReady = bake finished (or gi=0)
 ctl.onKey = (k) => { if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
 
