@@ -475,13 +475,13 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.5) }, uTlo: { value: +(Q.get('tlo') ?? 0.4) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMir = aMir;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg, uOB, uTlo; vec3 wN;`)
+      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg, uOB, uTlo, uObD; vec3 wN;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec2 p = vWP.xz;
@@ -522,8 +522,11 @@ async function build(scene, ctx) {
         // r8 (?obody=, r7 1): the open lake is deep brine; it was lit as a diffuse sheet of albedo #1d6577 (≈ .13 linear) → mid
         // teal. Light that enters deep water is mostly absorbed: its up-welling body radiance is a few % of the sky's 【估 .5×】.
         // Sheltered basins (0.99) and ponds keep r7.
+        // r8 b4: obody .3 / tlo .5 (aerial FLIP .583 → .503, causeway .550 → .541). ?obdes= greys the open-lake body (aerial
+        // near water sat .7–.8 vs target .25–.47: deep brine reads slate, not cyan)
         float ob = mix(1.0, uOB, step(0.995, vMir));
-        outgoingLight = mix(outgoingLight, outgoingLight * uBody * ob * (1.0 - F) + R * F, uMir);
+        vec3 bodyL = outgoingLight; bodyL = mix(bodyL, vec3(dot(bodyL, vec3(0.2126, 0.7152, 0.0722))), uObD * step(0.995, vMir));
+        outgoingLight = mix(outgoingLight, bodyL * uBody * ob * (1.0 - F) + R * F, uMir);
         // r5 debug ?wdbg=1: water class (red = mirror 1 open/basin, green = 0.6 pond, blue = qicai 0.45) at a fixed
         // display level; ?wdbg=2: depth of this water sheet below WL (open −0.3 / far −0.6 / ponds 0) in the green channel
         if (uDbg > 1.5) outgoingLight = vec3(0.3, clamp(-(vWP.y - ${WL.toFixed(3)}) * 1.5, 0.0, 1.0), 0.3);
