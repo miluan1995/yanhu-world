@@ -289,6 +289,15 @@ async function build(scene, ctx) {
 
   // ---------- terrain ----------
   const Hs = new Float32Array(await (await fetch(B + T.file)).arrayBuffer());
+  // r9: with the near-causeway dykes submerged (?dsub), the 30 m DEM still pokes 1–4 m above WL in their footprints (brown
+  // flats in the causeway shot where the summer still shows open water) → clamp terrain inside a submerged dyke's bbox (+20 m)
+  // to WL − 1 m, except within 45 m of the causeway centreline (its own embankment)
+  { const DS = (Q.get('season') || 'summer') === 'summer' ? +(Q.get('dsub') ?? 600) : 0;
+    if (DS > 0 && Q.get('dsubt') !== '0') { const cl_ = cw.cl, nc = (x, z) => { let d = 1e9; for (let i = 1; i < cl_.length; i++) { const [ax, az] = cl_[i - 1], [bx, bz] = cl_[i], vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz))); d = Math.min(d, Math.hypot(x - ax - vx * t, z - az - vz * t)); } return d; };
+      for (const d of dykes.d) { if (!d.p.some(([x, z]) => nc(x, z) < DS)) continue;
+        let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of d.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+        const j0 = Math.max(0, Math.floor((x0 - 20 - T.x0) / T.step)), j1 = Math.min(T.nx - 1, Math.ceil((x1 + 20 - T.x0) / T.step)), i0 = Math.max(0, Math.floor((z0 - 20 - T.z0) / T.step)), i1 = Math.min(T.nz - 1, Math.ceil((z1 + 20 - T.z0) / T.step));
+        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * T.nx + j; if (Hs[k] > WL - 1 && nc(T.x0 + j * T.step, T.z0 + i * T.step) > 45) Hs[k] = WL - 1; } } } }
   {
     const G = meta.ground, nx = T.nx, nz = T.nz, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
     for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j, x = T.x0 + j * T.step, z = T.z0 + i * T.step;
@@ -518,7 +527,9 @@ async function build(scene, ctx) {
   // r9: dykes submerged by the summer high water (?dsub, see dykes below) become open-lake water (their footprint has no pond
   // polygon under it, so without this the lake bed showed through as brown strips)
   const DSUBW = season === 'summer' ? +(Q.get('dsub') ?? 600) : 0;
-  if (DSUBW > 0) for (const d of dykes.d) if (d.p.some(([x, z]) => nearCw(x, z) < DSUBW)) pushW(triPoly(d, WL - WS), pondLook({ k: 'open', id: 'dsub' }));
+  if (DSUBW > 0) for (const d of dykes.d) if (d.p.some(([x, z]) => nearCw(x, z) < DSUBW)) {   // bbox + 20 m (covers the clamped DEM too)
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of d.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    pushW(triPoly({ p: [[x0 - 20, z0 - 20], [x1 + 20, z0 - 20], [x1 + 20, z1 + 20], [x0 - 20, z1 + 20]], h: [] }, WL - WS), pondLook({ k: 'open', id: 'dsub' })); }
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
