@@ -91,7 +91,7 @@ const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
 // r7: hero day = the causeway target (user rule; platform/junction stills are a hazier day — live haze now comes from the AOD,
 // weather.js). Milky veil .8 → .2 and horizon band .7 → .1: runs c0/c2 showed turbidity/haze only move brightness, the band
 // over direction.y < .32 (all the sky the review cameras see) held the sky tiles at sat .17 vs .32–.60 (d1: .25 → .32 frame)
-const SL_SKY = { hz: 0.2, hzn: 0.1, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
+const SL_SKY = { cy: 0.6, hz: 0.2, hzn: 0.1, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
 // r2 exposure: noon frames measured ~20 % darker than the targets (p50 100 vs 123). EXPO scales the metered
 // exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
 const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : 0.72));
@@ -200,8 +200,13 @@ export class Lighting {
     // runs with skyView = 1 so ambient light stays calibrated to the irradiance table (?skyzl= ?skyview=)
     u.skyZL = { value: +(QS.get('skyzl') ?? (SL ? SL_SKY.zl : 1)) };
     u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : 1)) };
+    // r8 (?skycy=, 0 = r7): the causeway hero still's open sky is a deep cyan (sRGB 37/182/211, hue 190°) where Preetham +
+    // haze gives a lavender-blue (122/169/206, hue 206°): the target camera's polariser / white balance strips red from the
+    // blue sky. View-only like skyView (the env/IBL capture runs with 0, so ambient light is not tinted); its mirror image
+    // in the brine follows. Above the horizon band only 【估 strength】
+    u.skyCy = { value: +(QS.get('skycy') ?? (SL ? SL_SKY.cy : 0)) };
     sky.material.fragmentShader = sky.material.fragmentShader
-      .replace('void main() {', 'uniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nuniform float skyHzn;\nuniform float skyHznG;\nuniform float skyZL;\nuniform float skyView;\nvoid main() {')
+      .replace('void main() {', 'uniform float skyCy;\nuniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nuniform float skyHzn;\nuniform float skyHznG;\nuniform float skyZL;\nuniform float skyView;\nvoid main() {')
       .replace('gl_FragColor = vec4( texColor, 1.0 );', `{ float hz = skyHaze * smoothstep( 0.05, 0.75, direction.y );
         float lv = max( texColor.b, dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) );
         texColor = mix( texColor, vec3( lv ) * vec3( 0.86, 0.93, 1.0 ), hz );
@@ -209,7 +214,9 @@ export class Lighting {
         texColor = mix( texColor, vec3( max( lv, dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * skyHznG ) * vec3( 0.95, 0.97, 1.0 ), hb );
         // skyView weighted to the anti-solar half: the hazy reference sky away from the sun is nearly as bright as toward it
         float aw = 0.5 - 0.5 * dot( direction, normalize( vSunDirection ) );
-        texColor *= mix( 1.0, skyZL, smoothstep( 0.02, 0.6, direction.y ) ) * mix( 1.0, skyView, aw ); }
+        texColor *= mix( 1.0, skyZL, smoothstep( 0.02, 0.6, direction.y ) ) * mix( 1.0, skyView, aw );
+        float cy = skyCy * smoothstep( 0.03, 0.35, direction.y );
+        texColor *= vec3( 1.0 - 0.75 * cy, 1.0 + 0.06 * cy, 1.0 ); }
       gl_FragColor = vec4( min( texColor * skyScale, vec3( skyMax ) ), 1.0 );`);
     sky.material.needsUpdate = true;
 
@@ -378,10 +385,10 @@ export class Lighting {
     if (this._calBusy) { this._calNext = [skyE, sunLum, sunDir.clone(), alt]; return; }
     const r = this.renderer, u = this.su;
     const keep = [u.skyScale.value, u.skyMax.value, this.groundMat.color.clone()];
-    u.skyScale.value = 1; u.skyMax.value = 1e9; this.groundMat.color.setRGB(0, 0, 0); const sv = u.skyView.value; u.skyView.value = 1;
+    u.skyScale.value = 1; u.skyMax.value = 1e9; this.groundMat.color.setRGB(0, 0, 0); const sv = u.skyView.value; u.skyView.value = 1; const scy = u.skyCy.value; u.skyCy.value = 0;
     const disc = u.showSunDisc ? u.showSunDisc.value : null; if (u.showSunDisc) u.showSunDisc.value = false;
     this.cubeCam.position.set(0, 0, 0);
-    this.cubeCam.update(r, this.envScene); u.skyView.value = sv;
+    this.cubeCam.update(r, this.envScene); u.skyView.value = sv; u.skyCy.value = scy;
     const faces = [0, 1, 2, 4, 5];
     if (!this.envRT || !r.readRenderTargetPixelsAsync || QS.get('calsync') === '1') {
       const bufs = faces.map(() => new Uint16Array(32 * 32 * 4));
@@ -421,8 +428,8 @@ export class Lighting {
     const g = GROUND_ALBEDO * (sunLum * Math.max(Math.sin(alt), 0) / Math.PI + target);
     this.groundMat.color.setRGB(g * 0.95, g * 0.92, g * 0.86);
     if (u.showSunDisc) u.showSunDisc.value = false;
-    const sv = u.skyView.value; u.skyView.value = 1;
-    this.cubeCam.update(r, this.envScene); u.skyView.value = sv;
+    const sv = u.skyView.value, scy = u.skyCy.value; u.skyView.value = 1; u.skyCy.value = 0;
+    this.cubeCam.update(r, this.envScene); u.skyView.value = sv; u.skyCy.value = scy;
     if (u.showSunDisc) u.showSunDisc.value = disc;
     const prev = this.envRT;
     this.envRT = this.pmrem.fromCubemap(this.cubeRT.texture);

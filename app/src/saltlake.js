@@ -373,7 +373,13 @@ async function build(scene, ctx) {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g; };
       const facm = new THREE.MeshStandardMaterial({ map: ftex, roughness: 1 });
-      facm.onBeforeCompile = fm.onBeforeCompile; facm.userData.hooks = ['slface'];
+      // r8 (?facek=, 0 = r7): the hero still's 中条山 face has near-black gullies between lit spurs; the 25 m bake + aerial veil
+      // read flat (pale mid green). Expand the bake's own luminance about its mean (.14 linear): shadowed gullies (dark in
+      // the bake) go darker, lit spurs a touch brighter — the bake already encodes where the shade is 【估 .45】
+      const FK = +(Q.get('facek') ?? 0.45);
+      facm.onBeforeCompile = (sh) => { fm.onBeforeCompile(sh); if (!FK) return; sh.uniforms.uFK = { value: FK };
+        sh.fragmentShader = 'uniform float uFK;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb *= pow(clamp(l / 0.14, 0.1, 4.0), uFK); }'); };
+      facm.userData.hooks = ['slface'];
       const FC = 32, faceGeos = [];
       for (let i0 = 0; i0 < gnz - 1; i0 += FC) for (let j0 = 0; j0 < gnx - 1; j0 += FC) {
         let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + FC, gnz - 1); i++) for (let j = j0; j <= Math.min(j0 + FC, gnx - 1); j++) { const h = GH[i * gnx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
@@ -468,13 +474,13 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.5) }, uTlo: { value: +(Q.get('tlo') ?? 0.4) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMir = aMir;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg; vec3 wN;`)
+      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg, uOB, uTlo; vec3 wN;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec2 p = vWP.xz;
@@ -503,14 +509,20 @@ async function build(scene, ctx) {
         // teal (junction p50 148 → 107, sat .15 → .31) where the reference still shows a bright cloud mirror
         // r6: uTier back to 1 — the r5 junction 'regression' was a mirrored review camera (fixed in shots.json); open water seen
         // steeply is dark like the aerial/causeway stills (Fresnel), sheltered basins (0.99) keep the floor at every angle
-        float floorF = uMirF * mix(1.0, smoothstep(0.25, 0.8, 1.0 - cosT), uTier * step(0.995, vMir));
+        // r8 (?tlo=, r6–r7 0.25): the open lake seen steeply (aerial: 25–40° down) still kept 20–35 % of the floor → bright sky-blue
+        // near water where the aerial still is near-black teal (34–43). The floor now starts at 1 − cosθ = .4 (≈ 53° incidence)
+        float floorF = uMirF * mix(1.0, smoothstep(uTlo, 0.85, 1.0 - cosT), uTier * step(0.995, vMir));
         float F = mix(F0, floorF + (1.0 - floorF) * F0, step(0.95, vMir)) * vMir;
         vec4 rp = texM * vec4(vWP + vec3(wN.x, 0.0, wN.z) * 2.5, 1.0);
         vec3 R = texture2D(tRefl, rp.xy / rp.w).rgb;
         // r3: brine haze greys the mirrored sky (blue-grey in the stills, not the deep blue of the sky itself) (?mirsat=)
         R = mix(vec3(dot(R, vec3(0.2126, 0.7152, 0.0722))), R, uMirSat);
         // body colour: diffuse lighting already in outgoingLight; brine is dense and shallow, keep uBody of it
-        outgoingLight = mix(outgoingLight, outgoingLight * uBody * (1.0 - F) + R * F, uMir);
+        // r8 (?obody=, r7 1): the open lake is deep brine; it was lit as a diffuse sheet of albedo #1d6577 (≈ .13 linear) → mid
+        // teal. Light that enters deep water is mostly absorbed: its up-welling body radiance is a few % of the sky's 【估 .5×】.
+        // Sheltered basins (0.99) and ponds keep r7.
+        float ob = mix(1.0, uOB, step(0.995, vMir));
+        outgoingLight = mix(outgoingLight, outgoingLight * uBody * ob * (1.0 - F) + R * F, uMir);
         // r5 debug ?wdbg=1: water class (red = mirror 1 open/basin, green = 0.6 pond, blue = qicai 0.45) at a fixed
         // display level; ?wdbg=2: depth of this water sheet below WL (open −0.3 / far −0.6 / ponds 0) in the green channel
         if (uDbg > 1.5) outgoingLight = vec3(0.3, clamp(-(vWP.y - ${WL.toFixed(3)}) * 1.5, 0.0, 1.0), 0.3);
@@ -546,7 +558,7 @@ async function build(scene, ctx) {
     // in summer, keep its normal map; other seasons keep the soil texture
     const topMat = season === 'summer' ? new THREE.MeshStandardMaterial({ normalMap: tx('dyke_nor.jpg', false, 4), color: 0xa9a69b, roughness: 0.95 })
       : new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), normalMap: tx('dyke_nor.jpg', false, 4), color: 0xcfcdc4, roughness: 0.95 });
-    const sideMat = new THREE.MeshStandardMaterial({ map: tx('mud_col.jpg', true, 2.5), normalMap: tx('mud_nor.jpg', false, 2.5), color: 0x8b8a80, roughness: 0.55, side: THREE.DoubleSide });   // wet mud at the waterline
+    const sideMat = new THREE.MeshStandardMaterial({ map: tx('mud_col.jpg', true, 2.5), normalMap: tx('mud_nor.jpg', false, 2.5), color: +('0x' + (Q.get('mudc') || '5c5a52')), roughness: 0.4, side: THREE.DoubleSide });   // wet mud at the waterline (r8 darker, wetter: r7 8b8a80 / .55, ?mudc=)
     const mt = new THREE.Mesh(mergeGeometries(tops), topMat), ms = new THREE.Mesh(mergeGeometries(sides), sideMat);
     mt.receiveShadow = ms.receiveShadow = true; mt.castShadow = true; mt.name = ms.name = 'sl-dyke'; root.add(mt, ms);
   }
@@ -583,7 +595,9 @@ async function build(scene, ctx) {
     const rm = new THREE.Mesh(road, asph); rm.receiveShadow = true; root.add(rm);
     const b0 = cH, b1 = cH + S.belt, w1 = b1 + S.walk, c1 = half;   // 12, 18, 22, 25
     const kerbMat = new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.8 });
-    const grassMat = new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 });
+    // r8: Poly Haven leafy_grass (CC0) on the belts and verge, tinted to the r7 olive (?grasst=0 → r7 flat colour)
+    const grassMat = Q.get('grasst') === '0' ? new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 })
+      : new THREE.MeshStandardMaterial({ map: tx('grass_col.jpg', true, 1.6), normalMap: tx('grass_nor.jpg', false, 1.6), color: 0x92c58e, roughness: 0.95 });
     const walkMat = pbr('pavement_04', 3, { color: 0xd8d3ca });
     const crestMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.85 });
     const ripMat = new THREE.MeshStandardMaterial({ map: tx('rip_col.jpg', true, 3), normalMap: tx('rip_nor.jpg', false, 3), color: 0xb0a89c, roughness: 0.95, side: THREE.DoubleSide });
@@ -601,7 +615,7 @@ async function build(scene, ctx) {
     const drop = meta.water_level - 1.2;
     // east: dark rock riprap 1:1.5 down to the bed 【估】; west: vertical white retaining wall + 0.9 m parapet, open where the
     // 观景台 joins the walk
-    ripMat.color.set(0x6f675c);
+    ripMat.color.set(+('0x' + (Q.get('ripc') || '4a453f')));   // r8 dark wet rock revetment (r7 6f675c, ?ripc=)
     const rip = ribbon(cl, cy.map(y => y), [[-c1 - 1.5 * 5, BH + 0.1 - 5, -c1, BH + 0.1]]);
     add(rip, ripMat);
     { const P0 = feats.platform.edge, runs = []; let cur = null;
@@ -685,6 +699,45 @@ async function build(scene, ctx) {
       ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, LEAF7 ? col.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.2, 0.15 + rnd() * 0.07) : col.setHSL(0.2 + rnd() * 0.06, 0.38 + rnd() * 0.15, 0.2 + rnd() * 0.07)); });
     for (const m of [ti, ci]) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-trees'; root.add(m); }
     treeKit = { trunkG, crownG, trunkMat, crownMat };
+    // r8 · canopy sky occlusion: a soft dark disc under every crown (a ~4 m canopy hides most of the sky dome from the grass
+    // and walk under it; the CSM sun shadow alone leaves that ground lit by the full sky ambient → pale shade). One instanced
+    // draw, radial alpha, ?tao= opacity (0 off) 【估 .5】
+    const TAO = +(Q.get('tao') ?? 0.5);
+    if (TAO > 0) {
+      const ad = new Uint8Array(64 * 64 * 4); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const r = Math.hypot(x - 31.5, y - 31.5) / 32, v = r >= 1 ? 0 : Math.pow(1 - r * r, 1.5), i = (y * 64 + x) * 4; ad[i] = ad[i + 1] = ad[i + 2] = Math.round(v * 255); ad[i + 3] = 255; }
+      const at3 = new THREE.DataTexture(ad, 64, 64); at3.magFilter = THREE.LinearFilter; at3.minFilter = THREE.LinearMipmapLinearFilter; at3.generateMipmaps = true; at3.needsUpdate = true;
+      const dg = new THREE.PlaneGeometry(1, 1); dg.rotateX(-Math.PI / 2);
+      const dm = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: at3, transparent: true, opacity: TAO, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const di = new THREE.InstancedMesh(dg, dm, trees.length);
+      trees.forEach(([o, s, f], i) => { const [x, y, z, tx_, tz_] = at(Math.max(0, s)); const rx = -tz_, rz = tx_, d = 5.2 * f;
+        M.compose(new THREE.Vector3(x + rx * o, y + BH + 0.03, z + rz * o), q.identity(), new THREE.Vector3(d, 1, d)); di.setMatrixAt(i, M); });
+      di.castShadow = di.receiveShadow = false; di.name = 'sl-tao'; di.renderOrder = 1; root.add(di); mirror.hide.push(di);
+    }
+    // r8 · GTAO prepass: three's GTAOPass draws the scene with one MeshNormalMaterial override, which ignores the leaf
+    // alpha → every leaf card is a full opaque quad in the AO depth/normal buffer and the AO composite darkened the sky
+    // behind the canopy (the dark translucent 'shards' around the crowns in r6/r7 eye shots). Crowns now draw an alpha-tested
+    // normal material of their own in that pass (Material.allowOverride, three r187). ?leafao=0 → r7.
+    if (LEAF && Q.get('leafao') !== '0') {
+      const nm = new THREE.ShaderMaterial({ uniforms: { map: { value: leafTex } }, side: THREE.DoubleSide,
+        vertexShader: `#include <common>
+          varying vec2 vUv2; varying vec3 vN;
+          void main() { vUv2 = uv;
+            #include <beginnormal_vertex>
+            #include <defaultnormal_vertex>
+            vN = normalize(transformedNormal);
+            #include <begin_vertex>
+            #include <project_vertex>
+          }`,
+        fragmentShader: `#include <packing>
+          uniform sampler2D map; varying vec2 vUv2; varying vec3 vN;
+          void main() { if (texture2D(map, vUv2).a < 0.5) discard; gl_FragColor = vec4(packNormalToRGB(normalize(vN)), 1.0); }` });
+      nm.allowOverride = false; crownMat.allowOverride = false;
+      const hook = () => { const ao = ctx.lighting && ctx.lighting.gtao; if (!ao) { requestAnimationFrame(hook); return; }
+        if (ao.userData_leaf) return; ao.userData_leaf = true; const r0 = ao.render.bind(ao);
+        ao.render = (...a) => { const L = []; root.traverse(o => { if (o.material === crownMat) { L.push(o); o.material = nm; } });
+          try { r0(...a); } finally { for (const o of L) o.material = crownMat; } }; };
+      requestAnimationFrame(hook);
+    }
 
     try {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】

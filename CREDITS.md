@@ -9,6 +9,7 @@
 | ESA WorldCover 2021 v200 | 地表覆盖（盐湖条带；r6 起含中条山前平原农田/村镇与山体林草配色、村镇建筑分布） | CC BY 4.0 |
 | Copernicus GLO-30 DEM (© DLR e.V. 2010-2014, © Airbus DS 2014-2018, Copernicus / ESA) | 盐湖地形 (`data/saltlake`)；中条山正面 `data/saltlake/face.bin` + 烘焙色 `tex/face_col.jpg`（`pipeline/build_saltlake_face.py`，由 DEM 派生） | Licence for the use of the Copernicus WorldDEM-30 (COP-DEM-GLO-30-F)：允许复制、分发、公开传播、改编（署名，见下） |
 | ambientCG / Poly Haven | 盐湖泥、盐壳、堤坝贴图 | CC0 |
+| Poly Haven leafy_grass (`data/saltlake/tex/grass_col.jpg`, `grass_nor.jpg`，512 px 缩样) | 堤顶绿化带草地（r8） | CC0 |
 | 盐池/堤坝轮廓 | 自绘矢量（参照 2024-04-09 卫星影像描绘，不含任何影像像素） | — |
 | ambientCG Leaking001, Leaking008, ManholeCover008, Grate001 (Lennart Demes) | 钟楼城台流痕、井盖、雨水箅子贴花 (`tex/aging/decals_cc0.webp`) | CC0 |
 | Basis Universal transcoder (Binomial, via three.js examples) | KTX2 纹理解码 (`basis/`) | Apache-2.0 |
