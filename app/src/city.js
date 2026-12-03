@@ -32,6 +32,20 @@ async function build(scene, { camera, base, mats }) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   const groundMats = new Map();
+  // city-6 (v0.19): LOD1 walls were flat vertex colour → the 0.9–2.4 km ring read as blank grey boxes. Window grid from world
+  // position (3.4 m bays along the wall, 3 m storeys), mean-preserving (pier ×1.21, glass ×0.45 over 28 % of the wall), fading
+  // to the flat mean once a cell is < ~2.5 px (no shimmer); no new vertex data. ?cwin=0 off
+  const vcwMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  if (Q.get('cwin') !== '0') { vcwMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCwP = (modelMatrix * vec4(transformed, 1.0)).xyz; vCwN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 t = normalize(vec2(-vCwN.z, vCwN.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / 3.4, vCwP.y / 3.0);
+        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(vCwN.y), 0.5);
+        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
+        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
+    vcwMat.customProgramCacheKey = () => 'city-vcw-c6'; }
   // city-5 seam: the north world's ground detail (CC0 plaster, 1 tile = 3 m, mean-preserving ×(d / 0.62) at 0.75, main.js) on
   // the city ground too, so the two grounds read the same up close where they meet; ?cseam=0 off
   let gDetail = null;
@@ -45,8 +59,9 @@ async function build(scene, { camera, base, mats }) {
   // city-5: LOD1 ring 2.4 km for a camera near the ground (< 120 m up; beyond that the haze + the north world hide it), 3 km
   // from the air (first-load street 4.9 → ≤ 4.5 MB); far-tile rules: a LOD0 tile's walls / roofs / trees stop casting beyond
   // CSD m (the CSM reaches 420 m), its trees stop casting beyond TSD m and drop their trunks beyond TTD m; ?cperf=0 off
-  const D1G = +(Q.get('citylod1g') || 2400), CP = Q.get('cperf') !== '0', CSD = +(Q.get('ccsd') || 450), TSD = +(Q.get('ctsd') || 220), TTD = +(Q.get('cttd') || 350);   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
-  const B0 = +(Q.get('citylod0mb') || 1.8) * 1e6;   // city-3: resident LOD0 byte budget
+  const D1G = +(Q.get('citylod1g') || 2400), CP = Q.get('cperf') !== '0', CSD = +(Q.get('ccsd') || 450), TSD = +(Q.get('ctsd') || 220), TTD = +(Q.get('cttd') || 350), D1A = CP ? +(Q.get('citylod1a') || 2600) : D1;   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
+  const B0 = +(Q.get('citylod0mb') || 1.8) * 1e6;
+  // city-6: LOD1 ring from the air 3 → 2.6 km (citystreet 5.53 / cityshore 5.94 MB first-load; the far ring sits in the haze); ?citylod1a=   // city-3: resident LOD0 byte budget
   window.__cityBusy = 0; window.__cityStats = { bytes: 0, loads: 0, lod: [0, 0, 0] };
   const fetchGLB = async (f) => { window.__cityBusy++;
     try { const buf = await (await fetch(B + f)).arrayBuffer(); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
@@ -69,7 +84,7 @@ async function build(scene, { camera, base, mats }) {
         for (let i = 0; i < n; i++) {
           const fs = uv2 ? uv2.getX(i) : 0, fl = wall && uv2 ? uv2.getY(i) : 3;
           ag[i * 3] = fl > 0.1 ? fl : 3; ag[i * 3 + 1] = uv1 ? uv1.getX(i) : 3; ag[i * 3 + 2] = uv1 ? Math.round(uv1.getY(i) * 997) : 0;
-          if (wall) { const sh = fs >= 7.5 ? 1 : 0; af[i * 2] = Math.round(fs - 8 * sh); af[i * 2 + 1] = sh; }
+          if (wall) { const sh = fs >= 15.5 ? 1 : 0; af[i * 2] = Math.round(fs - 16 * sh); af[i * 2 + 1] = sh; }   // city-6: style + 16·shop (13 styles)
           else { ar[i * 3] = uv2 ? Math.round(uv2.getX(i)) : 0; ar[i * 3 + 1] = uv2 ? uv2.getY(i) : 0; ar[i * 3 + 2] = uv3 ? uv3.getX(i) : 0; }
         }
         g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3));
@@ -81,6 +96,8 @@ async function build(scene, { camera, base, mats }) {
         const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false; if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace; }
         if (gDetail) { m.onBeforeCompile = gDetail; m.userData.hookKey = 'city-ground-c5'; m.customProgramCacheKey = () => 'city-ground-c5'; }
         groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;
+      } else if (name === 'city_vcw') {   // city-6: LOD1 walls (all but industrial cladding) with the window grid
+        o.material.dispose?.(); o.material = vcwMat; o.receiveShadow = true; o.castShadow = false; o.userData.cityWalls = true;
       } else { o.material.dispose?.(); o.material = vcMat; o.receiveShadow = lod < 2; o.castShadow = false; o.userData.cityWalls = lod === 1; }
       o.name = 'city-l' + lod;
     });
@@ -157,7 +174,7 @@ async function build(scene, { camera, base, mats }) {
     order.sort((a, b) => a[0] - b[0]);
     let b0 = 0;
     for (const [, e, v] of order) { const d = e.d, by = e.t.bytes ? e.t.bytes[0] : 6e5;
-      const d1 = CP && p.y < 120 ? D1G : D1;
+      const d1 = CP && p.y < 120 ? D1G : D1A;
       let want = d < D0 ? 0 : d < d1 ? 1 : 2;
       if (want === 0 && !v && d > 150) want = 1;
       if (want === 0 && b0 + by > B0 && b0 > 0) want = 1;

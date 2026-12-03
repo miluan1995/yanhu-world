@@ -21,7 +21,7 @@ the far chunks and face chunks listed in the manifest (far_hole / face_hole).
 city-2: walls and roofs follow the r12/r13 rules — facade style / shop row / wall colour from gen_facades.py, OSM
 building:levels × style floor height, roofs by roofs.js roofKind (硬山 / 悬山 grey tile with aRoof = 1, flat + parapet),
 entrance canopies on road-facing shop edges. Vertex streams (gltfpack keeps TEXCOORD_n, drops custom attributes):
-  walls  uv1 = (v at the roof line, seed/997), uv2 = (style + 8·shop, metres per facade v)  → aAge, aFac
+  walls  uv1 = (v at the roof line, seed/997), uv2 = (style + 16·shop, metres per facade v)  → aAge, aFac (city-6: was 8·shop)
   roofs  uv1 = (v roof, seed/997), uv2 = (aRoof kind, aRoof u), uv3 = (aRoof v, 0)          → aAge, aRoof
 LOD1/LOD2 colours are the LOD0 materials' mean albedo (facade atlas ≈ 0.6 × wall colour, roofMat plaster × #b8b4ac),
 so the near tiles no longer read darker/browner than the far boxes.
@@ -270,7 +270,8 @@ srgb2lin = lambda c: np.where(np.asarray(c) <= 0.04045, np.asarray(c) / 12.92, (
 hexlin = lambda h: tuple(float(v) for v in srgb2lin(np.array([int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)]) / 255.0))
 TINT = [0xf2eee6, 0xe6ded0, 0xf4f1ec, 0xdcd6cc, 0xe9e2d6, 0xd7d9da]
 tintl = [hexlin('#%06x' % c) for c in TINT]
-RC = {k: hexlin(v) for k, v in dict(tile='#5d6163', ridge='#44484a', cap='#b9b6ae', canopy='#d7d8d6', canopyRed='#9e3a32').items()}
+RC = {k: hexlin(v) for k, v in dict(tile='#5d6163', ridge='#44484a', cap='#b9b6ae', canopy='#d7d8d6', canopyRed='#9e3a32',
+                                     steel='#6f8aa3', glassN='#3d4a55').items()}   # city-6: 彩钢 blue-grey steel roof, north-light glazing 【估】
 # LOD1/LOD2 albedo = LOD0 material mean (city-1 near tiles read darker/browner than the LOD2 boxes):
 #   walls: facade atlas ≈ 0.6 × wall colour (glass/frames/sign bands) 【估】; flat roofs: tint × roofMat colour #b8b4ac ×
 #   plastered_wall_02 mean (linear .494/.441/.367, measured from app/public/tex) ; tile roofs: #5d6163 × 0.86 (shader mid tone)
@@ -296,6 +297,53 @@ def nearest(x, z):
         dd = GF.seg_d(x, z, a, b) - rr['w'] / 2
         if dd < best[0]: best = (dd, rr)
     return best
+# city-6 (v0.19) building classes: the large flat buildings read as untextured grey boxes with the residential bays —
+# class per footprint from its own tag (OSM building=* / CMAB function), else its name, else the OSM landuse / amenity area
+# its centroid falls in; only footprints >= CLS_MIN m² (a gatehouse in a school compound stays a house). ?CITY_CLS=0 off.
+from shapely.strtree import STRtree
+from shapely.geometry import Point
+CLS_ON = os.environ.get('CITY_CLS', '1') != '0'; CLS_MIN = 400.0
+FN_CLS = {'industrial': 'ind', 'Industry': 'ind', 'Industrial': 'ind', 'warehouse': 'ind', 'factory': 'ind', 'manufacture': 'ind',
+          'school': 'sch', 'college': 'sch', 'university': 'sch', 'kindergarten': 'sch', 'hospital': 'hos', 'clinic': 'hos',
+          'commercial': 'mall', 'retail': 'mall', 'supermarket': 'mall', 'train_station': 'mall', 'office': 'gov', 'government': 'gov', 'public': 'gov'}
+LU_CLS = {'industrial': 'ind', 'school': 'sch', 'university': 'sch', 'college': 'sch', 'hospital': 'hos', 'commercial': 'mall', 'retail': 'mall'}
+NAME_CLS = [('ind', ('厂', '工业', '仓储', '仓库', '物流', '车间')), ('sch', ('学校', '中学', '小学', '学院', '大学', '幼儿园', '教学楼')),
+            ('hos', ('医院', '卫生院', '门诊')), ('mall', ('商场', '广场', '超市', '购物', '市场', '万达', '商城', '车站')),
+            ('gov', ('政府', '人民法院', '检察院', '公安', '税务', '委员会', '局'))]
+_lu_g, _lu_c = [], []
+for f_ in _osm['landuse']:
+    t_ = f_['t']; k_ = LU_CLS.get(t_.get('landuse')) or LU_CLS.get(t_.get('amenity'))
+    if not k_ or len(f_['p']) < 4: continue
+    try: g_ = Polygon([((lo - LON0) * MX, -(la - LAT0) * MY) for lo, la in f_['p']]).buffer(0)
+    except Exception: continue
+    if not g_.is_empty: _lu_g.append(g_); _lu_c.append(k_)
+_lu_t = STRtree(_lu_g) if _lu_g else None
+def bclass(b):
+    if not CLS_ON or b['a'] < CLS_MIN: return None
+    k = FN_CLS.get(b.get('fn') or '')
+    if k: return k
+    nm = b.get('name') or ''
+    for k, keys in NAME_CLS:
+        if any(w in nm for w in keys): return k
+    if _lu_t is not None:
+        pt = Point(b['x'], b['z'])
+        for j in _lu_t.query(pt):
+            if _lu_g[j].contains(pt): return _lu_c[j]
+    if b.get('fn') in ('Business',) and b['a'] >= 3000 and b['h'] < 30: return 'mall'
+    if b.get('fn') in ('Public service', 'Office') and b['a'] >= 1500: return 'gov'
+    if (b.get('fn') or '') in ('', 'yes', 'roof') and b['a'] >= 2000 and b['h'] <= 13: return 'shed'   # 【估】 untagged large low span → factory / warehouse / market hall
+    return None
+# class → facade style (facades.js STYLES 8..12, atlas columns 8..12): (name, bay m, floor m, palette, roof) — all 【估】
+# (no street photos of these classes yet): proportions from common PRC practice (6 m portal-frame bays, 3.6 m school /
+# 3.9 m hospital storeys, 5 m mall storeys), colours = typical cladding / tile / stone tones
+CLS_S = {'ind': 8, 'shed': 8, 'sch': 9, 'hos': 10, 'mall': 11, 'gov': 12}
+CLS_STY = {
+  8: ('industrial', 6.0, 6.0, [('#c3c8cc', '【估】 grey steel cladding'), ('#b9c6d1', '【估】 pale-blue cladding'), ('#d4d0c6', '【估】 cream panel')]),
+  9: ('school', 3.6, 3.6, [('#ece7dc', '【估】 white tile'), ('#e6d8c4', '【估】 cream tile')]),
+  10: ('hospital', 3.9, 3.9, [('#eeeeea', '【估】 white tile'), ('#e4e6e4', '【估】 light grey tile')]),
+  11: ('mall', 6.0, 5.0, [('#c4c7c9', '【估】 aluminium panel'), ('#b7b2a8', '【估】 stone panel')]),
+  12: ('civic', 3.9, 3.6, [('#d9d2c2', '【估】 beige stone'), ('#cfcac0', '【估】 grey stone')]),
+}
 ROOF_SHAPE = {'gabled': 'g', 'flat': 'f', 'hipped': 'x', 'pyramidal': 'x', 'half-hipped': 'x', 'skillion': 'f', 'dome': 'n'}
 SHOPCLS = ('primary', 'secondary', 'tertiary', 'trunk', 'residential', 'unclassified', 'pedestrian')
 
@@ -329,7 +377,13 @@ def facade(b):
             if math.hypot(c2[0] - a[0], c2[1] - a[1]) < 3: continue
             d3, r3 = nearest((a[0] + c2[0]) / 2, (a[1] + c2[1]) / 2)
             if r3 is not None and d3 < 10: se.append(k)
-    return dict(s=s, shop=shop, color=col, bay=st[1], floor=fl, gH=gH, h=h, rf=rf, se=se)
+    cls = bclass(b) if h >= 4.6 else None
+    if cls:   # city-6: class facade, no shop row / canopies; OSM levels × class storey
+        s = CLS_S[cls]; st = CLS_STY[s]; pal = st[3]; col = pal[int(GF.H(bid, 1) * len(pal)) % len(pal)][0]
+        fl = st[2]; gH = fl; shop = 0; se = []
+        if b.get('lv'): h = b['lv'] * fl
+        return dict(s=s, shop=0, color=col, bay=st[1], floor=fl, gH=gH, h=h, rf=rf, se=se, cls=cls)
+    return dict(s=s, shop=shop, color=col, bay=st[1], floor=fl, gH=gH, h=h, rf=rf, se=se, cls=None)
 
 def obb(p):   # roofs.js obb(): minimum-area rectangle over the edge directions, u = long axis
     best = None; A = abs(sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p)))) / 2
@@ -353,6 +407,10 @@ def hsh(i, k):   # roofs.js H()
 def roof_kind(fac, h, i, o):   # roofs.js roofKind()
     if fac['rf'] != '0': return fac['rf']
     s = fac['s']
+    if fac.get('cls') in ('ind', 'shed'):   # city-6: north-light sawtooth on compact large sheds, else low-pitch corrugated steel
+        if o and o['fill'] >= 0.85 and o['hv'] >= 6 and o['hu'] >= 12 and h <= 18 and hsh(i, 5) < 0.5: return 's'
+        return 'k'
+    if fac.get('cls'): return 'f'
     if not o or o['fill'] < 0.82 or o['hv'] > 9 or o['hu'] > 40: return 'n' if h < 4 else 'f'
     if s == 6: return 'g' if hsh(i, 3) < 0.55 else 'x'
     if s == 5 and h < 8.2 and o['hv'] < 7.5: return 'g' if hsh(i, 3) < 0.6 else ('x' if hsh(i, 4) < 0.5 else 'f')
@@ -467,11 +525,37 @@ def canopy(mr, a, c, y, i, k, age):   # roofs.js canopy(): 1.1 m deep slab over 
     mr.quad(P(A, dd, y), P(Bq, dd, y), P(Bq, dd, y + t), P(A, dd, y + t), (nx, 0, nz), [(0, 0)] * 4, col, age, R3)
     mr.quad(P(Bq, 0, y), P(A, 0, y), P(A, dd, y), P(Bq, dd, y), (0, -1, 0), [(0, 0)] * 4, tuple(v * 0.7 for v in col), age, R3)
 
+def steel_roof(mr, p, y, o, age):   # city-6: low-pitch corrugated steel (彩钢瓦), aRoof kind 4: u = metres across the ribs
+    arr = np.array(p, np.float64); idx = mapbox_earcut.triangulate_float64(arr, np.array([len(arr)], np.uint32))
+    ux, uz = o['u'] if o else (1.0, 0.0); col = RC['steel']; base_ = mr.n
+    for x, z in arr: mr.v((x, y + 0.05, z), (0, 1, 0), (x, -z), col, age, (4, x * ux + z * uz), (-x * uz + z * ux, 0))
+    for k in range(0, len(idx), 3):
+        a, b2, c = idx[k], idx[k + 1], idx[k + 2]; (ax, az), (bx, bz), (cx2, cz2) = arr[a], arr[b2], arr[c]
+        cr = (bx - ax) * (cz2 - az) - (bz - az) * (cx2 - ax)
+        mr.I += [base_ + a, base_ + c, base_ + b2] if cr > 0 else [base_ + a, base_ + b2, base_ + c]
+
+def sawtooth(mr, o, y1, wallCol, i, age):   # city-6: north-light sawtooth over the OBB — steel slopes (kind 4) + glazing (kind 3)
+    ux, uz = o['u']; vx, vz = -uz, ux; hu, hv = o['hu'], o['hv']
+    sgn = 1 if vz < 0 else -1   # glazing faces the more-northern (−z) side 【估: −z = north in world space】
+    P = lambda a, b, y: (o['cx'] + ux * a + vx * b * sgn, y, o['cz'] + uz * a + vz * b * sgn)
+    n = max(2, round(2 * hv / 8.0)); S = 2 * hv / n; H = min(2.2, S * 0.3); R3 = [(3, 0)] * 4
+    for k in range(n):
+        b0 = -hv + k * S; b1 = b0 + S
+        a, bq, c, d = P(-hu, b0, y1), P(hu, b0, y1), P(hu, b1, y1 + H), P(-hu, b1, y1 + H)
+        e1 = np.subtract(bq, a); e2 = np.subtract(c, a); nn = np.cross(e1, e2); nn = nn / (np.linalg.norm(nn) or 1)
+        if nn[1] < 0: nn = -nn
+        sl = math.hypot(S, H)
+        mr.quad(a, bq, c, d, tuple(nn), [(q[0], -q[2]) for q in (a, bq, c, d)], RC['steel'], age, [(4, 0), (4, 2 * hu), (4, 2 * hu), (4, 0)], [(0, 0), (0, 0), (sl, 0), (sl, 0)])
+        gn = (vx * sgn, 0, vz * sgn)   # vertical glazing on the high edge, facing +b
+        mr.quad(P(hu, b1, y1), P(-hu, b1, y1), P(-hu, b1, y1 + H), P(hu, b1, y1 + H), gn, [(0, 0)] * 4, RC['glassN'], age, R3)
+        for sa in (-1, 1):   # end triangles in wall colour
+            mr.tri([P(sa * hu, b0, y1), P(sa * hu, b1, y1), P(sa * hu, b1, y1 + H)], (ux * sa, 0, uz * sa), [(0, 0)] * 3, wallCol, age, [(3, 0)] * 3)
+
 def building(mw, mr, b, base, lod, seed, fac):
     p = ccw_xz([tuple(q) for q in b['p']])
     h = fac['h']; s = fac['s']
     wcol = hexlin(fac['color']); tcol = tintl[seed % len(tintl)]
-    fl = fac['floor']; age = (h / fl, (seed % 997) / 997.0); fac2 = (s + 8 * fac['shop'], fl)
+    fl = fac['floor']; age = (h / fl, (seed % 997) / 997.0); fac2 = (s + 16 * fac['shop'], fl)   # city-6: 13 styles → shop flag at +16
     y0 = base - 2; top = base + h
     o = obb(p); kind = roof_kind(fac, h, b['i'], o)
     if lod > 0:   # LOD1 / LOD2: one vertex-colour mesh, colours = LOD0 mean albedo
@@ -482,12 +566,17 @@ def building(mw, mr, b, base, lod, seed, fac):
         wl = tuple(c * WALLMUL for c in wcol)
         if kind in ('g', 'x') and o:
             rc = tuple(c * 0.86 for c in RC['tile']); top = base + h + min(2.6, o['hv'] * 0.5) * 0.5
+        elif kind in ('k', 's'): rc = tuple(c * 0.9 for c in RC['steel'])
         else: rc = tuple(a * b2 for a, b2 in zip(tcol, ROOFMUL))
-        walls(mw, p, y0, top, wl, (0, 0), bay=0); mw.poly(p, top, rc, (0, 0)); return
+        walls(mw, p, y0, top, wl, (0, 0), bay=0); mr.poly(p, top, rc, (0, 0)); return
     split = (base + fac['gH'], fac['gH']) if fac['shop'] and s != 6 else None
     if kind in ('g', 'x') and o:
         walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split)
         gable(mr, mw, o, top, wcol, kind == 'x', b['i'], age, fac2)
+    elif kind == 's' and o:
+        walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split); sawtooth(mr, o, top, wcol, b['i'], age)
+    elif kind == 'k':
+        walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split); steel_roof(mr, p, top, o, age)
     else:
         walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split)
         mr.poly(p, top, tcol, age)
@@ -856,7 +945,7 @@ for r, c in TILES:
             if 'h0' in b:   # r15: final height vs what the city layer had (same facade rules)
                 dh = f['h'] - facade(dict(b, h=b['h0'], lv=b['lv0']))['h']
                 if abs(dh) >= 1: fstats['r15_changed'] += 1; fstats['r15_up' if dh > 0 else 'r15_down'] += 1; fstats['r15_dh_sum'] += round(dh, 1)
-            fstats['s%d' % f['s']] += 1; fstats['shop'] += f['shop']; fstats['canopy_edges'] += len(f['se']); fstats['lv'] += bool(b.get('lv'))
+            fstats['s%d' % f['s']] += 1; fstats['cls_%s' % f['cls']] += bool(f['cls']); fstats['shop'] += f['shop']; fstats['canopy_edges'] += len(f['se']); fstats['lv'] += bool(b.get('lv'))
             fstats['roof_' + roof_kind(f, f['h'], b['i'], obb(ccw_xz([tuple(q) for q in b['p']])))] += 1
         ent = dict(r=r, c=c, x0=tx0, z0=tz0, nb=len(bl), files=[])
         # LOD0
@@ -871,11 +960,11 @@ for r, c in TILES:
                 l0parts.append((sm, nm, None)); fstats[nm + '_v'] += sm.n
         f0 = 't_%d_%d_l0.glb' % (r, c); glb(os.path.join(OUT, f0), l0parts, org, [jpg(gsub, 512, 80)])
         # LOD1: 25 m terrain + simplified extrusions, one vertex-colour mesh
-        mb = Mesh()
+        mb, mbw = Mesh(), Mesh()   # city-6: walls that get the LOD1 window grid (city_vcw) apart from roofs / industrial cladding
         for b, base, f in zip(bl, bases, facs):
-            if b['a'] >= 60: building(mb, mb, b, base, 1, b['i'], f)
+            if b['a'] >= 60: building(mb if f['cls'] in ('ind', 'shed') else mbw, mb, b, base, 1, b['i'], f)
         t1 = terrain_mesh(r, c, 25.0)
-        f1 = 't_%d_%d_l1.glb' % (r, c); glb(os.path.join(OUT, f1), [(t1, 'city_ground', 0), (mb, 'city_vc', None)], org, [jpg(gsub, 128, 78)])
+        f1 = 't_%d_%d_l1.glb' % (r, c); glb(os.path.join(OUT, f1), [(t1, 'city_ground', 0), (mb, 'city_vc', None)] + ([(mbw, 'city_vcw', None)] if mbw.n else []), org, [jpg(gsub, 128, 78)])
         # LOD2: 50 m terrain (vertex colour) + big/tall buildings as boxes → part of the shared lod2 file
         m2 = terrain_mesh(r, c, 50.0, with_col=True)
         for b, base, f in zip(bl, bases, facs):

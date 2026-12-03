@@ -209,6 +209,10 @@ export function patchRoofMat(mat) {
           float fade = clamp(1.0 - w / 0.15, 0.0, 1.0);
           float course = 1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.06, fract(q.y / 0.3))) * fade;
           diffuseColor.rgb = vec3(mix(0.86, mix(0.62, 1.12, ridge), fade) * course);
+        } else if (vRoof.x > 3.5) {   // city-6: corrugated steel (彩钢瓦) — trapezoid ribs every 0.25 m across u 【估】
+          float f = fract(q.x / 0.25), rib = smoothstep(0.0, 0.08, f) * smoothstep(0.42, 0.34, f);
+          float fade = clamp(1.0 - w / 0.12, 0.0, 1.0);
+          diffuseColor.rgb = mix(vec3(1.0), vec3(mix(0.88, 1.12, rib)), fade) * mix(1.0, clamp(dot(diffuseColor.rgb, vec3(0.3333)) / 0.48, 0.6, 1.4), 0.3);
         } else if (vRoof.x > 2.5) {
           float lum = dot(diffuseColor.rgb, vec3(0.3333)) / 0.48;
           diffuseColor.rgb = vec3(mix(1.0, clamp(lum, 0.6, 1.4), 0.3));

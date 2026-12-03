@@ -7,7 +7,7 @@
 // colour bands (no text), colour per bay from a hash. ?fac=0 → the v0.12 generic bay everywhere.
 import * as THREE from 'three';
 
-export const FAC_COLS = 8, FAC_ROWS = 2, T = 256, PAD = 8;   // atlas 2048 × 512, 8 px wrap gutter per tile
+export const FAC_COLS = 13, FAC_ROWS = 2, T = 256, PAD = 8;   // atlas 3328 × 512 (city-6: + 5 class styles), 8 px wrap gutter per tile
 const S = T - 2 * PAD;
 
 // drawing helpers: c = colour ctx, m = mask ctx (R glass, G wall-tint, B sign band)
@@ -59,10 +59,30 @@ const STYLES = [
   // 7 comm: commercial curtain wall: glass + spandrel panels, aluminium mullions (河东街 恒隆, 解放路/04)
   (k) => { k.wall(0, 0, T, T, '#e2e3e4'); k.glass(10, 10, 236, 176, '#6f8592', '#33414c'); k.c.fillStyle = '#b9bec2'; k.c.fillRect(126, 10, 5, 176); k.c.fillRect(10, 96, 236, 4);
     k.wall(0, 186, T, 70, '#d9dbdc'); },
+  // ---- city-6 (v0.19) class styles for the city tiles (build_city.py bclass / CLS_STY; all 【估】: no photos of these yet) ----
+  // 8 industrial: one 6 m portal-frame bay × 6 m: vertical ribbed steel cladding, high strip window, concrete plinth
+  (k) => { k.wall(0, 0, T, T, '#e2e4e6'); k.c.fillStyle = 'rgba(0,0,0,0.10)'; for (let x = 0; x < T; x += 8) k.c.fillRect(x, 0, 2, T);
+    k.c.fillStyle = 'rgba(255,255,255,0.10)'; for (let x = 3; x < T; x += 8) k.c.fillRect(x, 0, 1, T); k.noise(0, 0, T, T, 1200, .05);
+    k.rect(0, 0, 6, T, '#9a9da0'); k.glass(14, 40, 228, 44, '#7c8c96', '#46525a'); k.c.fillStyle = '#b8bcbf'; for (let x = 14; x < 242; x += 57) k.c.fillRect(x, 40, 4, 44);
+    k.rect(0, 226, T, 30, '#a3a19a'); k.noise(0, 226, T, 30, 300, .1); },
+  // 9 school: 3.6 m bay × 3.6 m storey, white tile, wide 3-light window, terracotta spandrel band (no tint) under it
+  (k) => { k.wall(0, 0, T, T, '#f1eee8'); k.tiles(0, 0, T, T, 16, 8, .05); k.noise(0, 0, T, T, 1200, .04);
+    k.win(28, 52, 200, 128, '#f2f2f0', 7, 3); k.rect(0, 196, T, 44, '#b4553f'); k.c.fillStyle = 'rgba(0,0,0,0.12)'; k.c.fillRect(0, 196, T, 2); k.rect(0, 240, T, 16, '#ece9e2'); },
+  // 10 hospital: 3.9 m bay × 3.9 m storey, white tile, continuous blue-green ribbon glazing, thin light-blue stripe
+  (k) => { k.wall(0, 0, T, T, '#f2f2ef'); k.tiles(0, 0, T, T, 24, 12, .05); k.glass(0, 58, T, 118, '#7fa7b0', '#3f5e66');
+    k.c.fillStyle = '#d9dddc'; k.c.fillRect(0, 58, T, 5); k.c.fillRect(0, 171, T, 5); k.c.fillRect(126, 58, 4, 118);
+    k.rect(0, 200, T, 10, '#7fb3cc'); },
+  // 11 mall: 6 m bay × 5 m storey, dark curtain-wall glass with aluminium mullions and a spandrel panel band
+  (k) => { k.wall(0, 0, T, T, '#dcdedf'); k.glass(6, 6, 244, 182, '#5b6e7a', '#26313a'); k.c.fillStyle = '#c3c7ca'; for (let x = 6; x < 250; x += 61) k.c.fillRect(x, 6, 4, 182);
+    k.c.fillRect(6, 92, 244, 3); k.wall(0, 188, T, 68, '#cfd2d3'); k.c.fillStyle = 'rgba(0,0,0,0.10)'; for (let x = 0; x < T; x += 32) k.c.fillRect(x, 188, 1, 68); },
+  // 12 civic / office: 3.9 m bay × 3.6 m storey, stone-clad piers, tall recessed window, stone ledge
+  (k) => { k.wall(0, 0, T, T, '#ebe6dc'); k.tiles(0, 0, T, T, 64, 32, .07); k.noise(0, 0, T, T, 1500, .05);
+    k.wall(0, 0, 44, T, '#e0d9cc'); k.wall(212, 0, 44, T, '#e0d9cc'); k.rect(72, 24, 112, 176, '#8d8a84'); k.glass(78, 30, 100, 164, '#5f6c74', '#2c343a');
+    k.c.fillStyle = '#8d8a84'; k.c.fillRect(126, 30, 4, 164); k.rect(60, 206, 136, 10, '#f0ece4'); },
 ];
 // ground-floor shop row: sign band (colour per bay in the shader) over glazed shopfront or roller shutter
 const SHOP = (k, s) => {
-  if (s === 6) return STYLES[6](k);
+  if (s === 6 || s >= 8) return STYLES[s](k);   // city-6: class styles have no shop row
   const pier = { 1: '#ecebe7', 2: '#d2d2d0', 3: '#eeeeec', 4: '#ebeae7', 5: '#e7e3dc', 7: '#e2e3e4', 0: '#e4e0d8' }[s];
   k.wall(0, 0, T, T, pier); k.noise(0, 0, T, T, 1500, .06); k.wall(0, 0, 20, T, pier);
   k.sign(20, 14, 236, s === 7 ? 46 : 40);
@@ -126,7 +146,7 @@ export function applyFacadeAtlas(mat) {
       .replace('#include <color_fragment>', '')
       .replace('texture2D(emissiveMap, vEmissiveMapUv).r', 'gFacGlass');
   };
-  mat.customProgramCacheKey = () => 'facatlas-r12';
+  mat.customProgramCacheKey = () => 'facatlas-c6';
   mat.needsUpdate = true;
   return mat;
 }
