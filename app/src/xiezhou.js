@@ -21,11 +21,11 @@ const C = { glaze: lin('#5c7650'), ridge: lin('#b58a32'), red: lin('#8c2c22'), r
   stone: lin('#b9b3a7'), pave: lin('#a8a296'), cap: lin('#55595a'), dark: lin('#2e2a28'), wood: lin('#6e3a26'), cypress: lin('#3c4a34'),
   glazeB: lin('#46664a') };
 
-class Acc {   // flat-shaded vertex-colour triangles (normals from derivatives)
+class Acc {   // vertex-colour triangles, non-indexed → computeVertexNormals gives face normals
   constructor() { this.p = []; this.c = []; }
   tri(a, b, c, col) { for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.c.push(col.r, col.g, col.b); } }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
-  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.computeBoundingSphere(); return g; }
+  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }   // 7g: real (per-triangle) normals — the GTAO normal pass read the normal-less flat geometry as fully occluded (black walls < 500 m); DoubleSide flips back faces
 }
 
 // local frame of one building: centre (x, z), axis u (unit, "length" direction), v = perpendicular; P(a, b, y) → world
@@ -143,7 +143,7 @@ async function build(scene, meta, B, renderer) {
       for (let k = 0; k < r.p.length - 1; k++) { const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
         const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = hAt(ax, az) + 0.3, yb = hAt(bx, bz) + 0.3;
         acc.quad([ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz], [ax - nx, ya, az - nz], col); } }
-    const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'xz-roads'; root.add(m); }
+    const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'xz-roads'; root.add(m); }
   // ---- 解州镇 buildings (3D-GloBFP): extruded footprints, walls with the city LOD1 window grid ----
   { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
     bj.b.forEach((b, k) => { const p = b.p, y0b = b.y - 2, y1 = b.y + b.h, col = pal[k % pal.length];
@@ -151,7 +151,7 @@ async function build(scene, meta, B, renderer) {
       for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length]; if (A2 > 0) acc.quad([a[0], y0b, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [c[0], y0b, c[1]], col); else acc.quad([a[0], y0b, a[1]], [c[0], y0b, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], col); }
       const ct = p.map(q => new THREE.Vector2(q[0], -q[1])); const tr = THREE.ShapeUtils.triangulateShape(ct, []);
       const rc = b.h < 4.5 ? tileC : roofC; for (const [i0, i1, i2] of tr) acc.tri([p[i0][0], y1, p[i0][1]], [p[i1][0], y1, p[i1][1]], [p[i2][0], y1, p[i2][1]], rc); });
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vXzP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvXzP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vXzP;').replace('#include <color_fragment>', `#include <color_fragment>
@@ -202,7 +202,7 @@ async function build(scene, meta, B, renderer) {
   hall(acc, Fx(0), { L: 31, W: 23, H: 33, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
   // 松柏 along the courts 【估 positions】
   for (let d = -228; d <= 10; d += 14) for (const s of [-1, 1]) { if (Math.abs(d + 88) < 20 || Math.abs(d + 165) < 14) continue; const [x, z] = at(d, s * (40 + ((d * 7) % 5))); cypress(acc, x, Y, z, 13 + ((d * 13) % 5), 2.6); }
-  { const g = acc.geo(), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, flatShading: true, side: THREE.DoubleSide }));
+  { const g = acc.geo(), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
     m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao'; root.add(m); }
   scene.add(root); window.__yhRegister?.(root);
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
