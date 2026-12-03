@@ -4,7 +4,15 @@
 // styles (aFac) and r13 roofs (aRoof: grey-tile 硬山/悬山, parapets, shop canopies):
 //   LOD2  all tiles, loaded up front (lod2_r*.glb, ~1.9 MB): 50 m terrain + tall/large buildings as boxes, merged → 1 draw
 //   LOD1  < 3 km: 25 m terrain (128 px land cover) + simplified extrusions, 2 draws/tile
-//   LOD0  < 1.5 km: 12.5 m terrain (512 px land cover) + walls (shared city facade material) + roofs, 3 draws/tile
+//   LOD0  < 0.9 km: 12.5 m terrain (512 px land cover) + walls (shared city facade material) + roofs, 3 draws/tile
+// city-3 streaming (first-load city bytes ≤ 5 MB on every review shot and the default spawn; was ~10 MB at street level):
+//   · tile distance ignores the part of a tile inside the north-world hole (that ground is the hand-built world's), so the
+//     tiles ringing 钟楼 no longer count as "0 m away" from anywhere in the hole;
+//   · priority = distance, +600 m for tiles outside the view wedge; LOD0 only inside the wedge (or < 150 m) and within a
+//     resident LOD0 byte budget (manifest bytes, 1.8 MB ≈ 3 tiles), the rest falls back to LOD1;
+//   · LOD1 beyond 1.5 km only inside the wedge (tiles behind the camera stay on the merged LOD2 until you turn);
+//   · streaming starts at the first rendered frame (the camera is placed then, not at the scene origin);
+//   · LOD0 meshes > 3 km away and LOD1 meshes > 4.6 km away are disposed (bounded memory while walking/flying).
 // Built by pipeline/build_city.py. The north world (its own terrain + buildings) sits in a hole cut out of the tiles; the
 // salt-lake far backdrop skips its chunks under the city (saltlake.js, same ?city=1). Failures never block the world.
 import * as THREE from 'three';
@@ -24,7 +32,8 @@ async function build(scene, { camera, base, mats }) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   const groundMats = new Map();
-  const D0 = +(Q.get('citylod0') || 1500), D1 = +(Q.get('citylod1') || 3000);   // city-2: 1.5 / 3 km (was 4 km: first load 5.1–5.8 MB > 5 MB budget)
+  const D0 = +(Q.get('citylod0') || 900), D1 = +(Q.get('citylod1') || 3000), D1B = 1500;   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
+  const B0 = +(Q.get('citylod0mb') || 1.8) * 1e6;   // city-3: resident LOD0 byte budget
   window.__cityBusy = 0; window.__cityStats = { bytes: 0, loads: 0, lod: [0, 0, 0] };
   const fetchGLB = async (f) => { window.__cityBusy++;
     try { const buf = await (await fetch(B + f)).arrayBuffer(); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
@@ -87,13 +96,48 @@ async function build(scene, { camera, base, mats }) {
   const LAYER = 5; camera.layers.enable(LAYER);
   // ---- streaming ----
   const MAXQ = 2; let inflight = 0;
-  const dist = (t, p) => { const dx = Math.max(t.x0 - p.x, 0, p.x - (t.x0 + man.tile)), dz = Math.max(t.z0 - p.z, 0, p.z - (t.z0 + man.tile)); return Math.hypot(dx, dz, Math.max(0, p.y) * 0.5); };
+  const [NX0, NX1, NZ0, NZ1] = man.north || [0, 0, 0, 0], T = man.tile;
+  const rd = (x0, x1, z0, z1, p) => Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1));
+  const dist = (t, p) => { const x0 = t.x0, z0 = t.z0, x1 = x0 + T, z1 = z0 + T; let d;
+    if (p.x > NX0 && p.x < NX1 && p.z > NZ0 && p.z < NZ1) {   // camera in the north world: distance to the tile minus the hole
+      const parts = [];
+      if (x0 < NX0) parts.push([x0, Math.min(x1, NX0), z0, z1]);
+      if (x1 > NX1) parts.push([Math.max(x0, NX1), x1, z0, z1]);
+      if (z0 < NZ0) parts.push([Math.max(x0, NX0), Math.min(x1, NX1), z0, Math.min(z1, NZ0)]);
+      if (z1 > NZ1) parts.push([Math.max(x0, NX0), Math.min(x1, NX1), Math.max(z0, NZ1), z1]);
+      d = 1e9; for (const q of parts) if (q[0] < q[1] && q[2] < q[3]) d = Math.min(d, rd(q[0], q[1], q[2], q[3], p));
+    } else d = rd(x0, x1, z0, z1, p);
+    return Math.hypot(d, Math.max(0, p.y) * 0.5); };
+  // view wedge: horizontal half-fov + 0.25 rad; a camera looking (nearly) straight down sees every direction
+  const fwd = new THREE.Vector3();
+  const inView = (t, p, fx, fz, cosH) => { if (cosH < -1) return true;
+    if (p.x >= t.x0 && p.x <= t.x0 + T && p.z >= t.z0 && p.z <= t.z0 + T) return true;
+    for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) { const dx = t.x0 + a * T / 2 - p.x, dz = t.z0 + b * T / 2 - p.z, L = Math.hypot(dx, dz);
+      if (L < 1 || (dx * fx + dz * fz) / L > cosH) return true; }
+    return false; };
   const show = (e) => { const lod = e.cur; hideMask[e.idx] = lod === 2 ? 0 : 1; e.obj.forEach((o, k) => { if (o) o.visible = k === lod; }); };
+  const drop = (e, lod) => { const o = e.obj[lod]; if (!o) return; root.remove(o);
+    o.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (groundMats.has(m.material?.uuid)) { m.material.map?.dispose(); m.material.dispose(); groundMats.delete(m.material.uuid); } } });
+    e.obj[lod] = null; };
   const update = () => {
+    if ((window.__frames || 0) < 1) return;   // city-3: wait until the camera is placed
     const p = camera.position, order = [];
-    for (const e of tiles.values()) { const d = dist(e.t, p); e.want = d < D0 ? 0 : d < D1 ? 1 : 2; order.push([d, e]); }
+    camera.getWorldDirection(fwd); const fl = Math.hypot(fwd.x, fwd.z);
+    const hf = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) + 0.25;
+    const cosH = fl < 0.3 ? -2 : Math.cos(Math.min(hf, Math.PI)), fx = fwd.x / (fl || 1), fz = fwd.z / (fl || 1);
+    for (const e of tiles.values()) { const d = dist(e.t, p), v = inView(e.t, p, fx, fz, cosH); e.d = d; order.push([v ? d : d + 600, e, v]); }
     order.sort((a, b) => a[0] - b[0]);
+    let b0 = 0;
+    for (const [, e, v] of order) { const d = e.d, by = e.t.bytes ? e.t.bytes[0] : 6e5;
+      let want = d < D0 ? 0 : d < D1 ? 1 : 2;
+      if (want === 0 && !v && d > 150) want = 1;
+      if (want === 0 && b0 + by > B0 && b0 > 0) want = 1;
+      if (want === 1 && !v && d > D1B) want = 2;
+      if (want === 0) b0 += by;
+      e.want = want; }
     for (const [, e] of order) {
+      if (e.d > D1 && e.obj[0] && e.cur !== 0) drop(e, 0);
+      if (e.d > D1 + T && e.obj[1] && e.cur !== 1) drop(e, 1);
       if (e.want === 2) { if (e.cur !== 2) { e.cur = 2; show(e); } continue; }
       if (e.obj[e.want]) { if (e.cur !== e.want) { e.cur = e.want; show(e); } continue; }
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
