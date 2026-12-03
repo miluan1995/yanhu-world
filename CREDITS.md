@@ -38,3 +38,9 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 | Blender 4.2.3 LTS（官方 tarball，仅在 GitHub Actions 中作为工具运行） | Cycles 俯视正交渲染：太阳可见度 + 天空/反弹相对光照 | GPL（工具；仓库不含 Blender 代码） |
 | bishrulhaq/placeforge-landmark `engine/pf_bake.py`（commit ab2ce92） | 方法：俯视光照图、统一灰反照率 (0.34/0.30/0.25) + 漫反射反弹、除以“开阔全日照”参照得相对光照（此处改为逐像素参照）；8 位存图先设色彩空间。`tools/bake/bake_blender.py` 为自写，文件中注明借用处 | MIT，© 2026 Bishrul Haq |
 | EL4CTEO/blender-skills `blender-asset-qa/qa_check.py`（commit e21818b） | 烘焙前硬闸门（工作流运行时克隆，不收录进仓库） | MIT，© 2026 EL4CTEO |
+
+### r12 (v0.13) 逐楼立面
+| 来源 | 用途 | 许可 |
+|---|---|---|
+| 自写 `app/src/facades.js` + `tools/facades/gen_facades.py` | 8 种立面（90 年代瓷砖多层、翻新灰砖、粉砖、板楼高层、老街砖混底商、青砖平房、商业玻璃幕墙、原通用开间）× 上层/底商两行画布图集；逐楼风格、底商、墙色（数值） | 本仓库 MIT |
+| 豆包 F 组街道实拍（仅本地参考，不入库） | 只读取层数/开间/阳台/底商形式与墙面颜色数值，不使用任何照片像素 | 参考，不分发 |

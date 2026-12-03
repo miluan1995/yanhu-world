@@ -64,7 +64,11 @@ def main():
             p = b['p']; n = len(p); h = b['h']; bid = b.get('id', f'S{i:03d}')
             cx = sum(q[0] for q in p) / n; cz = sum(q[1] for q in p) / n
             area = abs(sum(p[k][0] * p[(k + 1) % n][1] - p[(k + 1) % n][0] * p[k][1] for k in range(n))) / 2
-            d, road = nearest(cx, cz) if which == 'city' else (1e9, None)
+            d, road = (1e9, None)
+            if which == 'city':                  # nearest road to any footprint corner (centroids of deep blocks sit far back)
+                for q in p + [[cx, cz]]:
+                    dd, rr = nearest(q[0], q[1])
+                    if dd < d: d, road = dd, rr
             name = (road or {}).get('n') or ''
             cls = (road or {}).get('c') or ''
             core = math.hypot(cx, cz)            # metres from 钟楼 (origin)
@@ -82,7 +86,7 @@ def main():
             else:
                 s = 7 if (area > 4000 and h < 40 and d < 30 and ('河东东街' in name or '解放路' in name)) else 4
             st = STY[s]
-            shop = 1 if (s in (5, 7)) or (s in (1, 2, 3, 4) and road is not None and d < 22 and cls in ('primary', 'secondary', 'tertiary', 'trunk', 'residential', 'unclassified', 'gujie', 'pedestrian')) else 0
+            shop = 1 if (s in (5, 7)) or (s in (1, 2, 3, 4) and road is not None and d < 8 and cls in ('primary', 'secondary', 'tertiary', 'trunk', 'residential', 'unclassified', 'gujie', 'pedestrian')) else 0
             pal = st[3]; ci = int(H(bid, 1) * len(pal)) % len(pal)
             S.append(s); SH.append(shop); C.append(pal[ci][0])
             fl = 1 if s == 6 else max(1, round(h / st[2]))
