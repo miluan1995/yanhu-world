@@ -9,7 +9,7 @@
 // Estimates are marked 【估】 in pipeline/build_saltlake.py and data/saltlake/meta.json.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { pbr } from './materials.js';
+import { pbr, facadeTexture } from './materials.js';
 import { volumetricCumulus } from './vcloud.js';
 
 const Q = new URLSearchParams(location.search);
@@ -153,6 +153,7 @@ function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leav
 // weathered concrete (mottling, faint 3 m panel joints, darker wet band toward the waterline at wl). Own code.
 // r10: hedge mean gain — r9's 0.62 base darkened the hedge ~16 % on average (eye p50 108 → 97); ?eyehg= (0.62 = r9)
 const EYEHG = (+(new URLSearchParams(location.search).get('eyehg') ?? 0.74)).toFixed(3);
+const HEDGEAA = new URLSearchParams(location.search).get('hedgeaa') !== '0';
 function worldDetail(mat, kind, wl = 0) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uWL = { value: wl };
@@ -164,8 +165,21 @@ function worldDetail(mat, kind, wl = 0) {
       float wdN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
         return mix( mix( mix( wdH( i ), wdH( i + vec3( 1, 0, 0 ) ), f.x ), mix( wdH( i + vec3( 0, 1, 0 ) ), wdH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
                     mix( mix( wdH( i + vec3( 0, 0, 1 ) ), wdH( i + vec3( 1, 0, 1 ) ), f.x ), mix( wdH( i + vec3( 0, 1, 1 ) ), wdH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (kind === 'hedge' ? `{
-        float n1 = wdN( vWdP * 6.0 ), n2 = wdN( vWdP * 19.0 ), n3 = wdN( vWdP * 0.7 );
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (kind === 'stone' ? `{
+        float fw = length( fwidth( vWdP ) ), m1 = wdN( vWdP * 1.3 ), m2 = mix( 0.5, wdN( vWdP * 23.0 ), 1.0 - smoothstep( 0.015, 0.06, fw ) );
+        float jx = abs( fract( ( vWdP.x + vWdP.z ) / 1.0 ) - 0.5 );
+        float joint = ( 1.0 - smoothstep( 0.0, 0.008 + fw * 0.5, 0.5 - jx ) ) * ( 1.0 - smoothstep( 0.05, 0.2, fw ) );
+        diffuseColor.rgb *= ( 0.9 + 0.14 * m1 ) * ( 0.9 + 0.2 * m2 ) * ( 1.0 - 0.35 * joint );
+        diffuseColor.rgb *= mix( 1.0, 0.82, smoothstep( 0.55, 0.85, wdN( vWdP * vec3( 0.4, 3.0, 0.4 ) ) ) * ( 1.0 - smoothstep( 0.1, 0.25, vWdN.y ) ) ); }` : kind === 'hedge' ? `{
+        // r11: filter-width fade (skill rule 9) — the 19/m leaf noise aliased into pixel blocks beyond ~5 m (?hedgeaa=0 = r10)
+        float fw = ${HEDGEAA ? 'min( length( dFdx( vWdP ) ), length( dFdy( vWdP ) ) )' : '0.0'};   // r11e: minor axis, so the grazing top face keeps its leaves
+        // r11b: the square 'pixel blocks' were the axis-aligned value-noise lattice itself → two rotated lattices per octave
+        float a1 = 1.0 - smoothstep( 0.12, 0.45, fw ), a2 = 1.0 - smoothstep( 0.03, 0.12, fw );
+        ${HEDGEAA ? `const mat3 wdR = mat3( 0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64 );
+        vec3 q1 = wdR * vWdP, q2 = wdR * q1 + 3.1;
+        float n1 = mix( 0.5, clamp( ( wdN( q1 * 6.0 ) + wdN( q2 * 8.3 ) - 1.0 ) * 1.4 + 0.5, 0.0, 1.0 ), a1 );
+        float n2 = mix( 0.5, clamp( ( wdN( q1 * 19.0 ) + wdN( q2 * 26.0 ) - 1.0 ) * 1.4 + 0.5, 0.0, 1.0 ), a2 ), n3 = wdN( vWdP * 0.7 );` :
+        `float n1 = wdN( vWdP * 6.0 ), n2 = wdN( vWdP * 19.0 ), n3 = wdN( vWdP * 0.7 );`}
         float leaf = smoothstep( 0.25, 0.75, n1 * 0.6 + n2 * 0.4 );
         float gap = smoothstep( 0.62, 0.9, 1.0 - n2 ) * 0.55;
         diffuseColor.rgb *= ( ${EYEHG} + 0.62 * leaf ) * ( 1.0 - gap ) * ( 0.85 + 0.3 * n3 ) * ( 1.0 + 0.22 * smoothstep( 0.5, 0.95, vWdN.y ) );
@@ -176,7 +190,33 @@ function worldDetail(mat, kind, wl = 0) {
         float wet = 1.0 - smoothstep( uWL + 0.2, uWL + 1.6 + 0.6 * m1, vWdP.y );
         diffuseColor.rgb *= mix( 1.0, 0.55, wet ) * mix( 1.0, 0.9, smoothstep( 0.55, 0.8, m3 ) ); }`));
   };
-  mat.customProgramCacheKey = () => 'wd-' + kind + EYEHG; mat.needsUpdate = true; return mat;
+  mat.customProgramCacheKey = () => 'wd-' + kind + EYEHG + HEDGEAA; mat.needsUpdate = true; return mat;
+}
+// r11 · walk pavers (?walkp=0 → r8 Poly Haven pavement_04, dark brown brick). The 盐湖大道 walks read as neutral mid-grey
+// concrete pavers in the reference stills (sampled ≈ #717273 in the graded drone frames, plaza #848b8c) → own canvas:
+// 0.6 × 0.3 m running bond along the walk, per-stone tone ±6 %, aggregate speckle, a few darker worn/stained stones,
+// joints as grooves in a matching normal map. 512 px = 2.4 m. Own code, no photo pixels.
+// r11 runs a3/a4/a5 (eye): walkt 150/115/95 → FLIP .703/.679/.663, walk renders luma 178/146/127 → default 95.
+function paverTexture(base = 95, seed = 31) {
+  const S = 512, PX = S / 2.4, cv = document.createElement('canvas'), cn = document.createElement('canvas'); cv.width = cv.height = cn.width = cn.height = S;
+  const g = cv.getContext('2d'), h = new Float32Array(S * S); let ps = seed; const r = () => ((ps = (ps * 16807) % 2147483647) / 2147483647);
+  const col = new Float32Array(S * S).fill(base * 0.62);                   // joints (sand-filled, darker)
+  const sw = Math.round(0.3 * PX), sl = Math.round(0.6 * PX), J = 3;      // u across = 0.3 m, v along = 0.6 m
+  for (let cx = 0; cx < S / sw; cx++) for (let cy = -1; cy < S / sl + 1; cy++) {
+    const y0 = cy * sl + (cx % 2) * sl / 2, v = base * (1 + (r() - 0.5) * 0.12) * (r() < 0.06 ? 0.86 : 1), tw = r() * 0.04;
+    for (let y = Math.max(0, Math.round(y0) + J); y < Math.min(S, Math.round(y0 + sl) - J); y++) for (let x = cx * sw + J; x < (cx + 1) * sw - J; x++) {
+      const e = Math.min(x - cx * sw - J, (cx + 1) * sw - J - 1 - x, y - y0 - J, y0 + sl - J - 1 - y);   // px from stone edge
+      col[y * S + x] = v * (1 + tw * ((x + y) % 7) / 7) * (e < 2 ? 0.94 : 1); h[y * S + x] = Math.min(1, 0.4 + e * 0.2); } }
+  const img = g.createImageData(S, S);
+  for (let i = 0; i < S * S; i++) { const n = (r() - 0.5) * 26 * (h[i] > 0 ? 1 : 0.4) + (r() < 0.02 ? 30 : 0), c = Math.max(0, Math.min(255, col[i] + n));
+    img.data[i * 4] = c; img.data[i * 4 + 1] = Math.min(255, c * 1.005 + 0.5); img.data[i * 4 + 2] = Math.min(255, c * 1.02 + 1); img.data[i * 4 + 3] = 255; }
+  g.putImageData(img, 0, 0);
+  const gn = cn.getContext('2d'), nimg = gn.createImageData(S, S), H = (x, y) => h[((y + S) % S) * S + ((x + S) % S)];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const dx = (H(x + 1, y) - H(x - 1, y)) * 1.2, dy = (H(x, y + 1) - H(x, y - 1)) * 1.2, l = Math.hypot(dx, dy, 1), i = (y * S + x) * 4;
+    nimg.data[i] = (-dx / l * 0.5 + 0.5) * 255; nimg.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; nimg.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; nimg.data[i + 3] = 255; }
+  gn.putImageData(nimg, 0, 0);
+  const mk = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 2.4, 1 / 2.4); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  return { map: mk(cv, true), normalMap: mk(cn, false) };
 }
 function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus: gaussian puffs on a flat base, fbm-eroded,
   // lit by the transmittance toward a high sun (density summed upward) → bright cauliflower tops, grey-blue flat bases
@@ -671,10 +711,12 @@ async function build(scene, ctx) {
     const rm = new THREE.Mesh(road, asph); rm.receiveShadow = true; root.add(rm);
     const b0 = cH, b1 = cH + S.belt, w1 = b1 + S.walk, c1 = half;   // 12, 18, 22, 25
     const kerbMat = new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.8 });
+    if (Q.get('kerbd') !== '0') worldDetail(kerbMat, 'stone');   // r11: granite kerb speckle + 1 m joints (?kerbd=0 off)
     // r8: Poly Haven leafy_grass (CC0) on the belts and verge, tinted to the r7 olive (?grasst=0 → r7 flat colour)
     const grassMat = Q.get('grasst') === '0' ? new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 })
       : new THREE.MeshStandardMaterial({ map: tx('grass_col.jpg', true, 1.6), normalMap: tx('grass_nor.jpg', false, 1.6), color: 0x92c58e, roughness: 0.95 });
-    const walkMat = pbr('pavement_04', 3, { color: 0xd8d3ca });
+    const walkMat = Q.get('walkp') === '0' ? pbr('pavement_04', 3, { color: 0xd8d3ca })
+      : (() => { const P = paverTexture(+(Q.get('walkt') || 95)); const m = new THREE.MeshStandardMaterial({ ...P, color: 0xffffff, roughness: 0.88 }); m.normalScale.set(0.7, 0.7); return m; })();
     const crestMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.85 });
     const ripMat = new THREE.MeshStandardMaterial({ map: tx('rip_col.jpg', true, 3), normalMap: tx('rip_nor.jpg', false, 3), color: 0xb0a89c, roughness: 0.95, side: THREE.DoubleSide });
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.7, side: THREE.DoubleSide });
@@ -692,7 +734,7 @@ async function build(scene, ctx) {
     const drop = meta.water_level - 1.2;
     // east: dark rock riprap 1:1.5 down to the bed 【估】; west: vertical white retaining wall + 0.9 m parapet, open where the
     // 观景台 joins the walk
-    ripMat.color.set(+('0x' + (Q.get('ripc') || '4a453f')));   // r8 dark wet rock revetment (r7 6f675c, ?ripc=)
+    ripMat.color.set(+('0x' + (Q.get('ripc') || '33302b')));   // r11 darker wet rock (runs r1/r2: causeway p1 49.5 → 44.5, FLIP =; r8 4a453f, r7 6f675c, ?ripc=)
     const rip = ribbon(cl, cy.map(y => y), [[-c1 - 1.5 * 5, BH + 0.1 - 5, -c1, BH + 0.1]]);
     add(rip, ripMat);
     { const P0 = feats.platform.edge, runs = []; let cur = null;
@@ -941,7 +983,21 @@ async function build(scene, ctx) {
     const S = feats.stele; const st = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.6 }));
     st.position.set(S.x, y + 0.35 + S.h / 2, S.z); st.rotation.y = Math.atan2(tx_, tz_); st.castShadow = true; root.add(st);
     const Yz = feats.yizhan; const yz = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(Yz.w, Yz.h, Yz.d), new THREE.MeshStandardMaterial({ color: 0xefeeea, roughness: 0.7 })); body.position.y = Yz.h / 2;
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xefeeea, roughness: 0.7 });
+    if (Q.get('yzf') !== '0') {   // r11: shopfront — glazed bays between white piers, dark aluminium frames, blue sign fascia 【估 layout】
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'), H = 256, py = (m) => H - m / Yz.h * H;
+      g.fillStyle = '#ecebe6'; g.fillRect(0, 0, 512, H);
+      g.fillStyle = '#35629a'; g.fillRect(0, 0, 512, py(Yz.h - 0.55));                                   // fascia
+      g.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 4; k++) g.fillRect(170 + k * 46, py(Yz.h - 0.15), 30, py(Yz.h - 0.45) - py(Yz.h - 0.15));
+      const nb = 4, bw = 512 / nb;
+      for (let b = 0; b < nb; b++) { const x = b * bw + 14, w = bw - 28, y0 = py(Math.min(2.6, Yz.h - 0.75)), y1 = py(0.15);
+        g.fillStyle = '#4a4f55'; g.fillRect(x - 4, y0 - 4, w + 8, y1 - y0 + 8);
+        const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#7f93a3'); gr.addColorStop(0.45, '#46525d'); gr.addColorStop(1, '#2c3238');
+        g.fillStyle = gr; g.fillRect(x, y0, w, y1 - y0);
+        g.fillStyle = '#4a4f55'; g.fillRect(x + w / 2 - 2, y0, 4, y1 - y0); g.fillRect(x, py(2.1), w, 3);
+        g.fillStyle = 'rgba(255,255,255,0.10)'; g.beginPath(); g.moveTo(x, y1); g.lineTo(x + w * 0.4, y0); g.lineTo(x + w * 0.6, y0); g.lineTo(x + w * 0.2, y1); g.fill(); }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; bodyMat.map = t; bodyMat.color.set(0xffffff); }
+    const body = new THREE.Mesh(new THREE.BoxGeometry(Yz.w, Yz.h, Yz.d), bodyMat); body.position.y = Yz.h / 2;
     const roof = new THREE.Mesh(new THREE.BoxGeometry(Yz.w + 0.8, 0.35, Yz.d + 0.8), new THREE.MeshStandardMaterial({ color: 0x3f6e9e, roughness: 0.5 })); roof.position.y = Yz.h + 0.17;
     yz.add(body, roof); yz.position.set(Yz.x, y + 0.35, Yz.z); yz.rotation.y = Math.atan2(tx_, tz_); yz.traverse(o => { o.castShadow = o.receiveShadow = true; }); root.add(yz);
   }
@@ -1046,7 +1102,11 @@ async function build(scene, ctx) {
     const wallsG = [], roofs = [];
     for (const b of blds.b) { const y0 = b.y - 1, y1 = b.y + b.h; wallsG.push(walls(b.p, y0, y1)); roofs.push(triPoly({ p: b.p, h: [] }, y1)); }
     if (wallsG.length) {
-      const wm = new THREE.Mesh(mergeGeometries(wallsG), new THREE.MeshStandardMaterial({ color: 0xe8e5de, roughness: 0.8, side: THREE.DoubleSide }));
+      // r11: facades — the shared residential bay (materials.js facadeTexture: 3.4 m bay × 3 m floor, window + sill) on the
+      // walls() uv (metres along × world y), so storeys line up across neighbours (?slfac=0 → r10 plain white walls)
+      const fm = new THREE.MeshStandardMaterial({ color: 0xe8e5de, roughness: 0.8, side: THREE.DoubleSide });
+      if (Q.get('slfac') !== '0') { const ft = facadeTexture(); ft.repeat.set(1 / 3.4, 1 / 3); fm.map = ft; fm.color.set(0xf4f1ea); }
+      const wm = new THREE.Mesh(mergeGeometries(wallsG), fm);
       const rm = new THREE.Mesh(mergeGeometries(roofs), new THREE.MeshStandardMaterial({ color: 0x9fa3a6, roughness: 0.7 }));
       for (const m of [wm, rm]) { m.castShadow = m.receiveShadow = true; root.add(m); }
     }

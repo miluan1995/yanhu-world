@@ -16,6 +16,7 @@
 | 钟楼 / 广场 GLB (`models/`) | 自建 Blender 程序化几何与纹理（不含照片像素） | 本仓库 |
 | Open-Meteo | 实时天气（运行时请求） | CC BY 4.0 |
 | three.js | 渲染 | MIT |
+| 近景材质（r11）：人行道灰色透水砖、绿篱叶团噪声、路缘石花岗岩斑点、驿站门面、沿湖建筑立面窗格 | `app/src/saltlake.js` `paverTexture()` / `worldDetail()`、`app/src/materials.js` `facadeTexture()`（自写程序纹理；颜色取自离线参考照片的数值，不含照片像素） | 本仓库 MIT |
 | 体积积云方法参考：three.js `examples/webgl_volume_cloud.html`（盒体光线步进结构）、takram-design-engineering/three-geospatial `packages/clouds`（双瓣 HG 相函数、Oz 多次散射倍频、Frostbite 能量守恒积分） | `app/src/vcloud.js`（自写实现，未拷贝代码，r10） | MIT / MIT |
 
 Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
