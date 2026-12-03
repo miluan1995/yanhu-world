@@ -615,6 +615,7 @@ async function build(scene, ctx) {
     const DL = Q.get('dsubl') !== '0';
     pushW(triPoly({ p: [[x0 - 20, z0 - 20], [x1 + 20, z0 - 20], [x1 + 20, z1 + 20], [x0 - 20, z1 + 20]], h: [] }, DL ? WL - 1.5 * WS : WL - WS), DL ? [OPEN_BODY, 0.99] : pondLook({ k: 'open', id: 'dsub' })); }
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
+  window.__slFarWater = { polys: far.water, y: WL - 2 * WS };   // city-8: ring.js sinks its own ground under these (the lake west of the strip stays water)
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
     uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0.3) }, uDbg: { value: +(Q.get('wdbg') || 0) } };

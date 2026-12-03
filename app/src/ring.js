@@ -84,6 +84,9 @@ export async function init(scene, { camera, base }) {
   }
 }
 
+// DSM noise (trees, roofs, field edges in GLO-30) lit at full strength read as pale sun-facing blobs at 25 m: the shading
+// normals keep 40 % of their tilt (the far backdrop it joins is a 100–400 m grid, i.e. smooth) 【估 0.4】
+export function softNormals(g, k = 0.4) { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) { const x = N.getX(i) * k, z = N.getZ(i) * k, y = Math.abs(N.getY(i)); const l = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / l, y / l, z / l); } N.needsUpdate = true; }
 // 'far' patch ground: 25 m GLO-30 grid, colour = the far-backdrop vertex colour nearest each vertex (the chunk it replaces,
 // so the edges meet the neighbours), ± a field mottle, a light town tint round the footprints, gentle slope shade, 40 m skirts
 function ground(d, H, n, s, E) {
@@ -94,19 +97,21 @@ function ground(d, H, n, s, E) {
   const fallback = [0.49, 0.54, 0.37], near = (x, z) => { const cx = Math.round(x / 100), cz = Math.round(z / 100);
     for (let r = 0; r <= 4; r++) { let best = null, bd = 1e9; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const c = cells.get((cx + a) + ',' + (cz + b)); if (c) { const dd = a * a + b * b; if (dd < bd) { bd = dd; best = c; } } } if (best) return best; }
     return fallback; };
-  const town = new Uint8Array(n * n);
-  for (const [, , f] of d.b) { const j = Math.round(f[0] / s), i = Math.round(f[1] / s); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < n && jj < n) town[ii * n + jj] = 1; } }
-  const P = [], Cc = [], I = [], col = new THREE.Color(), tc = lin('#9e978a');
+  // the far lake polygons (saltlake.js, drawn at WL − 2 steps): ground inside them sinks 3 m under that sheet — GLO-30 reads the
+  // shallow ponds / dry crust west of the strip ~20 m higher than the far backdrop's water, which hid the lake (xzair, 8a)
+  const FW = window.__slFarWater, wp = (FW?.polys || []).map(w => w.p).filter(p => { let a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (const [x, z] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); e = Math.max(e, z); } return b > E.x0 && a < E.x1 && e > E.z0 && c < E.z1; });
+  const inW = (x, z) => { for (const p of wp) { let ins = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, az] = p[i], [bx, bz] = p[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) ins = !ins; } if (ins) return true; } return false; };
+  if (wp.length) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (inW(E.x0 + j * s, E.z0 + i * s)) H[i * n + j] = Math.min(H[i * n + j], FW.y - 3);
+  const P = [], Cc = [], I = [], col = new THREE.Color();
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * s, z = E.z0 + i * s, h = H[i * n + j]; P.push(x, h, z);
     const f = near(x, z); col.setRGB(f[0], f[1], f[2]);
     const mt = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.multiplyScalar(0.96 + 0.08 * mt);
-    if (town[i * n + j]) col.lerp(tc, 0.2);
     const hx = (H[i * n + Math.min(j + 1, n - 1)] - H[i * n + Math.max(j - 1, 0)]) / (2 * s), hz = (H[Math.min(i + 1, n - 1) * n + j] - H[Math.max(i - 1, 0) * n + j]) / (2 * s);
     col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25)); Cc.push(col.r, col.g, col.b); }
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, dd = c + 1; I.push(a, c, b, b, c, dd); }
   const edge = (list) => { for (let k = 0; k < list.length - 1; k++) { const a = list[k], b = list[k + 1], va = P.length / 3; P.push(P[a * 3], P[a * 3 + 1] - 40, P[a * 3 + 2], P[b * 3], P[b * 3 + 1] - 40, P[b * 3 + 2]);
     Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1, a, b, va, b, va + 1, va); } };
   const R0 = [...Array(n).keys()]; edge(R0); edge(R0.map(j => (n - 1) * n + j)); edge(R0.map(i => i * n)); edge(R0.map(i => i * n + n - 1));
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); softNormals(g); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.name = 'ring-ground'; return m;
 }

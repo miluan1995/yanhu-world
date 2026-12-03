@@ -15,6 +15,7 @@
 //   colours (green glaze + yellow ridges, vermilion columns/walls, grey brick) — is 【估】.
 import * as THREE from 'three';
 import { obb } from './roofs.js';
+import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
 
 const Q = new URLSearchParams(location.search);
 const lin = (h) => new THREE.Color(h);
@@ -118,8 +119,10 @@ async function build(scene, meta, B, renderer) {
     return (H[i0 * n + j0] * (1 - a) + H[i0 * n + j0 + 1] * a) * (1 - b) + (H[(i0 + 1) * n + j0] * (1 - a) + H[(i0 + 1) * n + j0 + 1] * a) * b; };
   const local = (x, z) => { const dx = x - o.cx, dz = z - o.cz; return [dx * u[0] + dz * u[1], -dx * u[1] + dz * u[0]]; };
   const inCourt = (x, z, m = 0) => { const [a, b] = local(x, z), d = a - C0(0); return d > -260 - m && d < 30 + m && Math.abs(b) < 52 + m; };
-  let hs = 0, hn = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (inCourt(E.x0 + j * st, E.z0 + i * st)) { hs += H[i * n + j]; hn++; }
-  const y0 = hn ? hs / hn : hAt(o.cx, o.cz);
+  // city-8: court level = 20th percentile of the DSM inside (the mean took the old halls' roofs and the cypresses → the levelled
+  // court stood proud of its surroundings and its 30 m ramps lit up as pale halos)
+  const hv = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (inCourt(E.x0 + j * st, E.z0 + i * st)) hv.push(H[i * n + j]); hv.sort((a, b) => a - b);
+  const y0 = hv.length ? hv[Math.floor(hv.length * 0.2)] : hAt(o.cx, o.cz);
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * st, z = E.z0 + i * st;
     if (inCourt(x, z, 30)) { const [a, b] = local(x, z), d = a - C0(0), m = Math.max(0, Math.max(-260 - d, d - 30, Math.abs(b) - 52)) / 30; H[i * n + j] = y0 * (1 - m) + H[i * n + j] * m; } }
   // ---- terrain (vertex colour: loess farmland / town ground, 【估】 tones; slope darkens) ----
@@ -130,14 +133,14 @@ async function build(scene, meta, B, renderer) {
     const near = new Uint8Array(n * n); for (const b of bj.b) { const q = b.p[0], j = Math.round((q[0] - E.x0) / st), i = Math.round((q[1] - E.z0) / st); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < n && jj < n) near[ii * n + jj] = 1; } }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * st, z = E.z0 + i * st, h = H[i * n + j]; P.push(x, h, z);
       const hx = (H[i * n + Math.min(j + 1, n - 1)] - H[i * n + Math.max(j - 1, 0)]) / (2 * st), hz = (H[Math.min(i + 1, n - 1) * n + j] - H[Math.max(i - 1, 0) * n + j]) / (2 * st);
-      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.5); if (near[i * n + j]) col.lerp(town, 0.3); if (inCourt(x, z, -st)) col.copy(fA).lerp(C.pave, 0.5);   // city-8: was full pave on every vertex of the court test → the 25 m grid bled the pale paving ~25 m past the walls (halos); the paving is now its own crisp quad
+      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.5); if (near[i * n + j]) col.lerp(town, 0.1); if (inCourt(x, z, -st)) col.copy(fA).lerp(C.pave, 0.5);   // city-8: was full pave on every vertex of the court test → the 25 m grid bled the pale paving ~25 m past the walls (halos); the paving is now its own crisp quad
       col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25)); Cc.push(col.r, col.g, col.b); }   // gentle slope shade: the DSM noise made smooth (levelled) areas read as pale halos
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; I.push(a, c, b, b, c, d); }
     // 40 m skirts on the four edges (the neighbouring far chunks are a coarser 100–400 m grid) 【same as saltlake.js far chunks】
     const edge = (list) => { for (let k = 0; k < list.length - 1; k++) { const a = list[k], b = list[k + 1], va = P.length / 3; P.push(P[a * 3], P[a * 3 + 1] - 40, P[a * 3 + 2], P[b * 3], P[b * 3 + 1] - 40, P[b * 3 + 2]);
       Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1, a, b, va, b, va + 1, va); } };
     const R0 = [...Array(n).keys()]; edge(R0); edge(R0.map(j => (n - 1) * n + j)); edge(R0.map(i => i * n)); edge(R0.map(i => i * n + n - 1));
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); softNormals(g); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.receiveShadow = false; m.name = 'xz-ground'; root.add(m); }
   // ---- roads / rail (ribbons 0.3 m over the ground) ----
   { const acc = new Acc(), road = lin('#59595a'), rail = lin('#4a4540');
