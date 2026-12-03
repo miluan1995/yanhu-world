@@ -35,6 +35,11 @@ for (const s of list) {
       let idle = 0; const s0 = Date.now(); while (Date.now() - s0 < 180000 && idle < 3) { idle = (await p.evaluate(() => window.__cityBusy ?? 0)) ? 0 : idle + 1; await sleep(1000); } r.walk_wait_s = T(); }
     const f0 = await p.evaluate(() => { const f = window.__frames; document.querySelector('[data-w="clear"]').click(); return f; });
     r.after_click = await waitF(f0 + 3, 600000); r.settled_s = T();
+    // city-7i: the 晴 click changes the sky-calibration key → async PBO read-back (lighting.js). With a heavier GPU backlog
+    // (e.g. the v0.20 band files) 3 frames were not enough and the shot kept the pre-click (live-weather) exposure/sky:
+    // wait until no calibration is in flight, then 2 more frames
+    { const s0 = Date.now(); while (Date.now() - s0 < 180000 && (await p.evaluate(() => window.__yhCalBusy || 0))) await sleep(1000);
+      r.cal_wait_s = T(); await waitF((await p.evaluate(() => window.__frames)) + 2, 600000); }
     const ts = Date.now(); await p.screenshot({ path: `${out}/${id}.png` }); r.screenshot_s = (Date.now() - ts) / 1000;
     const dts = await p.evaluate(() => window.__dts.slice(-30)); r.frame_ms = dts; r.median_frame_ms = [...dts].sort((a, b) => a - b)[dts.length >> 1];
     r.fps_est = r.median_frame_ms ? +(1000 / r.median_frame_ms).toFixed(2) : null;

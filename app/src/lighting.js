@@ -402,11 +402,11 @@ export class Lighting {
     }
     // async: put the live sky back while the PBO reads are in flight
     u.skyScale.value = keep[0]; u.skyMax.value = keep[1]; this.groundMat.color.copy(keep[2]); if (u.showSunDisc) u.showSunDisc.value = disc;
-    this._calBusy = true;
+    this._calBusy = true; window.__yhCalBusy = 1;   // city-7i: tools/shots waits for this before the screenshot
     const bufs = faces.map(() => new Uint16Array(32 * 32 * 4));
     Promise.all(faces.map((f, k) => r.readRenderTargetPixelsAsync(this.cubeRT, 0, 0, 32, 32, bufs[k], f)))
       .then(() => this._calFinish(bufs, skyE, sunLum, alt, disc), () => this._calFinish(null, skyE, sunLum, alt, disc))
-      .finally(() => { this._calBusy = false; const n = this._calNext; this._calNext = null; if (n) this._calibrate(...n); });
+      .finally(() => { this._calBusy = false; const n = this._calNext; this._calNext = null; if (n) this._calibrate(...n); else window.__yhCalBusy = 0; });
   }
 
   _calFinish(bufs, skyE, sunLum, alt, disc) {
