@@ -377,7 +377,8 @@ async function build(scene, ctx) {
       // read flat (pale mid green). Expand the bake's own luminance about its mean (.14 linear): shadowed gullies (dark in
       // the bake) go darker, lit spurs a touch brighter — the bake already encodes where the shade is 【估 .45】
       const FK = +(Q.get('facek') ?? 0.45);
-      facm.onBeforeCompile = (sh) => { fm.onBeforeCompile(sh); if (!FK) return; sh.uniforms.uFK = { value: FK };
+      const fmOBC = fm.onBeforeCompile;   // captured now: the yhProbe guard below wraps fm later (calling it here prepended the guard twice)
+      facm.onBeforeCompile = (sh) => { fmOBC(sh); if (!FK) return; sh.uniforms.uFK = { value: FK };
         sh.fragmentShader = 'uniform float uFK;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb *= pow(clamp(l / 0.14, 0.1, 4.0), uFK); }'); };
       facm.userData.hooks = ['slface'];
       const FC = 32, faceGeos = [];
