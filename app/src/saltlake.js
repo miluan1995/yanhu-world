@@ -1042,12 +1042,12 @@ async function build(scene, ctx) {
   // cloud flipped, as a real reflection), 2×2 procedural atlas, 36 clouds on a 7–28 km ring, bases 1.4–2.1 km above the lake
   // 【估 cover/sizes】; fogged by the shared height haze (clear air at cloud height). ?cu=0 off, ?cun= count, ?cubk= brightness.
   if (Q.get('cu') !== '0') try {
-    const n = +(Q.get('cun') || 36), atlas = cumulusAtlas();
+    const n = +(Q.get('cun') || 36), CUW = +(Q.get('cuw') || 1), atlas = cumulusAtlas();   // r8: ?cuw= cloud size ×
     const pg = new THREE.PlaneGeometry(1, 0.5); pg.translate(0, 0.25, 0);
     const cell = new Float32Array(n); const list = [];
     let sd = 97; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     const C0 = new THREE.Vector3(1800, 0, 2400);
-    for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 7000 + Math.pow(r(), 0.8) * 21000, w = 1800 + r() * 2800;
+    for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 7000 + Math.pow(r(), 0.8) * 21000, w = (1800 + r() * 2800) * CUW;
       list.push([C0.x + Math.cos(a) * d, WL + 1400 + r() * 700, C0.z + Math.sin(a) * d, w, (r() * 4) | 0, d]); }
     list.sort((p, q) => q[5] - p[5]);   // far first (one transparent object: instance order = draw order)
     const cmat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, depthWrite: false, fog: true, color: 0xffffff });
