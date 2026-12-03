@@ -1,4 +1,4 @@
-// city-10 (v0.22) · 中条山 north face west of the GLO-30 face box (far grid cols 0–7 × rows 7–11: the range south / south-west
+// city-10 (v0.22) · 中条山 north face west of the GLO-30 face box (far grid cols 0–7 × rows 8–11: the range south / south-west
 // of 解州) on a 30 m Copernicus GLO-30 grid (pipeline/ring/build_ridge.py, built in the workflows from the ridge source pack)
 // instead of the 100 m terrarium backdrop, so the skyline seen from the district (解州, the G521 corridor, the west ring) is
 // the real ridge line. Loaded once after the first frames (0.9 MB int16), one merged draw; LOD per 3.2 km chunk by relief

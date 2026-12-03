@@ -10,6 +10,7 @@ runs:
           app/public/data/xiezhou
           app/public/data/ring
           app/public/data/ridge
+          app/public/data/district
         key: ring-data-v2-${{ hashFiles('pipeline/ring/**', 'pipeline/xiezhou/**') }}
     - if: steps.out.outputs.cache-hit != 'true'
       uses: actions/setup-python@v5
@@ -28,10 +29,14 @@ runs:
         mkdir -p ~/ridge-src
         curl -sfL --retry 3 -o ~/ridge-src/$RIDGE_SRC_FILE "$RIDGE_SRC_URL"
         (cd ~/ridge-src && echo "$RIDGE_SRC_SHA256  $RIDGE_SRC_FILE" | sha256sum -c - && tar xzf $RIDGE_SRC_FILE)
+        mkdir -p ~/district-src
+        curl -sfL --retry 3 -o ~/district-src/$DISTRICT_SRC_FILE "$DISTRICT_SRC_URL"
+        (cd ~/district-src && echo "$DISTRICT_SRC_SHA256  $DISTRICT_SRC_FILE" | sha256sum -c - && tar xzf $DISTRICT_SRC_FILE)
         python3 -m pip install -q numpy pillow
         python3 pipeline/xiezhou/prep_xz.py ~/ring-src app/public/data/xiezhou
         python3 pipeline/ring/build_ring.py ~/ring-src app/public/data/ring
         python3 pipeline/ring/build_ground.py ~/ground-src app/public/data/ring
         python3 pipeline/ring/build_ridge.py ~/ridge-src app/public/data/ridge
+        python3 pipeline/ring/build_district.py ~/district-src ~/ring-src app/public/data/district
     - shell: bash
-      run: du -sh app/public/data/xiezhou app/public/data/ring app/public/data/ridge
+      run: du -sh app/public/data/xiezhou app/public/data/ring app/public/data/ridge app/public/data/district

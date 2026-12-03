@@ -1,4 +1,4 @@
-"""网上运城 city-10 (v0.22) · 中条山 north face west of the GLO-30 face box (far grid cols 0–7 × rows 7–11, i.e. the range
+"""网上运城 city-10 (v0.22) · 中条山 north face west of the GLO-30 face box (far grid cols 0–7 × rows 8–11, i.e. the range
 south / south-west of 解州 that the 100 m terrarium backdrop drew so far) on a 30 m Copernicus GLO-30 grid, so the skyline
 seen from the district (解州, the G521 corridor, the west ring) is the real ridge line. Input = the ridge source pack
 (GLO-30 DSM crop, pipeline/ring/prep_ridge_src.py); output OUT/west.bin (int16 dm, heights relative to the 钟楼 origin like
@@ -14,7 +14,7 @@ MY = 110574.0 + (111694.0 - 110574.0) * math.sin(math.radians(LAT0)) ** 2
 far = json.load(open(os.path.join(HERE, '..', '..', 'app', 'public', 'data', 'saltlake', 'far.json')))
 FH = np.fromfile(os.path.join(HERE, '..', '..', 'app', 'public', 'data', 'saltlake', 'far.bin'), np.float32).reshape(far['nz'], far['nx'])
 CH, CN = 32 * far['step'], 107                      # 3.2 km far chunk = 107 cells of 29.9 m
-COLS, ROWS = (0, 8), (7, 12)
+COLS, ROWS = (0, 8), (8, 12)   # row 7 holds 解州 (xiezhou.js patch) and the corridor patch r_7_7: left to them
 x0 = far['x0'] + COLS[0] * CH; z0 = far['z0'] + ROWS[0] * CH; S = CH / CN
 nx = (COLS[1] - COLS[0]) * CN + 1; nz = (ROWS[1] - ROWS[0]) * CN + 1
 m = json.load(open(os.path.join(src, 'dem.json'))); D = np.load(os.path.join(src, 'dem.npy')).astype(np.float32) * m['scale']

@@ -4,7 +4,7 @@ longer meet the tan city tiles in a green diagonal seam (ringw, v0.20–v0.21).
 Colour = S2 reflectance × GAIN (linear, per channel): GAIN fitted once (city-10, offline) by least squares of the S2 mean
 per WorldCover class against the city tiles' WorldCover palette (pipeline/build_city.py `pal`) over the city tile rect, so the
 backdrop meets the city's own ground at the same mean colour. Written as an sRGB JPEG in the world frame (x east, z south,
-axis-aligned, 50 m/px) over the far grid (far.json): OUT/ground.jpg + OUT/ground.json.
+axis-aligned, 50 m/px) over the far grid (far.json) and the district block north of it: OUT/ground.jpg + OUT/ground.json.
     python3 pipeline/ring/build_ground.py GROUND_SRC_DIR OUT_DIR"""
 import json, math, os, sys
 import numpy as np
@@ -18,6 +18,7 @@ GAIN = np.array([1.713, 1.779, 1.514])            # city-10 fit (REPORT): S2 cla
 far = json.load(open(os.path.join(HERE, '..', '..', 'app', 'public', 'data', 'saltlake', 'far.json')))
 S = 50.0
 x0, z0 = far['x0'], far['z0']; x1 = x0 + (far['nx'] - 1) * far['step']; z1 = z0 + (far['nz'] - 1) * far['step']
+z0 = far['z0'] - 9 * 32 * far['step']            # city-10: + the district block north of the far grid (build_district.py rows −9…−1)
 m = json.load(open(os.path.join(src, 's2.json'))); A = np.load(os.path.join(src, 's2rgb.npy')).astype(np.float32) / 10000.0
 nx = int(math.ceil((x1 - x0) / S)) + 1; nz = int(math.ceil((z1 - z0) / S)) + 1
 X, Z = np.meshgrid(x0 + np.arange(nx) * S, z0 + np.arange(nz) * S)
