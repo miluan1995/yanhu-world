@@ -122,7 +122,7 @@ const clutterWalls = []; let bIdx = 0;
 const FAC = new URLSearchParams(location.search).get('fac') !== '0' ? await fetchJSON('facades.json').catch(() => null) : null;
 let bI = -1;
 for (const b of bdata.b) {
-  bI++; const fac = FAC && b.f !== 'zl13' ? facadeFor(FAC, 'city', bI) : null;
+  bI++; const fac = FAC && b.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null;
   const fBay = fac ? fac.bay : 3.4, fFl = fac ? (fac.floor || Math.max(2.5, b.h)) : 3;
   const p = b.p; if (p.length < 3) continue;
   // ensure CCW in x/-z plane for ShapeUtils

@@ -115,7 +115,7 @@ export function applyFacadeAtlas(mat) {
         vec2 fu = vMapUv, cell = floor(fu), f = fract(fu);
         vec2 sc = vec2(${(S / T / FAC_COLS).toFixed(6)}, ${(S / T / FAC_ROWS).toFixed(6)});
         vec2 gx = dFdx(fu) * sc, gy = dFdy(fu) * sc;
-        float row = (vFac.y > 0.5 && fu.y < 1.0) ? 1.0 : 0.0;
+        float row = (vFac.y > 0.5 && fu.y < 1.0) ? 0.0 : 1.0;   // flipY: canvas row 1 (shop) sits at atlas v 0..0.5
         vec2 auv = (vec2(floor(vFac.x + 0.5), row) + ${(PAD / T).toFixed(6)} + f * ${(S / T).toFixed(6)}) / vec2(${FAC_COLS}.0, ${FAC_ROWS}.0);
         vec4 tex = textureGrad(map, auv, gx, gy), msk = textureGrad(uFacMask, auv, gx, gy);
         vec3 col = tex.rgb * mix(vec3(1.0), vColor.rgb, msk.g);
@@ -132,8 +132,9 @@ export function applyFacadeAtlas(mat) {
 }
 
 // per-building facade parameters from facades.json ('city' | 'strip' block), index-aligned with buildings.json 'b'
-export function facadeFor(F, set, i) {
-  const blk = F && F[set]; if (!blk || i >= blk.n) return null;
+// n = length of the buildings file it was generated from: a rebuilt buildings.json with another count → no facades (v0.12 bay)
+export function facadeFor(F, set, i, total) {
+  const blk = F && F[set]; if (!blk || i >= blk.n || (total !== undefined && total !== blk.n)) return null;
   const s = +blk.s[i], st = F.styles[s];
   return { s, shop: blk.shop[i] === '1' ? 1 : 0, color: blk.c[i], bay: st.bay, floor: st.floor };
 }
