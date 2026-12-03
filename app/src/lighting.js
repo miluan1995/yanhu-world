@@ -91,7 +91,7 @@ const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
 // r7: hero day = the causeway target (user rule; platform/junction stills are a hazier day — live haze now comes from the AOD,
 // weather.js). Milky veil .8 → .2 and horizon band .7 → .1: runs c0/c2 showed turbidity/haze only move brightness, the band
 // over direction.y < .32 (all the sky the review cameras see) held the sky tiles at sat .17 vs .32–.60 (d1: .25 → .32 frame)
-const SL_SKY = { cy: 0.6, hz: 0.2, hzn: 0.1, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
+const SL_SKY = { cy: 1.0, hz: 0.2, hzn: 0.1, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
 // r2 exposure: noon frames measured ~20 % darker than the targets (p50 100 vs 123). EXPO scales the metered
 // exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
 const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : 0.72));

@@ -1015,12 +1015,12 @@ async function build(scene, ctx) {
   if (Q.get('slc') !== '0') {
     const S = 256, a = new Uint8Array(S * S * 4); let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     const oct = [[4, 0.5], [8, 0.25], [16, 0.14], [32, 0.07], [64, 0.04]].map(([f, w]) => { const g = new Float32Array(f * f); for (let i = 0; i < g.length; i++) g[i] = rnd(); return [f, w, g]; });
-    const sm = (t) => t * t * (3 - 2 * t), cover = +(Q.get('cloud') || 0.45);
+    const sm = (t) => t * t * (3 - 2 * t), cover = +(Q.get('cloud') || 0.45), CSOFT = +(Q.get('cloudsoft') || 0.18);   // r8: ?cloudsoft= edge width of the deck mask
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let v = 0;
       for (const [f, w, g] of oct) { const fx = x / S * f, fy = y / S * f, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = sm(fx - x0), ty = sm(fy - y0);
         const G = (i, j) => g[((j % f) + f) % f * f + ((i % f) + f) % f];
         v += w * ((G(x0, y0) * (1 - tx) + G(x0 + 1, y0) * tx) * (1 - ty) + (G(x0, y0 + 1) * (1 - tx) + G(x0 + 1, y0 + 1) * tx) * ty); }
-      const d = Math.min(Math.max((v - (1 - cover) * 0.5 - 0.2) / 0.18, 0), 1), i = (y * S + x) * 4;
+      const d = Math.min(Math.max((v - (1 - cover) * 0.5 - 0.2) / CSOFT, 0), 1), i = (y * S + x) * 4;
       a[i] = a[i + 1] = a[i + 2] = Math.round(d * 255); a[i + 3] = 255; }
     const t = new THREE.DataTexture(a, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
     const SZ = 60000; t.repeat.set(SZ / 9000, SZ / 9000);
