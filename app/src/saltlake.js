@@ -506,11 +506,12 @@ async function build(scene, ctx) {
       const Hg = (i, j) => GH[Math.min(Math.max(i, 0), gnz - 1) * gnx + Math.min(Math.max(j, 0), gnx - 1)];
       // city-10 (xzair): the face grid's outer 300 m blends to the far grid, which reads the 硝池 ponds ~2–4 m above the brine →
       // a 250 m strip of the face bake (pond imagery) stood above the far water sheet along the face box's west edge, a
-      // hard-edged teal 'water' sheet at x = face.x0. Cells within 300 m of the face edges that lie inside a far lake polygon
+      // hard-edged teal 'water' sheet at x = face.x0. Cells within 300 m of the face edges (2 km at the west end) that lie inside a far lake polygon
       // dive under the sheet like the rest of the lake bed (WL − 2 m). ?facelake=0 off
       if (Q.get('facelake') !== '0') { const polys = (far.water || []).map(w => w.p), E = 300 / gs; let nfix = 0;
         const inP = (x, z) => { for (const p of polys) { let ins = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) { const [ax, az] = p[a], [bx, bz] = p[b]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) ins = !ins; } if (ins) return true; } return false; };
-        for (let i = 0; i < gnz; i++) for (let j = 0; j < gnx; j++) { if (Math.min(i, j, gnz - 1 - i, gnx - 1 - j) > E) continue; const k = i * gnx + j;
+        const EW = 2000 / gs;   // 10d: the whole west end (2 km: the 硝池 flats there sit 0–3 m above the sheet, not only the blend band; out of every fixed shot's view)
+        for (let i = 0; i < gnz; i++) for (let j = 0; j < gnx; j++) { if (Math.min(i, gnz - 1 - i, gnx - 1 - j) > E && j > EW) continue; const k = i * gnx + j;
           if (GH[k] > WL - 2 && inP(face.x0 + j * gs, face.z0 + i * gs)) { GH[k] = WL - 2; nfix++; } }
         console.log('face edge lake cells', nfix); }
       const fchunk = (i0, j0, n, S, nj = n) => {

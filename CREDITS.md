@@ -104,3 +104,16 @@ Python 移植），均为本仓库自写代码。
   API 0.6 地图提取，2026-12-04）；Copernicus GLO-30 DSM（版权声明同上）。数据只在 Actions 内生成，不入库。
 - 解州关帝庙：春秋楼总高改为 23.41 m、午门面阔七间进深五间、崇宁殿总高 20.32 m，取自运城市解州关帝庙文物保护所官网
   （guandimiao.com.cn/ybgm/show-142.html，仅用数字）；33 m 为导游词常见说法，未见测量出处。其余尺寸与颜色仍为【估】。
+
+## city-10（v0.22）：统一地面色、中条山西段 30 m、盐湖区北部、舜帝陵 / 关公机场
+- 地面色（`pipeline/ring/build_ground.py`，源包 city-src ground-src-v1）：ESA WorldCover 10m 2021 v200 Sentinel-2 RGBNIR
+  合成影像（红绿蓝三波段，1/1500° 平均；© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)
+  processed by ESA WorldCover consortium，CC BY 4.0）。增益按城区 WorldCover 调色板拟合，只用于远景平原 / 村庄环 / 解州地面颜色。
+- 中条山西段（`pipeline/ring/build_ridge.py`，city-src ridge-src-v1）与盐湖区北部地形（`pipeline/ring/build_district.py`，
+  city-src district-src-v1）：Copernicus GLO-30 DSM（produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus
+  Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved）。
+- 盐湖区边界（relation 3224226）、北部干道与铁路、运城关公机场跑道 08/26（3200 × 45 m）/ 滑行道 / 停机坪：OpenStreetMap
+  contributors（ODbL；API 0.6 与 Overpass maps.mail.ru 镜像，2026-12-04）。北部南缘楼体：3D-GloBFP（CC BY 4.0）。
+- 舜帝陵（`app/src/district.js`）：自写程序几何。陵冢边长 13.3 m、高 2.9 m（维基百科「舜帝陵庙」、运城市政府网），皇城城墙
+  高 6.9 m、东西 49 m、南北 112 m（景区说明牌，经携程攻略转引），陵北约 30 m 为皇城、中轴次序、正殿面阔五间重檐歇山（百度百科 /
+  维基百科，仅用数字与文字）；位置与其余尺寸、颜色为【估】。
