@@ -128,7 +128,7 @@ async function build(scene, meta, B, renderer) {
     const near = new Uint8Array(n * n); for (const b of bj.b) { const q = b.p[0], j = Math.round((q[0] - E.x0) / st), i = Math.round((q[1] - E.z0) / st); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < n && jj < n) near[ii * n + jj] = 1; } }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * st, z = E.z0 + i * st, h = H[i * n + j]; P.push(x, h, z);
       const hx = (H[i * n + Math.min(j + 1, n - 1)] - H[i * n + Math.max(j - 1, 0)]) / (2 * st), hz = (H[Math.min(i + 1, n - 1) * n + j] - H[Math.max(i - 1, 0) * n + j]) / (2 * st);
-      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.5); if (near[i * n + j]) col.lerp(town, 0.6); if (inCourt(x, z)) col.copy(C.pave);
+      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.5); if (near[i * n + j]) col.lerp(town, 0.3); if (inCourt(x, z)) col.copy(C.pave);
       col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25)); Cc.push(col.r, col.g, col.b); }   // gentle slope shade: the DSM noise made smooth (levelled) areas read as pale halos
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; I.push(a, c, b, b, c, d); }
     // 40 m skirts on the four edges (the neighbouring far chunks are a coarser 100–400 m grid) 【same as saltlake.js far chunks】
@@ -136,7 +136,7 @@ async function build(scene, meta, B, renderer) {
       Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1, a, b, va, b, va + 1, va); } };
     const R0 = [...Array(n).keys()]; edge(R0); edge(R0.map(j => (n - 1) * n + j)); edge(R0.map(i => i * n)); edge(R0.map(i => i * n + n - 1));
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'xz-ground'; root.add(m); }
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.receiveShadow = false; m.name = 'xz-ground'; root.add(m); }
   // ---- roads / rail (ribbons 0.3 m over the ground) ----
   { const acc = new Acc(), road = lin('#59595a'), rail = lin('#4a4540');
     for (const r of meta.roads) { const w = r.w / 2, col = r.c === 'rail' ? rail : road;
@@ -160,7 +160,7 @@ async function build(scene, meta, B, renderer) {
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
         diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
     mat.customProgramCacheKey = () => 'xz-bld-c7';
-    const m = new THREE.Mesh(acc.geo(), mat); m.castShadow = m.receiveShadow = true; m.name = 'xz-town'; root.add(m); }
+    const m = new THREE.Mesh(acc.geo(), mat); m.castShadow = m.receiveShadow = false; m.name = 'xz-town'; root.add(m); }   // no CSM: double-sided flat geometry self-shadowed to black (guandi2, 7e)
   // ---- 关帝庙 main axis ----
   const acc = new Acc(), at = (d, b = 0) => { const p = T(C0(d), b, 0); return [p[0], p[2]]; };
   const F = (d, b = 0) => { const [x, z] = at(d, b); return frame(x, z, u); };   // building frame: a = along the axis
@@ -203,7 +203,7 @@ async function build(scene, meta, B, renderer) {
   // 松柏 along the courts 【估 positions】
   for (let d = -228; d <= 10; d += 14) for (const s of [-1, 1]) { if (Math.abs(d + 88) < 20 || Math.abs(d + 165) < 14) continue; const [x, z] = at(d, s * (40 + ((d * 7) % 5))); cypress(acc, x, Y, z, 13 + ((d * 13) % 5), 2.6); }
   { const g = acc.geo(), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, flatShading: true, side: THREE.DoubleSide }));
-    m.castShadow = m.receiveShadow = true; m.name = 'xz-guandimiao'; root.add(m); }
+    m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao'; root.add(m); }
   scene.add(root); window.__yhRegister?.(root);
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
   window.__xz = { y0: Y, axis: u, C0: C0(0), obb: o };
