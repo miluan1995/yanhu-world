@@ -1147,10 +1147,45 @@ async function build(scene, ctx) {
     { const [x, z] = ll(110.99943, 35.00831), g0 = Math.min(hAt(x - 50, z), hAt(x + 50, z), hAt(x, z - 30), hAt(x, z + 30)), TH = 5.5, ty = g0 + TH;
       box(118, TH + 2, 64, brick, x, g0 - 2, z);                                        // terrace (rammed earth + brick face)
       box(30, 2.2, 10, brick, x, g0 - 1, z + 36);                                        // front stair block
-      for (const [dx, w, d, hw, hr] of [[-36, 24, 16, 7.0, 7.5], [0, 27, 17, 7.8, 8.4], [36, 24, 16, 7.0, 7.5]]) {
+      if (Q.get('sdd') === '0') for (const [dx, w, d, hw, hr] of [[-36, 24, 16, 7.0, 7.5], [0, 27, 17, 7.8, 8.4], [36, 24, 16, 7.0, 7.5]]) {
         box(w + 4, 1.0, d + 4, brick, x + dx, ty, z);                                   // 台基
         box(w, hw, d, wallR, x + dx, ty + 1.0, z);                                      // walls / colonnade mass
         const r = new THREE.Mesh(hip(w, d, hr, 2.6), tile); r.position.set(x + dx, ty + 1.0 + hw, z); r.castShadow = true; temple.add(r);
+      } else {
+        // r13: 三大殿 from the official description (盐湖区文物保护中心 via 山西新闻网 2024-11-15; 百度百科 池神庙及盐池禁墙):
+        // three halls in one east–west row on a common 月台, near-square plans — 中殿 21.43 × 21.20 m, 东/西殿 18.26 × 17.74 m
+        // (台明) — 面阔三间 with 周围廊, 重檐歇山 roofs (筒板布瓦, 黄绿蓝琉璃剪边), eaves of neighbours interlocking (勾心斗角).
+        // Heights / eave depths / colours (sRGB numbers) are 【估】 from public photos (red columns + walls, grey tile, green/
+        // yellow glazed borders). ?sdd=0 → the r1b massing.
+        const glazeG = new THREE.MeshStandardMaterial({ color: 0x3f7a5c, roughness: 0.35 }), glazeY = new THREE.MeshStandardMaterial({ color: 0xc49a3a, roughness: 0.35 });
+        const xieshan = (w, d, h, ov) => {   // 歇山: hip skirt to h1, vertical 山花 gables at ±W1, ridge along x; base y = 0
+          const W = w / 2 + ov, D = d / 2 + ov, h1 = h * 0.45, D1 = D * (1 - h1 / h), W1 = W - (D - D1) * 0.9;
+          const v = [], q = (a, b, c, e) => v.push(...a, ...b, ...c, ...a, ...c, ...e);
+          q([-W, 0, D], [W, 0, D], [W1, h1, D1], [-W1, h1, D1]);
+          q([W, 0, -D], [-W, 0, -D], [-W1, h1, -D1], [W1, h1, -D1]);
+          q([W, 0, D], [W, 0, -D], [W1, h1, -D1], [W1, h1, D1]); q([-W, 0, -D], [-W, 0, D], [-W1, h1, D1], [-W1, h1, -D1]);
+          q([-W1, h1, D1], [W1, h1, D1], [W1, h, 0], [-W1, h, 0]); q([W1, h1, -D1], [-W1, h1, -D1], [-W1, h, 0], [W1, h, 0]);
+          v.push(W1, h1, -D1, W1, h1, D1, W1, h, 0, -W1, h1, D1, -W1, h1, -D1, -W1, h, 0);   // 山花
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; };
+        const skirt = (w, d, ov, rise) => {   // 下檐: sloped ring from the body wall out to the eave line
+          const W = w / 2, D = d / 2, Wo = W + ov, Do = D + ov, v = [], q = (a, b, c, e) => v.push(...a, ...b, ...c, ...a, ...c, ...e);
+          q([-Wo, 0, Do], [Wo, 0, Do], [W, rise, D], [-W, rise, D]); q([Wo, 0, -Do], [-Wo, 0, -Do], [-W, rise, -D], [W, rise, -D]);
+          q([Wo, 0, Do], [Wo, 0, -Do], [W, rise, -D], [W, rise, D]); q([-Wo, 0, -Do], [-Wo, 0, Do], [-W, rise, D], [-W, rise, -D]);
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; };
+        const add = (g, mat, px, py, pz) => { const m = new THREE.Mesh(g, mat); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; temple.add(m); };
+        box(21.43 + 18.26 * 2 + 8, 0.6, 26, brick, x, ty, z + 2);                      // 月台 (common platform) 【估】
+        for (const [dx, w, d, k] of [[-20.6, 18.26, 17.74, 0.9], [0, 21.43, 21.20, 1], [20.6, 18.26, 17.74, 0.9]]) {
+          const X = x + dx, y0 = ty + 0.6, bw = w - 3.2, bd = d - 3.2;                  // 台明 → body inside the 周围廊 (廊深 1.6 m 【估】)
+          box(w, 1.2 * k, d, brick, X, y0, z);                                         // 台明
+          box(bw, 4.6 * k, bd, wallR, X, y0 + 1.2 * k, z);                             // 下层 (walls + columns)
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.5, 4.6 * k, 0.5, wallR, X + sx * (w / 2 - 0.6), y0 + 1.2 * k, z + sz * (d / 2 - 0.6));   // 廊柱 at the corners
+          const ye = y0 + (1.2 + 4.6) * k;
+          add(skirt(bw * 0.78, bd * 0.78, (w - bw * 0.78) / 2 + 1.4, 1.5 * k), tile, X, ye, z);   // 下檐
+          box(w + 2.8, 0.25, 0.7, glazeG, X, ye - 0.1, z + d / 2 + 1.05); box(w + 2.8, 0.25, 0.7, glazeG, X, ye - 0.1, z - d / 2 - 1.05);   // 剪边 (eave borders)
+          box(bw * 0.78, 2.4 * k, bd * 0.78, wallR, X, ye + 1.2 * k, z);              // 上层 body (斗栱 band)
+          add(xieshan(bw * 0.78, bd * 0.78, 6.2 * k, 2.4), tile, X, ye + 3.6 * k, z);  // 上檐 歇山
+          box(bw * 0.78 * 0.62, 0.55, 0.45, glazeY, X, ye + 3.6 * k + 6.2 * k - 0.15, z);   // 正脊 (glazed ridge)
+        }
       }
     }
     { const [x, z] = ll(110.99764, 35.00864), g0 = hAt(x, z);
