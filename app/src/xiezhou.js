@@ -124,7 +124,9 @@ async function build(scene, meta, B, renderer) {
   const hv = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (inCourt(E.x0 + j * st, E.z0 + i * st)) hv.push(H[i * n + j]); hv.sort((a, b) => a - b);
   const y0 = hv.length ? hv[Math.floor(hv.length * 0.2)] : hAt(o.cx, o.cz);
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * st, z = E.z0 + i * st;
-    if (inCourt(x, z, 30)) { const [a, b] = local(x, z), d = a - C0(0), m = Math.max(0, Math.max(-260 - d, d - 30, Math.abs(b) - 52)) / 30; H[i * n + j] = y0 * (1 - m) + H[i * n + j] * m; } }
+    // city-8d: level one more 25 m cell round the court before the 30 m ramp — the ramp started at the slab edge, so the 25 m ground
+    // triangles cut through the paved forecourt (d −258 … −240) and left a spiky pale outline in front of 影壁/端门
+    if (inCourt(x, z, 55)) { const [a, b] = local(x, z), d = a - C0(0), m = Math.max(0, Math.max(-285 - d, d - 55, Math.abs(b) - 77)) / 30; H[i * n + j] = y0 * (1 - m) + H[i * n + j] * m; } }
   // ---- terrain (vertex colour: loess farmland / town ground, 【估】 tones; slope darkens) ----
   // ground base = the mean colour of the far chunk it replaces (same palette as the neighbouring backdrop), ± a field mottle
   let fA = lin('#7d8a5e'); { const fc = window.__slFarXZ?.geometry?.attributes?.color; if (fc) { let r = 0, g = 0, b = 0; for (let i = 0; i < fc.count; i++) { r += fc.getX(i); g += fc.getY(i); b += fc.getZ(i); } fA = new THREE.Color(r / fc.count, g / fc.count, b / fc.count); } }
