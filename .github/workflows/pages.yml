@@ -14,6 +14,7 @@ jobs:
       - run: npm ci
         working-directory: app
       - uses: ./.github/actions/city-tiles   # city-2: city tiles are built here (never committed)
+      - uses: ./.github/actions/ring-data   # city-8: 解州 patch + village ring / G521 corridor (never committed)
       - run: npx vite build
         working-directory: app
       - uses: actions/upload-pages-artifact@v3

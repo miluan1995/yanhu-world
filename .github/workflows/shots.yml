@@ -8,7 +8,7 @@ on:
       only: { description: 'comma list of shot ids (causeway_noon,...); empty = all', required: false, default: '' }
   push:
     branches: [main]
-    paths: ['app/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**']
+    paths: ['app/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**']
 permissions: { contents: read }
 concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}', cancel-in-progress: true }
 jobs:
@@ -22,6 +22,7 @@ jobs:
       - run: npm ci
         working-directory: app
       - uses: ./.github/actions/city-tiles   # city-2: city tiles are built here (never committed)
+      - uses: ./.github/actions/ring-data   # city-8: 解州 patch + village ring / G521 corridor (never committed)
       - run: npx vite build
         working-directory: app
       - run: npm install --no-audit --no-fund

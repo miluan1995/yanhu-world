@@ -445,11 +445,19 @@ async function build(scene, ctx) {
     // 0.14 fudge stays only for ?hfog=0
     const HFOGON = Q.get('hfog') !== '0';
     const tealFog = lin('#5f8f93');
+    // city-8 (v0.21): ring / corridor patches (ring.js) punch holes once loaded — uHoleF: far-backdrop ground replaced by a
+    // patch's own GLO-30 ground (non-instanced meshes: far / face / mirror copy); uHoleV: WorldCover village houses replaced by
+    // the patch's 3D-GloBFP footprints (instanced meshes: villages, turbines). Rect x0 z0 x1 z1; all-zero = unused.
+    const HOLES = window.__slHoles = { far: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, vill: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) } };
     fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || (HFOGON ? 1 : 0.14)) }; sh.uniforms.uTeal = { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
-      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
+      sh.uniforms.uHoleF = HOLES.far; sh.uniforms.uHoleV = HOLES.vill;
+      sh.vertexShader = 'varying vec2 vHoleXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vHoleXZ = ( modelMatrix * hw ).xz; }');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 24; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 8; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
+      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[8]; uniform vec4 uHoleV[24]; varying vec2 vHoleXZ;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
     const farMeshes = mergeTiles(farGeos).map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
     if (xzFar) { const m = new THREE.Mesh(xzFar, fm); m.receiveShadow = false; m.name = 'sl-far-xz'; root.add(m); farMeshes.push(m); window.__slFarXZ = m; }
+    window.__slFarMeshes = farMeshes.slice();   // city-8: ring.js samples the backdrop colours under a 'far' patch (seamless ground)
     // ---- r4: 中条山 face from Copernicus GLO-30 (pipeline/build_saltlake_face.py): 50 m grid, 32-cell chunks (50 m where the
     // chunk relief > 300 m, 100 m for 100–300 m, 200 m below), draped with a 25 m baked colour (summer palette + broad
     // spur/valley curvature + two-sided hillshade, derived from the DEM only). Same fog/teal veil as the far mesh.

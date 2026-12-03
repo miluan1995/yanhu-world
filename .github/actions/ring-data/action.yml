@@ -1,0 +1,28 @@
+name: ring data
+description: Build app/public/data/xiezhou (解州 patch) and app/public/data/ring (village ring + G521 corridor) from the pinned ring source pack; output cached by input hash (city-8, never committed).
+runs:
+  using: composite
+  steps:
+    - id: out
+      uses: actions/cache@v4
+      with:
+        path: |
+          app/public/data/xiezhou
+          app/public/data/ring
+        key: ring-data-v1-${{ hashFiles('pipeline/ring/**', 'pipeline/xiezhou/**') }}
+    - if: steps.out.outputs.cache-hit != 'true'
+      uses: actions/setup-python@v5
+      with: { python-version: '3.12' }
+    - if: steps.out.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        source pipeline/ring/source.env
+        mkdir -p ~/ring-src
+        curl -sfL --retry 3 -o ~/ring-src/$RING_SRC_FILE "$RING_SRC_URL"
+        (cd ~/ring-src && echo "$RING_SRC_SHA256  $RING_SRC_FILE" | sha256sum -c - && tar xzf $RING_SRC_FILE)
+        python3 -m pip install -q numpy
+        python3 pipeline/xiezhou/prep_xz.py ~/ring-src app/public/data/xiezhou
+        python3 pipeline/ring/build_ring.py ~/ring-src app/public/data/ring
+    - shell: bash
+      run: du -sh app/public/data/xiezhou app/public/data/ring

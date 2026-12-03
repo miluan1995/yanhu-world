@@ -128,7 +128,7 @@ async function build(scene, meta, B, renderer) {
     const near = new Uint8Array(n * n); for (const b of bj.b) { const q = b.p[0], j = Math.round((q[0] - E.x0) / st), i = Math.round((q[1] - E.z0) / st); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < n && jj < n) near[ii * n + jj] = 1; } }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * st, z = E.z0 + i * st, h = H[i * n + j]; P.push(x, h, z);
       const hx = (H[i * n + Math.min(j + 1, n - 1)] - H[i * n + Math.max(j - 1, 0)]) / (2 * st), hz = (H[Math.min(i + 1, n - 1) * n + j] - H[Math.max(i - 1, 0) * n + j]) / (2 * st);
-      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.5); if (near[i * n + j]) col.lerp(town, 0.3); if (inCourt(x, z)) col.copy(C.pave);
+      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.5); if (near[i * n + j]) col.lerp(town, 0.3); if (inCourt(x, z, -st)) col.copy(fA).lerp(C.pave, 0.5);   // city-8: was full pave on every vertex of the court test → the 25 m grid bled the pale paving ~25 m past the walls (halos); the paving is now its own crisp quad
       col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25)); Cc.push(col.r, col.g, col.b); }   // gentle slope shade: the DSM noise made smooth (levelled) areas read as pale halos
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; I.push(a, c, b, b, c, d); }
     // 40 m skirts on the four edges (the neighbouring far chunks are a coarser 100–400 m grid) 【same as saltlake.js far chunks】
@@ -172,6 +172,8 @@ async function build(scene, meta, B, renderer) {
       roof(acc, (a, b, y) => P(a, s * (w / 2 - 3.2) + b, y), len - 8, 6.0, Y + 3.6, Y + 5.2, 1, C.glazeB, C.ridge); }
     for (const [e, gap] of [[-1, 13], [1, 6]]) for (const s of [-1, 1]) box(acc, (a, b, y) => P(e * len / 2 + a, s * (gap + (w / 2 - gap) / 2) + b, y), 1.6, w / 2 - gap + 0.8, Y - 1, Y + 6, C.redWall, C.cap);
   }
+  // city-8: paving of the levelled court as one crisp slab (d −258 … +25, wall to wall) instead of vertex colour on the 25 m ground
+  box(acc, F(-116.5), 283, 102.4, Y - 0.6, Y + 0.12, C.pave);
   // 琉璃影壁 (d −252): 26 × 1.6 × 7 m 【估】
   box(acc, Fx(-252), 26, 1.6, Y - 1, Y + 6.2, C.glazeB, C.ridge); roof(acc, Fx(-252), 27.5, 2.6, Y + 6.2, Y + 7.4, 1, C.glaze, C.ridge);
   // 端门 (d −238): brick gate, centre bay higher, 3 dark openings 【估 24 × 8 m, 10 m】

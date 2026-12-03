@@ -4,3 +4,5 @@ app/dist/
 .DS_Store
 app/public/data/city/
 __pycache__/
+app/public/data/xiezhou/
+app/public/data/ring/

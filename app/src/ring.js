@@ -1,0 +1,112 @@
+// city-8 (v0.21) · village ring ≤ 8 km round the core + the G521 运潼线 corridor core → 解州 (pipeline/ring/build_ring.py,
+// built in the workflows from the ring source pack). One patch = one 3.2 km chunk of the salt-lake far grid:
+//   3D-GloBFP footprints extruded (height = GloBFP, base = min GLO-30 under the footprint; LOD2-like, 1 draw), OSM roads
+//   (1 draw), and for 'far' patches their own 25 m GLO-30 ground (1 draw) coloured from the backdrop it replaces.
+// A patch loads when the camera comes within its R (index.json: 2000 m from the chunk edge; 600 m for the six chunks south
+// of 盐池 that the causeway review shots look at) and then punches its holes in the backdrop (saltlake.js window.__slHoles:
+// far ground under 'far' patches, WorldCover village houses under every patch). Nothing unloads (≤ 17 patches, ≤ 240 KB
+// each). ?ring=0 off, ?ringr= scales every R.
+import * as THREE from 'three';
+
+const Q = new URLSearchParams(location.search);
+class Acc {   // vertex-colour triangles, non-indexed → computeVertexNormals gives face normals (GTAO needs real normals, city-7g)
+  constructor() { this.p = []; this.c = []; }
+  tri(a, b, c, col) { for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.c.push(col.r, col.g, col.b); } }
+  quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
+  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
+}
+const lin = (h) => new THREE.Color(h);
+let bldMat = null;
+function buildingMat() {   // walls with the city LOD1 world-space window grid (same as xiezhou.js / city_vcw)
+  if (bldMat) return bldMat;
+  const mat = bldMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRgP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRgP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRgP;').replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 nW = normalize(cross(dFdx(vRgP), dFdy(vRgP))); vec2 t = normalize(vec2(-nW.z, nW.x) + 1e-5); vec2 g = vec2(dot(vRgP.xz, t) / 3.4, vRgP.y / 3.0);
+        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(nW.y), 0.5);
+        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
+        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
+  mat.customProgramCacheKey = () => 'ring-bld-c8';
+  return mat;
+}
+
+export async function init(scene, { camera, base }) {
+  if (Q.get('ring') === '0') return null;
+  const B = base + 'ring/';
+  let idx; try { idx = await (await fetch(B + 'index.json')).json(); } catch (e) { console.warn('ring: no data', e); return null; }
+  const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, s: 0 }));
+  const stats = window.__ringStats = { loaded: [], bytes: 0, buildings: 0 };
+  let nF = 0, nV = 0;
+  const hole = (list, k, E) => { const H = window.__slHoles?.[list]; if (H && k < H.value.length) H.value[k].set(E.x0, E.z0, E.x1, E.z1); };
+  const tick = () => { const c = camera.position;
+    for (const e of st) { if (e.s) continue; const E = e.p.extent;
+      if (Math.hypot(Math.max(E.x0 - c.x, 0, c.x - E.x1), Math.max(E.z0 - c.z, 0, c.z - E.z1)) > e.p.R * K) continue;
+      e.s = 1; window.__cityBusy = (window.__cityBusy || 0) + 1;
+      load(e.p).then((n) => { stats.loaded.push(e.p.file); stats.bytes += n.bytes; stats.buildings += n.nb;
+          if (e.p.kind === 'far') hole('far', nF++, E); hole('vill', nV++, E); })
+        .catch(err => console.error('ring', e.p.file, err)).finally(() => { window.__cityBusy--; e.s = 2; }); } };
+  tick(); setInterval(tick, 300);
+
+  async function load(p) {
+    const r = await fetch(B + p.file); const txt = await r.text(); const d = JSON.parse(txt); let bytes = txt.length;
+    const E = p.extent, root = new THREE.Group(); root.name = 'ring-' + p.i + '-' + p.j;
+    let hAt = null;
+    if (p.kind === 'far') {
+      const ab = await (await fetch(B + p.terrain.file)).arrayBuffer(); bytes += ab.byteLength;
+      const H = new Float32Array(ab), n = p.terrain.n, s = p.terrain.step;
+      hAt = (x, z) => { const j = Math.min(Math.max((x - E.x0) / s, 0), n - 1.001), i = Math.min(Math.max((z - E.z0) / s, 0), n - 1.001), j0 = j | 0, i0 = i | 0, a = j - j0, b = i - i0;
+        return (H[i0 * n + j0] * (1 - a) + H[i0 * n + j0 + 1] * a) * (1 - b) + (H[(i0 + 1) * n + j0] * (1 - a) + H[(i0 + 1) * n + j0 + 1] * a) * b; };
+      root.add(ground(d, H, n, s, E));
+    }
+    // roads: ribbons on the stored GLO-30 heights (+0.4 m on the own ground, +1.2 m over the coarser face mesh)
+    { const acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540'), lift = p.kind === 'far' ? 0.4 : 1.2;
+      for (const rd of d.roads) { const w = rd.w / 2, col = rd.c === 'rail' ? rail : road, q = rd.p;
+        for (let k = 0; k + 5 < q.length; k += 3) { const ax = q[k] + E.x0, az = q[k + 2] + E.z0, bx = q[k + 3] + E.x0, bz = q[k + 5] + E.z0, L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
+          const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = (hAt ? hAt(ax, az) : q[k + 1]) + lift, yb = (hAt ? hAt(bx, bz) : q[k + 4]) + lift;
+          acc.quad([ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz], [ax - nx, ya, az - nz], col); } }
+      if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+        m.name = 'ring-roads'; root.add(m); } }
+    // buildings: extruded 3D-GloBFP footprints, plaster / brick palette + grey or tile roofs 【估 colours】
+    { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163'), skirt = p.kind === 'far' ? 2 : 4;
+      d.b.forEach(([h, y, f], k) => { const pts = []; for (let i = 0; i < f.length; i += 2) pts.push([f[i] + E.x0, f[i + 1] + E.z0]);
+        const y0 = y - skirt, y1 = y + h, col = pal[(k * 7) % pal.length];
+        let A2 = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; A2 += a[0] * c[1] - c[0] * a[1]; }
+        for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length];
+          if (A2 > 0) acc.quad([a[0], y0, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [c[0], y0, c[1]], col); else acc.quad([a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], col); }
+        const tr = THREE.ShapeUtils.triangulateShape(pts.map(q => new THREE.Vector2(q[0], -q[1])), []), rc = h < 4.5 ? tileC : roofC;
+        for (const [i0, i1, i2] of tr) acc.tri([pts[i0][0], y1, pts[i0][1]], [pts[i1][0], y1, pts[i1][1]], [pts[i2][0], y1, pts[i2][1]], rc); });
+      if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), buildingMat()); m.castShadow = m.receiveShadow = false; m.name = 'ring-bld'; root.add(m); } }
+    root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+    scene.add(root); window.__yhRegister?.(root);
+    console.log('ring:', p.file, p.kind, 'buildings', d.b.length, 'roads', d.roads.length);
+    return { bytes, nb: d.b.length };
+  }
+}
+
+// 'far' patch ground: 25 m GLO-30 grid, colour = the far-backdrop vertex colour nearest each vertex (the chunk it replaces,
+// so the edges meet the neighbours), ± a field mottle, a light town tint round the footprints, gentle slope shade, 40 m skirts
+function ground(d, H, n, s, E) {
+  const cells = new Map(), M = 450;
+  for (const m of window.__slFarMeshes || []) { const P = m.geometry.attributes.position, Cc = m.geometry.attributes.color; if (!P || !Cc) continue;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); if (x < E.x0 - M || x > E.x1 + M || z < E.z0 - M || z > E.z1 + M) continue;
+      cells.set(Math.round(x / 100) + ',' + Math.round(z / 100), [Cc.getX(i), Cc.getY(i), Cc.getZ(i)]); } }
+  const fallback = [0.49, 0.54, 0.37], near = (x, z) => { const cx = Math.round(x / 100), cz = Math.round(z / 100);
+    for (let r = 0; r <= 4; r++) { let best = null, bd = 1e9; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const c = cells.get((cx + a) + ',' + (cz + b)); if (c) { const dd = a * a + b * b; if (dd < bd) { bd = dd; best = c; } } } if (best) return best; }
+    return fallback; };
+  const town = new Uint8Array(n * n);
+  for (const [, , f] of d.b) { const j = Math.round(f[0] / s), i = Math.round(f[1] / s); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < n && jj < n) town[ii * n + jj] = 1; } }
+  const P = [], Cc = [], I = [], col = new THREE.Color(), tc = lin('#9e978a');
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * s, z = E.z0 + i * s, h = H[i * n + j]; P.push(x, h, z);
+    const f = near(x, z); col.setRGB(f[0], f[1], f[2]);
+    const mt = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.multiplyScalar(0.96 + 0.08 * mt);
+    if (town[i * n + j]) col.lerp(tc, 0.2);
+    const hx = (H[i * n + Math.min(j + 1, n - 1)] - H[i * n + Math.max(j - 1, 0)]) / (2 * s), hz = (H[Math.min(i + 1, n - 1) * n + j] - H[Math.max(i - 1, 0) * n + j]) / (2 * s);
+    col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25)); Cc.push(col.r, col.g, col.b); }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, dd = c + 1; I.push(a, c, b, b, c, dd); }
+  const edge = (list) => { for (let k = 0; k < list.length - 1; k++) { const a = list[k], b = list[k + 1], va = P.length / 3; P.push(P[a * 3], P[a * 3 + 1] - 40, P[a * 3 + 2], P[b * 3], P[b * 3 + 1] - 40, P[b * 3 + 2]);
+    Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1, a, b, va, b, va + 1, va); } };
+  const R0 = [...Array(n).keys()]; edge(R0); edge(R0.map(j => (n - 1) * n + j)); edge(R0.map(i => i * n)); edge(R0.map(i => i * n + n - 1));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.name = 'ring-ground'; return m;
+}
