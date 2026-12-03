@@ -143,9 +143,13 @@ async function build(scene, { camera, base, mats }) {
   const drop = (e, lod) => { const o = e.obj[lod]; if (!o) return; root.remove(o);
     o.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (groundMats.has(m.material?.uuid)) { m.material.map?.dispose(); m.material.dispose(); groundMats.delete(m.material.uuid); } } });
     e.obj[lod] = null; };
+  let lastP = null;
   const update = () => {
     if ((window.__frames || 0) < 1) return;   // city-3: wait until the camera is placed
     const p = camera.position, order = [];
+    // city-5: no new loads while the camera jumps (> 30 m per 300 ms tick: the chase camera lerping in at start-up, a
+    // teleport) — at the spawn the slow first frames left the lerp path's tiles loaded (5.18 MB vs 4.06 on v0.17)
+    const moved = lastP ? lastP.distanceTo(p) : 1e9; lastP = (lastP || new THREE.Vector3()).copy(p); const settled = !CP || moved < 30;
     camera.getWorldDirection(fwd); const fl = Math.hypot(fwd.x, fwd.z);
     const hf = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) + 0.25;
     const cosH = fl < 0.3 ? -2 : Math.cos(Math.min(hf, Math.PI)), fx = fwd.x / (fl || 1), fz = fwd.z / (fl || 1);
@@ -167,7 +171,7 @@ async function build(scene, { camera, base, mats }) {
       if (e.obj[e.want]) { if (e.cur !== e.want) { e.cur = e.want; show(e); } continue; }
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
       const alt = e.obj[e.want === 0 ? 1 : 0]; if (alt && e.cur !== (e.want === 0 ? 1 : 0)) { e.cur = e.want === 0 ? 1 : 0; show(e); }
-      if (!e.loading && inflight < MAXQ) { e.loading = true; inflight++; const lod = e.want;
+      if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
         fetchGLB(e.t.files[lod]).then(g => { const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
     }

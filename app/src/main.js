@@ -484,6 +484,11 @@ window.__walkTest = (kind = 'walk', dist = 200) => {
   const lat = Math.abs(-(P.x - shotCam.p.x) * uz + (P.z - shotCam.p.z) * ux), dhs = samples.filter(q => q.dh != null).map(q => Math.abs(q.dh));
   const res = { kind, dist, steps, along: +along.toFixed(1), lateral: +lat.toFixed(2), stuck: along < dist * 0.95, pushSteps: push, pushMax: +pushMax.toFixed(2), nullGround: nullG, airSteps: air,
     maxFloat: +maxFloat.toFixed(3), minBelow: +minBelow.toFixed(3), surfHits: dhs.length, surfDhMax: dhs.length ? +Math.max(...dhs).toFixed(2) : null, surfDhMean: dhs.length ? +(dhs.reduce((a, b) => a + b, 0) / dhs.length).toFixed(2) : null, ms: Math.round(performance.now() - t0), samples };
+  // wall probe: from the end of the path walk 80 m to each side (⟂ the road); a building should stop the player (push-outs)
+  res.side = [1, -1].map(sg => { const Q = P.clone(), vx = -uz * sg, vz = ux * sg; let pu = 0, tr = 0;
+    for (let k = 0; k < Math.ceil(80 / (sp * dt)); k++) { Q.x += vx * sp * dt; Q.z += vz * sp * dt; const g = groundAtW(Q.x, Q.z); if (Q.y < g) Q.y = g; else Q.y = Math.max(g, Q.y - 9.8 * dt * dt);
+      const bx = Q.x, bz = Q.z; pushOut(Q, Mo.r, Q.y); if (CITY) CITY.pushOut(Q, Mo.r, Q.y); if (Math.hypot(Q.x - bx, Q.z - bz) > 0.01) pu++; }
+    tr = (Q.x - P.x) * vx + (Q.z - P.z) * vz; return { travelled: +tr.toFixed(1), pushSteps: pu, blocked: tr < 79 }; });
   // leave the player at the end of the path, chase camera behind it looking along the path
   setMode(kind); pos.copy(P); vy = 0; ctl.yaw = Math.atan2(-ux, -uz); heading = ctl.yaw + Math.PI; ctl.pitch = 0.25;
   shotCam = null; player.visible = true; window.__snapCam = true; window.__walkRes = res; console.log('walktest', JSON.stringify(res).slice(0, 280)); return res; };
@@ -525,7 +530,7 @@ renderer.setAnimationLoop(() => {
   const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
   const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
   cp.y = Math.max(cp.y, groundAt(cp.x, cp.z) + 0.5);
-  camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam || !(window.__frames > 0)) { camera.position.copy(cp); window.__snapCam = false; }   // city-5: first frame at the chase position (tile streaming starts there, not on the lerp path) camera.lookAt(tgt);
+  camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam) { camera.position.copy(cp); window.__snapCam = false; } camera.lookAt(tgt);
   if (shotCam) { camera.position.copy(shotCam.p); camera.fov = shotCam.fov; camera.updateProjectionMatrix(); camera.lookAt(shotCam.t); player.visible = false; }
 
   // sun & sky
