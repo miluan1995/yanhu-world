@@ -734,7 +734,7 @@ async function build(scene, ctx) {
     const drop = meta.water_level - 1.2;
     // east: dark rock riprap 1:1.5 down to the bed 【估】; west: vertical white retaining wall + 0.9 m parapet, open where the
     // 观景台 joins the walk
-    ripMat.color.set(+('0x' + (Q.get('ripc') || '4a453f')));   // r8 dark wet rock revetment (r7 6f675c, ?ripc=)
+    ripMat.color.set(+('0x' + (Q.get('ripc') || '33302b')));   // r11 darker wet rock (runs r1/r2: causeway p1 49.5 → 44.5, FLIP =; r8 4a453f, r7 6f675c, ?ripc=)
     const rip = ribbon(cl, cy.map(y => y), [[-c1 - 1.5 * 5, BH + 0.1 - 5, -c1, BH + 0.1]]);
     add(rip, ripMat);
     { const P0 = feats.platform.edge, runs = []; let cur = null;
