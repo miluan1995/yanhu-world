@@ -300,7 +300,9 @@ class PlanarMirror {
     r.setRenderTarget(this.rt); r.state.buffers.depth.setMask(true); if (r.autoClear === false) r.clear();
     const C = window.__yhCull; if (C) C.apply(vc, 2);                 // r5: contribution culling for the mirror camera
     const prevClip = r.clippingPlanes; if (MIRCLIP) { this.cp = this.cp || [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(this.y - 0.05))]; r.clippingPlanes = this.cp; }
+    const far = !!window.__slOutside; if (far) vc.layers.set(6);   // city-4: camera outside the strip → mirror draws layer 6 only (merge.js distanceRules)
     r.render(this.scene, vc);
+    if (far) vc.layers.set(0);
     r.clippingPlanes = prevClip;
     if (C) C.apply(this.camera);
     r.xr.enabled = prevXR; r.shadowMap.autoUpdate = prevAuto; r.setRenderTarget(prevRT);

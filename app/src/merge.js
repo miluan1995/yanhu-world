@@ -78,12 +78,12 @@ export function diag(scene, camera) {
 //    temple, platform, pond walls …) are hidden while the camera is farther than this from their bounding sphere — from the
 //    north world (spawn ≈ 2 km away) they were 85 of the ~190 meshes in view and again in the mirror. Terrain / far / face /
 //    water / dykes / villages / turbines / clouds stay. Only while the camera is outside the strip's terrain rect (+300 m).
-//  · small shadow casters (?shd=, m, default 200): non-instanced casters with radius < 10 m stop casting beyond this distance
+//  · small shadow casters (?shd=, m, default 160; ?shr= radius, default 25 m): non-instanced casters smaller than ?shr stop casting beyond ?shd
 //    (CSM far cascade reaches 420 m; their shadows are a few texels there).
 const KEEP = /^sl-(terrain|far|face|far-mirror|villages|villages-shadow|wind|cumulus|water|dyke|tao|chip)$/;
 export function distanceRules(scene, camera) {
   const Q = new URLSearchParams(location.search); if (Q.get('perfd') === '0') return null;
-  const SLD = +(Q.get('sldet') ?? 1500), SHD = +(Q.get('shd') ?? 200);
+  const SLD = +(Q.get('sldet') ?? 1500), SHD = +(Q.get('shd') ?? 160), SHR = +(Q.get('shr') ?? 25);
   const sl = scene.getObjectByName('saltlake'), det = [], cast = [], box = new THREE.Box3();
   scene.updateMatrixWorld(true);
   if (sl && SLD > 0) for (const o of sl.children) {
@@ -95,13 +95,25 @@ export function distanceRules(scene, camera) {
   }
   if (SHD > 0) { const sp = new THREE.Sphere(); scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.castShadow) return;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
-    if (sp.radius < 10) cast.push({ o, sp: sp.clone(), off: false }); }); }
+    if (sp.radius < SHR) cast.push({ o, sp: sp.clone(), off: false }); }); }
   // only while the camera is outside the strip (its own terrain rect + 300 m): every review shot on the strip keeps all detail
   const st = sl && sl.getObjectByName('sl-terrain'), R = st ? new THREE.Box3().setFromObject(st).expandByVector(new THREE.Vector3(300, 1e5, 300)) : null;
+  // far mirror (?mirfar=0 off): while the camera is outside the strip the planar mirror renders only layer 6 — sky, clouds,
+  // the far / face backdrop (mountains) and the strip terrain, plus every light — instead of everything on layer 0 (spawn:
+  // 109–145 mirror draws for a lake sliver 2 km away behind the buildings)
+  let nFar = 0;
+  if (sl && Q.get('mirfar') !== '0') {
+    scene.traverse(o => { if (o.isLight || o.isSky || o.material?.name === 'SkyShader') { o.layers.enable(6); if (o.target) o.target.layers.enable(6); nFar++; } });
+    for (const o of sl.children) { let big = false;
+      if (/^sl-(far|face|far-mirror|terrain|cumulus)$/.test(o.name || '')) big = true;
+      else if (!o.isLight) { const b = new THREE.Box3().setFromObject(o); if (!b.isEmpty() && b.getBoundingSphere(new THREE.Sphere()).radius > 3000) big = true; }
+      if (big) { o.traverse(m => m.layers.enable(6)); nFar++; } }
+    scene.traverse(o => { if (o.name === 'sl-cumulus') o.traverse(m => m.layers.enable(6)); });
+  }
   const cp = new THREE.Vector3(); let k = 0;
-  console.log('distance rules: strip detail', det.length, 'small casters', cast.length);
+  console.log('distance rules: strip detail', det.length, 'small casters', cast.length, 'far-mirror objects', nFar);
   return { det, cast, update() { cp.setFromMatrixPosition(camera.matrixWorld);
-    const outside = R ? !R.containsPoint(cp) : true;
+    const outside = R ? !R.containsPoint(cp) : true; window.__slOutside = nFar > 0 && outside;
     for (const e of det) { const far = outside && cp.distanceTo(e.sp.center) - e.sp.radius > SLD;
       if (far) e.o.visible = false; else if (e.far) e.o.visible = true; e.far = far; }
     if ((k++ & 7) === 0) for (const e of cast) { const off = cp.distanceTo(e.sp.center) - e.sp.radius > SHD; if (off !== e.off) { e.o.castShadow = !off; e.off = off; } } } };

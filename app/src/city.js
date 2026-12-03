@@ -213,7 +213,7 @@ function streetKit(Q) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;\nfloat rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1.0 - smoothstep(hw - fw * 0.5, hw + fw * 0.5, abs(x - c)); }')
       .replace('#include <color_fragment>', `#include <color_fragment>
       { float x = vRdU.x, s = vRdU.y, w = vRdA.x, lanes = mod(vRdA.y, 16.0), ow = step(15.5, vRdA.y), rk = vRdB.x, jd = vRdB.y;
-        float n = stN(vStW.xz * 0.35) * 0.6 + stN(vStW.xz * 2.1) * 0.4; diffuseColor.rgb *= 0.82 + 0.36 * n;
+        float n = stN(vStW.xz * 0.35) * 0.6 + stN(vStW.xz * 2.1) * 0.4; diffuseColor.rgb *= (0.82 + 0.36 * n) * 0.6;   // c3 citystreet: asphalt read light grey → ×0.6 【估】
         float on = (rk < 8.5 ? 1.0 : 0.0) * smoothstep(0.0, 1.5, jd), dash = step(fract(s / 15.0), 0.4);
         float white = 0.0, yel = 0.0;
         if (rk < 7.5 && w > 6.0) white = max(rdL(x, 0.45, 0.08), rdL(x, w - 0.45, 0.08));
