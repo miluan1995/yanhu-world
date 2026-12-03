@@ -1,11 +1,11 @@
-// ?bake=1 (opt-in): Blender-baked sun visibility + sky occlusion for the salt-lake strip (tools/bake/, run in Actions).
+// Default on (?bake=0 off; b2 round, 2026-12-03): Blender-baked sun visibility + sky occlusion for the salt-lake strip (tools/bake/, run in Actions).
 // Own code, MIT like the repo. Two top-down maps (data/saltlake/bake/): strip = terrain extent at 1 m/px, plain = the
 // villages band at 5 m/px; R = sun visibility, G = sky occlusion, each caused only by the strip's objects (the DEM's own
 // shading cancels out in the bake), so they multiply cleanly into what the app already computes:
 //  - sun visibility scales the DIRECT light, only beyond the CSM range (realtime shadows there already → no double shadow);
 //  - sky occlusion scales the INDIRECT light (like an aoMap), faded in with distance so it does not stack on GTAO up close;
 //  - both only on up-facing receiver surfaces (terrain, causeway deck, dykes, roofs, far plain), never on the casters.
-// Knobs: ?bks= sun strength (1; >1 = vis^k), ?bka= occlusion strength (1; >1 = occ^k), ?bksf=a,b sun fade-in metres (330,420),
+// Knobs: ?bks= sun strength (2; >1 = vis^k, ≤1 = blend), ?bka= occlusion strength (3; >1 = occ^k), ?bksf=a,b sun fade-in metres (330,420),
 // ?bkaf=a,b occlusion fade-in metres (20,80), ?bktao=1 keeps the r8 canopy discs (hidden by default: the bake replaces them).
 const RECV = /^(sl-terrain|sl-far|sl-far-mirror|sl-face|sl-cw|sl-dyke)$/;   // sl-far-mirror shares the far material
 
@@ -20,7 +20,7 @@ export async function applyBake(root, { THREE, base, Q }) {
   const U = {
     uBkS: { value: tS }, uBkSR: { value: new THREE.Vector4(S.x0, S.z0, 1 / (S.x1 - S.x0), 1 / (S.z1 - S.z0)) },
     uBkP: { value: tP }, uBkPR: { value: new THREE.Vector4(P.x0, P.z0, 1 / (P.x1 - P.x0), 1 / (P.z1 - P.z0)) },
-    uBkK: { value: new THREE.Vector2(+(Q.get('bks') ?? 1), +(Q.get('bka') ?? 1)) },
+    uBkK: { value: new THREE.Vector2(+(Q.get('bks') ?? 2), +(Q.get('bka') ?? 3)) },   // b2: vis², occ³
     uBkSF: { value: fade('bksf', '330,420') }, uBkAF: { value: fade('bkaf', '20,80') },
   };
   // casters must never sample the map (their footprint is dark in it) → skip any material a non-receiver also uses
