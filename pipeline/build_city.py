@@ -587,6 +587,38 @@ def building(mw, mr, b, base, lod, seed, fac):
             a, c = (q[(k + 1) % n], q[k]) if rev else (q[k], q[(k + 1) % n])
             canopy(mr, a, c, base + fac['gH'] * 0.77, b['i'], k, age)
 
+BAND_ON = os.environ.get('CITY_BAND', '1') != '0'
+def band_box(m, b, base, fac):
+    """city-7 band file (tiles 2.2–3.4 km away that sit on LOD2): one oriented box per building LOD2 leaves out — 12 shared
+    vertices (wall ring bottom/top in the LOD1 wall albedo, roof quad in the LOD1 roof albedo), 10 triangles, no normals"""
+    R = Polygon(b['p']).minimum_rotated_rectangle
+    if R.geom_type != 'Polygon': return
+    c = ccw_xz([tuple(q) for q in list(R.exterior.coords)[:-1]])
+    if len(c) != 4: return
+    h = fac['h']; o = obb(ccw_xz([tuple(q) for q in b['p']])); kind = roof_kind(fac, h, b['i'], o)
+    top = base + h; wl = tuple(v * WALLMUL for v in hexlin(fac['color']))
+    if kind in ('g', 'x') and o: rc = tuple(v * 0.86 for v in RC['tile']); top += min(2.6, o['hv'] * 0.5) * 0.5
+    elif kind in ('k', 's'): rc = tuple(v * 0.9 for v in RC['steel'])
+    else: rc = tuple(a * b2 for a, b2 in zip(tintl[b['i'] % len(tintl)], ROOFMUL))
+    y0 = base - 2; k0 = m.n
+    for x, z in c: m.v((x, y0, z), (0, 0, 0), (0, 0), wl)
+    for x, z in c: m.v((x, top, z), (0, 0, 0), (0, 0), wl)
+    for x, z in c: m.v((x, top, z), (0, 0, 0), (0, 0), rc)
+    # ccw from above in (x, -z): outward wall faces wind a_bot, a_top, b_top (seen from outside)
+    for k in range(4):
+        a, b2 = k, (k + 1) % 4
+        P0, P1, P2 = m.P[k0 + a], m.P[k0 + b2], m.P[k0 + 4 + b2]
+        ex, ez = c[b2][0] - c[a][0], c[b2][1] - c[a][1]; out = (ez, 0, -ex)   # right of a→b in x/z for a ccw-in-(x,-z) ring
+        cx, cz = sum(q[0] for q in c) / 4, sum(q[1] for q in c) / 4
+        mx, mz = (c[a][0] + c[b2][0]) / 2 - cx, (c[a][1] + c[b2][1]) / 2 - cz
+        if out[0] * mx + out[2] * mz < 0: out = (-out[0], 0, -out[2])
+        tri = [k0 + a, k0 + b2, k0 + 4 + b2]
+        if not Mesh._front(P0, P1, P2, out): m.I += [k0 + a, k0 + 4 + b2, k0 + b2, k0 + a, k0 + 4 + a, k0 + 4 + b2]
+        else: m.I += [k0 + a, k0 + b2, k0 + 4 + b2, k0 + a, k0 + 4 + b2, k0 + 4 + a]
+    r = [k0 + 8 + q for q in range(4)]
+    if Mesh._front(m.P[r[0]], m.P[r[1]], m.P[r[2]], (0, 1, 0)): m.I += [r[0], r[1], r[2], r[0], r[2], r[3]]
+    else: m.I += [r[0], r[2], r[1], r[0], r[3], r[2]]
+
 def terrain_mesh(r, c, step, with_col=False):
     s = int(round(step / STEP)); n = int(TS / STEP)
     i0, j0 = r * n, c * n
@@ -891,6 +923,12 @@ def glb(path, meshes, origin, images=None, nodes_in=None):
               prims.append(dict(attributes=attrs, mode=0, material=matidx[key])); continue
           if not m.I: continue
           P = (np.array(m.P, np.float64) - np.array(origin)).astype(np.float32)
+          if mat in ('city_band', 'city_bandn'):   # city-7: band boxes — position + colour only (flat-shaded from derivatives in city.js)
+              attrs = dict(POSITION=add_acc(P, 'VEC3', minmax=True), COLOR_0=add_acc(np.array(m.C, np.float32), 'VEC3'))
+              ia = add_acc(np.array(m.I, np.uint32), 'SCALAR', comp=5125, target=34963)
+              md = dict(name=mat, pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.95))
+              if (mat, None) not in matidx: mats.append(md); matidx[(mat, None)] = len(mats) - 1
+              prims.append(dict(attributes=attrs, indices=ia, material=matidx[(mat, None)])); continue
           attrs = dict(POSITION=add_acc(P, 'VEC3', minmax=True), NORMAL=add_acc(np.array(m.N, np.float32), 'VEC3'),
                        TEXCOORD_0=add_acc(np.array(m.U, np.float32), 'VEC2'), COLOR_0=add_acc(np.array(m.C, np.float32), 'VEC3'))
           if mat == 'city_road':
@@ -972,9 +1010,17 @@ for r, c in TILES:
                 R = Polygon(b['p']).minimum_rotated_rectangle
                 if R.geom_type == 'Polygon': building(m2, m2, dict(b, p=list(R.exterior.coords)[:-1]), base, 2, b['i'], dict(f, rf='n'))
         lod2_parts.append((m2, org, r, c))
-        ent['files'] = [f0, f1]; ent['bytes'] = [os.path.getsize(os.path.join(OUT, f)) for f in ent['files']]
+        ent['files'] = [f0, f1]
+        if BAND_ON:   # city-7: band file = what LOD2 leaves out, as boxes (city.js streams it for LOD2 tiles in view < ?cband m)
+            mbd = Mesh()   # one primitive (1 draw per band tile)
+            for b, base, f in zip(bl, bases, facs):
+                if b['a'] < 60 or f['h'] >= 18 or b['a'] >= 1200: continue
+                band_box(mbd, b, base, f)
+            if mbd.n:
+                fb = 't_%d_%d_b.glb' % (r, c); glb(os.path.join(OUT, fb), [(mbd, 'city_band', None)], org)
+                ent['files'].append(fb); ent['bytes'] = [os.path.getsize(os.path.join(OUT, f)) for f in ent['files']]
         manifest['tiles'].append(ent)
-        print('tile', r, c, 'b', len(bl), 'l0 %.0f KB' % (ent['bytes'][0] / 1024), 'l1 %.0f KB' % (ent['bytes'][1] / 1024), flush=True)
+        print('tile', r, c, 'b', len(bl), ' '.join('%s %.0f KB' % (f_.split('_')[-1][:-4], v / 1024) for f_, v in zip(ent['files'], ent['bytes'])), flush=True)
 # LOD2: one glb per row group, one node/mesh per tile; row groups built separately → manifest_r*.json (merged by build.sh)
 tag = ('_r' + '_'.join(map(str, ROWS))) if ROWS is not None else ''
 if lod2_parts:

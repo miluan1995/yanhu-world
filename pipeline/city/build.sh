@@ -35,5 +35,5 @@ for t in M['tiles']: t['bytes'] = [os.path.getsize(os.path.join(out, f)) for f i
 M['lod2_bytes'] = sum(os.path.getsize(os.path.join(out, f)) for f in M['lod2'])
 json.dump(M, open(os.path.join(out, 'manifest.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 mb = lambda v: round(v / 1e6, 2)
-print('LOD2 MB', mb(M['lod2_bytes']), 'LOD1 MB', mb(sum(t['bytes'][1] for t in M['tiles'])), 'LOD0 MB', mb(sum(t['bytes'][0] for t in M['tiles'])))
+print('LOD2 MB', mb(M['lod2_bytes']), 'LOD1 MB', mb(sum(t['bytes'][1] for t in M['tiles'])), 'LOD0 MB', mb(sum(t['bytes'][0] for t in M['tiles'])), 'band MB', mb(sum(sum(t['bytes'][2:]) for t in M['tiles'])))
 PY

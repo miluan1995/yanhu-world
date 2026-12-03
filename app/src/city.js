@@ -46,6 +46,21 @@ async function build(scene, { camera, base, mats }) {
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
         diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
     vcwMat.customProgramCacheKey = () => 'city-vcw-c6'; }
+  // city-7 (v0.20) coarse band: tiles on LOD2 inside the view wedge within ?cband= m (air, default 3.6 km) / ?cbandg= m (camera
+  // < 120 m up, 2.6 km) also show their band file (build_city.py band_box: every building LOD2 leaves out as an oriented box,
+  // position + colour only, ~46 B/building) — the 2.2–3.6 km mid-ground no longer drops to the sparse LOD2 boxes. Flat
+  // normals from derivatives; the same world-space window grid as city_vcw on the walls. ?cband=0 off
+  const bandMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true });
+  if (Q.get('cwin') !== '0') { bandMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCwP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 nW = normalize(cross(dFdx(vCwP), dFdy(vCwP))); vec2 t = normalize(vec2(-nW.z, nW.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / 3.4, vCwP.y / 3.0);
+        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(nW.y), 0.5);
+        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
+        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
+    bandMat.customProgramCacheKey = () => 'city-band-c7'; }
   // city-5 seam: the north world's ground detail (CC0 plaster, 1 tile = 3 m, mean-preserving ×(d / 0.62) at 0.75, main.js) on
   // the city ground too, so the two grounds read the same up close where they meet; ?cseam=0 off
   let gDetail = null;
@@ -59,7 +74,8 @@ async function build(scene, { camera, base, mats }) {
   // city-5: LOD1 ring 2.4 km for a camera near the ground (< 120 m up; beyond that the haze + the north world hide it), 3 km
   // from the air (first-load street 4.9 → ≤ 4.5 MB); far-tile rules: a LOD0 tile's walls / roofs / trees stop casting beyond
   // CSD m (the CSM reaches 420 m), its trees stop casting beyond TSD m and drop their trunks beyond TTD m; ?cperf=0 off
-  const D1G = +(Q.get('citylod1g') || 2400), CP = Q.get('cperf') !== '0', CSD = +(Q.get('ccsd') || 450), TSD = +(Q.get('ctsd') || 220), TTD = +(Q.get('cttd') || 350), D1A = CP ? +(Q.get('citylod1a') || 2200) : D1, D1B = CP ? +(Q.get('citylod1b') || 1000) : 1500;   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
+  const D1G = +(Q.get('citylod1g') || 2400), CP = Q.get('cperf') !== '0', CSD = +(Q.get('ccsd') || 450), TSD = +(Q.get('ctsd') || 220), TTD = +(Q.get('cttd') || 350), D1A = CP ? +(Q.get('citylod1a') || 2200) : D1, D1B = CP ? +(Q.get('citylod1b') || 800) : 1500;   // city-7: D1B 1000 → 800 (cityshore 4.99 → 4.55 MB in sim.py: the two LOD1 tiles behind its camera at 0.83 km)
+  const DBA = +(Q.get('cband') ?? 3600), DBG = +(Q.get('cbandg') ?? 2600);   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
   const B0 = +(Q.get('citylod0mb') || 1.8) * 1e6;
   // city-6: first-load ≤ 5 MB on citystreet / cityshore (were 5.53 / 5.94; tiles are 1600 m so only whole-tile steps count,
   // checked with work/city-6/sim.py): LOD1 ring from the air 3 → 2.2 km (?citylod1a=), LOD1 for tiles outside the view wedge
@@ -194,7 +210,16 @@ async function build(scene, { camera, base, mats }) {
         fetchGLB(e.t.files[lod]).then(g => { const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
     }
+    // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)
+    if (DBA > 0) for (const [, e, v] of order) { const f = e.t.files[2]; if (!f) continue;
+      const db = CP && p.y < 120 ? DBG : DBA, bw = e.want === 2 && v && e.d < db;
+      if (e.band) { e.band.visible = bw && e.cur === 2; if (e.d > db + T) { root.remove(e.band); e.band.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); e.band = null; } continue; }
+      if (bw && !e.bandLoading && inflight < MAXQ && settled) { e.bandLoading = true; inflight++;
+        fetchGLB(f).then(g => { const s = g.scene; s.traverse(o => { o.layers.set(LAYER); if (o.isMesh) { o.material.dispose?.(); o.material = bandMat; o.castShadow = o.receiveShadow = false; o.name = 'city-band'; } });
+          s.visible = false; root.add(s); e.band = s; window.__yhRegister?.(s); })
+          .catch(err => console.warn('city band', f, err)).finally(() => { e.bandLoading = false; inflight--; }); } }
     const st = window.__cityStats.lod = [0, 0, 0]; for (const e of tiles.values()) st[e.cur]++;
+    window.__cityStats.band = [...tiles.values()].filter(e => e.band && e.band.visible).length;
     if (CP) for (const e of tiles.values()) { const o = e.obj[0]; if (!o || !o.userData.cast) continue;
       const on = e.d < CSD; if (on !== o.userData.castOn) { o.userData.castOn = on; for (const m of o.userData.cast) m.castShadow = on; }
       const lvl = e.d < TSD ? 2 : e.d < TTD ? 1 : 0;   // 2: trees cast, 1: no tree shadows, 0: crowns only
