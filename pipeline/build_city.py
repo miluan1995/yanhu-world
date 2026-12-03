@@ -55,8 +55,9 @@ TS = CH_M / 2                                  # 1600 m tile
 NT = int(round((X1 - X0) / TS))                # 8 columns
 NR = NT + 2                                    # city-2: + 2 rows south (inside the face box)
 Z1 = Z0 + NR * TS
-assert abs(ZF - face['z0']) < 0.01 and abs(((X0 - face['x0']) / TS) - round((X0 - face['x0']) / TS)) < 1e-6
-FC_OFF = int(round((X0 - face['x0']) / TS))   # face chunk column of city column 0 (face chunks = 32 × 50 m = 1600 m)
+# the face grid (r14: 30 m) may be re-baked with other chunking: saltlake.js skips face chunks by a centre-in-city-tile test,
+# so nothing here depends on its chunk grid; face_hole below is informational (1.6 km cells from face.x0 / z0 = 1183.18)
+FC_OFF = int(round((X0 - face['x0']) / TS))
 STEP = 12.5                                    # LOD0 terrain grid
 NGX = int(round((X1 - X0) / STEP)) + 1; NGZ = int(round((Z1 - Z0) / STEP)) + 1
 world = json.load(open(os.path.join(DATA, 'world.json')))
@@ -540,7 +541,7 @@ def jpg(arr, size, q):
 
 manifest = dict(version=2, frame=world['frame'], origin=world['origin'], x0=X0, z0=Z0, x1=X1, z1=Z1, tile=TS, n=NT, rows=NR,
                 far_hole=dict(rows=list(CROWS), cols=list(CCOLS)), face_hole=[[r - 8, c + FC_OFF] for r, c in TILES if r >= 8],
-                north=list(NORTH), strip=list(STRIP), terrain_bias_m=round(bias, 2), lod_dist=[1500, 4000], tiles=[],
+                north=list(NORTH), strip=list(STRIP), terrain_bias_m=round(bias, 2), lod_dist=[1500, 3000], tiles=[],
                 sources=['Copernicus GLO-30 DEM (bare-ground approx. 【估】)', 'ESA WorldCover 2021 v200 (CC BY 4.0)', 'OpenStreetMap contributors (ODbL)',
                          '3D-GloBFP (Che et al. 2024, CC BY 4.0)', 'CMAB (Zhang, Zhao, Long 2025, CC BY 4.0)'])
 lod2_parts = []

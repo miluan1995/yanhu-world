@@ -3,7 +3,7 @@
 // GitHub Actions by pipeline/city/build.sh, never committed) in three LODs. city-2: LOD0 walls/roofs carry the r12 facade
 // styles (aFac) and r13 roofs (aRoof: grey-tile 硬山/悬山, parapets, shop canopies):
 //   LOD2  all tiles, loaded up front (lod2_r*.glb, ~1.9 MB): 50 m terrain + tall/large buildings as boxes, merged → 1 draw
-//   LOD1  < 4 km: 25 m terrain (128 px land cover) + simplified extrusions, 2 draws/tile
+//   LOD1  < 3 km: 25 m terrain (128 px land cover) + simplified extrusions, 2 draws/tile
 //   LOD0  < 1.5 km: 12.5 m terrain (512 px land cover) + walls (shared city facade material) + roofs, 3 draws/tile
 // Built by pipeline/build_city.py. The north world (its own terrain + buildings) sits in a hole cut out of the tiles; the
 // salt-lake far backdrop skips its chunks under the city (saltlake.js, same ?city=1). Failures never block the world.
@@ -24,7 +24,7 @@ async function build(scene, { camera, base, mats }) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   const groundMats = new Map();
-  const D0 = +(Q.get('citylod0') || 1500), D1 = +(Q.get('citylod1') || 4000);   // r1b: 1.5 / 4 km (manifest lod_dist was 1.8 / 5.2)
+  const D0 = +(Q.get('citylod0') || 1500), D1 = +(Q.get('citylod1') || 3000);   // city-2: 1.5 / 3 km (was 4 km: first load 5.1–5.8 MB > 5 MB budget)
   window.__cityBusy = 0; window.__cityStats = { bytes: 0, loads: 0, lod: [0, 0, 0] };
   const fetchGLB = async (f) => { window.__cityBusy++;
     try { const buf = await (await fetch(B + f)).arrayBuffer(); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
