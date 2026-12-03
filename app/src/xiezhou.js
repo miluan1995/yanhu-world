@@ -7,7 +7,9 @@
 // 关帝庙 sources (public, read 2026-12-04; reference stays local, nothing copied):
 //   bays / roof types: 雉门 3×2 bays 单檐歇山; 午门 7×5 bays 庑殿 (official guandimiao.com.cn; other guides say 5×3);
 //   御书楼 2 storeys 3 eaves 歇山, front 抱厦 1 bay, rear 抱厦 3 bays; 崇宁殿 7×6 bays 重檐歇山, total height 20.32 m
-//   (official site); 春秋楼 7×6 bays, 2 storeys 3 eaves 歇山, 33 m (most sources; one says 23 m); 刀楼/印楼 3×3 bays
+//   (official site); 春秋楼 7×6 bays, 2 storeys 3 eaves 歇山, 23.41 m (city-8: custodian site show-142; guides say 33 m);
+//   午门 kept 7×5 = the custodian's count (twice, 七架梁); the provincial archive series (sx.xuexi.cn, 张兵 2022) says 5×3 bays — read as
+//   the 5×3 hall inside its 周围廊 (stone-railed gallery), i.e. the same 7×5 column grid / roof envelope modelled here; 刀楼/印楼 3×3 bays
 //   2 storeys 3 eaves 十字歇山; 端门 brick gate, centre opening higher; front court ~70 m wide (E–W); orientation and the
 //   precinct from the OSM wall (way 520809995). Everything else — bay widths, depths, the axis spacing, gate/tower heights,
 //   colours (green glaze + yellow ridges, vermilion columns/walls, grey brick) — is 【估】.
@@ -200,8 +202,9 @@ async function build(scene, meta, B, renderer) {
   paifang(acc, Fx(-50), 16, 10, Y);   // 气肃千秋坊 (the tallest wooden 牌坊 on the axis) 【估】
   // 刀楼 / 印楼 (d −32, ±26): 3 × 3 bays, 2 storeys, 3 eaves, 十字歇山 【估 10 × 10 m, 17 m】
   for (const s of [-1, 1]) hall(acc, Fx(-32, s * 26), { L: 10, W: 10, H: 17, base: Y, storeys: 2, eaves: 3, g: 0.45, cross: true });
-  // 春秋楼 (d 0): 7 × 6 bays, 2 storeys, 3 eaves 歇山, 33 m (most sources) 【估 bays 4.4 / 3.8 m incl. the 回廊】
-  hall(acc, Fx(0), { L: 31, W: 23, H: 33, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
+  // 春秋楼 (d 0): 7 × 6 bays, 2 storeys, 3 eaves 歇山, total height 23.41 m — city-8: the custodian's own figure (运城市解州关帝庙文物保护所,
+  // guandimiao.com.cn/ybgm/show-142.html, same page as 崇宁殿 20.32 m); the round '33 m' of travel guides / '约30米' (Xinhua) dropped 【估 bays 4.4 / 3.8 m incl. the 回廊】
+  hall(acc, Fx(0), { L: 31, W: 23, H: 23.41, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
   // 松柏 along the courts 【估 positions】
   for (let d = -228; d <= 10; d += 14) for (const s of [-1, 1]) { if (Math.abs(d + 88) < 20 || Math.abs(d + 165) < 14) continue; const [x, z] = at(d, s * (40 + ((d * 7) % 5))); cypress(acc, x, Y, z, 13 + ((d * 13) % 5), 2.6); }
   { const g = acc.geo(), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
