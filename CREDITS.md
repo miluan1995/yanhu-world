@@ -51,3 +51,10 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 | 自写 `app/src/roofs.js` | 按风格的屋顶：青瓦硬山/悬山、女儿墙、楼梯间、水箱、太阳能热水器、屋顶大棚、电梯机房；底商入口雨棚；瓦垄/真空管纹理为着色器程序纹理 | 本仓库 MIT |
 | OpenStreetMap（city-1 本地摘录，经 tools/facades/gen_facades.py `--osm`） | building:levels / height / roof:shape / 名称匹配到轮廓（facades.json lv / rf / hide） | ODbL，© OpenStreetMap contributors |
 | 盐湖区文物保护中心（山西新闻网 2024-11-15）、百度百科「池神庙及盐池禁墙」 | 三大殿平面尺寸（中殿 21.43×21.20 m，东西殿 18.26×17.74 m）、重檐歇山、筒板布瓦 + 琉璃剪边的形制文字描述；仅用数字与文字，不用图片 | 事实数据引用 |
+
+### r14 盐池地貌：盐田格局 / 盆地 30 m / 中条山北坡
+| 来源 | 用途 | 许可 |
+|---|---|---|
+| Sentinel-2 L2A（Earth Search v1 `sentinel-2-l2a`，瓦片 49SDU/49SEU，2024-05-14、2024-08-12；2025-08-12 仅作独立检验） | 盐田池形/堤宽（B11 SWIR 线性解混求每像元陆地比例，按池/堤邻域面积对齐）、每池夏季颜色 water.json `cs`（2024-08-12 池内中位数，按夏季调色板均值缩放）、盆地低地烘焙颜色（湖面以上 <110 m，190 m 渐隐）、face 网格中 S2 判为水面的格点压到湖面下 | Copernicus Sentinel data 2024（免费使用，须署名：contains modified Copernicus Sentinel data 2024） |
+| Copernicus GLO-30 DSM | 中条山北坡与盐池盆地改为 30 m 网格（face.bin，原 50 m；?face50=1 → r13） | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA |
+| 自写 work 脚本 ponds.py / s2fetch.py（COG 区间读取）与 `pipeline/build_saltlake_face.py` 修改 | 处理流程 | MIT（同仓库） |

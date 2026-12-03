@@ -40,7 +40,7 @@
  },
  "counts": {
   "ponds": 47,
-  "dykes": 86,
+  "dykes": 54,
   "buildings": 98,
   "lamps_per_side": 46
  },
@@ -52,7 +52,8 @@
   "3D-GloBFP (Che et al. 2024, CC BY 4.0)",
   "pond/dyke outlines: own trace (vectors only) on Esri World Imagery 2024-04-09 reference",
   "far backdrop: AWS Terrain Tiles terrarium z12/z10 (SRTM/GMTED)",
-  "textures: ambientCG Ground094A/Snow010A/Ground054, Poly Haven brown_mud_dry (CC0)"
+  "textures: ambientCG Ground094A/Snow010A/Ground054, Poly Haven brown_mud_dry (CC0)",
+  "pond/dyke widths + summer pond colours (r14): Sentinel-2 L2A 2024-05-14/2024-08-12 — contains modified Copernicus Sentinel data 2024"
  ],
  "estimates": "【估】 deck WL+3.2 m, dyke top WL+0.8 m, causeway section, lamp/tree spacing, platform r=58 m, arch span/rise, 驿站/stele size+position"
 }

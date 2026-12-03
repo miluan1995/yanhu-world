@@ -443,8 +443,8 @@ async function build(scene, ctx) {
       const GH = new Float32Array(await (await fetch(B + face.file)).arrayBuffer()), gnx = face.nx, gnz = face.nz, gs = face.step;
       const ftex = await loader.loadAsync(B + face.tex); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
       const Hg = (i, j) => GH[Math.min(Math.max(i, 0), gnz - 1) * gnx + Math.min(Math.max(j, 0), gnx - 1)];
-      const fchunk = (i0, j0, n, S) => {
-        const i1 = Math.min(i0 + n, gnz - 1), j1 = Math.min(j0 + n, gnx - 1), I = [], J = [];
+      const fchunk = (i0, j0, n, S, nj = n) => {
+        const i1 = Math.min(i0 + n, gnz - 1), j1 = Math.min(j0 + nj, gnx - 1), I = [], J = [];
         for (let i = i0; i < i1; i += S) I.push(i); I.push(i1); for (let j = j0; j < j1; j += S) J.push(j); J.push(j1);
         const P = [], N = [], UV = [], idx = [];
         const vert = (i, j, dy) => { const x = face.x0 + j * gs, z = face.z0 + i * gs, h = Hg(i, j);
@@ -470,12 +470,14 @@ async function build(scene, ctx) {
       // chunk relief > 300 m on the front range (≤ 11 km south of the face box edge, the part seen from the lake), 60 m
       // behind it; chunks that cross the lake level (the 盐池 shore) get full resolution too, so the shoreline is the
       // 30 m DEM's (was 200 m steps on the flat basin floor); 60 / 120 m elsewhere (?face50=1 → r13)
-      const FC = Math.max(8, Math.round(1600 / gs)), faceGeos = [], F30 = gs < 45;
-      for (let i0 = 0; i0 < gnz - 1; i0 += FC) for (let j0 = 0; j0 < gnx - 1; j0 += FC) {
-        let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + FC, gnz - 1); i++) for (let j = j0; j <= Math.min(j0 + FC, gnx - 1); j++) { const h = GH[i * gnx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
+      // chunk edges sit on the 1.6 km far/city tile lines (cells floor/ceil → ≤ 1 cell overlap, never a gap; exact at 50 m)
+      const FCS = 1600 / gs, faceGeos = [], F30 = gs < 45, nI = Math.ceil((gnz - 1) / FCS - 1e-6), nJ = Math.ceil((gnx - 1) / FCS - 1e-6);
+      for (let ki = 0; ki < nI; ki++) for (let kj = 0; kj < nJ; kj++) {
+        const i0 = Math.floor(ki * FCS + 1e-6), j0 = Math.floor(kj * FCS + 1e-6), i1 = Math.min(Math.ceil((ki + 1) * FCS - 1e-6), gnz - 1), j1 = Math.min(Math.ceil((kj + 1) * FCS - 1e-6), gnx - 1);
+        let lo = 1e9, hi = -1e9; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const h = GH[i * gnx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
         if (hi < WL - 1) continue;
         const rel = hi - Math.max(lo, WL), front = i0 * gs < 11000, shore = lo < WL - 1 && hi > WL + 0.5;
-        const g = fchunk(i0, j0, FC, F30 ? (rel > 300 ? (front ? 1 : 2) : shore ? 1 : rel > 100 ? 2 : 4) : (rel > 300 ? 1 : rel > 100 ? 2 : 4)); g.userData.tile = ((i0 / FC / FMG) | 0) + ',' + ((j0 / FC / FMG) | 0); faceGeos.push(g); }
+        const g = fchunk(i0, j0, i1 - i0, F30 ? (rel > 300 ? (front ? 1 : 2) : shore ? 1 : rel > 100 ? 2 : 4) : (rel > 300 ? 1 : rel > 100 ? 2 : 4), j1 - j0); g.userData.tile = ((ki / FMG) | 0) + ',' + ((kj / FMG) | 0); faceGeos.push(g); }
       for (const g of mergeTiles(faceGeos)) { const m = new THREE.Mesh(g, facm); m.name = 'sl-face'; root.add(m); farMeshes.push(m); }
     }
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);
