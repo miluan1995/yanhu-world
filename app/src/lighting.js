@@ -328,6 +328,9 @@ export class Lighting {
     const sunCol = lum(t.sun) > 0 ? new THREE.Color(t.sun[0], t.sun[1], t.sun[2]).multiplyScalar(1 / Math.max(t.sun[0], t.sun[1], t.sun[2])) : new THREE.Color(1, 0.6, 0.3);
     this.sunI = sunLum; this.sunCol = sunCol;
     this.su.sunPosition.value.copy(sunDir);
+    // city-7: the sky sphere (r 20 km) stays at the origin for every camera within 8 km (review shots unchanged); a camera
+    // farther out (解州 ~18 km away) carries it along, else the upper frame looked past the sphere (black band)
+    { const c = this.camera.position; if (Math.hypot(c.x, c.z) > 8000) this.sky.position.set(c.x, 0, c.z); else if (this.sky.position.x || this.sky.position.z) this.sky.position.set(0, 0, 0); }
     const P = this.skyP;
     // r7: real-time haze. Hero day (manual 晴 / review shots / no data) = the causeway target's clear summer day, tuned at
     // Preetham T 10 + skyHaze; a live aerosol optical depth (weather.js, CAMS via Open-Meteo) scales both around the hero

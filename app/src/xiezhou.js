@@ -121,15 +121,22 @@ async function build(scene, meta, B, renderer) {
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * st, z = E.z0 + i * st;
     if (inCourt(x, z, 30)) { const [a, b] = local(x, z), d = a - C0(0), m = Math.max(0, Math.max(-260 - d, d - 30, Math.abs(b) - 52)) / 30; H[i * n + j] = y0 * (1 - m) + H[i * n + j] * m; } }
   // ---- terrain (vertex colour: loess farmland / town ground, 【估】 tones; slope darkens) ----
-  { const P = [], Cc = [], I = [], col = new THREE.Color(), fA = lin('#8d8a62'), fB = lin('#a39a78'), town = lin('#9e978a');
+  // ground base = the mean colour of the far chunk it replaces (same palette as the neighbouring backdrop), ± a field mottle
+  let fA = lin('#7d8a5e'); { const fc = window.__slFarXZ?.geometry?.attributes?.color; if (fc) { let r = 0, g = 0, b = 0; for (let i = 0; i < fc.count; i++) { r += fc.getX(i); g += fc.getY(i); b += fc.getZ(i); } fA = new THREE.Color(r / fc.count, g / fc.count, b / fc.count); } }
+  const fB = fA.clone().lerp(lin('#a39a78'), 0.35);
+  { const P = [], Cc = [], I = [], col = new THREE.Color(), town = fA.clone().lerp(lin('#9e978a'), 0.6);
     const near = new Uint8Array(n * n); for (const b of bj.b) { const q = b.p[0], j = Math.round((q[0] - E.x0) / st), i = Math.round((q[1] - E.z0) / st); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < n && jj < n) near[ii * n + jj] = 1; } }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * st, z = E.z0 + i * st, h = H[i * n + j]; P.push(x, h, z);
       const hx = (H[i * n + Math.min(j + 1, n - 1)] - H[i * n + Math.max(j - 1, 0)]) / (2 * st), hz = (H[Math.min(i + 1, n - 1) * n + j] - H[Math.max(i - 1, 0) * n + j]) / (2 * st);
-      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.7); if (near[i * n + j]) col.lerp(town, 0.75); if (inCourt(x, z)) col.copy(C.pave);
+      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.5); if (near[i * n + j]) col.lerp(town, 0.6); if (inCourt(x, z)) col.copy(C.pave);
       col.multiplyScalar(1 - Math.min(0.35, Math.hypot(hx, hz) * 0.8)); Cc.push(col.r, col.g, col.b); }
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; I.push(a, c, b, b, c, d); }
+    // 40 m skirts on the four edges (the neighbouring far chunks are a coarser 100–400 m grid) 【same as saltlake.js far chunks】
+    const edge = (list) => { for (let k = 0; k < list.length - 1; k++) { const a = list[k], b = list[k + 1], va = P.length / 3; P.push(P[a * 3], P[a * 3 + 1] - 40, P[a * 3 + 2], P[b * 3], P[b * 3 + 1] - 40, P[b * 3 + 2]);
+      Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1, a, b, va, b, va + 1, va); } };
+    const R0 = [...Array(n).keys()]; edge(R0); edge(R0.map(j => (n - 1) * n + j)); edge(R0.map(i => i * n)); edge(R0.map(i => i * n + n - 1));
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 })); m.receiveShadow = true; m.name = 'xz-ground'; root.add(m); }
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'xz-ground'; root.add(m); }
   // ---- roads / rail (ribbons 0.3 m over the ground) ----
   { const acc = new Acc(), road = lin('#59595a'), rail = lin('#4a4540');
     for (const r of meta.roads) { const w = r.w / 2, col = r.c === 'rail' ? rail : road;
