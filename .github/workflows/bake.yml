@@ -35,6 +35,10 @@ jobs:
           curl -sSfL "https://download.blender.org/release/Blender${BLENDER_SERIES}/blender-${BLENDER_VER}-linux-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP/blender" --strip-components=1
       - name: system libs
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+      - name: EL4CTEO blender-skills (MIT) at a pinned commit, for the qa_check gate (not vendored)
+        run: |
+          git clone -q https://github.com/EL4CTEO/blender-skills "$RUNNER_TEMP/el4" && git -C "$RUNNER_TEMP/el4" checkout -q e21818b3bc3a27aba73f516722ddc95d82f18854
+          echo "EL4_QA=$RUNNER_TEMP/el4/skills/blender-asset-qa/scripts" >> "$GITHUB_ENV"
       - name: bake
         run: |
           nproc; free -m

@@ -54,6 +54,7 @@ sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
 sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '32'
 sc.render.image_settings.color_mode = 'RGBA'
 
+ALB = (0.34, 0.30, 0.25)   # placeforge pf_bake.py (MIT) bake albedo: warm grey of sand/stone/dusty roofs
 white = bpy.data.materials.new('white'); white.use_nodes = True
 nt = white.node_tree; nt.nodes.clear()
 d = nt.nodes.new('ShaderNodeBsdfDiffuse'); d.inputs['Color'].default_value = (1, 1, 1, 1)
@@ -76,6 +77,23 @@ for role in ('dem', 'recv', 'occ'):
     objs[role] = make_obj('bake_' + role, tris); log(role, len(tris) // 3, 'tris')
 if 'occ' in objs: objs['occ'].visible_camera = False
 
+# ---- hard gate before the bake: EL4CTEO blender-asset-qa qa_check.py (MIT, fetched by the workflow at a pinned commit,
+# not copied into this repo) on a welded copy of the receivers (render profile, 5 mm coplanar eps as for buildings).
+# z-fighting / floating parts are reported, not fatal: they are the app's existing geometry and open scene meshes are
+# known false positives for asset checks (ROUND2-REVIEW); anything else (degenerate faces, scale, missing material) aborts.
+QA = os.environ.get('EL4_QA')
+if QA and 'recv' in objs:
+    import bmesh
+    sys.path.insert(0, QA); import qa_check
+    qo = objs['recv'].copy(); qo.data = objs['recv'].data.copy(); qo.name = 'qa_recv'; sc.collection.objects.link(qo)
+    bm = bmesh.new(); bm.from_mesh(qo.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(qo.data); bm.free()
+    t = time.time(); r = qa_check.run(objects=[qo.name], profile='render', eps=0.005, uv=False, max_tris=300000)
+    bpy.data.objects.remove(qo); json.dump(r, open(os.path.join(OUT, 'qa.json'), 'w'), indent=1, default=str)
+    hard = [e for e in r['errors'] if not e.startswith(('z-fighting', 'floating'))]
+    log('qa_check %.1fs pass=%s errors=%d (hard %d) warnings=%d' % (time.time() - t, r['pass'], len(r['errors']), len(hard), len(r['warnings'])))
+    for e in r['errors'][:12]: log('  qa error:', e)
+    if hard: raise SystemExit('qa_check gate failed: ' + '; '.join(hard[:5]))
+
 sunL = bpy.data.lights.new('sun', 'SUN'); sunL.energy = 1.0; sunL.angle = math.radians(0.53)
 sunO = bpy.data.objects.new('sun', sunL); sc.collection.objects.link(sunO)
 from mathutils import Vector
@@ -92,10 +110,16 @@ def render(path, mode, samples, cast_all, denoise):
     sunO.hide_render = mode != 'sun'
     bg.inputs['Strength'].default_value = 1.0 if mode == 'sky' else 0.0
     bg.inputs['Color'].default_value = (1, 1, 1, 1)
-    for r in ('recv', 'occ'):
-        if r in objs: objs[r].visible_shadow = cast_all
+    for r in ('recv', 'occ'):   # sky light reaches a point through BSDF rays too (MIS) → diffuse visibility as well
+        if r in objs: objs[r].visible_shadow = objs[r].visible_diffuse = objs[r].visible_glossy = cast_all
+    # placeforge pf_bake pattern for the sky/indirect channel: one grey albedo everywhere + diffuse bounces, so the
+    # occlusion carries the contact darkening and the casters' bounce; the sun channel stays direct-only (pure visibility)
+    d.inputs['Color'].default_value = (1, 1, 1, 1) if mode == 'sun' else (*ALB, 1)
+    cy.max_bounces = cy.diffuse_bounces = 0 if mode == 'sun' else 4
     cy.samples = samples; cy.use_denoising = denoise
-    if denoise: cy.denoiser = 'OPENIMAGEDENOISE'
+    if denoise:
+        try: cy.denoiser = 'OPENIMAGEDENOISE'
+        except TypeError: cy.use_denoising = False   # distro builds without OIDN (placeforge/EL4 4.3 note: denoise off)
     sc.render.filepath = path
     t = time.time(); bpy.ops.render.render(write_still=True); log('render', os.path.basename(path), '%.1fs' % (time.time() - t))
     img = bpy.data.images.load(path); a = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
@@ -120,10 +144,13 @@ def region(name, x0, x1, z0, z1, px, s_sun, s_sky):
     vis = np.where(seen & (lum(B) > 1e-4), lum(A) / np.maximum(lum(B), 1e-4), 1.0).clip(0, 1)
     ao = np.where(seen & (lum(D) > 1e-4), lum(C) / np.maximum(lum(D), 1e-4), 1.0).clip(0, 1)
     rgb = np.stack([vis, ao, seen.astype(np.float32)], -1)
-    out = bpy.data.images.new(name, W, H, alpha=False, float_buffer=False)
+    # 8-bit save as in placeforge pf_bake.save_image (MIT): colour space set BEFORE the pixels (setting it after drops them)
+    out = bpy.data.images.new(name, W, H, alpha=False, float_buffer=False); out.colorspace_settings.name = 'Non-Color'
     rgba = np.concatenate([rgb, np.ones((H, W, 1), np.float32)], -1)[::-1].reshape(-1)
     out.pixels.foreach_set(rgba.astype(np.float32)); out.filepath_raw = os.path.join(OUT, name + '.png'); out.file_format = 'PNG'
-    out.colorspace_settings.name = 'Non-Color'; out.save()
+    sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'; sc.render.image_settings.color_depth = '8'
+    out.save()
+    sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '32'; sc.render.image_settings.color_mode = 'RGBA'
     if SCALE < 1:   # quick test: keep the raw renders (debug)
         for f in 'ABCD': os.rename(tmp + '_%s.exr' % f, os.path.join(OUT, 'dbg_%s_%s.exr' % (name, f)))
     else:
@@ -136,7 +163,8 @@ def region(name, x0, x1, z0, z1, px, s_sun, s_sky):
 E = G['extent']
 meta = dict(sun=dict(alt_deg=math.degrees(ALT), az_deg=math.degrees(AZ), dir_three=SD3, date='07-15 12:30 Beijing'), regions={})
 # strip: the app's terrain extent at 1 m/px; villages/plain band (sl-villages bbox + margin) at 5 m/px
-meta['regions']['strip'] = region('strip', E['x0'], E['x1'], E['z0'], E['z1'], 1.0, 16, 48)
-meta['regions']['plain'] = region('plain', -8400.0, 12400.0, 1000.0, 12100.0, 5.0, 8, 48)
+REG = G.get('regions') or [['strip', E['x0'], E['x1'], E['z0'], E['z1'], 1.0, 16, 48],
+                            ['plain', -8400.0, 12400.0, 1000.0, 12100.0, 5.0, 8, 48]]   # geo.json may override (smoke test)
+for r in REG: meta['regions'][r[0]] = region(*r)
 json.dump(meta, open(os.path.join(OUT, 'bake.json'), 'w'), indent=1)
 log('done')
