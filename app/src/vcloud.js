@@ -44,6 +44,9 @@ export function noise3D(N, seed = 7) {
 // list: [x, yBase, z, width, cell, dist]; returns the InstancedMesh (caller adds it, ticks colours via .userData.tick(L))
 export function volumetricCumulus(list, { tier = 2, Q }) {
   const N = tier <= 1 ? 32 : 48, STEPS = tier <= 1 ? 10 : tier >= 3 ? 28 : 16, LSTEPS = tier <= 1 ? 2 : tier >= 3 ? 4 : 3;
+  // r11: start-jitter amplitude (?cujit=; 1 = r10 full step). Without temporal accumulation the full-step IGN jitter shows
+  // as edge grain at 10 steps; a smaller amplitude trades it for faint banding.
+  const JIT = (+(Q && Q.get ? (Q.get('cujit') ?? 1) : 1)).toFixed(3);
   const tex = noise3D(N);
   const HX = 0.5, HY = 0.3, HZ = 0.42;   // box = width × 0.6 w × 0.84 w, base on the instance origin
   const g = new THREE.BoxGeometry(2 * HX, 2 * HY, 2 * HZ); g.translate(0, HY, 0);
@@ -93,7 +96,7 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
         if ( tb <= ta ) discard;
         const int NS = ${STEPS}; const int NL = ${LSTEPS};
         float dt = ( tb - ta ) / float( NS );
-        float jit = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );   // IGN (Jimenez 2014)
+        float jit = 0.5 + ${JIT} * ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 );   // IGN (Jimenez 2014), amplitude ?cujit
         float c = dot( rd, uSun ), T = 1.0; vec3 L = vec3( 0.0 );
         float pA = cuHG( c, 0.65 ) * 0.5 + cuHG( c, -0.15 ) * 0.5;
         for ( int i = 0; i < NS; i++ ) {
@@ -116,7 +119,7 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
         diffuseColor = vec4( L / a, a * opacity );
       }`);
   };
-  mat.customProgramCacheKey = () => 'vcu' + tier;
+  mat.customProgramCacheKey = () => 'vcu' + tier + JIT;
   const im = new THREE.InstancedMesh(g, mat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion();
   let sd = 131; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   list.forEach(([x, y, z, w], i) => { M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(w, w, w)); im.setMatrixAt(i, M);

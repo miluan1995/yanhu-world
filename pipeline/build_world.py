@@ -75,6 +75,22 @@ for i in range(nz):
     for j in range(nx):
         lon, lat = xz2ll(X0 + j * STEP, Z0 + i * STEP)
         H[i, j] = dem_at(lon, lat) - ORIGIN_ELEV
+# 钟楼广场 is flat paving (2022). The 8 m SRTM-derived grid has ±3 m noise there, which would bury the
+# plaza GLB (pipeline/blender/zhonglou.py). Flatten the plaza rectangle (tower-local frame) to the origin
+# height, feathered over 30 m. ZL_ROT_PLAZA must equal the 钟楼 rot computed from 盬街 below (asserted).
+ZL_ROT_PLAZA = 0.3366
+PLAZA_LOCAL = (-62.0, 66.0, -55.0, 80.0)  # x0, x1, z0, z1 in tower-local metres (z = south along 盬街)
+_c, _s = math.cos(ZL_ROT_PLAZA), math.sin(ZL_ROT_PLAZA)
+_h0 = dem_at(LON0, LAT0) - ORIGIN_ELEV
+for i in range(nz):
+    for j in range(nx):
+        x, z = X0 + j * STEP, Z0 + i * STEP
+        lx, lz = x * _c - z * _s, x * _s + z * _c
+        dx = max(PLAZA_LOCAL[0] - lx, 0, lx - PLAZA_LOCAL[1]); dz = max(PLAZA_LOCAL[2] - lz, 0, lz - PLAZA_LOCAL[3])
+        d = math.hypot(dx, dz)
+        if d < 30:
+            t = (d / 30) ** 2 * (3 - 2 * d / 30)
+            H[i, j] = _h0 * (1 - t) + H[i, j] * t
 H.tofile(os.path.join(OUT, 'terrain.bin'))
 print('terrain grid', nx, nz, 'rel range %.1f..%.1f' % (H.min(), H.max()), 'origin elev %.1f' % ORIGIN_ELEV)
 
@@ -111,6 +127,9 @@ for f in json.load(open(os.path.join(ASSETS, 'osm/overture_buildings.geojson')))
 for f in json.load(open(os.path.join(ASSETS, 'heights/globfp_bbox.geojson')))['features']:
     feats.append(('G', shape(f['geometry']), f['properties'].get('height_m')))
 
+# Footprints that sit inside the 2022 钟楼广场 or under the plaza massing of pipeline/blender/zhonglou.py
+# (pre-redevelopment ML footprints; xhs 6853810f_1/3 aerials show open paving there). 2026-12-02.
+PLAZA_DROP = {'B04142', 'B04906', 'B04141', 'B04140'}
 zl_rows = [r for r in inv if r['group_xiaoqu'] == '钟楼小区' and r['id'].startswith(('B', 'G'))]
 ZL13 = 13 * 3.0  # user 2026-12-02 14:15: 「先都按13层来」
 stats = dict(total=0, matched=0, globfp_only=0, default_h=0, zl13=0, unmatched=0)
@@ -124,6 +143,9 @@ for item in feats:
         if not row or not row['id'].startswith('G'):
             continue  # GloBFP polygon already represented by an Overture footprint
     if row and row['id'] in used_ids:
+        continue
+    if row and row['id'] in PLAZA_DROP:
+        stats['plaza_drop'] = stats.get('plaza_drop', 0) + 1
         continue
     if row: used_ids.add(row['id'])
     else: stats['unmatched'] += 1
@@ -216,6 +238,7 @@ print('ground', TW, TH)
 _gj = [r for r in roads if r['c'] == 'gujie'][0]['p']
 _ux, _uz = _gj[0][0] - _gj[1][0], _gj[0][1] - _gj[1][1]
 ZL_ROT = math.atan2(_ux, _uz) % math.pi  # 券洞轴线对齐盬街
+assert abs(round(ZL_ROT, 4) - ZL_ROT_PLAZA) < 1e-3, ('update ZL_ROT_PLAZA', ZL_ROT)
 lx, lz = ll2xz(110.99099, 35.01529); gx, gz = ll2xz(110.9945, 35.0159)
 landmarks = [
     dict(id='LM01', name='运城钟楼', kind='zhonglou', x=round(lx, 2), z=round(lz, 2), y=round(h_at(lx, lz), 2),
