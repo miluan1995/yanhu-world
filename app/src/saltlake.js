@@ -564,7 +564,7 @@ async function build(scene, ctx) {
   }
 
   // ---------- causeway ----------
-  const cl = cw.cl, cy = cw.y, half = cw.width / 2; let treeKit = null;
+  const cl = cw.cl, cy = cw.y, half = cw.width / 2; let treeKit = null; const walkPts = [];
   {
     const S = cw.section, cH = S.carriage / 2;              // ±12 carriageway
     // markings texture: one 15 m repeat across the 24 m carriageway
@@ -699,6 +699,11 @@ async function build(scene, ctx) {
       ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, LEAF7 ? col.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.2, 0.15 + rnd() * 0.07) : col.setHSL(0.2 + rnd() * 0.06, 0.38 + rnd() * 0.15, 0.2 + rnd() * 0.07)); });
     for (const m of [ti, ci]) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-trees'; root.add(m); }
     treeKit = { trunkG, crownG, trunkMat, crownMat };
+    // r8 · walkers on both causeway walks (target stills: a few strollers / cyclists along the walk; the r7 eye shot had an
+    // empty 1.6 km walk). Same instanced figures as the 观景台 visitors (no extra draws), ≈1 per 40 m per side 【估】 (?walkers=)
+    { const NW = +(Q.get('walkers') ?? 80); let ws = 5; const wr = () => ((ws = (ws * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < NW; i++) { const side = wr() < 0.5 ? 1 : -1, o = side * (b1 + 0.6 + wr() * (S.walk - 1.2)), s2 = 10 + wr() * (cw.length - 20);
+        const [x, y, z, tx_, tz_] = at(s2); walkPts.push([x - tz_ * o, z + tx_ * o, y + KH]); } }
     // r8 · canopy sky occlusion: a soft dark disc under every crown (a ~4 m canopy hides most of the sky dome from the grass
     // and walk under it; the CSM sun shadow alone leaves that ground lit by the full sky ambient → pale shade). One instanced
     // draw, radial alpha, ?tao= opacity (0 off) 【估 .5】
@@ -880,7 +885,8 @@ async function build(scene, ctx) {
     const pts = []; let guard = 0;
     while (pts.length < (+Q.get('people') || 46) && guard++ < 2000) { const a = 0.08 + rnd() * (Math.PI - 0.16), rr = Math.sqrt(rnd()) * 0.92;
       if ((rr > 0.62 && rr < 0.8 && ((a > 0.2 && a < 1.0) || (a > 2.15 && a < 2.95))) || (rr > 0.26 && rr < 0.42 && a > 1.2 && a < 1.95)) continue;   // beds
-      pts.push([ex + (tx_ * Math.cos(a) + wx * Math.sin(a)) * P.r * rr, ez + (tz_ * Math.cos(a) + wz * Math.sin(a)) * P.r * rr]); }
+      pts.push([ex + (tx_ * Math.cos(a) + wx * Math.sin(a)) * P.r * rr, ez + (tz_ * Math.cos(a) + wz * Math.sin(a)) * P.r * rr, y0]); }
+    pts.push(...walkPts);
     // r7 (?peoplev=1 → r4 figures): two legs, shoulders wider than the waist, arms hanging in the shirt colour, neck + head
     let legs, torso, head;
     if (Q.get('peoplev') !== '1') {
@@ -898,7 +904,7 @@ async function build(scene, ctx) {
     const n = pts.length, ims = [new THREE.InstancedMesh(legs, pants, n), new THREE.InstancedMesh(torso, shirt, n), new THREE.InstancedMesh(head, skin, n)];
     const SH = [0xf2f2ee, 0xe9e6dc, 0x222326, 0xc23a33, 0x3d63a8, 0xe3c34a, 0x7fa7c9, 0xd78aa0, 0x5c6b4a], PA = [0x23262b, 0x3a4150, 0x6e6658, 0xd9d6cc, 0x1b1b1d];
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
-    pts.forEach(([x, z], i) => { const f = 0.92 + rnd() * 0.14; M.compose(new THREE.Vector3(x, y0, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(1, f, 1));
+    pts.forEach(([x, z, py], i) => { const f = 0.92 + rnd() * 0.14; M.compose(new THREE.Vector3(x, py, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(1, f, 1));
       for (const m of ims) m.setMatrixAt(i, M); ims[0].setColorAt(i, c.set(PA[(rnd() * PA.length) | 0])); ims[1].setColorAt(i, c.set(SH[(rnd() * SH.length) | 0])); });
     for (const m of ims) { m.castShadow = m.receiveShadow = true; m.name = 'sl-people'; root.add(m); }
   }
