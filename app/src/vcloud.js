@@ -8,7 +8,7 @@
 //    re-implemented small here (no post pass, no temporal buffers: the clouds cover a few % of the frame).
 // Because the clouds are scene geometry, the planar mirror camera sees them too (bright reflected cumulus in the basins).
 // Quality tiers ?cuq= : 1 mobile/low (10 view steps, 2 sun steps, 32³ noise, no detail erosion) · 2 desktop default (16, 3, 48³) · 3 (28, 4, 48³).
-// ?cuq=0 keeps the r9 billboard sprites (handled by the caller).
+// ?cuq=0 keeps the r9 billboard sprites (handled by the caller). Knobs: ?cusun= (.42, run d2: causeway p99 226 → 223), ?cuamb=, ?cusig=, ?cucov=, ?cudet=, ?cums=.
 import * as THREE from 'three';
 
 export function noise3D(N, seed = 7) {
@@ -123,7 +123,7 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
     seed[i * 4] = r() * 7; seed[i * 4 + 1] = r() * 7; seed[i * 4 + 2] = r() * 7; seed[i * 4 + 3] = r(); });
   g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4));
   im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'sl-cumulus'; im.renderOrder = -1;
-  const SK = +(Q.get('cusun') || 0.5), AK = +(Q.get('cuamb') || 0.2), sky = new THREE.Color(0.78, 0.85, 1.0);
+  const SK = +(Q.get('cusun') || 0.42), AK = +(Q.get('cuamb') || 0.2), sky = new THREE.Color(0.78, 0.85, 1.0);
   im.userData.tick = (L, sunDir) => { if (sunDir) U.uSun.value.copy(sunDir).normalize();
     U.uSunC.value.copy(L.sunCol || U.uSunC.value).multiplyScalar(SK * L.sunI + 0.02); U.uAmbC.value.copy(sky).multiplyScalar(AK * L.sunI + 0.02);
     U.uTime.value = performance.now() / 1000; };
