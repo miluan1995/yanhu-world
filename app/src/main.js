@@ -14,6 +14,7 @@ import { pbr, setAniso, facadeTexture, facadeEmissive, zl13Facade } from './mate
 import { interiorWindows } from './windows.js';
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
+import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
 
@@ -117,7 +118,12 @@ const chunks = new Map();
 const colGrid = new Map(); const CG = 50; // collision grid
 const tint = [0xf2eee6, 0xe6ded0, 0xf4f1ec, 0xdcd6cc, 0xe9e2d6, 0xd7d9da];
 const clutterWalls = []; let bIdx = 0;
+// r12: per-building facade style / shopfront / wall colour (data/facades.json, tools/facades/gen_facades.py; ?fac=0 → v0.12)
+const FAC = new URLSearchParams(location.search).get('fac') !== '0' ? await fetchJSON('facades.json').catch(() => null) : null;
+let bI = -1;
 for (const b of bdata.b) {
+  bI++; const fac = FAC && b.f !== 'zl13' ? facadeFor(FAC, 'city', bI) : null;
+  const fBay = fac ? fac.bay : 3.4, fFl = fac ? (fac.floor || Math.max(2.5, b.h)) : 3;
   const p = b.p; if (p.length < 3) continue;
   // ensure CCW in x/-z plane for ShapeUtils
   const contour = p.map(([x, z]) => new THREE.Vector2(x, -z));
@@ -134,9 +140,9 @@ for (const b of bdata.b) {
     wv.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
     for (let q = 0; q < 6; q++) wn.push(nxv, 0, nzv);
     // u: whole bays per wall so windows never cut at corners; v: floors of 3 m
-    const bays = Math.max(1, Math.round(len / 3.4));
+    const bays = Math.max(1, Math.round(len / fBay));
     if (b.f === 'zl13') { const u1 = Math.max(1, Math.round(bays / 2)), v0 = -2 / b.h; wu.push(0, v0, u1, v0, u1, 1, 0, v0, u1, 1, 0, 1); } // whole-height 钟楼小区 facade, 2 bays per tile
-    else { const u0 = 0, u1 = bays, v0 = -2 / 3, v1 = b.h / 3; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
+    else { const u0 = 0, u1 = bays, v0 = -2 / fFl, v1 = b.h / fFl; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
     per += len;
     clutterWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
   }
@@ -144,8 +150,11 @@ for (const b of bdata.b) {
   const gR = mk(rv, rn, ru), gW = mk(wv, wn, wu);
   const c = new THREE.Color(b.f === 'zl13' ? 0xffffff : tint[(b.id ? b.id.charCodeAt(b.id.length - 1) : 0) % tint.length]);
   // aAge (pass 2 weathering): metres per facade v, v at the roof line, per-building seed
-  const age = b.f === 'zl13' ? [b.h, 1, ++bIdx % 997] : [3, b.h / 3, ++bIdx % 997];
-  for (const g of [gR, gW]) { const cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3), ag = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = c.r; cols[q + 1] = c.g; cols[q + 2] = c.b; ag[q] = age[0]; ag[q + 1] = age[1]; ag[q + 2] = age[2]; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3)); }
+  const age = b.f === 'zl13' ? [b.h, 1, ++bIdx % 997] : [fFl, b.h / fFl, ++bIdx % 997];
+  if (FAC && b.f !== 'zl13') { const n = gW.attributes.position.count, af = new Float32Array(n * 2), fs = fac ? fac.s : 0, sh = fac ? fac.shop : 0;
+    for (let q = 0; q < n; q++) { af[q * 2] = fs; af[q * 2 + 1] = sh; } gW.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); }
+  const cW = fac ? new THREE.Color(fac.color) : c;
+  for (const g of [gR, gW]) { const cc = g === gW ? cW : c, cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3), ag = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = cc.r; cols[q + 1] = cc.g; cols[q + 2] = cc.b; ag[q] = age[0]; ag[q + 1] = age[1]; ag[q + 2] = age[2]; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3)); }
   const cx = p[0][0], cz = p[0][1], key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
   (chunks.get(key) || chunks.set(key, { r: [], w: [], z: [] }).get(key)); chunks.get(key).r.push(gR); chunks.get(key)[b.f === 'zl13' ? 'z' : 'w'].push(gW);
   // collision record
@@ -165,6 +174,7 @@ const zlF = zl13Facade();
 const zlMat = new THREE.MeshStandardMaterial({ map: zlF.map, vertexColors: true, roughness: 0.88, emissiveMap: zlF.emissive, emissive: 0xffffff, emissiveIntensity: 0 });
 interiorWindows(zlMat, [2, 13]);
 ageFacade(wallMat, [1, 1]); ageFacade(zlMat, [2, 13], { zl: true });   // pass 2 weathering (?age=0 off)
+if (FAC) applyFacadeAtlas(wallMat);   // r12: atlas of 8 styles × (upper | shop) per building (after the window/aging hooks)
 const cityChunks = [];   // r6: kept for the far-city LOD (?farcity=)
 for (const { r, w, z } of chunks.values()) {
   for (const [list, mat] of [[w, wallMat], [r, roofMat], [z, zlMat]]) {

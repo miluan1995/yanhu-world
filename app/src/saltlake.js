@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr, facadeTexture } from './materials.js';
+import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { volumetricCumulus } from './vcloud.js';
 
 const Q = new URLSearchParams(location.search);
@@ -1100,8 +1101,21 @@ async function build(scene, ctx) {
   // ---------- buildings (Overture footprints + GloBFP heights; white walls, grey flat roofs) ----------
   {
     const wallsG = [], roofs = [];
-    for (const b of blds.b) { const y0 = b.y - 1, y1 = b.y + b.h; wallsG.push(walls(b.p, y0, y1)); roofs.push(triPoly({ p: b.p, h: [] }, y1)); }
-    if (wallsG.length) {
+    // r12: per-building facade style (facades.json 'strip' block, ?fac=0 → r11 shared bay): uv → (bays, floors) of the style,
+    // aFac + wall colour as attributes, material = the city atlas (facades.js)
+    const FAC = Q.get('fac') !== '0' && Q.get('slfac') !== '0' ? await fj('../facades.json').catch(() => null) : null;
+    blds.b.forEach((b, i) => { const y0 = b.y - 1, y1 = b.y + b.h, g = walls(b.p, y0, y1); roofs.push(triPoly({ p: b.p, h: [] }, y1));
+      const f = FAC && facadeFor(FAC, 'strip', i);
+      if (f) { const fl = f.floor || Math.max(2.5, b.h), uv = g.attributes.uv, n = uv.count, af = new Float32Array(n * 2), col = new Float32Array(n * 3), cc = new THREE.Color(f.color);
+        for (let q = 0; q < n; q++) { uv.setXY(q, uv.getX(q) / f.bay, (uv.getY(q) - b.y) / fl); af[q * 2] = f.s; af[q * 2 + 1] = f.shop; col[q * 3] = cc.r; col[q * 3 + 1] = cc.g; col[q * 3 + 2] = cc.b; }
+        g.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+      wallsG.push(g); });
+    if (wallsG.length && FAC && wallsG.every(g => g.attributes.aFac)) {
+      const fm = applyFacadeAtlas(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, side: THREE.DoubleSide, vertexColors: true }));
+      const wm = new THREE.Mesh(mergeGeometries(wallsG), fm);
+      const rm = new THREE.Mesh(mergeGeometries(roofs), new THREE.MeshStandardMaterial({ color: 0x9fa3a6, roughness: 0.7 }));
+      for (const m of [wm, rm]) { m.castShadow = m.receiveShadow = true; root.add(m); }
+    } else if (wallsG.length) {
       // r11: facades — the shared residential bay (materials.js facadeTexture: 3.4 m bay × 3 m floor, window + sill) on the
       // walls() uv (metres along × world y), so storeys line up across neighbours (?slfac=0 → r10 plain white walls)
       const fm = new THREE.MeshStandardMaterial({ color: 0xe8e5de, roughness: 0.8, side: THREE.DoubleSide });
