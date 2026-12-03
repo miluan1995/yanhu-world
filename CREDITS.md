@@ -97,3 +97,10 @@ Python 移植），均为本仓库自写代码。
 - 解州关帝庙（`app/src/xiezhou.js`）：自写程序几何。间数 / 屋顶形制 / 崇宁殿总高 20.32 m / 春秋楼高 33 m 取自公开资料
   （解州关帝庙官网 guandimiao.com.cn、运城市政府网、维基百科等，仅用数字与文字描述，未复制图片）；开间尺寸、进深、轴线间距、
   门楼高度与全部颜色为【估】。
+
+## city-8（v0.21）：运城→解州 G521 走廊、核心 8 km 村庄环、解州改为 Actions 构建
+- 村庄环 + 走廊（`pipeline/ring/build_ring.py`，源包 `pipeline/ring/prep_ring_src.py` → 数据分支 city-src ring-src-v1）：
+  3D-GloBFP tiles 2285 / 2307 楼体轮廓与高度（CC BY 4.0，Che et al. 2024）；OpenStreetMap 道路（含 G521 运潼线，ODbL，
+  API 0.6 地图提取，2026-12-04）；Copernicus GLO-30 DSM（版权声明同上）。数据只在 Actions 内生成，不入库。
+- 解州关帝庙：春秋楼总高改为 23.41 m、午门面阔七间进深五间、崇宁殿总高 20.32 m，取自运城市解州关帝庙文物保护所官网
+  （guandimiao.com.cn/ybgm/show-142.html，仅用数字）；33 m 为导游词常见说法，未见测量出处。其余尺寸与颜色仍为【估】。
