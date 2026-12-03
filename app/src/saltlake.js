@@ -173,8 +173,13 @@ function worldDetail(mat, kind, wl = 0) {
         diffuseColor.rgb *= mix( 1.0, 0.82, smoothstep( 0.55, 0.85, wdN( vWdP * vec3( 0.4, 3.0, 0.4 ) ) ) * ( 1.0 - smoothstep( 0.1, 0.25, vWdN.y ) ) ); }` : kind === 'hedge' ? `{
         // r11: filter-width fade (skill rule 9) — the 19/m leaf noise aliased into pixel blocks beyond ~5 m (?hedgeaa=0 = r10)
         float fw = ${HEDGEAA ? 'length( fwidth( vWdP ) )' : '0.0'};
-        float a1 = 1.0 - smoothstep( 0.06, 0.25, fw ), a2 = 1.0 - smoothstep( 0.012, 0.05, fw );
-        float n1 = mix( 0.5, wdN( vWdP * 6.0 ), a1 ), n2 = mix( 0.5, wdN( vWdP * 19.0 ), a2 ), n3 = wdN( vWdP * 0.7 );
+        // r11b: the square 'pixel blocks' were the axis-aligned value-noise lattice itself → two rotated lattices per octave
+        float a1 = 1.0 - smoothstep( 0.12, 0.45, fw ), a2 = 1.0 - smoothstep( 0.03, 0.12, fw );
+        ${HEDGEAA ? `const mat3 wdR = mat3( 0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64 );
+        vec3 q1 = wdR * vWdP, q2 = wdR * q1 + 3.1;
+        float n1 = mix( 0.5, clamp( ( wdN( q1 * 6.0 ) + wdN( q2 * 8.3 ) - 1.0 ) * 1.4 + 0.5, 0.0, 1.0 ), a1 );
+        float n2 = mix( 0.5, clamp( ( wdN( q1 * 19.0 ) + wdN( q2 * 26.0 ) - 1.0 ) * 1.4 + 0.5, 0.0, 1.0 ), a2 ), n3 = wdN( vWdP * 0.7 );` :
+        `float n1 = wdN( vWdP * 6.0 ), n2 = wdN( vWdP * 19.0 ), n3 = wdN( vWdP * 0.7 );`}
         float leaf = smoothstep( 0.25, 0.75, n1 * 0.6 + n2 * 0.4 );
         float gap = smoothstep( 0.62, 0.9, 1.0 - n2 ) * 0.55;
         diffuseColor.rgb *= ( ${EYEHG} + 0.62 * leaf ) * ( 1.0 - gap ) * ( 0.85 + 0.3 * n3 ) * ( 1.0 + 0.22 * smoothstep( 0.5, 0.95, vWdN.y ) );
@@ -977,7 +982,21 @@ async function build(scene, ctx) {
     const S = feats.stele; const st = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.6 }));
     st.position.set(S.x, y + 0.35 + S.h / 2, S.z); st.rotation.y = Math.atan2(tx_, tz_); st.castShadow = true; root.add(st);
     const Yz = feats.yizhan; const yz = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(Yz.w, Yz.h, Yz.d), new THREE.MeshStandardMaterial({ color: 0xefeeea, roughness: 0.7 })); body.position.y = Yz.h / 2;
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xefeeea, roughness: 0.7 });
+    if (Q.get('yzf') !== '0') {   // r11: shopfront — glazed bays between white piers, dark aluminium frames, blue sign fascia 【估 layout】
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'), H = 256, py = (m) => H - m / Yz.h * H;
+      g.fillStyle = '#ecebe6'; g.fillRect(0, 0, 512, H);
+      g.fillStyle = '#35629a'; g.fillRect(0, 0, 512, py(Yz.h - 0.55));                                   // fascia
+      g.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 4; k++) g.fillRect(170 + k * 46, py(Yz.h - 0.15), 30, py(Yz.h - 0.45) - py(Yz.h - 0.15));
+      const nb = 4, bw = 512 / nb;
+      for (let b = 0; b < nb; b++) { const x = b * bw + 14, w = bw - 28, y0 = py(Math.min(2.6, Yz.h - 0.75)), y1 = py(0.15);
+        g.fillStyle = '#4a4f55'; g.fillRect(x - 4, y0 - 4, w + 8, y1 - y0 + 8);
+        const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#7f93a3'); gr.addColorStop(0.45, '#46525d'); gr.addColorStop(1, '#2c3238');
+        g.fillStyle = gr; g.fillRect(x, y0, w, y1 - y0);
+        g.fillStyle = '#4a4f55'; g.fillRect(x + w / 2 - 2, y0, 4, y1 - y0); g.fillRect(x, py(2.1), w, 3);
+        g.fillStyle = 'rgba(255,255,255,0.10)'; g.beginPath(); g.moveTo(x, y1); g.lineTo(x + w * 0.4, y0); g.lineTo(x + w * 0.6, y0); g.lineTo(x + w * 0.2, y1); g.fill(); }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; bodyMat.map = t; bodyMat.color.set(0xffffff); }
+    const body = new THREE.Mesh(new THREE.BoxGeometry(Yz.w, Yz.h, Yz.d), bodyMat); body.position.y = Yz.h / 2;
     const roof = new THREE.Mesh(new THREE.BoxGeometry(Yz.w + 0.8, 0.35, Yz.d + 0.8), new THREE.MeshStandardMaterial({ color: 0x3f6e9e, roughness: 0.5 })); roof.position.y = Yz.h + 0.17;
     yz.add(body, roof); yz.position.set(Yz.x, y + 0.35, Yz.z); yz.rotation.y = Math.atan2(tx_, tz_); yz.traverse(o => { o.castShadow = o.receiveShadow = true; }); root.add(yz);
   }
