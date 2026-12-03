@@ -40,10 +40,10 @@ def dem(x, z):   # bicubic sample at local x/z
     col = (lon - 110.0) * 3600.0; row = (35.0 - lat) * 3600.0
     return map_coordinates(MOS3, [row, col], order=3, mode='nearest', prefilter=False)
 
-# ---- 50 m geometry grid ----
-S = 50.0; nx = int(round((X1 - X0) / S)) + 1; nz = int(round((Z1 - Z0) / S)) + 1
+# ---- geometry grid: r14 30 m (GLO-30 native ≈ 30.9 × 25.3 m here; was 50 m), FACE_S=50 → r4–r13 ----
+S = float(os.environ.get('FACE_S', 30)); nx = int(math.ceil((X1 - X0) / S - 1e-6)) + 1; nz = int(math.ceil((Z1 - Z0) / S - 1e-6)) + 1
+X1, Z1 = X0 + (nx - 1) * S, Z0 + (nz - 1) * S   # r14: box snapped to whole cells (≤ 30 m past the far chunk edge at the back)
 gx, gz = np.meshgrid(X0 + np.arange(nx) * S, Z0 + np.arange(nz) * S)
-# light pre-filter (σ≈1 cell) so the 50 m grid does not alias the 30 m DSM
 H = (dem(gx, gz) - ORIGIN_ELEV).astype(np.float32)
 H[H <= WL + 0.6] = WL - 2.0
 # r6: under the strip's own 8 m terrain (meta.terrain extent + 60 m) the face grid dives below the lake (no overlap)
@@ -111,6 +111,24 @@ C = C + (cGully - C) * gw * 0.7; C = C * (1 - cl(-cv / 35) * 0.45 * w)
 L1 = np.array([-0.55, 0.62, 0.2]); L1 /= np.linalg.norm(L1); L2 = np.array([0.55, 0.62, 0.2]); L2 /= np.linalg.norm(L2)
 hs = 0.5 * np.clip(nrm @ L1, 0, 1) + 0.5 * np.clip(nrm @ L2, 0, 1)
 C = C * (1 + 1.4 * w * (hs[..., None] * 1.6 - 1.0))
+# ---- r14: lowland colour from Sentinel-2 L2A 2024-08-12 (10 m, sampled at 20 m; contains modified Copernicus Sentinel
+# data 2024). The WorldCover palette painted the lake shores as a teal 'water' band and the south-shore plain as uniform olive
+# strips; the summer stills (and S2) show a pale beige shore / salt-flat band, villages and a mixed field mosaic there.
+# Below ~110 m above the lake the bake takes the S2 colour (BOA reflectance → linear, scaled so its median luminance
+# matches the palette's lowland median), fading back to the hand-tuned range palette by 190 m. FACE_S2=0 → r13 bake.
+S2F = os.environ.get('FACE_S2', os.path.join(HERE, '..', '..', 's2big.npz'))
+if S2F != '0' and os.path.exists(S2F):
+    from scipy.ndimage import map_coordinates as mc
+    Sb = np.load(S2F); sx0, sz0, sst = float(Sb['x0']), float(Sb['z0']), float(Sb['st'])
+    fi_ = (cz - sz0) / sst - 0.5; fj_ = (cx - sx0) / sst - 0.5
+    ok = (fi_ > 2) & (fi_ < Sb['red'].shape[0] - 3) & (fj_ > 2) & (fj_ < Sb['red'].shape[1] - 3)
+    S2C = np.stack([mc(Sb[b], [fi_, fj_], order=1, mode='nearest') for b in ('red', 'green', 'blue')], -1) / 10000.0
+    lum = lambda a: a[..., 0] * 0.2126 + a[..., 1] * 0.7152 + a[..., 2] * 0.0722
+    wS = np.clip((190 - e) / 80, 0, 1) * ok * np.clip(np.minimum.reduce([fi_ - 2, fj_ - 2, Sb['red'].shape[0] - 3 - fi_, Sb['red'].shape[1] - 3 - fj_]) / 40, 0, 1)
+    sel = (wS > 0.99) & (e > 1.0)
+    k = float(np.median(lum(C)[sel]) / max(np.median(lum(S2C)[sel]), 1e-4)) if sel.any() else 1.0
+    S2C = S2C * k; C = C + (S2C - C) * wS[..., None]
+    print('S2 lowland blend: scale %.2f, texels %.1f %%' % (k, 100 * float((wS > 0.5).mean())))
 srgb = np.where(C <= 0.0031308, C * 12.92, 1.055 * np.power(np.clip(C, 0, None), 1 / 2.4) - 0.055)
 Image.fromarray((np.clip(srgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'tex', 'face_col.jpg'), quality=86)
 

@@ -319,7 +319,7 @@ async function build(scene, ctx) {
   const B = base + 'saltlake/', TEXB = B + 'tex/';
   const fj = (f) => fetch(B + f).then(r => r.json());
   const [meta, water, dykes, cw, feats, blds, far, face] = await Promise.all(['meta.json', 'water.json', 'dykes.json', 'causeway.json', 'features.json', 'buildings.json', 'far.json',
-    'face.json'].map(f => fj(f).catch(() => null)));
+    (Q.get('face50') === '1' ? 'face50.json' : 'face.json')].map(f => fj(f).catch(() => null)));   // r14: face 30 m (?face50=1 → r13 50 m grid + bake)
   // backdrop (中条山 ~10–20 km south) needs a longer far plane than the city's 6 km
   camera.far = Math.max(camera.far, 45000); camera.updateProjectionMatrix();
   const root = new THREE.Group(); root.name = 'saltlake'; scene.add(root);
@@ -466,11 +466,16 @@ async function build(scene, ctx) {
       facm.onBeforeCompile = (sh) => { fmOBC(sh); if (!FK) return; sh.uniforms.uFK = { value: FK };
         sh.fragmentShader = 'uniform float uFK;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb *= pow(clamp(l / 0.14, 0.1, 4.0), uFK); }'); };
       facm.userData.hooks = ['slface'];
-      const FC = 32, faceGeos = [];
+      // r14: 30 m grid → chunks of ~1.6 km (53 cells) so the super-tiles (draws) stay as at 50 m. LOD: full 30 m where the
+      // chunk relief > 300 m on the front range (≤ 11 km south of the face box edge, the part seen from the lake), 60 m
+      // behind it; chunks that cross the lake level (the 盐池 shore) get full resolution too, so the shoreline is the
+      // 30 m DEM's (was 200 m steps on the flat basin floor); 60 / 120 m elsewhere (?face50=1 → r13)
+      const FC = Math.max(8, Math.round(1600 / gs)), faceGeos = [], F30 = gs < 45;
       for (let i0 = 0; i0 < gnz - 1; i0 += FC) for (let j0 = 0; j0 < gnx - 1; j0 += FC) {
         let lo = 1e9, hi = -1e9; for (let i = i0; i <= Math.min(i0 + FC, gnz - 1); i++) for (let j = j0; j <= Math.min(j0 + FC, gnx - 1); j++) { const h = GH[i * gnx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
         if (hi < WL - 1) continue;
-        const rel = hi - Math.max(lo, WL), g = fchunk(i0, j0, FC, rel > 300 ? 1 : rel > 100 ? 2 : 4); g.userData.tile = ((i0 / FC / FMG) | 0) + ',' + ((j0 / FC / FMG) | 0); faceGeos.push(g); }
+        const rel = hi - Math.max(lo, WL), front = i0 * gs < 11000, shore = lo < WL - 1 && hi > WL + 0.5;
+        const g = fchunk(i0, j0, FC, F30 ? (rel > 300 ? (front ? 1 : 2) : shore ? 1 : rel > 100 ? 2 : 4) : (rel > 300 ? 1 : rel > 100 ? 2 : 4)); g.userData.tile = ((i0 / FC / FMG) | 0) + ',' + ((j0 / FC / FMG) | 0); faceGeos.push(g); }
       for (const g of mergeTiles(faceGeos)) { const m = new THREE.Mesh(g, facm); m.name = 'sl-face'; root.add(m); farMeshes.push(m); }
     }
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);

@@ -1,0 +1,20 @@
+{
+ "nx": 577,
+ "nz": 449,
+ "step": 50.0,
+ "x0": -8223.52,
+ "z0": 1183.18,
+ "x1": 20576.48,
+ "z1": 23583.18,
+ "file": "face50.bin",
+ "tex": "tex/face_col50.jpg",
+ "far_rows": [
+  128,
+  352
+ ],
+ "far_cols": [
+  256,
+  544
+ ],
+ "note": "produced using Copernicus WorldDEM-30 \u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+}
