@@ -164,7 +164,7 @@ E = G['extent']
 meta = dict(sun=dict(alt_deg=math.degrees(ALT), az_deg=math.degrees(AZ), dir_three=SD3, date='07-15 12:30 Beijing'), regions={})
 # strip: the app's terrain extent at 1 m/px; villages/plain band (sl-villages bbox + margin) at 5 m/px
 REG = G.get('regions') or [['strip', E['x0'], E['x1'], E['z0'], E['z1'], 1.0, 16, 48],
-                            ['plain', -8400.0, 12400.0, 1000.0, 12100.0, 5.0, 8, 48]]   # geo.json may override (smoke test)
+                            ['plain', -8400.0, 12400.0, 1000.0, 12100.0, 5.0, 4, 24]]   # geo.json may override (smoke test)
 for r in REG: meta['regions'][r[0]] = region(*r)
 json.dump(meta, open(os.path.join(OUT, 'bake.json'), 'w'), indent=1)
 log('done')

@@ -21,7 +21,7 @@ function soup(geo, mats, outArr) {   // geo → triangle soup through each matri
 root.traverse((o) => {
   if (!o.isMesh || !o.visible || SKIP.test(o.name || '')) return;
   const mat = Array.isArray(o.material) ? o.material[0] : o.material;
-  if (mat && mat.isMeshBasicMaterial) return;
+  if (mat && (mat.isMeshBasicMaterial || mat.transparent)) return;   // sky-ish layers (cloud deck etc.)
   let geo = o.geometry; const mats = [];
   if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, MI); mats.push(M.multiplyMatrices(o.matrixWorld, MI).clone()); }
   else mats.push(o.matrixWorld.clone());
@@ -31,6 +31,8 @@ root.traverse((o) => {
     geo = proxy.clone().scale(s.x, s.y, s.z).translate(c.x, c.y, c.z); name += ':crown'; role = 'occ';
   }
   const arr = []; soup(geo, mats, arr); const f = new Float32Array(arr);
+  let ymin = 1e9; for (let i = 1; i < f.length; i += 3) ymin = Math.min(ymin, f[i]);
+  if (ymin > 1500) { console.log('  skip (sky level, y >', Math.round(ymin), ')', name, f.length / 9, 'tris'); return; }   // r1 bug: a 60 km cloud plane at y 1800 hid the whole scene from the bake camera
   groups.push({ name, role, inst: o.isInstancedMesh ? o.count : 0, offset: off, ntri: f.length / 9 }); chunks.push(f); off += f.length;
 });
 fs.mkdirSync(out, { recursive: true });
