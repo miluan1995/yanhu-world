@@ -116,6 +116,7 @@ def region(name, x0, x1, z0, z1, px, s_sun, s_sky):
     D = render(tmp + '_D.exr', 'sky', s_sky, False, True)
     seen = B[..., 3] > 0.5
     lum = lambda X: X[..., :3].mean(-1)
+    for k, X in zip('ABCD', (A, B, C, D)): log('  %s lum mean %.4f p1 %.4f p99 %.4f alpha %.3f' % (k, lum(X).mean(), *np.percentile(lum(X), [1, 99]), X[..., 3].mean()))
     vis = np.where(seen & (lum(B) > 1e-4), lum(A) / np.maximum(lum(B), 1e-4), 1.0).clip(0, 1)
     ao = np.where(seen & (lum(D) > 1e-4), lum(C) / np.maximum(lum(D), 1e-4), 1.0).clip(0, 1)
     rgb = np.stack([vis, ao, seen.astype(np.float32)], -1)
@@ -123,7 +124,10 @@ def region(name, x0, x1, z0, z1, px, s_sun, s_sky):
     rgba = np.concatenate([rgb, np.ones((H, W, 1), np.float32)], -1)[::-1].reshape(-1)
     out.pixels.foreach_set(rgba.astype(np.float32)); out.filepath_raw = os.path.join(OUT, name + '.png'); out.file_format = 'PNG'
     out.colorspace_settings.name = 'Non-Color'; out.save()
-    for f in 'ABCD': os.remove(tmp + '_%s.exr' % f)
+    if SCALE < 1:   # quick test: keep the raw renders (debug)
+        for f in 'ABCD': os.rename(tmp + '_%s.exr' % f, os.path.join(OUT, 'dbg_%s_%s.exr' % (name, f)))
+    else:
+        for f in 'ABCD': os.remove(tmp + '_%s.exr' % f)
     st = dict(w=W, h=H, x0=x0, x1=x1, z0=z0, z1=z1, px=px, seen=float(seen.mean()),
               vis_mean_seen=float(vis[seen].mean()) if seen.any() else 1, ao_mean_seen=float(ao[seen].mean()) if seen.any() else 1,
               vis_lt_05=float((vis[seen] < 0.5).mean()) if seen.any() else 0, ao_lt_08=float((ao[seen] < 0.8).mean()) if seen.any() else 0)
