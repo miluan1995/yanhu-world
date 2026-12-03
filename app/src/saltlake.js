@@ -475,7 +475,7 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0.3) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
@@ -523,7 +523,8 @@ async function build(scene, ctx) {
         // teal. Light that enters deep water is mostly absorbed: its up-welling body radiance is a few % of the sky's 【估 .5×】.
         // Sheltered basins (0.99) and ponds keep r7.
         // r8 b4: obody .3 / tlo .5 (aerial FLIP .583 → .503, causeway .550 → .541). ?obdes= greys the open-lake body (aerial
-        // near water sat .7–.8 vs target .25–.47: deep brine reads slate, not cyan)
+        // near water sat .7–.8 vs target .25–.47: deep brine reads slate, not cyan). d1 .6: aerial .503 → .505 sat .389 → .327 but causeway
+        // .541 → .547 (its open lake IS cyan, sat .47) → .3 compromise
         float ob = mix(1.0, uOB, step(0.995, vMir));
         vec3 bodyL = outgoingLight; bodyL = mix(bodyL, vec3(dot(bodyL, vec3(0.2126, 0.7152, 0.0722))), uObD * step(0.995, vMir));
         outgoingLight = mix(outgoingLight, bodyL * uBody * ob * (1.0 - F) + R * F, uMir);
@@ -1018,7 +1019,7 @@ async function build(scene, ctx) {
   if (Q.get('slc') !== '0') {
     const S = 256, a = new Uint8Array(S * S * 4); let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     const oct = [[4, 0.5], [8, 0.25], [16, 0.14], [32, 0.07], [64, 0.04]].map(([f, w]) => { const g = new Float32Array(f * f); for (let i = 0; i < g.length; i++) g[i] = rnd(); return [f, w, g]; });
-    const sm = (t) => t * t * (3 - 2 * t), cover = +(Q.get('cloud') || 0.45), CSOFT = +(Q.get('cloudsoft') || 0.18);   // r8: ?cloudsoft= edge width of the deck mask
+    const sm = (t) => t * t * (3 - 2 * t), cover = +(Q.get('cloud') || 0.55), CSOFT = +(Q.get('cloudsoft') || 0.3);   // r8 c1: .45/.18 → .55/.3 (FLIP neutral, more cloud in the basin mirror like the target)   // r8: ?cloudsoft= edge width of the deck mask
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let v = 0;
       for (const [f, w, g] of oct) { const fx = x / S * f, fy = y / S * f, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = sm(fx - x0), ty = sm(fy - y0);
         const G = (i, j) => g[((j % f) + f) % f * f + ((i % f) + f) % f];
@@ -1045,7 +1046,8 @@ async function build(scene, ctx) {
   // cloud flipped, as a real reflection), 2×2 procedural atlas, 36 clouds on a 7–28 km ring, bases 1.4–2.1 km above the lake
   // 【估 cover/sizes】; fogged by the shared height haze (clear air at cloud height). ?cu=0 off, ?cun= count, ?cubk= brightness.
   if (Q.get('cu') !== '0') try {
-    const n = +(Q.get('cun') || 36), CUW = +(Q.get('cuw') || 1), atlas = cumulusAtlas();   // r8: ?cuw= cloud size ×
+    const n = +(Q.get('cun') || 80), CUW = +(Q.get('cuw') || 0.55),   // r8 c3: 36 × 1 → 80 × .55 (target: many small cumulus over the ridge; FLIP neutral)
+      atlas = cumulusAtlas();   // r8: ?cuw= cloud size ×
     const pg = new THREE.PlaneGeometry(1, 0.5); pg.translate(0, 0.25, 0);
     const cell = new Float32Array(n); const list = [];
     let sd = 97; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
