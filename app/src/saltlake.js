@@ -946,16 +946,22 @@ async function build(scene, ctx) {
     let legs, torso, head;
     if (Q.get('peoplev') !== '1') {
       const ni = (g) => g.index ? g.toNonIndexed() : g;
-      legs = mergeGeometries([-0.085, 0.085].map(o => ni(new THREE.CylinderGeometry(0.075, 0.06, 0.84, 6).translate(o, 0.42, 0))));
+      // r9 (?walk2=0 → r7 pose): mid-stride legs (±0.24 rad about the hip), counter-swinging arms, slight forward lean, and a
+      // two-tone head (dark hair cap / back of head, skin face) via vertex colours — same 3 instanced draws
+      const W2 = Q.get('walk2') !== '0', st = W2 ? 0.24 : 0, hip = 0.84;
+      legs = mergeGeometries([-0.085, 0.085].map((o, k) => ni(new THREE.CylinderGeometry(0.075, 0.06, 0.84, 6).translate(0, -0.42, 0).rotateX((k ? 1 : -1) * st).translate(o, hip, 0))));
       const tg = new THREE.CylinderGeometry(0.21, 0.16, 0.6, 8); tg.scale(1, 1, 0.62); tg.translate(0, 0.84 + 0.3, 0);
-      const arms = [-1, 1].map(sd => ni(new THREE.CylinderGeometry(0.052, 0.042, 0.62, 5).rotateZ(sd * 0.09).translate(sd * 0.245, 1.12, 0)));
-      torso = mergeGeometries([ni(tg), ...arms]);
+      const arms = [-1, 1].map(sd => ni(new THREE.CylinderGeometry(0.052, 0.042, 0.62, 5).translate(0, -0.29, 0).rotateX(sd * st * 0.8).rotateZ(sd * 0.09).translate(sd * 0.245, 1.41, 0)));
+      torso = mergeGeometries([ni(tg), ...arms]); if (W2) torso.rotateX(0.05);
       head = mergeGeometries([ni(new THREE.SphereGeometry(0.105, 10, 8).scale(0.92, 1.1, 1).translate(0, 1.6, 0)), ni(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 6).translate(0, 1.47, 0))]);
+      if (W2) { const hp = head.attributes.position, hc = new Float32Array(hp.count * 3), cs = new THREE.Color(0xc79a7c).convertSRGBToLinear(), chr = new THREE.Color(0x15110e).convertSRGBToLinear();
+        for (let i = 0; i < hp.count; i++) { const y = hp.getY(i), z = hp.getZ(i), hair = y > 1.64 || (y > 1.52 && z < 0.02); const cc = hair ? chr : cs; hc[i * 3] = cc.r; hc[i * 3 + 1] = cc.g; hc[i * 3 + 2] = cc.b; }
+        head.setAttribute('color', new THREE.BufferAttribute(hc, 3)); }
     } else {
       legs = new THREE.CylinderGeometry(0.16, 0.13, 0.82, 6); legs.translate(0, 0.41, 0);
       torso = new THREE.CylinderGeometry(0.2, 0.17, 0.62, 7); torso.translate(0, 0.82 + 0.31, 0);
       head = new THREE.SphereGeometry(0.115, 8, 6); head.translate(0, 1.58, 0); }
-    const shirt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), pants = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), skin = new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.8 });
+    const shirt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), pants = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), skin = head.attributes.color ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75 }) : new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.8 });
     const n = pts.length, ims = [new THREE.InstancedMesh(legs, pants, n), new THREE.InstancedMesh(torso, shirt, n), new THREE.InstancedMesh(head, skin, n)];
     const SH = [0xf2f2ee, 0xe9e6dc, 0x222326, 0xc23a33, 0x3d63a8, 0xe3c34a, 0x7fa7c9, 0xd78aa0, 0x5c6b4a], PA = [0x23262b, 0x3a4150, 0x6e6658, 0xd9d6cc, 0x1b1b1d];
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
