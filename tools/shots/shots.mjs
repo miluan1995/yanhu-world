@@ -24,6 +24,9 @@ for (const s of list) {
     await p.goto(url, { waitUntil: 'networkidle0', timeout: 300000 }); r.load_s = T();
     const waitF = async (n, max) => { const s0 = Date.now(); while (Date.now() - s0 < max) { if ((await p.evaluate(() => window.__frames || 0)) >= n) return true; await sleep(1000); } return false; };
     r.frame2 = await waitF(2, 600000); r.first_frames_s = T();
+    // city-1 (?city=1): wait until the streamed tiles for this camera are resident (3 idle checks in a row, max 240 s)
+    if (!/[?&]city=0/.test(url)) {   // city-2: on by default
+      let idle = 0; const s0 = Date.now(); while (Date.now() - s0 < 240000 && idle < 3) { idle = (await p.evaluate(() => window.__cityBusy ?? 0)) ? 0 : idle + 1; await sleep(1000); } r.city_wait_s = T(); }
     const f0 = await p.evaluate(() => { const f = window.__frames; document.querySelector('[data-w="clear"]').click(); return f; });
     r.after_click = await waitF(f0 + 3, 600000); r.settled_s = T();
     const ts = Date.now(); await p.screenshot({ path: `${out}/${id}.png` }); r.screenshot_s = (Date.now() - ts) / 1000;
@@ -31,6 +34,7 @@ for (const s of list) {
     r.fps_est = r.median_frame_ms ? +(1000 / r.median_frame_ms).toFixed(2) : null;
     r.draw = await p.evaluate(() => window.__yhDraw || null);   // r5: draw calls of the last frame (shadow+mirror+main+post)
     r.hist = await p.evaluate(() => window.__yhHist || null);
+    r.city = await p.evaluate(() => window.__cityStats || null);   // city-1: bytes streamed, tiles per LOD
     r.gi = await p.evaluate(() => window.__giState || null); r.interactive_s = await p.evaluate(() => window.__yhInteractiveAt || null);
     r.cubench = await p.evaluate(() => (window.__cubench ? window.__cubench() : null)).catch((e) => String(e).slice(0, 200));   // r10: ?cubench=1 cloud-pass timing
     r.logs = logs; r.ok = true;
