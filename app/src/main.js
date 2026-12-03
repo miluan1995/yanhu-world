@@ -392,6 +392,7 @@ window.__yhDiag = () => diag(scene, camera);
 function buildFarLOD() {
   const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
   const cityRoot = scene.getObjectByName('city'); if (cityRoot) cityRoot.traverse(o => skip.add(o));   // city-1 tiles carry their own LODs
+  const shp = scene.getObjectByName('shproxy'); if (shp) shp.traverse(o => skip.add(o));   // city-5: depth-only shadow proxies (were copied in as white speckles)
   window.__yhCull?.reset(); scene.updateMatrixWorld(true);
   const texMean = new Map(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const g2 = cv.getContext('2d', { willReadFrequently: true });
   const meanOf = (t) => { if (!t) return null; if (texMean.has(t)) return texMean.get(t); let c = null;
