@@ -145,7 +145,7 @@ export async function init(scene, { camera, base }) {
     window.__cityBusy = (window.__cityBusy || 0) + 1;
     try {
       const result = await load(scene, B, e.p, signal);
-      if (signal.aborted) { scene.remove(result.root); disposeRoot(result.root); return; }
+      if (signal.aborted) { scene.remove(result.root); disposeRoot(result.root); e.status = 'idle'; e.attempts = 0; e.retryAt = 0; return; }
       e.root = result.root; e.bytes = result.bytes; e.nb = result.nb;
       e.status = 'loaded'; e.attempts = 0; e.retryAt = 0;
       if (e.farSlot >= 0) hole('far', e.farSlot, e.p.extent);
