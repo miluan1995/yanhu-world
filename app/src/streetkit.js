@@ -58,12 +58,13 @@ function frames(pts) {   // per point: tangent (x, z), lateral normal (= roads.j
   return F;
 }
 // horizontal ribbon between lateral offsets o0..o1 at lift (above heightAt); u = along / U, v = (o - o0) / V
-function ribbon(A, pts, F, o0, o1, lift, H, tile, mode, s0 = 0, s1 = Infinity) {
+// streets-4: ext (optional, per point, m) widens the outer edge — o1 on the + side (ext > 0), o0 on the − side (ext < 0)
+function ribbon(A, pts, F, o0, o1, lift, H, tile, mode, s0 = 0, s1 = Infinity, ext = null) {
   const [U, V] = T[tile]; let prev = -1;
   for (let i = 0; i < pts.length; i++) {
     const f = F[i]; if (f.s < s0 - 2 || f.s > s1 + 2) { prev = -1; continue; }
-    const base = [];
-    for (const o of [o0, o1]) { const x = pts[i][0] + f.nx * o, z = pts[i][1] + f.nz * o;
+    const base = [], e = ext ? ext[i] : 0;
+    for (const o of [o0 + Math.min(e, 0), o1 + Math.max(e, 0)]) { const x = pts[i][0] + f.nx * o, z = pts[i][1] + f.nz * o;
       base.push(A.v([x, H(x, z) + lift, z], [0, 1, 0], [f.s / U, (o - o0) / V], tile, mode, [1, 1, 1], [f.tx, 0, f.tz])); }
     if (prev >= 0) A.i.push(prev, prev + 1, base[0], prev + 1, base[1], base[0]);
     prev = base[0];
@@ -169,6 +170,13 @@ export async function loadKit(base, st) {
   return { kit: { c, n }, fac: { c: fc, n: fn }, tpl };
 }
 
+// streets-4 forecourt (gen_block.forecourt): r.fc = [plus, minus] runs [[i0, [dm…]]] on the 2 m resample → signed metres per point.
+// Paves the setback between the walk and the building frontage (≤ 12 m 【估】) so shopfronts stand on paving (?fc=0 off).
+const FCX = new URLSearchParams(location.search).get('fc') !== '0';
+function fcExt(r, n, sd) {
+  const e = new Float32Array(n); for (const [i0, v] of (r.fc || [])[sd > 0 ? 0 : 1] || []) for (let k = 0; k < v.length && i0 + k < n; k++) e[i0 + k] = sd * v[k] / 10;
+  return e;
+}
 // surfaces for every kit road (built once) — returns a geometry
 export function buildSurfaces(K, H) {
   const A = new Acc();
@@ -178,7 +186,7 @@ export function buildSurfaces(K, H) {
     for (const sd of [1, -1]) {
       kerbSweep(A, pts, F, sd, hw, lift, H);
       const o0 = sd > 0 ? hw + 0.3 : -hw - sw, o1 = sd > 0 ? hw + sw : -hw - 0.3;
-      ribbon(A, pts, F, o0, o1, top + 0.006, H, 'paving', 0);
+      ribbon(A, pts, F, o0, o1, top + 0.006, H, 'paving', 0, 0, Infinity, FCX ? fcExt(r, pts.length, sd) : null);   // + forecourt to the frontage
       const oc = sd * (hw + 0.3 + (sw - 0.3) * 0.62), L = F[F.length - 1].s;   // 盲道 行进 strip, 0.6 m, ~60 % across the walk 【估】
       ribbon(A, pts, F, oc - 0.3, oc + 0.3, top + 0.009, H, 'tact5', 0, 1.2, L - 1.2);
       for (let s = 0; s < L; s += 80) ribbon(A, pts, F, oc - 0.3, oc + 0.3, top + 0.01, H, 'tact3', 0, s, s + 1.2);   // 提示 at the ends / every 80 m (crossings 【估】)
