@@ -9,6 +9,28 @@
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(location.search);
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+async function fetchWithRetry(url, kind = 'json', maxAttempts = 4) {
+  let lastError;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        const error = new Error(`HTTP ${response.status} loading ${url}`);
+        if (response.status < 500 && response.status !== 408 && response.status !== 429) error.retryable = false;
+        throw error;
+      }
+      if (kind === 'arrayBuffer') return await response.arrayBuffer();
+      if (kind === 'text') return await response.text();
+      return await response.json();
+    } catch (error) {
+      if (error.retryable === false) throw error;
+      lastError = error;
+      if (attempt + 1 < maxAttempts) await wait(350 * 2 ** attempt);
+    }
+  }
+  throw lastError;
+}
 class Acc {   // vertex-colour triangles, non-indexed → computeVertexNormals gives face normals (GTAO needs real normals, city-7g)
   constructor() { this.p = []; this.c = []; }
   tri(a, b, c, col) { for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.c.push(col.r, col.g, col.b); } }
@@ -34,26 +56,45 @@ function buildingMat() {   // walls with the city LOD1 world-space window grid (
 export async function init(scene, { camera, base }) {
   if (Q.get('ring') === '0') return null;
   const B = base + 'ring/';
-  let idx; try { idx = await (await fetch(B + 'index.json')).json(); } catch (e) { console.warn('ring: no data', e); return null; }
-  const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, s: 0 }));
-  const stats = window.__ringStats = { loaded: [], bytes: 0, buildings: 0 };
+  let idx;
+  try { idx = await fetchWithRetry(B + 'index.json'); }
+  catch (e) { console.warn('ring: index unavailable after retries', e); return null; }
+  const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, state: 'idle', attempts: 0, retryAt: 0 }));
+  const stats = window.__ringStats = { loaded: [], failed: [], bytes: 0, buildings: 0 };
   let nF = 0, nV = 0;
   const hole = (list, k, E) => { const H = window.__slHoles?.[list]; if (H && k < H.value.length) H.value[k].set(E.x0, E.z0, E.x1, E.z1); };
-  const tick = () => { const c = camera.position;
-    for (const e of st) { if (e.s) continue; const E = e.p.extent;
+  const tick = () => {
+    const c = camera.position;
+    for (const e of st) {
+      if (e.state !== 'idle' || Date.now() < e.retryAt) continue;
+      const E = e.p.extent;
       if (Math.hypot(Math.max(E.x0 - c.x, 0, c.x - E.x1), Math.max(E.z0 - c.z, 0, c.z - E.z1)) > e.p.R * K) continue;
-      e.s = 1; window.__cityBusy = (window.__cityBusy || 0) + 1;
-      load(e.p).then((n) => { stats.loaded.push(e.p.file); stats.bytes += n.bytes; stats.buildings += n.nb;
-          if (e.p.kind === 'far') hole('far', nF++, E); hole('vill', nV++, E); })
-        .catch(err => console.error('ring', e.p.file, err)).finally(() => { window.__cityBusy--; e.s = 2; }); } };
-  tick(); setInterval(tick, 300);
+      e.state = 'loading'; window.__cityBusy = (window.__cityBusy || 0) + 1;
+      load(e.p).then((n) => {
+        stats.loaded.push(e.p.file); stats.bytes += n.bytes; stats.buildings += n.nb;
+        if (e.p.kind === 'far') hole('far', nF++, E); hole('vill', nV++, E);
+        e.state = 'loaded';
+      }).catch(err => {
+        e.attempts++;
+        e.state = e.attempts < 4 ? 'idle' : 'error';
+        e.retryAt = Date.now() + Math.min(1000 * 2 ** (e.attempts - 1), 8000);
+        if (e.state === 'error') stats.failed.push({ file: e.p.file, error: String(err) });
+        console.error('ring: load attempt ' + e.attempts + '/4 for ' + e.p.file, err);
+      }).finally(() => { window.__cityBusy--; });
+    }
+  };
+  tick();
+  const iv = setInterval(() => {
+    tick();
+    if (st.every(e => e.state === 'loaded' || e.state === 'error')) clearInterval(iv);
+  }, 300);
 
   async function load(p) {
-    const r = await fetch(B + p.file); const txt = await r.text(); const d = JSON.parse(txt); let bytes = txt.length;
+    const txt = await fetchWithRetry(B + p.file, 'text'); const d = JSON.parse(txt); let bytes = txt.length;
     const E = p.extent, root = new THREE.Group(); root.name = 'ring-' + p.i + '-' + p.j;
     let hAt = null;
     if (p.kind === 'far') {
-      const ab = await (await fetch(B + p.terrain.file)).arrayBuffer(); bytes += ab.byteLength;
+      const ab = await fetchWithRetry(B + p.terrain.file, 'arrayBuffer'); bytes += ab.byteLength;
       const H = new Float32Array(ab), n = p.terrain.n, s = p.terrain.step;
       hAt = (x, z) => { const j = Math.min(Math.max((x - E.x0) / s, 0), n - 1.001), i = Math.min(Math.max((z - E.z0) / s, 0), n - 1.001), j0 = j | 0, i0 = i | 0, a = j - j0, b = i - i0;
         return (H[i0 * n + j0] * (1 - a) + H[i0 * n + j0 + 1] * a) * (1 - b) + (H[(i0 + 1) * n + j0] * (1 - a) + H[(i0 + 1) * n + j0 + 1] * a) * b; };
