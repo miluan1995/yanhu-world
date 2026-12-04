@@ -94,7 +94,7 @@ export async function init(scene, { camera, base }) {
         const rc = h < 4.5 ? tileC : roofC; for (let q = 1; q + 1 < n; q++) acc.tri([pts[0][0], y1, pts[0][1]], [pts[q][0], y1, pts[q][1]], [pts[q + 1][0], y1, pts[q + 1][1]], rc); }
       const e = ent; if (e.gone || BN.get(key) !== e || !acc.p.length) return;
       const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })); m.name = 'dist-bn'; m.castShadow = m.receiveShadow = false; scene.add(m); window.__yhRegister?.(m); e.m = m;
-      console.log('district: north footprints', key, nb); } catch (err) { console.warn('district bn', key, err); } finally { window.__cityBusy--; } }
+      console.log('district: north footprints', key, nb); } catch (err) { console.warn('district bn', key, err); if (BN.get(key) === ent) BN.delete(key); } finally { window.__cityBusy--; } }
     const tickN = () => { const c = camera.position; for (const [j, i] of ix.bn || []) { const key = j + '_' + i, d = rectD(c, j, i), e = BN.get(key);
       if (!e && d < Rn) { const ent = {}; BN.set(key, ent); loadN(j, i, key, ent); }
       else if (e && d > Rd) { e.gone = 1; if (e.m) { scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); } BN.delete(key); } }
