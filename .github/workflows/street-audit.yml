@@ -1,0 +1,35 @@
+name: Street data audit
+on:
+  pull_request:
+    branches: [streets-wip]
+    paths:
+      - 'tools/streets/audit_muse.py'
+      - 'tools/streets/test_audit_muse.py'
+      - 'tools/streets/muse_*.json'
+      - 'tools/streets/F1.json'
+      - 'app/public/data/buildings.json'
+  push:
+    branches: [streets-wip]
+    paths:
+      - 'tools/streets/audit_muse.py'
+      - 'tools/streets/test_audit_muse.py'
+      - 'tools/streets/muse_*.json'
+      - 'tools/streets/F1.json'
+      - 'app/public/data/buildings.json'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run audit regression tests
+        run: python -m unittest discover -s tools/streets -p 'test_audit_muse.py' -v
+      - name: Audit street metadata
+        run: |
+          python tools/streets/audit_muse.py
+          python tools/streets/audit_muse.py --format csv > "$RUNNER_TEMP/muse-audit.csv"

@@ -142,16 +142,22 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None, road=None
     if len(p) > 2 and math.hypot(p[0][0] - p[-1][0], p[0][1] - p[-1][1]) < 0.05: p = p[:-1]
     if area2(p) < 0: p = p[::-1]          # CCW in (x, z) → outward normal of a→c = (dz, -dx)
     s, shop, colhex = fac
+    # A pending record is metadata for review only: none of its geometry or facade
+    # overrides may reach the GLB until the record has been independently verified.
+    muse_flags = (muse or {}).get('flags') or []
+    muse_pending = '【待确认】' in muse_flags
+    if muse:
+        flags.append('Muse %s %s' % (' '.join(muse_flags), muse.get('name', '')))
+    if muse_pending:
+        flags.append('【待确认】 Muse overrides suppressed; using base footprint/facade data')
+        muse = None
     sg = ((muse or {}).get('facade') or {}).get('shop_ground')
-    if isinstance(sg, bool) and s != 6:   # Muse任务4 一层底商 (shop_ground) wins over the facades.json shop row
+    if isinstance(sg, bool) and s != 6:   # verified Muse shop_ground overrides facades.json
         if int(sg) != shop: flags.append('Muse shop_ground %s (facades.json %d)' % (sg, shop))
         shop = int(sg)
     st = styles[str(s)]; fBay = st['bay']; fFl = st['floor'] or max(2.5, b['h'])
     h0 = b['h']; mf = (muse or {}).get('facade') or {}
     colhex = mf.get('colour_hex') or (muse or {}).get('colour_hex') or colhex
-    if muse:   # Muse任务4 (2026-12-04): its own flags travel with the node (【估】 / 【待确认】 + source)
-        flags.append('Muse %s %s' % (' '.join(muse.get('flags') or []), muse.get('name', '')))
-        if '【待确认】' in (muse.get('flags') or []): muse = dict(muse, floors=None)   # conflicting floors: keep the DSM height, storeys from the style
     wall = hexc(colhex); wl = lin(wall)
     shopB = bool(shop) and s != 6
     gH = GH.get(s, 4.2) if shopB else fFl
