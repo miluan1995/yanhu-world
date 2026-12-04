@@ -17,6 +17,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 STREETS = ROOT / "tools" / "streets"
 FIELDS = ("name", "floors", "height_m", "facade", "roof", "source_url", "flags")
+BLOCKING_ISSUES = {
+    "json_error", "missing_footprint_id", "cross_file_conflict",
+    "duplicate_conflict_within_file", "unknown_building_footprint_id",
+    "outside_f1_scope", "missing_f1_muse_record", "reference_data_error",
+}
 
 
 def load_records():
@@ -158,7 +163,7 @@ def main():
                 if isinstance(row.get(key), (dict, list)):
                     row[key] = json.dumps(row[key], ensure_ascii=False)
             writer.writerow(row)
-    return 1 if summary["errors"] else 0
+    return 1 if any(issue.get("type") in BLOCKING_ISSUES for issue in issues) else 0
 
 
 if __name__ == "__main__":
