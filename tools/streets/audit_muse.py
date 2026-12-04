@@ -21,6 +21,7 @@ BLOCKING_ISSUES = {
     "json_error", "missing_footprint_id", "cross_file_conflict",
     "duplicate_conflict_within_file", "unknown_building_footprint_id",
     "outside_f1_scope", "missing_f1_muse_record", "reference_data_error",
+    "duplicate_f1_scope_id", "missing_f1_scope_id",
 }
 
 
@@ -114,7 +115,24 @@ def audit_f1_scope(records):
                  "detail": str(exc)}]
     try:
         block = json.loads(block_path.read_text(encoding="utf-8"))
-        scope_ids = set(block.get("ids", []))
+        scope_list = block.get("ids", [])
+        if not isinstance(scope_list, list):
+            raise ValueError("F1 ids must be a JSON array")
+        missing_scope_ids = [i for i, fid in enumerate(scope_list) if not fid]
+        if missing_scope_ids:
+            issues.extend({"type": "missing_f1_scope_id", "row": i + 1,
+                           "detail": "F1 scope contains an empty footprint ID"}
+                          for i in missing_scope_ids)
+        seen = set()
+        duplicate_ids = set()
+        for fid in scope_list:
+            if fid in seen:
+                duplicate_ids.add(fid)
+            seen.add(fid)
+        for fid in sorted(duplicate_ids, key=str):
+            issues.append({"type": "duplicate_f1_scope_id", "footprint_id": fid,
+                           "detail": "F1.json ids contains this footprint ID more than once"})
+        scope_ids = {fid for fid in scope_list if fid}
     except Exception as exc:
         return [{"type": "reference_data_error", "file": str(block_path.relative_to(ROOT)),
                  "detail": str(exc)}]
