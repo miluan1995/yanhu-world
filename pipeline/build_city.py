@@ -215,6 +215,8 @@ rgb = lut[wc[wi, wj]]
 # Parallel semantic raster: unknown WorldCover codes remain 0 instead of inheriting the built-up RGB fallback.
 ground_class_img = Image.fromarray(worldcover_class_array(wc[wi, wj]), mode='L')
 ground_class_draw = ImageDraw.Draw(ground_class_img)
+ground_source_img = Image.fromarray(np.where(np.asarray(ground_class_img) > 0, 1, 0).astype(np.uint8), mode='L')
+ground_source_draw = ImageDraw.Draw(ground_source_img)
 del PXg, PZg, plon, plat, wi, wj
 img = Image.fromarray(rgb).filter(ImageFilter.GaussianBlur(1.2))
 noise = np.random.default_rng(7).normal(0, 5, (PZ, PX, 1)).astype(np.int16)
@@ -230,15 +232,20 @@ for f in osm['landuse']:
     col = LC.get(k)
     if col and len(f['p']) >= 3: dr.polygon([tp(*c) for c in f['p']], fill=col)
     cls = osm_landuse_class(t)
-    if cls and len(f['p']) >= 3: ground_class_draw.polygon([tp(*c) for c in f['p']], fill=cls)
+    if cls and len(f['p']) >= 3:
+        pts = [tp(*c) for c in f['p']]
+        ground_class_draw.polygon(pts, fill=cls)
+        ground_source_draw.polygon(pts, fill=2)
 for f in osm['water']:
     if len(f['p']) >= 3 and f['p'][0] == f['p'][-1]:
         dr.polygon([tp(*c) for c in f['p']], fill=LC['water'])
         ground_class_draw.polygon([tp(*c) for c in f['p']], fill=8)
+        ground_source_draw.polygon([tp(*c) for c in f['p']], fill=3)
     elif f['t'].get('waterway'):
         pts = [tp(*c) for c in f['p']]
         dr.line(pts, fill=LC['water'], width=max(1, int(6 * SC)))
         ground_class_draw.line(pts, fill=8, width=max(1, int(6 * SC)))
+        ground_source_draw.line(pts, fill=3, width=max(1, int(6 * SC)))
 WIDTH = dict(motorway=26, trunk=24, primary=20, secondary=16, tertiary=12, primary_link=8, secondary_link=8, trunk_link=8, motorway_link=8,
              tertiary_link=7, residential=7, unclassified=7, living_street=6, service=5, pedestrian=10, footway=3, path=2.5, steps=3, cycleway=3, track=4)
 roads = []
@@ -258,9 +265,12 @@ for w, c, p in roads:
     col = (150, 144, 132) if c in SOFT else (96, 90, 84) if c == 'rail' else (52, 54, 56)
     dr.line(p, fill=col, width=max(1, int(w * SC)), joint='curve')
     cls = osm_road_class(c, 'rail' if c == 'rail' else None)
-    if cls: ground_class_draw.line(p, fill=cls, width=max(1, int(w * SC)), joint='curve')
+    if cls:
+        ground_class_draw.line(p, fill=cls, width=max(1, int(w * SC)), joint='curve')
+        ground_source_draw.line(p, fill=4, width=max(1, int(w * SC)), joint='curve')
 ground = np.asarray(img)
 ground_classes = np.asarray(ground_class_img, dtype=np.uint8)
+ground_sources = np.asarray(ground_source_img, dtype=np.uint8)
 print('ground', ground.shape, 'roads', len(roads), 'unknown coverage px', int((ground_classes == 0).sum()))
 # city-5 · colour continuity at the north-world seam (CITY_SEAM=0 off): within SEAM_B m outside the north rect the tile
 # ground keeps its own detail (roads, land cover edges) but takes the north world's low-frequency colour — the north
@@ -297,8 +307,10 @@ qa_primary = rows_env is None or os.environ.get('CITY_GROUND_QA_PRIMARY') == '1'
 if qa_dir and qa_primary:
     os.makedirs(qa_dir, exist_ok=True)
     Image.fromarray(ground_classes, mode='L').save(os.path.join(qa_dir, 'ground-coverage-classes.png'), optimize=True)
+    Image.fromarray(ground_sources, mode='L').save(os.path.join(qa_dir, 'ground-coverage-source.png'), optimize=True)
     Image.fromarray(np.where(ground_classes == 0, 255, 0).astype(np.uint8), mode='L').save(os.path.join(qa_dir, 'ground-coverage-unknown.png'), optimize=True)
     counts = {str(k): int((ground_classes == k).sum()) for k in CLASS_NAMES}
+    source_counts = {str(k): int((ground_sources == k).sum()) for k in range(5)}
     with open(os.path.join(qa_dir, 'ground-coverage.json'), 'w', encoding='utf-8') as fp:
         json.dump({
             'frame': 'world x east m, z south m; origin 110.99099E 35.01529N; y up',
@@ -307,6 +319,8 @@ if qa_dir and qa_primary:
             'pixel_size_m': round(1.0 / SC, 4),
             'class_names': {str(k): v for k, v in CLASS_NAMES.items()},
             'class_pixel_counts': counts,
+            'source_codes': {'0': 'unknown/no source', '1': 'ESA WorldCover', '2': 'OSM landuse/natural/leisure/amenity polygon', '3': 'OSM water polygon/way', '4': 'OSM road/path/rail line'},
+            'source_pixel_counts': source_counts,
             'unknown_pixel_count': counts['0'],
             'sources': ['ESA WorldCover 2021 v200 (CC BY 4.0)', 'OpenStreetMap contributors (ODbL)'],
             'precedence': 'OSM tagged landuse/natural/leisure/amenity polygons overlay WorldCover; OSM water overlays polygons; OSM roads/paths/rail overlay both. Unknown remains class 0.'
