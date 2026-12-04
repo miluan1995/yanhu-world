@@ -91,7 +91,20 @@ district_buildings = read_json("district/bld.json")
 landmarks = read_json("district/lm.json")
 if not isinstance(roads.get("roads"), list) or not isinstance(district_buildings.get("b"), list) or not isinstance(landmarks.get("sdl"), dict):
     raise SystemExit("[data:validate] malformed district roads/buildings/landmarks")
-for j, i in district.get("bn", []):
+bn_chunks = district.get("bn", [])
+if not isinstance(bn_chunks, list):
+    raise SystemExit("[data:validate] district index bn must be a list")
+seen_bn = set()
+for entry in bn_chunks:
+    # build_district.py writes [column, row, building_count] for each chunk.
+    if not isinstance(entry, list) or len(entry) != 3:
+        raise SystemExit(f"[data:validate] malformed district building chunk entry: {entry!r}")
+    j, i, count = entry
+    if not all(isinstance(v, int) for v in (j, i, count)) or count < 1:
+        raise SystemExit(f"[data:validate] invalid district building chunk metadata: {entry!r}")
+    if (j, i) in seen_bn:
+        raise SystemExit(f"[data:validate] duplicate district building chunk: {j}_{i}")
+    seen_bn.add((j, i))
     need_file(f"district/bn/{j}_{i}.bin")
 
 print(f"[data:validate] OK: {len(tiles)} city tiles, {len(patches)} ring patches, "
