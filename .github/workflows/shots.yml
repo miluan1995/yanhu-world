@@ -8,7 +8,7 @@ on:
       only: { description: 'comma list of shot ids (causeway_noon,...); empty = all', required: false, default: '' }
   push:
     branches: [main]
-    paths: ['app/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**']
+    paths: ['app/**', '.github/actions/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/build_data.sh', 'pipeline/validate_data.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**']
     # ci-gate-1: pages.yml deploys main only after this workflow's push run succeeds; keep its paths-ignore + gate regex in sync with this list
 permissions: { contents: read }
 concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}', cancel-in-progress: true }
@@ -28,8 +28,7 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci
         working-directory: app
-      - uses: ./.github/actions/city-tiles   # city-2: city tiles are built here (never committed)
-      - uses: ./.github/actions/ring-data   # city-8: 解州 patch + village ring / G521 corridor (never committed)
+      - uses: ./.github/actions/data-build   # one local/CI data pipeline + structural validation
       - run: npx vite build
         working-directory: app
       - run: npm install --no-audit --no-fund
