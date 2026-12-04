@@ -3,26 +3,30 @@
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function fetchResponse(url, init = {}, { attempts = 3, baseDelay = 300 } = {}) {
-  let lastError;
   for (let attempt = 0; attempt < attempts; attempt++) {
+    let response;
     try {
-      const response = await fetch(url, init);
-      if (response.ok) return response;
-      const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
-      const error = new Error(`HTTP ${response.status} while loading ${url}`);
-      if (!retryable || attempt === attempts - 1) throw error;
-      lastError = error;
+      response = await fetch(url, init);
     } catch (error) {
-      if (init.signal?.aborted) throw error;
-      if (error.message?.startsWith('HTTP ') && !/HTTP (408|429|5\d\d) /.test(error.message)) throw error;
-      lastError = error;
+      if (init.signal?.aborted || error.name === 'AbortError') throw error;
+      error.retryable = true;
       if (attempt === attempts - 1) throw error;
+      await sleep(baseDelay * (2 ** attempt));
+      continue;
     }
+    if (response.ok) return response;
+    const error = new Error(`HTTP ${response.status} while loading ${url}`);
+    error.status = response.status;
+    error.retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+    if (!error.retryable || attempt === attempts - 1) throw error;
     await sleep(baseDelay * (2 ** attempt));
   }
-  throw lastError || new Error(`Failed to load ${url}`);
+  throw new Error(`Failed to load ${url}`);
 }
 
+export async function fetchText(url, init, options) {
+  return (await fetchResponse(url, init, options)).text();
+}
 export async function fetchJSON(url, init, options) {
   return (await fetchResponse(url, init, options)).json();
 }

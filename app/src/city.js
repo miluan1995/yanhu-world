@@ -131,7 +131,7 @@ async function build(scene, { camera, base, mats }) {
   // r1b perf: the 64 LOD2 tile meshes are merged into ONE draw (world-space float copy + per-vertex tile id); a tile whose
   // LOD1/LOD0 is shown is dropped in the vertex shader (uniform mask) → 1 draw in the main pass and 1 in the mirror.
   const tiles = new Map();   // key r,c → { t, idx, cur, obj: [l0, l1], want, loading }
-  man.tiles.forEach((t, i) => tiles.set(t.r + ',' + t.c, { t, idx: i, cur: 2, obj: [null, null], want: 2, loading: false }));
+  man.tiles.forEach((t, i) => tiles.set(t.r + ',' + t.c, { t, idx: i, cur: 2, obj: [null, null], want: 2, loading: false, retryAt: [0, 0], failed: [false, false], bandRetryAt: 0, bandFailed: false }));
   const l2s = await Promise.all(man.lod2.map(f => fetchGLB(f)));
   const parts = [];
   for (const g of l2s) { g.scene.updateMatrixWorld(true);
@@ -207,18 +207,18 @@ async function build(scene, { camera, base, mats }) {
       if (e.obj[e.want]) { if (e.cur !== e.want) { e.cur = e.want; show(e); } continue; }
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
       const alt = e.obj[e.want === 0 ? 1 : 0]; if (alt && e.cur !== (e.want === 0 ? 1 : 0)) { e.cur = e.want === 0 ? 1 : 0; show(e); }
-      if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
+      if (!e.loading && !e.failed[e.want] && Date.now() >= e.retryAt[e.want] && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
         fetchGLB(e.t.files[lod]).then(g => { const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
-          .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
+          .catch(err => { if (err.retryable === false) e.failed[lod] = true; else e.retryAt[lod] = Date.now() + 5000; console.warn('city tile', e.t.files[lod], err); }).finally(() => { e.loading = false; inflight--; }); }
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)
     if (DBA > 0) for (const [, e, v] of order) { const f = e.t.files[2]; if (!f) continue;
       const db = CP && p.y < 120 ? DBG : DBA, bw = e.want === 2 && v && e.d < db;
       if (e.band) { e.band.visible = bw && e.cur === 2; if (e.d > db + T) { root.remove(e.band); e.band.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); e.band = null; } continue; }
-      if (bw && !e.bandLoading && inflight < MAXQ && settled) { e.bandLoading = true; inflight++;
+      if (bw && !e.band && !e.bandLoading && !e.bandFailed && Date.now() >= e.bandRetryAt && inflight < MAXQ && settled) { e.bandLoading = true; inflight++;
         fetchGLB(f).then(g => { const s = g.scene; s.traverse(o => { o.layers.set(LAYER); if (o.isMesh) { o.material.dispose?.(); o.material = bandMat; o.castShadow = o.receiveShadow = false; o.name = 'city-band'; } });
           s.visible = false; root.add(s); e.band = s; window.__yhRegister?.(s); })
-          .catch(err => console.warn('city band', f, err)).finally(() => { e.bandLoading = false; inflight--; }); } }
+          .catch(err => { if (err.retryable === false) e.bandFailed = true; else e.bandRetryAt = Date.now() + 5000; console.warn('city band', f, err); }).finally(() => { e.bandLoading = false; inflight--; }); } }
     const st = window.__cityStats.lod = [0, 0, 0]; for (const e of tiles.values()) st[e.cur]++;
     window.__cityStats.band = [...tiles.values()].filter(e => e.band && e.band.visible).length;
     if (CP) for (const e of tiles.values()) { const o = e.obj[0]; if (!o || !o.userData.cast) continue;

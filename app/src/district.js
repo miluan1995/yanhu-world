@@ -85,7 +85,7 @@ export async function init(scene, { camera, base }) {
     // walls + fan roofs, no shadows). The south strip (lat < 35.13) stays bld.json from the ring pack.
     const BN = new Map(), CHB = ix.bnChunk || 3200, Rn = R, Rd = R + 2000, pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
     const rectD = (c, j, i) => { const x0 = ix.x0 + j * CHB, z0 = ix.z0 + i * CHB; return Math.hypot(Math.max(x0 - c.x, 0, c.x - x0 - CHB), Math.max(z0 - c.z, 0, c.z - z0 - CHB)); };
-    async function loadN(j, i, key, ent) { window.__cityBusy++; try {
+    async function loadN(j, i, key, ent) { ent.loading = true; ent.retryAt = 0; window.__cityBusy++; try {
       const a = new Int16Array(await fetchArrayBuffer(B + 'bn/' + key + '.bin')), ox = ix.x0 + (j + 0.5) * CHB, oz = ix.z0 + (i + 0.5) * CHB, acc = new Acc(); let k = 0, nb = 0;
       while (k < a.length) { const n = a[k], h = a[k + 1] * 0.1, y = a[k + 2] * 0.1, pts = []; k += 3; for (let q = 0; q < n; q++, k += 2) pts.push([ox + a[k] * 0.1, oz + a[k + 1] * 0.1]);
         const y0 = y - 3, y1 = y + Math.max(h, 2.5), cl = pal[(nb++ * 7) % pal.length]; let A2 = 0;
@@ -94,9 +94,10 @@ export async function init(scene, { camera, base }) {
         const rc = h < 4.5 ? tileC : roofC; for (let q = 1; q + 1 < n; q++) acc.tri([pts[0][0], y1, pts[0][1]], [pts[q][0], y1, pts[q][1]], [pts[q + 1][0], y1, pts[q + 1][1]], rc); }
       const e = ent; if (e.gone || BN.get(key) !== e || !acc.p.length) return;
       const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })); m.name = 'dist-bn'; m.castShadow = m.receiveShadow = false; scene.add(m); window.__yhRegister?.(m); e.m = m;
-      console.log('district: north footprints', key, nb); } catch (err) { console.warn('district bn', key, err); } finally { window.__cityBusy--; } }
+      console.log('district: north footprints', key, nb); } catch (err) { console.warn('district bn', key, err); if (BN.get(key) === ent) { ent.loading = false; if (err.retryable === false) ent.failed = true; else ent.retryAt = Date.now() + 5000; } } finally { window.__cityBusy--; } }
     const tickN = () => { const c = camera.position; for (const [j, i] of ix.bn || []) { const key = j + '_' + i, d = rectD(c, j, i), e = BN.get(key);
       if (!e && d < Rn) { const ent = {}; BN.set(key, ent); loadN(j, i, key, ent); }
+      else if (e && d < Rn && !e.loading && !e.failed && e.retryAt && Date.now() >= e.retryAt) loadN(j, i, key, e);
       else if (e && d > Rd) { e.gone = 1; if (e.m) { scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); } BN.delete(key); } }
       window.__districtStats && (window.__districtStats.bn = [...BN.values()].filter(e => e.m).length); };
     tick(); tickN(); setInterval(() => { tick(); tickN(); }, 400);
