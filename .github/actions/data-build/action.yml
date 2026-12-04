@@ -12,7 +12,7 @@ runs:
           app/public/data/ring
           app/public/data/ridge
           app/public/data/district
-        key: world-data-v1-${{ hashFiles('pipeline/build_data.sh', 'pipeline/validate_data.py', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**', 'app/package.json', '.github/actions/data-build/action.yml') }}
+        key: world-data-v1-${{ hashFiles('pipeline/build_data.sh', 'pipeline/validate_data.py', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**', 'app/public/data/world.json', 'app/public/data/terrain.bin', 'app/public/data/ground.jpg', 'app/public/data/saltlake/**', 'app/package.json', '.github/actions/data-build/action.yml') }}
     - if: steps.data.outputs.cache-hit != 'true'
       uses: actions/setup-python@v5
       with:
