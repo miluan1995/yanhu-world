@@ -13,6 +13,8 @@ A camera is defined only for a photo that is eye level (机位 not 航拍/俯瞰
   provisional  (only with --provisional) the street's OSM centreline centroid from rows.json, because the photo has no
                coordinates — flagged "provisional"; such a camera is fine for "did this block get worse than main"
                (both frames come from the same pose) but its absolute FLIP against the photo means little.
+Provisional positions are snapped onto the nearest centreline of the street's own OSM road (app/public/data/roads.json,
+name match, ≤ 300 m; else any road ≤ 60 m) and the heading is aligned with that road when within 45° of the photo's.
 Eye height: rendered terrain height (terrain.bin, same triangle split as app/src/main.js heightAt) + 1.6 m.
 Target: 100 m along the heading at the same height. vfov 60 (photos carry no lens data).
 ?cam= is in the 钟楼-local frame (landmarks.json zhonglou rot) — converted here.
@@ -71,6 +73,7 @@ def main():
     def local(X, Y, Z):   # inverse of main.js shotCam w(): world = (L.x + x c + z s, L.y + y, L.z - x s + z c)
         dx, dz = X - L['x'], Z - L['z']; return dx * c - dz * s, Y - L.get('y', 0), dx * s + dz * c
     rows = {r['id']: r for r in json.load(open(a.rows))}
+    roads = json.load(open(os.path.join(a.data, 'roads.json')))
     rig, rdir = {}, {}   # (street id, file) → 机位 / 方向 text from each folder's 清单.txt (first line "F1 红旗街")
     for root, _, files in os.walk(os.path.join(a.ref, 'doubao-F')):
         if '清单.txt' not in files: continue
@@ -100,6 +103,21 @@ def main():
             src = None; why = why or 'no coordinates'
         if why: skipped.append({'photo': photo, 'street': sid, 'why': why}); continue
         X, Z = ll2xz(lon, lat)
+        if src == 'street_centroid':   # a centroid can sit beside the road (inside a block) → snap onto the named road's centreline
+            base = re.sub(r'[（(].*', '', rows[sid]['name']); seg = None
+            for cand in ([r for r in roads if r.get('n') and r['n'].startswith(base) and '辅路' not in r['n']], roads):
+                for r in cand:
+                    for (x0, z0), (x1, z1) in zip(r['p'], r['p'][1:]):
+                        vx, vz = x1 - x0, z1 - z0; L2 = vx * vx + vz * vz or 1e-9; t = max(0, min(1, ((X - x0) * vx + (Z - z0) * vz) / L2))
+                        px, pz = x0 + t * vx, z0 + t * vz; d = math.hypot(X - px, Z - pz)
+                        if seg is None or d < seg[0]: seg = (d, px, pz, vx, vz, r.get('n') or '?')
+                if seg and seg[0] < (300 if cand is not roads else 60): break
+                seg = None
+            if seg:
+                X, Z = seg[1], seg[2]; b = math.degrees(math.atan2(seg[3], -seg[4])) % 360
+                b = min((b, (b + 180) % 360), key=lambda v: abs((v - hd + 180) % 360 - 180))
+                if abs((b - hd + 180) % 360 - 180) <= 45: hd = round(b, 1); flags.append('heading_along_road')
+                flags.append(f'snapped_to_road:{seg[5]}:{seg[0]:.0f}m')
         if not (E['x0'] < X < E['x1'] and E['z0'] < Z < E['z1']): skipped.append({'photo': photo, 'street': sid, 'why': 'outside terrain extent'}); continue
         Y = ter.at(X, Z) + EYE; h = math.radians(hd); TX, TZ = X + AHEAD * math.sin(h), Z - AHEAD * math.cos(h)
         p0, p1 = local(X, Y, Z), local(TX, Y, TZ)

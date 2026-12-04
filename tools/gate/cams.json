@@ -2,7 +2,7 @@
  {
   "name": "gate_F3_02",
   "t": "noon",
-  "cam": "367.1,5.0,116.5,334.1,5.0,210.9,60",
+  "cam": "297.7,3.9,118.4,300.5,3.9,218.3,60",
   "street": "F3",
   "photo": "F_F3/02.jpg",
   "ref": "doubao-F/解放路/02.jpg",
@@ -11,16 +11,18 @@
    110.995213,
    35.015392
   ],
-  "heading": 180.0,
+  "heading": 159.1,
   "flags": [
    "heading_inferred",
-   "provisional"
+   "provisional",
+   "heading_along_road",
+   "snapped_to_road:解放路:70m"
   ]
  },
  {
   "name": "gate_F9_01",
   "t": "noon",
-  "cam": "1173.3,3.0,-887.2,1140.3,3.0,-792.8,60",
+  "cam": "1179.3,2.9,-887.6,1186.5,2.9,-787.9,60",
   "street": "F9",
   "photo": "F_F9_人民南路/01.jpg",
   "ref": "doubao-F/人民南路/01.jpg",
@@ -29,10 +31,12 @@
    110.999923,
    35.026331
   ],
-  "heading": 180.0,
+  "heading": 156.6,
   "flags": [
    "heading_inferred",
-   "provisional"
+   "provisional",
+   "heading_along_road",
+   "snapped_to_road:人民南路:6m"
   ]
  }
 ]
