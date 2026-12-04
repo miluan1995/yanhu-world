@@ -132,7 +132,9 @@ def hslab(acc, poly, y, n_up, col, uv1, kind=3):   # horizontal polygon
         rtri(acc, (poly[t[0]][0], y, poly[t[0]][1]), (poly[t[1]][0], y, poly[t[1]][1]), (poly[t[2]][0], y, poly[t[2]][1]), (0, 1 if n_up else -1, 0), col, uv1, kind)
 
 # ---------------- one building ----------------
-def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None):
+DET = {'tile_w': 1, 'tile_l': 2, 'stucco': 3, 'steel_c': 4}   # streets.js facade-detail atlas cells (CC0, kit_assets.py)
+
+def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None, road=None):
     """b = buildings.json record, bi = its index, fac = (style, shop, '#hex'), se_edges = road-facing shop edge indices.
     Returns (wall Acc, roof Acc, meta). lod1 = Acc for the plain prism (walls + roof, colour = LOD0 mean)."""
     W, R = Acc(), Acc(); flags = []
@@ -141,7 +143,11 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None):
     if area2(p) < 0: p = p[::-1]          # CCW in (x, z) → outward normal of a→c = (dz, -dx)
     s, shop, colhex = fac
     st = styles[str(s)]; fBay = st['bay']; fFl = st['floor'] or max(2.5, b['h'])
-    h0 = b['h']; colhex = (muse or {}).get('colour_hex') or colhex
+    h0 = b['h']; mf = (muse or {}).get('facade') or {}
+    colhex = mf.get('colour_hex') or (muse or {}).get('colour_hex') or colhex
+    if muse:   # Muse任务4 (2026-12-04): its own flags travel with the node (【估】 / 【待确认】 + source)
+        flags.append('Muse %s %s' % (' '.join(muse.get('flags') or []), muse.get('name', '')))
+        if '【待确认】' in (muse.get('flags') or []): muse = dict(muse, floors=None)   # conflicting floors: keep the DSM height, storeys from the style
     wall = hexc(colhex); wl = lin(wall)
     shopB = bool(shop) and s != 6
     gH = GH.get(s, 4.2) if shopB else fFl
@@ -154,6 +160,11 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None):
         floors = (1 + max(0, round((h0 - gH) / fFl))) if shopB else max(1, round(h0 / fFl)); h = (gH + (floors - 1) * fFl) if shopB else floors * fFl
         flags.append('【估】 floors = round(GloBFP h %.1f m / style storey %.1f m)' % (h0, fFl))
     if muse and muse.get('height_m'): h = float(muse['height_m'])
+    # facade detail (CC0 tile / render / 彩钢 normal + luminance, streets.js): Muse material, else the style 【估】
+    mat_ = mf.get('material') or ''
+    det = DET['tile_l'] if mat_ == '面砖' else DET['stucco'] if mat_ == '涂料' else 0 if mat_ in ('红砖', '玻璃幕墙') else None
+    if det == DET['tile_l'] and floors >= 10: det = DET['tile_w']   # 【估】 high-rise 面砖 read as small square tiles
+    if det is None: det = DET['steel_c'] if s in (6, 8) else DET['stucco'] if s in (2, 12) else DET['tile_l'] if s in (0, 1, 3, 5, 7) else DET['tile_w'] if s == 4 else 0
     y = b['y']; y0, y1 = y - 2.0, y + h; yg = y + gH if shopB else None
     seed = (bi % 997) / 997.0; vroof = (1 + (h - gH) / fFl) if shopB else h / fFl
     uv1 = (vroof, seed)
@@ -208,6 +219,9 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None):
     if o is None or o['fill'] < 0.82 or o['hv'] > 9 or o['hu'] > 40:
         if kind in ('g', 'x'): kind = 'f'
     if h < 4 and kind == 'f': kind = 'n'
+    mr = (muse or {}).get('roof')
+    if mr == '坡顶' and kind not in ('g', 'x') and o and o['fill'] >= 0.7 and o['hv'] <= 9 and o['hu'] <= 40: kind = 'g'
+    elif mr in ('平顶', '女儿墙', '电梯机房', '太阳能') and kind in ('g', 'x'): kind = 'f'
     tint = hexc(TINT[ord(b['id'][-1]) % len(TINT)]); tl = lin(tint)
     if kind in ('g', 'x'): gable(R, o, y1, wl, kind == 'x', bi, uv1)
     else:
@@ -261,6 +275,23 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None):
                 if shopB and f == 1: continue
                 ys = yb + 0.22 * fFl; balcony(R, a, ux, uz, nx, nz, t0, t1, ys, uv1); nb += 1
         if nb: flags.append('【估】 balconies: %d slabs on the long sides (depth 1.1 m)' % nb)
+    W.UV3 = [(det, 0.0)] * len(W.P)
+    # ---- outdoor AC units on road-facing walls (CC0 3dmodelscc0 AC_Unit_Outdoor, streets.js instances) 【估】 ----
+    ac = []
+    if road and floors >= 2 and s not in (6, 8, 11):
+        for k in range(n):
+            a, c = p[k], p[(k + 1) % n]; L = math.hypot(c[0] - a[0], c[1] - a[1])
+            if L < 6: continue
+            ux, uz = (c[0] - a[0]) / L, (c[1] - a[1]) / L; nx, nz = uz, -ux; mx, mz = (a[0] + c[0]) / 2, (a[1] + c[1]) / 2
+            if road(mx + nx * 3, mz + nz * 3) > road(mx, mz) - 1.5: continue   # wall does not face the street
+            bays = max(1, round(L / fBay)); f0 = 2 if shopB else 1; f1 = (floors - 2) if crown else floors
+            for f in range(f0, f1 + 1):
+                ys = ((yg + (f - 2) * fFl) if shopB else (y + (f - 1) * fFl)) + 0.45
+                for j in range(bays):
+                    if H(bi * 131 + k * 17 + f, j) > (0.16 if tower else 0.22) or len(ac) >= 12: continue
+                    t = (j + 0.5 + (0.3 if H(bi, j + f) < 0.5 else -0.3)) / bays * L
+                    ac.append([round(a[0] + ux * t + nx * 0.28, 2), round(ys, 2), round(a[1] + uz * t + nz * 0.28, 2), round(math.atan2(nx, nz), 3)])
+        if ac: flags.append('【估】 %d AC units (hash placement)' % len(ac))
     # ---- LOD1 prism ----
     if lod1 is not None:
         mean = lin(mul(wall, 0.6))
@@ -270,7 +301,7 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None):
         for t in earclip(p):
             lod1.tri(*[(p[i][0], y1, p[i][1]) for i in t], (0, 1, 0), [(0, 0)] * 3, lin(mul(tint, 0.72)), (0, 0), [(0, 0)] * 3, [(0, 0)] * 3)
     meta = dict(footprint_id=b['id'], index=bi, floors=floors, height_m=round(h, 2), height_globfp_m=h0, style=styles[str(s)]['name'],
-                shop=int(shopB), roof=kind, flags=flags, tris_wall=W.ntri(), tris_roof=R.ntri())
+                shop=int(shopB), roof=kind, flags=flags, tris_wall=W.ntri(), tris_roof=R.ntri(), detail=det, ac=ac)
     return W, R, meta
 
 def canopy(R, a, c, y, bi, k, uv1):   # = roofs.js canopy (outward from the CCW footprint)
@@ -384,19 +415,48 @@ def segments(spec, B, idx, seg_len=400.0):
     names = 'abcdefghijklmnop'
     return [(spec['block'] + '_' + names[i], segs[k]) for i, k in enumerate(sorted(segs))], {fid: (s, side, d) for s, fid, side, d in recs}
 
+def road_dist(spec):
+    CL = spec['centreline']
+    def f(x, z):
+        best = 1e9
+        for c in CL:
+            for i in range(len(c) - 1):
+                (ax, az), (bx, bz) = c[i], c[i + 1]; dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz or 1
+                t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / L2)); best = min(best, math.hypot(ax + dx * t - x, az + dz * t - z))
+        return best
+    return f
+
+SIDEWALK = {'trunk': 4, 'primary': 4, 'secondary': 3.5, 'tertiary': 3, 'residential': 2, 'unclassified': 2}   # = roads.js
+def kit_roads(block='F1'):
+    """roads.json ways that run along the block centreline (every vertex within 6 m): the street kit (streets.js) overlays
+    their roads.js ribbons with the CC0 surfaces and props. Returns [{id, c, w, sw, oneway, p}]."""
+    spec = json.load(open(os.path.join(ROOT, 'tools', 'streets', block + '.json'), encoding='utf-8')); f = road_dist(spec)
+    out = []
+    for r in json.load(open(os.path.join(DATA, 'roads.json'))):
+        if r['c'] in SIDEWALK and max(f(*q) for q in r['p']) < 6: out.append(dict(id=r['id'], c=r['c'], w=r['w'], sw=SIDEWALK[r['c']], oneway=bool(r.get('oneway')), p=r['p']))
+    return out
+
+AC_SEG = 14
 def build_block(block='F1'):
     spec, B, F, idx, muse = load_block(block)
     C = F['city']; styles = F['styles']; out = []
     segs, arc = segments(spec, B, idx)
+    rd = road_dist(spec)
     for name, fids in segs:
         parts = []; l1 = Acc()
         for fid in fids:
             bi = idx[fid]; b = B[bi]
             fac = (int(C['s'][bi], 36), 1 if C['shop'][bi] == '1' else 0, C['c'][bi])
             se = C.get('se', {}).get(str(bi))
-            W, R, meta = build_building(b, bi, fac, styles, se, muse.get(fid), l1)
+            W, R, meta = build_building(b, bi, fac, styles, se, muse.get(fid), l1, rd)
             meta['arc_m'] = round(arc[fid][0], 1); meta['muse'] = fid in muse
             parts.append((W, R, meta))
+        # AC budget: ≤ AC_SEG units per segment (1.2 k tris each after simplification), the ones nearest the street win
+        allac = sorted(((rd(q[0], q[2]) + 0.01 * q[1], id(m), i) for _, _, m in parts for i, q in enumerate(m['ac'])))[:AC_SEG]
+        keep = {(mid, i) for _, mid, i in allac}
+        for _, _, m in parts:
+            m['ac'] = [q for i, q in enumerate(m['ac']) if (id(m), i) in keep]
+            m['flags'] = [f for f in m['flags'] if 'AC units' not in f] + (['【估】 %d AC units (hash placement, nearest-street budget)' % len(m['ac'])] if m['ac'] else [])
         out.append((name, parts, l1))
     return out
 

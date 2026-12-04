@@ -8,7 +8,12 @@
 - `blender_build.py` — Blender 4.3 headless: meshes, `city_wall` / `city_roof` materials, UV/colour streams, node extras
   {footprint_id, floors, height_m, flags}, glTF export, EL4CTEO qa_check gate (env `EL4_QA`).
 - `build.sh OUT BLOCK…` — Blender + gltfpack (meshopt) → `OUT/blocks/*.glb`, `OUT/blocks/<BLOCK>.json`, `OUT/streets.json`.
-- `muse_<BLOCK>.json` (optional, stage-1 contract) — Muse's floors / height_m / colour_hex override the 【估】 values.
+- `muse_<BLOCK>.json` (optional, stage-1 contract) — Muse's floors / height_m / colour_hex override the 【估】 values; its
+  flags ride in the node extras; `【待确认】` floors are ignored (DSM height kept); roof 坡顶 / flat hints and facade
+  material (面砖 / 涂料 → CC0 facade detail id in wall uv3.x). F1: Muse任务4 reply 2026-12-04 (130 buildings).
+- streets-2 kit: `gen_block.kit_roads()` (roads.json ways along the centreline → manifest `kit`), AC placements per segment
+  (`ac`, ≤ 14 per segment); `kit_assets.py` builds the committed CC0 atlases / prop glb in `app/public/tex/streets/`
+  (run locally from assets/cc0-street; sources in CREDITS.md streets-2); `app/src/streetkit.js` draws them.
 
 Built in Actions only (`.github/workflows/streets.yml` artifact; `.github/actions/streets` for shots / pages); generated
 files and reference photos are never committed. Every estimated value is flagged 【估】 in the node extras and block JSON.

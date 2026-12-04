@@ -6,12 +6,16 @@
 // collision stays) and this module streams the blocks after the first frame:
 //   · every segment's LOD1 first (a few KB each), drawn with the roof material (aRoof kind 3: flat kit colour);
 //   · LOD0 for segments whose box lies within ?streetd= m (default 300; first-load budget: ≤ ~1–2 blocks) of the camera, nearest first, checked once a second;
-//   · all resident geometry is re-merged into 2 meshes (wallMat, roofMat) whenever the set changes → +2 draws in total.
+//   · all resident geometry is re-merged into 2 meshes (walls: main.js stWallMat = the city wall chain + streetDetail facade
+//     detail; roofMat) whenever the set changes, plus (streets-2, ?kit=0 off) 1 street-kit mesh (streetkit.js: CC0 road /
+//     pavement / kerb / 盲道 surfaces of the block's roads + guardrails / bollards / tree grates / AC units of the LOD0 segments)
+//     → +3 meshes in total, kit without shadows.
 // window.__streetsBusy counts loads in flight (the shots harness waits for it); window.__streetsStats = bytes / tris / segs.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { loadKit, kitMaterial, streetDetail, buildSurfaces, buildProps } from './streetkit.js';   // streets-2: CC0 street kit + facade detail (?kit=0 off)
 
 const Q = new URLSearchParams(location.search);
 export const STREETS = Q.get('streets') === '1';
@@ -37,6 +41,7 @@ function convert(mesh, kind) {
     d.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); d.setAttribute('aRoof', new THREE.BufferAttribute(ar, 3));
   } else {
     const uv0 = A.uv, uv1 = A.uv1, uv2 = A.uv2, uv3 = A.uv3;
+    if (kind === 'wall') { const dt = new Float32Array(n); if (uv3) for (let i = 0; i < n; i++) dt[i] = Math.round(uv3.getX(i)); d.setAttribute('aDet', new THREE.BufferAttribute(dt, 1)); }
     d.setAttribute('uv', new THREE.BufferAttribute(rd(uv0, 2), 2));
     const wall = kind === 'wall', af = wall ? new Float32Array(n * 2) : null, ar = wall ? null : new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -53,7 +58,8 @@ function convert(mesh, kind) {
   return d;
 }
 
-export function init(scene, { camera, base, mats, M }) {
+const KIT = Q.get('kit') !== '0';
+export function init(scene, { camera, base, mats, M, heightAt, glass = true }) {
   if (!M || !M.blocks.length) return null;
   const B = base + 'streets/blocks/', loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group(); root.name = 'streets'; scene.add(root);
@@ -69,17 +75,19 @@ export function init(scene, { camera, base, mats, M }) {
       if (lod1) r.push(convert(o, 'lod1')); else if (nm === 'city_wall') w.push(convert(o, 'wall')); else r.push(convert(o, 'roof'));
       o.geometry.dispose(); });
     return { w, r }; };
-  let meshW = null, meshR = null;
+  let meshW = null, meshR = null, meshK = null, kit = null, kitSurf = null, kitMat = null;
   const rebuild = () => {
     const w = [], r = [];
-    for (const s of segs) { if (s.l0) { w.push(...s.l0.w); r.push(...s.l0.r); } else if (s.l1) r.push(...s.l1.r); }
-    for (const m of [meshW, meshR]) if (m) { root.remove(m); m.geometry.dispose(); }
-    meshW = meshR = null; st.tris = 0;
+    const k = kitSurf ? [kitSurf] : [];
+    for (const s of segs) { if (s.l0) { w.push(...s.l0.w); r.push(...s.l0.r); if (s.kp) k.push(s.kp); } else if (s.l1) r.push(...s.l1.r); }
+    for (const m of [meshW, meshR, meshK]) if (m) { root.remove(m); m.geometry.dispose(); }
+    meshW = meshR = meshK = null; st.tris = 0;
     const mk = (list, mat) => { if (!list.length) return null; const g = mergeGeometries(list); if (!g) return null;
       const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; g.computeBoundingSphere();
       m.onBeforeRender = function () {};   // not the prototype hook → merge.js mergeStatic / shadowProxies leave these dynamic meshes alone
       m.userData.noMerge = true; root.add(m); st.tris += g.index.count / 3; return m; };
     meshW = mk(w, mats.wallMat); meshR = mk(r, mats.roofMat); if (meshW) meshW.userData.cityWalls = true;
+    if (kitMat && k.length) { meshK = mk(k, kitMat); meshK.castShadow = false; meshK.renderOrder = 2; st.kitTris = meshK.geometry.index.count / 3; }
     st.lod0 = segs.filter(s => s.l0).map(s => s.id);
   };
   const dist = (s, p) => { const [x0, z0, x1, z1] = s.bbox; return Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1)); };
@@ -87,14 +95,22 @@ export function init(scene, { camera, base, mats, M }) {
     const p = camera.getWorldPosition(new THREE.Vector3());
     const want = segs.filter(s => dist(s, p) < D).sort((a, b) => dist(a, p) - dist(b, p));
     let changed = false;
-    for (const s of segs) if (s.l0 && !want.includes(s) && dist(s, p) > D * 1.5) { s.l0.w.concat(s.l0.r).forEach(g => g.dispose()); s.l0 = null; changed = true; }
+    for (const s of segs) if (s.l0 && !want.includes(s) && dist(s, p) > D * 1.5) { s.l0.w.concat(s.l0.r).forEach(g => g.dispose()); s.l0 = null; if (s.kp) { s.kp.dispose(); s.kp = null; } changed = true; }
     for (const s of want) if (!s.l0 && !s.busy) { s.busy = true;
-      try { s.l0 = parts(await load(s.file), false); changed = true; } catch (e) { console.warn('streets lod0', s.id, e); } finally { s.busy = false; } }
+      try { s.l0 = parts(await load(s.file), false); changed = true;
+        if (kit && heightAt) { s.kp = buildProps(M.kit || [], s, kit.tpl, heightAt); st.kitProps[s.id] = s.kp.userData; } }
+      catch (e) { console.warn('streets lod0', s.id, e); } finally { s.busy = false; } }
     if (changed) rebuild();
   };
   (async () => {
     while ((window.__frames || 0) < 1) await new Promise(r => setTimeout(r, 100));   // stream after the first frame
     try {
+      if (KIT && heightAt && (M.kit || []).length) {
+        try { st.kitProps = {}; kit = await loadKit(base, st); kitMat = kitMaterial(kit.kit); streetDetail(mats.wallMat, kit.fac, { glass }); mats.wallMat.needsUpdate = true;
+          kitSurf = buildSurfaces(M.kit, heightAt); st.kitSurfTris = kitSurf.index.count / 3;
+          const cr = document.getElementById('credit'); if (cr) cr.textContent += ' · 街道 CC0: CGBookcase · ambientCG · The Base Mesh · 3dmodelscc0'; }
+        catch (e) { console.warn('streets kit', e); kit = null; kitMat = null; }
+      }
       await Promise.all(segs.map(async s => { try { s.l1 = parts(await load(s.lod1), true); } catch (e) { console.warn('streets lod1', s.id, e); } }));
       rebuild(); await tick();
     } finally { window.__streetsBusy--; }

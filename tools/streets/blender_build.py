@@ -116,8 +116,8 @@ for name, parts, l1 in G.build_block(BLOCK):
     stats['segments'].append(dict(id=name, file='%s.glb' % name, lod1='%s_lod1.glb' % name, n=len(parts), tris_lod0=tri0, tris_lod1=l1.ntri(),
                                   bytes_raw=os.path.getsize(p0), bytes_lod1_raw=os.path.getsize(p1),
                                   bbox=[round(min(xs), 1), round(min(zs), 1), round(max(xs), 1), round(max(zs), 1)],
-                                  ids=[m['footprint_id'] for _, _, m in parts], draws_est=2))
+                                  ids=[m['footprint_id'] for _, _, m in parts], draws_est=2, ac=[q for _, _, m in parts for q in m['ac']]))
     print('SEG', name, len(parts), 'tris', tri0, 'lod1', l1.ntri(), 'bytes', os.path.getsize(p0), flush=True)
-stats['seconds'] = round(time.time() - t0, 1); stats['qa'] = QA_LOG
+stats['seconds'] = round(time.time() - t0, 1); stats['qa'] = QA_LOG; stats['kit'] = G.kit_roads(BLOCK)
 json.dump(stats, open(os.path.join(OUT, 'blocks', BLOCK + '.json'), 'w'), ensure_ascii=False, indent=1)
 print('DONE', BLOCK, len(stats['segments']), 'segments', stats['seconds'], 's', flush=True)
