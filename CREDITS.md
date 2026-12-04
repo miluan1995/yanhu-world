@@ -117,3 +117,12 @@ Python 移植），均为本仓库自写代码。
 - 舜帝陵（`app/src/district.js`）：自写程序几何。陵冢边长 13.3 m、高 2.9 m（维基百科「舜帝陵庙」、运城市政府网），皇城城墙
   高 6.9 m、东西 49 m、南北 112 m（景区说明牌，经携程攻略转引），陵北约 30 m 为皇城、中轴次序、正殿面阔五间重檐歇山（百度百科 /
   维基百科，仅用数字与文字）；位置与其余尺寸、颜色为【估】。
+
+## city-11（v0.23）：盐湖区北部楼体与小路、中条山东段 30 m、xzair 补水、评审矩阵
+- 盐湖区北部楼体（北纬 35.13 以北，`pipeline/ring/build_district.py`，源包 city-src district2-src-v1）：3D-GloBFP
+  （Che et al. 2024，figshare，tile 2285，CC BY 4.0）足迹与高度，18.2 万栋，按 3.2 km 块近处加载。CMAB 在该范围无数据（只有
+  运城城区自然城市 341，北界约北纬 35.10），故北部只用 GloBFP。
+- 北部小路（unclassified / residential）：OpenStreetMap contributors（ODbL；Overpass maps.mail.ru 镜像，2026-12-04）。
+- 中条山东段（夏县方向，`pipeline/ring/build_ridge.py` east.bin）：Copernicus GLO-30 DSM（produced using Copernicus
+  WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union
+  and ESA; all rights reserved）。
