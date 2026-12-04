@@ -16,6 +16,7 @@ import json, os, sys
 out, blocks = sys.argv[1], sys.argv[2:]; M = dict(v=1, blocks=[])
 for blk in blocks:
     S = json.load(open(os.path.join(out, 'raw', 'blocks', blk + '.json')))
+    M.setdefault('kit', []).extend(S.get('kit', []))
     for s in S['segments']:
         s['bytes'] = os.path.getsize(os.path.join(out, 'blocks', s['file'])); s['bytes_lod1'] = os.path.getsize(os.path.join(out, 'blocks', s['lod1']))
         s['block'] = blk; M['blocks'].append(s)
