@@ -13,14 +13,14 @@ permissions: { contents: read }
 concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}', cancel-in-progress: true }
 jobs:
   shots:
-    # city-11: a push runs the full list split into 10 groups of 4–5 shots (one job each, ~20–35 min) — one job for all
-    # 37 hit the 60 min limit after 4 shots. A dispatch runs one job with its own `only` list (empty = all, one job).
+    # city-11: a push runs the full list split into 13 groups of 3 shots (one job each; build ~8 min + 4–13 min per SwiftShader
+    # shot → ~20–45 min) — one job for all 37 hit the 60 min limit after 4 shots. A dispatch runs one job with its own `only` list (empty = all, one job).
     strategy:
       fail-fast: false
       matrix:
-        only: ${{ fromJSON(github.event_name == 'push' && '["causeway_noon,platform_noon,aerial_noon,junction_noon", "eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon", "causeway_dusk,sky_noon,street_noon,street2_noon", "street3_noon,roofs_noon,roofs2_noon,temple_noon", "aerialwide_noon,citywide_noon,citystreet_noon,cityshore_noon", "spawn_noon,seamE_noon,seamEair_noon,seamW_noon", "seamWair_noon,bndair_noon,northcls_noon,guandi_noon", "guandi2_noon,xzair_noon,corridor_noon,ringw_noon", "walk_noon,drive_noon,sdl_noon,airport_noon,distair_noon", "northvil_noon,eastair_noon"]' || format('["{0}"]', inputs.only)) }}
+        only: ${{ fromJSON(github.event_name == 'push' && '["causeway_noon,platform_noon,aerial_noon", "junction_noon,eye_noon,platform_haze_noon", "aerial_haze_noon,junction_haze_noon,causeway_dusk", "sky_noon,street_noon,street2_noon", "street3_noon,roofs_noon,roofs2_noon", "temple_noon,aerialwide_noon,citywide_noon", "citystreet_noon,cityshore_noon,spawn_noon", "seamE_noon,seamEair_noon,seamW_noon", "seamWair_noon,bndair_noon,northcls_noon", "guandi_noon,guandi2_noon,xzair_noon", "corridor_noon,ringw_noon,walk_noon", "drive_noon,sdl_noon,airport_noon", "distair_noon,northvil_noon,eastair_noon"]' || format('["{0}"]', inputs.only)) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90   # city-11: guard only (a slow runner took 30 min for one shot)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
