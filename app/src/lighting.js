@@ -150,6 +150,56 @@ if (HFOG > 0) {
     'float fogFactor = 1.0 - exp( - fogDensity * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );');
 }
 
+// atmo-grade-1 (?sl=1, ?atmo=0 off = v0.24 look) · one atmosphere source. The metered sky horizon radiance (_calibrate) is
+// the single colour every haze consumer reads through the shared uniforms in ATMO: the scene fog (Koschmieder + height
+// haze above), the 中条山/skyline backdrop veil (saltlake.js far material, ATMO.farTint), the ground-mist sheets over the
+// brine (saltlake.js) and the cloud deck (scene fog). Added on the fog path: a forward-scatter lobe toward the sun
+// (Henyey-Greenstein-like pow(cosθ, g), sun colour × ?ascat=) so the haze in the sun's direction is warmer and brighter.
+// Display grade after it: AtmoGradeShader (split-tone, hue-selective saturation, levels) — own code.
+export const ATMO_ON = SL && QS.get('atmo') !== '0';
+export const ATMO = { on: ATMO_ON, horizon: { value: new THREE.Color(0.6, 0.65, 0.7) }, farTint: { value: new THREE.Color(0.24, 0.27, 0.28) },
+  sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunScat: { value: new THREE.Color(0, 0, 0) }, scatG: { value: +(QS.get('ascatg') ?? 6) },
+  scat: +(QS.get('ascat') ?? 0.35), farMix: +(QS.get('afarmix') ?? 0.35), mist: +(QS.get('amist') ?? 0.14) };
+if (typeof window !== 'undefined') window.__yhAtmo = ATMO;
+if (ATMO_ON) {
+  THREE.ShaderChunk.fog_pars_vertex = THREE.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vAtmoDir;');
+  THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;',
+    'vFogDepth = - mvPosition.z; vAtmoDir = transpose( mat3( viewMatrix ) ) * mvPosition.xyz;');
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;',
+    'varying float vFogDepth; varying vec3 vAtmoDir; uniform vec3 uAtmoSunDir; uniform vec3 uAtmoScat; uniform float uAtmoG;');
+  // materials that never get the uniforms (not registered) read zeros → no lobe; max(g, 1) avoids pow(0, 0)
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+    'vec3 yhFc = fogColor + uAtmoScat * pow( max( dot( normalize( vAtmoDir ), uAtmoSunDir ), 0.0 ), max( uAtmoG, 1.0 ) );\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );');
+}
+// Display-space grade after GradeShader (inputs/outputs sRGB 0–1). Tuned offline against the 屿境 stills on ?agrade=0
+// renders of the solved cameras (work notes; the stills stay local). ?agrade=0 = identity; every term has an ag* knob.
+const AtmoGradeShader = {
+  uniforms: { tDiffuse: { value: null }, blk: { value: 0.0 }, wht: { value: 1.0 }, gam: { value: 1.0 }, stS: { value: 0.0 }, stH: { value: 0.0 },
+    sat: { value: 1.0 }, satG: { value: 1.0 }, satB: { value: 1.0 }, hueG: { value: 0.0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float blk, wht, gam, stS, stH, sat, satG, satB, hueG; varying vec2 vUv;
+    vec3 hsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+      vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y);
+      return vec3(abs(q.z + (q.w - q.y) / (6. * d + 1e-10)), d / (q.x + 1e-10), q.x); }
+    float bump(float h, float c, float w){ float d = abs(fract(h - c + 0.5) - 0.5); return 1.0 - smoothstep(0.0, w, d); }
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      c = clamp((c - blk) / max(wht - blk, 1e-3), 0.0, 1.0);                       // levels
+      float L = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c *= pow(max(L, 1e-4), gam) / max(L, 1e-4);                                  // mid-tone gamma on luminance
+      L = clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+      float ws = (1.0 - L) * (1.0 - L), wh = L * L;                                // split-tone: cool blue-grey shadows, warm highlights
+      c += stS * ws * vec3(-0.55, 0.05, 0.5) + stH * wh * vec3(0.5, 0.12, -0.62);
+      vec3 h = hsv(max(c, 0.0));
+      float wG = bump(h.x, 0.21, 0.09) * smoothstep(0.04, 0.15, h.y);              // yellow-green → olive ponds / turf
+      float wB = bump(h.x, 0.54, 0.08) * smoothstep(0.03, 0.12, h.y);              // cyan–blue-grey → mirror water / sky
+      c += hueG * wG * vec3(0.05, 0.0, -0.035);                                    // push greens toward olive
+      float L2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(L2), c, sat * (1.0 + (satG - 1.0) * wG + (satB - 1.0) * wB));
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }` };
+const AG_DEF = { blk: 0.0, wht: 1.0, gam: 1.0, stS: 0.0, stH: 0.0, sat: 1.0, satG: 1.0, satB: 1.0, hueG: 0.0 };   // set from the offline fit
+
 // debug views (pass 2, skill validation step): albedo = base colour only, unlit, no post; clay = textures off,
 // 0.5 grey, normal lighting + post. Applied per mesh as materials get registered (GLBs register on load).
 const _vo = new WeakMap();
@@ -169,7 +219,7 @@ function viewOverride(o, m) {
 export class Lighting {
   constructor(renderer, scene, camera, { mobile = false, quality = 'high' } = {}) {
     Object.assign(this, { renderer, scene, camera, mobile, quality });
-    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMapping = QS.get('tm') === 'aces' ? THREE.ACESFilmicToneMapping : THREE.AgXToneMapping;   // atmo-grade-1: ?tm=aces exposure/contrast check
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = !mobile;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -267,7 +317,8 @@ export class Lighting {
         ac.uniforms.tAO.value = ao.gtaoMap; ac.uniforms.tDepth.value = ao.depthTexture; ac.uniforms.showAO.value = VIEW === 'ao' ? 1 : 0;
         comp.addPass(ac);
       }
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.12, 0.5, 4.0);   // pass 2: size arg is reset by addPass anyway (was a no-op size/2)
+      // atmo-grade-1: with ?atmo bloom stays a faint glow on true highlights only (strength .06, threshold 3.0/exposure below)
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), ATMO_ON ? +(QS.get('abloom') ?? 0.06) : 0.12, 0.5, 4.0);   // pass 2: size arg is reset by addPass anyway (was a no-op size/2)
       comp.addPass(this.bloom);
       comp.addPass(new OutputPass());
       if (GRADE) {
@@ -279,6 +330,11 @@ export class Lighting {
         }
         this.gradeBase = { sat: g.uniforms.sat.value, vib: g.uniforms.vib.value, olive: g.uniforms.olive.value };
         comp.addPass(g);
+      }
+      if (ATMO_ON && QS.get('agrade') !== '0') {
+        const a = this.agrade = new ShaderPass(AtmoGradeShader);
+        for (const k in AG_DEF) { const q = QS.get('ag' + k); a.uniforms[k].value = q !== null ? +q : AG_DEF[k]; }
+        comp.addPass(a);
       }
     }
   }
@@ -297,7 +353,7 @@ export class Lighting {
         if (this.csm) {
           this.csm.setupMaterial(m);
           const csmHook = m.onBeforeCompile;
-          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (hasOrig) orig.call(m, sh, r); };
+          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (ATMO_ON) Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: ATMO.sunScat, uAtmoG: ATMO.scatG }); if (hasOrig) orig.call(m, sh, r); };
         }
         m.customProgramCacheKey = () => 'yh:' + (this.csm ? 'csm:' : '') + tag;
         m.needsUpdate = true;
@@ -372,7 +428,14 @@ export class Lighting {
     const k = 3.912 / Math.max(vis, 50);
     this.scene.fog.density = k;
     this.scene.fog.color.copy(this.horizon || new THREE.Color(0.6, 0.65, 0.7));
-    if (this.bloom) this.bloom.threshold = 2.2 / this.exposure;
+    if (this.bloom) this.bloom.threshold = (ATMO_ON ? +(QS.get('abloomt') ?? 3.0) : 2.2) / this.exposure;
+    if (ATMO_ON) {   // atmo-grade-1: every haze consumer reads these (one source = the metered horizon)
+      const hz = this.scene.fog.color; ATMO.horizon.value.copy(hz); ATMO.sunDir.value.copy(sunDir);
+      ATMO.sunScat.value.copy(sunCol).multiplyScalar(ATMO.scat * lum([hz.r, hz.g, hz.b]) * THREE.MathUtils.smoothstep(el, -2, 6));
+      // backdrop veil: the r3 teal (#5f8f93, ≈.24 luminance in the far shader's units) pulled toward the horizon's own hue
+      const hl = Math.max(lum([hz.r, hz.g, hz.b]), 1e-5), tl = 0.24;
+      ATMO.farTint.value.setRGB(0.1144, 0.2747, 0.2918).lerp(new THREE.Color(hz.r / hl * tl, hz.g / hl * tl, hz.b / hl * tl), ATMO.farMix);
+    }
     // grade strength follows daylight: low sun is already warm and saturated, the full day push turned dusk mustard (r2)
     if (this.grade) { const w = THREE.MathUtils.smoothstep(el, 3, 20), g = this.grade.uniforms, B = this.gradeBase;
       g.sat.value = 1 + (B.sat - 1) * (0.25 + 0.75 * w); g.vib.value = B.vib * w; g.olive.value = B.olive * w; }

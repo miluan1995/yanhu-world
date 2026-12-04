@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr, facadeTexture } from './materials.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { volumetricCumulus } from './vcloud.js';
+import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 
 const Q = new URLSearchParams(location.search);
 
@@ -479,7 +480,7 @@ async function build(scene, ctx) {
     // patch's own GLO-30 ground (non-instanced meshes: far / face / mirror copy); uHoleV: WorldCover village houses replaced by
     // the patch's 3D-GloBFP footprints (instanced meshes: villages, turbines). Rect x0 z0 x1 z1; all-zero = unused.
     const HOLES = window.__slHoles = { far: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, vill: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, ridge: { value: [new THREE.Vector4(), new THREE.Vector4()] } };   // city-10: ridge = the 30 m west face rect (ridge.js), non-instanced only; city-11: [west, east]
-    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || (HFOGON ? 1 : 0.14)) }; sh.uniforms.uTeal = { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
+    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || (HFOGON ? 1 : 0.14)) }; sh.uniforms.uTeal = ATMO.on ? ATMO.farTint : { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
       sh.uniforms.uHoleF = HOLES.far; sh.uniforms.uHoleV = HOLES.vill; sh.uniforms.uRidge = HOLES.ridge;
       sh.vertexShader = 'varying vec2 vHoleXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vHoleXZ = ( modelMatrix * hw ).xz; }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 24; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n for ( int k = 0; k < 2; k++ ) { vec4 r = uRidge[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 8; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
@@ -757,6 +758,25 @@ async function build(scene, ctx) {
   if (Q.get('slw') === '0') wmesh.visible = false;
   mirror.hide.push(wmesh); if (farLOD) { mirror.hide.push(...farLOD.fine); mirror.show.push(farLOD.mir); }
   root.add(wmesh);
+  // atmo-grade-1: ground mist over the brine — two thin sheets (the merged water footprint, +1.6 m / +4.5 m) in the shared
+  // horizon colour (ATMO.horizon, read in the shader so it follows the sky every frame), alpha from a soft value noise ×
+  // ?amist=, faded out within 90–420 m of the camera so it reads as haze lying on the water at distance, never as a card.
+  // One merged mesh = 1 draw (+1 in the mirror pass is skipped: hidden from the mirror). ?atmo=0 or ?amist=0 → none.
+  if (ATMO.on && ATMO.mist > 0) try {
+    const base = mergeGeometries(wg.map(g => { const n = g.clone(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }));
+    const mg = mergeGeometries([base, base.clone()]), mp = mg.attributes.position, nh = mp.count / 2;
+    for (let i = 0; i < mp.count; i++) mp.setY(i, WL + (i < nh ? 1.6 : 4.5)); mg.computeBoundingSphere();
+    const mm = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false });
+    mm.onBeforeCompile = (sh) => { sh.uniforms.uHz = ATMO.horizon; sh.uniforms.uMist = { value: ATMO.mist };
+      sh.vertexShader = 'varying vec3 vMW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+      sh.fragmentShader = 'uniform vec3 uHz; uniform float uMist; varying vec3 vMW;\nfloat yhH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat yhN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n return mix(mix(yhH(i), yhH(i + vec2(1, 0)), f.x), mix(yhH(i + vec2(0, 1)), yhH(i + vec2(1, 1)), f.x), f.y); }\n'
+        + sh.fragmentShader.replace('#include <opaque_fragment>', `float n = 0.55 * yhN(vMW.xz / 260.0) + 0.3 * yhN(vMW.xz / 90.0 + 7.3) + 0.15 * yhN(vMW.xz / 31.0 - 3.1);
+        float d = distance(vMW, cameraPosition), a = uMist * smoothstep(0.3, 0.8, n) * smoothstep(90.0, 420.0, d) * 0.5;
+        gl_FragColor = vec4(uHz, a);`); };
+    mm.customProgramCacheKey = () => 'yh-mist';
+    const mist = new THREE.Mesh(mg, mm); mist.name = 'sl-mist'; mist.renderOrder = 2; mist.castShadow = mist.receiveShadow = false; mist.frustumCulled = false;
+    mirror.hide.push(mist); root.add(mist);
+  } catch (e) { console.error('atmo mist failed', e); }
 
   // white salt crust rings at the pond rims (matte)
   const cg = []; for (const p of water.ponds) for (const r of p.crust) cg.push(triPoly(r, WL + 0.02));
