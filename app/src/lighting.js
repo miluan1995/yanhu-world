@@ -198,7 +198,11 @@ const AtmoGradeShader = {
       c = mix(vec3(L2), c, sat * (1.0 + (satG - 1.0) * wG + (satB - 1.0) * wB));
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }` };
-const AG_DEF = { blk: 0.0, wht: 1.0, gam: 1.0, stS: 0.0, stH: 0.0, sat: 1.0, satG: 1.0, satB: 1.0, hueG: 0.0 };   // set from the offline fit
+// atmo-grade-1 fit (8 salt-lake review shots, FLIP + a guard keeping p1/p50/p99/sat near the stills; mean .5159 → .4935
+// offline): mids up (gam .85), slight black/white levels, cool shadows (stS .12) — and cool, not warm, highlights (stH −.1:
+// the stills' cloud/sky highlights are blue-grey), overall sat .7 with greens .55 and blue-grey .4 of that, greens nudged
+// off yellow (hueG −.3). blk ≤ .02 keeps the platform/eye darks (p1 8 vs still 14; .04 crushed them to 1).
+const AG_DEF = { blk: 0.02, wht: 0.97, gam: 0.85, stS: 0.12, stH: -0.1, sat: 0.7, satG: 0.55, satB: 0.4, hueG: -0.3 };
 
 // debug views (pass 2, skill validation step): albedo = base colour only, unlit, no post; clay = textures off,
 // 0.5 grey, normal lighting + post. Applied per mesh as materials get registered (GLBs register on load).

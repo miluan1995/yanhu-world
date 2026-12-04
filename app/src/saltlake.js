@@ -760,7 +760,8 @@ async function build(scene, ctx) {
   root.add(wmesh);
   // atmo-grade-1: ground mist over the brine — two thin sheets (the merged water footprint, +1.6 m / +4.5 m) in the shared
   // horizon colour (ATMO.horizon, read in the shader so it follows the sky every frame), alpha from a soft value noise ×
-  // ?amist=, faded out within 90–420 m of the camera so it reads as haze lying on the water at distance, never as a card.
+  // ?amist=, faded in over 700–2600 m from the camera so it reads as haze lying on the water at distance, never as a card
+  // (run w1_aerial: a 90–420 m fade lifted the near brine +8–10 levels where the still is near-black teal; aerial FLIP +.005–.009).
   // One merged mesh = 1 draw (+1 in the mirror pass is skipped: hidden from the mirror). ?atmo=0 or ?amist=0 → none.
   if (ATMO.on && ATMO.mist > 0) try {
     const base = mergeGeometries(wg.map(g => { const n = g.clone(); for (const k of Object.keys(n.attributes)) if (k !== 'position') n.deleteAttribute(k); return n; }));
@@ -771,7 +772,7 @@ async function build(scene, ctx) {
       sh.vertexShader = 'varying vec3 vMW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
       sh.fragmentShader = 'uniform vec3 uHz; uniform float uMist; varying vec3 vMW;\nfloat yhH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat yhN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n return mix(mix(yhH(i), yhH(i + vec2(1, 0)), f.x), mix(yhH(i + vec2(0, 1)), yhH(i + vec2(1, 1)), f.x), f.y); }\n'
         + sh.fragmentShader.replace('#include <opaque_fragment>', `float n = 0.55 * yhN(vMW.xz / 260.0) + 0.3 * yhN(vMW.xz / 90.0 + 7.3) + 0.15 * yhN(vMW.xz / 31.0 - 3.1);
-        float d = distance(vMW, cameraPosition), a = uMist * smoothstep(0.3, 0.8, n) * smoothstep(90.0, 420.0, d) * 0.5;
+        float d = distance(vMW, cameraPosition), a = uMist * smoothstep(0.3, 0.8, n) * smoothstep(700.0, 2600.0, d) * 0.5;
         gl_FragColor = vec4(uHz, a);`); };
     mm.customProgramCacheKey = () => 'yh-mist';
     const mist = new THREE.Mesh(mg, mm); mist.name = 'sl-mist'; mist.renderOrder = 2; mist.castShadow = mist.receiveShadow = false; mist.frustumCulled = false; mist.userData.noAO = true;
