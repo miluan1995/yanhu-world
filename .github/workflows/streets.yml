@@ -25,7 +25,7 @@ jobs:
           git clone -q https://github.com/EL4CTEO/blender-skills "$RUNNER_TEMP/el4" && git -C "$RUNNER_TEMP/el4" checkout -q e21818b3bc3a27aba73f516722ddc95d82f18854
           git clone -q https://github.com/arthurkalman-tech/3d-model-skill "$RUNNER_TEMP/ak" && git -C "$RUNNER_TEMP/ak" checkout -q 201913bc0727478334e93d7fb211de3166b1bc8a
           echo "EL4_QA=$RUNNER_TEMP/el4/skills/blender-asset-qa/scripts" >> "$GITHUB_ENV"
-      - name: build (no cache: always rebuild + QA here)
+      - name: 'build (no cache, always rebuild + QA here)'
         run: |
           mkdir -p "$RUNNER_TEMP/blender"
           curl -sSfL --retry 3 "https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP/blender" --strip-components=1
