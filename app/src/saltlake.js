@@ -834,6 +834,14 @@ async function build(scene, ctx) {
     }
     const rm = new THREE.Mesh(road, asph); rm.receiveShadow = true; root.add(rm);
     const b0 = cH, b1 = cH + S.belt, w1 = b1 + S.walk, c1 = half;   // 12, 18, 22, 25
+    // layout-1 (?lw=0 → v0.24 symmetric west half): west half from the Esri z18 ortho (causeway.json section.west) — walk to 24,
+    // planted strip 24–29, pale crest 29–31.5, retaining wall at 31.5 m (water from 32–33 m); the east half keeps 12/18/22/25
+    const SW = Q.get('lw') !== '0' && S.west ? S.west : null;
+    const w1W = SW ? SW.walk_to : w1, p1W = SW ? SW.plant_to : w1, c1W = SW ? SW.crest_to : c1;
+    // stations whose west strip [o, …] lies inside the 观景台 semicircle (the platform replaces walk/planting/crest/wall there)
+    const PL = feats.platform, inPlat = (i, o) => { const [px, pz] = cl[i], [ex_, ez_] = PL.edge, [tx0, tz0] = PL.t, [wx0, wz0] = PL.w;
+      const u = (px - ex_) * tx0 + (pz - ez_) * tz0, c0 = -((px - ex_) * wx0 + (pz - ez_) * wz0), d = o - c0; return d > -0.5 && Math.abs(u) < Math.sqrt(Math.max(PL.r * PL.r - d * d, 0)); };
+    const westRuns = (o) => { const runs = []; let cur = null; cl.forEach((p, i) => { if (!inPlat(i, o)) { if (!cur) runs.push(cur = { p: [], y: [] }); cur.p.push(p); cur.y.push(cy[i]); } else cur = null; }); return runs.filter(r => r.p.length > 1); };
     const kerbMat = new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.8 });
     if (Q.get('kerbd') !== '0') worldDetail(kerbMat, 'stone');   // r11: granite kerb speckle + 1 m joints (?kerbd=0 off)
     // r8: Poly Haven leafy_grass (CC0) on the belts and verge, tinted to the r7 olive (?grasst=0 → r7 flat colour)
@@ -848,12 +856,14 @@ async function build(scene, ctx) {
     const add = (geos, mat, cast = false) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; m.castShadow = cast; m.name = 'sl-cw'; root.add(m); return m; };
     // kerbs (0.2 m up) and belts / walks on both sides (o>0 = west)
     const KH = 0.2, BH = 0.25;
-    add(ribbon(cl, cy, [[b0, 0, b0, KH], [-b0, KH, -b0, 0], [b0, KH, b0 + 0.3, KH], [-b0 - 0.3, KH, -b0, KH], [w1, KH, w1, BH + 0.1], [-w1, BH + 0.1, -w1, KH]]), kerbMat);
+    add(ribbon(cl, cy, [[b0, 0, b0, KH], [-b0, KH, -b0, 0], [b0, KH, b0 + 0.3, KH], [-b0 - 0.3, KH, -b0, KH], [-w1, BH + 0.1, -w1, KH]]), kerbMat);
+    add([...(SW ? westRuns(w1W) : [{ p: cl, y: cy }])].flatMap(r => ribbon(r.p, r.y, [[w1W, KH, w1W, BH + 0.1]])), kerbMat);
     add(ribbon(cl, cy, [[b0 + 0.3, KH, b1, BH], [-b1, BH, -b0 - 0.3, KH]]), grassMat);
-    add(ribbon(cl, cy, [[b1, KH, w1, KH], [-w1, KH, -b1, KH]], { vScale: 1 }), walkMat);
+    add(ribbon(cl, cy, [[b1, KH, w1W, KH], [-w1, KH, -b1, KH]], { vScale: 1 }), walkMat);
     // r6: sides swapped to match the reference stills (junction still looks NW: the 观景台 side = west has the pale walk and
     // a white wall at the water, the east side a dark rock revetment with a green verge and trees) — r1–r5 had them mirrored
-    add(ribbon(cl, cy, [[w1, BH + 0.1, c1, BH + 0.1]]), crestMat);
+    if (SW) { const rr = westRuns(w1W); if (rr.length) { add(rr.flatMap(r => ribbon(r.p, r.y, [[w1W, BH + 0.1, p1W, BH + 0.1]])), grassMat); add(rr.flatMap(r => ribbon(r.p, r.y, [[p1W, BH + 0.1, c1W, BH + 0.1]])), crestMat); } }
+    else add(ribbon(cl, cy, [[w1, BH + 0.1, c1, BH + 0.1]]), crestMat);
     add(ribbon(cl, cy, [[-c1, BH + 0.1, -w1, BH + 0.1]]), grassMat);
     const drop = meta.water_level - 1.2;
     // east: dark rock riprap 1:1.5 down to the bed 【估】; west: vertical white retaining wall + 0.9 m parapet, open where the
@@ -899,11 +909,11 @@ async function build(scene, ctx) {
       const shrubMat = new THREE.MeshStandardMaterial({ color: +('0x' + (Q.get('shrubc') || '3b5a34')), roughness: 0.95, side: THREE.DoubleSide });
       if (EYER) worldDetail(shrubMat, 'hedge');
       add(ribbon(cl, cy, [[-c1 - 1.5 * 2.4, BH + 0.1 - 2.4 + 0.5, -c1 - 1.5 * 1.2, BH + 0.1 - 1.2 + 0.75], [-c1 - 1.5 * 1.2, BH + 0.1 - 1.2 + 0.75, -c1, BH + 0.1 + 0.6]]), shrubMat, true); }
-    { const P0 = feats.platform.edge, runs = []; let cur = null;
-      cl.forEach((p, i) => { const far_ = Math.hypot(p[0] - P0[0], p[1] - P0[1]) > feats.platform.r + 4;
+    { const P0 = feats.platform.edge, runs = SW ? westRuns(c1W - 0.25) : []; let cur = null;
+      if (!SW) cl.forEach((p, i) => { const far_ = Math.hypot(p[0] - P0[0], p[1] - P0[1]) > feats.platform.r + 4;
         if (far_) { if (!cur) runs.push(cur = { p: [], y: [] }); cur.p.push(p); cur.y.push(cy[i]); } else cur = null; });
       const geos = []; for (const r of runs) if (r.p.length > 1)
-        geos.push(...ribbon(r.p, r.y, [[c1, drop - cy[0], c1, BH + 0.1 + 0.9], [c1 - 0.25, BH + 1.0, c1 - 0.25, BH + 0.1], [c1 - 0.25, BH + 1.0, c1, BH + 1.0]]));
+        geos.push(...ribbon(r.p, r.y, [[c1W, drop - cy[0], c1W, BH + 0.1 + 0.9], [c1W - 0.25, BH + 1.0, c1W - 0.25, BH + 0.1], [c1W - 0.25, BH + 1.0, c1W, BH + 1.0]]));
       if (geos.length) add(geos, wallMat); }
     // lamps (both carriageway edges, ≈36 m 【估】) — instanced pole + arm + head
     const st = cw.lamps, N = st.length * 2;
@@ -1166,6 +1176,14 @@ async function build(scene, ctx) {
 
   // ---------- r4: platform trees + visitors ----------
   try {
+  // layout-1: two tree rows in the 七彩 road's 9 m median (z18 ortho: dark canopy n 5.5–14.5 m), every 8 m from 40 m past the junction 【估 spacing】
+  { const D = feats.dykeroad, md = D.sec && Q.get('dsec') !== '0' && D.sec.find(r => r[2] === 'median');
+    if (md) { const P = D.p; let acc = 0, next = 40;
+      for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az), tx_ = (bx - ax) / L, tz_ = (bz - az) / L;
+        while (next <= acc + L && next < acc + L + 1) { const u = next - acc, x = ax + tx_ * u, z = az + tz_ * u;
+          for (const n of [md[0] + 2, md[1] - 2]) platformTrees.push([x + tz_ * n, D.y + 0.05, z - tx_ * n]);
+          next += 8; }
+        acc += L; } } }
   if (treeKit && platformTrees.length) {
     const { trunkG, crownG, trunkMat, crownMat } = treeKit, n = platformTrees.length, M = new THREE.Matrix4(), q = new THREE.Quaternion();
     const ti = new THREE.InstancedMesh(trunkG, trunkMat, n), ci = new THREE.InstancedMesh(crownG, crownMat, n), col = new THREE.Color();
@@ -1219,10 +1237,18 @@ async function build(scene, ctx) {
     const bankMat = new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), color: 0xcbbfa8, roughness: 0.95, side: THREE.DoubleSide });
     const trackMat = new THREE.MeshStandardMaterial({ color: 0x2f7a46, roughness: 0.8 });   // green strip seen in the target stills
     const add = (geos, mat) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; root.add(m); };
+    if (D.sec && Q.get('dsec') !== '0') {   // layout-1 (?dsec=0 → v0.24 14 m road): cross-section from the z18 ortho, [n0, n1, kind], n north + of D.p (o = −n)
+      const mats = { road: roadMat, lawn: trackMat, median: new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 }),
+        track: new THREE.MeshStandardMaterial({ color: 0x9a4a3c, roughness: 0.85 }), verge: new THREE.MeshStandardMaterial({ color: 0x4f5e34, roughness: 0.95 }) };
+      const by = {}; for (const [n0, n1, k] of D.sec) (by[k] = by[k] || []).push([-n1, k === 'road' ? 0 : 0.05, -n0, k === 'road' ? 0 : 0.05]);
+      for (const k in by) add(ribbon(D.p, y, by[k]), mats[k] || roadMat);
+      const oS = -Math.min(...D.sec.map(r => r[0])), oN = -Math.max(...D.sec.map(r => r[1]));
+      add(ribbon(D.p, y, [[oS, 0.05, oS + 3, meta.water_level - 1.2 - y], [oN - 3, meta.water_level - 1.2 - y, oN, 0.05]]), bankMat);
+    } else {
     add(ribbon(D.p, y, [[-hw + 3, 0, hw - 3, 0]], {}), roadMat);
     add(ribbon(D.p, y, [[hw - 3, 0.05, hw, 0.05]]), trackMat);
     add(ribbon(D.p, y, [[-hw, 0.05, -hw + 3, 0.05]]), new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.85 }));
-    add(ribbon(D.p, y, [[hw, 0.05, hw + 3, meta.water_level - 1.2 - y], [-hw - 3, meta.water_level - 1.2 - y, -hw, 0.05]]), bankMat);
+    add(ribbon(D.p, y, [[hw, 0.05, hw + 3, meta.water_level - 1.2 - y], [-hw - 3, meta.water_level - 1.2 - y, -hw, 0.05]]), bankMat); }
     const I = feats.island;
     const it = new THREE.Mesh(triPoly(I, I.y), new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 5), color: 0xb9b59d, roughness: 0.95 }));
     it.receiveShadow = true; root.add(it);
