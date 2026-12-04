@@ -59,7 +59,9 @@ const STYLES = [
   // 7 comm: commercial curtain wall: glass + spandrel panels, aluminium mullions (河东街 恒隆, 解放路/04)
   (k) => { k.wall(0, 0, T, T, '#e2e3e4'); k.glass(10, 10, 236, 176, '#6f8592', '#33414c'); k.c.fillStyle = '#b9bec2'; k.c.fillRect(126, 10, 5, 176); k.c.fillRect(10, 96, 236, 4);
     k.wall(0, 186, T, 70, '#d9dbdc'); },
-  // ---- city-6 (v0.19) class styles for the city tiles (build_city.py bclass / CLS_STY; all 【估】: no photos of these yet) ----
+  // ---- city-6 (v0.19) class styles for the city tiles (build_city.py bclass / CLS_STY; drawing 【估】; city-12: the wall tint
+  // palettes now come from the 豆包 H-group photos via pipeline/city/photo_facades.json — schools white/red/orange/beige,
+  // hospitals cream/salmon tile, malls 米黄 metal panel / stone, civic grey aluminium, industrial cream + grey cladding) ----
   // 8 industrial: one 6 m portal-frame bay × 6 m: vertical ribbed steel cladding, high strip window, concrete plinth
   (k) => { k.wall(0, 0, T, T, '#e2e4e6'); k.c.fillStyle = 'rgba(0,0,0,0.10)'; for (let x = 0; x < T; x += 8) k.c.fillRect(x, 0, 2, T);
     k.c.fillStyle = 'rgba(255,255,255,0.10)'; for (let x = 3; x < T; x += 8) k.c.fillRect(x, 0, 1, T); k.noise(0, 0, T, T, 1200, .05);

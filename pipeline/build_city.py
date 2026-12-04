@@ -108,6 +108,22 @@ if os.environ.get('CITY_TOWERS', '1') == '1' and os.path.exists(_tf):
             b['h0'] = b['h']; b['lv0'] = b.get('lv'); b['h'] = o['h']; b['lv'] = o['lv']; b['hs'] = 'r15:' + o['rule']; TOWER_STATS['r15_raise'] += 1
         else: TOWER_STATS['r15_kept'] += 1
 print('r15 towers', TOWER_STATS)
+# city-12 (v0.24): photo facades (pipeline/city/photo_facades.json, 豆包 G/H-group photos, local reference only): per-estate wall
+# colour for the towers of 10 named estates, class palettes (school / hospital / mall / civic / industrial) and 彩钢 roof
+# colours replace the v0.19 【估】 ones. Ids are centroid-checked (±3 m) like the r15 heights. CITY_PHOTOFAC=0 → v0.23 colours.
+PHOTO_STATS = dict(est_items=0, est_ok=0, est_nomatch=0)
+PHOTO_EST, PHOTO_STEEL = {}, None
+_pf = os.path.join(HERE, 'city', 'photo_facades.json')
+if os.environ.get('CITY_PHOTOFAC', '1') == '1' and os.path.exists(_pf):
+    _pd = json.load(open(_pf)); _bi = {b['i']: b for b in B}
+    for e in _pd['estates']:
+        for i, x, z in e['ids']:
+            PHOTO_STATS['est_items'] += 1; b = _bi.get(i)
+            if b is None or abs(x - b['x']) > 3 or abs(z - b['z']) > 3: PHOTO_STATS['est_nomatch'] += 1; continue
+            PHOTO_EST[i] = e['color']; PHOTO_STATS['est_ok'] += 1
+    PHOTO_CLS = _pd['classes']; PHOTO_STEEL = _pd['steel']
+else: PHOTO_CLS = {}
+print('photo facades', PHOTO_STATS, 'classes', sorted(PHOTO_CLS))
 by_tile = {}
 for b in B:
     tc = int((b['x'] - X0) // TS); tr = int((b['z'] - Z0) // TS)
@@ -344,6 +360,8 @@ CLS_STY = {
   11: ('mall', 6.0, 5.0, [('#c4c7c9', '【估】 aluminium panel'), ('#b7b2a8', '【估】 stone panel')]),
   12: ('civic', 3.9, 3.6, [('#d9d2c2', '【估】 beige stone'), ('#cfcac0', '【估】 grey stone')]),
 }
+for _c, _pal in PHOTO_CLS.items():   # city-12: photo class palettes (see PHOTO_EST above)
+    _s = CLS_S[_c]; CLS_STY[_s] = CLS_STY[_s][:3] + ([(h, 'photo ' + n) for h, n in _pal],)
 ROOF_SHAPE = {'gabled': 'g', 'flat': 'f', 'hipped': 'x', 'pyramidal': 'x', 'half-hipped': 'x', 'skillion': 'f', 'dome': 'n'}
 SHOPCLS = ('primary', 'secondary', 'tertiary', 'trunk', 'residential', 'unclassified', 'pedestrian')
 
@@ -383,6 +401,7 @@ def facade(b):
         fl = st[2]; gH = fl; shop = 0; se = []
         if b.get('lv'): h = b['lv'] * fl
         return dict(s=s, shop=0, color=col, bay=st[1], floor=fl, gH=gH, h=h, rf=rf, se=se, cls=cls)
+    if b['i'] in PHOTO_EST: col = PHOTO_EST[b['i']]   # city-12: estate wall colour from the 豆包 G-group photos
     return dict(s=s, shop=shop, color=col, bay=st[1], floor=fl, gH=gH, h=h, rf=rf, se=se, cls=None)
 
 def obb(p):   # roofs.js obb(): minimum-area rectangle over the edge directions, u = long axis
@@ -525,9 +544,17 @@ def canopy(mr, a, c, y, i, k, age):   # roofs.js canopy(): 1.1 m deep slab over 
     mr.quad(P(A, dd, y), P(Bq, dd, y), P(Bq, dd, y + t), P(A, dd, y + t), (nx, 0, nz), [(0, 0)] * 4, col, age, R3)
     mr.quad(P(Bq, 0, y), P(A, 0, y), P(A, dd, y), P(Bq, dd, y), (0, -1, 0), [(0, 0)] * 4, tuple(v * 0.7 for v in col), age, R3)
 
-def steel_roof(mr, p, y, o, age):   # city-6: low-pitch corrugated steel (彩钢瓦), aRoof kind 4: u = metres across the ribs
+def steel_col(i):   # city-12: 彩钢 roof colour per building (photo palette, weighted by hash), v0.19 grey-blue without it
+    if not PHOTO_STEEL: return RC['steel']
+    u = hsh(i, 7); acc = 0
+    for hx, w, _ in PHOTO_STEEL:
+        acc += w
+        if u < acc: return hexlin(hx)
+    return hexlin(PHOTO_STEEL[-1][0])
+
+def steel_roof(mr, p, y, o, age, i=0):   # city-6: low-pitch corrugated steel (彩钢瓦), aRoof kind 4: u = metres across the ribs
     arr = np.array(p, np.float64); idx = mapbox_earcut.triangulate_float64(arr, np.array([len(arr)], np.uint32))
-    ux, uz = o['u'] if o else (1.0, 0.0); col = RC['steel']; base_ = mr.n
+    ux, uz = o['u'] if o else (1.0, 0.0); col = steel_col(i); base_ = mr.n
     for x, z in arr: mr.v((x, y + 0.05, z), (0, 1, 0), (x, -z), col, age, (4, x * ux + z * uz), (-x * uz + z * ux, 0))
     for k in range(0, len(idx), 3):
         a, b2, c = idx[k], idx[k + 1], idx[k + 2]; (ax, az), (bx, bz), (cx2, cz2) = arr[a], arr[b2], arr[c]
@@ -545,7 +572,7 @@ def sawtooth(mr, o, y1, wallCol, i, age):   # city-6: north-light sawtooth over 
         e1 = np.subtract(bq, a); e2 = np.subtract(c, a); nn = np.cross(e1, e2); nn = nn / (np.linalg.norm(nn) or 1)
         if nn[1] < 0: nn = -nn
         sl = math.hypot(S, H)
-        mr.quad(a, bq, c, d, tuple(nn), [(q[0], -q[2]) for q in (a, bq, c, d)], RC['steel'], age, [(4, 0), (4, 2 * hu), (4, 2 * hu), (4, 0)], [(0, 0), (0, 0), (sl, 0), (sl, 0)])
+        mr.quad(a, bq, c, d, tuple(nn), [(q[0], -q[2]) for q in (a, bq, c, d)], steel_col(i), age, [(4, 0), (4, 2 * hu), (4, 2 * hu), (4, 0)], [(0, 0), (0, 0), (sl, 0), (sl, 0)])
         gn = (vx * sgn, 0, vz * sgn)   # vertical glazing on the high edge, facing +b
         mr.quad(P(hu, b1, y1), P(-hu, b1, y1), P(-hu, b1, y1 + H), P(hu, b1, y1 + H), gn, [(0, 0)] * 4, RC['glassN'], age, R3)
         for sa in (-1, 1):   # end triangles in wall colour
@@ -566,7 +593,7 @@ def building(mw, mr, b, base, lod, seed, fac):
         wl = tuple(c * WALLMUL for c in wcol)
         if kind in ('g', 'x') and o:
             rc = tuple(c * 0.86 for c in RC['tile']); top = base + h + min(2.6, o['hv'] * 0.5) * 0.5
-        elif kind in ('k', 's'): rc = tuple(c * 0.9 for c in RC['steel'])
+        elif kind in ('k', 's'): rc = tuple(c * 0.9 for c in steel_col(b['i']))
         else: rc = tuple(a * b2 for a, b2 in zip(tcol, ROOFMUL))
         walls(mw, p, y0, top, wl, (0, 0), bay=0); mr.poly(p, top, rc, (0, 0)); return
     split = (base + fac['gH'], fac['gH']) if fac['shop'] and s != 6 else None
@@ -576,7 +603,7 @@ def building(mw, mr, b, base, lod, seed, fac):
     elif kind == 's' and o:
         walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split); sawtooth(mr, o, top, wcol, b['i'], age)
     elif kind == 'k':
-        walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split); steel_roof(mr, p, top, o, age)
+        walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split); steel_roof(mr, p, top, o, age, b['i'])
     else:
         walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split)
         mr.poly(p, top, tcol, age)
@@ -598,7 +625,7 @@ def band_box(m, b, base, fac):
     h = fac['h']; o = obb(ccw_xz([tuple(q) for q in b['p']])); kind = roof_kind(fac, h, b['i'], o)
     top = base + h; wl = tuple(v * WALLMUL for v in hexlin(fac['color']))
     if kind in ('g', 'x') and o: rc = tuple(v * 0.86 for v in RC['tile']); top += min(2.6, o['hv'] * 0.5) * 0.5
-    elif kind in ('k', 's'): rc = tuple(v * 0.9 for v in RC['steel'])
+    elif kind in ('k', 's'): rc = tuple(v * 0.9 for v in steel_col(b['i']))
     else: rc = tuple(a * b2 for a, b2 in zip(tintl[b['i'] % len(tintl)], ROOFMUL))
     y0 = base - 2; k0 = m.n
     for x, z in c: m.v((x, y0, z), (0, 0, 0), (0, 0), wl)
@@ -1028,6 +1055,6 @@ if lod2_parts:
     glb(os.path.join(OUT, 'lod2%s.glb' % tag), None, None, nodes_in=[('l2_%d_%d' % (r, c), org, [(m, 'city_vc', None)]) for m, org, r, c in lod2_parts])
     manifest['lod2'] = ['lod2%s.glb' % tag]
 fstats.update({k: v for k, v in TOWER_STATS.items() if ROWS is None or ROWS[0] == 0})   # counted once (row group 0)
-manifest['facade_stats'] = dict(fstats)
+manifest['facade_stats'] = dict(fstats); manifest['photo_facades'] = PHOTO_STATS
 json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('buildings', sum(t['nb'] for t in manifest['tiles']), dict(fstats))

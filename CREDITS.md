@@ -126,3 +126,10 @@ Python 移植），均为本仓库自写代码。
 - 中条山东段（夏县方向，`pipeline/ring/build_ridge.py` east.bin）：Copernicus GLO-30 DSM（produced using Copernicus
   WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union
   and ESA; all rights reserved）。
+
+## city-12（v0.24）：楼体颜色按实拍照片（小区高层、学校/医院/商场/机关/厂房、关帝庙御书楼/春秋楼）
+- 10 个小区（关铝花园、华荣·东方明珠、恒大绿洲、信合名都、天泰文化苑北区/南区、宝鼎大厦、御景华庭、华林逸墅、天安嘉苑）108 栋高层的
+  外墙颜色，学校 / 医院 / 商场 / 机关 / 厂房五类外墙色板，彩钢屋面蓝 / 灰蓝 / 红：取色自素材线（豆包）回传的公开网页实拍照片
+  （G 组 14 包、H 组 6 包），照片只作本地取色参考，不进仓库、不公开；只保留色相与饱和度，亮度按曝光未知统一抬升
+  （`pipeline/city/photo_facades.json`）。楼号与楼层沿用 r15（OSM building:levels、房产挂牌），豆包所给层数与之一致或更粗。
+- 解州关帝庙御书楼高 17.04 m（官方口径，经 H 组清单），琉璃与柱红按 H 组照片重取。

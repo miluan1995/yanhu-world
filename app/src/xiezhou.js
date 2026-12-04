@@ -20,7 +20,9 @@ import { softNormals } from './ring.js';   // city-8: same DSM-noise normal soft
 const Q = new URLSearchParams(location.search);
 const lin = (h) => new THREE.Color(h);
 // colours (sRGB numbers, all 【估】)
-const C = { glaze: lin('#5c7650'), ridge: lin('#b58a32'), red: lin('#8c2c22'), redWall: lin('#93463a'), brick: lin('#8a8580'),
+// city-12 (v0.24): glaze + timber red re-read from the 豆包 H-group photos of 御书楼 / 春秋楼 (local reference only): weathered
+// olive-grey 琉璃 (春秋楼 lit eave #7a7a60, toned to albedo) instead of the v0.20 saturated green, column red #ad5058 lit → #9a3a36
+const C = { glaze: lin('#6b7457'), ridge: lin('#b58a32'), red: lin('#9a3a36'), redWall: lin('#93463a'), brick: lin('#8a8580'),
   stone: lin('#b9b3a7'), pave: lin('#a8a296'), cap: lin('#55595a'), dark: lin('#2e2a28'), wood: lin('#6e3a26'), cypress: lin('#3c4a34'),
   glazeB: lin('#46664a') };
 
@@ -195,8 +197,9 @@ async function build(scene, meta, B, renderer) {
   // 午门 (d −165): 7 × 5 bays, 庑殿 【估 bays 4.2 / 3.8 m, 12 m】
   hall(acc, Fx(-165), { L: 29.4, W: 19, H: 12, base: Y, g: 1, pH: 1.4 });
   paifang(acc, Fx(-148), 14, 8, Y);   // 山海钟灵坊 【估】
-  // 御书楼 (d −130): 2 storeys, 3 eaves 歇山, front 抱厦 1 bay 庑殿, rear 抱厦 3 bays 【估 17 × 15 m, 19 m】
-  hall(acc, Fx(-130), { L: 17, W: 15, H: 19, base: Y, storeys: 2, eaves: 3, g: 0.45 });
+  // 御书楼 (d −130): 2 storeys, 3 eaves 歇山, front 抱厦 1 bay 庑殿, rear 抱厦 3 bays; city-12: height 17.04 m (official figure via the
+  // 豆包 H-group list, was 【估 19 m】) 【估 17 × 15 m plan】
+  hall(acc, Fx(-130), { L: 17, W: 15, H: 17.04, base: Y, storeys: 2, eaves: 3, g: 0.45 });
   hall(acc, F(-130 - 10.5), { L: 6, W: 5, H: 8, base: Y, g: 1, pH: 1.2 });
   hall(acc, F(-130 + 10.5), { L: 6, W: 13, H: 7.5, base: Y, g: 0.3, pH: 1.2 });
   // 钟亭 / 碑亭 (d −112, ±28): small 重檐 pavilions 【估 6 × 6 m, 9 m】
