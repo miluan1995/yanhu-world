@@ -311,6 +311,11 @@ export class Lighting {
         const ao = this.gtao = new GTAOPass(scene, camera, size.x, size.y);
         ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 12 });
         ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
+        // atmo-grade-1: meshes flagged userData.noAO (the ground-mist sheets: position-only, transparent) stay out of the AO
+        // normal/depth prepass — run x_* showed the sheets' missing normals turned AO to ≈0 over all near water (×0.15)
+        { const pv = ao._overrideVisibility.bind(ao); ao._overrideVisibility = function () { pv(); const cache = this._visibilityCache;
+          this.scene.traverse(o => { if (o.visible && o.userData.noAO) { o.visible = false; cache.push(o); } }); }; }
+
         ao.output = GTAOPass.OUTPUT.Diffuse;   // pass 2: GTAO only produces the AO texture; AOComposite applies it
         comp.addPass(ao);
         const ac = this.aoComp = new ShaderPass(AOComposite);
