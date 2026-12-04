@@ -14,7 +14,7 @@
 //   precinct from the OSM wall (way 520809995). Everything else — bay widths, depths, the axis spacing, gate/tower heights,
 //   colours (green glaze + yellow ridges, vermilion columns/walls, grey brick) — is 【估】.
 import * as THREE from 'three';
-import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
+import { fetchJSON, fetchArrayBuffer, singleFlight } from './data-loader.js';
 import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
 
@@ -107,21 +107,17 @@ function dataError(message) {
 export async function init(scene, { camera, base, renderer }) {
   if (Q.get('xz') === '0') return null;
   const B = base + 'xiezhou/', R = +(Q.get('xzr') || 7000);
-  let meta = null, metaPromise = null, status = 'idle', attempts = 0, retryAt = 0, busy = false;
+  let meta = null, status = 'idle', attempts = 0, retryAt = 0, busy = false;
   const diagnostic = window.__xiezhouState = { status, attempts: 0, metaRequests: 0, lastError: null };
 
-  const getMeta = () => {
-    if (meta) return Promise.resolve(meta);
-    if (!metaPromise) {
-      diagnostic.metaRequests++;
-      metaPromise = fetchJSON(B + 'meta.json').then(value => {
-        if (!validMeta(value)) throw dataError('Invalid Xiezhou meta.json structure');
-        meta = value;
-        return meta;
-      }).finally(() => { metaPromise = null; });
-    }
-    return metaPromise;
-  };
+  const getMeta = singleFlight(async () => {
+    if (meta) return meta;
+    diagnostic.metaRequests++;
+    const value = await fetchJSON(B + 'meta.json');
+    if (!validMeta(value)) throw dataError('Invalid Xiezhou meta.json structure');
+    meta = value;
+    return meta;
+  });
 
   const tick = async () => {
     if (status === 'loading' || status === 'loaded' || status === 'failed' || Date.now() < retryAt) return;
