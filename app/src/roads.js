@@ -56,10 +56,63 @@ function kerb(pts, o, lift0, lift1, heightAt) {
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
-export function buildRoads(scene, roads, heightAt) {
-  const asphalt = [], walk = [], stone = [], kerbs = [], dash = [], dbl = [];
+// street-merge-1 (option c): per-point lateral layout for the paired oneway carriageways of the street kit (红旗西街 / 红旗东街:
+// two OSM ways ~10.5 m apart, w 20 / 10 each in roads.json, so hw + walk on both sides put the inner walk on the partner and the
+// outer asphalt into the shopfronts). lay = Map(id → kit entry of streets/streets.json, gen_block.kit_layout L: per 2 m resample
+// vertex (= resample(p, 2) here) and side [+, −], carriageway edge e and paving edge p in dm, RLE; p > 0 = kerb + walk e … p,
+// p < 0 = kerbed half median e … |p|). main.js passes it with streets off too (?fc=0 = old symmetric hw + sw layout).
+const unrle = (v, n) => { const o = new Float32Array(n); let i = 0; for (const [x, c] of v) for (let k = 0; k < c && i < n; k++) o[i++] = x / 10; while (i > 0 && i < n) { o[i] = o[i - 1]; i++; } return o; };
+// ribbon with per-point offsets o0[i]..o1[i]; mask[i] false breaks the strip (no quad touches that point)
+function ribbonV(pts, o0, o1, lift, heightAt, mask) {
+  const n = pts.length, pos = [], uv = [], idx = []; let prev = -1, along = 0;
+  for (let i = 0; i < n; i++) {
+    if (i > 0) along += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (mask && !mask[i]) { prev = -1; continue; }
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+    const k = pos.length / 3;
+    for (const o of [o0[i], o1[i]]) { const x = pts[i][0] - tz * o, z = pts[i][1] + tx * o; pos.push(x, heightAt(x, z) + lift, z); uv.push(x, z); }
+    if (prev >= 0) idx.push(prev, prev + 1, k, prev + 1, k + 1, k);
+    prev = k;
+  }
+  if (!idx.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function kerbV(pts, o, lift0, lift1, heightAt) {
+  const n = pts.length, pos = [], uv = [], idx = []; let along = 0;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+    const x = pts[i][0] - tz * o[i], z = pts[i][1] + tx * o[i], h = heightAt(x, z);
+    if (i > 0) along += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    pos.push(x, h + lift0, z, x, h + lift1, z); uv.push(along, 0, along, lift1 - lift0);
+    if (i < n - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
+export function buildRoads(scene, roads, heightAt, lay = null) {
+  const asphalt = [], walk = [], stone = [], kerbs = [], dash = [], dbl = [], median = [];
   for (const r of roads) {
-    const pts = resample(r.p, 2), hw = r.w / 2;
+    const pts = resample(r.p, 2), hw = r.w / 2, K = lay && lay.get(r.id);
+    if (K && K.L && SIDEWALK[r.c]) {   // street-merge-1: kit layout (paired carriageway: median side + frontage-clear outer side)
+      const n = pts.length, lift = 0.04 + (r.w / 1000), eP = unrle(K.L.e[0], n), eM = unrle(K.L.e[1], n);
+      const g = ribbonV(pts, eM.map(v => -v), eP, lift, heightAt); if (g) asphalt.push(g);
+      for (const [sd, e, p] of [[1, eP, unrle(K.L.p[0], n)], [-1, eM, unrle(K.L.p[1], n)]]) {
+        kerbs.push(kerbV(pts, e.map(v => sd * v), lift, lift + 0.15, heightAt));
+        const a = e.map(v => sd * v), b = p.map(v => sd * Math.abs(v)), lo = a.map((v, i) => Math.min(v, b[i])), hi = a.map((v, i) => Math.max(v, b[i]));
+        const w = ribbonV(pts, lo, hi, lift + 0.15, heightAt, Array.from(p, v => v > 0)); if (w) walk.push(w);
+        const m = ribbonV(pts, lo, hi, lift + 0.15, heightAt, Array.from(p, v => v < 0)); if (m) median.push(m);
+      }
+      if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
+        if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true)); else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true));
+      }
+      continue;
+    }
     if (r.c === 'gujie') { stone.push(ribbon(pts, -hw, hw, LIFT.gujie, heightAt)); continue; }
     if (['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track'].includes(r.c)) { walk.push(ribbon(pts, -hw, hw, LIFT[r.c] ?? 0.06, heightAt)); continue; }
     const lift = 0.04 + (r.w / 1000);
@@ -81,7 +134,8 @@ export function buildRoads(scene, roads, heightAt) {
   // pass 2: 盬街 stone read brown (albedo view #666055 vs photo paving 正南 #7f838a / 北 #d1cfc9) → cool, lighter tint
   const stoneM = pbr('large_grey_tiles', 2); stoneM.color.setRGB(0.74, 0.86, 1.07);
   add(stone, ageMasonry(po(stoneM, -2), { kind: 'paving' }), 2);
-  add(kerbs, ageMasonry(new THREE.MeshStandardMaterial({ color: 0xa9a7a0, roughness: 0.9, side: THREE.DoubleSide }), { kind: 'kerb' }), 2);
+  const kerbM = ageMasonry(new THREE.MeshStandardMaterial({ color: 0xa9a7a0, roughness: 0.9, side: THREE.DoubleSide }), { kind: 'kerb' });
+  add(kerbs.concat(median), kerbM, 2);   // street-merge-1: the kerbed median top shares the kerb material (one mesh, no extra draw)
   const mk = (k) => { const t = markingTexture(k); t.repeat.set(1, k === 'dash' ? 1 / 6 : 1 / 4); return po(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, depthWrite: false }), -4); };
   for (const g of dash) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / 0.16); }
   for (const g of dbl) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / 0.4); }

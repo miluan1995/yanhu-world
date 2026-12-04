@@ -63,6 +63,9 @@ jobs:
         working-directory: app
       - uses: ./.github/actions/city-tiles   # city-2: city tiles are built here (never committed)
       - uses: ./.github/actions/ring-data   # city-8: 解州 patch + village ring / G521 corridor (never committed)
+      # street-merge-1: street blocks + streets.json deploy with the site (same cached action as shots.yml): roads.js reads kit[].L
+      # for the paired 红旗西街 / 红旗东街 carriageways even with streets off; ?streets=1 now works on the live site too
+      - uses: ./.github/actions/streets
       - run: npx vite build
         working-directory: app
       - uses: actions/upload-pages-artifact@v3
