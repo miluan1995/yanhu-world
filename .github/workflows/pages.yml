@@ -6,7 +6,7 @@ name: Deploy to GitHub Pages
 # directly. workflow_dispatch stays as the manual deploy (the known workaround when Pages needs a nudge) — it deploys main.
 on:
   workflow_run:
-    workflows: ['Review shots (salt-lake ?sl=1)']
+    workflows: ['Review shots (salt-lake sl=1)']   # must equal shots.yml name: (filter is a glob — no ? * + [ ] in it)
     types: [completed]
     branches: [main]
   push:

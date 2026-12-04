@@ -1,4 +1,4 @@
-name: Review shots (salt-lake ?sl=1)
+name: Review shots (salt-lake sl=1)   # ci-gate-1: no '?' — pages.yml workflow_run filter is a glob where '?' is a quantifier, so the old name never matched
 # Headless SwiftShader shots of the fixed review list, uploaded as an artifact. Comparison against reference
 # stills is done offline — no reference imagery is stored in this repo or used here.
 on:
