@@ -1,5 +1,5 @@
 name: street blocks
-description: Street-pipeline blocks (?streets=1) — Blender 4.3 headless builds tools/streets blocks into app/public/data/streets (LOD0 + LOD1 glb, gltfpack meshopt), cached by input hash; never committed.
+description: Street-pipeline blocks (?streets=1) — Blender 5.3.0 headless builds (was 4.3.2; local arm64 sandbox dry runs stay on 4.3.2 — no official linux-arm64 build) tools/streets blocks into app/public/data/streets (LOD0 + LOD1 glb, gltfpack meshopt), cached by input hash; never committed.
 inputs:
   blocks: { description: 'space-separated block ids', required: false, default: 'F1' }
 runs:
@@ -9,16 +9,16 @@ runs:
       uses: actions/cache@v4
       with:
         path: app/public/data/streets
-        key: streets-v1-${{ inputs.blocks }}-${{ hashFiles('tools/streets/**', 'app/public/data/buildings.json', 'app/public/data/facades.json') }}
+        key: streets-v1-b5.3.0-${{ inputs.blocks }}-${{ hashFiles('tools/streets/**', 'app/public/data/buildings.json', 'app/public/data/facades.json') }}
     - if: steps.out.outputs.cache-hit != 'true'
       id: cb
       uses: actions/cache@v4
-      with: { path: '${{ runner.temp }}/blender', key: 'blender-4.3.2-linux-x64' }
+      with: { path: '${{ runner.temp }}/blender', key: 'blender-5.3.0-linux-x64' }
     - if: steps.out.outputs.cache-hit != 'true' && steps.cb.outputs.cache-hit != 'true'
       shell: bash
       run: |
         mkdir -p "$RUNNER_TEMP/blender"
-        curl -sSfL --retry 3 "https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP/blender" --strip-components=1
+        curl -sSfL --retry 3 "https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP/blender" --strip-components=1
     - if: steps.out.outputs.cache-hit != 'true'
       shell: bash
       run: |

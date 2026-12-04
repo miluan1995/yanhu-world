@@ -1,5 +1,5 @@
 name: Street blocks (Blender, ?streets=1)
-# Street pipeline stage 2 (modelling): Blender 4.3 headless builds the 豆包 F street blocks from our own footprint data
+# Street pipeline stage 2 (modelling): Blender 5.3.0 (official linux-x64 release, 2026-11-10; was 4.3.2) headless builds the 豆包 F street blocks from our own footprint data
 # (tools/streets, .github/actions/streets), QA-gates each segment with EL4CTEO blender-asset-qa qa_check.py and inspects the
 # packed files with arthurkalman-tech 3d-model-skill glb_inspect.py (both MIT, cloned at pinned commits, not vendored).
 # Output = artifact only (glb + json + logs); nothing generated is committed. No reference photos are used here.
@@ -28,7 +28,7 @@ jobs:
       - name: 'build (no cache, always rebuild + QA here)'
         run: |
           mkdir -p "$RUNNER_TEMP/blender"
-          curl -sSfL --retry 3 "https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP/blender" --strip-components=1
+          curl -sSfL --retry 3 "https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP/blender" --strip-components=1
           sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
           B="${{ inputs.blocks }}"; [ -n "$B" ] || B=F1
           BLENDER="$RUNNER_TEMP/blender/blender" bash tools/streets/build.sh out $B
