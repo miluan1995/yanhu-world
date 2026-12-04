@@ -70,8 +70,10 @@ function validIndex(index) {
 
 export function init(scene, context) {
   if (Q.get('ring') === '0') return null;
+  window.__ringInitCalls = (window.__ringInitCalls || 0) + 1;
   const existing = ringInitByScene.get(scene);
-  if (existing) return existing;
+  if (existing) { window.__ringInitDedupes = (window.__ringInitDedupes || 0) + 1; return existing; }
+  window.__ringInitInstances = (window.__ringInitInstances || 0) + 1;
   const task = initOnce(scene, context);
   ringInitByScene.set(scene, task);
   return task;
@@ -82,7 +84,7 @@ async function initOnce(scene, { camera, base }) {
   const holes = window.__slHoles;
   const states = [];
   let index = null, indexStatus = 'idle', indexAttempts = 0, indexRetryAt = 0, ticking = false;
-  const stats = window.__ringStats = { loaded: [], failed: [], bytes: 0, buildings: 0 };
+  const stats = window.__ringStats = { loaded: [], failed: [], bytes: 0, buildings: 0, initCalls: window.__ringInitCalls || 1, initInstances: window.__ringInitInstances || 1, indexStatus: 'idle', indexRequests: 0 };
   const hole = (kind, slot, E) => {
     const uniform = holes?.[kind];
     if (!uniform || slot < 0 || slot >= uniform.value.length) return;
@@ -97,7 +99,7 @@ async function initOnce(scene, { camera, base }) {
 
   async function loadIndex() {
     if (indexStatus === 'loading' || indexStatus === 'loaded' || indexStatus === 'failed') return;
-    indexStatus = 'loading';
+    indexStatus = stats.indexStatus = 'loading';
     stats.indexRequests = (stats.indexRequests || 0) + 1;
     try {
       const next = await fetchJSON(B + 'index.json');
@@ -117,12 +119,12 @@ async function initOnce(scene, { camera, base }) {
         states.push(e);
       }
       index = next;
-      indexStatus = 'loaded';
+      indexStatus = stats.indexStatus = 'loaded';
       stats.total = states.length;
       if (!states.length) clearInterval(timer);
     } catch (error) {
       if (error?.retryable === false) {
-        indexStatus = 'failed';
+        indexStatus = stats.indexStatus = 'failed';
         stats.indexError = error.message;
         clearInterval(timer);
       } else {
