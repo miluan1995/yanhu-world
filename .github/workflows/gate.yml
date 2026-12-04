@@ -1,0 +1,64 @@
+name: Street gate (render only)
+# gate-1 · Renders the per-street gate cameras (tools/gate/cams.json, eye height, made locally by tools/gate/cams.py)
+# plus the default spawn, on this commit (head) AND on the base ref (main by default) in the same run, with the SAME
+# camera list. Artifacts = our own frames + timing.json (draw calls, first-load city bytes) only.
+# NO reference photos here: FLIP / luma / sat against the 豆包 photos is computed offline by tools/gate/score.py after
+# downloading these artifacts. Pass/fail rule: tools/gate/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      base: { description: 'base ref to compare against', required: false, default: 'main' }
+      extra: { description: 'extra query string for both sides', required: false, default: '' }
+  push:
+    branches: ['gate-*', 'streets-*']
+    paths: ['app/**', 'tools/gate/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**', '.github/workflows/gate.yml']
+permissions: { contents: read }
+concurrency: { group: 'gate-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [head, base]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.side == 'base' && (inputs.base || 'main') || github.sha }}" }
+      - uses: actions/checkout@v4   # the camera list always comes from the commit under test
+        with: { ref: '${{ github.sha }}', path: _gate, sparse-checkout: tools/gate }
+      - name: camera list (gate cams + spawn) → tools/shots/shots.json
+        run: |
+          python3 - <<'PY'
+          import json
+          cams = json.load(open('_gate/tools/gate/cams.json'))
+          lst = [{'name': c['name'], 't': c['t'], 'cam': c['cam']} for c in cams] + [{'name': 'spawn', 't': 'noon', 'cam': ''}]
+          json.dump(lst, open('tools/shots/shots.json', 'w'), indent=1); print(len(lst), 'shots')
+          PY
+          # base refs before gate-1 still have `ls | head -5` under pipefail (SIGPIPE flake) — neutralise on both sides
+          sed -i 's/| head -5;/| sed -n 1,5p;/' .github/actions/*/action.yml
+          git rev-parse HEAD > /tmp/sha.txt; cat /tmp/sha.txt
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+        working-directory: app
+      - uses: ./.github/actions/city-tiles
+      - uses: ./.github/actions/ring-data
+      - run: npx vite build
+        working-directory: app
+      - run: npm install --no-audit --no-fund
+        working-directory: tools/shots
+      - name: serve dist
+        run: |
+          (cd app/dist && python3 -m http.server 4330 --bind 127.0.0.1 > /tmp/http.log 2>&1 &)
+          sleep 2; curl -sf http://127.0.0.1:4330/ > /dev/null
+      - name: shots
+        working-directory: tools/shots
+        env: { EXTRA: '${{ inputs.extra }}' }
+        run: |
+          nproc; free -m
+          node shots.mjs http://127.0.0.1:4330/ "$GITHUB_WORKSPACE/out" 1024 576 "$EXTRA"
+          cp /tmp/sha.txt "$GITHUB_WORKSPACE/out/sha.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'gate-${{ github.run_number }}-${{ matrix.side }}', path: out, retention-days: 14 }
