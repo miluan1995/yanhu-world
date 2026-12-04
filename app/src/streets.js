@@ -53,17 +53,43 @@ function convert(mesh, kind) {
     if (wall) d.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); else d.setAttribute('aRoof', new THREE.BufferAttribute(ar, 3));
   }
   d.setAttribute('aAge', new THREE.BufferAttribute(ag, 3));
+  // streets-4 baked weathering: COLOR_0.a (1 = neutral) → aVcw = 1 − a (0 = neutral, also the WebGL default for meshes without it)
+  const vw = new Float32Array(n); if (kind !== 'lod1' && A.color && A.color.itemSize === 4) for (let i = 0; i < n; i++) vw[i] = Math.min(1, Math.max(0, 1 - A.color.getW(i)));
+  d.setAttribute('aVcw', new THREE.BufferAttribute(vw, 1));
   if (g.index) { const ix = new Uint32Array(g.index.count); for (let i = 0; i < ix.length; i++) ix[i] = g.index.getX(i); d.setIndex(new THREE.BufferAttribute(ix, 1)); }
   else d.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1));
   return d;
 }
 
 const KIT = Q.get('kit') !== '0';
+// streets-4: apply the baked weathering (tools/streets/weather_vc.py) on the street wall / roof materials (?vcw=0 off).
+// d = aVcw: up-facing faces (world n.y > 0.7) → mix toward a pale dust grey (lightening); all others → colour × (1 − d).
+// Injected just before lights_physical_fragment, i.e. after every map / atlas / aging hook has set diffuseColor.
+const VCW = Q.get('vcw') !== '0';
+export function vcwPatch(mat) {
+  if (!VCW || mat.userData.vcw) return; mat.userData.vcw = true;
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(mat, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVcw; varying float vVcw; varying float vVcwUp;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvVcw = aVcw; vVcwUp = normalize(mat3(modelMatrix) * objectNormal).y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vVcw; varying float vVcwUp;')
+      .replace('#include <lights_physical_fragment>', `{
+        float vd = clamp(vVcw, 0.0, 1.0);
+        if (vVcwUp > 0.7) diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.50, 0.47, 0.42)), vd);   // dust (linear ≈ sRGB #bcb6ad)
+        else diffuseColor.rgb *= 1.0 - vd;
+      }
+      #include <lights_physical_fragment>`);
+  };
+  const key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.customProgramCacheKey = () => key() + '|vcw-1'; mat.needsUpdate = true;
+}
 export function init(scene, { camera, base, mats, M, heightAt, glass = true }) {
   if (!M || !M.blocks.length) return null;
+  vcwPatch(mats.wallMat); vcwPatch(mats.roofMat);
   const B = base + 'streets/blocks/', loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group(); root.name = 'streets'; scene.add(root);
-  const D = +(Q.get('streetd') || 300), st = window.__streetsStats = { bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
+  const D = +(Q.get('streetd') || 300), st = window.__streetsStats = { vcw: VCW, bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
   window.__streetsBusy = (window.__streetsBusy || 0) + 1;   // held until the first pass (LOD1 + LOD0 in range) is resident
   const segs = M.blocks.map(s => ({ ...s, l1: null, l0: null, want0: false, busy: false }));
   const load = async (f) => { window.__streetsBusy++;

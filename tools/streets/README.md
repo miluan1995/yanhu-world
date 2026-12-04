@@ -12,8 +12,12 @@
   flags ride in the node extras; `【待确认】` floors are ignored (DSM height kept); roof 坡顶 / flat hints and facade
   material (面砖 / 涂料 → CC0 facade detail id in wall uv3.x), facade.shop_ground → 一层底商 on/off. F1 = the 130 "F1 红旗街" rows of the merged Muse任务4 file (work/street-pipeline/muse/muse_F_merged.json, identical to the 2026-12-04 F1 reply); B03535 stays 83.2 m 【待确认】 (19F hotel vs 28F tower).
 - streets-2 kit: `gen_block.kit_roads()` (roads.json ways along the centreline → manifest `kit`), AC placements per segment
-  (`ac`, ≤ 14 per segment); `kit_assets.py` builds the committed CC0 atlases / prop glb in `app/public/tex/streets/`
+  (`ac`, ≤ 14 per segment); streets-4 `fc` = forecourt paving from the walk to the building frontage when the setback is ≤ 12 m 【估】 (`?fc=0` off); `kit_assets.py` builds the committed CC0 atlases / prop glb in `app/public/tex/streets/`
   (run locally from assets/cc0-street; sources in CREDITS.md streets-2); `app/src/streetkit.js` draws them.
+
+- streets-4 `weather_vc.py` — baked vertex-colour weathering (our code): dust on up-facing faces, 0–0.6 m damp band at wall bases
+  (walls bisected at +0.6 m), ray-occlusion crevice darkening, drip shadow under overhangs → COLOR_0 **alpha** (1 = neutral;
+  rgb stays the paint colour). streets.js `vcwPatch` applies it on the street wall / roof materials (`?vcw=0` off); `STREETS_VCW=0` skips the bake.
 
 Built in Actions only (`.github/workflows/streets.yml` artifact; `.github/actions/streets` for shots / pages); generated
 files and reference photos are never committed. Every estimated value is flagged 【估】 in the node extras and block JSON.
