@@ -7,6 +7,7 @@
 // city-11 (v0.23): + OSM minor roads (unclassified / residential) north of lat 35.13 in the ribbon draw, + 3D-GloBFP footprints
 // north of lat 35.13 per far chunk, near only (bn/).
 import * as THREE from 'three';
+import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 const Q = new URLSearchParams(location.search);
 const lin = (h) => new THREE.Color(h);
 class Acc {
@@ -36,13 +37,13 @@ export async function init(scene, { camera, base }) {
   const hAt = (x, z) => { const fj = Math.min(Math.max((x - ix.x0) / S, 0), nx - 1.001), fi = Math.min(Math.max((z - ix.z0) / S, 0), nz - 1.001), j = fj | 0, i = fi | 0, a = fj - j, b = fi - i;
     return (H[i * nx + j] * (1 - a) + H[i * nx + j + 1] * a) * (1 - b) + (H[(i + 1) * nx + j] * (1 - a) + H[(i + 1) * nx + j + 1] * a) * b; };
   try {
-    ix = await (await fetch(B + 'index.json')).json();
-    const H16 = new Int16Array(await (await fetch(B + ix.file)).arrayBuffer()); nx = ix.nx; nz = ix.nz; S = ix.step;
+    ix = await fetchJSON(B + 'index.json');
+    const H16 = new Int16Array(await fetchArrayBuffer(B + ix.file)); nx = ix.nx; nz = ix.nz; S = ix.step;
     H = new Float32Array(H16.length); for (let k = 0; k < H.length; k++) H[k] = H16[k] * ix.scale;
     const Hc = (i, j) => H[Math.min(Math.max(i, 0), nz - 1) * nx + Math.min(Math.max(j, 0), nx - 1)];
     const G = window.__slGround, P = window.__slPal, sc = [0, 0, 0], cc = new THREE.Color();
     // landmark chunks keep the full 60 m grid
-    const lm = await (await fetch(B + 'lm.json')).json(); const hot = [[lm.sdl.x, lm.sdl.z]];
+    const lm = await fetchJSON(B + 'lm.json'); const hot = [[lm.sdl.x, lm.sdl.z]];
     for (const w of lm.airport) for (const q of w.p) hot.push([q[0], q[2]]);
     const col = new Float32Array(nx * nz * 3), nrm = new Float32Array(nx * nz * 3);
     for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j, x = ix.x0 + j * S, z = ix.z0 + i * S, h = H[k];
@@ -65,7 +66,7 @@ export async function init(scene, { camera, base }) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.computeBoundingSphere();
     const tm = new THREE.Mesh(g, farMat()); tm.name = 'dist-ground'; tm.castShadow = tm.receiveShadow = false; tm.layers.enable(6); scene.add(tm); window.__yhRegister?.(tm);
     // roads / rail: ribbons 0.8 m over the block heights
-    { const rd = await (await fetch(B + 'roads.json')).json(), acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540'), minor = lin('#77746e');
+    { const rd = await fetchJSON(B + 'roads.json'), acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540'), minor = lin('#77746e');
       for (const r of rd.roads) { const q = r.p, w = r.w / 2, c = r.c === 'rail' ? rail : ['unclassified', 'residential', 'living_street', 'tertiary_link'].includes(r.c) ? minor : road;
         for (let k = 0; k + 3 < q.length; k += 2) { const ax = q[k], az = q[k + 1], bx = q[k + 2], bz = q[k + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
           const nx_ = -(bz - az) / L * w, nz_ = (bx - ax) / L * w, ya = hAt(ax, az) + 0.8, yb = hAt(bx, bz) + 0.8;
@@ -85,7 +86,7 @@ export async function init(scene, { camera, base }) {
     const BN = new Map(), CHB = ix.bnChunk || 3200, Rn = R, Rd = R + 2000, pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
     const rectD = (c, j, i) => { const x0 = ix.x0 + j * CHB, z0 = ix.z0 + i * CHB; return Math.hypot(Math.max(x0 - c.x, 0, c.x - x0 - CHB), Math.max(z0 - c.z, 0, c.z - z0 - CHB)); };
     async function loadN(j, i, key, ent) { window.__cityBusy++; try {
-      const a = new Int16Array(await (await fetch(B + 'bn/' + key + '.bin')).arrayBuffer()), ox = ix.x0 + (j + 0.5) * CHB, oz = ix.z0 + (i + 0.5) * CHB, acc = new Acc(); let k = 0, nb = 0;
+      const a = new Int16Array(await fetchArrayBuffer(B + 'bn/' + key + '.bin')), ox = ix.x0 + (j + 0.5) * CHB, oz = ix.z0 + (i + 0.5) * CHB, acc = new Acc(); let k = 0, nb = 0;
       while (k < a.length) { const n = a[k], h = a[k + 1] * 0.1, y = a[k + 2] * 0.1, pts = []; k += 3; for (let q = 0; q < n; q++, k += 2) pts.push([ox + a[k] * 0.1, oz + a[k + 1] * 0.1]);
         const y0 = y - 3, y1 = y + Math.max(h, 2.5), cl = pal[(nb++ * 7) % pal.length]; let A2 = 0;
         for (let q = 0; q < n; q++) { const p0 = pts[q], p1 = pts[(q + 1) % n]; A2 += p0[0] * p1[1] - p1[0] * p0[1]; }
@@ -99,7 +100,7 @@ export async function init(scene, { camera, base }) {
       else if (e && d > Rd) { e.gone = 1; if (e.m) { scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); } BN.delete(key); } }
       window.__districtStats && (window.__districtStats.bn = [...BN.values()].filter(e => e.m).length); };
     tick(); tickN(); setInterval(() => { tick(); tickN(); }, 400);
-    async function loadB() { window.__cityBusy++; try { const d = await (await fetch(B + 'bld.json')).json(), acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
+    async function loadB() { window.__cityBusy++; try { const d = await fetchJSON(B + 'bld.json'), acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
       d.b.forEach(([h, y, f], k) => { const pts = []; for (let i = 0; i < f.length; i += 2) pts.push([f[i], f[i + 1]]); const y0 = y - 3, y1 = y + h, cl = pal[(k * 7) % pal.length];
         let A2 = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; A2 += a[0] * c[1] - c[0] * a[1]; }
         for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; if (A2 > 0) acc.quad([a[0], y0, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [c[0], y0, c[1]], cl); else acc.quad([a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], cl); }
