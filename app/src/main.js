@@ -19,6 +19,7 @@ import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
 import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from './merge.js';
+import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -130,6 +131,8 @@ let bI = -1;
 // r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
 const HIDE = new Set(R13 && new URLSearchParams(location.search).get('sl') === '1' ? (FB.hide || []) : []);
+// street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
+const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 // ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m
 // old-street shophouse, 5.0 m commercial; upper floors keep the style floor height
 const GH = { 0: 4.2, 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0, 7: 5.0 };
@@ -190,7 +193,7 @@ for (const b0 of bdata.b) {
   if (R13) { const cnt = gR.attributes.position.count, k0 = cnt - kit.v.length / 3, ar = new Float32Array(cnt * 3), cols = gR.attributes.color.array;
     ar.set(kit.r, k0 * 3); cols.set(kit.c, k0 * 3); gR.setAttribute('aRoof', new THREE.BufferAttribute(ar, 3)); }
   const cx = p[0][0], cz = p[0][1], key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
-  (chunks.get(key) || chunks.set(key, { r: [], w: [], z: [] }).get(key)); chunks.get(key).r.push(gR); chunks.get(key)[b.f === 'zl13' ? 'z' : 'w'].push(gW);
+  if (!STH.has(b0.id)) { (chunks.get(key) || chunks.set(key, { r: [], w: [], z: [] }).get(key)); chunks.get(key).r.push(gR); chunks.get(key)[b.f === 'zl13' ? 'z' : 'w'].push(gW); } else { gR.dispose(); gW.dispose(); }
   // collision record
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const [x, z] of p) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
@@ -236,6 +239,7 @@ if (new URLSearchParams(location.search).get('sl') === '1') await (await import(
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); v0.16: on by default with the salt-lake world (?sl=1), ?city=0 off
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
 { const q = new URLSearchParams(location.search); if ((q.get('city') ?? (q.get('sl') === '1' ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
+if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat, roofMat }, M: STM });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
 if (new URLSearchParams(location.search).get('sl') === '1') (await import('./xiezhou.js')).init(scene, { camera, base: BASE, renderer }).catch(e => console.warn('xiezhou', e));
 // city-8: village ring ≤ 8 km + G521 corridor to 解州 (ring.js, per-patch load radius); ?ring=0 off

@@ -30,6 +30,7 @@ jobs:
         working-directory: app
       - uses: ./.github/actions/city-tiles   # city-2: city tiles are built here (never committed)
       - uses: ./.github/actions/ring-data   # city-8: 解州 patch + village ring / G521 corridor (never committed)
+      - uses: ./.github/actions/streets   # street pipeline blocks for ?streets=1 (Blender 4.3 headless; never committed)
       - run: npx vite build
         working-directory: app
       - run: npm install --no-audit --no-fund
