@@ -55,7 +55,7 @@ export async function init(scene, { camera, base }) {
         e.state = 'loaded';
       }).catch(err => {
         e.attempts++;
-        e.state = err.retryable ? 'error' : e.attempts < 4 ? 'idle' : 'error';
+        e.state = err.retryable !== undefined ? 'error' : e.attempts < 4 ? 'idle' : 'error';
         e.retryAt = Date.now() + Math.min(1000 * 2 ** (e.attempts - 1), 8000);
         if (e.state === 'error') stats.failed.push({ file: e.p.file, error: String(err) });
         console.error('ring: load attempt ' + e.attempts + '/4 for ' + e.p.file, err);
