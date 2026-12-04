@@ -58,27 +58,34 @@ function frames(pts) {   // per point: tangent (x, z), lateral normal (= roads.j
   return F;
 }
 // horizontal ribbon between lateral offsets o0..o1 at lift (above heightAt); u = along / U, v = (o - o0) / V
-// streets-4: ext (optional, per point, m) widens the outer edge — o1 on the + side (ext > 0), o0 on the − side (ext < 0)
-function ribbon(A, pts, F, o0, o1, lift, H, tile, mode, s0 = 0, s1 = Infinity, ext = null) {
+// horizontal ribbon between lateral offsets o0..o1 at lift (above heightAt); u = along / U, v = (o - o0) / V
+// streets-4: o0 / o1 may be per-point arrays; vref (v = (o − vref) / V) keeps the texture anchored to the centreline;
+// mask (per point) breaks the strip where it is false
+function ribbon(A, pts, F, o0, o1, lift, H, tile, mode, s0 = 0, s1 = Infinity, vref = null, mask = null, keep = null) {
   const [U, V] = T[tile]; let prev = -1;
   for (let i = 0; i < pts.length; i++) {
-    const f = F[i]; if (f.s < s0 - 2 || f.s > s1 + 2) { prev = -1; continue; }
-    const base = [], e = ext ? ext[i] : 0;
-    for (const o of [o0 + Math.min(e, 0), o1 + Math.max(e, 0)]) { const x = pts[i][0] + f.nx * o, z = pts[i][1] + f.nz * o;
-      base.push(A.v([x, H(x, z) + lift, z], [0, 1, 0], [f.s / U, (o - o0) / V], tile, mode, [1, 1, 1], [f.tx, 0, f.tz])); }
+    if (keep && !keep[i]) continue;   // streets-4: 4 m steps where the layout is constant (keep = layoutKeep)
+    const f = F[i]; if (f.s < s0 - 2 || f.s > s1 + 2 || (mask && !mask[i])) { prev = -1; continue; }
+    const a0 = typeof o0 === 'number' ? o0 : o0[i], a1 = typeof o1 === 'number' ? o1 : o1[i], vr = vref ?? a0;
+    if (a1 - a0 < 0.02) { prev = -1; continue; }
+    const base = [];
+    for (const o of [a0, a1]) { const x = pts[i][0] + f.nx * o, z = pts[i][1] + f.nz * o;
+      base.push(A.v([x, H(x, z) + lift, z], [0, 1, 0], [f.s / U, (o - vr) / V], tile, mode, [1, 1, 1], [f.tx, 0, f.tz])); }
     if (prev >= 0) A.i.push(prev, prev + 1, base[0], prev + 1, base[1], base[0]);
     prev = base[0];
   }
 }
 // kerb swept along the kerb line: half-battered profile (The Base Mesh kerb_half_battered, 125 × 190 mm → CN 150 × 300 mm 【估】)
 const KERB = [[-0.012, -0.02], [-0.012, 0.105], [0.035, 0.152], [0.30, 0.152]];   // (outward from the carriageway edge, up)
-function kerbSweep(A, pts, F, side, hw, lift, H) {
+function kerbSweep(A, pts, F, side, hw, lift, H, mask = null, keep = null) {   // streets-4: hw may be a per-point array (edge magnitude)
   for (let k = 0; k < KERB.length - 1; k++) {
     const [a0, b0] = KERB[k], [a1, b1] = KERB[k + 1]; let prev = -1;
     const dn = [b1 - b0, -(a1 - a0)]; const dl = Math.hypot(...dn); const nUp = -dn[1] / dl, nOut = dn[0] / dl;   // profile normal (toward the road / up)
     for (let i = 0; i < pts.length; i++) {
-      const f = F[i], ids = [];
-      for (const [a, b] of [[a0, b0], [a1, b1]]) { const o = side * (hw + a), x = pts[i][0] + f.nx * o, z = pts[i][1] + f.nz * o;
+      if (keep && !keep[i]) continue;
+      if (mask && !mask[i]) { prev = -1; continue; }
+      const f = F[i], ids = [], e = typeof hw === 'number' ? hw : hw[i];
+      for (const [a, b] of [[a0, b0], [a1, b1]]) { const o = side * (e + a), x = pts[i][0] + f.nx * o, z = pts[i][1] + f.nz * o;
         const N = [-f.nx * side * nOut, nUp, -f.nz * side * nOut];
         ids.push(A.v([x, H(x, z) + lift + b + 0.002, z], N, [f.s / T.granite[0], (a + b) / T.granite[1]], 'granite', 0, [0.92, 0.92, 0.9], [f.tx, 0, f.tz])); }
       if (prev >= 0) { if (side > 0) A.i.push(prev, prev + 1, ids[0], prev + 1, ids[1], ids[0]); else A.i.push(prev, ids[0], prev + 1, prev + 1, ids[0], ids[1]); }
@@ -170,27 +177,41 @@ export async function loadKit(base, st) {
   return { kit: { c, n }, fac: { c: fc, n: fn }, tpl };
 }
 
-// streets-4 forecourt (gen_block.forecourt): r.fc = [plus, minus] runs [[i0, [dm…]]] on the 2 m resample → signed metres per point.
-// Paves the setback between the walk and the building frontage (≤ 12 m 【估】) so shopfronts stand on paving (?fc=0 off).
-const FCX = new URLSearchParams(location.search).get('fc') !== '0';
-function fcExt(r, n, sd) {
-  const e = new Float32Array(n); for (const [i0, v] of (r.fc || [])[sd > 0 ? 0 : 1] || []) for (let k = 0; k < v.length && i0 + k < n; k++) e[i0 + k] = sd * v[k] / 10;
-  return e;
+// streets-4 layout (gen_block.kit_layout): per resampled point and side, carriageway edge e (m) and paving outer edge p
+// (p > 0: kerb + walk e+0.3…e+sw + forecourt to the frontage; p < 0: half median e…|p| toward the partner carriageway).
+// Without r.L (old manifests) or with ?fc=0 the streets-2 symmetric layout (hw, walk both sides) is used.
+const LAY = new URLSearchParams(location.search).get('fc') !== '0';
+const unrle = (v, n) => { const o = new Float32Array(n); let i = 0; for (const [x, c] of v) for (let k = 0; k < c && i < n; k++) o[i++] = x / 10; while (i < n && i > 0) { o[i] = o[i - 1]; i++; } return o; };
+export function layout(r, n) {
+  const hw = r.w / 2, sw = r.sw;
+  if (!LAY || !r.L) { const e = new Float32Array(n).fill(hw), p = new Float32Array(n).fill(hw + sw); return { e: [e, e], p: [p, p] }; }
+  return { e: [unrle(r.L.e[0], n), unrle(r.L.e[1], n)], p: [unrle(r.L.p[0], n), unrle(r.L.p[1], n)] };
+}
+// keep every 2nd point (4 m) plus the ends and any point where an edge / paving value changes next to it (kerb steps stay sharp)
+function layoutKeep(Ly, n) {
+  const k = new Uint8Array(n), A = [...Ly.e, ...Ly.p];
+  for (let i = 0; i < n; i++) k[i] = i % 2 === 0 || i === n - 1 || A.some(a => (i > 0 && a[i] !== a[i - 1]) || (i < n - 1 && a[i] !== a[i + 1])) ? 1 : 0;
+  return k;
 }
 // surfaces for every kit road (built once) — returns a geometry
 export function buildSurfaces(K, H) {
   const A = new Acc();
   for (const r of K) {
-    const pts = resample(r.p, 2), F = frames(pts), hw = r.w / 2, lift = 0.04 + r.w / 1000, sw = r.sw, top = lift + 0.15;
-    ribbon(A, pts, F, -hw, hw, lift + 0.004, H, 'road', 1);
+    const pts = resample(r.p, 2), F = frames(pts), hw = r.w / 2, lift = 0.04 + r.w / 1000, sw = r.sw, top = lift + 0.15, n = pts.length, Ly = layout(r, n);
+    const eP = Ly.e[0], eM = Ly.e[1], negM = eM.map(v => -v), kp = layoutKeep(Ly, n);
+    ribbon(A, pts, F, negM, eP, lift + 0.004, H, 'road', 1, 0, Infinity, -hw, null, kp);
     for (const sd of [1, -1]) {
-      kerbSweep(A, pts, F, sd, hw, lift, H);
-      const o0 = sd > 0 ? hw + 0.3 : -hw - sw, o1 = sd > 0 ? hw + sw : -hw - 0.3;
-      ribbon(A, pts, F, o0, o1, top + 0.006, H, 'paving', 0, 0, Infinity, FCX ? fcExt(r, pts.length, sd) : null);   // + forecourt to the frontage
-      const oc = sd * (hw + 0.3 + (sw - 0.3) * 0.62), L = F[F.length - 1].s;   // 盲道 行进 strip, 0.6 m, ~60 % across the walk 【估】
-      ribbon(A, pts, F, oc - 0.3, oc + 0.3, top + 0.009, H, 'tact5', 0, 1.2, L - 1.2);
-      for (let s = 0; s < L; s += 80) ribbon(A, pts, F, oc - 0.3, oc + 0.3, top + 0.01, H, 'tact3', 0, s, s + 1.2);   // 提示 at the ends / every 80 m (crossings 【估】)
-      ribbon(A, pts, F, oc - 0.3, oc + 0.3, top + 0.01, H, 'tact3', 0, L - 1.2, L);
+      const e = Ly.e[sd > 0 ? 0 : 1], p = Ly.p[sd > 0 ? 0 : 1], walk = Array.from(p, v => v > 0), med = Array.from(p, v => v < 0);
+      kerbSweep(A, pts, F, sd, e, lift, H, null, kp);   // kerb on both edges (walk side and median side)
+      const in0 = e.map(v => sd * (v + 0.3)), out0 = Array.from(p, v => sd * Math.abs(v));
+      const lo = (a, b) => a.map((v, i) => Math.min(v, b[i])), hi = (a, b) => a.map((v, i) => Math.max(v, b[i]));
+      ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'paving', 0, 0, Infinity, 0, walk, kp);
+      ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'conc', 0, 0, Infinity, 0, med, kp);   // median top 【估】
+      const oc = e.map(v => sd * (v + 0.3 + (sw - 0.3) * 0.62)), L = F[F.length - 1].s;   // 盲道 行进 strip, 0.6 m, ~60 % across the walk 【估】
+      const c0 = oc.map(v => v - 0.3), c1 = oc.map(v => v + 0.3);
+      ribbon(A, pts, F, c0, c1, top + 0.009, H, 'tact5', 0, 1.2, L - 1.2, c0, walk, kp);
+      for (let s = 0; s < L; s += 80) ribbon(A, pts, F, c0, c1, top + 0.01, H, 'tact3', 0, s, s + 1.2, c0, walk);   // 提示 at the ends / every 80 m (crossings 【估】)
+      ribbon(A, pts, F, c0, c1, top + 0.01, H, 'tact3', 0, L - 1.2, L, c0, walk);
     }
   }
   return A.geo();
@@ -204,19 +225,20 @@ export function buildProps(K, seg, tpl, H, budget = 40000 - (seg.tris_lod0 || 80
   const [x0, z0, x1, z1] = seg.bbox, M = 10, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, inB = (x, z) => x > x0 - M && x < x1 + M && z > z0 - M && z < z1 + M;
   const C = [];   // [priority, d2, fn args]
   for (const r of K) {
-    const pts = resample(r.p, 2), F = frames(pts), hw = r.w / 2, lift = 0.04 + r.w / 1000, top = lift + 0.15 + 0.008, L = F[F.length - 1].s;
-    const at = (s) => { let i = 1; while (i < F.length - 1 && F[i].s < s) i++; const a = F[i - 1], b = F[i], t = (s - a.s) / ((b.s - a.s) || 1);
-      return { x: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, z: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t, f: b }; };
+    const pts = resample(r.p, 2), F = frames(pts), lift = 0.04 + r.w / 1000, top = lift + 0.15 + 0.008, L = F[F.length - 1].s, Ly = layout(r, pts.length);
+    const at = (s, sd) => { let i = 1; while (i < F.length - 1 && F[i].s < s) i++; const a = F[i - 1], b = F[i], t = (s - a.s) / ((b.s - a.s) || 1), k = sd > 0 ? 0 : 1;
+      return { x: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, z: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t, f: b, hw: Ly.e[k][i], walk: Ly.p[k][i] > 0 }; };
     const push = (pr, x, z, args) => { if (inB(x, z)) C.push([pr, (x - cx) ** 2 + (z - cz) ** 2, args]); };
     for (const sd of [1, -1]) {
       for (let s = 4; s < L - 4; s += 2) {
-        const ph = (s + (sd > 0 ? 0 : 30)) % 60, q = at(s), o = sd * (hw + 0.42), x = q.x + q.f.nx * o, z = q.z + q.f.nz * o;
+        const ph = (s + (sd > 0 ? 0 : 30)) % 60, q = at(s, sd), hw = q.hw; if (!q.walk) continue;   // streets-4: walk sides only
+        const o = sd * (hw + 0.42), x = q.x + q.f.nx * o, z = q.z + q.f.nz * o;
         if (ph < 24) push(2, x, z, ['guardrail', x, z, top, Math.atan2(-q.f.tz, q.f.tx), 1, 'steel', [0.95, 0.96, 0.97]]);
         else if (ph === 26 || ph === 28 || ph === 30) { const ob = sd * (hw + 0.55), bx = q.x + q.f.nx * ob, bz = q.z + q.f.nz * ob;
           push(1, bx, bz, ['bollard', bx, bz, top, 0, 1, 'conc', [0.86, 0.85, 0.82]]); }
       }
       for (let s = 5; s < L - 2; s += 10) {
-        const q = at(s), o = sd * (hw + 0.3 + 0.95), x = q.x + q.f.nx * o, z = q.z + q.f.nz * o;
+        const q = at(s, sd); if (!q.walk) continue; const o = sd * (q.hw + 0.3 + 0.95), x = q.x + q.f.nx * o, z = q.z + q.f.nz * o;
         push(3, x, z, ['grate', x, z, top + 0.004, Math.atan2(-q.f.tz, q.f.tx), 1.2, 'steel', [0.26, 0.25, 0.24]]);
       }
     }

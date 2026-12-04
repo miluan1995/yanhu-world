@@ -84,7 +84,7 @@ export function vcwPatch(mat) {
   const key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
   mat.customProgramCacheKey = () => key() + '|vcw-1'; mat.needsUpdate = true;
 }
-export function init(scene, { camera, base, mats, M, heightAt, glass = true }) {
+export function init(scene, { camera, base, mats, M, heightAt, glass = true, roadsFallback = null }) {
   if (!M || !M.blocks.length) return null;
   vcwPatch(mats.wallMat); vcwPatch(mats.roofMat);
   const B = base + 'streets/blocks/', loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -138,6 +138,7 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true }) {
           const cr = document.getElementById('credit'); if (cr) cr.textContent += ' · 街道 CC0: CGBookcase · ambientCG · The Base Mesh · 3dmodelscc0'; }
         catch (e) { console.warn('streets kit', e); kit = null; kitMat = null; }
       }
+      if (!kitSurf && roadsFallback) { roadsFallback(); roadsFallback = null; }   // streets-4: kit off / failed → roads.js ribbons back
       await Promise.all(segs.map(async s => { try { s.l1 = parts(await load(s.lod1), true); } catch (e) { console.warn('streets lod1', s.id, e); } }));
       rebuild(); await tick();
     } finally { window.__streetsBusy--; }
