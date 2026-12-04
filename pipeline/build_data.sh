@@ -13,9 +13,17 @@ fetch_pack() {
   mkdir -p "$dest"
   curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
     "$url" -o "$dest/$file"
-  echo "$sha  $dest/$file" | sha256sum --check --status || {
-    echo "ERROR: SHA256 mismatch for $file" >&2; return 1;
-  }
+  python3 - "$dest/$file" "$sha" <<'PY'
+import hashlib, sys
+path, expected = sys.argv[1:]
+digest = hashlib.sha256()
+with open(path, "rb") as stream:
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(chunk)
+actual = digest.hexdigest()
+if actual.lower() != expected.lower():
+    raise SystemExit(f"ERROR: SHA256 mismatch for {path}: expected {expected}, got {actual}")
+PY
   tar -xzf "$dest/$file" -C "$dest"
   printf '%s\n' "$dest"
 }
