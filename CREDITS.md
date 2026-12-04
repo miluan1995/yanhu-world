@@ -117,3 +117,22 @@ Python 移植），均为本仓库自写代码。
 - 舜帝陵（`app/src/district.js`）：自写程序几何。陵冢边长 13.3 m、高 2.9 m（维基百科「舜帝陵庙」、运城市政府网），皇城城墙
   高 6.9 m、东西 49 m、南北 112 m（景区说明牌，经携程攻略转引），陵北约 30 m 为皇城、中轴次序、正殿面阔五间重檐歇山（百度百科 /
   维基百科，仅用数字与文字）；位置与其余尺寸、颜色为【估】。
+
+## streets-2（`?streets=1`，streets-wip）：街道 CC0 材质与道具（红旗街 F1）
+全部 CC0 1.0（公有领域贡献，无署名义务，此处仍列出来源）。贴图缩至 ≤1K、合成图集 `app/public/tex/streets/kit_c.webp` / `kit_n.webp` /
+`fac_c.webp` / `fac_n.webp`，道具几何经 gltfpack 简化后合为 `kit_props.glb`（`tools/streets/kit_assets.py`）。
+| 素材 | 来源 | 用途 |
+|---|---|---|
+| CGBookcase two-lane-road-cracks-01（Dorian Zgraggen） | https://www.cgbookcase.com/textures/two-lane-road-cracks-01 | 车行道（取单车道一段，横向镜像） |
+| CGBookcase paving-stone-09 | https://www.cgbookcase.com/textures/paving-stone-09 | 人行道透水砖（调冷灰【估】） |
+| CGBookcase granite-03-small | https://www.cgbookcase.com/textures/granite-03-small | 花岗岩路缘石 |
+| CGBookcase galvanized-steel-01 | https://www.cgbookcase.com/textures/galvanized-steel-01 | 护栏 / 树池箅子金属 |
+| CGBookcase stucco-wall-01 | https://www.cgbookcase.com/textures/stucco-wall-01 | 石墩混凝土；涂料立面细节 |
+| CGBookcase white-tiles-03 / long-tiles-02 | https://www.cgbookcase.com/textures/white-tiles-03 · https://www.cgbookcase.com/textures/long-tiles-02 | 面砖立面细节（只取明度与法线，颜色仍为本仓库数值） |
+| CGBookcase corrugated-metal-panel-01 | https://www.cgbookcase.com/textures/corrugated-metal-panel-01 | 彩钢 / 工业棚立面细节 |
+| ambientCG TactilePaving005 / TactilePaving003（Lennart Demes） | https://ambientcg.com/view?id=TactilePaving005 · https://ambientcg.com/view?id=TactilePaving003 | 盲道行进条 / 提示点 |
+| The Base Mesh kerb_half_battered（Tim Steer） | https://www.thebasemesh.com/asset/kerb-half-battered | 路缘石断面（半斜边轮廓，按 300×150 mm 放样） |
+| The Base Mesh pedestrian_guardrail | https://www.thebasemesh.com/asset/pedestrian-guardrail | 人行道护栏 |
+| The Base Mesh concrete_bollard | https://www.thebasemesh.com/asset/concrete-bollard | 石墩 |
+| The Base Mesh cast_iron_tree_grate_01 | https://www.thebasemesh.com/asset/cast-iron-tree-grate-01 | 树池箅子（1.2 m） |
+| 3dmodelscc0 AC_Unit_Outdoor（City Environment Pack） | https://3dmodelscc0.itch.io/city-environment-pack | 空调外机（×0.75） |

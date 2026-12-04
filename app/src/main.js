@@ -213,6 +213,9 @@ const zlMat = new THREE.MeshStandardMaterial({ map: zlF.map, vertexColors: true,
 interiorWindows(zlMat, [2, 13]);
 ageFacade(wallMat, [1, 1]); ageFacade(zlMat, [2, 13], { zl: true });   // pass 2 weathering (?age=0 off)
 if (FAC) applyFacadeAtlas(wallMat);   // r12: atlas of 8 styles × (upper | shop) per building (after the window/aging hooks)
+// streets-2: the street blocks (?streets=1) get their own copy of the wall chain so streets.js can add the CC0 facade detail
+const stWallMat = STM ? new THREE.MeshStandardMaterial({ map: facade, vertexColors: true, roughness: 0.85, emissiveMap: facadeE, emissive: 0xffffff, emissiveIntensity: 0 }) : null;
+if (stWallMat) { interiorWindows(stWallMat, [1, 1]); ageFacade(stWallMat, [1, 1]); if (FAC) applyFacadeAtlas(stWallMat); }
 const cityChunks = [];   // r6: kept for the far-city LOD (?farcity=)
 for (const { r, w, z } of chunks.values()) {
   for (const [list, mat] of [[w, wallMat], [r, roofMat], [z, zlMat]]) {
@@ -239,7 +242,7 @@ if (new URLSearchParams(location.search).get('sl') === '1') await (await import(
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); v0.16: on by default with the salt-lake world (?sl=1), ?city=0 off
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
 { const q = new URLSearchParams(location.search); if ((q.get('city') ?? (q.get('sl') === '1' ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
-if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat, roofMat }, M: STM });   // streams after the first frame
+if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
 if (new URLSearchParams(location.search).get('sl') === '1') (await import('./xiezhou.js')).init(scene, { camera, base: BASE, renderer }).catch(e => console.warn('xiezhou', e));
 // city-8: village ring ≤ 8 km + G521 corridor to 解州 (ring.js, per-patch load radius); ?ring=0 off
@@ -554,7 +557,7 @@ renderer.setAnimationLoop(() => {
   const wx = weather.state;
   lighting.update(sunDir, s.alt, wx, wx.vis || 15000, pos);
   const lk = lighting.lampK || 1;
-  wallMat.emissiveIntensity = (1 - day) * 0.9 * lk; zlMat.emissiveIntensity = (1 - day) * 0.9 * lk;
+  wallMat.emissiveIntensity = (1 - day) * 0.9 * lk; zlMat.emissiveIntensity = (1 - day) * 0.9 * lk; if (stWallMat) stWallMat.emissiveIntensity = wallMat.emissiveIntensity;
   props.update(day, lk, camera, dt);
   const lights = THREE.MathUtils.smoothstep(-s.alt, -0.05, 0.08); // on from ~3° above the horizon
   for (const l of landmarks) l.setNight && l.setNight(lights, lk);

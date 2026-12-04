@@ -1,0 +1,2086 @@
+{
+ "street": "F1 红旗街",
+ "v": 1,
+ "buildings": [
+  {
+   "name": "红旗西街6层住宅楼",
+   "footprint_id": "B04861",
+   "floors": 6,
+   "height_m": 19.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03490",
+   "floors": 3,
+   "height_m": 9.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街7层住宅楼",
+   "footprint_id": "B04944",
+   "floors": 7,
+   "height_m": 20.6,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03491",
+   "floors": 5,
+   "height_m": 15.7,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03175",
+   "floors": 6,
+   "height_m": 18.6,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B01568",
+   "floors": 6,
+   "height_m": 17.3,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B01198",
+   "floors": 6,
+   "height_m": 16.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街7层住宅楼",
+   "footprint_id": "B06492",
+   "floors": 7,
+   "height_m": 20.3,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街5层住宅楼",
+   "footprint_id": "B04788",
+   "floors": 5,
+   "height_m": 16.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03531",
+   "floors": 6,
+   "height_m": 19.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03533",
+   "floors": 3,
+   "height_m": 10.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03321",
+   "floors": 6,
+   "height_m": 17.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#a85f4a",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "运城宾馆主楼",
+   "footprint_id": "B03398",
+   "floors": 5,
+   "height_m": 15.2,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#f2efe8",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "https://www.yuncheng.gov.cn/home/doc/2021/09/27/142696.shtml",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街5层住宅楼",
+   "footprint_id": "B04786",
+   "floors": 5,
+   "height_m": 14.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B01201",
+   "floors": 3,
+   "height_m": 8.3,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B01199",
+   "floors": 5,
+   "height_m": 15.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街5层住宅楼",
+   "footprint_id": "B06500",
+   "floors": 5,
+   "height_m": 14.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03474",
+   "floors": 6,
+   "height_m": 17.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B04867",
+   "floors": 4,
+   "height_m": 12.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03476",
+   "floors": 4,
+   "height_m": 11.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街7层住宅楼",
+   "footprint_id": "B03173",
+   "floors": 7,
+   "height_m": 22.3,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街30层高层住宅楼",
+   "footprint_id": "B03281",
+   "floors": 30,
+   "height_m": 89.4,
+   "facade": {
+    "material": "玻璃幕墙",
+    "colour_hex": "#6e7f8c",
+    "shop_ground": false
+   },
+   "roof": "电梯机房",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街3层住宅楼",
+   "footprint_id": "B04866",
+   "floors": 3,
+   "height_m": 8.7,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B06501",
+   "floors": 4,
+   "height_m": 13.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B01180",
+   "floors": 5,
+   "height_m": 16.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03309",
+   "floors": 3,
+   "height_m": 9.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "运城建国饭店",
+   "footprint_id": "B03535",
+   "floors": 19,
+   "height_m": 83.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d8c9a8",
+    "shop_ground": false
+   },
+   "roof": "电梯机房",
+   "source_url": "https://www.trip.com/hotels/yuncheng-hotel-detail-756205/hotel/",
+   "flags": [
+    "【待确认】"
+   ]
+  },
+  {
+   "name": "红旗东街17层高层住宅楼",
+   "footprint_id": "B03174",
+   "floors": 17,
+   "height_m": 51.4,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#e9e7e2",
+    "shop_ground": false
+   },
+   "roof": "电梯机房",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03310",
+   "floors": 4,
+   "height_m": 11.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街6层住宅楼",
+   "footprint_id": "B04942",
+   "floors": 6,
+   "height_m": 16.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03397",
+   "floors": 4,
+   "height_m": 13.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03280",
+   "floors": 6,
+   "height_m": 17.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B01066",
+   "floors": 4,
+   "height_m": 13.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B01170",
+   "floors": 6,
+   "height_m": 17.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03176",
+   "floors": 5,
+   "height_m": 16.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B06591",
+   "floors": 4,
+   "height_m": 10.7,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03157",
+   "floors": 4,
+   "height_m": 11.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03370",
+   "floors": 5,
+   "height_m": 14.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B04865",
+   "floors": 4,
+   "height_m": 11.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街5层住宅楼",
+   "footprint_id": "B04941",
+   "floors": 5,
+   "height_m": 15.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街7层住宅楼",
+   "footprint_id": "B03272",
+   "floors": 7,
+   "height_m": 20.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03320",
+   "floors": 4,
+   "height_m": 12.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#a85f4a",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街5层住宅楼",
+   "footprint_id": "B04863",
+   "floors": 5,
+   "height_m": 16.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03470",
+   "floors": 5,
+   "height_m": 15.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街7层住宅楼",
+   "footprint_id": "B01175",
+   "floors": 7,
+   "height_m": 22.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B04926",
+   "floors": 4,
+   "height_m": 12.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03386",
+   "floors": 5,
+   "height_m": 14.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街5层住宅楼",
+   "footprint_id": "B04820",
+   "floors": 5,
+   "height_m": 13.7,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03283",
+   "floors": 3,
+   "height_m": 8.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03279",
+   "floors": 5,
+   "height_m": 14.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "北大青鸟（恩驰校区）教学楼",
+   "footprint_id": "B03367",
+   "floors": 5,
+   "height_m": 16.4,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#e8e2d4",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=cn&q=%E8%BF%90%E5%9F%8E%E5%B8%82%E7%9B%90%E6%B9%96%E5%8C%BA%20%E7%BA%A2%E6%97%97%E4%B8%9C%E8%A1%97%20%E5%B0%8F%E5%8C%BA",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街3层住宅楼",
+   "footprint_id": "B04791",
+   "floors": 3,
+   "height_m": 8.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B04860",
+   "floors": 4,
+   "height_m": 12.4,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街10层高层住宅楼",
+   "footprint_id": "B03273",
+   "floors": 10,
+   "height_m": 28.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d8c9a8",
+    "shop_ground": false
+   },
+   "roof": "电梯机房",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "运城宾馆附属楼",
+   "footprint_id": "B03391",
+   "floors": 4,
+   "height_m": 10.7,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#f2efe8",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "https://www.yuncheng.gov.cn/home/doc/2021/09/27/142696.shtml",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街2层沿街平房",
+   "footprint_id": "B04855",
+   "floors": 2,
+   "height_m": 7.0,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": false
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B01172",
+   "floors": 6,
+   "height_m": 19.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "运城宾馆附属楼",
+   "footprint_id": "B03395",
+   "floors": 3,
+   "height_m": 10.3,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#f2efe8",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "https://www.yuncheng.gov.cn/home/doc/2021/09/27/142696.shtml",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03180",
+   "floors": 6,
+   "height_m": 17.6,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街3层住宅楼",
+   "footprint_id": "B06483",
+   "floors": 3,
+   "height_m": 7.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B01183",
+   "floors": 4,
+   "height_m": 10.6,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "G01364",
+   "floors": 6,
+   "height_m": 16.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街3层住宅楼",
+   "footprint_id": "B06484",
+   "floors": 3,
+   "height_m": 10.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03275",
+   "floors": 3,
+   "height_m": 8.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街8层住宅楼",
+   "footprint_id": "B04787",
+   "floors": 8,
+   "height_m": 23.3,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03325",
+   "floors": 5,
+   "height_m": 16.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B01200",
+   "floors": 5,
+   "height_m": 15.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03475",
+   "floors": 3,
+   "height_m": 9.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B01146",
+   "floors": 4,
+   "height_m": 11.6,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B01571",
+   "floors": 6,
+   "height_m": 18.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03153",
+   "floors": 3,
+   "height_m": 9.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03493",
+   "floors": 3,
+   "height_m": 10.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03387",
+   "floors": 3,
+   "height_m": 7.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B01169",
+   "floors": 4,
+   "height_m": 13.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "运城宾馆附属楼",
+   "footprint_id": "B03392",
+   "floors": 4,
+   "height_m": 11.6,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#f2efe8",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "https://www.yuncheng.gov.cn/home/doc/2021/09/27/142696.shtml",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03158",
+   "floors": 4,
+   "height_m": 10.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街2层沿街平房",
+   "footprint_id": "B03366",
+   "floors": 2,
+   "height_m": 6.4,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": true
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03368",
+   "floors": 4,
+   "height_m": 12.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03487",
+   "floors": 3,
+   "height_m": 9.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B04778",
+   "floors": 4,
+   "height_m": 11.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B01171",
+   "floors": 5,
+   "height_m": 14.7,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B01197",
+   "floors": 3,
+   "height_m": 8.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03312",
+   "floors": 6,
+   "height_m": 17.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街2层沿街平房",
+   "footprint_id": "B04936",
+   "floors": 2,
+   "height_m": 6.2,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": false
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03375",
+   "floors": 4,
+   "height_m": 11.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03390",
+   "floors": 4,
+   "height_m": 11.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B01166",
+   "floors": 5,
+   "height_m": 13.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街2层沿街平房",
+   "footprint_id": "B03486",
+   "floors": 2,
+   "height_m": 5.0,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": false
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03159",
+   "floors": 4,
+   "height_m": 12.7,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B04937",
+   "floors": 4,
+   "height_m": 10.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街3层住宅楼",
+   "footprint_id": "B06592",
+   "floors": 3,
+   "height_m": 8.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街2层沿街平房",
+   "footprint_id": "B03396",
+   "floors": 2,
+   "height_m": 7.1,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": true
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B06486",
+   "floors": 4,
+   "height_m": 11.6,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B03536",
+   "floors": 4,
+   "height_m": 10.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B06485",
+   "floors": 4,
+   "height_m": 10.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B06590",
+   "floors": 4,
+   "height_m": 11.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03494",
+   "floors": 3,
+   "height_m": 9.7,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03311",
+   "floors": 6,
+   "height_m": 17.3,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街2层沿街平房",
+   "footprint_id": "B03373",
+   "floors": 2,
+   "height_m": 7.4,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": true
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街2层沿街平房",
+   "footprint_id": "B04930",
+   "floors": 2,
+   "height_m": 5.7,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": false
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街3层住宅楼",
+   "footprint_id": "B04821",
+   "floors": 3,
+   "height_m": 10.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03177",
+   "floors": 3,
+   "height_m": 8.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街3层住宅楼",
+   "footprint_id": "B04932",
+   "floors": 3,
+   "height_m": 9.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街2层沿街平房",
+   "footprint_id": "B01165",
+   "floors": 2,
+   "height_m": 6.0,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": false
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03277",
+   "floors": 3,
+   "height_m": 8.7,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03318",
+   "floors": 5,
+   "height_m": 16.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "太阳能",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街1层沿街平房",
+   "footprint_id": "B04868",
+   "floors": 1,
+   "height_m": 3.7,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": true
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03322",
+   "floors": 6,
+   "height_m": 18.0,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#a85f4a",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B01173",
+   "floors": 3,
+   "height_m": 8.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03154",
+   "floors": 5,
+   "height_m": 14.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街1层沿街平房",
+   "footprint_id": "B03374",
+   "floors": 1,
+   "height_m": 3.5,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": true
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街7层住宅楼",
+   "footprint_id": "B03388",
+   "floors": 7,
+   "height_m": 20.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街2层沿街平房",
+   "footprint_id": "B03389",
+   "floors": 2,
+   "height_m": 6.2,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": true
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街4层住宅楼",
+   "footprint_id": "B03371",
+   "floors": 4,
+   "height_m": 13.3,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街6层住宅楼",
+   "footprint_id": "B03369",
+   "floors": 6,
+   "height_m": 17.7,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03530",
+   "floors": 3,
+   "height_m": 8.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B01174",
+   "floors": 3,
+   "height_m": 7.8,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街3层住宅楼",
+   "footprint_id": "B03276",
+   "floors": 3,
+   "height_m": 8.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B03319",
+   "floors": 5,
+   "height_m": 14.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街7层住宅楼",
+   "footprint_id": "B03532",
+   "floors": 7,
+   "height_m": 20.9,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": true
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街5层住宅楼",
+   "footprint_id": "B01068",
+   "floors": 5,
+   "height_m": 14.3,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街7层住宅楼",
+   "footprint_id": "B03372",
+   "floors": 7,
+   "height_m": 20.1,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗东街2层沿街平房",
+   "footprint_id": "B03489",
+   "floors": 2,
+   "height_m": 4.9,
+   "facade": {
+    "material": "红砖",
+    "colour_hex": "#a86a52",
+    "shop_ground": false
+   },
+   "roof": "坡顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街3层住宅楼",
+   "footprint_id": "B04864",
+   "floors": 3,
+   "height_m": 9.2,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗西街4层住宅楼",
+   "footprint_id": "B04858",
+   "floors": 4,
+   "height_m": 10.5,
+   "facade": {
+    "material": "面砖",
+    "colour_hex": "#d9c9a3",
+    "shop_ground": false
+   },
+   "roof": "女儿墙",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗街沿街附属构筑物",
+   "footprint_id": "G01356",
+   "floors": 6,
+   "height_m": 18.4,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#d8cfc0",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗街沿街附属构筑物",
+   "footprint_id": "G00915",
+   "floors": 3,
+   "height_m": 10.4,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#d8cfc0",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗街沿街附属构筑物",
+   "footprint_id": "G01357",
+   "floors": 3,
+   "height_m": 9.2,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#d8cfc0",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗街沿街附属构筑物",
+   "footprint_id": "G01016",
+   "floors": 6,
+   "height_m": 19.0,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#d8cfc0",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  },
+  {
+   "name": "红旗街沿街附属构筑物",
+   "footprint_id": "G01164",
+   "floors": 6,
+   "height_m": 17.9,
+   "facade": {
+    "material": "涂料",
+    "colour_hex": "#d8cfc0",
+    "shop_ground": false
+   },
+   "roof": "平顶",
+   "source_url": "",
+   "flags": [
+    "【估】"
+   ]
+  }
+ ]
+}
