@@ -8,6 +8,7 @@
 //   instanced lamps and trees, 观景台, 驿站, 碑, 彩虹门, 七彩 dyke road + island, Overture/GloBFP buildings.
 // Estimates are marked 【估】 in pipeline/build_saltlake.py and data/saltlake/meta.json.
 import * as THREE from 'three';
+import { fetchJSON, fetchArrayBuffer, fetchBlob } from './data-loader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr, facadeTexture } from './materials.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
@@ -319,7 +320,7 @@ export async function init(scene, ctx) {
 async function build(scene, ctx) {
   const { renderer, camera, base } = ctx;
   const B = base + 'saltlake/', TEXB = B + 'tex/';
-  const fj = (f) => fetch(B + f).then(r => r.json());
+  const fj = (f) => fetchJSON(B + f);
   const [meta, water, dykes, cw, feats, blds, far, face] = await Promise.all(['meta.json', 'water.json', 'dykes.json', 'causeway.json', 'features.json', 'buildings.json', 'far.json',
     (Q.get('face50') === '1' ? 'face50.json' : 'face.json')].map(f => fj(f).catch(() => null)));   // r14: face 30 m (?face50=1 → r13 50 m grid + bake)
   // backdrop (中条山 ~10–20 km south) needs a longer far plane than the city's 6 km
@@ -330,7 +331,7 @@ async function build(scene, ctx) {
   const WL = meta.water_level, T = meta.terrain;
   // city-2: the streamed city tiles (city.js, on by default with ?sl=1, ?city=0 off) replace the far chunks / face chunks /
   // generic village boxes under them; their manifest lists which (far_hole, face_hole, tiles)
-  const CITY = Q.get('city') !== '0' ? await fetch(base + 'city/manifest.json').then(r => r.ok ? r.json() : null).catch(() => null) : null;
+  const CITY = Q.get('city') !== '0' ? await fetchJSON(base + 'city/manifest.json').catch(() => null) : null;
   const cityTiles = new Set(CITY ? CITY.tiles.map(t => t.r + ',' + t.c) : []);
   const inCityXZ = (x, z) => CITY && cityTiles.has(Math.floor((z - CITY.z0) / CITY.tile) + ',' + Math.floor((x - CITY.x0) / CITY.tile));
 
@@ -339,7 +340,7 @@ async function build(scene, ctx) {
   if (ctx.world && ctx.world.extent) { const E = ctx.world.extent; E.x1 = Math.max(E.x1, meta.extent.x1); E.z1 = Math.max(E.z1, meta.extent.z1); }
 
   // ---------- terrain ----------
-  const Hs = new Float32Array(await (await fetch(B + T.file)).arrayBuffer());
+  const Hs = new Float32Array(await fetchArrayBuffer(B + T.file));
   // r9: with the near-causeway dykes submerged (?dsub), the 30 m DEM still pokes 1–4 m above WL in their footprints (brown
   // flats in the causeway shot where the summer still shows open water) → clamp terrain inside a submerged dyke's bbox (+20 m)
   // to WL − 1 m, except within 45 m of the causeway centreline (its own embankment)
@@ -369,8 +370,8 @@ async function build(scene, ctx) {
   let faceGap = null;   // city-11: face-grid lake cells no water polygon covers (filled in the water section)
   let S2G = null;
   if (Q.get('s2g') !== '0') try {
-    const gj = await (await fetch(base + 'ring/ground.json')).json();
-    const bm = await createImageBitmap(await (await fetch(base + 'ring/' + gj.file)).blob());
+    const gj = await fetchJSON(base + 'ring/ground.json');
+    const bm = await createImageBitmap(await fetchBlob(base + 'ring/' + gj.file));
     const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; const c2 = cv.getContext('2d', { willReadFrequently: true }); c2.drawImage(bm, 0, 0);
     const gp = c2.getImageData(0, 0, bm.width, bm.height).data, gnx = bm.width, gnz = bm.height, gs = (gj.x1 - gj.x0) / (gnx - 1);
     const LUT = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; LUT[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -390,7 +391,7 @@ async function build(scene, ctx) {
   let farLOD = null;
   // ---------- far backdrop: 中条山 + lake shores (AWS terrarium z12, 100 m grid, chunked LOD) ----------
   {
-    const FH = new Float32Array(await (await fetch(B + far.file)).arrayBuffer()), nx = far.nx, nz = far.nz;
+    const FH = new Float32Array(await fetchArrayBuffer(B + far.file)), nx = far.nx, nz = far.nz;
     // colour + normal per grid vertex (full-res normals from central differences)
     const col = new Float32Array(nx * nz * 3), nrm = new Float32Array(nx * nz * 3), st = far.step;
     const Hf = (i, j) => FH[Math.min(Math.max(i, 0), nz - 1) * nx + Math.min(Math.max(j, 0), nx - 1)];
@@ -493,7 +494,7 @@ async function build(scene, ctx) {
     // chunk relief > 300 m, 100 m for 100–300 m, 200 m below), draped with a 25 m baked colour (summer palette + broad
     // spur/valley curvature + two-sided hillshade, derived from the DEM only). Same fog/teal veil as the far mesh.
     if (FACE) {
-      const GH = new Float32Array(await (await fetch(B + face.file)).arrayBuffer()), gnx = face.nx, gnz = face.nz, gs = face.step;
+      const GH = new Float32Array(await fetchArrayBuffer(B + face.file)), gnx = face.nx, gnz = face.nz, gs = face.step;
       const ftex = await loader.loadAsync(B + face.tex); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
       // city-10: the bake's plain north / west of the lake takes the S2 ground colour (same weight as the far backdrop)
       if (S2G) { const im = ftex.image, tw = im.width, th = im.height, cv = document.createElement('canvas'); cv.width = tw; cv.height = th;
@@ -575,7 +576,7 @@ async function build(scene, ctx) {
     // hub 80 m / rotor 41 m 【估】). One instanced draw each, fogged like the backdrop. ?vill=0 / ?wind=0 off.
     try {
       if (Q.get('vill') !== '0') {
-        const V0 = new Float32Array(await (await fetch(B + 'villages.bin')).arrayBuffer()), keepV = [];
+        const V0 = new Float32Array(await fetchArrayBuffer(B + 'villages.bin')), keepV = [];
         for (let i = 0; i < V0.length / 7; i++) if (!inCityXZ(V0[i * 7], V0[i * 7 + 2])) keepV.push(i);   // city-2: real footprints there
         const V = new Float32Array(keepV.length * 7); keepV.forEach((k, i) => V.set(V0.subarray(k * 7, k * 7 + 7), i * 7)); const n = keepV.length;
         if (n) {
@@ -600,7 +601,7 @@ async function build(scene, ctx) {
             si.castShadow = si.receiveShadow = false; si.name = 'sl-villages-shadow'; si.renderOrder = 1; si.computeBoundingSphere(); root.add(si); }
         }
       }
-      const TJ = Q.get('wind') !== '0' ? await fetch(B + 'turbines.json').then(r => r.json()).catch(() => null) : null;
+      const TJ = Q.get('wind') !== '0' ? await fetchJSON(B + 'turbines.json').catch(() => null) : null;
       if (TJ && TJ.t.length) {
         const hub = TJ.hub, R = TJ.rotor, parts = [];
         const tw = new THREE.CylinderGeometry(1.3, 2.2, hub, 8); tw.translate(0, hub / 2, 0); parts.push(tw);
@@ -845,7 +846,7 @@ async function build(scene, ctx) {
     // where we drew bare riprap: a lumpy shrub canopy 0.5–1.5 m over the slope from the crest down to the water line, vertex
     // colour = the S2 albedo, darkened in the hollows between clumps (self-shade); stations with NDVI < 0.25 keep the bare rock.
     if (Q.get('bank') !== '0') {
-      const BK = await fetch(B + 'bank.json').then(r => r.ok ? r.json() : null).catch(() => null);
+      const BK = await fetchJSON(B + 'bank.json').catch(() => null);
       if (BK && BK.ndvi.length === cl.length) {
         const NJ = 7, v = [], col = [], idx = [], N = cl.length, hash = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
         const gain = +(Q.get('bankg') || 0.55), top = BH + 0.1;   // canopy gain: S2 10 m albedo is the sunlit-top mean; inside a shrub canopy most of the visible leaf area is self-shaded 【估】 (bank1 run at 1.0 read light grey-green, p1 43 → 54)
