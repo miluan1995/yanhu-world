@@ -235,14 +235,17 @@ for (const rec of lmCollide) {
 }
 prog(0.85, '路面（OSM 路网）');
 const roads = await fetchJSON('roads.json');
-buildRoads(scene, roads, heightAt);
+// streets-4: the street kit (?streets=1, kit on) replaces the roads.js ribbons of its carriageways (kerb / median / walk layout
+// from tools/streets kit_layout); streets.js draws them back with roads.js if the kit fails to load
+const KITSKIP = STM && STM.blocks?.length && new URLSearchParams(location.search).get('kit') !== '0' && new URLSearchParams(location.search).get('fc') !== '0' ? new Set((STM.kit || []).filter(k => k.L).map(k => k.id)) : null;
+buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heightAt);
 prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);
 if (new URLSearchParams(location.search).get('sl') === '1') await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (round 1, opt-in)
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); v0.16: on by default with the salt-lake world (?sl=1), ?city=0 off
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
 { const q = new URLSearchParams(location.search); if ((q.get('city') ?? (q.get('sl') === '1' ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
-if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC });   // streams after the first frame
+if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC, roadsFallback: KITSKIP ? () => buildRoads(scene, roads.filter(r => KITSKIP.has(r.id)), heightAt) : null });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
 if (new URLSearchParams(location.search).get('sl') === '1') (await import('./xiezhou.js')).init(scene, { camera, base: BASE, renderer }).catch(e => console.warn('xiezhou', e));
 // city-8: village ring ≤ 8 km + G521 corridor to 解州 (ring.js, per-patch load radius); ?ring=0 off

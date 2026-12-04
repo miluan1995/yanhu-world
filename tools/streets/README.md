@@ -12,7 +12,7 @@
   flags ride in the node extras; `【待确认】` floors are ignored (DSM height kept); roof 坡顶 / flat hints and facade
   material (面砖 / 涂料 → CC0 facade detail id in wall uv3.x), facade.shop_ground → 一层底商 on/off. F1 = the 130 "F1 红旗街" rows of the merged Muse任务4 file (work/street-pipeline/muse/muse_F_merged.json, identical to the 2026-12-04 F1 reply); B03535 stays 83.2 m 【待确认】 (19F hotel vs 28F tower).
 - streets-2 kit: `gen_block.kit_roads()` (roads.json ways along the centreline → manifest `kit`), AC placements per segment
-  (`ac`, ≤ 14 per segment); streets-4 `fc` = forecourt paving from the walk to the building frontage when the setback is ≤ 12 m 【估】 (`?fc=0` off); `kit_assets.py` builds the committed CC0 atlases / prop glb in `app/public/tex/streets/`
+  (`ac`, ≤ 14 per segment); streets-4 `L` = kit_layout(): 红旗西街 / 红旗东街 are two oneway carriageways ~10.5 m apart in OSM — both are kit roads now (partner = same name, ≤ 25 m), the side facing the partner gets a kerbed half median instead of a walk, the outer kerb is pulled in so the carriageway never runs into the buildings (≥ 3.5 m, straight over ±60 m), walks only on the outer sides, forecourt paving walk → frontage when ≤ 12 m 【估】; main.js skips the roads.js ribbons of kit roads (`?fc=0` = streets-2 symmetric layout over roads.js); `kit_assets.py` builds the committed CC0 atlases / prop glb in `app/public/tex/streets/`
   (run locally from assets/cc0-street; sources in CREDITS.md streets-2); `app/src/streetkit.js` draws them.
 
 - streets-4 `weather_vc.py` — baked vertex-colour weathering (our code): dust on up-facing faces, 0–0.6 m damp band at wall bases
