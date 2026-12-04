@@ -35,7 +35,7 @@ jobs:
           if [ "$EV" = push ]; then
             # paths-ignore still fires on a mixed push (app/** + README) — those also run shots, so leave them to the shot gate
             hit=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" --jq '.files[].filename' \
-                  | grep -cE '^(app/|\\.github/actions/|tools/shots/|pipeline/build_city\\.py$|pipeline/build_data\\.sh$|pipeline/validate_data\\.py$|pipeline/city/|pipeline/ring/|pipeline/xiezhou/)' || true)
+                  | grep -cE '^(app/|[.]github/actions/|tools/shots/|pipeline/build_city[.]py$|pipeline/build_data[.]sh$|pipeline/validate_data[.]py$|pipeline/city/|pipeline/ring/|pipeline/xiezhou/)' || true)
             if [ "$hit" != 0 ]; then echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; echo "ok=false" >> "$GITHUB_OUTPUT"
               echo "gate: push touches $hit shot-path file(s) → deploy waits for Review shots" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           fi
