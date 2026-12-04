@@ -1166,6 +1166,14 @@ async function build(scene, ctx) {
 
   // ---------- r4: platform trees + visitors ----------
   try {
+  // layout-1: two tree rows in the 七彩 road's 9 m median (z18 ortho: dark canopy n 5.5–14.5 m), every 8 m from 40 m past the junction 【估 spacing】
+  { const D = feats.dykeroad, md = D.sec && Q.get('dsec') !== '0' && D.sec.find(r => r[2] === 'median');
+    if (md) { const P = D.p; let acc = 0, next = 40;
+      for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az), tx_ = (bx - ax) / L, tz_ = (bz - az) / L;
+        while (next <= acc + L && next < acc + L + 1) { const u = next - acc, x = ax + tx_ * u, z = az + tz_ * u;
+          for (const n of [md[0] + 2, md[1] - 2]) platformTrees.push([x + tz_ * n, D.y + 0.05, z - tx_ * n]);
+          next += 8; }
+        acc += L; } } }
   if (treeKit && platformTrees.length) {
     const { trunkG, crownG, trunkMat, crownMat } = treeKit, n = platformTrees.length, M = new THREE.Matrix4(), q = new THREE.Quaternion();
     const ti = new THREE.InstancedMesh(trunkG, trunkMat, n), ci = new THREE.InstancedMesh(crownG, crownMat, n), col = new THREE.Color();
@@ -1219,10 +1227,18 @@ async function build(scene, ctx) {
     const bankMat = new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), color: 0xcbbfa8, roughness: 0.95, side: THREE.DoubleSide });
     const trackMat = new THREE.MeshStandardMaterial({ color: 0x2f7a46, roughness: 0.8 });   // green strip seen in the target stills
     const add = (geos, mat) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; root.add(m); };
+    if (D.sec && Q.get('dsec') !== '0') {   // layout-1 (?dsec=0 → v0.24 14 m road): cross-section from the z18 ortho, [n0, n1, kind], n north + of D.p (o = −n)
+      const mats = { road: roadMat, lawn: trackMat, median: new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 }),
+        track: new THREE.MeshStandardMaterial({ color: 0x9a4a3c, roughness: 0.85 }), verge: new THREE.MeshStandardMaterial({ color: 0x4f5e34, roughness: 0.95 }) };
+      const by = {}; for (const [n0, n1, k] of D.sec) (by[k] = by[k] || []).push([-n1, k === 'road' ? 0 : 0.05, -n0, k === 'road' ? 0 : 0.05]);
+      for (const k in by) add(ribbon(D.p, y, by[k]), mats[k] || roadMat);
+      const oS = -Math.min(...D.sec.map(r => r[0])), oN = -Math.max(...D.sec.map(r => r[1]));
+      add(ribbon(D.p, y, [[oS, 0.05, oS + 3, meta.water_level - 1.2 - y], [oN - 3, meta.water_level - 1.2 - y, oN, 0.05]]), bankMat);
+    } else {
     add(ribbon(D.p, y, [[-hw + 3, 0, hw - 3, 0]], {}), roadMat);
     add(ribbon(D.p, y, [[hw - 3, 0.05, hw, 0.05]]), trackMat);
     add(ribbon(D.p, y, [[-hw, 0.05, -hw + 3, 0.05]]), new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.85 }));
-    add(ribbon(D.p, y, [[hw, 0.05, hw + 3, meta.water_level - 1.2 - y], [-hw - 3, meta.water_level - 1.2 - y, -hw, 0.05]]), bankMat);
+    add(ribbon(D.p, y, [[hw, 0.05, hw + 3, meta.water_level - 1.2 - y], [-hw - 3, meta.water_level - 1.2 - y, -hw, 0.05]]), bankMat); }
     const I = feats.island;
     const it = new THREE.Mesh(triPoly(I, I.y), new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 5), color: 0xb9b59d, roughness: 0.95 }));
     it.receiveShadow = true; root.add(it);

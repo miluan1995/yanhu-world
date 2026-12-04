@@ -53,7 +53,8 @@
   "pond/dyke outlines: own trace (vectors only) on Esri World Imagery 2024-04-09 reference",
   "far backdrop: AWS Terrain Tiles terrarium z12/z10 (SRTM/GMTED)",
   "textures: ambientCG Ground094A/Snow010A/Ground054, Poly Haven brown_mud_dry (CC0)",
-  "pond/dyke widths + summer pond colours (r14): Sentinel-2 L2A 2024-05-14/2024-08-12 — contains modified Copernicus Sentinel data 2024"
+  "pond/dyke widths + summer pond colours (r14): Sentinel-2 L2A 2024-05-14/2024-08-12 — contains modified Copernicus Sentinel data 2024",
+  "layout-3 (2026-12-04): 驿站 / 彩虹门 plan positions and the 七彩 road cross-section measured on Esri World Imagery z18 (Vantor 2024-04-09, 0.5 m) as reference (vectors only); arch rise from the solved review cameras"
  ],
- "estimates": "【估】 deck WL+3.2 m, dyke top WL+0.8 m, causeway section, lamp/tree spacing, platform r=58 m, arch span/rise, 驿站/stele size+position"
+ "estimates": "【估】 deck WL+3.2 m, dyke top WL+0.8 m, causeway section, lamp/tree spacing, platform r=58 m + position, stele size+position, 驿站 height, arch rib form (layout-3 measured: 驿站 position/footprint, arch position + span 52.5 m / rise 15 m ±2, 七彩 road section)"
 }
