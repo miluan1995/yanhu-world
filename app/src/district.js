@@ -4,6 +4,8 @@
 // motorway–secondary + rail ribbons — loaded once after the first frames (0.66 + 0.27 MB), 2 draws. Near only (lmR, 3 km
 // from the camera): 3D-GloBFP footprints of the block's south strip, 运城关公机场 aeroways (OSM, runway 08/26 3200 × 45 m)
 // and the 舜帝陵 axis (sourced sizes in lm.json, the rest 【估】). ?district=0 off.
+// city-11 (v0.23): + OSM minor roads (unclassified / residential) north of lat 35.13 in the ribbon draw, + 3D-GloBFP footprints
+// north of lat 35.13 per far chunk, near only (bn/).
 import * as THREE from 'three';
 const Q = new URLSearchParams(location.search);
 const lin = (h) => new THREE.Color(h);
@@ -30,7 +32,7 @@ export async function init(scene, { camera, base }) {
   window.__cityBusy = (window.__cityBusy || 0) + 1;
   let ix, H, nx, nz, S;
   const farMat = () => { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), obc = window.__slFarOBC;
-    mat.onBeforeCompile = (sh, r) => { obc(sh, r); sh.uniforms.uRidge = { value: new THREE.Vector4() }; }; mat.userData.hooks = ['sldist']; return mat; };
+    mat.onBeforeCompile = (sh, r) => { obc(sh, r); sh.uniforms.uRidge = { value: [new THREE.Vector4(), new THREE.Vector4()] }; }; mat.userData.hooks = ['sldist']; return mat; };
   const hAt = (x, z) => { const fj = Math.min(Math.max((x - ix.x0) / S, 0), nx - 1.001), fi = Math.min(Math.max((z - ix.z0) / S, 0), nz - 1.001), j = fj | 0, i = fi | 0, a = fj - j, b = fi - i;
     return (H[i * nx + j] * (1 - a) + H[i * nx + j + 1] * a) * (1 - b) + (H[(i + 1) * nx + j] * (1 - a) + H[(i + 1) * nx + j + 1] * a) * b; };
   try {
@@ -63,8 +65,8 @@ export async function init(scene, { camera, base }) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.computeBoundingSphere();
     const tm = new THREE.Mesh(g, farMat()); tm.name = 'dist-ground'; tm.castShadow = tm.receiveShadow = false; tm.layers.enable(6); scene.add(tm); window.__yhRegister?.(tm);
     // roads / rail: ribbons 0.8 m over the block heights
-    { const rd = await (await fetch(B + 'roads.json')).json(), acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540');
-      for (const r of rd.roads) { const q = r.p, w = r.w / 2, c = r.c === 'rail' ? rail : road;
+    { const rd = await (await fetch(B + 'roads.json')).json(), acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540'), minor = lin('#77746e');
+      for (const r of rd.roads) { const q = r.p, w = r.w / 2, c = r.c === 'rail' ? rail : ['unclassified', 'residential', 'living_street', 'tertiary_link'].includes(r.c) ? minor : road;
         for (let k = 0; k + 3 < q.length; k += 2) { const ax = q[k], az = q[k + 1], bx = q[k + 2], bz = q[k + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
           const nx_ = -(bz - az) / L * w, nz_ = (bx - ax) / L * w, ya = hAt(ax, az) + 0.8, yb = hAt(bx, bz) + 0.8;
           acc.quad([ax + nx_, ya, az + nz_], [bx + nx_, yb, bz + nz_], [bx - nx_, yb, bz - nz_], [ax - nx_, ya, az - nz_], c); } }
@@ -77,7 +79,26 @@ export async function init(scene, { camera, base }) {
       if (!near.b && c.z < ix.z0 + (nz - 1) * S + R && c.z > ix.z0 + (nz - 1) * S - 2000 - R && c.x > ix.x0 - R && c.x < ix.x0 + (nx - 1) * S + R) { near.b = 1; loadB(); }
       if (!near.s && Math.hypot(c.x - lm.sdl.x, c.z - lm.sdl.z) < R) { near.s = 1; sdl(lm.sdl); }
       if (!near.a) { const p = lm.airport.find(w => w.k === 'runway')?.p; if (p && Math.hypot(c.x - (p[0][0] + p[p.length - 1][0]) / 2, c.z - (p[0][2] + p[p.length - 1][2]) / 2) < R + 1600) { near.a = 1; airport(lm.airport); } } };
-    tick(); setInterval(tick, 400);
+    // city-11 (v0.23): 3D-GloBFP north of lat 35.13 (182 k footprints in 117 far-chunk files, 4.8 MB in all), near only: a chunk
+    // loads when the camera is within lmR of its 3.2 km rect and is dropped beyond lmR + 2 km (one draw per loaded chunk,
+    // walls + fan roofs, no shadows). The south strip (lat < 35.13) stays bld.json from the ring pack.
+    const BN = new Map(), CHB = ix.bnChunk || 3200, Rn = R, Rd = R + 2000, pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
+    const rectD = (c, j, i) => { const x0 = ix.x0 + j * CHB, z0 = ix.z0 + i * CHB; return Math.hypot(Math.max(x0 - c.x, 0, c.x - x0 - CHB), Math.max(z0 - c.z, 0, c.z - z0 - CHB)); };
+    async function loadN(j, i, key, ent) { window.__cityBusy++; try {
+      const a = new Int16Array(await (await fetch(B + 'bn/' + key + '.bin')).arrayBuffer()), ox = ix.x0 + (j + 0.5) * CHB, oz = ix.z0 + (i + 0.5) * CHB, acc = new Acc(); let k = 0, nb = 0;
+      while (k < a.length) { const n = a[k], h = a[k + 1] * 0.1, y = a[k + 2] * 0.1, pts = []; k += 3; for (let q = 0; q < n; q++, k += 2) pts.push([ox + a[k] * 0.1, oz + a[k + 1] * 0.1]);
+        const y0 = y - 3, y1 = y + Math.max(h, 2.5), cl = pal[(nb++ * 7) % pal.length]; let A2 = 0;
+        for (let q = 0; q < n; q++) { const p0 = pts[q], p1 = pts[(q + 1) % n]; A2 += p0[0] * p1[1] - p1[0] * p0[1]; }
+        for (let q = 0; q < n; q++) { const p0 = pts[q], p1 = pts[(q + 1) % n]; if (A2 > 0) acc.quad([p0[0], y0, p0[1]], [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], [p1[0], y0, p1[1]], cl); else acc.quad([p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y1, p1[1]], [p0[0], y1, p0[1]], cl); }
+        const rc = h < 4.5 ? tileC : roofC; for (let q = 1; q + 1 < n; q++) acc.tri([pts[0][0], y1, pts[0][1]], [pts[q][0], y1, pts[q][1]], [pts[q + 1][0], y1, pts[q + 1][1]], rc); }
+      const e = ent; if (e.gone || BN.get(key) !== e || !acc.p.length) return;
+      const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })); m.name = 'dist-bn'; m.castShadow = m.receiveShadow = false; scene.add(m); window.__yhRegister?.(m); e.m = m;
+      console.log('district: north footprints', key, nb); } catch (err) { console.warn('district bn', key, err); } finally { window.__cityBusy--; } }
+    const tickN = () => { const c = camera.position; for (const [j, i] of ix.bn || []) { const key = j + '_' + i, d = rectD(c, j, i), e = BN.get(key);
+      if (!e && d < Rn) { const ent = {}; BN.set(key, ent); loadN(j, i, key, ent); }
+      else if (e && d > Rd) { e.gone = 1; if (e.m) { scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); } BN.delete(key); } }
+      window.__districtStats && (window.__districtStats.bn = [...BN.values()].filter(e => e.m).length); };
+    tick(); tickN(); setInterval(() => { tick(); tickN(); }, 400);
     async function loadB() { window.__cityBusy++; try { const d = await (await fetch(B + 'bld.json')).json(), acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
       d.b.forEach(([h, y, f], k) => { const pts = []; for (let i = 0; i < f.length; i += 2) pts.push([f[i], f[i + 1]]); const y0 = y - 3, y1 = y + h, cl = pal[(k * 7) % pal.length];
         let A2 = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; A2 += a[0] * c[1] - c[0] * a[1]; }

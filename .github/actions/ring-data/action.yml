@@ -32,11 +32,14 @@ runs:
         mkdir -p ~/district-src
         curl -sfL --retry 3 -o ~/district-src/$DISTRICT_SRC_FILE "$DISTRICT_SRC_URL"
         (cd ~/district-src && echo "$DISTRICT_SRC_SHA256  $DISTRICT_SRC_FILE" | sha256sum -c - && tar xzf $DISTRICT_SRC_FILE)
+        mkdir -p ~/district2-src
+        curl -sfL --retry 3 -o ~/district2-src/$DISTRICT2_SRC_FILE "$DISTRICT2_SRC_URL"
+        (cd ~/district2-src && echo "$DISTRICT2_SRC_SHA256  $DISTRICT2_SRC_FILE" | sha256sum -c - && tar xzf $DISTRICT2_SRC_FILE)
         python3 -m pip install -q numpy pillow
         python3 pipeline/xiezhou/prep_xz.py ~/ring-src app/public/data/xiezhou
         python3 pipeline/ring/build_ring.py ~/ring-src app/public/data/ring
         python3 pipeline/ring/build_ground.py ~/ground-src app/public/data/ring
-        python3 pipeline/ring/build_ridge.py ~/ridge-src app/public/data/ridge
-        python3 pipeline/ring/build_district.py ~/district-src ~/ring-src app/public/data/district
+        python3 pipeline/ring/build_ridge.py ~/ridge-src app/public/data/ridge ~/district2-src/east
+        python3 pipeline/ring/build_district.py ~/district-src ~/ring-src app/public/data/district ~/district2-src
     - shell: bash
       run: du -sh app/public/data/xiezhou app/public/data/ring app/public/data/ridge app/public/data/district

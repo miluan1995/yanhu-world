@@ -6,6 +6,7 @@
 // window.__slPal: elevation bands, rock on steep slopes, ridge/gully curvature over 100/200 m, baked SW hillshade) with the
 // S2 ground colour on the plain (window.__slGround). The backdrop discards its own fragments inside the block rect
 // (saltlake.js uRidge, non-instanced meshes). ?ridge=0 off.
+// city-11 (v0.23): + east.bin — 中条山 NE of the face box (far cols 17–21 × rows 0–7, toward 夏县), second hole rect (uRidge[1]).
 import * as THREE from 'three';
 const Q = new URLSearchParams(location.search);
 
@@ -55,11 +56,11 @@ export async function init(scene, { base }) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.computeBoundingSphere();
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), obc = window.__slFarOBC;
-      mat.onBeforeCompile = (sh, r) => { obc(sh, r); sh.uniforms.uRidge = { value: new THREE.Vector4() }; };   // the backdrop shader without its own ridge hole
+      mat.onBeforeCompile = (sh, r) => { obc(sh, r); sh.uniforms.uRidge = { value: [new THREE.Vector4(), new THREE.Vector4()] }; };   // the backdrop shader without its own ridge hole
       mat.userData.hooks = ['slridge'];
       const m = new THREE.Mesh(g, mat); m.name = 'sl-ridge'; m.castShadow = m.receiveShadow = false; m.layers.enable(6);   // layer 6: the mirror draws it when the camera is outside the strip
       scene.add(m); window.__yhRegister?.(m); roots.push(m);
-      const RH = window.__slHoles?.ridge; if (RH) RH.value.set(b.x0, b.z0, b.x0 + (nx - 1) * S, b.z0 + (nz - 1) * S);
+      const RH = window.__slHoles?.ridge, hk = roots.length - 1; if (RH && RH.value[hk]) RH.value[hk].set(b.x0, b.z0, b.x0 + (nx - 1) * S, b.z0 + (nz - 1) * S);
       console.log('ridge:', b.file, nx + '×' + nz, 'verts', nv, 'tris', I.length / 3);
     }
     window.__ridgeStats = { blocks: roots.length };
