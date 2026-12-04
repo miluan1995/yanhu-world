@@ -81,7 +81,7 @@ const GradeShader = {
       float sv = (max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) / max(max(c.r, max(c.g, c.b)), 1e-4);
       c = mix(vec3(L2), c, max(sat + vib * (0.45 - sv), 0.0));
       c += grain * (h12(gl_FragCoord.xy) - 0.5);
-      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+      gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt), 1.0);                // amt: zone × daylight (update())
     }` };
 const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
@@ -173,17 +173,18 @@ if (ATMO_ON) {
 }
 // Display-space grade after GradeShader (inputs/outputs sRGB 0–1). Tuned offline against the 屿境 stills on ?agrade=0
 // renders of the solved cameras (work notes; the stills stay local). ?agrade=0 = identity; every term has an ag* knob.
+// hsv(): the common branchless rgb→hsv formulation (Sam Hocevar's public snippet, WTFPL); everything else own code.
 const AtmoGradeShader = {
   uniforms: { tDiffuse: { value: null }, blk: { value: 0.0 }, wht: { value: 1.0 }, gam: { value: 1.0 }, stS: { value: 0.0 }, stH: { value: 0.0 },
-    sat: { value: 1.0 }, satG: { value: 1.0 }, satB: { value: 1.0 }, hueG: { value: 0.0 } },
+    sat: { value: 1.0 }, satG: { value: 1.0 }, satB: { value: 1.0 }, hueG: { value: 0.0 }, amt: { value: 1.0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float blk, wht, gam, stS, stH, sat, satG, satB, hueG; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float blk, wht, gam, stS, stH, sat, satG, satB, hueG, amt; varying vec2 vUv;
     vec3 hsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
       vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y);
       return vec3(abs(q.z + (q.w - q.y) / (6. * d + 1e-10)), d / (q.x + 1e-10), q.x); }
     float bump(float h, float c, float w){ float d = abs(fract(h - c + 0.5) - 0.5); return 1.0 - smoothstep(0.0, w, d); }
     void main() {
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 c0 = texture2D(tDiffuse, vUv).rgb, c = c0;
       c = clamp((c - blk) / max(wht - blk, 1e-3), 0.0, 1.0);                       // levels
       float L = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c *= pow(max(L, 1e-4), gam) / max(L, 1e-4);                                  // mid-tone gamma on luminance
@@ -448,6 +449,11 @@ export class Lighting {
     // grade strength follows daylight: low sun is already warm and saturated, the full day push turned dusk mustard (r2)
     if (this.grade) { const w = THREE.MathUtils.smoothstep(el, 3, 20), g = this.grade.uniforms, B = this.gradeBase;
       g.sat.value = 1 + (B.sat - 1) * (0.25 + 0.75 * w); g.vib.value = B.vib * w; g.olive.value = B.olive * w; }
+    // atmo-grade-2: the AtmoGrade fit is a noon salt-lake look (8 屿境 pairs). In the city it drained the sky/facades (citywide
+    // sat .25 → .16) and at dusk it washed out the warm light (sat .23 → .14), so its strength follows the camera into the
+    // salt-lake band (z 1300 → 2000 m, the 池神庙 north shore → the brine) and daylight (sun 3° → 20°). ?agamt= forces it.
+    if (this.agrade) { const q = QS.get('agamt');
+      this.agrade.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20); }
     if (this.aoComp) { const u = this.aoComp.uniforms; u.exposure.value = this.exposure; u.cameraNear.value = this.camera.near; u.cameraFar.value = this.camera.far; u.tAO.value = this.gtao.gtaoMap; u.tDepth.value = this.gtao.depthTexture; }
     return { exposure: this.exposure, sunI: sunLum, skyE };
   }
