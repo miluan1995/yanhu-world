@@ -38,6 +38,13 @@ function dataError(message) {
   return error;
 }
 
+function abortError() {
+  const error = new Error('Request aborted');
+  error.name = 'AbortError';
+  error.retryable = false;
+  return error;
+}
+
 function disposeRoot(root) {
   const geometries = new Set(), materials = new Set();
   root.traverse(object => {
@@ -137,8 +144,8 @@ export async function init(scene, { camera, base }) {
     const signal = e.controller.signal;
     window.__cityBusy = (window.__cityBusy || 0) + 1;
     try {
-      const result = await load(e.p, signal);
-      if (signal.aborted) { disposeRoot(result.root); return; }
+      const result = await load(scene, B, e.p, signal);
+      if (signal.aborted) { scene.remove(result.root); disposeRoot(result.root); return; }
       e.root = result.root; e.bytes = result.bytes; e.nb = result.nb;
       e.status = 'loaded'; e.attempts = 0; e.retryAt = 0;
       if (e.farSlot >= 0) hole('far', e.farSlot, e.p.extent);
@@ -192,7 +199,7 @@ export async function init(scene, { camera, base }) {
   void tick();
 }
 
-async function load(p, signal) {
+async function load(scene, B, p, signal) {
   const url = B + p.file;
   const txt = await fetchText(url, { signal });
   let d;
@@ -223,10 +230,10 @@ async function load(p, signal) {
         m.name = 'ring-roads'; root.add(m); } }
     // buildings: extruded 3D-GloBFP footprints, plaster / brick palette + grey or tile roofs 【估 colours】
     { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163'), skirt = p.kind === 'far' ? 2 : 4;
-      d.b.forEach(([h, y, f]) => {
+      d.b.forEach(([h, y, f], k) => {
         if (!Number.isFinite(h) || !Number.isFinite(y) || !Array.isArray(f) || f.length < 6 || f.length % 2) throw dataError(`Invalid building footprint in ring patch ${p.file}`);
         const pts = []; for (let i = 0; i < f.length; i += 2) pts.push([f[i] + E.x0, f[i + 1] + E.z0]);
-        const y0 = y - skirt, y1 = y + h, col = pal[(acc.p.length / 3 * 7) % pal.length];
+        const y0 = y - skirt, y1 = y + h, col = pal[(k * 7) % pal.length];
         let A2 = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; A2 += a[0] * c[1] - c[0] * a[1]; }
         for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length];
           if (A2 > 0) acc.quad([a[0], y0, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [c[0], y0, c[1]], col); else acc.quad([a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], col); }
