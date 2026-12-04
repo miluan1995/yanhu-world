@@ -28,7 +28,9 @@ for (const s of list) {
       const body = /air-quality/.test(u) ? { current: { aerosol_optical_depth: null, dust: null } } : { current: { temperature_2m: 10, weather_code: 0, cloud_cover: 10, visibility: 20000, precipitation: 0, snowfall: 0 } };
       q.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) }); }); }
     await p.evaluateOnNewDocument(() => { window.__dts = []; let l = 0; const f = (t) => { if (l) window.__dts.push(Math.round(t - l)); l = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    await p.goto(url, { waitUntil: 'networkidle0', timeout: 300000 }); r.load_s = T();
+    // city-11: a slow SwiftShader runner can keep the network busy past 300 s while the main thread builds geometry; the
+    // frame / tile / calibration waits below cover readiness, so a navigation timeout is logged (r.nav_timeout) and the shot goes on
+    await p.goto(url, { waitUntil: 'networkidle0', timeout: 300000 }).catch((e) => { if (!/Navigation timeout/.test(String(e))) throw e; r.nav_timeout = true; }); r.load_s = T();
     const waitF = async (n, max) => { const s0 = Date.now(); while (Date.now() - s0 < max) { if ((await p.evaluate(() => window.__frames || 0)) >= n) return true; await sleep(1000); } return false; };
     r.frame2 = await waitF(2, 600000); r.first_frames_s = T();
     // city-1 (?city=1): wait until the streamed tiles for this camera are resident (3 idle checks in a row, max 240 s)
