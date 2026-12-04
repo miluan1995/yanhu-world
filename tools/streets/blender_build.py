@@ -1,4 +1,5 @@
-"""Blender headless driver for the street-pipeline blocks (Blender 4.3, Actions streets.yml; also a small local test).
+"""Blender headless driver for the street-pipeline blocks (Blender 5.3, Actions streets.yml; local dry runs on 4.3.2).
+streets-4: weather_vc.py bakes vertex-colour weathering into the Col alpha (COLOR_0.a) per segment (STREETS_VCW=0 → off).
   blender -b --factory-startup -noaudio -P tools/streets/blender_build.py -- BLOCK OUT_DIR [only_segment]
 Builds tools/streets/gen_block.py geometry as Blender meshes (one object per building, materials city_wall / city_roof,
 UV maps UVMap/uv1/uv2/uv3 → TEXCOORD_0..3, float colour attribute → COLOR_0, custom props → node extras) and exports
@@ -11,6 +12,8 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 BLOCK = argv[0] if argv else 'F1'; OUT = os.path.abspath(argv[1] if len(argv) > 1 else 'out'); ONLY = argv[2] if len(argv) > 2 else None
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_block as G
+VCW = os.environ.get('STREETS_VCW', '1') != '0'   # streets-4 baked weathering (COLOR_0.a), STREETS_VCW=0 → off
+if VCW: import weather_vc
 
 os.makedirs(os.path.join(OUT, 'blocks'), exist_ok=True)
 
@@ -88,6 +91,8 @@ for name, parts, l1 in G.build_block(BLOCK):
         props = dict(footprint_id=m['footprint_id'], floors=m['floors'], height_m=m['height_m'], flags=m['flags'] or [], style=m['style'], shop=m['shop'], roof=m['roof'])
         objs.append(mesh_from(m['footprint_id'], [W, R], [M_WALL, M_ROOF], props)); stats['buildings'].append(dict(m, segment=name))
     for o in objs: scene.collection.objects.link(o)
+    vcw = {}
+    if VCW: t1 = time.time(); weather_vc.weather_segment(objs, vcw); vcw['s'] = round(time.time() - t1, 1); print('VCW', name, vcw, flush=True)
     qa_gate(name, objs)
     for o in scene.objects: o.select_set(o in objs)
     p0 = os.path.join(OUT, 'blocks', name + '.glb')
@@ -95,6 +100,7 @@ for name, parts, l1 in G.build_block(BLOCK):
                               export_texcoords=True, export_normals=True, export_tangents=False, export_materials='EXPORT',
                               export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_attributes=False,
                               export_extras=True, export_animations=False, export_cameras=False, export_lights=False)
+    tri0 = sum(len(o.data.polygons) for o in objs) if VCW else sum(W.ntri() + R.ntri() for W, R, m in parts)   # after the band bisect
     for o in objs: bpy.data.objects.remove(o, do_unlink=True)
     # LOD1: one object, plain prisms (walls city_vcw / roofs city_vc split by normal)
     LW, LR = G.Acc(), G.Acc()
@@ -111,12 +117,11 @@ for name, parts, l1 in G.build_block(BLOCK):
                               export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_attributes=False,
                               export_extras=True, export_animations=False, export_cameras=False, export_lights=False)
     bpy.data.objects.remove(ol, do_unlink=True)
-    tri0 = sum(W.ntri() + R.ntri() for W, R, m in parts)
     xs = [q[0] for W, R, m in parts for q in W.P + R.P]; zs = [q[2] for W, R, m in parts for q in W.P + R.P]
     stats['segments'].append(dict(id=name, file='%s.glb' % name, lod1='%s_lod1.glb' % name, n=len(parts), tris_lod0=tri0, tris_lod1=l1.ntri(),
                                   bytes_raw=os.path.getsize(p0), bytes_lod1_raw=os.path.getsize(p1),
                                   bbox=[round(min(xs), 1), round(min(zs), 1), round(max(xs), 1), round(max(zs), 1)],
-                                  ids=[m['footprint_id'] for _, _, m in parts], draws_est=2, ac=[q for _, _, m in parts for q in m['ac']]))
+                                  ids=[m['footprint_id'] for _, _, m in parts], draws_est=2, vcw=vcw, ac=[q for _, _, m in parts for q in m['ac']]))
     print('SEG', name, len(parts), 'tris', tri0, 'lod1', l1.ntri(), 'bytes', os.path.getsize(p0), flush=True)
 stats['seconds'] = round(time.time() - t0, 1); stats['qa'] = QA_LOG; stats['kit'] = G.kit_roads(BLOCK)
 json.dump(stats, open(os.path.join(OUT, 'blocks', BLOCK + '.json'), 'w'), ensure_ascii=False, indent=1)

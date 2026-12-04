@@ -5,7 +5,7 @@ set -euo pipefail
 OUT=$1; shift; ROOT=$(cd "$(dirname "$0")/../.." && pwd); B=${BLENDER:-blender}
 mkdir -p "$OUT/raw"
 for blk in "$@"; do
-  "$B" -b --factory-startup -noaudio -P "$ROOT/tools/streets/blender_build.py" -- "$blk" "$OUT/raw" 2>&1 | grep -E 'SEG|DONE|Error|Traceback|error' | tee -a "$OUT/blender_$blk.log"
+  "$B" -b --factory-startup -noaudio -P "$ROOT/tools/streets/blender_build.py" -- "$blk" "$OUT/raw" 2>&1 | grep -E 'SEG|VCW|DONE|Error|Traceback|error' | tee -a "$OUT/blender_$blk.log"
   grep -q DONE "$OUT/blender_$blk.log"
 done
 if [ -z "${GLTFPACK:-}" ]; then GPD=$(mktemp -d); npm install --prefix "$GPD" --no-audit --no-fund --silent gltfpack@1.3.0 >/dev/null; GLTFPACK="$GPD/node_modules/.bin/gltfpack"; fi
