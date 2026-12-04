@@ -774,7 +774,7 @@ async function build(scene, ctx) {
         float d = distance(vMW, cameraPosition), a = uMist * smoothstep(0.3, 0.8, n) * smoothstep(90.0, 420.0, d) * 0.5;
         gl_FragColor = vec4(uHz, a);`); };
     mm.customProgramCacheKey = () => 'yh-mist';
-    const mist = new THREE.Mesh(mg, mm); mist.name = 'sl-mist'; mist.renderOrder = 2; mist.castShadow = mist.receiveShadow = false; mist.frustumCulled = false;
+    const mist = new THREE.Mesh(mg, mm); mist.name = 'sl-mist'; mist.renderOrder = 2; mist.castShadow = mist.receiveShadow = false; mist.frustumCulled = false; mist.userData.noAO = true;
     mirror.hide.push(mist); root.add(mist);
   } catch (e) { console.error('atmo mist failed', e); }
 
