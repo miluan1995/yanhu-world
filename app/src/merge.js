@@ -119,10 +119,17 @@ export function distanceRules(scene, camera) {
     if ((k++ & 7) === 0) for (const e of cast) { const off = cp.distanceTo(e.sp.center) - e.sp.radius > SHD; if (off !== e.off) { e.o.castShadow = !off; e.off = off; } } } };
 }
 
-// GTAO normal/depth prepass distance (?aod=, m, default 400): meshes whose bounding sphere lies entirely beyond it are left out
+// GTAO normal/depth prepass distance (?aodist=, m, default 400): meshes whose bounding sphere lies entirely beyond it are left out
 // of the AO prepass (no AO there — at 400 m the 1.2 m AO radius is sub-pixel); they still draw in the main pass.
+// ci-gate-1: was ?aod=, which is also the aerosol optical depth (weather.js; ?wx=haze sets aod=0.7) → every haze shot dropped
+// everything beyond 0.7 m from the AO prepass (GTAO effectively off). Legacy: an ?aod= ≥ 10 (never a physical AOD) with no
+// ?aodist= is still read as the AO distance, so old perf URLs like &aod=200 keep their meaning; weather.js ignores it then.
+export function aoDistParam(Q = new URLSearchParams(location.search)) {
+  const d = Q.get('aodist'); if (d !== null) return +d;
+  const a = Q.get('aod'); return a !== null && +a >= 10 ? +a : 400;
+}
 export function gtaoDistance(ao, camera) {
-  const D = +(new URLSearchParams(location.search).get('aod') ?? 400); if (!ao || !(D > 0) || new URLSearchParams(location.search).get('perfd') === '0') return;
+  const D = aoDistParam(); if (!ao || !(D > 0) || new URLSearchParams(location.search).get('perfd') === '0') return;
   const prev = ao._overrideVisibility.bind(ao), sp = new THREE.Sphere(), cp = new THREE.Vector3();
   ao._overrideVisibility = function () { prev(); cp.setFromMatrixPosition(camera.matrixWorld); const cache = this._visibilityCache;
     this.scene.traverse(o => { if (!o.visible || !(o.isMesh)) return; const g = o.geometry; let r;

@@ -45,8 +45,9 @@ export class Weather {
     // 中条山 dark teal and contrasty at 10–12 km → visibility ≳ 30 km 【估】)
     const Qv = new URLSearchParams(location.search), CLR = +(Qv.get('vis') || (Qv.get('sl') === '1' ? 30000 : 15000));
     this.state.vis = k === 'fog' ? 300 : k === 'snow' ? 1500 : k === 'rain' ? 4000 : (vis || CLR);
-    // r7: aerosol optical depth at 550 nm (null = hero day). ?aod= overrides in any mode (tests).
-    const qa = Qv.get('aod'); this.state.aod = qa !== null ? +qa : (this.mode === 'auto' && this.aq && this.aq.aerosol_optical_depth != null ? this.aq.aerosol_optical_depth : null);
+    // r7: aerosol optical depth at 550 nm (null = hero day). ?aod= overrides in any mode (tests). ci-gate-1: an ?aod= ≥ 10 is a
+    // legacy GTAO prepass distance in metres (now ?aodist=, merge.js), not an aerosol depth — ignored here.
+    const qa = Qv.get('aod') !== null && +Qv.get('aod') < 10 ? Qv.get('aod') : null; this.state.aod = qa !== null ? +qa : (this.mode === 'auto' && this.aq && this.aq.aerosol_optical_depth != null ? this.aq.aerosol_optical_depth : null);
     // r9: ?oc= overrides the overcast fraction in any mode (the ?wx=haze preset: diffuse grey day under manual 晴)
     const qoc = Qv.get('oc'); if (qoc !== null) this.state.overcast = +qoc;
     this.pts.visible = k === 'rain' || k === 'snow';
