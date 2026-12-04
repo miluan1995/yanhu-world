@@ -141,7 +141,7 @@ export async function init(scene, { camera, base, renderer }) {
 }
 
 async function build(scene, meta, B, renderer) {
-  const [Hb, bj] = await Promise.all([fetch(B + meta.terrain.file).then(r => r.arrayBuffer()), fetch(B + 'buildings.json').then(r => r.json())]);
+  const [Hb, bj] = await Promise.all([fetchWithRetry(B + meta.terrain.file, 'arrayBuffer'), fetchWithRetry(B + 'buildings.json', 'json')]);
   const H = new Float32Array(Hb), n = meta.terrain.n, st = meta.terrain.step, E = meta.extent;
   const root = new THREE.Group(); root.name = 'xiezhou';
   // ---- temple frame: OBB of the OSM wall, u = long axis pointing north (−z) ----
