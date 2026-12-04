@@ -834,9 +834,10 @@ async function build(scene, ctx) {
     }
     const rm = new THREE.Mesh(road, asph); rm.receiveShadow = true; root.add(rm);
     const b0 = cH, b1 = cH + S.belt, w1 = b1 + S.walk, c1 = half;   // 12, 18, 22, 25
-    // layout-1 (?lw=0 → v0.24 symmetric west half): west half from the Esri z18 ortho (causeway.json section.west) — walk to 24,
-    // planted strip 24–29, pale crest 29–31.5, retaining wall at 31.5 m (water from 32–33 m); the east half keeps 12/18/22/25
-    const SW = Q.get('lw') !== '0' && S.west ? S.west : null;
+    // layout-1 (?lw=1, default off): west half from the Esri z18 ortho (causeway.json section.west) — walk to 24, planted strip
+    // 24–29, pale crest 29–31.5, retaining wall at 31.5 m (water from 32–33 m); the east half keeps 12/18/22/25. Off by default:
+    // runs L_ce/L_reg (layout-1 e2c672c) causeway_noon .5216 → .5238 and causeway_dusk FLIP vs main .019 > the .015 regression gate
+    const SW = Q.get('lw') === '1' && S.west ? S.west : null;
     const w1W = SW ? SW.walk_to : w1, p1W = SW ? SW.plant_to : w1, c1W = SW ? SW.crest_to : c1;
     // stations whose west strip [o, …] lies inside the 观景台 semicircle (the platform replaces walk/planting/crest/wall there)
     const PL = feats.platform, inPlat = (i, o) => { const [px, pz] = cl[i], [ex_, ez_] = PL.edge, [tx0, tz0] = PL.t, [wx0, wz0] = PL.w;
