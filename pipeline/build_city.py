@@ -31,6 +31,7 @@ import numpy as np
 import mapbox_earcut
 from PIL import Image, ImageDraw, ImageFilter
 from shapely.geometry import Polygon
+from city.ground_coverage import CLASS_NAMES, worldcover_class_array, osm_landuse_class, osm_road_class
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else '.'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -210,7 +211,11 @@ PXg, PZg = np.meshgrid(px, pz)
 plon, plat = xz2ll(PXg, PZg)
 wj = np.clip(((plon - wcm['lon0']) / wcm['deg']).astype(int), 0, wc.shape[1] - 1)
 wi = np.clip(((wcm['lat_top'] - plat) / wcm['deg']).astype(int), 0, wc.shape[0] - 1)
-rgb = lut[wc[wi, wj]]; del PXg, PZg, plon, plat, wi, wj
+rgb = lut[wc[wi, wj]]
+# Parallel semantic raster: unknown WorldCover codes remain 0 instead of inheriting the built-up RGB fallback.
+ground_class_img = Image.fromarray(worldcover_class_array(wc[wi, wj]), mode='L')
+ground_class_draw = ImageDraw.Draw(ground_class_img)
+del PXg, PZg, plon, plat, wi, wj
 img = Image.fromarray(rgb).filter(ImageFilter.GaussianBlur(1.2))
 noise = np.random.default_rng(7).normal(0, 5, (PZ, PX, 1)).astype(np.int16)
 img = Image.fromarray(np.clip(np.asarray(img).astype(np.int16) + noise, 0, 255).astype(np.uint8))
@@ -224,9 +229,16 @@ for f in osm['landuse']:
     t = f['t']; k = t.get('natural') or t.get('leisure') or t.get('landuse') or t.get('amenity')
     col = LC.get(k)
     if col and len(f['p']) >= 3: dr.polygon([tp(*c) for c in f['p']], fill=col)
+    cls = osm_landuse_class(t)
+    if cls and len(f['p']) >= 3: ground_class_draw.polygon([tp(*c) for c in f['p']], fill=cls)
 for f in osm['water']:
-    if len(f['p']) >= 3 and f['p'][0] == f['p'][-1]: dr.polygon([tp(*c) for c in f['p']], fill=LC['water'])
-    elif f['t'].get('waterway'): dr.line([tp(*c) for c in f['p']], fill=LC['water'], width=max(1, int(6 * SC)))
+    if len(f['p']) >= 3 and f['p'][0] == f['p'][-1]:
+        dr.polygon([tp(*c) for c in f['p']], fill=LC['water'])
+        ground_class_draw.polygon([tp(*c) for c in f['p']], fill=8)
+    elif f['t'].get('waterway'):
+        pts = [tp(*c) for c in f['p']]
+        dr.line(pts, fill=LC['water'], width=max(1, int(6 * SC)))
+        ground_class_draw.line(pts, fill=8, width=max(1, int(6 * SC)))
 WIDTH = dict(motorway=26, trunk=24, primary=20, secondary=16, tertiary=12, primary_link=8, secondary_link=8, trunk_link=8, motorway_link=8,
              tertiary_link=7, residential=7, unclassified=7, living_street=6, service=5, pedestrian=10, footway=3, path=2.5, steps=3, cycleway=3, track=4)
 roads = []
@@ -245,8 +257,11 @@ for w, c, p in roads:
 for w, c, p in roads:
     col = (150, 144, 132) if c in SOFT else (96, 90, 84) if c == 'rail' else (52, 54, 56)
     dr.line(p, fill=col, width=max(1, int(w * SC)), joint='curve')
+    cls = osm_road_class(c, 'rail' if c == 'rail' else None)
+    if cls: ground_class_draw.line(p, fill=cls, width=max(1, int(w * SC)), joint='curve')
 ground = np.asarray(img)
-print('ground', ground.shape, 'roads', len(roads))
+ground_classes = np.asarray(ground_class_img, dtype=np.uint8)
+print('ground', ground.shape, 'roads', len(roads), 'unknown coverage px', int((ground_classes == 0).sum()))
 # city-5 · colour continuity at the north-world seam (CITY_SEAM=0 off): within SEAM_B m outside the north rect the tile
 # ground keeps its own detail (roads, land cover edges) but takes the north world's low-frequency colour — the north
 # ground.jpg sampled at the nearest point inside its rect (edge-clamped), both blurred to ~40 m — fading to the city's own
@@ -274,6 +289,27 @@ if os.environ.get('CITY_SEAM', '1') == '1':
             Image.fromarray(np.concatenate([sub.astype(np.uint8), out], 1)).save(os.environ['CITY_SEAMDUMP'])
         ground = ground.copy(); ground[i0:i1, j0:j1] = out
         print('seam blend: %d x %d px, mean shift %s' % (j1 - j0, i1 - i0, np.round(((nlow - low) * wgt).reshape(-1, 3).mean(0), 1).tolist()))
+# Optional QA export (outside app/public/data): compact semantic coverage raster + explicit unknown mask.
+# Set CITY_GROUND_QA_DIR to collect these in local audits / CI artifacts; never deploy this diagnostic raster by default.
+qa_dir = os.environ.get('CITY_GROUND_QA_DIR')
+if qa_dir:
+    os.makedirs(qa_dir, exist_ok=True)
+    Image.fromarray(ground_classes, mode='L').save(os.path.join(qa_dir, 'ground-coverage-classes.png'), optimize=True)
+    Image.fromarray(np.where(ground_classes == 0, 255, 0).astype(np.uint8), mode='L').save(os.path.join(qa_dir, 'ground-coverage-unknown.png'), optimize=True)
+    counts = {str(k): int((ground_classes == k).sum()) for k in CLASS_NAMES}
+    with open(os.path.join(qa_dir, 'ground-coverage.json'), 'w', encoding='utf-8') as fp:
+        json.dump({
+            'frame': 'world x east m, z south m; origin 110.99099E 35.01529N; y up',
+            'extent_m': {'x0': X0, 'z0': Z0, 'x1': X1, 'z1': Z1},
+            'width_px': int(ground_classes.shape[1]), 'height_px': int(ground_classes.shape[0]),
+            'pixel_size_m': round(1.0 / SC, 4),
+            'class_names': {str(k): v for k, v in CLASS_NAMES.items()},
+            'class_pixel_counts': counts,
+            'unknown_pixel_count': counts['0'],
+            'sources': ['ESA WorldCover 2021 v200 (CC BY 4.0)', 'OpenStreetMap contributors (ODbL)'],
+            'precedence': 'OSM tagged landuse/natural/leisure/amenity polygons overlay WorldCover; OSM water overlays polygons; OSM roads/paths/rail overlay both. Unknown remains class 0.'
+        }, fp, ensure_ascii=False, indent=2)
+    print('ground coverage QA', qa_dir, 'classes', counts)
 GBLUR = np.asarray(Image.fromarray(ground).filter(ImageFilter.BoxBlur(3))).astype(np.float32) / 255.0
 
 
