@@ -142,6 +142,10 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None, road=None
     if len(p) > 2 and math.hypot(p[0][0] - p[-1][0], p[0][1] - p[-1][1]) < 0.05: p = p[:-1]
     if area2(p) < 0: p = p[::-1]          # CCW in (x, z) → outward normal of a→c = (dz, -dx)
     s, shop, colhex = fac
+    sg = ((muse or {}).get('facade') or {}).get('shop_ground')
+    if isinstance(sg, bool) and s != 6:   # Muse任务4 一层底商 (shop_ground) wins over the facades.json shop row
+        if int(sg) != shop: flags.append('Muse shop_ground %s (facades.json %d)' % (sg, shop))
+        shop = int(sg)
     st = styles[str(s)]; fBay = st['bay']; fFl = st['floor'] or max(2.5, b['h'])
     h0 = b['h']; mf = (muse or {}).get('facade') or {}
     colhex = mf.get('colour_hex') or (muse or {}).get('colour_hex') or colhex
