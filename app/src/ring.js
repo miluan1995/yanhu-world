@@ -4,8 +4,8 @@
 //   (1 draw), and for 'far' patches their own 25 m GLO-30 ground (1 draw) coloured from the backdrop it replaces.
 // A patch loads when the camera comes within its R (index.json: 2000 m from the chunk edge; 600 m for the six chunks south
 // of 盐池 that the causeway review shots look at) and then punches its holes in the backdrop (saltlake.js window.__slHoles:
-// far ground under 'far' patches, WorldCover village houses under every patch). Nothing unloads (≤ 17 patches, ≤ 240 KB
-// each). ?ring=0 off, ?ringr= scales every R.
+// far ground under 'far' patches, WorldCover village houses under every patch). Patches unload beyond a 1.35×
+// hysteresis radius and release their GPU resources. ?ring=0 off, ?ringr= scales every R.
 import * as THREE from 'three';
 import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 
@@ -222,7 +222,7 @@ async function load(scene, B, p, signal) {
     // roads: ribbons on the stored GLO-30 heights (+0.4 m on the own ground, +1.2 m over the coarser face mesh)
     { const acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540'), lift = p.kind === 'far' ? 0.4 : 1.2;
       for (const rd of d.roads) { const w = rd.w / 2, col = rd.c === 'rail' ? rail : road, q = rd.p;
-        if (!Array.isArray(q)) throw dataError(`Invalid road geometry in ring patch ${p.file}`);
+        if (!Array.isArray(q) || q.length < 6 || q.length % 3 !== 0 || !q.every(Number.isFinite) || !Number.isFinite(rd.w) || rd.w <= 0) throw dataError(`Invalid road geometry in ring patch ${p.file}`);
         for (let k = 0; k + 5 < q.length; k += 3) { const ax = q[k] + E.x0, az = q[k + 2] + E.z0, bx = q[k + 3] + E.x0, bz = q[k + 5] + E.z0, L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
           const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = (hAt ? hAt(ax, az) : q[k + 1]) + lift, yb = (hAt ? hAt(bx, bz) : q[k + 4]) + lift;
           acc.quad([ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz], [ax - nx, ya, az - nz], col); } }
@@ -230,7 +230,9 @@ async function load(scene, B, p, signal) {
         m.name = 'ring-roads'; root.add(m); } }
     // buildings: extruded 3D-GloBFP footprints, plaster / brick palette + grey or tile roofs 【估 colours】
     { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163'), skirt = p.kind === 'far' ? 2 : 4;
-      d.b.forEach(([h, y, f], k) => {
+      d.b.forEach((building, k) => {
+        if (!Array.isArray(building) || building.length !== 3) throw dataError(`Invalid building record in ring patch ${p.file}`);
+        const [h, y, f] = building;
         if (!Number.isFinite(h) || !Number.isFinite(y) || !Array.isArray(f) || f.length < 6 || f.length % 2) throw dataError(`Invalid building footprint in ring patch ${p.file}`);
         const pts = []; for (let i = 0; i < f.length; i += 2) pts.push([f[i] + E.x0, f[i + 1] + E.z0]);
         const y0 = y - skirt, y1 = y + h, col = pal[(k * 7) % pal.length];
