@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
+import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 
 const Q = new URLSearchParams(location.search);
 const lin = (h) => new THREE.Color(h);
@@ -93,21 +94,33 @@ function cypress(acc, x, y, z, h, r) {   // cone crown on a short trunk 【估�
 export async function init(scene, { camera, base, renderer }) {
   if (Q.get('xz') === '0') return null;
   const B = base + 'xiezhou/';
-  const meta = await (await fetch(B + 'meta.json')).json();
+  const meta = await fetchJSON(B + 'meta.json');
   const E = meta.extent, cx = (E.x0 + E.x1) / 2, cz = (E.z0 + E.z1) / 2, R = +(Q.get('xzr') || 7000);
-  let done = false;
+  let state = 'idle', attempts = 0, retryAt = 0;
   const tick = async () => {
-    if (done) return; const p = camera.position;
+    if (state !== 'idle' || Date.now() < retryAt) return;
+    const p = camera.position;
     if (Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
-    done = true; window.__cityBusy = (window.__cityBusy || 0) + 1;
-    try { await build(scene, meta, B, renderer); } catch (e) { console.error('xiezhou', e); } finally { window.__cityBusy--; }
+    state = 'loading'; window.__cityBusy = (window.__cityBusy || 0) + 1;
+    try {
+      await build(scene, meta, B, renderer);
+      state = 'loaded';
+    } catch (e) {
+      attempts++;
+      state = e.retryable ? 'error' : attempts < 4 ? 'idle' : 'error';
+      retryAt = Date.now() + Math.min(1000 * 2 ** (attempts - 1), 8000);
+      console.error('xiezhou: load attempt ' + attempts + '/4', e);
+    } finally { window.__cityBusy--; }
   };
-  const iv = setInterval(() => { if (done) clearInterval(iv); else tick(); }, 300);
+  const iv = setInterval(() => {
+    if (state === 'loaded' || state === 'error') clearInterval(iv);
+    else tick();
+  }, 300);
   return { meta };
 }
 
 async function build(scene, meta, B, renderer) {
-  const [Hb, bj] = await Promise.all([fetch(B + meta.terrain.file).then(r => r.arrayBuffer()), fetch(B + 'buildings.json').then(r => r.json())]);
+  const [Hb, bj] = await Promise.all([fetchArrayBuffer(B + meta.terrain.file), fetchJSON(B + 'buildings.json')]);
   const H = new Float32Array(Hb), n = meta.terrain.n, st = meta.terrain.step, E = meta.extent;
   const root = new THREE.Group(); root.name = 'xiezhou';
   // ---- temple frame: OBB of the OSM wall, u = long axis pointing north (−z) ----
