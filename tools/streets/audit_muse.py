@@ -95,12 +95,52 @@ def audit(records):
     return summary, issues
 
 
+
+def audit_f1_scope(records):
+    """Validate F1 Muse IDs against the canonical building inventory and F1 block list."""
+    buildings_path = ROOT / "app" / "public" / "data" / "buildings.json"
+    block_path = STREETS / "F1.json"
+    issues = []
+    try:
+        buildings = json.loads(buildings_path.read_text(encoding="utf-8")).get("b", [])
+        known_ids = {item.get("id") for item in buildings if isinstance(item, dict) and item.get("id")}
+    except Exception as exc:
+        return [{"type": "reference_data_error", "file": str(buildings_path.relative_to(ROOT)),
+                 "detail": str(exc)}]
+    try:
+        block = json.loads(block_path.read_text(encoding="utf-8"))
+        scope_ids = set(block.get("ids", []))
+    except Exception as exc:
+        return [{"type": "reference_data_error", "file": str(block_path.relative_to(ROOT)),
+                 "detail": str(exc)}]
+
+    f1_rows = [r for r in records if r.get("block_file") == "muse_F1.json" and not r.get("error")]
+    muse_ids = {r.get("footprint_id") for r in f1_rows if r.get("footprint_id")}
+    for row in f1_rows:
+        fid = row.get("footprint_id")
+        if fid and fid not in known_ids:
+            issues.append({"type": "unknown_building_footprint_id", "footprint_id": fid,
+                           "block_file": row["block_file"], "row": row["row"],
+                           "detail": "ID is absent from app/public/data/buildings.json"})
+        if fid and fid not in scope_ids:
+            issues.append({"type": "outside_f1_scope", "footprint_id": fid,
+                           "block_file": row["block_file"], "row": row["row"],
+                           "detail": "ID is absent from tools/streets/F1.json ids"})
+    for fid in sorted(scope_ids - muse_ids):
+        issues.append({"type": "missing_f1_muse_record", "footprint_id": fid,
+                       "detail": "F1 scope contains this footprint but muse_F1.json has no record"})
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--format", choices=("json", "csv"), default="json")
     args = parser.parse_args()
     records = load_records()
     summary, issues = audit(records)
+    scope_issues = audit_f1_scope(records)
+    summary["f1_scope_checks"] = len(scope_issues)
+    issues.extend(scope_issues)
     if args.format == "json":
         json.dump({"summary": summary, "issues": issues}, sys.stdout,
                   ensure_ascii=False, indent=2)
