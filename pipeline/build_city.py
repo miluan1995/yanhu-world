@@ -292,7 +292,9 @@ if os.environ.get('CITY_SEAM', '1') == '1':
 # Optional QA export (outside app/public/data): compact semantic coverage raster + explicit unknown mask.
 # Set CITY_GROUND_QA_DIR to collect these in local audits / CI artifacts; never deploy this diagnostic raster by default.
 qa_dir = os.environ.get('CITY_GROUND_QA_DIR')
-if qa_dir:
+rows_env = os.environ.get('ROWS')
+qa_primary = rows_env is None or os.environ.get('CITY_GROUND_QA_PRIMARY') == '1' or rows_env.split(',')[0].strip() == '0'
+if qa_dir and qa_primary:
     os.makedirs(qa_dir, exist_ok=True)
     Image.fromarray(ground_classes, mode='L').save(os.path.join(qa_dir, 'ground-coverage-classes.png'), optimize=True)
     Image.fromarray(np.where(ground_classes == 0, 255, 0).astype(np.uint8), mode='L').save(os.path.join(qa_dir, 'ground-coverage-unknown.png'), optimize=True)
