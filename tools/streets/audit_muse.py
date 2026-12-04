@@ -110,9 +110,14 @@ def main():
                                  "block_file", "row", "detail", "records", "locations"))
         writer.writeheader()
         for issue in issues:
-            writer.writerow({key: json.dumps(value, ensure_ascii=False)
-                             if isinstance(value, (dict, list)) else value
-                             for key, value in issue.items()})
+            row = {key: issue.get(key) for key in writer.fieldnames}
+            extra = {key: value for key, value in issue.items() if key not in writer.fieldnames}
+            if extra:
+                row["detail"] = json.dumps(extra, ensure_ascii=False)
+            for key in ("records", "locations"):
+                if isinstance(row.get(key), (dict, list)):
+                    row[key] = json.dumps(row[key], ensure_ascii=False)
+            writer.writerow(row)
     return 1 if summary["errors"] else 0
 
 
