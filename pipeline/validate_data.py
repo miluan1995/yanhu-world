@@ -63,20 +63,37 @@ for patch in patches:
         if not isinstance(tn, int) or tn < 2 or os.path.getsize(binary) != tn * tn * 4:
             raise SystemExit(f"[data:validate] ring terrain size mismatch: {rel}")
 
-# Ridge and district formats evolve independently; require non-empty output and
-# parse every JSON document so truncated/corrupt generated files fail the build.
-for folder in ("ridge", "district"):
-    directory = os.path.join(ROOT, folder)
-    if not os.path.isdir(directory):
-        raise SystemExit(f"[data:validate] missing output directory: {folder}")
-    entries = [os.path.join(directory, f) for f in os.listdir(directory)]
-    if not entries or not any(os.path.isfile(p) and os.path.getsize(p) for p in entries):
-        raise SystemExit(f"[data:validate] empty output directory: {folder}")
-    for current, _, names in os.walk(directory):
-        for name in names:
-            if name.endswith(".json"):
-                rel = os.path.relpath(os.path.join(current, name), ROOT)
-                read_json(rel)
+# Ridge binary dimensions are declared in the index and must match the payload.
+ridge = read_json("ridge/index.json")
+blocks = ridge.get("blocks")
+if not isinstance(blocks, list) or not blocks:
+    raise SystemExit("[data:validate] ridge/index.json has no blocks")
+for block in blocks:
+    rel = block.get("file")
+    nx, nz = block.get("nx"), block.get("nz")
+    binary = need_file(os.path.join("ridge", rel or ""))
+    if not isinstance(nx, int) or not isinstance(nz, int) or nx < 2 or nz < 2:
+        raise SystemExit(f"[data:validate] invalid ridge dimensions: {rel}")
+    if os.path.getsize(binary) != nx * nz * 2:
+        raise SystemExit(f"[data:validate] ridge binary size mismatch: {rel}")
+
+# District terrain is int16 decimetres; also validate all JSON payloads and
+# every north-footprint chunk listed by the district index.
+district = read_json("district/index.json")
+nx, nz, rel = district.get("nx"), district.get("nz"), district.get("file")
+binary = need_file(os.path.join("district", rel or ""))
+if not isinstance(nx, int) or not isinstance(nz, int) or nx < 2 or nz < 2:
+    raise SystemExit("[data:validate] invalid district terrain dimensions")
+if os.path.getsize(binary) != nx * nz * 2:
+    raise SystemExit("[data:validate] district north terrain size mismatch")
+roads = read_json("district/roads.json")
+district_buildings = read_json("district/bld.json")
+landmarks = read_json("district/lm.json")
+if not isinstance(roads.get("roads"), list) or not isinstance(district_buildings.get("b"), list) or not isinstance(landmarks.get("sdl"), dict):
+    raise SystemExit("[data:validate] malformed district roads/buildings/landmarks")
+for j, i in district.get("bn", []):
+    need_file(f"district/bn/{j}_{i}.bin")
 
 print(f"[data:validate] OK: {len(tiles)} city tiles, {len(patches)} ring patches, "
-      f"{len(buildings['b'])} Xiezhou buildings; ridge and district outputs present")
+      f"{len(buildings['b'])} Xiezhou buildings, {len(blocks)} ridge blocks, "
+      f"{len(district.get('bn', []))} district building chunks")
