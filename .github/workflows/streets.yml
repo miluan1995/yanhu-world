@@ -1,0 +1,41 @@
+name: Street blocks (Blender, ?streets=1)
+# Street pipeline stage 2 (modelling): Blender 4.3 headless builds the 豆包 F street blocks from our own footprint data
+# (tools/streets, .github/actions/streets), QA-gates each segment with EL4CTEO blender-asset-qa qa_check.py and inspects the
+# packed files with arthurkalman-tech 3d-model-skill glb_inspect.py (both MIT, cloned at pinned commits, not vendored).
+# Output = artifact only (glb + json + logs); nothing generated is committed. No reference photos are used here.
+on:
+  workflow_dispatch:
+    inputs:
+      blocks: { description: 'space-separated block ids', required: false, default: 'F1' }
+  push:
+    branches: [streets-wip]
+    paths: ['tools/streets/**', '.github/workflows/streets.yml', '.github/actions/streets/**']
+permissions: { contents: read }
+concurrency: { group: 'streets-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: QA tools (MIT, pinned)
+        run: |
+          git clone -q https://github.com/EL4CTEO/blender-skills "$RUNNER_TEMP/el4" && git -C "$RUNNER_TEMP/el4" checkout -q e21818b3bc3a27aba73f516722ddc95d82f18854
+          git clone -q https://github.com/arthurkalman-tech/3d-model-skill "$RUNNER_TEMP/ak" && git -C "$RUNNER_TEMP/ak" checkout -q 201913bc0727478334e93d7fb211de3166b1bc8a
+          echo "EL4_QA=$RUNNER_TEMP/el4/skills/blender-asset-qa/scripts" >> "$GITHUB_ENV"
+      - name: build (no cache: always rebuild + QA here)
+        run: |
+          mkdir -p "$RUNNER_TEMP/blender"
+          curl -sSfL --retry 3 "https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP/blender" --strip-components=1
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+          B="${{ inputs.blocks }}"; [ -n "$B" ] || B=F1
+          BLENDER="$RUNNER_TEMP/blender/blender" bash tools/streets/build.sh out $B
+      - name: glb_inspect
+        run: |
+          for f in out/blocks/*.glb; do python3 "$RUNNER_TEMP/ak/scripts/glb_inspect.py" "$f" --max-tris 40000 --json "$f.inspect.json" | tail -4; done
+          du -ch out/blocks/*.glb | tail -1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'streets-${{ github.run_number }}', path: out, retention-days: 7 }

@@ -26,7 +26,7 @@ for (const s of list) {
     r.frame2 = await waitF(2, 600000); r.first_frames_s = T();
     // city-1 (?city=1): wait until the streamed tiles for this camera are resident (3 idle checks in a row, max 240 s)
     if (!/[?&]city=0/.test(url)) {   // city-2: on by default
-      let idle = 0; const s0 = Date.now(); while (Date.now() - s0 < 240000 && idle < 3) { idle = (await p.evaluate(() => window.__cityBusy ?? 0)) ? 0 : idle + 1; await sleep(1000); } r.city_wait_s = T(); }
+      let idle = 0; const s0 = Date.now(); while (Date.now() - s0 < 240000 && idle < 3) { idle = (await p.evaluate(() => (window.__cityBusy ?? 0) + (window.__streetsBusy ?? 0))) ? 0 : idle + 1; await sleep(1000); } r.city_wait_s = T(); }
     // city-5 (&walktest=walk|car): player physics stepped 200 m along the shot heading on the city tiles (main.js __walkTest),
     // then the player stays at the end with the chase camera; wait for the tiles there before the screenshot
     const wt = (url.match(/[?&]walktest=(\w+)/) || [])[1];
@@ -45,7 +45,7 @@ for (const s of list) {
     r.fps_est = r.median_frame_ms ? +(1000 / r.median_frame_ms).toFixed(2) : null;
     r.draw = await p.evaluate(() => window.__yhDraw || null);   // r5: draw calls of the last frame (shadow+mirror+main+post)
     r.hist = await p.evaluate(() => window.__yhHist || null);
-    r.city = await p.evaluate(() => window.__cityStats || null);
+    r.city = await p.evaluate(() => window.__cityStats || null); r.streets = await p.evaluate(() => window.__streetsStats || null);   // street pipeline (?streets=1)
     r.diag = await p.evaluate(() => (window.__yhDiag ? window.__yhDiag() : null)).catch((e) => String(e).slice(0, 200));   // city-4: meshes in view / casters per root   // city-1: bytes streamed, tiles per LOD
     r.shproxy = await p.evaluate(() => window.__shProxy || null); r.gi = await p.evaluate(() => window.__giState || null); r.interactive_s = await p.evaluate(() => window.__yhInteractiveAt || null);
     r.cubench = await p.evaluate(() => (window.__cubench ? window.__cubench() : null)).catch((e) => String(e).slice(0, 200));   // r10: ?cubench=1 cloud-pass timing
