@@ -102,3 +102,14 @@ export function fetchArrayBuffer(url, options = {}) {
 export function fetchText(url, options = {}) {
   return request(url, response => response.text(), options);
 }
+
+
+// Share an in-flight request across concurrent callers; a rejected request clears the lock so retry remains possible.
+export function singleFlight(fn) {
+  let pending = null;
+  return (...args) => {
+    if (pending) return pending;
+    pending = Promise.resolve().then(() => fn(...args)).finally(() => { pending = null; });
+    return pending;
+  };
+}
