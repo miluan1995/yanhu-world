@@ -5,7 +5,7 @@
 // with roofs.js aRoof) + one LOD1 glb (plain prisms). main.js leaves those footprints out of its building chunks (their
 // collision stays) and this module streams the blocks after the first frame:
 //   · every segment's LOD1 first (a few KB each), drawn with the roof material (aRoof kind 3: flat kit colour);
-//   · LOD0 for segments whose box lies within ?streetd= m (default 450) of the camera, nearest first, checked once a second;
+//   · LOD0 for segments whose box lies within ?streetd= m (default 300; first-load budget: ≤ ~1–2 blocks) of the camera, nearest first, checked once a second;
 //   · all resident geometry is re-merged into 2 meshes (wallMat, roofMat) whenever the set changes → +2 draws in total.
 // window.__streetsBusy counts loads in flight (the shots harness waits for it); window.__streetsStats = bytes / tris / segs.
 import * as THREE from 'three';
@@ -57,7 +57,7 @@ export function init(scene, { camera, base, mats, M }) {
   if (!M || !M.blocks.length) return null;
   const B = base + 'streets/blocks/', loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group(); root.name = 'streets'; scene.add(root);
-  const D = +(Q.get('streetd') || 450), st = window.__streetsStats = { bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
+  const D = +(Q.get('streetd') || 300), st = window.__streetsStats = { bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
   window.__streetsBusy = (window.__streetsBusy || 0) + 1;   // held until the first pass (LOD1 + LOD0 in range) is resident
   const segs = M.blocks.map(s => ({ ...s, l1: null, l0: null, want0: false, busy: false }));
   const load = async (f) => { window.__streetsBusy++;

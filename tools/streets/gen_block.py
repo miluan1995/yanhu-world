@@ -232,6 +232,20 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None):
             rquad(R, [(a0[0], ya, a0[1]), (c0[0], ya, c0[1]), (c[0], ya, c[1]), (a[0], ya, a[1])], (0, -1, 0), mul(bc, 0.7), uv1)
         for k in sorted(se):
             if k < n: canopy(R, p[k], p[(k + 1) % n], y + gH * 0.77, bi, k, uv1)
+    # ---- floor-slab bands on walk-ups (0.08 m proud, 0.16 m tall at every storey line) 【估】 ----
+    if not tower and s in (0, 1, 2, 3, 5) and floors >= 2:
+        q = inset(p, -0.08); bc = lin(mul(wall, 0.9)); nbands = 0
+        for f in range(1, floors):
+            yl = (yg + (f - 1) * fFl) if shopB else (y + f * fFl)
+            if shopB and f == 1: continue   # the string course already marks the shop line
+            ya, yb = yl - 0.08, yl + 0.08
+            for k in range(n):
+                a, c = q[k], q[(k + 1) % n]; a0, c0 = p[k], p[(k + 1) % n]; L = math.hypot(c[0] - a[0], c[1] - a[1]) or 1
+                N = ((c[1] - a[1]) / L, 0, -(c[0] - a[0]) / L)
+                rquad(R, [(a[0], ya, a[1]), (c[0], ya, c[1]), (c[0], yb, c[1]), (a[0], yb, a[1])], N, bc, uv1)
+                rquad(R, [(a0[0], yb, a0[1]), (c0[0], yb, c0[1]), (c[0], yb, c[1]), (a[0], yb, a[1])], (0, 1, 0), bc, uv1)
+            nbands += 1
+        if nbands: flags.append('【估】 %d storey bands' % nbands)
     # ---- balconies on the long sides of high-rises 【估】 ----
     if tower and floors >= 6 and o:
         nb = 0
