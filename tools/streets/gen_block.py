@@ -433,6 +433,7 @@ def road_dist(spec):
 SIDEWALK = {'trunk': 4, 'primary': 4, 'secondary': 3.5, 'tertiary': 3, 'residential': 2, 'unclassified': 2}   # = roads.js
 FC_MAX, FC_STEP = 12.0, 2.0   # forecourt: pave walk edge → building frontage when the setback is ≤ 12 m 【估】 (门前铺装); step = streetkit resample
 
+
 def resample2(p, step=FC_STEP):   # = streetkit.js / roads.js resample (same vertex count and order)
     out = [list(p[0])]
     for i in range(1, len(p)):
@@ -451,53 +452,104 @@ def _ray(x, z, dx, dz, polys, maxd):
             if 0 <= u <= 1 and 0 < t < maxd and (best is None or t < best): best = t
     return best
 
-def forecourt(r, polys):
-    """streets-4: per resampled kit-road vertex and side, extra paving width (m) beyond the walk (hw + sw) up to the first
-    building frontage hit by a lateral ray, when that setback is 0 < gap ≤ FC_MAX (else 0: junctions, open ground, far
-    frontages). Alley mouths ≤ 12 m between frontages are bridged, then a 5-tap median. Same lateral sign as streetkit.js
-    frames (n = (-tz, tx)). Returns [plus, minus] as runs [[i0, [decimetres…]], …] (only non-zero stretches)."""
+def _proj(x, z, p):   # nearest point on polyline p → (dist, px, pz)
+    best = (1e9, 0.0, 0.0)
+    for i in range(len(p) - 1):
+        (ax, az), (bx, bz) = p[i], p[i + 1]; dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz or 1
+        t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / L2)); px, pz = ax + dx * t, az + dz * t; d = math.hypot(px - x, pz - z)
+        if d < best[0]: best = (d, px, pz)
+    return best
+
+def _rle(v): # ints → [[value, count], …]
+    out = []
+    for x in v:
+        if out and out[-1][0] == x: out[-1][1] += 1
+        else: out.append([x, 1])
+    return out
+
+def _med(v, k):
+    h = k // 2; return [sorted(v[max(0, i - h):i + h + 1])[len(v[max(0, i - h):i + h + 1]) // 2] for i in range(len(v))]
+
+def _avg(v, k):
+    h = k // 2; return [sum(v[max(0, i - h):i + h + 1]) / len(v[max(0, i - h):i + h + 1]) for i in range(len(v))]
+
+def kit_layout(r, partner, polys, others):
+    """streets-4 kerb / walk layout of one kit carriageway, per 2 m resample vertex (= streetkit.js resample) and side
+    (+ = n = (-tz, tx), as roads.js / streetkit frames). OSM maps 红旗西街 / 红旗东街 as two oneway carriageways ~10.5 m apart,
+    each w 20 / 10 in roads.json; the old kit (and roads.js) put a 4 m walk on BOTH sides of each, so the inner walk lay on
+    the other carriageway (median) and the outer carriageway ran into the shopfronts. Here:
+      · median side (the partner carriageway's — or another parallel road's — centreline lies that side, ≤ 25 m): band edge e = D/2 − 0.6 (≥ 2.5),
+        no walk: p = −D/2 (< 0) — streetkit draws the half median (raised, kerbed) from e to D/2;
+      · outer side: frontage F = lateral ray from the centreline to the first footprint (≤ hw + sw + FC_MAX):
+        e = clamp(F − sw − 0.3, 3.5, hw) taken as the minimum within ±60 m (straight kerb; the carriageway never runs into the
+        buildings), walk e + 0.3 … e + sw, and a forecourt
+        to F + 0.3 when the remaining setback is ≤ FC_MAX 【估】 and its midpoint is not on another road (side street);
+      · smoothing: edges ±60 m min (outer), 5-tap median + 9-tap mean, paving 5-tap median. Values in decimetres (signed: p < 0 = median), RLE per side.
+    Returns dict(e=[plus, minus], p=[plus, minus])."""
     pts = resample2(r['p']); hw = r['w'] / 2; sw = SIDEWALK[r['c']]; n = len(pts)
     xs = [q[0] for q in pts]; zs = [q[1] for q in pts]; pad = hw + sw + FC_MAX + 5
     near = [p for p in polys if min(q[0] for q in p) < max(xs) + pad and max(q[0] for q in p) > min(xs) - pad and min(q[1] for q in p) < max(zs) + pad and max(q[1] for q in p) > min(zs) - pad]
-    out = []
+    E = {1: [hw] * n, -1: [hw] * n}; P = {1: [1e9] * n, -1: [1e9] * n}   # P: frontage (1e9 = none) or −D/2 on a median side
+    par = [o for o in [partner] + others if o and min(q[0] for q in o['p']) < max(xs) + 30 and max(q[0] for q in o['p']) > min(xs) - 30
+           and min(q[1] for q in o['p']) < max(zs) + 30 and max(q[1] for q in o['p']) > min(zs) - 30]
+    for i in range(n):
+        a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; tx, tz = b[0] - a[0], b[1] - a[1]; L = math.hypot(tx, tz) or 1; tx /= L; tz /= L; nx, nz = -tz, tx
+        x, z = pts[i]; dP = {}
+        for o in par:   # the partner carriageway, or any other roughly parallel road ≤ 25 m away (e.g. 376237286 west of 442)
+            d, px, pz = _proj(x, z, o['p'])
+            if d >= 25: continue
+            q = _proj(x + tx * 3, z + tz * 3, o['p']); ox, oz = q[1] - px, q[2] - pz; ol = math.hypot(ox, oz)
+            if ol > 1 and abs(ox * tx + oz * tz) / ol < 0.8: continue
+            lat = (px - x) * nx + (pz - z) * nz; sd = 1 if lat > 0 else -1
+            if o is not partner and abs(lat) > hw + o['w'] / 2 + 2: continue   # room for walks between them → not a median
+            if sd not in dP or abs(lat) < abs(dP[sd]): dP[sd] = lat
+        loc = None
+        for sd in (1, -1):
+            if sd in dP:
+                E[sd][i] = max(2.5, min(hw, abs(dP[sd]) / 2 - 0.6)); P[sd][i] = -max(E[sd][i] + 0.3, abs(dP[sd]) / 2); continue
+            if loc is None: loc = [p for p in near if min(abs(q[0] - x) + abs(q[1] - z) for q in p) < 90]
+            F = _ray(x, z, nx * sd, nz * sd, loc, hw + sw + FC_MAX)
+            if F is None: continue
+            E[sd][i] = max(3.5, min(hw, F - sw - 0.3)); P[sd][i] = F   # frontage for now (resolved below)
+    out = dict(e=[], p=[])
     for sd in (1, -1):
-        g = [None] * n
+        med = [P[sd][i] < 0 for i in range(n)]
+        # straight kerb: the narrowest clamp within ±60 m (outer side only), then 9-tap mean for gentle transitions
+        e0 = [min(E[sd][j] for j in range(max(0, i - 30), min(n, i + 31)) if not med[j]) if not med[i] else E[sd][i] for i in range(n)]
+        e = _avg(_med(e0, 5), 9); pp = []
         for i in range(n):
-            a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; tx, tz = b[0] - a[0], b[1] - a[1]; L = math.hypot(tx, tz) or 1; tx /= L; tz /= L
-            x, z = pts[i]; loc = [p for p in near if min(abs(q[0] - x) + abs(q[1] - z) for q in p) < 90]
-            d = _ray(x + (-tz) * sd * (hw + sw), z + tx * sd * (hw + sw), -tz * sd, tx * sd, loc, FC_MAX + 0.01)
-            g[i] = d
-        # bridge gaps of ≤ 6 samples between two frontages
-        i = 0
-        while i < n:
-            if g[i] is None:
-                j = i
-                while j < n and g[j] is None: j += 1
-                if 0 < i and j < n and j - i <= 6:
-                    for k in range(i, j): g[k] = g[i - 1] + (g[j] - g[i - 1]) * (k - i + 1) / (j - i + 1)
-                i = j
-            else: i += 1
-        v = [x or 0.0 for x in g]
-        m = [sorted(v[max(0, i - 2):i + 3])[len(v[max(0, i - 2):i + 3]) // 2] for i in range(n)]
-        runs, cur = [], None
-        for i in range(n):
-            dm = int(round(m[i] * 10 + 3)) if m[i] > 0.05 else 0   # +0.3 m tucked under the wall
-            if dm:
-                if cur is None: cur = [i, []]; runs.append(cur)
-                cur[1].append(dm)
-            else: cur = None
-        out.append(runs)
+            if med[i]: pp.append(P[sd][i]); continue
+            po = e[i] + sw; F = P[sd][i]
+            if 0 < F - po <= FC_MAX:   # forecourt walk edge → frontage, unless its midpoint is on another road
+                a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; tx, tz = b[0] - a[0], b[1] - a[1]; L = math.hypot(tx, tz) or 1
+                m = (po + F) / 2; mx, mz = pts[i][0] - tz / L * sd * m, pts[i][1] + tx / L * sd * m
+                if not any(_proj(mx, mz, o['p'])[0] < o['w'] / 2 + 1 for o in others): po = F + 0.3
+            pp.append(po)
+        pv = _med(pp, 5); mv = _avg([-v if v < 0 else 0 for v in pp], 5)
+        out['e'].append(_rle([int(round(v * 10)) for v in e]))
+        out['p'].append(_rle([-int(round(max(mv[i], e[i] + 0.3) * 10)) if med[i] else max(int(round(pv[i] * 10)), int(round((e[i] + sw) * 10))) for i in range(n)]))
     return out
 
 def kit_roads(block='F1'):
-    """roads.json ways that run along the block centreline (every vertex within 6 m): the street kit (streets.js) overlays
-    their roads.js ribbons with the CC0 surfaces and props. Returns [{id, c, w, sw, oneway, p, fc}] (fc: forecourt())."""
+    """roads.json ways that run along the block centreline (every vertex within 6 m) plus their oneway partner carriageway
+    (same name, mean distance ≤ 25 m): the street kit (streetkit.js) replaces their roads.js ribbons (main.js skips them when
+    the kit is on). Returns [{id, c, w, sw, oneway, p, pair, L}] (L = kit_layout())."""
     spec = json.load(open(os.path.join(ROOT, 'tools', 'streets', block + '.json'), encoding='utf-8')); f = road_dist(spec)
     polys = [json.loads(b['p']) if isinstance(b['p'], str) else b['p'] for b in json.load(open(os.path.join(DATA, 'buildings.json')))['b']]
+    R = [r for r in json.load(open(os.path.join(DATA, 'roads.json'))) if r['c'] in SIDEWALK]
+    base = [r for r in R if max(f(*q) for q in r['p']) < 6]
+    pair = {}
+    for r in base:
+        for o in R:
+            if o is r or o.get('n') != r.get('n') or not (o.get('oneway') and r.get('oneway')) or o in base: continue
+            pts = resample2(o['p'], 20); ds = [_proj(x, z, r['p'])[0] for x, z in pts]
+            if sum(d < 25 for d in ds) >= 0.6 * len(ds): pair[r['id']] = o; pair[o['id']] = r
+    kit = base + [o for o in R if o['id'] in pair and o not in base]
+    others = [o for o in R if o not in kit]
     out = []
-    for r in json.load(open(os.path.join(DATA, 'roads.json'))):
-        if r['c'] in SIDEWALK and max(f(*q) for q in r['p']) < 6:
-            out.append(dict(id=r['id'], c=r['c'], w=r['w'], sw=SIDEWALK[r['c']], oneway=bool(r.get('oneway')), p=r['p'], fc=forecourt(r, polys)))
+    for r in kit:
+        out.append(dict(id=r['id'], c=r['c'], w=r['w'], sw=SIDEWALK[r['c']], oneway=bool(r.get('oneway')), p=r['p'],
+                        pair=pair[r['id']]['id'] if r['id'] in pair else None, L=kit_layout(r, pair.get(r['id']), polys, others)))
     return out
 
 AC_SEG = 14
