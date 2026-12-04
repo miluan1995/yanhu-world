@@ -66,7 +66,7 @@ function ribbon(A, pts, F, o0, o1, lift, H, tile, mode, s0 = 0, s1 = Infinity, v
   for (let i = 0; i < pts.length; i++) {
     if (keep && !keep[i]) continue;   // streets-4: 4 m steps where the layout is constant (keep = layoutKeep)
     const f = F[i]; if (f.s < s0 - 2 || f.s > s1 + 2 || (mask && !mask[i])) { prev = -1; continue; }
-    const a0 = typeof o0 === 'number' ? o0 : o0[i], a1 = typeof o1 === 'number' ? o1 : o1[i], vr = vref ?? a0;
+    const a0 = typeof o0 === 'number' ? o0 : o0[i], a1 = typeof o1 === 'number' ? o1 : o1[i], vr = typeof vref === 'number' ? vref : a0;
     if (a1 - a0 < 0.02) { prev = -1; continue; }
     const base = [];
     for (const o of [a0, a1]) { const x = pts[i][0] + f.nx * o, z = pts[i][1] + f.nz * o;
@@ -209,9 +209,9 @@ export function buildSurfaces(K, H) {
       ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'conc', 0, 0, Infinity, 0, med, kp);   // median top 【估】
       const oc = e.map(v => sd * (v + 0.3 + (sw - 0.3) * 0.62)), L = F[F.length - 1].s;   // 盲道 行进 strip, 0.6 m, ~60 % across the walk 【估】
       const c0 = oc.map(v => v - 0.3), c1 = oc.map(v => v + 0.3);
-      ribbon(A, pts, F, c0, c1, top + 0.009, H, 'tact5', 0, 1.2, L - 1.2, c0, walk, kp);
-      for (let s = 0; s < L; s += 80) ribbon(A, pts, F, c0, c1, top + 0.01, H, 'tact3', 0, s, s + 1.2, c0, walk);   // 提示 at the ends / every 80 m (crossings 【估】)
-      ribbon(A, pts, F, c0, c1, top + 0.01, H, 'tact3', 0, L - 1.2, L, c0, walk);
+      ribbon(A, pts, F, c0, c1, top + 0.009, H, 'tact5', 0, 1.2, L - 1.2, null, walk, kp);
+      for (let s = 0; s < L; s += 80) ribbon(A, pts, F, c0, c1, top + 0.01, H, 'tact3', 0, s, s + 1.2, null, walk);   // 提示 at the ends / every 80 m (crossings 【估】)
+      ribbon(A, pts, F, c0, c1, top + 0.01, H, 'tact3', 0, L - 1.2, L, null, walk);
     }
   }
   return A.geo();
