@@ -107,7 +107,7 @@ export async function init(scene, { camera, base, renderer }) {
       state = 'loaded';
     } catch (e) {
       attempts++;
-      state = e.retryable ? 'error' : attempts < 4 ? 'idle' : 'error';
+      state = e.retryable !== undefined ? 'error' : attempts < 4 ? 'idle' : 'error';
       retryAt = Date.now() + Math.min(1000 * 2 ** (attempts - 1), 8000);
       console.error('xiezhou: load attempt ' + attempts + '/4', e);
     } finally { window.__cityBusy--; }
