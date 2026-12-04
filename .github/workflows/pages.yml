@@ -1,14 +1,62 @@
 name: Deploy to GitHub Pages
+# ci-gate-1: deploy is gated on the review shots. A push to main that touches the app / shot harness / city pipeline runs
+# "Review shots" (shots.yml, same path list as below); only when that run concludes `success` does this workflow deploy,
+# and only the exact commit the shots tested, and only if it is still the tip of main (an older run finishing late never
+# rolls the site back). A push that touches none of those paths (docs, notes, other workflows) runs no shots and deploys
+# directly. workflow_dispatch stays as the manual deploy (the known workaround when Pages needs a nudge) — it deploys main.
 on:
-  push: { branches: [main] }
+  workflow_run:
+    workflows: ['Review shots (salt-lake ?sl=1)']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    # must stay the complement of shots.yml's push `paths` list
+    paths-ignore: ['app/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**']
   workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
+permissions: { contents: read, pages: write, id-token: write, actions: read }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs: { sha: '${{ steps.g.outputs.sha }}', ok: '${{ steps.g.outputs.ok }}' }
+    steps:
+      - id: g
+        env:
+          EV: ${{ github.event_name }}
+          WR_CONCL: ${{ github.event.workflow_run.conclusion }}
+          WR_EVENT: ${{ github.event.workflow_run.event }}
+          WR_SHA: ${{ github.event.workflow_run.head_sha }}
+          WR_URL: ${{ github.event.workflow_run.html_url }}
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EV" = push ]; then
+            # paths-ignore still fires on a mixed push (app/** + README) — those also run shots, so leave them to the shot gate
+            hit=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" --jq '.files[].filename' \
+                  | grep -cE '^(app/|tools/shots/|pipeline/build_city\.py$|pipeline/city/|pipeline/ring/|pipeline/xiezhou/)' || true)
+            if [ "$hit" != 0 ]; then echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; echo "ok=false" >> "$GITHUB_OUTPUT"
+              echo "gate: push touches $hit shot-path file(s) → deploy waits for Review shots" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          fi
+          if [ "$EV" != workflow_run ]; then
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; echo "ok=true" >> "$GITHUB_OUTPUT"
+            echo "deploy $GITHUB_SHA ($EV, no shot gate)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          ok=false
+          if [ "$WR_CONCL" != success ]; then why="review shots concluded '$WR_CONCL'"
+          elif [ "$WR_EVENT" != push ]; then why="shots run was a '$WR_EVENT' (partial/manual list), not the push review"
+          elif [ "$WR_SHA" != "$tip" ]; then why="shots tested $WR_SHA but main is now $tip"
+          else ok=true; why="review shots passed for $WR_SHA"; fi
+          echo "sha=$WR_SHA" >> "$GITHUB_OUTPUT"; echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "gate: ok=$ok — $why ($WR_URL)" | tee -a "$GITHUB_STEP_SUMMARY"
   build:
+    needs: gate
+    if: needs.gate.outputs.ok == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ needs.gate.outputs.sha }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci

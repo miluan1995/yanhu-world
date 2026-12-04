@@ -9,6 +9,7 @@ on:
   push:
     branches: [main]
     paths: ['app/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**']
+    # ci-gate-1: pages.yml deploys main only after this workflow's push run succeeds; keep its paths-ignore + gate regex in sync with this list
 permissions: { contents: read }
 concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}', cancel-in-progress: true }
 jobs:
