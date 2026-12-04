@@ -1,6 +1,7 @@
 // 地标：钟楼 = Blender 精模 GLB（pipeline/blender/zhonglou.py，meshopt + KTX2）+ 钟楼广场与周边仿古体块；
 // GLB 未加载完 / 加载失败 / ?glb=0 时用程序化 tower.js 作为回退。鼓楼 = 同构造缩放占位（城台尺寸【待确认】）。
 import * as THREE from 'three';
+import { fetchJSON } from './data-loader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -106,7 +107,7 @@ export async function buildLandmarks(scene, list, renderer) {
       placeGLB(scene, L, 'zhonglou.glb', (root) => { scene.remove(t.group); L.glb = true; L.setNight = towerNight(scene, L, root); });
       placeGLB(scene, L, 'zhonglou_plaza.glb');
       try { // collision for the plaza massing (tower-local footprints exported by the Blender script)
-        const pz = await (await fetch(MODELS + 'zhonglou_plaza.json')).json();
+        const pz = await fetchJSON(MODELS + 'zhonglou_plaza.json');
         for (const b of pz.blocks) col.push(colRec(b.p.map(([x, z]) => toWorld(L, x, z)), L.y + b.h));
       } catch (e) { console.warn('plaza collision json missing', e); }
     }
