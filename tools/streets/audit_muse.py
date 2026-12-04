@@ -105,7 +105,8 @@ def audit(records):
 def audit_f1_scope(records):
     """Validate F1 Muse IDs against the canonical building inventory and F1 block list."""
     buildings_path = ROOT / "app" / "public" / "data" / "buildings.json"
-    # Derive from ROOT at call time so tests can isolate the repository tree.\n    block_path = ROOT / "tools" / "streets" / "F1.json"
+    # Derive from ROOT at call time so tests can isolate the repository tree.
+    block_path = ROOT / "tools" / "streets" / "F1.json"
     issues = []
     try:
         buildings = json.loads(buildings_path.read_text(encoding="utf-8")).get("b", [])
