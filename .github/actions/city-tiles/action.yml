@@ -28,4 +28,4 @@ runs:
         nproc; free -m
         time bash pipeline/city/build.sh ~/city-src
     - shell: bash
-      run: ls -la app/public/data/city | head -5; du -sh app/public/data/city
+      run: ls -la app/public/data/city | sed -n 1,5p; du -sh app/public/data/city   # gate-1: `| head` + pipefail failed the job on SIGPIPE (ls: write error: Broken pipe, run 47249499758)
