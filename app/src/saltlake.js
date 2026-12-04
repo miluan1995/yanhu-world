@@ -522,10 +522,14 @@ async function build(scene, ctx) {
       // draw: no extra draw). ?facegap=0 off
       if (Q.get('facegap') !== '0') { const polys = (far.water || []).map(w => w.p), EW = Math.round(2000 / gs), runs = [];
         const inP = (x, z) => { for (const p of polys) { let ins = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) { const [ax, az] = p[a], [bx, bz] = p[b]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) ins = !ins; } if (ins) return true; } return false; };
+        // 11f: face.bin's outer 300 m (10 cells) ramps up to the far grid's heights; where the cell just inside the ramp is S2
+        // water, the ramp cells outside the lake polygons join the pocket (they carried the same pond imagery 0–2 m above the sheet)
+        const BW = Math.round(300 / gs); let nramp = 0;
+        for (let i = 0; i < gnz; i++) if (GH[i * gnx + BW] <= WL - 1.9) for (let j = 0; j < BW; j++) { const k = i * gnx + j; if (GH[k] > WL - 2 && !inP(face.x0 + j * gs, face.z0 + i * gs)) { GH[k] = WL - 2; nramp++; } }
         for (let i = 0; i < gnz; i++) { let j0 = -1; for (let j = 0; j <= Math.min(EW, gnx - 1) + 1; j++) { const k = i * gnx + j, x = face.x0 + j * gs, z = face.z0 + i * gs;
           const on = j <= Math.min(EW, gnx - 1) && GH[k] <= WL - 1.9 && !inP(x, z);
           if (on && j0 < 0) j0 = j; else if (!on && j0 >= 0) { runs.push([face.x0 + (j0 - 0.5) * gs, z - gs / 2, face.x0 + (j - 0.5) * gs, z + gs / 2]); j0 = -1; } } }
-        faceGap = runs; console.log('face gap water runs', runs.length); }
+        faceGap = runs; console.log('face gap water runs', runs.length, 'ramp cells', nramp); }
       const fchunk = (i0, j0, n, S, nj = n) => {
         const i1 = Math.min(i0 + n, gnz - 1), j1 = Math.min(j0 + nj, gnx - 1), I = [], J = [];
         for (let i = i0; i < i1; i += S) I.push(i); I.push(i1); for (let j = j0; j < j1; j += S) J.push(j); J.push(j1);
