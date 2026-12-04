@@ -81,7 +81,7 @@ const GradeShader = {
       float sv = (max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) / max(max(c.r, max(c.g, c.b)), 1e-4);
       c = mix(vec3(L2), c, max(sat + vib * (0.45 - sv), 0.0));
       c += grain * (h12(gl_FragCoord.xy) - 0.5);
-      gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt), 1.0);                // amt: zone × daylight (update())
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }` };
 const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
@@ -197,7 +197,7 @@ const AtmoGradeShader = {
       c += hueG * wG * vec3(0.05, 0.0, -0.035);                                    // push greens toward olive
       float L2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(L2), c, sat * (1.0 + (satG - 1.0) * wG + (satB - 1.0) * wB));
-      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+      gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt), 1.0);                // amt: zone × daylight (update())
     }` };
 // atmo-grade-1 fit (8 salt-lake review shots, FLIP + a guard keeping p1/p50/p99/sat near the stills; mean .5159 → .4935
 // offline): mids up (gam .85), slight black/white levels, cool shadows (stS .12) — and cool, not warm, highlights (stH −.1:
