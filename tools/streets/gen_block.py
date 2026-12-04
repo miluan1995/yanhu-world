@@ -431,13 +431,73 @@ def road_dist(spec):
     return f
 
 SIDEWALK = {'trunk': 4, 'primary': 4, 'secondary': 3.5, 'tertiary': 3, 'residential': 2, 'unclassified': 2}   # = roads.js
+FC_MAX, FC_STEP = 12.0, 2.0   # forecourt: pave walk edge → building frontage when the setback is ≤ 12 m 【估】 (门前铺装); step = streetkit resample
+
+def resample2(p, step=FC_STEP):   # = streetkit.js / roads.js resample (same vertex count and order)
+    out = [list(p[0])]
+    for i in range(1, len(p)):
+        (ax, az), (bx, bz) = p[i - 1], p[i]; L = math.hypot(bx - ax, bz - az); n = max(1, math.ceil(L / step))
+        for k in range(1, n + 1): out.append([ax + (bx - ax) * k / n, az + (bz - az) * k / n])
+    return out
+
+def _ray(x, z, dx, dz, polys, maxd):
+    best = None
+    for p in polys:
+        n = len(p)
+        for i in range(n):
+            (ax, az), (bx, bz) = p[i], p[(i + 1) % n]; ex, ez = bx - ax, bz - az; den = dx * ez - dz * ex
+            if abs(den) < 1e-9: continue
+            t = ((ax - x) * ez - (az - z) * ex) / den; u = ((ax - x) * dz - (az - z) * dx) / den
+            if 0 <= u <= 1 and 0 < t < maxd and (best is None or t < best): best = t
+    return best
+
+def forecourt(r, polys):
+    """streets-4: per resampled kit-road vertex and side, extra paving width (m) beyond the walk (hw + sw) up to the first
+    building frontage hit by a lateral ray, when that setback is 0 < gap ≤ FC_MAX (else 0: junctions, open ground, far
+    frontages). Alley mouths ≤ 12 m between frontages are bridged, then a 5-tap median. Same lateral sign as streetkit.js
+    frames (n = (-tz, tx)). Returns [plus, minus] as runs [[i0, [decimetres…]], …] (only non-zero stretches)."""
+    pts = resample2(r['p']); hw = r['w'] / 2; sw = SIDEWALK[r['c']]; n = len(pts)
+    xs = [q[0] for q in pts]; zs = [q[1] for q in pts]; pad = hw + sw + FC_MAX + 5
+    near = [p for p in polys if min(q[0] for q in p) < max(xs) + pad and max(q[0] for q in p) > min(xs) - pad and min(q[1] for q in p) < max(zs) + pad and max(q[1] for q in p) > min(zs) - pad]
+    out = []
+    for sd in (1, -1):
+        g = [None] * n
+        for i in range(n):
+            a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; tx, tz = b[0] - a[0], b[1] - a[1]; L = math.hypot(tx, tz) or 1; tx /= L; tz /= L
+            x, z = pts[i]; loc = [p for p in near if min(abs(q[0] - x) + abs(q[1] - z) for q in p) < 90]
+            d = _ray(x + (-tz) * sd * (hw + sw), z + tx * sd * (hw + sw), -tz * sd, tx * sd, loc, FC_MAX + 0.01)
+            g[i] = d
+        # bridge gaps of ≤ 6 samples between two frontages
+        i = 0
+        while i < n:
+            if g[i] is None:
+                j = i
+                while j < n and g[j] is None: j += 1
+                if 0 < i and j < n and j - i <= 6:
+                    for k in range(i, j): g[k] = g[i - 1] + (g[j] - g[i - 1]) * (k - i + 1) / (j - i + 1)
+                i = j
+            else: i += 1
+        v = [x or 0.0 for x in g]
+        m = [sorted(v[max(0, i - 2):i + 3])[len(v[max(0, i - 2):i + 3]) // 2] for i in range(n)]
+        runs, cur = [], None
+        for i in range(n):
+            dm = int(round(m[i] * 10 + 3)) if m[i] > 0.05 else 0   # +0.3 m tucked under the wall
+            if dm:
+                if cur is None: cur = [i, []]; runs.append(cur)
+                cur[1].append(dm)
+            else: cur = None
+        out.append(runs)
+    return out
+
 def kit_roads(block='F1'):
     """roads.json ways that run along the block centreline (every vertex within 6 m): the street kit (streets.js) overlays
-    their roads.js ribbons with the CC0 surfaces and props. Returns [{id, c, w, sw, oneway, p}]."""
+    their roads.js ribbons with the CC0 surfaces and props. Returns [{id, c, w, sw, oneway, p, fc}] (fc: forecourt())."""
     spec = json.load(open(os.path.join(ROOT, 'tools', 'streets', block + '.json'), encoding='utf-8')); f = road_dist(spec)
+    polys = [json.loads(b['p']) if isinstance(b['p'], str) else b['p'] for b in json.load(open(os.path.join(DATA, 'buildings.json')))['b']]
     out = []
     for r in json.load(open(os.path.join(DATA, 'roads.json'))):
-        if r['c'] in SIDEWALK and max(f(*q) for q in r['p']) < 6: out.append(dict(id=r['id'], c=r['c'], w=r['w'], sw=SIDEWALK[r['c']], oneway=bool(r.get('oneway')), p=r['p']))
+        if r['c'] in SIDEWALK and max(f(*q) for q in r['p']) < 6:
+            out.append(dict(id=r['id'], c=r['c'], w=r['w'], sw=SIDEWALK[r['c']], oneway=bool(r.get('oneway')), p=r['p'], fc=forecourt(r, polys)))
     return out
 
 AC_SEG = 14
