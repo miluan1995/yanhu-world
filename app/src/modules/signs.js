@@ -14,7 +14,7 @@
 //     lanes, clearance ≥ 5.0 m 【估 5.5 m used】. Legends are generic glyph blocks (no real place names, nothing copied from photos).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ITEMS, FURN } from './furniture.js';
+import { ITEMS, FURN, FurnKit, polyFrame, along } from './furniture.js';
 
 const ni = (g) => (g.index ? g.toNonIndexed() : g);
 const merge = (gs) => { const g = mergeGeometries(gs.map(ni).map(q => { q = q.clone(); q.deleteAttribute('uv'); q.deleteAttribute('normal'); return q; })); g.computeVertexNormals(); return g; };   // parts carry no uv (only sign faces do)
@@ -107,5 +107,60 @@ export function registerSigns(kit) {
   const S = (c, r, m = 0, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...x });
   const M = kit.mats; M.steelVC = S(0xffffff, 0.42, 0.75, { vertexColors: true }); M.paintVC = S(0xffffff, 0.5, 0.25, { vertexColors: true }); M.signPole = S(SIGNS.col.pole, 0.45, 0.6);
   for (const k of Object.keys(SHAPE)) M['sign_' + k] = S(0xffffff, 0.35, 0, { map: face(k), side: THREE.FrontSide });   // retro-reflective sheeting ≈ semi-gloss 【估】
+  return kit;
+}
+
+// ---------- city slice: 解放路 (module-m3c, step 3 of the M3 plan) ----------
+// Evidence only (numbers / positions, no photo pixels in the repo):
+//   • median railing — 豆包 F3 解放路/04 (二郎庙市场段, 2019: champagne picket median railing, gold caps, black weighted bases; the
+//     二郎庙 / 东星时代广场 frontage puts it at world ≈ (55, −690)) and F3 解放路/02 (elevated view from the 河东街 junction south to the
+//     鼓楼: continuous low railing on the centre line for the whole stretch). Older street-level panoramas (2014) still show a painted
+//     double yellow → the photos win (newer). Placed on the mid line of the paired oneway carriageways (OSM way/483337320 northbound,
+//     way/804016834 + 376240225 + 483337316 southbound) from 22 m past the 河东街 junction to 22 m before the lane crossing at the
+//     鼓楼, broken ±22 m across the 红旗街 junction (stop line + zebra 【估】); continuous past the two unclassified lanes (as in /04).
+//   • street lamps — /02 (a lamp row on both sides along the whole stretch) + 2016 panoramas (tall single poles at the outer kerb):
+//     the kit cobra light, 1.0 m onto the walk behind each outer kerb, arm over the carriageway, every 35 m 【估 spacing / type — the
+//     photo's heads are double-arm over a service road the model does not have】, none within 15 m of a junction centre.
+//   • signal poles — /02 shows cantilever signals at the 河东街 junction (its camera position); OSM has no traffic_signals on 解放路.
+//     One cantilever per 解放路 approach at the stop line 18 m before the junction centre, right-hand kerb, arm 9 m over the lanes 【估】.
+//   • signs — no GB 5768 sign is identifiable in the 解放路 photos → none placed (【待素材】).
+// ?m3jf=0 = off (before / after shots). Instance ids jf-m3:<item>:<n> (deterministic, data order).
+const JF = { a: 'way/483337320', b: ['way/804016834', 'way/376240225', 'way/483337316'], from: [-38, -903], to: [279, -80],
+  gaps: [[164, -399]], gap: 22, lampSp: 35, lampO: 11.0, lampGap: 15, sig: [-38, -903], sigBack: 18, lift: 0.06, walk: 0.15 };
+function nearest(p, ways) {   // nearest point on a set of OSM ways → [d, qx, qz]
+  let best = [1e9, 0, 0];
+  for (const r of ways) for (let k = 0; k + 1 < r.p.length; k++) {
+    const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1], ex = bx - ax, ez = bz - az, L = ex * ex + ez * ez || 1;
+    const t = Math.max(0, Math.min(1, ((p[0] - ax) * ex + (p[1] - az) * ez) / L)), qx = ax + ex * t, qz = az + ez * t, d = Math.hypot(p[0] - qx, p[1] - qz);
+    if (d < best[0]) best = [d, qx, qz]; }
+  return best;
+}
+function rs(P, step = 2) { const out = [P[0]]; for (let k = 0; k + 1 < P.length; k++) { const [ax, az] = P[k], [bx, bz] = P[k + 1], n = Math.max(1, Math.floor(Math.hypot(bx - ax, bz - az) / step));
+  for (let i = 1; i <= n; i++) out.push([ax + (bx - ax) * i / n, az + (bz - az) * i / n]); } return out; }
+function stationOf(cl, F, p) { let bi = 0, bd = 1e18; cl.forEach((q, i) => { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d < bd) { bd = d; bi = i; } }); return F.acc[bi]; }
+export function cityFurniture(root, roads, heightAt, lighting) {
+  const A = roads.find(r => r.id === JF.a), B = JF.b.map(id => roads.find(r => r.id === id)).filter(Boolean);
+  if (!A || B.length !== JF.b.length) return null;
+  const kit = registerSigns(new FurnKit({ name: 'jf-m3' }));
+  // centre line = midpoint of each 2 m sample of the northbound way and its nearest point on the southbound chain
+  const cl = rs(A.p).map(p => { const [, qx, qz] = nearest(p, B); return [(p[0] + qx) / 2, (p[1] + qz) / 2]; });
+  const F = polyFrame(cl, cl.map(([x, z]) => heightAt(x, z) + JF.lift));
+  const s0 = Math.min(stationOf(cl, F, JF.from), stationOf(cl, F, JF.to)), s1 = Math.max(stationOf(cl, F, JF.from), stationOf(cl, F, JF.to));
+  const gapsC = JF.gaps.map(p => stationOf(cl, F, p));
+  kit.run(kit.item('median'), F, { o: 0, s0: s0 + JF.gap, s1: s1 - JF.gap, sp: 2.5, skip: gapsC.map(s => [s - JF.gap, s + JF.gap]) });
+  // lamps + signal on the right-hand (outer) kerb of each oneway: r = (−tz, tx) is the right of the travel direction
+  const lamp = kit.item('cobra'), sig = kit.item('signal', { h: 7.0, arm: 9.0 });
+  for (const way of [A.p, B.flatMap((r, i) => (i ? r.p.slice(1) : r.p))]) {
+    const pl = rs(way), W = polyFrame(pl, pl.map(([x, z]) => heightAt(x, z) + JF.lift + JF.walk));
+    const a = Math.min(stationOf(pl, W, JF.from), stationOf(pl, W, JF.to)), b = Math.max(stationOf(pl, W, JF.from), stationOf(pl, W, JF.to));
+    const jc = [JF.from, JF.to, ...JF.gaps].map(p => stationOf(pl, W, p));
+    const put = (it, s, o) => { const [x, y, z, tx, tz] = W.at(s), rx = -tz, rz = tx; kit.add(it, x + rx * o, y, z + rz * o, Math.atan2(-rz, rx)); };   // local −x → −r (over the road)
+    for (const s of along(W, { sp: JF.lampSp, s0: a + JF.lampGap, s1: b - JF.lampGap, skip: jc.map(c => [c - JF.lampGap, c + JF.lampGap]) })) put(lamp, s, JF.lampO);
+    // the signal approach: each oneway enters the junction at JF.sig travelling with increasing station → stop line JF.sigBack before it
+    // (northbound: south of 河东街 inside the slice; southbound: north of it, on the head of way/804016834)
+    put(sig, stationOf(pl, W, JF.sig) - JF.sigBack, JF.lampO - 0.6);
+  }
+  const st = kit.build(root); window.__m3jf = st;
+  const tick = () => { kit.night(lighting?.su?.sunPosition?.value); requestAnimationFrame(tick); }; tick();
   return kit;
 }
