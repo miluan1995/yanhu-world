@@ -84,7 +84,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
     uScale: { value: new THREE.Vector2(1 / q('vclss', 2600), 1 / q('vclds', 900)) },   // shape / detail noise periods (m)
     uD: { value: 20000 },
     uMir: { value: 0 },   // 1f: 1 while the planar-mirror camera renders the layer
-    uSoft: { value: new THREE.Vector4(q('vclcon', 0.7), q('vclmcon', 0.55), q('vclma', 0.8), q('vclmcfw', 0.9)) },   // 1f: contrast main / mirror, mirror alpha ×, mirror coverage edge width
+    uSoft: { value: new THREE.Vector4(q('vclcon', 0.7), q('vclmcon', 0.55), q('vclma', 0.8), q('vclme', 0.15)) },   // 1f: contrast main / mirror, mirror alpha ×, mirror edge widening (each side)
     // the shared ATMO uniforms (lighting.js; window.__yhAtmo avoids a circular import) — zeros when ATMO is off = plain fog colour
     uAtmoSunDir: (typeof window !== 'undefined' && window.__yhAtmo?.on) ? window.__yhAtmo.sunDir : { value: new THREE.Vector3(0, 1, 0) },
     uAtmoScat: (typeof window !== 'undefined' && window.__yhAtmo?.on) ? window.__yhAtmo.sunScat : { value: new THREE.Color(0, 0, 0) },
@@ -125,8 +125,10 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
         if ( hT >= 1.0 ) return 0.0;
         float sa = 1.0 - pow( clamp( pow( hT, ${BIAS} ) * 2.0 - 1.0, -1.0, 1.0 ), 2.0 );
         float f = 1.0 - uLay.z * sa;
-        float cfw = mix( ${CFW}, uSoft.w, uMir );   // 1f: mirror = wider coverage edge (Bruneton 2010: unresolved ripple slopes blur the reflection)
-        float d = rc( mix( w.r, 1.0, cfw ), f, f + cfw );
+        // 1g: mirror = wider coverage edge about the SAME midpoint (1f widened cfw itself, which raised every density → BG3 mirror ≈ overcast)
+        // (Bruneton 2010: unresolved ripple slopes blur the reflection; blur keeps the mean)
+        float x = mix( w.r, 1.0, ${CFW} ), e = uSoft.w * uMir;
+        float d = rc( x, f - e, f + ${CFW} + e );
         if ( d <= 0.0 ) return 0.0;                                 // cheap reject (2D only), Nubis 'cheap sample'
         vec3 sp = q * uScale.x + vec3( 0.33, 0.12, 0.17 ) * ( uWind.w * 4e-4 );
         float sh = texture( uNoise, sp ).r;
