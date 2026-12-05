@@ -388,6 +388,7 @@ export class Lighting {
   // sunDir: unit vector to the sun (world); alt in rad; wx = weather.state; vis: metres; focus: player pos
   update(sunDir, alt, wx, vis, focus) {
     const el = THREE.MathUtils.radToDeg(alt), oc = wx.overcast || 0;
+    this.sunEl = el;   // look-1: saltlake.js fades its daylight-only mirror desaturation with this
     const t = skyAt(el);
     const sunLum = lum(t.sun) * K * (1 - 0.85 * oc);
     const skyE = lum(t.sky) * K * (1 + 0.6 * oc);        // overcast: more diffuse, less direct

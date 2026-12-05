@@ -1656,7 +1656,12 @@ async function build(scene, ctx) {
     const pk = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => pk() + ':slfix'; m.needsUpdate = true; });
   addEventListener('resize', () => { const s = renderer.getDrawingBufferSize(new THREE.Vector2()); mirror.resize(s.x, s.y); });
   const t0 = performance.now();
-  const tick = () => { U.uTime.value = (performance.now() - t0) / 1000; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  // look-1 R4: the greyer brine mirror (mirsat .3) is a daylight look — at dusk it drained the orange sky out of the lake
+  // (R3 causeway_dusk vs main FLIP .079 > .015). Like AtmoGrade, it follows the sun 3° → 20°: 1 (full colour) at dusk → .3 at day
+  const MS_DAY = +(Q.get('mirsat') ?? 0.3), MS_FIX = Q.get('mirsat') !== null;
+  const tick = () => { U.uTime.value = (performance.now() - t0) / 1000;
+    if (!MS_FIX) { const el = ctx.lighting?.sunEl; U.uMirSat.value = el === undefined ? MS_DAY : 1 + (MS_DAY - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
+    requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   // r7 debug ?chips=1: black/white test chips pinned in front of the camera at 20 m / 400 m / 4 km (top row of the frame,
   // NDC y 0.86), per distance: unlit black (fog on), lit black albedo 0.03, lit white 0.9, unlit black with fog off.
   // Reading them in the shot separates the display toe + grade lift (near unlit black) from haze (far unlit black) from
