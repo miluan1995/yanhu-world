@@ -19,8 +19,14 @@
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(location.search);
-export const KIT_DEFAULT = false;  // module-m4 gate: street_noon main↔kit .091 > .015 (intended facade change) → off by default; ?kit=1 on
-export const KIT = (Q.get('bkit') ?? Q.get('kit') ?? (KIT_DEFAULT ? '1' : '0')) === '1';
+// modes: 'all' (every generic building, north world + city LOD0), 'slice' (only the vertical-slice street, user 14:57: test
+// in situ on one street first — 红旗街 F1, buildings within 40 m of its OSM centrelines), 'off' (r12 atlas = main).
+// r1 gate: street_noon / temple_noon main↔all .091 / .078 > .015 (the intended facade change itself) → 'all' is opt-in.
+export const KIT_DEFAULT = 'off';
+const KQ = (Q.get('bkit') ?? Q.get('kit') ?? KIT_DEFAULT);
+export const KIT_MODE = KQ === '1' || KQ === 'all' ? 'all' : KQ === 'slice' ? 'slice' : 'off';
+export const KIT = KIT_MODE !== 'off';
+export const KIT_SLICE = { roads: /红旗/, dist: 40 };   // street name test on roads.json n, centroid distance m
 const KIT_R = +(Q.get('kitr') || 220), AC3D = Q.get('kitac') !== '0';
 
 // sRGB hex sampled from the crop board (pal.py → palette.json), ×1.2 shading compensation 【估】 where marked *
@@ -174,7 +180,7 @@ export function kR(i, j, s, k) {
 }
 
 // ---------- near-camera 3D AC units (north world walls) ----------
-// walls: [{ax, az, bx, bz, nx, nz, y0, bays, fl, gH (0 = no shop row), nF, seed, st, shop}]
+// walls: [{id, ax, az, bx, bz, nx, nz, y0, bays, fl, gH (0 = no shop row), nF, seed, st, shop}]
 export function kitProps(scene, walls, camera) {
   if (!AC3D || !walls.length) return null;
   const MAX = 6000, box = new THREE.BoxGeometry(1, 1, 1);
@@ -185,7 +191,7 @@ export function kitProps(scene, walls, camera) {
   const im = new THREE.InstancedMesh(g, mat, MAX); im.count = 0; im.castShadow = true; im.receiveShadow = true; im.name = 'kit-ac'; im.frustumCulled = false;
   scene.add(im);
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(0.82, 0.56, 0.28), v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-  let last = null;
+  let last = null; const bid = im.userData.bid = new Array(MAX);   // phase 2: instance → footprint id
   const rebuild = () => {
     const p = camera.position; if (last && Math.hypot(p.x - last.x, p.z - last.z) < 40) return; last = { x: p.x, z: p.z };
     let n = 0;
@@ -202,7 +208,7 @@ export function kitProps(scene, walls, camera) {
           if (P_ > 0 && ((ci + off) % P_) === 0) continue;                       // balcony cell
           if (kR(ci, cj, w.seed, 13) >= 0.45) continue;
           const y = w.y0 + (w.gH > 0 ? w.gH + (cj - 1 + 0.155) * w.fl : (cj + 0.155) * w.fl);
-          v.set(x + w.nx * 0.15, y, z + w.nz * 0.15); M.compose(v, q, sc); im.setMatrixAt(n++, M);
+          v.set(x + w.nx * 0.15, y, z + w.nz * 0.15); M.compose(v, q, sc); bid[n] = w.id; im.setMatrixAt(n++, M);
           if (n >= MAX) break;
         }
         if (n >= MAX) break;

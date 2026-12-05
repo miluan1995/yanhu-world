@@ -15,7 +15,7 @@ import { interiorWindows } from './windows.js';
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
-import { KIT, kitProps, lookdevBuildings, LOOKDEV as KIT_LOOKDEV } from './bldgkit.js';   // module-m4 generic-building kit (?kit=1) + lookdev row (?shot=lookdev_bldg)
+import { KIT, KIT_MODE, KIT_SLICE, kitProps, lookdevBuildings, LOOKDEV as KIT_LOOKDEV } from './bldgkit.js';   // module-m4 generic-building kit (?kit=1) + lookdev row (?shot=lookdev_bldg)
 import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from './roofs.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
@@ -142,6 +142,18 @@ const GH = { 0: 4.2, 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0, 7: 5.0 };
 const SHOTQ = new URLSearchParams(location.search).get('shot');
 const LDB = SHOTQ === 'lookdev_bldg' && FAC ? lookdevBuildings(heightAt) : [];
 const kitWalls = [];
+// module-m4 slice mode (?kit=slice): only buildings whose footprint centroid is within KIT_SLICE.dist m of the slice street's OSM
+// centrelines (红旗街) get the kit; aFac.y + 2 marks them for the shader
+let inSlice = () => true;
+if (KIT_MODE === 'slice') { const segs = [];
+  for (const r of await fetchJSON('roads.json')) if (KIT_SLICE.roads.test(r.n || '')) for (let k = 0; k + 1 < r.p.length; k++) segs.push([...r.p[k], ...r.p[k + 1]]);
+  inSlice = (p) => { let cx = 0, cz = 0; for (const [x, z] of p) { cx += x; cz += z; } cx /= p.length; cz /= p.length;
+    for (const [ax, az, bx, bz] of segs) { const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((cx - ax) * ex + (cz - az) * ez) / (ex * ex + ez * ez || 1)));
+      if (Math.hypot(cx - ax - ex * t, cz - az - ez * t) < KIT_SLICE.dist) return true; } return false; }; }
+// phase-2 hooks (user 14:57: buildings become enterable/interactive later): every merged chunk keeps an id → vertex-range map
+// (mesh.userData.bldg = {ids, start}; window.__bldgAt(mesh, faceIndex) → footprint id) and BLDG_DOOR keeps an entrance anchor per
+// building where the facade data has one (facades.json se = road-facing shop edges: midpoint at ground, outward normal)
+const BLDG_DOOR = new Map(); window.__bldgDoor = BLDG_DOOR; let kitSliceN = 0;
 for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
   const fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
@@ -158,6 +170,7 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   const rv = [], rn = [], ru = [], wv = [], wn = [], wu = [];
   for (const t of tris) for (const k of t) { rv.push(contour[k].x, y1, -contour[k].y); rn.push(0, 1, 0); ru.push(contour[k].x, contour[k].y); }
   let per = 0; const kw0 = kitWalls.length;
+  const kitOn = KIT && fac && fac.s <= 6 && b.f !== 'zl13' && (KIT_MODE === 'all' || !!b0.fac || inSlice(p)); if (kitOn && KIT_MODE === 'slice') kitSliceN++;
   for (let k = 0; k < n; k++) {
     const A = contour[k], B = contour[(k + 1) % n];
     const ax = A.x, az = -A.y, bx = B.x, bz = -B.y, len = Math.hypot(bx - ax, bz - az);
@@ -175,7 +188,7 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
     }
     else { const u0 = 0, u1 = bays, v0 = -2 / fFl, v1 = b.h / fFl; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
     per += len;
-    if (KIT && fac && fac.s <= 6 && b.f !== 'zl13') kitWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
+    if (kitOn) kitWalls.push({ id: b0.id, ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
       nF: Math.max(b.h / fFl - (fac.shop ? Math.max(4.3 - Math.max(fFl, 2.5), 0) / Math.max(fFl, 2.5) : 0), 1), seed: 0, st: fac.s, shop: fac.shop });
     clutterWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
   }
@@ -196,13 +209,19 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   const age = b.f === 'zl13' ? [b.h, 1, ++bIdx % 997] : [fFl, b.h / fFl, ++bIdx % 997];
   for (let q = kw0; q < kitWalls.length; q++) kitWalls[q].seed = age[2];
   if (FAC && b.f !== 'zl13') { const n = gW.attributes.position.count, af = new Float32Array(n * 2), fs = fac ? fac.s : 0, sh = fac ? fac.shop : 0;
-    for (let q = 0; q < n; q++) { af[q * 2] = fs; af[q * 2 + 1] = sh; } gW.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); }
+    const shK = sh + (kitOn && KIT_MODE === 'slice' ? 2 : 0);
+    for (let q = 0; q < n; q++) { af[q * 2] = fs; af[q * 2 + 1] = shK; } gW.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); }
   const cW = fac ? new THREE.Color(fac.color) : c;
   for (const g of [gR, gW]) { const cc = g === gW ? cW : c, cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3), ag = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = cc.r; cols[q + 1] = cc.g; cols[q + 2] = cc.b; ag[q] = age[0]; ag[q + 1] = age[1]; ag[q + 2] = age[2]; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3)); }
   if (R13) { const cnt = gR.attributes.position.count, k0 = cnt - kit.v.length / 3, ar = new Float32Array(cnt * 3), cols = gR.attributes.color.array;
     ar.set(kit.r, k0 * 3); cols.set(kit.c, k0 * 3); gR.setAttribute('aRoof', new THREE.BufferAttribute(ar, 3)); }
   const cx = p[0][0], cz = p[0][1], key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
-  if (!STH.has(b0.id)) { (chunks.get(key) || chunks.set(key, { r: [], w: [], z: [] }).get(key)); chunks.get(key).r.push(gR); chunks.get(key)[b.f === 'zl13' ? 'z' : 'w'].push(gW); } else { gR.dispose(); gW.dispose(); }
+  if (!STH.has(b0.id)) { const ch = chunks.get(key) || chunks.set(key, { r: [], w: [], z: [], ri: [], wi: [], zi: [] }).get(key), wk = b.f === 'zl13' ? 'z' : 'w';
+    ch.r.push(gR); ch.ri.push(b0.id); ch[wk].push(gW); ch[wk + 'i'].push(b0.id); } else { gR.dispose(); gW.dispose(); }
+  { const se = FB && FB.se && FB.se[bI];   // entrance anchor (phase 2)
+    if (se && se.length) { const k = se[0], a = p[k], q = p[(k + 1) % p.length]; let A2 = 0; for (let j = 0; j < p.length; j++) { const u = p[j], v = p[(j + 1) % p.length]; A2 += u[0] * v[1] - v[0] * u[1]; }
+      const L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, sg = Math.sign(A2) || 1;
+      BLDG_DOOR.set(b0.id, { x: (a[0] + q[0]) / 2, y: b.y, z: (a[1] + q[1]) / 2, nx: (q[1] - a[1]) / L * sg, nz: -(q[0] - a[0]) / L * sg, edge: k }); } }
   // collision record
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const [x, z] of p) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
@@ -227,13 +246,18 @@ const stWallMat = STM ? new THREE.MeshStandardMaterial({ map: facade, vertexColo
 if (stWallMat) { interiorWindows(stWallMat, [1, 1]); ageFacade(stWallMat, [1, 1]); if (FAC) applyFacadeAtlas(stWallMat); }
 if (KIT && kitWalls.length) kitProps(scene, kitWalls, camera);   // module-m4: instanced AC units on slab walls near the camera
 const cityChunks = [];   // r6: kept for the far-city LOD (?farcity=)
-for (const { r, w, z } of chunks.values()) {
-  for (const [list, mat] of [[w, wallMat], [r, roofMat], [z, zlMat]]) {
+window.__kitSliceN = kitSliceN;
+for (const { r, w, z, ri, wi, zi } of chunks.values()) {
+  for (const [list, mat, ids] of [[w, wallMat, wi], [r, roofMat, ri], [z, zlMat, zi]]) {
     if (!list.length) continue;
-    const m = new THREE.Mesh(mergeGeometries(list), mat);
+    const start = new Int32Array(list.length); let acc = 0; list.forEach((g, k) => { start[k] = acc; acc += g.attributes.position.count; });
+    const m = new THREE.Mesh(mergeGeometries(list), mat); m.userData.bldg = { ids, start };   // id → vertex range (non-indexed: vertex = 3·face)
     m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); scene.add(m); list.forEach(g => g.dispose()); cityChunks.push(m);
   }
 }
+// phase-2 pick: footprint id of the building a raycast hit on a merged chunk (binary search in the id → range map)
+window.__bldgAt = (mesh, faceIndex) => { const B = mesh?.userData?.bldg; if (!B) return null; const v = faceIndex * 3; let lo = 0, hi = B.start.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (B.start[mid] <= v) lo = mid; else hi = mid - 1; } return B.ids[lo]; };
 prog(0.75, '地标（钟楼 / 鼓楼 占位）');
 const landmarks = await fetchJSON('landmarks.json');
 const lmCollide = await buildLandmarks(scene, landmarks, renderer);
