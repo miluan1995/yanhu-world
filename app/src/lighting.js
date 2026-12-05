@@ -19,7 +19,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
-import { cloudShadowUniforms, CUSHADOW } from './wind.js';   // cloud-1: shared cloud-shadow chunk + uniforms
+import { cloudShadowUniforms, CUSHADOW } from './wind.js';
+import { vclOn } from './vclouds.js';   // cloud-vol-1: the ray-marched layer replaces Sky.js's procedural clouds   // cloud-1: shared cloud-shadow chunk + uniforms
 
 // pass 2 · AO darkens indirect light only (scottstts / 0xDarkMatter render-pipeline.md §6, MIT — method).
 // Quick form: GTAO runs as a texture only; this pass applies it luminance-weighted (lit pixels — mostly direct
@@ -430,7 +431,7 @@ export class Lighting {
       hzv = THREE.MathUtils.clamp(this.hz0 + 0.7 * (a - 0.25), 0, 1); }
     this.su.skyHaze.value = hzv;
     this.su.rayleigh.value = P.R + oc * 2; this.su.turbidity.value = T + oc * 8;
-    if (this.su.cloudCoverage) this.su.cloudCoverage.value = P.cc + oc * 0.7;
+    if (this.su.cloudCoverage) this.su.cloudCoverage.value = this.vcl ?? (this.vcl = vclOn(this.mobile)) ? 0 : P.cc + oc * 0.7;
 
     // sky calibration + env (only when the sun moved or weather changed)
     const key = el.toFixed(1) + '|' + oc.toFixed(2) + '|' + T.toFixed(1);
