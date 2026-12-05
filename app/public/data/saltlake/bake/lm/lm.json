@@ -1,0 +1,253 @@
+{
+ "note": "bake-2 UV2 lightmaps (tools/bake/lm/), Blender 4.2.3 LTS OPTIX:NVIDIA GeForce RTX 3070, sun 256 spp / AO 1024 spp, no denoise; R sun visibility, G AO, B coverage; uv = Uint16 offset into lm_uv2.bin (2 per corner)",
+ "sun": [
+  0.04877,
+  0.97134,
+  0.23263
+ ],
+ "sun_date": "07-15 12:30 Beijing",
+ "uv_file": "lm_uv2.bin",
+ "uv_bytes": 206916,
+ "groups": {
+  "arch": {
+   "file": "lm_arch.webp",
+   "res": 1024,
+   "bytes": 565020,
+   "sun_mean": 0.7608,
+   "ao_mean": 0.7964,
+   "coverage": 0.4143,
+   "ao_distance": 4.0,
+   "sha256": "35e9fbb72f086fb14c9a5a59ab1b50a075c78e79d3ebbcdc35ca67795a034c74"
+  },
+  "platform": {
+   "file": "lm_platform.webp",
+   "res": 2048,
+   "bytes": 2061664,
+   "sun_mean": 0.7873,
+   "ao_mean": 0.8,
+   "coverage": 0.2663,
+   "ao_distance": 3.0,
+   "sha256": "bc1d7a3c1a6bf6cc16d63ec34791b434e2828a2e710bfc5bd6b3e9e72627ce00"
+  },
+  "cwrail": {
+   "file": "lm_cwrail.webp",
+   "res": 2048,
+   "bytes": 2558460,
+   "sun_mean": 0.5158,
+   "ao_mean": 0.7779,
+   "coverage": 0.4979,
+   "ao_distance": 4.0,
+   "sha256": "0c4c0f40f84ad14c2c9af9627de96306b09121a47490605db1affe442b5000c0"
+  }
+ },
+ "targets": [
+  {
+   "key": "arch_ribs",
+   "group": "arch",
+   "sig": "sl-arch|0|1072|f3f3f0",
+   "rank": 0,
+   "p0": [
+    2038.9971,
+    -42.65,
+    2481.1147
+   ],
+   "ntri": 1072,
+   "uv": 0
+  },
+  {
+   "key": "arch_plinth_a",
+   "group": "arch",
+   "sig": "-|0|12|b8574a",
+   "rank": 0,
+   "p0": [
+    2046.2178,
+    -42.25,
+    2482.3293
+   ],
+   "ntri": 12,
+   "uv": 6432
+  },
+  {
+   "key": "arch_plinth_b",
+   "group": "arch",
+   "sig": "-|0|12|b8574a",
+   "rank": 1,
+   "p0": [
+    2067.6008,
+    -42.25,
+    2530.2773
+   ],
+   "ntri": 12,
+   "uv": 6504
+  },
+  {
+   "key": "plat_top",
+   "group": "platform",
+   "sig": "-|0|47|d4d2cc",
+   "rank": 0,
+   "p0": [
+    2011.04,
+    -40.65,
+    2593.5701
+   ],
+   "ntri": 47,
+   "uv": 6576
+  },
+  {
+   "key": "plat_wall",
+   "group": "platform",
+   "sig": "-|0|98|bdb7ac",
+   "rank": 0,
+   "p0": [
+    2014.34,
+    -40.65,
+    2591.6899
+   ],
+   "ntri": 98,
+   "uv": 6858
+  },
+  {
+   "key": "plat_posts",
+   "group": "platform",
+   "sig": "-|92|12|9a9890",
+   "rank": 0,
+   "p0": [
+    2010.8662,
+    -39.3,
+    2593.51
+   ],
+   "ntri": 1104,
+   "uv": 7446
+  },
+  {
+   "key": "plat_balusters",
+   "group": "platform",
+   "sig": "-|460|24|9a9890",
+   "rank": 0,
+   "p0": [
+    2010.7035,
+    -39.61,
+    2593.6782
+   ],
+   "ntri": 11040,
+   "uv": 14070
+  },
+  {
+   "key": "plat_rail",
+   "group": "platform",
+   "sig": "-|46|12|9a9890",
+   "rank": 0,
+   "p0": [
+    2007.5685,
+    -39.27,
+    2595.1265
+   ],
+   "ntri": 552,
+   "uv": 80310
+  },
+  {
+   "key": "plat_lowrail",
+   "group": "platform",
+   "sig": "-|46|12|9a9890",
+   "rank": 1,
+   "p0": [
+    2007.5771,
+    -40.27,
+    2595.1443
+   ],
+   "ntri": 552,
+   "uv": 83622
+  },
+  {
+   "key": "plat_kerb",
+   "group": "platform",
+   "sig": "-|46|12|6f6e69",
+   "rank": 0,
+   "p0": [
+    2007.5225,
+    -40.45,
+    2595.032
+   ],
+   "ntri": 552,
+   "uv": 86934
+  },
+  {
+   "key": "plat_beds",
+   "group": "platform",
+   "sig": "-|0|96|4f6a2a",
+   "rank": 0,
+   "p0": [
+    1995.1877,
+    -40.2,
+    2584.9014
+   ],
+   "ntri": 96,
+   "uv": 90246
+  },
+  {
+   "key": "plat_bedkerb",
+   "group": "platform",
+   "sig": "-|0|204|b4b1a8",
+   "rank": 0,
+   "p0": [
+    1997.0415,
+    -40.2,
+    2584.3704
+   ],
+   "ntri": 204,
+   "uv": 90822
+  },
+  {
+   "key": "stele",
+   "group": "platform",
+   "sig": "-|0|12|d8d2c6",
+   "rank": 0,
+   "p0": [
+    1961.2903,
+    -37.45,
+    2556.9111
+   ],
+   "ntri": 12,
+   "uv": 92046
+  },
+  {
+   "key": "yizhan_body",
+   "group": "platform",
+   "sig": "-|0|12|ffffff",
+   "rank": 0,
+   "p0": [
+    1950.965,
+    -36.45,
+    2477.4307
+   ],
+   "ntri": 12,
+   "uv": 92118
+  },
+  {
+   "key": "yizhan_roof",
+   "group": "platform",
+   "sig": "-|0|12|3f6e9e",
+   "rank": 0,
+   "p0": [
+    1951.5151,
+    -36.105,
+    2477.5623
+   ],
+   "ntri": 12,
+   "uv": 92190
+  },
+  {
+   "key": "cw_wall_parapet",
+   "group": "cwrail",
+   "sig": "sl-cw|0|1866|e6e4de",
+   "rank": 0,
+   "p0": [
+    1439.2528,
+    -45.45,
+    1655.4406
+   ],
+   "ntri": 1866,
+   "uv": 92262
+  }
+ ]
+}

@@ -1,0 +1,151 @@
+{
+ "note": "bake-2 钟楼 AO (G of the Cycles bake) for the shipped TEXCOORD_1 aoMap; Blender 4.2.3 LTS OPTIX:NVIDIA GeForce RTX 3070, AO 1024 spp",
+ "groups": {
+  "zl_base": {
+   "file": "zl_base.webp",
+   "res": 1024,
+   "bytes": 202606,
+   "ao_mean": 0.7633,
+   "sha256": "1fdcc50eb160782c3908ce32abafd0d7e89cb9974e7e1e424ef45c9dbe55c85e"
+  },
+  "zl_tower": {
+   "file": "zl_tower.webp",
+   "res": 2048,
+   "bytes": 1104044,
+   "ao_mean": 0.4296,
+   "sha256": "23b7c0e3498068ca0a4c14f0073f0875488d9f84651a406b56ae6a648b747dc5"
+  },
+  "zl_ground": {
+   "file": "zl_ground.webp",
+   "res": 2048,
+   "bytes": 286642,
+   "ao_mean": 0.9303,
+   "sha256": "3abeafd3423690b5850f561240a7ecc57e24c4d80db9496806b17b054baf6bb5"
+  },
+  "zl_blocks": {
+   "file": "zl_blocks.webp",
+   "res": 2048,
+   "bytes": 864342,
+   "ao_mean": 0.6016,
+   "sha256": "b206f1a5adccab8c8c11768b26b845003bcc5a41b73a61899d4501aa1f258b57"
+  }
+ },
+ "files": {
+  "zhonglou.glb": {
+   "materials": {
+    "zl_brick@zl_base": {
+     "group": "zl_base",
+     "tris": 542
+    },
+    "zl_brick@zl_tower": {
+     "group": "zl_tower",
+     "tris": 4984
+    },
+    "zl_platform.001": {
+     "group": "zl_tower",
+     "tris": 20
+    },
+    "zl_plaque.001": {
+     "group": "zl_tower",
+     "tris": 48
+    },
+    "zl_stone@zl_tower": {
+     "group": "zl_tower",
+     "tris": 712
+    },
+    "zl_lattice": {
+     "group": "zl_tower",
+     "tris": 24
+    },
+    "zl_dougong": {
+     "group": "zl_tower",
+     "tris": 132
+    },
+    "zl_jianbian@zl_tower": {
+     "group": "zl_tower",
+     "tris": 2080
+    },
+    "zl_tile@zl_tower": {
+     "group": "zl_tower",
+     "tris": 2304
+    },
+    "zl_soffit@zl_tower": {
+     "group": "zl_tower",
+     "tris": 4224
+    },
+    "zl_shanhua": {
+     "group": "zl_tower",
+     "tris": 92
+    },
+    "zl_tile_top.001": {
+     "group": "zl_tower",
+     "tris": 832
+    }
+   }
+  },
+  "zhonglou_plaza.glb": {
+   "materials": {
+    "pz_paving": {
+     "group": "zl_ground",
+     "tris": 10
+    },
+    "pz_apron": {
+     "group": "zl_ground",
+     "tris": 2
+    },
+    "pz_asphalt": {
+     "group": "zl_ground",
+     "tris": 2
+    },
+    "zl_stone@zl_ground": {
+     "group": "zl_ground",
+     "tris": 24
+    },
+    "pz_fanggu_wall": {
+     "group": "zl_blocks",
+     "tris": 2512
+    },
+    "pz_shop_glass": {
+     "group": "zl_blocks",
+     "tris": 194
+    },
+    "pz_signs": {
+     "group": "zl_blocks",
+     "tris": 28
+    },
+    "zl_stone.001": {
+     "group": "zl_blocks",
+     "tris": 2364
+    },
+    "zl_tile.001": {
+     "group": "zl_blocks",
+     "tris": 78
+    },
+    "zl_jianbian.001": {
+     "group": "zl_blocks",
+     "tris": 72
+    },
+    "zl_soffit": {
+     "group": "zl_blocks",
+     "tris": 122
+    },
+    "pz_win_lattice": {
+     "group": "zl_blocks",
+     "tris": 192
+    },
+    "pz_grey_render": {
+     "group": "zl_blocks",
+     "tris": 3280
+    },
+    "pz_win_glass": {
+     "group": "zl_blocks",
+     "tris": 324
+    },
+    "pz_ac_unit": {
+     "group": "zl_blocks",
+     "tris": 1008
+    }
+   }
+  }
+ }
+}
