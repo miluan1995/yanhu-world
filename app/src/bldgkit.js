@@ -35,11 +35,11 @@ const KIT_R = +(Q.get('kitr') || 220), AC3D = Q.get('kitac') !== '0';
 export const KIT_PAL = {
   acc: ['#e3ddd2', '#cdc1b3', '#c09c8e', '#7d5a52', '#b4ada3', '#dcd3c2', '#9a8a7c', '#d9d8d6'],   // light trim, tan*, salmon*, brick*, greige*, cream, taupe, white tile
   sign: ['#8a1d22', '#8a1d22', '#a5302a', '#24508f', '#c49a2a', '#2f6e47', '#e4e1da', '#3a3c3e'],   // shop palette: sign reds (#731c21, #851019), blue, yellow, green, white, black
-  low: ['#8f8d86', '#9a6450', '#b19269', '#c7c0b2'],   // grey brick (#807769*), red brick (#885148*), yellow brick (#b19269), render (#c7c0b2)
+  low: ['#8f8d86', '#9a6450', '#b19269', '#c7c0b2', '#dcdcd6'],   // grey brick (#807769*), red brick (#885148*), yellow brick (#b19269), render (#c7c0b2), lime-wash white (#dadfde, low board k-means 17 %)
 };
 
 export const KIT_GLSL = /* glsl */`
-uniform vec3 uKitAcc[8]; uniform vec3 uKitSign[8]; uniform vec3 uKitLow[4];
+uniform vec3 uKitAcc[8]; uniform vec3 uKitSign[8]; uniform vec3 uKitLow[5];
 uint kH(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
 int kI(float x) { return int(floor(x + 0.5)); }   // r2: round — the per-building seed is an interpolated varying (523.9999 → 523 flipped the hash per pixel)
 float kR(float i, float j, float s, float k) {
@@ -104,7 +104,7 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop) {
     }
   } else if (low) {                                                   // ---- low / older 1–4 F ----
     float m = kR(0.0, 0.0, seed, 11.0);
-    vec3 wall = (m < 0.3 ? uKitLow[0] : (m < 0.42 ? uKitLow[1] : (m < 0.5 ? uKitLow[2] : body))) * 0.86;
+    vec3 wall = (m < 0.3 ? uKitLow[0] : (m < 0.42 ? uKitLow[1] : (m < 0.5 ? uKitLow[2] : (m < 0.64 ? uKitLow[4] : body)))) * 0.86;   // m4c: + lime-wash white
     float brick = step(m, 0.5);
     float rowv = 0.065 / hm, row = floor(fu.y / rowv), off = mod(row, 2.0) * 0.5;
     float jw = max(dfu.y / rowv, dfu.x * 3.4 / 0.24) + 1e-4;              // r2: both axes (grazing walls aliased)
@@ -117,7 +117,9 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop) {
     bool door = cj < 0.5 && mod(ci + floor(b2 * 3.0), 3.0) < 0.5 && nF > 0.9;
     vec4 wr = door ? vec4(0.34, 0.0, 0.66, 0.74) : vec4(0.30, 0.30, 0.70, 0.78);
     float wo = kB(f, wr + vec4(-0.035, -0.03, 0.035, 0.03), w), wi = kB(f, wr, w);
-    vec3 g = door ? vec3(0.09, 0.075, 0.06) : kGlass(f, wr.y, wr.w, kR(ci, cj, seed, 13.0));
+    // m4c: old windows read as dark warm holes (dim interior, dusty single glazing), not sky-blue reflections — the low board
+    // palette has ~20 % #271f19 darks and no blue-grey; kGlass sky tone made low ΔE 12.28 (> band 12.21)
+    vec3 g = door ? vec3(0.09, 0.075, 0.06) : kGlass(f, wr.y, wr.w, kR(ci, cj, seed, 13.0)) * vec3(0.55, 0.50, 0.45);
     float bars = (cj < 0.5 || b4 < 0.5) && !door ? kT(fract((f.x - 0.3) / 0.4 * 6.0), 0.0, 0.18, w.x * 15.0) * (1.0 - far) : 0.0;
     col = wall; col = mix(col, fr, wo); col = mix(col, g, wi); col = mix(col, vec3(0.16), bars * wi * 0.8);
     glass = door ? 0.0 : wi;
@@ -125,7 +127,7 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop) {
     float cop = kL(topF, 0.0, 0.16, w.y);                                                 // coping band under the roof line
     col = mix(col, b6 < 0.55 ? vec3(0.17, 0.18, 0.185) : wall * 1.12, cop);
     col *= mix(1.0, 0.8, kL(f.y, 0.0, 0.12, w.y) * step(cj, 0.5));                       // plinth
-    avg = mix(wall, mix(fr, vec3(0.09), 0.8), (door ? 0.24 : 0.19) + 0.03) * (1.0 - 0.06 * brick);
+    avg = mix(wall, mix(fr, vec3(0.05, 0.045, 0.04), 0.8), (door ? 0.24 : 0.19) + 0.03) * (1.0 - 0.06 * brick);
   } else {                                                            // ---- residential slab ----
     float P = b1 < 0.35 ? 2.0 : (b1 < 0.75 ? 3.0 : 0.0), off = floor(b2 * 3.0);
     bool bal = P > 0.0 && mod(ci + off, P) < 0.5 && cj > 0.5 && fu.y < nF - 0.3;
