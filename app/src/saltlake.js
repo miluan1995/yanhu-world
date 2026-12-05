@@ -1302,10 +1302,12 @@ async function build(scene, ctx) {
       const tuftMat = cardFade(new THREE.MeshStandardMaterial({ map: tuftMap, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95, color: 0xffffff }), M2.tuft.near, M2.tuft.far, true, GR2 && Q.get('gr2thin') !== '0');
       const bands = [[b0 + 0.45, hm - HW - 0.1], [hm + HW + 0.1, b1 - 0.1], [-hm + HW + 0.1, -b0 - 0.45], [-b1 + 0.1, -hm - HW - 0.1], [-c1 + 0.2, -w1 - 0.1]];
       const TD = +(Q.get('tuftd') ?? M2.tuft.density), tufts = [];
+      // grass-1: on a mowed lawn the 0.3–0.6 m card tufts read as weed clumps once blades carry the near lawn → lower, narrower edge tufts (?gr2ty= ?gr2txz=)
+      const TY = GR2 ? +(Q.get('gr2ty') ?? 0.45) : 1, TXZ = GR2 ? +(Q.get('gr2txz') ?? 0.8) : 1;
       for (const [o0, o1] of bands) { const n = Math.round((o1 - o0) * cw.length * TD); for (let i = 0; i < n; i++) tufts.push([o0 + vr() * (o1 - o0), vr() * cw.length, 0.7 + vr() * 0.7]); }
       const tim = new THREE.InstancedMesh(tuftG, tuftMat, tufts.length), cc3 = new THREE.Color();
       tufts.forEach(([o, s2, f], i) => { const [x, y, z, tx_, tz_] = at(s2), rx = -tz_, rz = tx_, top = Math.abs(o) > c1 - 0.5 ? BH + 0.1 : (BH + KH) / 2;
-        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), vr() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + top, z + rz * o), q, new THREE.Vector3(f, f * (0.8 + vr() * 0.5), f));
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), vr() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + top, z + rz * o), q, new THREE.Vector3(f * TXZ, f * (0.8 + vr() * 0.5) * TY, f * TXZ));
         tim.setMatrixAt(i, M); tim.setColorAt(i, DET2 ? tuftColor(cc3, vr, M2.tuft) : cc3.setHSL(0.2 + vr() * 0.06, 0.45 + vr() * 0.15, 0.085 + vr() * 0.05)); });   // r2: L .2–.28 (linear) read pale grey-green over the belt
       // hedge leaf cards: sides (outward-facing, slight tilt) and top (facing up), ≈ 3 per 0.35 m of hedge
       const lt = leafTex || leafTexture(); const hq = new THREE.PlaneGeometry(0.42, 0.42);
@@ -1521,6 +1523,10 @@ async function build(scene, ctx) {
       const mats = { road: roadMat, lawn: trackMat, median: new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 }),
         track: new THREE.MeshStandardMaterial({ color: 0x9a4a3c, roughness: 0.85 }), verge: new THREE.MeshStandardMaterial({ color: 0x4f5e34, roughness: 0.95 }) };
       mats.median.userData.veg = 'dyke'; mats.verge.userData.veg = 'dyke';
+      // grass-1 (?gr2=1, ?gr2dt=0 off): the 七彩 dyke-road lawn / median / verge were flat colours (eye level: a flat green sheet) → the
+      // belts' leafy_grass maps, colour divided by the texture's linear mean (.316/.233/.104) so the average albedo (and every far view) stays put
+      if (GR2 && Q.get('gr2dt') !== '0') for (const k of ['lawn', 'median', 'verge']) { const m = mats[k], TM = [0.316, 0.233, 0.104];
+        m.map = tx('grass_col.jpg', true, 1.6); m.normalMap = tx('grass_nor.jpg', false, 1.6); m.color.setRGB(Math.min(1, m.color.r / TM[0]), Math.min(1, m.color.g / TM[1]), Math.min(1, m.color.b / TM[2])); m.roughness = 0.95; m.userData.gr2tex = 1; }
       const by = {}; for (const [n0, n1, k] of D.sec) (by[k] = by[k] || []).push([-n1, k === 'road' ? 0 : 0.05, -n0, k === 'road' ? 0 : 0.05]);
       for (const k in by) add(ribbon(D.p, y, by[k]), mats[k] || roadMat);
       const oS = -Math.min(...D.sec.map(r => r[0])), oN = -Math.max(...D.sec.map(r => r[1]));
@@ -1538,12 +1544,15 @@ async function build(scene, ctx) {
         const COV = +(Q.get('gr2salc') ?? 0.5), DEN = +(Q.get('gr2sald') ?? 5), drop = y + 0.05 - (meta.water_level - 1.2), fw = Math.min(1, (y + 0.05 - meta.water_level - 0.08) / drop);
         const segs = []; let acc = 0; for (let i = 1; i < D.p.length; i++) { const L = Math.hypot(D.p[i][0] - D.p[i - 1][0], D.p[i][1] - D.p[i - 1][1]); segs.push([acc, L, i]); acc += L; }
         const items = [];
-        for (const [sgn, o0] of [[1, oS], [-1, oN]]) {   // sgn: +1 = bank goes toward +o, −1 toward −o
-          const n = Math.round(acc * 3 * fw * DEN);
-          for (let k = 0; k < n; k++) { const sv = sr() * acc, t = sr() * fw, sg = segs.find(g => sv <= g[0] + g[1]) || segs[segs.length - 1], f = (sv - sg[0]) / sg[1], a0 = D.p[sg[2] - 1], b0 = D.p[sg[2]];
-            const tx_ = (b0[0] - a0[0]) / sg[1], tz_ = (b0[1] - a0[1]) / sg[1], o = o0 + sgn * 3 * t, x = a0[0] + (b0[0] - a0[0]) * f - tz_ * o, z = a0[1] + (b0[1] - a0[1]) * f + tx_ * o;
+        // zones [o start, direction, width m, slope?]: the two banks above the brine, plus the flat salt-tolerant edges that a person on the
+        // dyke actually sees (loop 1: the bank drops away behind the lawn edge, invisible from the lawn): outer 1.4 m of the S lawn and outer 3 m of the N verge
+        const Z = [[oS, 1, 3 * fw, 1], [oN, -1, 3 * fw, 1], [oS, -1, 1.4, 0], [oN, 1, 3, 0]];
+        for (const [o0, sgn, wd, slope] of Z) {
+          const n = Math.round(acc * wd * DEN);
+          for (let k = 0; k < n; k++) { const sv = sr() * acc, t = sr() * (slope ? fw : 1), sg = segs.find(g => sv <= g[0] + g[1]) || segs[segs.length - 1], f = (sv - sg[0]) / sg[1], a0 = D.p[sg[2] - 1], b0 = D.p[sg[2]];
+            const tx_ = (b0[0] - a0[0]) / sg[1], tz_ = (b0[1] - a0[1]) / sg[1], o = o0 + sgn * (slope ? 3 : wd) * t, x = a0[0] + (b0[0] - a0[0]) * f - tz_ * o, z = a0[1] + (b0[1] - a0[1]) * f + tx_ * o;
             const pt = patch(x, z); if (pt.h > COV || pt.d > 0.62 + 0.3 * sr()) { sr(); sr(); continue; }
-            items.push([x, y + 0.05 - drop * t, z, t, 0.45 + sr() * 0.95, sr()]); } }
+            items.push([x, y + 0.05 - (slope ? drop * t : 0), z, slope ? t : 0.3 * t, 0.45 + sr() * 0.95, sr()]); } }
         const cq = []; for (let k = 0; k < 3; k++) { const pq = new THREE.PlaneGeometry(0.34, 0.24); pq.translate(0, 0.1, 0); pq.rotateY(k * Math.PI / 3); cq.push(pq); }
         const smat = cardFade(new THREE.MeshStandardMaterial({ map: coverageTexture(salineCanvas()), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: 0xffffff }),
           +(Q.get('gr2saln') ?? 30), +(Q.get('gr2salf') ?? 70), true, true);
