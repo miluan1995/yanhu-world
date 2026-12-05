@@ -145,11 +145,15 @@ export function furnMaterials() {
 // ---------- kit: instances → chunked LOD ----------
 export class FurnKit {
   constructor({ chunk = 500, name = 'm3', mats = furnMaterials(), shadows = true } = {}) {
-    Object.assign(this, { chunk, name, mats, shadows }); this.inst = new Map(); this.geo = new Map(); this.stats = { items: 0, draws: 0, tris: 0 };
+    Object.assign(this, { chunk, name, mats, shadows }); this.inst = new Map(); this.geo = new Map(); this.index = new Map(); this.stats = { items: 0, draws: 0, tris: 0 };
   }
   item(key, opts) { const id = opts ? key + JSON.stringify(opts) : key; if (!this.geo.has(id)) this.geo.set(id, ITEMS[key](opts)); return id; }
   // place one instance: position, yaw about +y (radians; local −x → world direction (−cos yaw, 0, sin yaw)), optional scale.z (bay length)
-  add(id, x, y, z, yaw = 0, sz = 1) { if (!this.inst.has(id)) this.inst.set(id, []); this.inst.get(id).push([x, y, z, yaw, sz]); }
+  // Returns the instance's stable id (phase 2, user 12-05 14:57: every object addressable for later behaviour): `uid` if given,
+  // else `<kit name>:<item key>:<n>` with n = placement order of that item (deterministic: placement follows the data order).
+  // kit.index maps id → { item, x, y, z, yaw }; each InstancedMesh carries userData.ids[instanceId] → id (raycast → object).
+  add(id, x, y, z, yaw = 0, sz = 1, uid) { if (!this.inst.has(id)) this.inst.set(id, []); const L = this.inst.get(id);
+    uid = uid ?? `${this.name}:${id.replace(/\W.*/, '')}:${L.length}`; L.push([x, y, z, yaw, sz, uid]); this.index.set(uid, { item: id, x, y, z, yaw }); return uid; }
   // bays along a polyline: from station s0 to s1, right offset o, height dy above the line; each bay a post + rails to the next post
   run(id, F, { o, dy = 0, s0 = 0, s1 = F.len, sp = 2.0, skip = [] }) {
     const st = along(F, { sp, s0, s1, skip }); for (let i = 0; i + 1 < st.length; i++) {
@@ -168,7 +172,7 @@ export class FurnKit {
         const level = (parts) => { const g = new THREE.Group();
           for (const [geo, mk] of parts) { const im = new THREE.InstancedMesh(geo, this.mats[mk], ts.length);
             ts.forEach(([x, y, z, yaw, sz], i) => { q.setFromAxisAngle(Yax, yaw); M.compose(p.set(x - cx, y - cy, z - cz), q, s.set(1, 1, sz)); im.setMatrixAt(i, M); });
-            im.computeBoundingSphere(); im.castShadow = this.shadows; im.receiveShadow = true; g.add(im);
+            im.userData.ids = ts.map(t => t[5]); im.computeBoundingSphere(); im.castShadow = this.shadows; im.receiveShadow = true; g.add(im);
             this.stats.draws++; this.stats.tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * ts.length; }
           return g; };
         // LOD distances are measured from the chunk centre: widen by the chunk's own radius so no instance switches early
