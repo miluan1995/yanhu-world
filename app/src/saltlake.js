@@ -17,6 +17,7 @@ import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL } from './modules/road.js';   // module kit M1
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
+import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
 const Q = new URLSearchParams(location.search);
@@ -25,6 +26,9 @@ const DET = Q.get('det') !== '0';
 // its warm haze (causeway_dusk .118) and the city view change (citywide .029). Like AtmoGrade it follows the camera into the salt-lake
 // band (z 1300 → 2000 m) and the sun (3° → 20°); ?lk4= forces the weight (0 = main's backdrop, 1 = full look-4)
 const LK4 = { value: 1 }, LK4_FIX = Q.get('lk4');
+// veg-grade-1: foliage grade, default on (?vgr=0 off) (modules/veggrade.js); knobs ?vgrk= far gain ?vgrn= near gain ?vgrd0= ?vgrd1= (m) ?vgrs= chroma ?vgrr= red
+// ?vgrx= groups left out (crown,hedge,card,bank,grass,bed,dyke); ?vgrg= ground base gain ?vgrc= ?vgrcs= clump colour ?vgrh0= ?vgrh1= camera-height ramp
+const VGR = vgrParams(Q);
 // look-5 (#37): the planar mirror pass marks far land (中条山 + plain, same 2.5→5 km / 5→15 m-above-brine test as the AtmoGrade
 // far exemption) in the mirror RT's alpha (1 − mark; sky/near = 1). The brine then keeps the reflected range's colour: ?mfsat=
 // lifts look-1's daylight mirror desaturation (mirsat .3) there, ?mfag= extends AtmoGrade's far exemption (lighting.js) to it.
@@ -1036,6 +1040,7 @@ async function build(scene, ctx) {
     // r8: Poly Haven leafy_grass (CC0) on the belts and verge, tinted to the r7 olive (?grasst=0 → r7 flat colour)
     const grassMat = Q.get('grasst') === '0' ? new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 })
       : new THREE.MeshStandardMaterial({ map: tx('grass_col.jpg', true, 1.6), normalMap: tx('grass_nor.jpg', false, 1.6), color: 0x92c58e, roughness: 0.95 });
+    grassMat.userData.veg = 'grass';   // veg-grade-1: ?vgr foliage grade
     const walkMat = Q.get('walkp') === '0' ? pbr('pavement_04', 3, { color: 0xd8d3ca })
       : (() => { const P = paverTexture(+(Q.get('walkt') || 95)); const m = new THREE.MeshStandardMaterial({ ...P, color: 0xffffff, roughness: 0.88 }); m.normalScale.set(0.7, 0.7); return m; })();
     const crestMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.85 });
@@ -1083,7 +1088,7 @@ async function build(scene, ctx) {
         }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
         g.setIndex(idx); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
-        const bankMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+        const bankMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }); bankMat.userData.veg = 'bank';
         if (EYER) worldDetail(bankMat, 'hedge');
         const bm = new THREE.Mesh(g, bankMat); bm.castShadow = bm.receiveShadow = true; bm.name = 'sl-cw'; root.add(bm);
       }
@@ -1093,7 +1098,7 @@ async function build(scene, ctx) {
     // mat on the upper 2.4 m of the 1:1.5 riprap slope, privet leaf-clump shading with dark gaps (worldDetail 'hedge'),
     // casting onto the rock below. Colour 【估】 from the reference's dark-bank tone (colour only, no pixels).
     if (Q.get('shrub') === '1') {   // r14 runs c1/c3: raised p1 (44 → 51–54; our darkest 1 % are the carriageway/kerb shadows, not the bank) → off by default
-      const shrubMat = new THREE.MeshStandardMaterial({ color: +('0x' + (Q.get('shrubc') || '3b5a34')), roughness: 0.95, side: THREE.DoubleSide });
+      const shrubMat = new THREE.MeshStandardMaterial({ color: +('0x' + (Q.get('shrubc') || '3b5a34')), roughness: 0.95, side: THREE.DoubleSide }); shrubMat.userData.veg = 'bank';
       if (EYER) worldDetail(shrubMat, 'hedge');
       add(ribbon(cl, cy, [[-c1 - 1.5 * 2.4, BH + 0.1 - 2.4 + 0.5, -c1 - 1.5 * 1.2, BH + 0.1 - 1.2 + 0.75], [-c1 - 1.5 * 1.2, BH + 0.1 - 1.2 + 0.75, -c1, BH + 0.1 + 0.6]]), shrubMat, true); }
     { const P0 = feats.platform.edge, runs = []; let cur = null;
@@ -1218,7 +1223,7 @@ async function build(scene, ctx) {
       // r6 leaf cards: keep the crown's spherical normal on both card faces (no back-face flip → no dark cards)
       if (LEAF) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
       sh.fragmentShader = 'uniform float uFill;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( STANDARD )\n iblIrradiance += uFill * getIBLIrradiance( normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );\n#endif'); };
-    crownMat.userData.hooks = ['slcrown'];
+    crownMat.userData.hooks = ['slcrown']; crownMat.userData.veg = 'crown';
     const ti = new THREE.InstancedMesh(trunkG, trunkMat, trees.length), ci = new THREE.InstancedMesh(crownG, crownMat, trees.length);
     const col = new THREE.Color();
     trees.forEach(([o, s, f], i) => { const [x, y, z, tx_, tz_] = at(Math.max(0, s)); const rx = -tz_, rz = tx_;
@@ -1275,7 +1280,7 @@ async function build(scene, ctx) {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
     // detail-4 (?hb=0 = detail-3): the belt hedge body was a near-black blue-green box (eye-level 盐湖大道 photo: hedge L 25 a* −8 b* +12.8,
     // render L 21–23 a* −10 b* +4) → yellower albedo, sunlit lighter/yellower top face, darker base (interior shade), leaf-clump normals
-    const HB = HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 });
+    const HB = HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 }); hedgeMat.userData.veg = 'hedge';
     if (EYER) worldDetail(hedgeMat, 'hedge');
     if (HB && EYER) hedgeBody(hedgeMat, HB);   // needs worldDetail's vWdP / vWdN / wdN
     const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
@@ -1302,6 +1307,7 @@ async function build(scene, ctx) {
       // hedge leaf cards: sides (outward-facing, slight tilt) and top (facing up), ≈ 3 per 0.35 m of hedge
       const lt = leafTex || leafTexture(); const hq = new THREE.PlaneGeometry(0.42, 0.42);
       const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: DET2 ? M2.hedgeCard.color : 0x3c5426 }), M2.hedgeCard.near, M2.hedgeCard.far, false);   // detail-2: lighter (r2 cards read as near-black clumps)
+      tuftMat.userData.veg = 'card'; hedgeCardMat.userData.veg = 'card';
       const hc = []; for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
         hc.push([c - HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), -1]); hc.push([c + HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), 1]);
         hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); }
@@ -1412,7 +1418,7 @@ async function build(scene, ctx) {
     // r4: raised grass beds with a stone kerb and small trees (offline reference: two curved beds following the arc on the
     // south half, two straight beds at the back, 3–5 young trees each) 【估 positions】
     const [ex, ez] = P.edge, [tx_, tz_] = P.t, [wx, wz] = P.w;
-    const bedMat = new THREE.MeshStandardMaterial({ color: 0x4f6a2a, roughness: 0.95 });
+    const bedMat = new THREE.MeshStandardMaterial({ color: 0x4f6a2a, roughness: 0.95 }); bedMat.userData.veg = 'bed';
     const at2 = (a, rr) => [ex + tx_ * Math.cos(a) * P.r * rr + wx * Math.sin(a) * P.r * rr, ez + tz_ * Math.cos(a) * P.r * rr + wz * Math.sin(a) * P.r * rr];
     const bedGeos = [], kerbGeos = [], bedTrees = [];
     const bedArc = (a0, a1, r0, r1) => { const pts = []; for (let k = 0; k <= 16; k++) pts.push(at2(a0 + (a1 - a0) * k / 16, r1)); for (let k = 16; k >= 0; k--) pts.push(at2(a0 + (a1 - a0) * k / 16, r0));
@@ -1506,11 +1512,12 @@ async function build(scene, ctx) {
     const D = feats.dykeroad, y = D.y, hw = D.w / 2;
     const roadMat = pbr('asphalt_02', 5, { color: 0x7d7c79 });
     const bankMat = new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), color: 0xcbbfa8, roughness: 0.95, side: THREE.DoubleSide });
-    const trackMat = new THREE.MeshStandardMaterial({ color: 0x2f7a46, roughness: 0.8 });   // green strip seen in the target stills
+    const trackMat = new THREE.MeshStandardMaterial({ color: 0x2f7a46, roughness: 0.8 }); trackMat.userData.veg = 'dyke';   // green strip seen in the target stills
     const add = (geos, mat) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; root.add(m); };
     if (D.sec && Q.get('dsec') !== '0') {   // layout-1 (?dsec=0 → v0.24 14 m road): cross-section from the z18 ortho, [n0, n1, kind], n north + of D.p (o = −n)
       const mats = { road: roadMat, lawn: trackMat, median: new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 }),
         track: new THREE.MeshStandardMaterial({ color: 0x9a4a3c, roughness: 0.85 }), verge: new THREE.MeshStandardMaterial({ color: 0x4f5e34, roughness: 0.95 }) };
+      mats.median.userData.veg = 'dyke'; mats.verge.userData.veg = 'dyke';
       const by = {}; for (const [n0, n1, k] of D.sec) (by[k] = by[k] || []).push([-n1, k === 'road' ? 0 : 0.05, -n0, k === 'road' ? 0 : 0.05]);
       for (const k in by) add(ribbon(D.p, y, by[k]), mats[k] || roadMat);
       const oS = -Math.min(...D.sec.map(r => r[0])), oN = -Math.max(...D.sec.map(r => r[1]));
@@ -1771,6 +1778,12 @@ async function build(scene, ctx) {
   // bake-2: Blender UV2 lightmaps of the structures (src/lightmap.js, tools/bake/lm/); before the ground bake, which then skips
   // the lightmapped materials. bake-8: default on (GPU gate vs main 6403038); ?bake=0 = all bakes off, ?lm=0 = lightmaps off only (pre-bake-8 default)
   if (Q.get('bake') !== '0' && Q.get('lm') !== '0') try { await (await import('./lightmap.js')).applyLightmaps(root, { THREE, base: B, Q }); } catch (e) { console.error('lightmaps failed', e); }
+  // veg-grade-1 (IMPOSSIBLE #35, default on, ?vgr=0 off): grade the strip's foliage materials (crowns, belts/verge grass, hedges, bank
+  // shrubs, 观景台 beds, dyke-road lawn/median/verge, tufts, hedge cards) before lighting — distance-weighted darkening +
+  // green-chroma push × LK4 (salt-lake band × daylight), so far vegetation lands near the stills' dark olive canopy without
+  // touching the brine mirror (mfsat) or city / dusk shots
+  if (VGR.on) { const vs = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || vs.has(m) || !m.userData.veg || VGR.x.includes(m.userData.veg)) return; vs.add(m); vegGrade(m, VGR, LK4, meta.water_level); });
+    window.__vgr = { n: vs.size, ...VGR.P }; }
   // cloud-1 · wind sway on the strip's trees (trunks + crowns, causeway and 观景台) and every alpha card (hedge leaf cards, tufts)
   if (TREESWAY) { const sw = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || sw.has(m)) return; sw.add(m);
     if (treeKit && m === treeKit.trunkMat) windSway(m, 'tree'); else if (treeKit && m === treeKit.crownMat) windSway(m, 'crown');
