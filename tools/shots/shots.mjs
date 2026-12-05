@@ -56,6 +56,7 @@ for (const s of list) {
     r.hist = await p.evaluate(() => window.__yhHist || null);
     r.city = await p.evaluate(() => window.__cityStats || null); r.streets = await p.evaluate(() => window.__streetsStats || null);   // street pipeline (?streets=1)
     r.diag = await p.evaluate(() => (window.__yhDiag ? window.__yhDiag() : null)).catch((e) => String(e).slice(0, 200));   // city-4: meshes in view / casters per root   // city-1: bytes streamed, tiles per LOD
+    r.lm = await p.evaluate(() => (window.__yhLm || window.__yhLmZl) ? { sl: window.__yhLm || null, zl: window.__yhLmZl || null } : null);   // bake-2: ?bake=1 lightmaps
     r.shproxy = await p.evaluate(() => window.__shProxy || null); r.gi = await p.evaluate(() => window.__giState || null); r.interactive_s = await p.evaluate(() => window.__yhInteractiveAt || null);
     r.cubench = await p.evaluate(() => (window.__cubench ? window.__cubench() : null)).catch((e) => String(e).slice(0, 200));   // r10: ?cubench=1 cloud-pass timing
     r.logs = logs; r.ok = true;
