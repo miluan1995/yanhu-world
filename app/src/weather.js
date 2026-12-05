@@ -1,7 +1,7 @@
 // 运城实时天气 (Open-Meteo, no key) + manual 晴/雨/雪/雾. Particles follow the camera.
 // weather-fix-1 · live apply path. Until now the `this.live = j.current; … apply()` statement sat inside a `//` comment
 // (city-11), so the real-time button never used the real weather (only the live aerosol depth + wind got through).
-// · ?lwx=1 applies the live Open-Meteo reading (current cloud_cover / weather_code / precipitation / visibility + CAMS
+// · Default (?lwx=0 off) applies the live Open-Meteo reading (current cloud_cover / weather_code / precipitation / visibility + CAMS
 //   aerosol depth) as one of the weather conditions below, easing between them (≈8 s time constant, stepped at 4 Hz so the
 //   sky calibration is not re-run every frame). ?lwx=0 = the old fixed auto day (cloud 20 %, clear-day visibility).
 // · Never under a review camera (?cam / ?shot / ?lookdev = wind.js FROZEN): those keep the fixed default and the 晴 click,
@@ -14,7 +14,7 @@ import { setLiveWind, FROZEN } from './wind.js';   // cloud-1: live wind → clo
 const LAT = 35.0153, LON = 110.9910;
 const WMO = (c) => c === 0 ? '晴' : c <= 2 ? '少云' : c === 3 ? '阴' : c <= 48 ? '雾' : c <= 57 ? '毛毛雨' : c <= 67 ? '雨' : c <= 77 ? '雪' : c <= 82 ? '阵雨' : c <= 86 ? '阵雪' : '雷雨';
 const Q = new URLSearchParams(location.search);
-export const LWX = Q.get('lwx') === '1';   // weather-fix-1 step 1: opt-in
+export const LWX = Q.get('lwx') !== '0';   // weather-fix-1: live weather is the default off review cameras (step 1 was opt-in ?lwx=1)
 // pinned test readings (Open-Meteo "current" shape) 【估: typical 运城 values for each condition】
 const PINS = { clear: [0, 5, 30000, 0.2], cloudy: [2, 50, 24000, 0.3], overcast: [3, 95, 15000, 0.35], haze: [0, 30, 5000, 0.9],
   fog: [45, 100, 600, 0.5], rain: [61, 100, 6000, 0.3], snow: [71, 100, 2500, 0.2] };
