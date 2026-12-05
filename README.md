@@ -1,10 +1,10 @@
 # 网上盐湖 · yanhu-world
 
-运城市盐湖区 1:1 写实 3D 开放世界（浏览器）。目标是全写实；当前是 **v0.1 白模原型**。
+运城市盐湖区 1:1 写实 3D 开放世界（浏览器）。目标是全写实；当前是 **v0.24 白模原型**。
 
 在线试玩：https://miluan1995.github.io/yanhu-world/
 
-## v0.1 白模原型包含
+## v0.24 白模原型包含
 - 真实地形：Mapzen/Tilezen Terrain Tiles（SRTM）z15，8 m 网格，原点 = 运城钟楼（110.99099E, 35.01529N, WGS84）
 - 真实路网：OpenStreetMap（烘焙进地表贴图，1 px ≈ 1 m）；盬街 = OSM way/296015829
 - 约 8,900 栋楼：Overture / East Asian Buildings 轮廓 + 3D-GloBFP 高度（ML 估算，高层偏低）；钟楼小区统一按 13 层（≈39 m）

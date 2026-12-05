@@ -23,6 +23,8 @@ import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from '.
 import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
 
 const BASE = import.meta.env.BASE_URL + 'data/';
+// Build identity is exposed for support screenshots and runtime diagnostics.
+window.__yhBuild = Object.freeze({ version: __APP_VERSION__, commit: __BUILD_COMMIT__, builtAt: __BUILD_TIME__ });
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
 const lbar = document.getElementById('lbar'), lmsg = document.getElementById('lmsg');
 const prog = (p, m) => { lbar.style.width = (p * 100) + '%'; lmsg.textContent = m; };
