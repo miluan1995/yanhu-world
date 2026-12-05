@@ -15,7 +15,7 @@ import { interiorWindows } from './windows.js';
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
-import { KIT, KIT_MODE, KIT_SLICE, KIT_STREETS, kitProps, lookdevBuildings, LOOKDEV as KIT_LOOKDEV } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all) + lookdev row (?shot=lookdev_bldg)
+import { KIT, KIT_MODE, KIT_SLICE, KIT_STREETS, KIT_SPAL, kitProps, lookdevBuildings, LOOKDEV as KIT_LOOKDEV } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all) + lookdev row (?shot=lookdev_bldg)
 import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from './roofs.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
@@ -219,7 +219,7 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   const age = b.f === 'zl13' ? [b.h, 1, ++bIdx % 997] : [fFl, b.h / fFl, ++bIdx % 997];
   for (let q = kw0; q < kitWalls.length; q++) kitWalls[q].seed = age[2];
   if (FAC && b.f !== 'zl13') { const n = gW.attributes.position.count, af = new Float32Array(n * 2), fs = fac ? fac.s : 0, sh = fac ? fac.shop : 0;
-    const shK = sh + (kitOn && KIT_MODE === 'slice' ? 2 * Math.max(sliceK, 1) : 0);   // m4e: aFac.y = shop + 2·(1 + street palette idx)
+    const shK = sh + (kitOn && KIT_MODE === 'slice' ? 2 * (KIT_SPAL ? Math.max(sliceK, 1) : 1) : 0);   // m4e: aFac.y = shop + 2·(1 + street palette idx)
     for (let q = 0; q < n; q++) { af[q * 2] = fs; af[q * 2 + 1] = shK; } gW.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); }
   const cW = fac ? new THREE.Color(fac.color) : c;
   for (const g of [gR, gW]) { const cc = g === gW ? cW : c, cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3), ag = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = cc.r; cols[q + 1] = cc.g; cols[q + 2] = cc.b; ag[q] = age[0]; ag[q + 1] = age[1]; ag[q + 2] = age[2]; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3)); }
