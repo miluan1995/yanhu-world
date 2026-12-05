@@ -176,9 +176,12 @@ if (ATMO_ON) {
 // hsv(): the common branchless rgb→hsv formulation (Sam Hocevar's public snippet, WTFPL); everything else own code.
 const AtmoGradeShader = {
   uniforms: { tDiffuse: { value: null }, blk: { value: 0.0 }, wht: { value: 1.0 }, gam: { value: 1.0 }, stS: { value: 0.0 }, stH: { value: 0.0 },
-    sat: { value: 1.0 }, satG: { value: 1.0 }, satB: { value: 1.0 }, hueG: { value: 0.0 }, amt: { value: 1.0 } },
+    sat: { value: 1.0 }, satG: { value: 1.0 }, satB: { value: 1.0 }, hueG: { value: 0.0 }, amt: { value: 1.0 },
+    tDepth: { value: null }, hasD: { value: 0 }, cNear: { value: 0.3 }, cFar: { value: 6000 }, pInv: { value: new THREE.Matrix4() }, cWorld: { value: new THREE.Matrix4() },
+    farAmt: { value: 0 }, fD0: { value: 2500 }, fD1: { value: 5000 }, fWL: { value: -44.25 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float blk, wht, gam, stS, stH, sat, satG, satB, hueG, amt; varying vec2 vUv;
+    uniform sampler2D tDepth; uniform float hasD, cNear, cFar, farAmt, fD0, fD1, fWL; uniform mat4 pInv, cWorld;
     vec3 hsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
       vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y);
       return vec3(abs(q.z + (q.w - q.y) / (6. * d + 1e-10)), d / (q.x + 1e-10), q.x); }
@@ -197,12 +200,20 @@ const AtmoGradeShader = {
       c += hueG * wG * vec3(0.05, 0.0, -0.035);                                    // push greens toward olive
       float L2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(L2), c, sat * (1.0 + (satG - 1.0) * wG + (satB - 1.0) * wB));
-      gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt), 1.0);                // amt: zone × daylight (update())
+      // look-4: far land (中条山 + the plain beyond the lake, 2.5 → 5 km, ≥ 5–15 m above the brine; GTAO prepass depth, sky = 1)
+      // keeps its own colour: the noon fit (sat .7, blue-grey .4) turned the dark teal-green range of the stills pale grey (?agfar=)
+      float wF = 0.0;
+      if (hasD > 0.5 && farAmt > 0.0) { float d = texture2D(tDepth, vUv).x;
+        if (d < 0.99999) { vec4 vp = pInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vp /= vp.w;
+          vec3 wp = (cWorld * vec4(vp.xyz, 1.0)).xyz;
+          wF = smoothstep(fD0, fD1, length(vp.xyz)) * smoothstep(fWL + 5.0, fWL + 15.0, wp.y); } }
+      gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt * (1.0 - farAmt * wF)), 1.0);   // amt: zone × daylight (update())
     }` };
 // atmo-grade-1 fit (8 salt-lake review shots, FLIP + a guard keeping p1/p50/p99/sat near the stills; mean .5159 → .4935
 // offline): mids up (gam .85), slight black/white levels, cool shadows (stS .12) — and cool, not warm, highlights (stH −.1:
 // the stills' cloud/sky highlights are blue-grey), overall sat .7 with greens .55 and blue-grey .4 of that, greens nudged
 // off yellow (hueG −.3). blk ≤ .02 keeps the platform/eye darks (p1 8 vs still 14; .04 crushed them to 1).
+const AG_FAR = 0;   // look-4: far-land grade exemption (?agfar=, 0 = c956db9)
 const AG_DEF = { blk: 0.02, wht: 0.97, gam: 0.85, stS: 0.12, stH: -0.1, sat: 0.7, satG: 0.55, satB: 0.4, hueG: -0.3 };
 
 // debug views (pass 2, skill validation step): albedo = base colour only, unlit, no post; clay = textures off,
@@ -344,6 +355,10 @@ export class Lighting {
       if (ATMO_ON && QS.get('agrade') !== '0') {
         const a = this.agrade = new ShaderPass(AtmoGradeShader);
         for (const k in AG_DEF) { const q = QS.get('ag' + k); a.uniforms[k].value = q !== null ? +q : AG_DEF[k]; }
+        // look-4: far-land weight from the GTAO prepass depth (camera matrices by reference, near/far + depth refreshed per frame)
+        a.uniforms.farAmt.value = +(QS.get('agfar') ?? AG_FAR); a.uniforms.pInv.value = camera.projectionMatrixInverse; a.uniforms.cWorld.value = camera.matrixWorld;
+        { const rr = a.render.bind(a); a.render = (...args) => { const u = a.uniforms, g = this.gtao;
+          u.hasD.value = g && g.enabled && g.depthTexture ? 1 : 0; u.tDepth.value = g ? g.depthTexture : null; u.cNear.value = camera.near; u.cFar.value = camera.far; rr(...args); }; }
         comp.addPass(a);
       }
     }

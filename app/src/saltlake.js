@@ -717,16 +717,22 @@ async function build(scene, ctx) {
     const t = new THREE.DataTexture(u8, nx, nz, THREE.RedFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
     cwDF = { t, o: new THREE.Vector2(x0, z0), sz: new THREE.Vector2(nx * C, nz * C), texel: new THREE.Vector2(1 / nx, 1 / nz), R };
   }
+  // look-4 · (a) open lake (tag ≥ .995) gets its own daylight mirror saturation (?mirsato=; look-1's .3 greyed the saturated cyan
+  // open lake left of the causeway in the hero still along with the grey basin mirrors on the right). (b) 七彩 pond olive by
+  // camera height (?qph=1): look-2/3 P4 (body #4c5b30) fixed the junction (94 m) −.017…−.021 but cost the aerial (177 m) +.011;
+  // the darker body now applies below ?qph0= m above the brine and fades out by ?qph1= m (summer only; ?qphc= colour).
+  const MSO_DEF = 0.3, QPH = season === 'summer' ? +(Q.get('qph') ?? 0) : 0;
+  const qpK = (() => { const a = lin('#' + (Q.get('qphc') || '4c5b30')), b = lin('#' + (Q.get('qpc') || '5e6a4e')); return new THREE.Vector3(a.r / b.r, a.g / b.g, a.b / b.b); })();
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.3) }, uQT: { value: +(Q.get('qpt') ?? 0) }, uQS: { value: +(Q.get('qps') ?? 0.06) }, uQG: { value: +(Q.get('qpg') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0.3) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.3) }, uMirSatO: { value: +(Q.get('mirsato') ?? MSO_DEF) }, uQH: { value: QPH }, uQH0: { value: +(Q.get('qph0') ?? 130) }, uQH1: { value: +(Q.get('qph1') ?? 160) }, uQK: { value: qpK }, uQT: { value: +(Q.get('qpt') ?? 0) }, uQS: { value: +(Q.get('qps') ?? 0.06) }, uQG: { value: +(Q.get('qpg') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0.3) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     if (cwDF) Object.assign(sh.uniforms, { tCwD: { value: cwDF.t }, uCwO: { value: cwDF.o }, uCwS: { value: cwDF.sz }, uCwT: { value: cwDF.texel }, uCwN: { value: WNEAR * (WNSC > 0 ? 0.12 + 0.1 * WNSC : 0.12) }, uCwSc: { value: WNSC } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMir = aMir;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN;${cwDF ? ' uniform sampler2D tCwD; uniform vec2 uCwO, uCwS, uCwT; uniform float uCwN, uCwSc;' : ''} uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg, uOB, uTlo, uObD, uQT, uQS, uQG; vec3 wN;`)
+      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN;${cwDF ? ' uniform sampler2D tCwD; uniform vec2 uCwO, uCwS, uCwT; uniform float uCwN, uCwSc;' : ''} uniform mat4 texM; uniform vec3 uQK; uniform float uMirSatO, uQH, uQH0, uQH1; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg, uOB, uTlo, uObD, uQT, uQS, uQG; vec3 wN;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec2 p = vWP.xz;
@@ -779,7 +785,7 @@ async function build(scene, ctx) {
         // r3: brine haze greys the mirrored sky (blue-grey in the stills, not the deep blue of the sky itself) (?mirsat=)
         // look-1: 1 → .3 (region FLIP: water is ~1/3 of the error; junction mirror s .22 vs target .08, causeway too blue). Runs VB
         // (.55): causeway −.009, aerial −.005, junction −.004, platform −.002; VB2 (.3): aerial −.007, junction −.007
-        R = mix(vec3(dot(R, vec3(0.2126, 0.7152, 0.0722))), R, uMirSat);
+        R = mix(vec3(dot(R, vec3(0.2126, 0.7152, 0.0722))), R, mix(uMirSat, uMirSatO, step(0.995, vMir)));
         // body colour: diffuse lighting already in outgoingLight; brine is dense and shallow, keep uBody of it
         // r8 (?obody=, r7 1): the open lake is deep brine; it was lit as a diffuse sheet of albedo #1d6577 (≈ .13 linear) → mid
         // teal. Light that enters deep water is mostly absorbed: its up-welling body radiance is a few % of the sky's 【估 .5×】.
@@ -789,6 +795,7 @@ async function build(scene, ctx) {
         // .541 → .547 (its open lake IS cyan, sat .47) → .3 compromise
         float ob = mix(1.0, uOB, step(0.995, vMir));
         vec3 bodyL = outgoingLight; bodyL = mix(bodyL, vec3(dot(bodyL, vec3(0.2126, 0.7152, 0.0722))), uObD * step(0.995, vMir));
+        bodyL *= mix(vec3(1.0), uQK, uQH * step(0.4, vMir) * step(vMir, 0.5) * (1.0 - smoothstep(uQH0, uQH1, cameraPosition.y - (${WL.toFixed(3)}))));
         outgoingLight = mix(outgoingLight, bodyL * uBody * ob * (1.0 - F) + R * F, uMir);
         // r5 debug ?wdbg=1: water class (red = mirror 1 open/basin, green = 0.6 pond, blue = qicai 0.45) at a fixed
         // display level; ?wdbg=2: depth of this water sheet below WL (open −0.3 / far −0.6 / ponds 0) in the green channel
@@ -1635,6 +1642,7 @@ async function build(scene, ctx) {
     const CUQ = Q.get('cuq') !== null ? +Q.get('cuq') : (ctx.lighting?.mobile || new URLSearchParams(location.search).get('q') === 'low' ? 1 : 2);
     if (CUQ > 0) {
       const vim = volumetricCumulus(list, { tier: CUQ, Q }); root.add(vim); window.__slcu = vim.userData.info;
+      vim.userData.noAO = true;   // look-4: out of the GTAO prepass so its depth = land only (AtmoGrade far-land weight; AO fades out by 500 m anyway)
       const tickV = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) vim.userData.tick(L, L.su?.sunPosition?.value); requestAnimationFrame(tickV); };
       requestAnimationFrame(tickV);
     } else {
@@ -1688,8 +1696,12 @@ async function build(scene, ctx) {
   // look-1 R4: the greyer brine mirror (mirsat .3) is a daylight look — at dusk it drained the orange sky out of the lake
   // (R3 causeway_dusk vs main FLIP .079 > .015). Like AtmoGrade, it follows the sun 3° → 20°: 1 (full colour) at dusk → .3 at day
   const MS_DAY = +(Q.get('mirsat') ?? 0.3), MS_FIX = Q.get('mirsat') !== null;
+  // look-4: the open lake's mirror saturation follows daylight like uMirSat; ?mirsato= fixes it, ?mirsat= alone fixes both (old behaviour)
+  const MSO_DAY = +(Q.get('mirsato') ?? MSO_DEF), MSO_FIX = Q.get('mirsato') !== null;
+  if (MSO_FIX) U.uMirSatO.value = MSO_DAY; else if (MS_FIX) U.uMirSatO.value = MS_DAY;
   const tick = () => { U.uTime.value = (performance.now() - t0) / 1000;
     if (!MS_FIX) { const el = ctx.lighting?.sunEl; U.uMirSat.value = el === undefined ? MS_DAY : 1 + (MS_DAY - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
+    if (!MSO_FIX && !MS_FIX) { const el = ctx.lighting?.sunEl, d = MSO_DAY; U.uMirSatO.value = el === undefined ? d : 1 + (d - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
     requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   // r7 debug ?chips=1: black/white test chips pinned in front of the camera at 20 m / 400 m / 4 km (top row of the frame,
   // NDC y 0.86), per distance: unlit black (fog on), lit black albedo 0.03, lit white 0.9, unlit black with fog off.
