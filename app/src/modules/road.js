@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // M1 road module (module kit, user 12-05 13:21): road-edge pieces shared by every street — kerb stone detail and its joint
 // pattern, run along the kerb's own station coordinate (ribbon() writes uv.y = metres along the centre line), so joints stay
 // square to the kerb on any curve instead of following world x+z. Own code, MIT like the repo.
@@ -60,3 +61,42 @@ export function marksPlaceGLSL(list, s = 's', o = 'o', w = 'wm') {
     ? `wht = max(wht, m1Diamond(${s} - (${f(m.s)}), ${o} - (${f(m.o)}), ${w}));   // ${m.id}`
     : `wht = max(wht, m1Arrow${m.kind}((${s} - (${f(m.s)})) * (${f(-m.dir)}), (${o} - (${f(m.o)})) * (${f(-m.dir)}), ${w}));   // ${m.id}`).join('\n            ') + '\n';   // trailing newline: the // id comments must not swallow a following brace
 }
+
+// ---------- M1 road-1 (?rd2=1): asphalt albedo / contrast / aggregate (nature-audit-1 round 4) ----------
+// Evidence (research/nature-refs/ENV.md §3): aged asphalt solar albedo ≈ 0.12 mean, ≤ 0.16 (LBNL); 跨湖大道 resurfaced Aug 2022
+// with 50 mm modified basalt AC (dark aggregate) → linear albedo 0.08–0.12 【估】. The photo texture (Poly Haven asphalt_02,
+// CC0) × 0x8a8a88 gave ≈ 0.028 linear (fresh-AC dark) with its cracks and ±26 % tone baked into the colour. rd2: albedo is
+// procedural (flat base × low-contrast macro / aggregate terms), the photo's colour and roughness maps are dropped (cracks
+// live in both), its normal map is kept at reduced strength; a 4 cm aggregate micro-normal fades by pixel footprint and the
+// faded slope variance is added to roughness (no sub-pixel shimmer). Roughness dry 0.9, polished wheel paths −0.14 【估】.
+const RQ = new URLSearchParams(location.search);
+export const RD2 = RQ.get('rd2') === '1' ? {
+  albedo: +(RQ.get('rd2a') ?? 0.09),     // linear, never > 0.16
+  macro: +(RQ.get('rd2m') ?? 0.04),      // ± macro patching / binder tone (was ± 0.07)
+  agg: +(RQ.get('rd2g') ?? 0.05),        // ± aggregate grain tone, faded by footprint (was ± 0.084)
+  bump: +(RQ.get('rd2b') ?? 0.18),       // aggregate micro-normal slope amplitude
+  nrm: +(RQ.get('rd2n') ?? 0.4),         // photo normal-map strength (was 1)
+  rough: +(RQ.get('rd2r') ?? 0.9), polish: 0.14,
+} : null;
+// apply the material-level part (maps / base colour / roughness / normal strength); returns the RD2 table or null
+export function rd2Material(mat, tint = [1, 1, 0.985]) {
+  if (!RD2) return null;
+  const a = Math.min(RD2.albedo, 0.16);
+  mat.map = null; mat.roughnessMap = null; mat.roughness = RD2.rough;
+  mat.color.setRGB(a * tint[0], a * tint[1], a * tint[2], THREE.LinearSRGBColorSpace);
+  mat.normalScale.set(RD2.nrm, RD2.nrm); mat.needsUpdate = true;
+  return RD2;
+}
+// GLSL helpers (needs rdH / rdN hash + value noise in scope): aggregate grain + micro-normal + roughness variance.
+// P = world xz (m), fp = pixel footprint (m). Call rd2AggGLSL() inside map_fragment after diffuseColor is set.
+export function rd2AggGLSL(P = 'P', fp = 'max(wo, ws)') {
+  const f = (v) => (+v).toFixed(4);
+  return `
+            float rdFa = 1.0 - smoothstep(0.02, 0.08, ${fp});           // 4 cm grain resolved?
+            diffuseColor.rgb *= 1.0 + ${f(RD2.agg)} * (2.0 * rdH(floor(${P} * 25.0)) - 1.0) * rdFa;
+            { vec2 q = ${P} * 25.0; float e = 0.5; float n0 = rdN(q), nx = rdN(q + vec2(e, 0.0)), nz = rdN(q + vec2(0.0, e));
+              vRdAgg = vec3(nx - n0, 0.0, nz - n0) / e * ${f(RD2.bump)} * rdFa; vRdVar = (1.0 - rdFa) * ${f(RD2.bump * RD2.bump * 0.5)}; }`;
+}
+// declarations (fragment header) and the normal / roughness patches
+export const rd2HeadGLSL = 'vec3 vRdAgg = vec3(0.0); float vRdVar = 0.0;';
+export const rd2NormalGLSL = 'normal = normalize(normal - mat3(viewMatrix) * vRdAgg);';
