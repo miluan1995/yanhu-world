@@ -84,7 +84,8 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
     uScale: { value: new THREE.Vector2(1 / q('vclss', 2600), 1 / q('vclds', 900)) },   // shape / detail noise periods (m)
     uD: { value: 20000 },
     uMir: { value: 0 },
-    uOv: { value: 0 },   // weather-fix-1 coupling: 0 = 晴 (as tuned) … 1 = 阴/雨/雪 (flat overcast deck, no towers)   // 1f: 1 while the planar-mirror camera renders the layer
+    uOv: { value: 0 },
+    uHz: { value: 0 },   // 1j: AOD veil weight = lighting.js skyHaze increment 0.7·(AOD − .25)   // weather-fix-1 coupling: 0 = 晴 (as tuned) … 1 = 阴/雨/雪 (flat overcast deck, no towers)   // 1f: 1 while the planar-mirror camera renders the layer
     uSoft: { value: new THREE.Vector4(q('vclcon', 0.7), q('vclmcon', 0.55), q('vclma', 0.8), q('vclme', 0.15)) },   // 1f: contrast main / mirror, mirror alpha ×, mirror edge widening (each side)
     // the shared ATMO uniforms (lighting.js; window.__yhAtmo avoids a circular import) — zeros when ATMO is off = plain fog colour
     uAtmoSunDir: (typeof window !== 'undefined' && window.__yhAtmo?.on) ? window.__yhAtmo.sunDir : { value: new THREE.Vector3(0, 1, 0) },
@@ -103,7 +104,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
       #define NL ${NL}
       #define DETAIL ${T <= 1 ? 0 : 1}
       uniform sampler2D uWx; uniform sampler3D uNoise; uniform vec4 uWind; uniform vec2 uDrift, uC0;
-      uniform vec3 uSun, uSunC, uAmbC, uGndC, uFogC; uniform float uFogD; uniform vec3 uAtmoSunDir, uAtmoScat; uniform float uAtmoG; uniform vec4 uLay, uK; uniform vec2 uScale; uniform float uMir; uniform vec4 uSoft; uniform float uOv;
+      uniform vec3 uSun, uSunC, uAmbC, uGndC, uFogC; uniform float uFogD; uniform vec3 uAtmoSunDir, uAtmoScat; uniform float uAtmoG; uniform vec4 uLay, uK; uniform vec2 uScale; uniform float uMir; uniform vec4 uSoft; uniform float uOv; uniform float uHz;
       varying vec3 vDir;
       float hg( float c, float g ) { float g2 = g * g; return ( 1.0 - g2 ) / pow( 1.0 + g2 - 2.0 * g * c, 1.5 ); }   // ×4π
       float rmp( float v, float a, float b, float c, float d ) { return c + ( v - a ) / ( b - a ) * ( d - c ); }
@@ -202,6 +203,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
         float lm = dot( uSunC * 0.55 + uAmbC * 0.65, vec3( 0.2126, 0.7152, 0.0722 ) ), lc = dot( col, vec3( 0.2126, 0.7152, 0.0722 ) );
         col *= mix( lm, lc, mix( uSoft.x, uSoft.y, uMir ) ) / max( lc, 1e-4 );
         col = mix( col, yhFc, fogFactor );
+        col = mix( col, yhFc, uHz );   // 1j: the sky's AOD milky veil, same weight, toward the same fog colour (no new haze term)
         a *= smoothstep( 0.002, 0.05, rd.y ) * mix( 1.0, uSoft.z, uMir );          // sink into the horizon band; mirror alpha ×
         if ( !live ) a = 0.0;
         // 1f: 2×2 quad box blur through derivatives (premultiplied): mean = v ∓ ½ dFdx ∓ ½ dFdy by the pixel's quad parity
@@ -221,10 +223,11 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
   // weather-fix-1: window.__yhWx.state.overcast (eased; clear ≤ .5, 阴 .75–.9, 雨/雪 .9). Ramp .5 → .9 so every 晴 reading — and the
   // review cameras (frozen 晴) — keep the tuned layer: coverage → ?vclcovo .95, cloud type → stratocumulus, direct sun in the cloud
   // × .25 (thick deck), ambient × .8 (grey bases). Review cams never read live weather (weather.js), so the gate is unaffected.
-  const COVO = q('vclcovo', 0.95);
+  const COVO = q('vclcovo', 0.95), HZK = q('vclhz', 1);
   const tick = (L, sunDir, scene) => {
     { const oc = (typeof window !== 'undefined' && window.__yhWx?.state?.overcast) || 0, w = THREE.MathUtils.smoothstep(oc, 0.5, 0.9);
-      U.uOv.value = w; U.uLay.value.z = COV + (COVO - COV) * w; }
+      U.uOv.value = w; U.uLay.value.z = COV + (COVO - COV) * w;
+      const aod = (typeof window !== 'undefined' && window.__yhWx?.state?.aod); U.uHz.value = HZK * THREE.MathUtils.clamp(0.7 * ((aod ?? 0.25) - 0.25), 0, 1); }
     if (sunDir) U.uSun.value.copy(sunDir).normalize();
     if (L && L.sunI !== undefined) { U.uSunC.value.copy(L.sunCol || U.uSunC.value).multiplyScalar((SK * L.sunI + 0.02) * (1 - 0.75 * U.uOv.value));
       U.uAmbC.value.copy(sky).multiplyScalar((AK * L.sunI + 0.02) * (1 - 0.2 * U.uOv.value)); U.uGndC.value.copy(gnd).multiplyScalar(AK * L.sunI + 0.01); }
