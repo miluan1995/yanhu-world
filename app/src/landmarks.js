@@ -57,7 +57,13 @@ function placeGLB(scene, L, file, onReady) {
           tower: { x: L.x, z: L.z, rot: L.rot || 0, half: 10.4 } }); } } });
     if (window.__yhRegister) window.__yhRegister(root);
     root.position.set(L.x, L.y, L.z); root.rotation.y = L.rot || 0;
-    scene.add(root); onReady && onReady(root); done();
+    scene.add(root); onReady && onReady(root);
+    // bake-2 (?bake=1, ?lmzl=0 off): Blender/OptiX AO bake replaces the shipped TEXCOORD_1 aoMap (src/lightmap.js)
+    const q = new URLSearchParams(location.search);
+    if (q.get('bake') === '1' && q.get('lmzl') !== '0') { window.__yhPending++;
+      import('./lightmap.js').then(m => m.applyZhonglouLm(root, file, THREE, MODELS + 'lm/')).catch(e => console.warn('zhonglou lm failed', e))
+        .finally(() => { window.__yhPending--; }); }
+    done();
   }, undefined, (e) => { done(); console.warn('GLB load failed, keeping procedural fallback:', file, e?.message || e); });
 }
 
