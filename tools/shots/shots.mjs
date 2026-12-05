@@ -56,7 +56,13 @@ for (const s of list) {
     await p.evaluateOnNewDocument(() => { window.__dts = []; let l = 0; const f = (t) => { if (l) window.__dts.push(Math.round(t - l)); l = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
     // city-11: a slow SwiftShader runner can keep the network busy past 300 s while the main thread builds geometry; the
     // frame / tile / calibration waits below cover readiness, so a navigation timeout is logged (r.nav_timeout) and the shot goes on
-    await p.goto(url, { waitUntil: 'networkidle0', timeout: 300000 }).catch((e) => { if (!/Navigation timeout/.test(String(e))) throw e; r.nav_timeout = true; }); r.load_s = T();
+    // ci-gpu-1: in GPU mode (≈50 fps) networkidle0 never came within 300 s on wb-2060s (V1: app interactive at 71 s, nav timeout at
+    // 300 s on every shot). GPU mode waits for 'load', then for the page's own requests to be quiet for 2 s (max 120 s; still-pending
+    // URLs logged in r.net_pending); the frame / tile / calibration waits below then cover readiness as before. SwiftShader unchanged.
+    const inflight = new Map(); if (GPU) { p.on('request', (q) => inflight.set(q, Date.now())); const done = (q) => inflight.delete(q); p.on('requestfinished', done); p.on('requestfailed', done); }
+    await p.goto(url, { waitUntil: GPU ? 'load' : 'networkidle0', timeout: 300000 }).catch((e) => { if (!/Navigation timeout/.test(String(e))) throw e; r.nav_timeout = true; }); r.load_s = T();
+    if (GPU) { const s0 = Date.now(); let quiet = 0; while (Date.now() - s0 < 120000 && quiet < 2) { quiet = inflight.size ? 0 : quiet + 1; await sleep(1000); }
+      r.net_wait_s = T(); if (inflight.size) r.net_pending = [...inflight].slice(0, 10).map(([q, t]) => `${((Date.now() - t) / 1000).toFixed(0)}s ${q.url().slice(0, 160)}`); }
     const waitF = async (n, max) => { const s0 = Date.now(); while (Date.now() - s0 < max) { if ((await p.evaluate(() => window.__frames || 0)) >= n) return true; await sleep(1000); } return false; };
     r.frame2 = await waitF(2, 600000); r.first_frames_s = T();
     // city-1 (?city=1): wait until the streamed tiles for this camera are resident (3 idle checks in a row, max 240 s)
@@ -88,7 +94,7 @@ for (const s of list) {
     r.logs = logs; r.ok = true;
   } catch (e) { r.error = String(e).slice(0, 500); }
   r.total_s = T(); await b.close().catch(() => {});
-  console.log(JSON.stringify({ id, ok: r.ok, renderer: r.renderer, gl_mode: r.gl_mode, load_s: r.load_s, first_frames_s: r.first_frames_s, settled_s: r.settled_s, screenshot_s: r.screenshot_s, total_s: r.total_s, fps_est: r.fps_est, error: r.error }));
+  console.log(JSON.stringify({ id, ok: r.ok, renderer: r.renderer, gl_mode: r.gl_mode, load_s: r.load_s, nav_timeout: r.nav_timeout, net_wait_s: r.net_wait_s, net_pending: r.net_pending, first_frames_s: r.first_frames_s, settled_s: r.settled_s, screenshot_s: r.screenshot_s, total_s: r.total_s, fps_est: r.fps_est, error: r.error }));
   res.push(r); fs.writeFileSync(`${out}/timing.json`, JSON.stringify(res, null, 1));
 }
 if (fatal) { console.error('::error::' + fatal); process.exit(3); }
