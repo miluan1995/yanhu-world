@@ -1,5 +1,5 @@
 name: Review shots (salt-lake sl=1)   # ci-gate-1: no '?' in the name (it used to be a workflow_run glob filter in pages.yml)
-# Headless SwiftShader shots of the fixed review list, uploaded as artifacts. Comparison against reference
+# Headless shots of the fixed review list (SwiftShader on GitHub-hosted; real GPU on the self-hosted runner, ci-gpu-1), uploaded as artifacts. Comparison against reference
 # stills is done offline — no reference imagery is stored in this repo or used here.
 # ci-runner-1: the site is built ONCE (job build, GitHub-hosted: city tiles / ring data / Blender street blocks) and handed
 # to the shot jobs as an artifact; the push list (39 shots) runs as 3 shards of 13 instead of 13 jobs of 3 (each job used to
@@ -16,12 +16,13 @@ on:
       push_list: { description: 'run the push review list in its 3 shards (ignores only)', type: boolean, required: false, default: false }
       runner: { description: 'runs-on JSON for the shot jobs, e.g. ["self-hosted","gpu2060"]; empty = vars.SHOT_RUNNER or ubuntu-latest', required: false, default: '' }
       dist_run: { description: 'reuse the dist-<id> artifact of this earlier shots run (same app/ content) and skip the hosted build job', required: false, default: '' }
+      gpu: { description: 'renderer: auto (self-hosted = real GPU via ANGLE/D3D11, hosted = SwiftShader) | 0 = SwiftShader everywhere | 1 = require GPU', required: false, default: 'auto' }
   push:
     branches: [main]
     paths: ['app/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**']
 permissions: { contents: read, actions: read }   # actions: read → download-artifact from another run (dist_run)
 # only the newest push to a ref is shot (an older queued/running push run is cancelled); dispatch variants keep their own group
-concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}-${{ inputs.push_list }}-${{ inputs.runner }}-${{ inputs.dist_run }}', cancel-in-progress: true }
+concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}-${{ inputs.push_list }}-${{ inputs.runner }}-${{ inputs.dist_run }}-${{ inputs.gpu }}', cancel-in-progress: true }
 env:
   # 3 shards of the push review list; shard 0 = the 8 salt-lake gate shots + the 4 regression shots (temple, causeway_dusk,
   # street, citywide) so the gate set finishes first
@@ -53,7 +54,7 @@ jobs:
         # the 3 shards = env PUSH_SHARDS above (env is not readable here; keep both lists identical)
         only: ${{ fromJSON((github.event_name == 'push' || inputs.push_list) && '["causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon,causeway_dusk,temple_noon,street_noon,citywide_noon,sky_noon", "street2_noon,street3_noon,roofs_noon,roofs2_noon,aerialwide_noon,citystreet_noon,cityshore_noon,spawn_noon,seamE_noon,seamEair_noon,seamW_noon,seamWair_noon,bndair_noon", "northcls_noon,guandi_noon,guandi2_noon,xzair_noon,corridor_noon,ringw_noon,walk_noon,drive_noon,sdl_noon,airport_noon,distair_noon,northvil_noon,eastair_noon"]' || format('["{0}"]', inputs.only)) }}
     runs-on: ${{ fromJSON(inputs.runner || vars.SHOT_RUNNER || '"ubuntu-latest"') }}
-    timeout-minutes: 240   # 13 SwiftShader shots on a hosted runner: ~4–13 min each
+    timeout-minutes: 240   # 13 SwiftShader shots on a hosted runner: ~4–13 min each (GPU on wb-2060s: see notes/STATUS.md)
     # ci-runner-1b: the shot steps run as node scripts (`shell: node {0}`) — one code path on ubuntu-latest and on the Windows
     # self-hosted runner, where `bash` on PATH resolves to WSL (C:\Windows\System32\bash.exe) before Git Bash
     steps:
@@ -72,7 +73,10 @@ jobs:
       - name: serve dist + shots
         working-directory: tools/shots
         shell: node {0}
-        env: { ONLY: '${{ matrix.only }}', EXTRA: '${{ inputs.extra }}', RUNNER_ENV: '${{ runner.environment }}' }
+        # ci-gpu-1: SHOT_GPU=1 on the self-hosted runner (real GPU, shots.mjs fails if WebGL is still software); hosted keeps SwiftShader.
+        # A/B pairs and baselines must come from the same renderer (notes/STATUS.md); dispatch gpu=0 for SwiftShader on self-hosted.
+        env: { ONLY: '${{ matrix.only }}', EXTRA: '${{ inputs.extra }}', RUNNER_ENV: '${{ runner.environment }}',
+          SHOT_GPU: "${{ (inputs.gpu == '1' || ((inputs.gpu == '' || inputs.gpu == 'auto' || github.event_name == 'push') && runner.environment == 'self-hosted')) && '1' || '0' }}" }
         run: |
           // static server for dist on 127.0.0.1:4330 (replaces python http.server) + node shots.mjs as a child process
           const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
@@ -87,9 +91,14 @@ jobs:
               fs.createReadStream(f).pipe(r); }); });
           srv.listen(4330, '127.0.0.1', () => {
             console.log('runner', process.env.RUNNER_ENV, os.platform(), os.cpus().length, 'cpus', Math.round(os.totalmem() / 2 ** 20), 'MB;',
-              'chrome', process.env.PUPPETEER_EXECUTABLE_PATH || '(puppeteer download)');
+              'chrome', process.env.PUPPETEER_EXECUTABLE_PATH || '(puppeteer download)', 'SHOT_GPU', process.env.SHOT_GPU);
             const c = spawn(process.execPath, ['shots.mjs', 'http://127.0.0.1:4330/', out, '1024', '576', process.env.EXTRA || ''], { stdio: 'inherit' });
-            c.on('exit', (code) => { srv.close(); process.exit(code ?? 1); });
+            c.on('exit', (code) => { srv.close();
+              try { const t = JSON.parse(fs.readFileSync(path.join(out, 'timing.json'), 'utf8'));   // renderer per shot → job summary
+                const lines = t.map(x => `| ${x.id} | ${x.ok ? 'ok' : 'FAIL'} | ${x.gl_mode || ''} | ${x.renderer || ''} | ${x.total_s ?? ''} |`);
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, ['| shot | ok | mode | WebGL renderer | s |', '|---|---|---|---|---|', ...lines, ''].join('\n'));
+                console.log('renderers:', [...new Set(t.map(x => x.renderer))].join(' ; ')); } catch (e) { console.log('no timing.json', String(e)); }
+              process.exit(code ?? 1); });
           });
       - uses: actions/upload-artifact@v4
         if: always()

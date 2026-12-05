@@ -1,6 +1,6 @@
 // CI review shots for the salt-lake strip (?sl=1). Own code, MIT like the repo.
 // usage: node shots.mjs BASE_URL OUT_DIR [W H] [EXTRA_QUERY]
-// Reads shots.json ({name, t, cam}); one page per shot, software GL (SwiftShader). Clicks 晴 once the app has drawn
+// Reads shots.json ({name, t, cam}); one page per shot, software GL (SwiftShader) — or the real GPU with SHOT_GPU=1 (ci-gpu-1). Clicks 晴 once the app has drawn
 // two frames (fixed weather), waits for 3 more frames, screenshots, and logs timings to OUT_DIR/timing.json.
 // No reference imagery here: comparison against target stills happens offline, outside the repo.
 import puppeteer from 'puppeteer';
@@ -9,14 +9,40 @@ const [base, out, W = '1024', H = '576', extra = ''] = process.argv.slice(2);
 const list = JSON.parse(fs.readFileSync(new URL('./shots.json', import.meta.url)));
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
 fs.mkdirSync(out, { recursive: true });
-const args = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const swArgs = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+// ci-gpu-1: SHOT_GPU=1 (set by shots.yml on the self-hosted Windows runner wb-2060s) → real GPU through ANGLE/D3D11 in the
+// installed Chrome (PUPPETEER_EXECUTABLE_PATH), new headless; SHOT_GPU_ANGLE overrides the backend (d3d11|gl|vulkan|metal).
+// Unset → SwiftShader exactly as before (GitHub-hosted ubuntu fallback). Every shot logs its WebGL UNMASKED_RENDERER (r.renderer,
+// timing.json + job log); GPU mode exits non-zero if the renderer is still a software one (SwiftShader / llvmpipe / WARP).
+// If new headless gives software GL, the shot is retried once headed (the runner is a logon task with a desktop session).
+const GPU = process.env.SHOT_GPU === '1';
+const gpuArgs = ['--no-sandbox', '--use-gl=angle', `--use-angle=${process.env.SHOT_GPU_ANGLE || 'd3d11'}`, '--enable-gpu', '--ignore-gpu-blocklist',
+  '--enable-gpu-rasterization'];
+const args = GPU ? gpuArgs : swArgs;
+const SOFT = /swiftshader|llvmpipe|softpipe|software|microsoft basic render|warp/i;
+let headed = process.env.SHOT_GPU_HEADED === '1';   // sticky: once headed was needed, keep it for the rest of the list
+const probe = async (b) => { const p = await b.newPage(); try { return await p.evaluate(() => { const c = document.createElement('canvas');
+  const g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return 'no-webgl'; const e = g.getExtension('WEBGL_debug_renderer_info');
+  return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) + ' | ' + g.getParameter(e.UNMASKED_VENDOR_WEBGL) : g.getParameter(g.RENDERER); }); } finally { await p.close().catch(() => {}); } };
+const launch = async () => { const o = { protocolTimeout: 900000, args };
+  if (!GPU) return { b: await puppeteer.launch({ ...o, headless: 'shell' }) };
+  for (;;) { const b = await puppeteer.launch({ ...o, headless: headed ? false : true }); const renderer = await probe(b);
+    if (!SOFT.test(renderer) && renderer !== 'no-webgl') return { b, renderer };
+    await b.close().catch(() => {}); console.log(`GPU mode: ${headed ? 'headed' : 'headless'} Chrome gave renderer "${renderer}"`);
+    if (headed) throw Object.assign(new Error(`GPU mode requested (SHOT_GPU=1) but WebGL renderer is software: ${renderer}`), { soft: renderer });
+    headed = true; } };
+let fatal = null;
 const res = [];
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 for (const s of list) {
   const id = `${s.name}_${s.t}`; if (only.length && !only.includes(id)) continue;
   const url = `${base}?sl=1&t=${s.t}${/[?&]gi=/.test(extra) ? '' : '&gi=0'}&cam=${s.cam}${s.x || ''}${extra}${/[?&]calsync=/.test(extra) ? '' : '&calsync=1'}`;   // city-10: synchronous sky calibration by default (deterministic exposure; EXTRA &calsync=0 → async)   // r9: per-shot extra (s.x, e.g. &wx=haze)   // r5: EXTRA may override gi
   const r = { id, url, ok: false }; const t0 = Date.now(), T = () => (Date.now() - t0) / 1000;
-  const b = await puppeteer.launch({ headless: 'shell', protocolTimeout: 900000, args });
+  let b; try { const L = await launch(); b = L.b; r.renderer = L.renderer || await probe(b); r.gl_mode = GPU ? (headed ? 'gpu-headed' : 'gpu-headless') : 'swiftshader';
+    if (!GPU && !SOFT.test(r.renderer)) console.log('note: SwiftShader mode but renderer is', r.renderer);
+  } catch (e) { r.error = String(e).slice(0, 500); r.total_s = T(); if (e.soft) { r.renderer = e.soft; fatal = r.error; }
+    console.log(JSON.stringify({ id, ok: false, renderer: r.renderer, error: r.error })); res.push(r); fs.writeFileSync(`${out}/timing.json`, JSON.stringify(res, null, 1));
+    if (fatal) break; continue; }
   try {
     const p = await b.newPage(); await p.setViewport({ width: +W, height: +H });
     const logs = []; p.on('console', m => logs.length < 60 && logs.push(m.type() + ': ' + m.text().slice(0, 300))); p.on('pageerror', e => logs.push('ERR ' + e.message));
@@ -62,6 +88,7 @@ for (const s of list) {
     r.logs = logs; r.ok = true;
   } catch (e) { r.error = String(e).slice(0, 500); }
   r.total_s = T(); await b.close().catch(() => {});
-  console.log(JSON.stringify({ id, ok: r.ok, load_s: r.load_s, first_frames_s: r.first_frames_s, settled_s: r.settled_s, screenshot_s: r.screenshot_s, total_s: r.total_s, fps_est: r.fps_est, error: r.error }));
+  console.log(JSON.stringify({ id, ok: r.ok, renderer: r.renderer, gl_mode: r.gl_mode, load_s: r.load_s, first_frames_s: r.first_frames_s, settled_s: r.settled_s, screenshot_s: r.screenshot_s, total_s: r.total_s, fps_est: r.fps_est, error: r.error }));
   res.push(r); fs.writeFileSync(`${out}/timing.json`, JSON.stringify(res, null, 1));
 }
+if (fatal) { console.error('::error::' + fatal); process.exit(3); }
