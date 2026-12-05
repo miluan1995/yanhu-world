@@ -19,6 +19,28 @@ import { softNormals } from './ring.js';   // city-8: same DSM-noise normal soft
 
 const Q = new URLSearchParams(location.search);
 const lin = (h) => new THREE.Color(h);
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+async function fetchWithRetry(url, kind = 'json', maxAttempts = 4) {
+  let lastError;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        const error = new Error(`HTTP ${response.status} loading ${url}`);
+        if (response.status < 500 && response.status !== 408 && response.status !== 429) error.retryable = false;
+        throw error;
+      }
+      if (kind === 'arrayBuffer') return await response.arrayBuffer();
+      if (kind === 'text') return await response.text();
+      return await response.json();
+    } catch (error) {
+      if (error.retryable === false) throw error;
+      lastError = error;
+      if (attempt + 1 < maxAttempts) await wait(350 * 2 ** attempt);
+    }
+  }
+  throw lastError;
+}
 // colours (sRGB numbers, all 【估】)
 // city-12 (v0.24): glaze + timber red re-read from the 豆包 H-group photos of 御书楼 / 春秋楼 (local reference only): weathered
 // olive-grey 琉璃 (春秋楼 lit eave #7a7a60, toned to albedo) instead of the v0.20 saturated green, column red #ad5058 lit → #9a3a36
@@ -93,21 +115,33 @@ function cypress(acc, x, y, z, h, r) {   // cone crown on a short trunk 【估�
 export async function init(scene, { camera, base, renderer }) {
   if (Q.get('xz') === '0') return null;
   const B = base + 'xiezhou/';
-  const meta = await (await fetch(B + 'meta.json')).json();
+  const meta = await fetchWithRetry(B + 'meta.json');
   const E = meta.extent, cx = (E.x0 + E.x1) / 2, cz = (E.z0 + E.z1) / 2, R = +(Q.get('xzr') || 7000);
-  let done = false;
+  let state = 'idle', attempts = 0, retryAt = 0;
   const tick = async () => {
-    if (done) return; const p = camera.position;
+    if (state !== 'idle' || Date.now() < retryAt) return;
+    const p = camera.position;
     if (Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
-    done = true; window.__cityBusy = (window.__cityBusy || 0) + 1;
-    try { await build(scene, meta, B, renderer); } catch (e) { console.error('xiezhou', e); } finally { window.__cityBusy--; }
+    state = 'loading'; window.__cityBusy = (window.__cityBusy || 0) + 1;
+    try {
+      await build(scene, meta, B, renderer);
+      state = 'loaded';
+    } catch (e) {
+      attempts++;
+      state = attempts < 4 ? 'idle' : 'error';
+      retryAt = Date.now() + Math.min(1000 * 2 ** (attempts - 1), 8000);
+      console.error('xiezhou: load attempt ' + attempts + '/4', e);
+    } finally { window.__cityBusy--; }
   };
-  const iv = setInterval(() => { if (done) clearInterval(iv); else tick(); }, 300);
+  const iv = setInterval(() => {
+    if (state === 'loaded' || state === 'error') clearInterval(iv);
+    else tick();
+  }, 300);
   return { meta };
 }
 
 async function build(scene, meta, B, renderer) {
-  const [Hb, bj] = await Promise.all([fetch(B + meta.terrain.file).then(r => r.arrayBuffer()), fetch(B + 'buildings.json').then(r => r.json())]);
+  const [Hb, bj] = await Promise.all([fetchWithRetry(B + meta.terrain.file, 'arrayBuffer'), fetchWithRetry(B + 'buildings.json', 'json')]);
   const H = new Float32Array(Hb), n = meta.terrain.n, st = meta.terrain.step, E = meta.extent;
   const root = new THREE.Group(); root.name = 'xiezhou';
   // ---- temple frame: OBB of the OSM wall, u = long axis pointing north (−z) ----
