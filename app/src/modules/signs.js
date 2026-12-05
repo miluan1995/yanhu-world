@@ -160,7 +160,42 @@ export function cityFurniture(root, roads, heightAt, lighting) {
     // (northbound: south of 河东街 inside the slice; southbound: north of it, on the head of way/804016834)
     put(sig, stationOf(pl, W, JF.sig) - JF.sigBack, JF.lampO - 0.6);
   }
+  if (new URLSearchParams(globalThis.location?.search || '').get('m3js') !== '0') southSlice(kit, roads, heightAt);   // module-m3d
   const st = kit.build(root); window.__m3jf = st;
   const tick = () => { kit.night(lighting?.su?.sunPosition?.value); requestAnimationFrame(tick); }; tick();
   return kit;
+}
+
+// ---------- southern 解放路 (module-m3d): x 690–1218, the paired oneways way/141301345 (northbound) + way/484226005 (southbound) ----------
+// Evidence: Baidu panoramas 2023-11-19, 25 points every ≈ 30 m along the pair (forward / back / both sides; reference only, never in the
+// repo). Newest imagery wins over the 2014 / 2016 panos (double yellow, single poles).
+//   • champagne median railing (the same item as the north slice) on the mid line, continuous from the south end of the pair (1218, 1239)
+//     to x ≈ 688 (last 2023 view at (695, 674) still shows it); opened only where the panoramas show an opening: the 滨湖大道 link junction
+//     (centre ≈ (1092, 1046), the OSM links way/1159577964 / 65 meet there; ±18 m 【估 from three side views】) and the unclassified
+//     crossing at (752, 694) (±22 m as the north slice 【估】). NOT opened where OSM's 滨湖大道 ring crosses at (1040, 950): the 2023 views
+//     at (1044, 956) and (1033, 940) show an unbroken median and green verges, no at-grade road there (OSM / photo conflict → photos).
+//   • 宫灯 masts (the kit lantern = D2_road/05 two-arm mast, long arm over the carriageway) on both outer verges, paired across the road,
+//     1.0 m behind each outer kerb, every 31 m from the south end 【估: bearing fit of 10 side views, residual ≤ 7 m】. East verge up to
+//     ≈ (800, 706); west verge only up to ≈ (930, 790) (beyond it the red 围墙 frontage, no masts in the 2023 views). North of the
+//     (752, 694) crossing the views show plain single-arm poles → nothing added (the city lamp layer is not this module's).
+//   • no signals / signs (none identifiable at this zoom → 【待素材】). ?m3js=0 = this section off. Ids continue the jf-m3 numbering.
+const JS = { a: 'way/141301345', b: ['way/484226005'], from: [1218, 1239], to: [688, 672], gaps: [[1092, 1046, 18], [752, 694, 22]],
+  lampSp: 31, lampS0: 3, lampO: 11.0, lampGap: 15, east: [800, 706], west: [930, 790], lift: 0.06, walk: 0.15 };
+function southSlice(kit, roads, heightAt) {
+  const A = roads.find(r => r.id === JS.a), B = JS.b.map(id => roads.find(r => r.id === id)).filter(Boolean);
+  if (!A || B.length !== JS.b.length) return;
+  const pa = rs(A.p), hs = [];   // centre line (northbound direction) + half separation of the pair at each sample
+  const cl = pa.map(p => { const [d, qx, qz] = nearest(p, B); hs.push(d / 2); return [(p[0] + qx) / 2, (p[1] + qz) / 2]; });
+  const F = polyFrame(cl, cl.map(([x, z]) => heightAt(x, z) + JS.lift)), S = (p) => stationOf(cl, F, p);
+  const s0 = S(JS.from), s1 = S(JS.to), gaps = JS.gaps.map(([x, z, g]) => [S([x, z]) - g, S([x, z]) + g]);
+  kit.run(kit.item('median'), F, { o: 0, s0, s1, sp: 2.5, skip: gaps });
+  const lamp = kit.item('lantern'), sE = S(JS.east), sW = S(JS.west);
+  const hAt = (s) => { let i = 0; while (i + 1 < F.acc.length && F.acc[i + 1] < s) i++; return hs[i]; };
+  for (const s of along(F, { sp: JS.lampSp, s0: s0 + JS.lampS0, s1: Math.max(sE, sW), skip: JS.gaps.map(([x, z]) => [S([x, z]) - JS.lampGap, S([x, z]) + JS.lampGap]) })) {
+    const [x, , z, tx, tz] = F.at(s), rx = -tz, rz = tx, o = hAt(s) + JS.lampO;
+    for (const side of [1, -1]) {   // +1 = east verge (right of northbound), −1 = west verge; local −x (long arm) → over the road (−side·r)
+      if (s > (side > 0 ? sE : sW)) continue;
+      const px = x + rx * o * side, pz = z + rz * o * side;
+      kit.add(lamp, px, heightAt(px, pz) + JS.lift + JS.walk, pz, Math.atan2(-rz * side, rx * side)); }
+  }
 }
