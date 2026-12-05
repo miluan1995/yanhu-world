@@ -15,7 +15,7 @@ import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
-import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL } from './modules/road.js';   // module kit M1
+import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
@@ -937,6 +937,7 @@ async function build(scene, ctx) {
     g2.fillStyle = 'rgba(226,182,60,0.95)'; g2.fillRect(X(-0.18) - 1.2, 0, 2.4, 256); g2.fillRect(X(0.18) - 1.2, 0, 2.4, 256);  // double yellow
     const mk = new THREE.CanvasTexture(cv); mk.wrapS = THREE.ClampToEdgeWrapping; mk.wrapT = THREE.RepeatWrapping; mk.colorSpace = THREE.SRGBColorSpace; mk.anisotropy = 8;
     const asph = pbr('asphalt_02', 5, { color: 0x8a8a88 });
+    rd2Material(asph);   // road-1 (?rd2=1): procedural low-contrast albedo ≈ .09 linear, photo colour/roughness maps dropped (cracks), normal ×.4
     asph.onBeforeCompile = (sh) => {
       sh.uniforms.tMk = { value: mk };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvm; varying vec2 vUvm;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvm = uvm;');
@@ -985,13 +986,17 @@ async function build(scene, ctx) {
             vec2 P = vRdW.xz;
             // asphalt: macro patching (repairs / binder tone), tyre-polished wheel paths (lane centres ±2/±6/±10, paths ±0.85 m)
             float mac = rdN(P / 23.0) * 0.6 + rdN(P / 7.0 + 3.1) * 0.4;
-            diffuseColor.rgb *= 0.93 + 0.14 * mac;
             float lc = mod(abs(o), 4.0) - 2.0, wp = rdBox(abs(lc), 0.85, 0.32, max(wo, 0.05)) * step(abs(o), ${f3(cH - 0.6)});
+            ${RD2 ? `// road-1 rd2: low-contrast terms on the flat procedural albedo (no photo colour → no cracks)
+            diffuseColor.rgb *= 1.0 + ${f3(RD2.macro)} * (2.0 * mac - 1.0);
+            diffuseColor.rgb *= 1.0 - 0.05 * wp * (0.6 + 0.4 * rdN(P / 3.0));
+            diffuseColor.rgb *= 1.0 - 0.035 * rdBox(lc, 0.0, 0.35, max(wo, 0.05)) * rdN(vec2(s / 2.0, o));
+            vRdWp = wp;${rd2AggGLSL('P', 'max(wo, ws)')}` : `diffuseColor.rgb *= 0.93 + 0.14 * mac;
             diffuseColor.rgb *= 1.0 - 0.07 * wp * (0.6 + 0.4 * rdN(P / 3.0));
             diffuseColor.rgb *= 1.0 - 0.05 * rdBox(lc, 0.0, 0.35, max(wo, 0.05)) * rdN(vec2(s / 2.0, o));   // oil drip strip mid-lane
             // aggregate speckle, faded once a 4 cm grain is sub-pixel
             float fa = 1.0 - smoothstep(0.02, 0.08, max(wo, ws));
-            diffuseColor.rgb *= mix(1.0, 0.86 + 0.28 * rdH(floor(P * 25.0)), fa * 0.6);
+            diffuseColor.rgb *= mix(1.0, 0.86 + 0.28 * rdH(floor(P * 25.0)), fa * 0.6);`}
             // markings (white / yellow coverage)
             float wht = 0.0, yel = 0.0;
             wht = max(wht, rdBox(o, ${f3(cH - 0.4)}, 0.10, wo));
@@ -1019,10 +1024,13 @@ async function build(scene, ctx) {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.52, 0.16), yel * keepY * 0.9);
             vRdPaint = max(wht * keepW, yel * keepY);
           }`)
-          .replace('#include <common>', '#include <common>\nfloat vRdPaint = 0.0;')
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, vRdPaint);');
+          .replace('#include <common>', '#include <common>\nfloat vRdPaint = 0.0;' + (RD2 ? '\nfloat vRdWp = 0.0; ' + rd2HeadGLSL : ''))
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (RD2
+            ? `roughnessFactor = sqrt(roughnessFactor * roughnessFactor + vRdVar) - ${f3(RD2.polish)} * vRdWp;   // road-1: faded aggregate slope variance → roughness; polished wheel paths\n` : '')
+            + 'roughnessFactor = mix(roughnessFactor, 0.62, vRdPaint);')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (RD2 ? '\n' + rd2NormalGLSL : ''));
       };
-      asph.customProgramCacheKey = () => 'sl-road-det' + (MK.length ? '-mk' : '');
+      asph.customProgramCacheKey = () => 'sl-road-det' + (MK.length ? '-mk' : '') + (RD2 ? '-rd2' : '');
     }
     asph.userData.hooks = ['slroad'];
     const [road] = ribbon(cl, cy, [[-cH, 0, cH, 0]]);
@@ -1511,6 +1519,7 @@ async function build(scene, ctx) {
   {
     const D = feats.dykeroad, y = D.y, hw = D.w / 2;
     const roadMat = pbr('asphalt_02', 5, { color: 0x7d7c79 });
+    rd2Material(roadMat);   // road-1 (?rd2=1): same flat low-contrast asphalt on the 七彩 dyke road + ring road (no cracks)
     const bankMat = new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), color: 0xcbbfa8, roughness: 0.95, side: THREE.DoubleSide });
     const trackMat = new THREE.MeshStandardMaterial({ color: 0x2f7a46, roughness: 0.8 }); trackMat.userData.veg = 'dyke';   // green strip seen in the target stills
     const add = (geos, mat) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; root.add(m); };
