@@ -15,7 +15,7 @@ import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
-import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
+import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
@@ -937,7 +937,7 @@ async function build(scene, ctx) {
     g2.fillStyle = 'rgba(226,182,60,0.95)'; g2.fillRect(X(-0.18) - 1.2, 0, 2.4, 256); g2.fillRect(X(0.18) - 1.2, 0, 2.4, 256);  // double yellow
     const mk = new THREE.CanvasTexture(cv); mk.wrapS = THREE.ClampToEdgeWrapping; mk.wrapT = THREE.RepeatWrapping; mk.colorSpace = THREE.SRGBColorSpace; mk.anisotropy = 8;
     const asph = pbr('asphalt_02', 5, { color: 0x8a8a88 });
-    rd2Material(asph);   // road-1 (?rd2=1): procedural low-contrast albedo ≈ .09 linear, photo colour/roughness maps dropped (cracks), normal ×.4
+    rd2Material(asph, { detail: DET });   // road-1 (?rd2=1): albedo ≈ .09 linear, photo colour kept at 40 % contrast (loop 2), roughness map dropped, normal ×.4
     asph.onBeforeCompile = (sh) => {
       sh.uniforms.tMk = { value: mk };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvm; varying vec2 vUvm;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvm = uvm;');
@@ -987,7 +987,7 @@ async function build(scene, ctx) {
             // asphalt: macro patching (repairs / binder tone), tyre-polished wheel paths (lane centres ±2/±6/±10, paths ±0.85 m)
             float mac = rdN(P / 23.0) * 0.6 + rdN(P / 7.0 + 3.1) * 0.4;
             float lc = mod(abs(o), 4.0) - 2.0, wp = rdBox(abs(lc), 0.85, 0.32, max(wo, 0.05)) * step(abs(o), ${f3(cH - 0.6)});
-            ${RD2 ? `// road-1 rd2: low-contrast terms on the flat procedural albedo (no photo colour → no cracks)
+            ${RD2 ? `// road-1 rd2: low-contrast terms on the flat albedo (+ photo colour at reduced contrast, loop 2)${rd2DetailGLSL(asph)}
             diffuseColor.rgb *= 1.0 + ${f3(RD2.macro)} * (2.0 * mac - 1.0);
             diffuseColor.rgb *= 1.0 - 0.05 * wp * (0.6 + 0.4 * rdN(P / 3.0));
             diffuseColor.rgb *= 1.0 - 0.035 * rdBox(lc, 0.0, 0.35, max(wo, 0.05)) * rdN(vec2(s / 2.0, o));

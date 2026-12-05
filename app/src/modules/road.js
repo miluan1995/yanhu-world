@@ -73,17 +73,22 @@ const RQ = new URLSearchParams(location.search);
 export const RD2 = RQ.get('rd2') === '1' ? {
   albedo: +(RQ.get('rd2a') ?? 0.09),     // linear, never > 0.16
   macro: +(RQ.get('rd2m') ?? 0.04),      // ± macro patching / binder tone (was ± 0.07)
-  agg: +(RQ.get('rd2g') ?? 0.05),        // ± aggregate grain tone, faded by footprint (was ± 0.084)
+  agg: +(RQ.get('rd2g') ?? 0.10),        // ± aggregate grain tone, faded by footprint (was ± 0.084; loop 1 had .05 → eye-level Lsd 4.4 vs photo 12.5)
+  detail: +(RQ.get('rd2d') ?? 0.4),      // loop 2: share of the photo colour map's deviation kept (1 = photo ±26 % with cracks, 0 = flat; loop 1 = 0)
   bump: +(RQ.get('rd2b') ?? 0.18),       // aggregate micro-normal slope amplitude
   nrm: +(RQ.get('rd2n') ?? 0.4),         // photo normal-map strength (was 1)
   rough: +(RQ.get('rd2r') ?? 0.9), polish: 0.14,
 } : null;
 // apply the material-level part (maps / base colour / roughness / normal strength); returns the RD2 table or null
-export function rd2Material(mat, tint = [1, 1, 0.985]) {
+// detail: keep the photo colour map for the asphalt that has the rd2 shader block (rd2DetailGLSL pulls its deviation back to
+// RD2.detail around the flat albedo; the photo map's linear mean is 0.110, so colour = albedo / 0.110 keeps the mean on target)
+export function rd2Material(mat, { tint = [1, 1, 0.985], detail = false } = {}) {
   if (!RD2) return null;
-  const a = Math.min(RD2.albedo, 0.16);
-  mat.map = null; mat.roughnessMap = null; mat.roughness = RD2.rough;
-  mat.color.setRGB(a * tint[0], a * tint[1], a * tint[2], THREE.LinearSRGBColorSpace);
+  const a = Math.min(RD2.albedo, 0.16), k = detail && mat.map && RD2.detail > 0 ? 1 / 0.110 : 1;
+  if (k === 1) mat.map = null;
+  mat.roughnessMap = null; mat.roughness = RD2.rough;
+  mat.color.setRGB(a * k * tint[0], a * k * tint[1], a * k * tint[2], THREE.LinearSRGBColorSpace);
+  mat.userData.rd2Flat = [a * tint[0], a * tint[1], a * tint[2]]; mat.userData.rd2Detail = k !== 1;
   mat.normalScale.set(RD2.nrm, RD2.nrm); mat.needsUpdate = true;
   return RD2;
 }
@@ -96,6 +101,12 @@ export function rd2AggGLSL(P = 'P', fp = 'max(wo, ws)') {
             diffuseColor.rgb *= 1.0 + ${f(RD2.agg)} * (2.0 * rdH(floor(${P} * 25.0)) - 1.0) * rdFa;
             { vec2 q = ${P} * 25.0; float e = 0.5; float n0 = rdN(q), nx = rdN(q + vec2(e, 0.0)), nz = rdN(q + vec2(0.0, e));
               vRdAgg = vec3(nx - n0, 0.0, nz - n0) / e * ${f(RD2.bump)} * rdFa; vRdVar = (1.0 - rdFa) * ${f(RD2.bump * RD2.bump * 0.5)}; }`;
+}
+// loop 2: photo colour deviation scaled to RD2.detail around the flat albedo (call first, right after map_fragment)
+export function rd2DetailGLSL(mat) {
+  if (!RD2 || !mat.userData.rd2Detail) return '';
+  const [r, g, b] = mat.userData.rd2Flat.map((v) => v.toFixed(4));
+  return `\n            diffuseColor.rgb = mix(vec3(${r}, ${g}, ${b}), diffuseColor.rgb, ${RD2.detail.toFixed(3)});   // road-1 loop 2: photo detail at reduced contrast`;
 }
 // declarations (fragment header) and the normal / roughness patches
 export const rd2HeadGLSL = 'vec3 vRdAgg = vec3(0.0); float vRdVar = 0.0;';
