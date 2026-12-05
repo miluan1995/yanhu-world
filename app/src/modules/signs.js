@@ -175,12 +175,13 @@ export function cityFurniture(root, roads, heightAt, lighting) {
 //     crossing at (752, 694) (±22 m as the north slice 【估】). NOT opened where OSM's 滨湖大道 ring crosses at (1040, 950): the 2023 views
 //     at (1044, 956) and (1033, 940) show an unbroken median and green verges, no at-grade road there (OSM / photo conflict → photos).
 //   • 宫灯 masts (the kit lantern = D2_road/05 two-arm mast, long arm over the carriageway) on both outer verges, paired across the road,
-//     1.0 m behind each outer kerb, every 31 m from the south end 【估: bearing fit of 10 side views, residual ≤ 7 m】. East verge up to
+//     1.0 m behind each outer kerb, every 31 m, phase 26 m from the south end 【估: bearing fit of 8 side views at the 9.9 m lateral
+//     distance the forward views give (camera ≈ 5.5 m right of the mid line), rms 4.1 m; the mast at ≈ −5 m lies past the OSM way end】. East verge up to
 //     ≈ (800, 706); west verge only up to ≈ (930, 790) (beyond it the red 围墙 frontage, no masts in the 2023 views). North of the
 //     (752, 694) crossing the views show plain single-arm poles → nothing added (the city lamp layer is not this module's).
 //   • no signals / signs (none identifiable at this zoom → 【待素材】). ?m3js=0 = this section off. Ids continue the jf-m3 numbering.
 const JS = { a: 'way/141301345', b: ['way/484226005'], from: [1218, 1239], to: [688, 672], gaps: [[1092, 1046, 18], [752, 694, 22]],
-  lampSp: 31, lampS0: 3, lampO: 11.0, lampGap: 15, east: [800, 706], west: [930, 790], lift: 0.06, walk: 0.15 };
+  lampSp: 31, lampS0: 26, lampO: 11.0, lampGap: 15, east: [800, 706], west: [930, 790], lift: 0.06, walk: 0.15 };
 function southSlice(kit, roads, heightAt) {
   const A = roads.find(r => r.id === JS.a), B = JS.b.map(id => roads.find(r => r.id === id)).filter(Boolean);
   if (!A || B.length !== JS.b.length) return;
