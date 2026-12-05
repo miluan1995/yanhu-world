@@ -62,7 +62,7 @@ export function marksPlaceGLSL(list, s = 's', o = 'o', w = 'wm') {
     : `wht = max(wht, m1Arrow${m.kind}((${s} - (${f(m.s)})) * (${f(-m.dir)}), (${o} - (${f(m.o)})) * (${f(-m.dir)}), ${w}));   // ${m.id}`).join('\n            ') + '\n';   // trailing newline: the // id comments must not swallow a following brace
 }
 
-// ---------- M1 road-1 (?rd2=1): asphalt albedo / contrast / aggregate (nature-audit-1 round 4) ----------
+// ---------- M1 road-1 (default on, ?rd2=0 off): asphalt albedo / contrast / aggregate (nature-audit-1 round 4) ----------
 // Evidence (research/nature-refs/ENV.md §3): aged asphalt solar albedo ≈ 0.12 mean, ≤ 0.16 (LBNL); 跨湖大道 resurfaced Aug 2022
 // with 50 mm modified basalt AC (dark aggregate) → linear albedo 0.08–0.12 【估】. The photo texture (Poly Haven asphalt_02,
 // CC0) × 0x8a8a88 gave ≈ 0.028 linear (fresh-AC dark) with its cracks and ±26 % tone baked into the colour. rd2: albedo is
@@ -70,8 +70,10 @@ export function marksPlaceGLSL(list, s = 's', o = 'o', w = 'wm') {
 // live in both), its normal map is kept at reduced strength; a 4 cm aggregate micro-normal fades by pixel footprint and the
 // faded slope variance is added to roughness (no sub-pixel shimmer). Roughness dry 0.9, polished wheel paths −0.14 【估】.
 const RQ = new URLSearchParams(location.search);
-export const RD2 = RQ.get('rd2') === '1' ? {
-  albedo: +(RQ.get('rd2a') ?? 0.09),     // linear, never > 0.16
+// retry (IMPOSSIBLE #41, on the ex2 main d8dd8d5): albedo .09 → .06 — offline sim (ex2 P1 curve exact, road delta GPU GB1−GA1 scaled
+// L ∝ a^.82) passes all 7 drone stills up to a ≈ .07 (.09: causeway +.0035 / platform +.0025 over +.002); .06 keeps ≥ .001 margin.
+export const RD2 = RQ.get('rd2') !== '0' ? {
+  albedo: +(RQ.get('rd2a') ?? 0.06),     // linear, never > 0.16 (loops 1–2 .09)
   macro: +(RQ.get('rd2m') ?? 0.04),      // ± macro patching / binder tone (was ± 0.07)
   agg: +(RQ.get('rd2g') ?? 0.10),        // ± aggregate grain tone, faded by footprint (was ± 0.084; loop 1 had .05 → eye-level Lsd 4.4 vs photo 12.5)
   detail: +(RQ.get('rd2d') ?? 0.4),      // loop 2: share of the photo colour map's deviation kept (1 = photo ±26 % with cracks, 0 = flat; loop 1 = 0)
