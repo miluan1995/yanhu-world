@@ -80,7 +80,7 @@ export function diag(scene, camera) {
 //    water / dykes / villages / turbines / clouds stay. Only while the camera is outside the strip's terrain rect (+300 m).
 //  · small shadow casters (?shd=, m, default 160; ?shr= radius, default 25 m): non-instanced casters smaller than ?shr stop casting beyond ?shd
 //    (CSM far cascade reaches 420 m; their shadows are a few texels there).
-const KEEP = /^sl-(terrain|far|face|far-mirror|villages|villages-shadow|wind|cumulus|water|dyke|tao|chip)$/;
+const KEEP = /^sl-(terrain|far|face|far-mirror|villages|villages-shadow|wind|cumulus|vcl|water|dyke|tao|chip)$/;   // cloud-vol-1g: + sl-vcl (unit-sphere bounds → was hidden from far cameras: citywide lost its clouds)
 export function distanceRules(scene, camera) {
   const Q = new URLSearchParams(location.search); if (Q.get('perfd') === '0') return null;
   const SLD = +(Q.get('sldet') ?? 1500), SHD = +(Q.get('shd') ?? 160), SHR = +(Q.get('shr') ?? 25);
@@ -105,7 +105,7 @@ export function distanceRules(scene, camera) {
   if (sl && Q.get('mirfar') !== '0') {
     scene.traverse(o => { if (o.isLight || o.isSky || o.material?.name === 'SkyShader') { o.layers.enable(6); if (o.target) o.target.layers.enable(6); nFar++; } });
     for (const o of sl.children) { let big = false;
-      if (/^sl-(far|face|far-mirror|terrain|cumulus)$/.test(o.name || '')) big = true;
+      if (/^sl-(far|face|far-mirror|terrain|cumulus|vcl)$/.test(o.name || '')) big = true;
       else if (!o.isLight) { const b = new THREE.Box3().setFromObject(o); if (!b.isEmpty() && b.getBoundingSphere(new THREE.Sphere()).radius > 3000) big = true; }
       if (big) { o.traverse(m => m.layers.enable(6)); nFar++; } }
     scene.traverse(o => { if (o.name === 'sl-cumulus') o.traverse(m => m.layers.enable(6)); });

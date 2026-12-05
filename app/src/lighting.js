@@ -21,6 +21,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { cloudShadowUniforms, CUSHADOW } from './wind.js';   // cloud-1: shared cloud-shadow chunk + uniforms
 import { SKY2, S2, S2K, Sky2, S2_FOG_PARS, s2Uniforms } from './skylut.js';   // sky-1: Hillaire LUT sky + aerial perspective (?sky2=1)
+import { vclOn } from './vclouds.js';   // cloud-vol-1: the ray-marched layer replaces Sky.js's procedural clouds
 
 // pass 2 · AO darkens indirect light only (scottstts / 0xDarkMatter render-pipeline.md §6, MIT — method).
 // Quick form: GTAO runs as a texture only; this pass applies it luminance-weighted (lit pixels — mostly direct
@@ -478,6 +479,15 @@ export class Lighting {
     this.su.skyHaze.value = hzv;
     this.su.rayleigh.value = P.R + oc * 2; this.su.turbidity.value = T + oc * 8;
     if (this.su.cloudCoverage) this.su.cloudCoverage.value = P.cc + oc * 0.7;
+    this.vclCC = oc * 0.7;   // cloud-vol-1j: what the main camera keeps of Sky.js clouds under ?vcl=1 (weather veil, not the clear-day pattern)
+    // cloud-vol-1i: with ?vcl=1 the Sky.js clouds stay in the uniform (so the env cube / metered horizon → fog colour, IBL and
+    // exposure = main, and the planar mirror = main); the main camera's own draw of the dome zeroes them (onBeforeRender below).
+    if ((this.vcl ?? (this.vcl = vclOn(this.mobile))) && !this.sky.userData.vclHook) { const sk = this.sky, cc = this.su.cloudCoverage, cam0 = this.camera; sk.userData.vclHook = true;
+      sk.onBeforeRender = (r, s, cam) => { if (cc && cam === cam0) { sk.userData.cc = cc.value; cc.value = this.vclCC ?? 0; } };
+      sk.onAfterRender = (r, s, cam) => { if (cc && cam === cam0 && sk.userData.cc !== undefined) { cc.value = sk.userData.cc; sk.userData.cc = undefined; } };
+      if (this.sky2) { const dm = this.sky2.dome;   // sky-1: the LUT dome draws the same Sky.js cloud field → same main-camera rule
+        dm.onBeforeRender = (r, s, cam) => { if (cc && cam === cam0) { dm.userData.cc = cc.value; cc.value = this.vclCC ?? 0; } };
+        dm.onAfterRender = (r, s, cam) => { if (cc && cam === cam0 && dm.userData.cc !== undefined) { cc.value = dm.userData.cc; dm.userData.cc = undefined; } }; } }
 
     // sky calibration + env (only when the sun moved or weather changed)
     const key = el.toFixed(1) + '|' + oc.toFixed(2) + '|' + T.toFixed(1);
