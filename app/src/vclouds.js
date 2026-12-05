@@ -83,7 +83,8 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
     uK: { value: new THREE.Vector4(q('vclsig', 0.035), q('vcldet', 1), q('cloudfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
     uScale: { value: new THREE.Vector2(1 / q('vclss', 2600), 1 / q('vclds', 900)) },   // shape / detail noise periods (m)
     uD: { value: 20000 },
-    uMir: { value: 0 },   // 1f: 1 while the planar-mirror camera renders the layer
+    uMir: { value: 0 },
+    uOv: { value: 0 },   // weather-fix-1 coupling: 0 = 晴 (as tuned) … 1 = 阴/雨/雪 (flat overcast deck, no towers)   // 1f: 1 while the planar-mirror camera renders the layer
     uSoft: { value: new THREE.Vector4(q('vclcon', 0.7), q('vclmcon', 0.55), q('vclma', 0.8), q('vclme', 0.15)) },   // 1f: contrast main / mirror, mirror alpha ×, mirror edge widening (each side)
     // the shared ATMO uniforms (lighting.js; window.__yhAtmo avoids a circular import) — zeros when ATMO is off = plain fog colour
     uAtmoSunDir: (typeof window !== 'undefined' && window.__yhAtmo?.on) ? window.__yhAtmo.sunDir : { value: new THREE.Vector3(0, 1, 0) },
@@ -102,7 +103,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
       #define NL ${NL}
       #define DETAIL ${T <= 1 ? 0 : 1}
       uniform sampler2D uWx; uniform sampler3D uNoise; uniform vec4 uWind; uniform vec2 uDrift, uC0;
-      uniform vec3 uSun, uSunC, uAmbC, uGndC, uFogC; uniform float uFogD; uniform vec3 uAtmoSunDir, uAtmoScat; uniform float uAtmoG; uniform vec4 uLay, uK; uniform vec2 uScale; uniform float uMir; uniform vec4 uSoft;
+      uniform vec3 uSun, uSunC, uAmbC, uGndC, uFogC; uniform float uFogD; uniform vec3 uAtmoSunDir, uAtmoScat; uniform float uAtmoG; uniform vec4 uLay, uK; uniform vec2 uScale; uniform float uMir; uniform vec4 uSoft; uniform float uOv;
       varying vec3 vDir;
       float hg( float c, float g ) { float g2 = g * g; return ( 1.0 - g2 ) / pow( 1.0 + g2 - 2.0 * g * c, 1.5 ); }   // ×4π
       float rmp( float v, float a, float b, float c, float d ) { return c + ( v - a ) / ( b - a ) * ( d - c ); }
@@ -120,7 +121,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
       float dens( vec3 p, int lod, out float hOut ) {
         float h = ( p.y - uLay.x ) / uLay.y; hOut = h; if ( h < 0.0 || h > 1.0 ) return 0.0;
         vec3 q = p + vec3( uWind.x, 0.0, uWind.y ) * ( h * ${SKEW} );
-        vec2 w = wx( q ); float typ = w.g;
+        vec2 w = wx( q ); float typ = w.g * ( 1.0 - uOv );   // overcast: stratiform only (no cumulus towers)
         float hT = h / mix( 0.38, 1.0, typ );                     // cloud type: stratocumulus fill the lower 38 %, cumulus all of it
         if ( hT >= 1.0 ) return 0.0;
         float sa = 1.0 - pow( clamp( pow( hT, ${BIAS} ) * 2.0 - 1.0, -1.0, 1.0 ), 2.0 );
@@ -217,10 +218,16 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
   mesh.renderOrder = -2; mesh.name = 'sl-vcl'; mesh.userData.noAO = true;
   mesh.onBeforeRender = (r, sc, cam) => { U.uD.value = 0.9 * cam.far; U.uMir.value = cam.name === 'mirror' ? 1 : 0; };
   const SK = q('vclsun', 0.34), AK = q('vclamb', 0.24), sky = new THREE.Color(0.74, 0.82, 1.0), gnd = new THREE.Color(0.42, 0.38, 0.32);
+  // weather-fix-1: window.__yhWx.state.overcast (eased; clear ≤ .5, 阴 .75–.9, 雨/雪 .9). Ramp .5 → .9 so every 晴 reading — and the
+  // review cameras (frozen 晴) — keep the tuned layer: coverage → ?vclcovo .95, cloud type → stratocumulus, direct sun in the cloud
+  // × .25 (thick deck), ambient × .8 (grey bases). Review cams never read live weather (weather.js), so the gate is unaffected.
+  const COVO = q('vclcovo', 0.95);
   const tick = (L, sunDir, scene) => {
+    { const oc = (typeof window !== 'undefined' && window.__yhWx?.state?.overcast) || 0, w = THREE.MathUtils.smoothstep(oc, 0.5, 0.9);
+      U.uOv.value = w; U.uLay.value.z = COV + (COVO - COV) * w; }
     if (sunDir) U.uSun.value.copy(sunDir).normalize();
-    if (L && L.sunI !== undefined) { U.uSunC.value.copy(L.sunCol || U.uSunC.value).multiplyScalar(SK * L.sunI + 0.02);
-      U.uAmbC.value.copy(sky).multiplyScalar(AK * L.sunI + 0.02); U.uGndC.value.copy(gnd).multiplyScalar(AK * L.sunI + 0.01); }
+    if (L && L.sunI !== undefined) { U.uSunC.value.copy(L.sunCol || U.uSunC.value).multiplyScalar((SK * L.sunI + 0.02) * (1 - 0.75 * U.uOv.value));
+      U.uAmbC.value.copy(sky).multiplyScalar((AK * L.sunI + 0.02) * (1 - 0.2 * U.uOv.value)); U.uGndC.value.copy(gnd).multiplyScalar(AK * L.sunI + 0.01); }
     if (scene && scene.fog) { U.uFogC.value.copy(scene.fog.color); U.uFogD.value = scene.fog.density ?? 2.6e-4; }
   };
   return { mesh, tick, shadowMap, base: BASE, thick: THICK, info: { tier: T, NS, NL, base: BASE, thick: THICK, cov: COV } };
