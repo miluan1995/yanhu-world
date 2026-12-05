@@ -57,7 +57,8 @@ jobs:
         only: ${{ fromJSON(needs.build.outputs.shards) }}
     runs-on: ${{ fromJSON(inputs.runner || vars.SHOT_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 240   # 13 SwiftShader shots on a hosted runner: ~4–13 min each
-    defaults: { run: { shell: bash } }   # Windows self-hosted: Git Bash
+    # ci-runner-1b: the shot steps run as node scripts (`shell: node {0}`) — one code path on ubuntu-latest and on the Windows
+    # self-hosted runner, where `bash` on PATH resolves to WSL (C:\Windows\System32\bash.exe) before Git Bash
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: tools/shots }
@@ -67,29 +68,32 @@ jobs:
         with: { name: 'dist-${{ github.run_id }}', path: dist }
       - name: npm install   # self-hosted - no Chrome download; the installed Chrome/Edge comes from PUPPETEER_EXECUTABLE_PATH (runner .env)
         working-directory: tools/shots
+        shell: node {0}
         env: { PUPPETEER_SKIP_DOWNLOAD: "${{ runner.environment == 'self-hosted' && 'true' || 'false' }}" }
-        run: npm install --no-audit --no-fund
+        run: |
+          require('child_process').execSync('npm install --no-audit --no-fund', { stdio: 'inherit' });
       - name: serve dist + shots
         working-directory: tools/shots
+        shell: node {0}
         env: { ONLY: '${{ matrix.only }}', EXTRA: '${{ inputs.extra }}', RUNNER_ENV: '${{ runner.environment }}' }
         run: |
-          # static server in node (no python on the Windows runner); same port / files as the old python http.server
-          cat > _serve.mjs <<'EOF'
-          import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-          const root = path.resolve(process.argv[2]); const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
-            '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
-            '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.ktx2': 'image/ktx2' };
-          http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
+          // static server for dist on 127.0.0.1:4330 (replaces python http.server) + node shots.mjs as a child process
+          const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
+          const root = path.resolve(process.env.GITHUB_WORKSPACE, 'dist'), out = path.join(process.env.GITHUB_WORKSPACE, 'out');
+          const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+            '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm',
+            '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.ktx2': 'image/ktx2' };
+          const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
             const f = path.join(root, p); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }
             fs.stat(f, (e, st) => { if (e || !st.isFile()) { r.writeHead(404); return r.end(); }
               r.writeHead(200, { 'content-type': T[path.extname(f).toLowerCase()] || 'application/octet-stream', 'content-length': st.size });
-              fs.createReadStream(f).pipe(r); }); }).listen(4330, '127.0.0.1');
-          EOF
-          node _serve.mjs "$GITHUB_WORKSPACE/dist" > "$RUNNER_TEMP/http.log" 2>&1 &
-          SRV=$!; trap 'kill $SRV 2>/dev/null || true' EXIT
-          node -e "const o=require('os');console.log('runner',process.env.RUNNER_ENV,o.platform(),o.cpus().length,'cpus',Math.round(o.totalmem()/2**20),'MB')"
-          for i in $(seq 1 20); do node -e "fetch('http://127.0.0.1:4330/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" && break; sleep 1; done
-          node shots.mjs http://127.0.0.1:4330/ "$GITHUB_WORKSPACE/out" 1024 576 "$EXTRA"
+              fs.createReadStream(f).pipe(r); }); });
+          srv.listen(4330, '127.0.0.1', () => {
+            console.log('runner', process.env.RUNNER_ENV, os.platform(), os.cpus().length, 'cpus', Math.round(os.totalmem() / 2 ** 20), 'MB;',
+              'chrome', process.env.PUPPETEER_EXECUTABLE_PATH || '(puppeteer download)');
+            const c = spawn(process.execPath, ['shots.mjs', 'http://127.0.0.1:4330/', out, '1024', '576', process.env.EXTRA || ''], { stdio: 'inherit' });
+            c.on('exit', (code) => { srv.close(); process.exit(code ?? 1); });
+          });
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'shots-${{ github.run_number }}-${{ strategy.job-index }}', path: out, retention-days: 7 }
