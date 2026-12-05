@@ -11,8 +11,8 @@
 //    (grey flat bases, lit tops) + a weak warm ground bounce, energy-conserving step integration (Hillaire 2016, Frostbite) —
 //    the same recipe as takram-design-engineering/three-geospatial packages/clouds (MIT), which itself needs pmndrs
 //    'postprocessing' + its atmosphere package, so it is not dropped in here;
-//  · aerial perspective: transmittance-weighted mean depth (Hillaire 2016) fades the cloud colour into the scene fog colour
-//    (= metered sky horizon) with the deck's clear-air factor (?vclfog), plus a 0→3° horizon fade → clouds sink into the haze band.
+//  · aerial perspective: transmittance-weighted mean depth (Hillaire 2016) fades the cloud colour into the EXISTING scene fog
+//    (ATMO fog colour + forward-scatter lobe, FogExp2 × the deck's ?cloudfog) — no new haze term; 0→3° horizon alpha fade.
 // Geometry: a camera-centred sphere at 0.9 × camera.far, depthWrite off, drawn first among transparents: opaque scene parts
 // (中条山, buildings) occlude it by depth; the planar-mirror camera renders it from the mirrored eye (y → 2·WL − y), which is
 // exactly the reflected view of a horizontal layer. Wind: the shared WIND.uWind / WIND.drift (cloud-1) moves the weather map
@@ -80,9 +80,13 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
     uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uAmbC: { value: new THREE.Color(0.7, 0.76, 0.86) },
     uGndC: { value: new THREE.Color(0.35, 0.33, 0.3) }, uFogC: { value: new THREE.Color(0.73, 0.78, 0.82) }, uFogD: { value: 2.6e-4 },
     uLay: { value: new THREE.Vector4(BASE, THICK, COV, q('vcld', 1)) },       // base, thickness, coverage, density ×
-    uK: { value: new THREE.Vector4(q('vclsig', 0.06), q('vcldet', 1), q('vclfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
+    uK: { value: new THREE.Vector4(q('vclsig', 0.06), q('vcldet', 1), q('cloudfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
     uScale: { value: new THREE.Vector2(1 / q('vclss', 2600), 1 / q('vclds', 900)) },   // shape / detail noise periods (m)
     uD: { value: 20000 },
+    // the shared ATMO uniforms (lighting.js; window.__yhAtmo avoids a circular import) — zeros when ATMO is off = plain fog colour
+    uAtmoSunDir: (typeof window !== 'undefined' && window.__yhAtmo?.on) ? window.__yhAtmo.sunDir : { value: new THREE.Vector3(0, 1, 0) },
+    uAtmoScat: (typeof window !== 'undefined' && window.__yhAtmo?.on) ? window.__yhAtmo.sunScat : { value: new THREE.Color(0, 0, 0) },
+    uAtmoG: (typeof window !== 'undefined' && window.__yhAtmo?.on) ? window.__yhAtmo.scatG : { value: 1 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false, depthTest: true, fog: false, side: THREE.BackSide,
@@ -96,7 +100,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
       #define NL ${NL}
       #define DETAIL ${T <= 1 ? 0 : 1}
       uniform sampler2D uWx; uniform sampler3D uNoise; uniform vec4 uWind; uniform vec2 uDrift, uC0;
-      uniform vec3 uSun, uSunC, uAmbC, uGndC, uFogC; uniform float uFogD; uniform vec4 uLay, uK; uniform vec2 uScale;
+      uniform vec3 uSun, uSunC, uAmbC, uGndC, uFogC; uniform float uFogD; uniform vec3 uAtmoSunDir, uAtmoScat; uniform float uAtmoG; uniform vec4 uLay, uK; uniform vec2 uScale;
       varying vec3 vDir;
       float hg( float c, float g ) { float g2 = g * g; return ( 1.0 - g2 ) / pow( 1.0 + g2 - 2.0 * g * c, 1.5 ); }   // ×4π
       float rmp( float v, float a, float b, float c, float d ) { return c + ( v - a ) / ( b - a ) * ( d - c ); }
@@ -173,9 +177,13 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
         }
         float a = 1.0 - Tr; if ( a < 0.003 ) discard;
         float dm = tw / max( ws, 1e-5 );
-        float f = exp( - uFogD * uK.z * dm );                                       // clear air above the haze (deck uCF)
-        vec3 col = L / a;
-        col = mix( uFogC, col, f );
+        // cloud-vol-1d: NO new haze term — the clouds fade into the scene's existing fog exactly as the old deck did
+        // (lighting.js ATMO chain: fogColor = metered sky horizon + the shared forward-scatter lobe yhFc; FogExp2 density ×
+        // the deck's clear-air factor ?cloudfog .15, saltlake.js uCF), evaluated at the transmittance-weighted mean depth
+        // (Hillaire 5.9.1) instead of the fragment depth. ENV.md: one atmosphere, one veil.
+        float fogFactor = 1.0 - exp( - uFogD * uK.z * dm );
+        vec3 yhFc = uFogC + uAtmoScat * pow( max( dot( rd, uAtmoSunDir ), 0.0 ), max( uAtmoG, 1.0 ) );
+        vec3 col = mix( L / a, yhFc, fogFactor );
         a *= smoothstep( 0.002, 0.05, rd.y );                                        // sink into the horizon band
         gl_FragColor = vec4( col, a );
         #include <tonemapping_fragment>
