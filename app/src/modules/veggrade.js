@@ -15,7 +15,8 @@ export function vgrParams(Q) {
   const n = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
   const on = Q.get('vgr') !== '0';   // veg-grade-1: default on after gate 12/12 (?vgr=0 = off = pre-veg-grade look)
   const P = { k: n('vgrk', 0.3), kn: n('vgrn', 1.0), d0: n('vgrd0', 40), d1: n('vgrd1', 220), s: n('vgrs', 1.3), r: n('vgrr', 0.88),
-    g: n('vgrg', 1), c: n('vgrc', 0.15), cs: n('vgrcs', 1.2), h0: n('vgrh0', 4), h1: n('vgrh1', 25) };
+    g: n('vgrg', 1), c: n('vgrc', 0.15), cs: n('vgrcs', 1.2), h0: n('vgrh0', 4), h1: n('vgrh1', 25),
+    soft: Q.get('gr2') === '1' && Q.get('gr2soft') !== '0' };   // grass-1: soft clump field (the hard Voronoi cells read as polygons at eye level)
   const x = (Q.get('vgrx') || '').split(',').filter(Boolean);   // material groups left ungraded
   return { on, P, x, U: { uVgr: { value: new Float32Array([P.k, P.kn, P.d0, P.d1]) }, uVgr2: { value: new Float32Array([P.s, P.r, P.h0, P.h1]) },
     uVgr3: { value: new Float32Array([P.c, P.cs, 0, 0]) } } };
@@ -34,13 +35,17 @@ export function vegGrade(mat, V, LK, WL = 0) {
       float vgClump(vec2 x) { vec2 c = floor(x), f = fract(x); float d = 9.0, h = 0.0;
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(i, j), o = vgH2(c + g); float e = length(g + o - f); if (e < d) { d = e; h = fract(o.x * 7.31 + o.y * 3.17); } }
         return h; }
+      // grass-1 (?gr2=1): smooth Voronoi (exp-weighted cell values, contrast-restored) → same clumps, no polygon edges at eye level
+      float vgClumpS(vec2 x) { vec2 c = floor(x), f = fract(x); float ws = 0.0, hs = 0.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(i, j), o = vgH2(c + g); vec2 r = g + o - f; float w = exp(-6.0 * dot(r, r)); hs += w * fract(o.x * 7.31 + o.y * 3.17); ws += w; }
+        return clamp(0.5 + (hs / ws - 0.5) * 1.8, 0.0, 1.0); }
       ` : '') + sh.fragmentShader.replace('#include <lights_physical_fragment>', `{
       vec3 vc = diffuseColor.rgb; float vy = dot(vc, vec3(0.2126, 0.7152, 0.0722));
       vec3 vg = max(vec3(vy) + (vc - vy) * uVgrB.x, 0.0); vg.r *= uVgrB.y;
       vg *= uVgrG.x;
-      ${clump > 0 ? `{ float ch = vgClump(vVgW.xz / uVgrC.y); float vy2 = dot(vg, vec3(0.2126, 0.7152, 0.0722));
+      ${clump > 0 ? `{ float ch = ${V.P.soft ? 'vgClumpS' : 'vgClump'}(vVgW.xz / uVgrC.y); float vy2 = dot(vg, vec3(0.2126, 0.7152, 0.0722));
         vg *= 1.0 + uVgrG.y * (ch * 2.0 - 1.0);
-        vg = mix(vg, vy2 * vec3(1.35, 1.15, 0.55), 0.5 * step(0.88, ch)); }` : ''}
+        vg = mix(vg, vy2 * vec3(1.35, 1.15, 0.55), 0.5 * ${V.P.soft ? 'smoothstep(0.8, 0.94, ch)' : 'step(0.88, ch)'}); }` : ''}
       float vfar = smoothstep(uVgrA.z, uVgrA.w, length(vViewPosition));
       if (uVgrB.w > 0.0) vfar *= smoothstep(uVgrB.z, uVgrB.w, abs(cameraPosition.y - uVgrG.z));
       vg *= mix(uVgrA.y, uVgrA.x, vfar * (1.0 - uVgrG.w));
@@ -48,5 +53,5 @@ export function vegGrade(mat, V, LK, WL = 0) {
       #include <lights_physical_fragment>`);
     if (!sh.fragmentShader.includes('uVgrB.y;')) console.warn('vgr: anchor missing', mat.name || mat.type);
   };
-  mat.customProgramCacheKey = () => pk() + ':vgr' + grp; mat.needsUpdate = true; return mat;
+  mat.customProgramCacheKey = () => pk() + ':vgr' + grp + (V.P.soft ? 's' : ''); mat.needsUpdate = true; return mat;
 }
