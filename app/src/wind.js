@@ -36,7 +36,8 @@ const tick = (now) => {
   const u = WIND.uWind.value;
   if (FROZEN) { u.w = CT; if (CUDRIFT) WIND.drift.set(u.x * u.z * CLOUD_K * CT, u.y * u.z * CLOUD_K * CT); }
   else { const t = now / 1000 + CT, dt = last === null ? 0 : Math.min(t - last, 0.25); last = t; u.w = t;
-    if (CUDRIFT) WIND.drift.x += u.x * u.z * CLOUD_K * dt, WIND.drift.y += u.y * u.z * CLOUD_K * dt; }
+    if (CUDRIFT) { const P = 72000, w = (v) => ((v % P) + P) % P;   // = CU_P: clouds, deck (8 × 9 km) and shadow map all repeat by it
+      WIND.drift.set(w(WIND.drift.x + u.x * u.z * CLOUD_K * dt), w(WIND.drift.y + u.y * u.z * CLOUD_K * dt)); } }
   requestAnimationFrame(tick); };
 if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(tick);
 export const simTime = () => WIND.uWind.value.w;
