@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr, facadeTexture } from './materials.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { volumetricCumulus } from './vcloud.js';
+import { vclOn, cloudLayer } from './vclouds.js';   // cloud-vol-1: ray-marched cloud layer (?vcl=1)
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
@@ -1670,7 +1671,8 @@ async function build(scene, ctx) {
   // Opt-out ?slc=0. Cover 0.45 【估, from target stills】. Scene-level look (sky) belongs to lighting.js; this is
   // only active with ?sl=1 and is a proposal to move there.
   let cuDeck = null;
-  if (Q.get('slc') !== '0') {
+  const VCL = vclOn(!!ctx.lighting?.mobile);   // cloud-vol-1: the layer replaces deck + box cumulus (+ Sky.js clouds, lighting.js)
+  if (Q.get('slc') !== '0' && !VCL) {
     const S = 256, a = new Uint8Array(S * S * 4); let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     const oct = [[4, 0.5], [8, 0.25], [16, 0.14], [32, 0.07], [64, 0.04]].map(([f, w]) => { const g = new Float32Array(f * f); for (let i = 0; i < g.length; i++) g[i] = rnd(); return [f, w, g]; });
     const sm = (t) => t * t * (3 - 2 * t), cover = +(Q.get('cloud') || 0.55), CSOFT = +(Q.get('cloudsoft') || 0.3);   // r8 c1: .45/.18 → .55/.3 (FLIP neutral, more cloud in the basin mirror like the target)   // r8: ?cloudsoft= edge width of the deck mask
@@ -1701,7 +1703,18 @@ async function build(scene, ctx) {
   // Instanced cylindrical billboards (yaw toward the camera only, so the planar-mirror camera — same x/z — sees the same
   // cloud flipped, as a real reflection), 2×2 procedural atlas, 36 clouds on a 7–28 km ring, bases 1.4–2.1 km above the lake
   // 【估 cover/sizes】; fogged by the shared height haze (clear air at cloud height). ?cu=0 off, ?cun= count, ?cubk= brightness.
-  if (Q.get('cu') !== '0') try {
+  if (VCL) try {
+    const C0 = new THREE.Vector3(1800, 0, 2400), V = cloudLayer({ WL, C0, mobile: !!ctx.lighting?.mobile });
+    root.add(V.mesh); window.__slvcl = V.info;
+    const CSH = CUSHADOW ? +(Q.get('cushs') ?? 0.15) : 0;
+    if (CSH > 0) { CUSH.map.value = V.shadowMap(); CUSH.sh.value.y = +(Q.get('cush') ?? (V.base + 0.3 * V.thick)); CUSH.geo.value.set(0, 0, C0.x, C0.z); }
+    const tickL = () => { const L = ctx.lighting, sp = L?.su?.sunPosition?.value; V.tick(L, sp, scene);
+      if (CSH > 0) { if (sp) CUSH.sun.value.copy(sp).normalize();
+        CUSH.sh.value.x = CSH * THREE.MathUtils.smoothstep(L?.sunEl ?? 45, 5, 15); CUSH.geo.value.x = WIND.drift.x; CUSH.geo.value.y = WIND.drift.y; }
+      requestAnimationFrame(tickL); };
+    requestAnimationFrame(tickL);
+  } catch (e) { console.error('cloud-vol-1 layer failed', e); }
+  if (Q.get('cu') !== '0' && !VCL) try {
     const n = +(Q.get('cun') || 80), CUW = +(Q.get('cuw') || 0.55),   // r8 c3: 36 × 1 → 80 × .55 (target: many small cumulus over the ridge; FLIP neutral)
       atlasF = () => cumulusAtlas();   // r8: ?cuw= cloud size ×   // r10: built only for the sprite path
     const pg = new THREE.PlaneGeometry(1, 0.5); pg.translate(0, 0.25, 0);
