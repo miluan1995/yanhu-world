@@ -29,7 +29,7 @@ export async function applyBake(root, { THREE, base, Q }) {
     const recv = RECV.test(o.name) || (!o.name && !o.isInstancedMesh); for (const m of ms) (recv ? recvM : otherM).add(m); });
   let n = 0;
   for (const m of recvM) {
-    if (otherM.has(m) || !m || !m.isMeshStandardMaterial) continue;
+    if (otherM.has(m) || !m || !m.isMeshStandardMaterial || (m.userData.hooks || []).includes('lm')) continue;   // bake-2: UV2 lightmap has it
     const prev = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => {
       prev.call(m, sh, r);

@@ -1673,6 +1673,9 @@ async function build(scene, ctx) {
   // the 400 m backdrop copy from it
   if (Q.get('mirhide')) { const L = Q.get('mirhide').split(',');
     root.traverse(o => { if (o.isMesh && o.name && L.some(p => o.name.startsWith(p))) { if (o.name === 'sl-far-mirror') mirror.show = mirror.show.filter(x => x !== o); else mirror.hide.push(o); } }); }
+  // bake-2: ?bake=1 adds the Blender UV2 lightmaps of the structures (src/lightmap.js, tools/bake/lm/); before the ground bake,
+  // which then skips the lightmapped materials
+  if (Q.get('bake') === '1') try { await (await import('./lightmap.js')).applyLightmaps(root, { THREE, base: B, Q }); } catch (e) { console.error('lightmaps failed', e); }
   // Blender-baked sun visibility + sky occlusion (src/bake.js, tools/bake/); default on since bake b2 (?bake=0 = off)
   if (Q.get('bake') !== '0') try { await (await import('./bake.js')).applyBake(root, { THREE, base: B, Q }); } catch (e) { console.error('bake maps failed', e); }
   (window.__yhRegister || ctx.lighting?.register?.bind(ctx.lighting))?.(root);
