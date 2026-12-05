@@ -146,7 +146,7 @@ export function applyFacadeAtlas(mat) {
         vec3 col = tex.rgb * mix(vec3(1.0), vColor.rgb, msk.g);
         int si = int(facH(cell + vec2(vFac.x * 3.1, floor(vColor.r * 97.0))) * 7.99);
         col = mix(col, tex.rgb * uSignPal[si], msk.b);
-        ${kitOk ? `if (vFac.x < 6.5${KIT_MODE === 'slice' ? ' && vFac.y > 1.5' : ''}) { vec4 kf = kitFacade(fu, vColor.rgb, vAge, floor(vFac.x + 0.5), mod(vFac.y, 2.0)); col = kf.rgb; msk.r = kf.a; }   // module-m4 kit (slice: aFac.y + 2 marks the slice buildings)` : ''}
+        ${kitOk ? `if (vFac.x < 6.5${KIT_MODE === 'slice' ? ' && vFac.y > 1.5' : ''}) { vec4 kf = kitFacade(fu, vColor.rgb, vAge, floor(vFac.x + 0.5), mod(vFac.y, 2.0), floor(vFac.y * 0.5 + 0.01) - 1.0); col = kf.rgb; msk.r = kf.a; }   // module-m4 kit (slice: aFac.y + 2 marks the slice buildings)` : ''}
         diffuseColor.rgb *= col; gFacGlass = msk.r;
       }`)
       .replace('#include <color_fragment>', '')
