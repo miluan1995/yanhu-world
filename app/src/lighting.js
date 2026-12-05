@@ -19,6 +19,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
+import { cloudShadowUniforms, CUSHADOW } from './wind.js';   // cloud-1: shared cloud-shadow chunk + uniforms
 
 // pass 2 · AO darkens indirect light only (scottstts / 0xDarkMatter render-pipeline.md §6, MIT — method).
 // Quick form: GTAO runs as a texture only; this pass applies it luminance-weighted (lit pixels — mostly direct
@@ -384,8 +385,8 @@ export class Lighting {
         if (this.csm) {
           this.csm.setupMaterial(m);
           const csmHook = m.onBeforeCompile;
-          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (ATMO_ON) Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: ATMO.sunScat, uAtmoG: ATMO.scatG }); if (hasOrig) orig.call(m, sh, r); };
-        }
+          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (ATMO_ON) Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: ATMO.sunScat, uAtmoG: ATMO.scatG }); cloudShadowUniforms(sh); if (hasOrig) orig.call(m, sh, r); };
+        } else if (CUSHADOW) m.onBeforeCompile = (sh, r) => { cloudShadowUniforms(sh); if (hasOrig) orig.call(m, sh, r); };   // cloud-1: projected cloud shadows (wind.js)
         m.customProgramCacheKey = () => 'yh:' + (this.csm ? 'csm:' : '') + tag;
         m.needsUpdate = true;
       }

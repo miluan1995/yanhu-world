@@ -13,7 +13,8 @@ import { pbr, facadeTexture } from './materials.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
-import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor } from './modules/vegetation.js';   // module kit M2
+import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
+import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL } from './modules/road.js';   // module kit M1
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
@@ -1175,7 +1176,7 @@ async function build(scene, ctx) {
           ph = instanceMatrix[3].xz;
           #endif
           float hgt = max(transformed.y - 2.4, 0.0);
-          transformed.xz += vec2(sin(uTime * 1.7 + ph.x * 0.31 + transformed.y), cos(uTime * 1.3 + ph.y * 0.27 + transformed.x)) * 0.035 * hgt; }`);
+          transformed.xz += vec2(sin(uTime * 1.7 + ph.x * 0.31 + transformed.y), cos(uTime * 1.3 + ph.y * 0.27 + transformed.x)) * ${TREESWAY ? '0.0' : '0.035'} * hgt; }`);   // cloud-1: wall-clock flutter → windSway (?treesway=0 = before)
         sh.fragmentShader = 'uniform float uTrans;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
         { vec3 Vv = normalize(vViewPosition); float bk = pow(max(dot(Vv, -directionalLights[0].direction), 0.0), 3.0) * 0.7 + 0.3 * max(dot(-normal, directionalLights[0].direction), 0.0);
@@ -1625,6 +1626,7 @@ async function build(scene, ctx) {
   // cloud highlights + local contrast of the target film. Tileable fbm (integer-frequency value noise), 9 km tile.
   // Opt-out ?slc=0. Cover 0.45 【估, from target stills】. Scene-level look (sky) belongs to lighting.js; this is
   // only active with ?sl=1 and is a proposal to move there.
+  let cuDeck = null;
   if (Q.get('slc') !== '0') {
     const S = 256, a = new Uint8Array(S * S * 4); let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     const oct = [[4, 0.5], [8, 0.25], [16, 0.14], [32, 0.07], [64, 0.04]].map(([f, w]) => { const g = new Float32Array(f * f); for (let i = 0; i < g.length; i++) g[i] = rnd(); return [f, w, g]; });
@@ -1637,6 +1639,7 @@ async function build(scene, ctx) {
       a[i] = a[i + 1] = a[i + 2] = Math.round(d * 255); a[i + 3] = 255; }
     const t = new THREE.DataTexture(a, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
     const SZ = 60000; t.repeat.set(SZ / 9000, SZ / 9000);
+    cuDeck = { a, S };   // cloud-1: the deck's coverage also feeds the cloud-shadow map
     const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, alphaMap: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, emissive: 0xdfe6ee, emissiveIntensity: 0, fog: true });
     // r3: real cumulus sits in clearer air than the ground haze: with the scene fog (15 km visibility) the deck was
     // fog-grey beyond ~5 km, so the low sky band and its reflection in the west/east lake had no clouds (?cloudfog=)
@@ -1646,7 +1649,8 @@ async function build(scene, ctx) {
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), cm); cloud.rotation.x = -Math.PI / 2; cloud.position.set(1800, 1800, 2400); cloud.renderOrder = -1;
     cloud.castShadow = false; cloud.receiveShadow = false; root.add(cloud);
     // underside brightness: tie the emissive to the sun so the deck reads white at noon and warm-dim at dusk
-    const tickC = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) { cm.emissive.copy(L.sunCol || cm.emissive); cm.emissiveIntensity = (+(Q.get('cloudE') || 0.4)) * L.sunI + 0.02; } requestAnimationFrame(tickC); };
+    const tickC = () => { const L = ctx.lighting; t.offset.set(-WIND.drift.x / 9000, WIND.drift.y / 9000);   // cloud-1: deck drifts with the wind
+      if (L && L.sunI !== undefined) { cm.emissive.copy(L.sunCol || cm.emissive); cm.emissiveIntensity = (+(Q.get('cloudE') || 0.4)) * L.sunI + 0.02; } requestAnimationFrame(tickC); };
     requestAnimationFrame(tickC);
   }
 
@@ -1669,7 +1673,25 @@ async function build(scene, ctx) {
     if (CUQ > 0) {
       const vim = volumetricCumulus(list, { tier: CUQ, Q }); root.add(vim); window.__slcu = vim.userData.info;
       vim.userData.noAO = true;   // look-4: out of the GTAO prepass so its depth = land only (AtmoGrade far-land weight; AO fades out by 500 m anyway)
-      const tickV = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) vim.userData.tick(L, L.su?.sunPosition?.value); requestAnimationFrame(tickV); };
+      // cloud-1 · cloud-shadow coverage map (wind.js chunk): the cumulus footprints + the deck (× ?cudeck=) top-down over the
+      // 72 km tile; strength ?cushs= on the direct sun term, faded in with the sun 5° → 15° (dusk keeps main's look)
+      const CSH = CUSHADOW ? +(Q.get('cushs') ?? 0.15) : 0, CDW = +(Q.get('cudeck') ?? 0.5);
+      if (CSH > 0) { const N = 1024, m = new Uint8Array(N * N), px = CU_P / N, ex = C0.x - CU_P / 2, ez = C0.z - CU_P / 2;
+        if (cuDeck && CDW > 0) { const { a, S } = cuDeck;
+          for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ex + (i + 0.5) * px, z = ez + (j + 0.5) * px;
+            const u = ((((x - (1800 - 30000)) / 9000) % 1) + 1) % 1, v = ((((30000 - (z - 2400)) / 9000) % 1) + 1) % 1;
+            m[j * N + i] = Math.round(a[(((v * S) | 0) * S + ((u * S) | 0)) * 4] * CDW); } }
+        for (const [x, , z, w] of list) { const rx = 0.485 * w, rz = 0.407 * w;
+          for (let j = Math.floor((z - rz - ez) / px); j <= Math.ceil((z + rz - ez) / px); j++) for (let i = Math.floor((x - rx - ex) / px); i <= Math.ceil((x + rx - ex) / px); i++) {
+            const r = Math.hypot((ex + (i + 0.5) * px - x) / rx, (ez + (j + 0.5) * px - z) / rz); if (r >= 1) continue;
+            const c = 0.85 * THREE.MathUtils.smoothstep(1 - r, 0, 0.45), k = ((j % N) + N) % N * N + ((i % N) + N) % N; m[k] = Math.max(m[k], Math.round(c * 255)); } }
+        const mt = new THREE.DataTexture(m, N, N, THREE.RedFormat, THREE.UnsignedByteType); mt.wrapS = mt.wrapT = THREE.RepeatWrapping;
+        mt.magFilter = THREE.LinearFilter; mt.minFilter = THREE.LinearMipmapLinearFilter; mt.generateMipmaps = true; mt.unpackAlignment = 1; mt.needsUpdate = true;
+        CUSH.map.value = mt; CUSH.sh.value.y = +(Q.get('cush') ?? 1850); CUSH.geo.value.set(0, 0, C0.x, C0.z); }
+      const tickV = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) vim.userData.tick(L, L.su?.sunPosition?.value);
+        if (CSH > 0) { const sp = L?.su?.sunPosition?.value; if (sp) CUSH.sun.value.copy(sp).normalize();
+          CUSH.sh.value.x = CSH * THREE.MathUtils.smoothstep(L?.sunEl ?? 45, 5, 15); CUSH.geo.value.x = WIND.drift.x; CUSH.geo.value.y = WIND.drift.y; }
+        requestAnimationFrame(tickV); };
       requestAnimationFrame(tickV);
     } else {
     const cmat = new THREE.MeshBasicMaterial({ map: atlasF(), transparent: true, depthWrite: false, fog: true, color: 0xffffff });
@@ -1710,6 +1732,10 @@ async function build(scene, ctx) {
   // bake-2: ?bake=1 adds the Blender UV2 lightmaps of the structures (src/lightmap.js, tools/bake/lm/); before the ground bake,
   // which then skips the lightmapped materials
   if (Q.get('bake') === '1') try { await (await import('./lightmap.js')).applyLightmaps(root, { THREE, base: B, Q }); } catch (e) { console.error('lightmaps failed', e); }
+  // cloud-1 · wind sway on the strip's trees (trunks + crowns, causeway and 观景台) and every alpha card (hedge leaf cards, tufts)
+  if (TREESWAY) { const sw = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || sw.has(m)) return; sw.add(m);
+    if (treeKit && m === treeKit.trunkMat) windSway(m, 'tree'); else if (treeKit && m === treeKit.crownMat) windSway(m, 'crown');
+    else if (String(m.customProgramCacheKey()).includes('cardfade')) windSway(m, 'card'); }); }
   // Blender-baked sun visibility + sky occlusion (src/bake.js, tools/bake/); default on since bake b2 (?bake=0 = off)
   if (Q.get('bake') !== '0') try { await (await import('./bake.js')).applyBake(root, { THREE, base: B, Q }); } catch (e) { console.error('bake maps failed', e); }
   (window.__yhRegister || ctx.lighting?.register?.bind(ctx.lighting))?.(root);
@@ -1728,7 +1754,7 @@ async function build(scene, ctx) {
   // look-4: the open lake's mirror saturation follows daylight like uMirSat; ?mirsato= fixes it, ?mirsat= alone fixes both (old behaviour)
   const MSO_DAY = +(Q.get('mirsato') ?? MSO_DEF), MSO_FIX = Q.get('mirsato') !== null;
   if (MSO_FIX) U.uMirSatO.value = MSO_DAY; else if (MS_FIX) U.uMirSatO.value = MS_DAY;
-  const tick = () => { U.uTime.value = (performance.now() - t0) / 1000;
+  const tick = () => { U.uTime.value = FROZEN ? simTime() : (performance.now() - t0) / 1000;   // cloud-1: review cameras freeze the clock (?ct=)
     if (!MS_FIX) { const el = ctx.lighting?.sunEl; U.uMirSat.value = el === undefined ? MS_DAY : 1 + (MS_DAY - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
     if (!MSO_FIX && !MS_FIX) { const el = ctx.lighting?.sunEl, d = MSO_DAY; U.uMirSatO.value = el === undefined ? d : 1 + (d - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
     { const el = ctx.lighting?.sunEl, cz = ctx.lighting?.camera?.position.z, F = window.__slFarLk;   // look-4 C2: salt-lake noon weight

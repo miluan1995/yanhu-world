@@ -10,6 +10,12 @@
 // Quality tiers ?cuq= : 1 mobile/low (10 view steps, 2 sun steps, 32³ noise, no detail erosion) · 2 desktop default (16, 3, 48³) · 3 (28, 4, 48³).
 // ?cuq=0 keeps the r9 billboard sprites (handled by the caller). Knobs: ?cusun= (.42, run d2: causeway p99 226 → 223), ?cuamb=, ?cusig=, ?cucov=, ?cudet=, ?cums=.
 import * as THREE from 'three';
+import { WIND, CU_P } from './wind.js';
+// cloud-1 · motion: every box drifts with the live wind at cloud height (WIND.drift, metres) and is wrapped into a
+// CU_P = 72 km tile centred on the camera (x/z, so the planar-mirror camera wraps identically); the outer 3 km of the tile fade
+// to nothing so a cloud never pops where it re-enters. The initial field (≤ 28 km from the 盐湖 centre) is untouched at
+// drift 0 while the camera is within 8 km of it → frozen review shots (ct = 0) render exactly main's sky. Shape evolves over
+// minutes: the shape-noise lookup scrolls ~0.1 of its period per 3 min (uWind.w = sim time), the detail noise as before.
 
 export function noise3D(N, seed = 7) {
   let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -55,20 +61,24 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: true, side: THREE.FrontSide });
   const U = { uNoise: { value: tex }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uAmbC: { value: new THREE.Color(0.7, 0.76, 0.86) },
     uSig: { value: +(Q.get('cusig') || 0.018) }, uCov: { value: +(Q.get('cucov') || 0.5) }, uDet: { value: +(Q.get('cudet') || 0.35) },
-    uMs: { value: +(Q.get('cums') || 1) }, uTime: { value: 0 } };
+    uMs: { value: +(Q.get('cums') || 1) }, uWind: WIND.uWind, uCuD: { value: WIND.drift } };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aSeed; varying vec3 vCW; varying vec3 vWP; varying vec4 vSeed; varying float vSc;`)
+      attribute vec4 aSeed; varying vec3 vCW; varying vec3 vWP; varying vec4 vSeed; varying float vSc; varying float vEdge; uniform vec2 uCuD;`)
       .replace('#include <project_vertex>', `
         vec3 ctr = ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; float sc = length( ( modelMatrix * instanceMatrix )[ 0 ].xyz );
-        vec4 wp = modelMatrix * instanceMatrix * vec4( transformed, 1.0 ); vCW = ctr; vWP = wp.xyz; vSeed = aSeed; vSc = sc;
+        vec4 wp = modelMatrix * instanceMatrix * vec4( transformed, 1.0 );
+        { vec2 rel = ctr.xz + uCuD - cameraPosition.xz; rel = mod( rel + ${(CU_P/2).toFixed(1)}, ${CU_P.toFixed(1)} ) - ${(CU_P/2).toFixed(1)};   // cloud-1 drift + wrap
+          vec2 sh = rel + cameraPosition.xz - ctr.xz; ctr.xz += sh; wp.xz += sh;
+          vEdge = 1.0 - smoothstep( ${(CU_P/2-3000).toFixed(1)}, ${(CU_P/2).toFixed(1)}, max( abs( rel.x ), abs( rel.y ) ) ); }
+        vCW = ctr; vWP = wp.xyz; vSeed = aSeed; vSc = sc;
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler3D;
       #define CU_DETAIL ${tier <= 1 ? 0 : 1}   // r10c: tier 1 skips the detail erosion (with 10 steps it only aliased into grain)
-      uniform sampler3D uNoise; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uAmbC; uniform float uSig, uCov, uDet, uMs, uTime;
-      varying vec3 vCW; varying vec3 vWP; varying vec4 vSeed; varying float vSc;
+      uniform sampler3D uNoise; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uAmbC; uniform float uSig, uCov, uDet, uMs; uniform vec4 uWind;
+      varying vec3 vCW; varying vec3 vWP; varying vec4 vSeed; varying float vSc; varying float vEdge;
       const vec3 HB = vec3( ${HX.toFixed(3)}, ${HY.toFixed(3)}, ${HZ.toFixed(3)} );
       // density at q = local position / width, q.y in [0, 2 HB.y] (base at 0)
       float cuDens( vec3 q ) {
@@ -79,11 +89,11 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
         float R = 0.97 * sqrt( max( 1.0 - pow( h, 1.6 - 0.7 * vSeed.w ), 0.0 ) ) * smoothstep( 0.0, 0.03, h );
         float env = clamp( 1.0 - r / max( R, 1e-3 ), 0.0, 1.0 );
         if ( env <= 0.0 ) return 0.0;   // outside the envelope: no texture fetch (most of each box is empty)
-        vec4 n = texture( uNoise, q * vec3( 1.15, 1.6, 1.15 ) + vSeed.xyz );
+        vec4 n = texture( uNoise, q * vec3( 1.15, 1.6, 1.15 ) + vSeed.xyz + vec3( 0.33, 0.55, 0.17 ) * ( uWind.w * 5.5e-4 ) );   // cloud-1: slow evolution
         float d = clamp( ( n.r - ( 1.0 - env ) * mix( 0.6, 1.1, h ) - ( 1.0 - uCov ) * 0.4 + 0.2 ) / 0.25, 0.0, 1.0 ) * smoothstep( 0.0, 0.12, env );
         if ( d <= 0.0 ) return 0.0;
 #if CU_DETAIL
-        float dn = texture( uNoise, q * 4.3 + vSeed.zxy + vec3( uTime * 0.002, 0.0, 0.0 ) ).g;
+        float dn = texture( uNoise, q * 4.3 + vSeed.zxy + vec3( uWind.w * 0.002, 0.0, 0.0 ) ).g;
         d = clamp( d - ( 1.0 - dn ) * uDet * ( 1.0 - d ) * mix( 1.0, 0.6, h ), 0.0, 1.0 );   // erode the edges only
 #endif
         return d * mix( 0.75, 1.0, h );
@@ -116,11 +126,11 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
             T *= tr; if ( T < 0.02 ) break;
           }
         }
-        float a = 1.0 - T; if ( a < 0.003 ) discard;
+        float a = ( 1.0 - T ) * vEdge; if ( a < 0.003 ) discard;
         diffuseColor = vec4( L / a, a * opacity );
       }`);
   };
-  mat.customProgramCacheKey = () => 'vcu' + tier + JIT;
+  mat.customProgramCacheKey = () => 'vcu' + tier + JIT + 'w';
   const im = new THREE.InstancedMesh(g, mat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion();
   let sd = 131; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   list.forEach(([x, y, z, w], i) => { M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(w, w, w)); im.setMatrixAt(i, M);
@@ -130,7 +140,7 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
   const SK = +(Q.get('cusun') || 0.42), AK = +(Q.get('cuamb') || 0.2), sky = new THREE.Color(0.78, 0.85, 1.0);
   im.userData.tick = (L, sunDir) => { if (sunDir) U.uSun.value.copy(sunDir).normalize();
     U.uSunC.value.copy(L.sunCol || U.uSunC.value).multiplyScalar(SK * L.sunI + 0.02); U.uAmbC.value.copy(sky).multiplyScalar(AK * L.sunI + 0.02);
-    U.uTime.value = performance.now() / 1000; };
+  };
   im.userData.info = { tier, N, STEPS, LSTEPS };
   return im;
 }

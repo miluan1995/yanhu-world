@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { windSway } from './modules/vegetation.js';   // cloud-1
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
@@ -335,6 +336,7 @@ function streetKit(Q) {
     const t2 = t.toNonIndexed(), c2 = c.toNonIndexed(); t2.deleteAttribute('uv'); c2.deleteAttribute('uv'); col(t2, 0.16, 0.12, 0.08); col(c2, 0.09, 0.15, 0.05);
     for (const g of [t2, c2]) g.computeVertexNormals(); return [t2, c2]; })();
   const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true });
+  windSway(treeMat, 'city');   // cloud-1: city trees sway with the live wind (?treesway=0 off)
   return {
     mat(o) { if (off && /^city_(road|walk|water)$/.test(o.material?.name || '')) { o.visible = false; return true; }
       const nm = o.material?.name, g = o.geometry;

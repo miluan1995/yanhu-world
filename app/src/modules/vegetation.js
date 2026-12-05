@@ -3,6 +3,7 @@
 // their own params. Own code, MIT like the repo. Lookdev: ?lookdev=veg (fixed close-up camera, review shot lookdev_veg_noon).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { WIND, TREESWAY } from '../wind.js';   // cloud-1: shared live wind (windSway at the end)
 
 // Defaults = detail-2 r2 盐湖大道 street tree (young deciduous, 2.75 m clear stem) 【估 sizes】; tuft colour from the 屿境
 // target veg stats (h .30–.35, s .27–.30, v .20–.34 over 6 stills). HSL ranges are three.js linear-space setHSL values.
@@ -130,4 +131,34 @@ export function cardFade(mat, near, far, upN = true) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); }
   };
   mat.customProgramCacheKey = () => 'cardfade' + near + far + upN; return mat;
+}
+// cloud-1 · wind sway (user 12-05 19:22 「还有树」): vertex-stage bend of every tree / crown / hedge card / grass tuft with the
+// shared live wind (wind.js WIND.uWind: toward-x/z, speed m/s, sim time). Own code.
+//  · bend: anchored at the trunk base, ∝ (h / 6 m)², amplitude A = 0.0032·v² m at the top (3 m/s ≈ 3 cm 'barely', 8 m/s ≈ 20 cm
+//    'clear' 【估】), mean lean + a 0.38 Hz sway (phase per instance) + a small cross-wind component;
+//  · gusts: two sine trains travelling down-wind at the wind speed (60 m / 150 m), 0.55…1.35 × A;
+//  · flutter (crowns, cards): per-vertex 6–9 Hz jitter ∝ v (8 m/s ≈ 4 cm), leaves only.
+// Displacement is built in world metres and taken back into the instance's object space (uniform-scale rotation assumed;
+// the city trees' 0.85–1.15 y stretch only scales y, which the bend never moves). Shadow / AO prepass depth stays unswayed (≤ 20 cm).
+// kind: 'tree' (trunk/branches), 'crown' (bend + flutter), 'card' (hedge leaf cards / tufts: flutter + a little bend), 'city' (low-poly tree)
+export function windSway(mat, kind = 'tree') {
+  if (!TREESWAY || !mat || mat.userData.windSway) return mat; mat.userData.windSway = kind;
+  const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat);
+  const BEND = kind === 'card' ? 0.25 : 1, FL = kind === 'crown' ? 1 : kind === 'card' ? 0.6 : 0, HREF = kind === 'card' ? '0.7' : '6.0';
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uWind = WIND.uWind;
+    sh.vertexShader = 'uniform vec4 uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 yhIp = vec3( 0.0 ); mat3 yhM = mat3( modelMatrix );
+        #ifdef USE_INSTANCING
+        yhIp = instanceMatrix[ 3 ].xyz; yhM = yhM * mat3( instanceMatrix );
+        #endif
+        vec3 yhW = ( modelMatrix * vec4( yhIp, 1.0 ) ).xyz; vec2 yhD = uWind.xy; float yhV = uWind.z, yhT = uWind.w;
+        float yhPh = fract( sin( dot( yhW.xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) * 6.2832;
+        float yhS = dot( yhW.xz, yhD ) - yhV * yhT;
+        float yhG = 0.55 + 0.8 * ( 0.5 + 0.5 * sin( 0.105 * yhS ) ) * ( 0.5 + 0.5 * sin( 0.042 * yhS + 1.3 ) );
+        float yhA = 0.0032 * yhV * yhV * yhG * ${BEND.toFixed(2)};
+        float yhH = clamp( transformed.y / ${HREF}, 0.0, 1.6 ); yhH *= yhH;
+        vec3 yhDisp = ( vec3( yhD.x, 0.0, yhD.y ) * ( 0.55 + 0.45 * sin( 2.4 * yhT + yhPh ) ) + vec3( - yhD.y, 0.0, yhD.x ) * 0.25 * sin( 1.9 * yhT + yhPh * 1.7 ) ) * yhA * yhH;
+        ${FL ? `yhDisp += vec3( sin( yhT * 7.3 + dot( transformed, vec3( 3.1, 2.7, 1.9 ) ) + yhPh ), 0.6 * sin( yhT * 8.9 + dot( transformed, vec3( 2.3, 3.7, 1.3 ) ) ), cos( yhT * 6.1 + dot( transformed, vec3( 1.7, 2.9, 3.3 ) ) ) ) * ( 0.005 * yhV * yhG * ${FL.toFixed(2)} * clamp( transformed.y / 2.0, 0.3, 1.0 ) );` : ''}
+        transformed += transpose( yhM ) * yhDisp / max( dot( yhM[ 0 ], yhM[ 0 ] ), 1e-6 ); }`); };
+  mat.customProgramCacheKey = () => pk() + ':sw' + kind; mat.needsUpdate = true; return mat;
 }

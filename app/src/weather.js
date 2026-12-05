@@ -1,5 +1,6 @@
 // 运城实时天气 (Open-Meteo, no key) + manual 晴/雨/雪/雾. Particles follow the camera.
 import * as THREE from 'three';
+import { setLiveWind } from './wind.js';   // cloud-1: live wind → clouds, cloud shadows, tree sway
 const LAT = 35.0153, LON = 110.9910;
 const WMO = (c) => c === 0 ? '晴' : c <= 2 ? '少云' : c === 3 ? '阴' : c <= 48 ? '雾' : c <= 57 ? '毛毛雨' : c <= 67 ? '雨' : c <= 77 ? '雪' : c <= 82 ? '阵雨' : c <= 86 ? '阵雪' : '雷雨';
 export class Weather {
@@ -15,8 +16,9 @@ export class Weather {
   }
   async fetchLive() {
     try {
-      const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code,cloud_cover,visibility,precipitation,snowfall&timezone=Asia%2FShanghai`;
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code,cloud_cover,visibility,precipitation,snowfall,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FShanghai`;
       const j = await (await fetch(u, { signal: AbortSignal.timeout?.(8000) })).json();   // city-11: never hang on a dead network this.live = j.current; if (this.mode === 'auto') this.apply();
+      setLiveWind(j.current?.wind_speed_10m, j.current?.wind_direction_10m);   // cloud-1 (m/s, FROM bearing; ignored for review cameras)
     } catch (e) { this.live = null; }
     // r7: live aerosol optical depth (Open-Meteo air-quality API, CAMS, no key) → sky turbidity / milkiness in lighting.js.
     // Only in auto (real-time) mode; manual 晴 and the review shots keep the hero day (causeway target).
