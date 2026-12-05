@@ -18,6 +18,7 @@ import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftC
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL } from './modules/road.js';   // module kit M1
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
+import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
 const Q = new URLSearchParams(location.search);
@@ -1296,7 +1297,9 @@ async function build(scene, ctx) {
       let vs = 77; const vr = () => ((vs = (vs * 16807) % 2147483647) / 2147483647);
       const tq = []; for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(M2.tuft.w, M2.tuft.ht); p.translate(0, M2.tuft.lift, 0); p.rotateY(k * Math.PI / 3); tq.push(p); }
       const tuftG = mergeGeometries(tq);
-      const tuftMat = cardFade(new THREE.MeshStandardMaterial({ map: tuftTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95, color: 0xffffff }), M2.tuft.near, M2.tuft.far);
+      // grass-1 (?gr2=1): coverage-preserving mips (HZD; far tufts no longer thin out in the mips before the fade) + hash thinning over the same 55→95 m fade
+      const tuftMap = GR2 && Q.get('gr2mip') !== '0' ? (() => { try { return coverageTexture(tuftTexture(128, 61, true)); } catch (e) { return tuftTexture(); } })() : tuftTexture();
+      const tuftMat = cardFade(new THREE.MeshStandardMaterial({ map: tuftMap, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95, color: 0xffffff }), M2.tuft.near, M2.tuft.far, true, GR2 && Q.get('gr2thin') !== '0');
       const bands = [[b0 + 0.45, hm - HW - 0.1], [hm + HW + 0.1, b1 - 0.1], [-hm + HW + 0.1, -b0 - 0.45], [-b1 + 0.1, -hm - HW - 0.1], [-c1 + 0.2, -w1 - 0.1]];
       const TD = +(Q.get('tuftd') ?? M2.tuft.density), tufts = [];
       for (const [o0, o1] of bands) { const n = Math.round((o1 - o0) * cw.length * TD); for (let i = 0; i < n; i++) tufts.push([o0 + vr() * (o1 - o0), vr() * cw.length, 0.7 + vr() * 0.7]); }
@@ -1522,6 +1525,35 @@ async function build(scene, ctx) {
       for (const k in by) add(ribbon(D.p, y, by[k]), mats[k] || roadMat);
       const oS = -Math.min(...D.sec.map(r => r[0])), oN = -Math.max(...D.sec.map(r => r[1]));
       add(ribbon(D.p, y, [[oS, 0.05, oS + 3, meta.water_level - 1.2 - y], [oN - 3, meta.water_level - 1.2 - y, oN, 0.05]]), bankMat);
+      // grass-1 (?gr2=1, ?gr2sal=0 off): salt-lake ground cover on the two earth banks of the 七彩 dyke road, above the brine line —
+      // NOT a lawn: patchy halophyte clumps (碱蓬 / 盐角草, 4–21 cm; 1–2 species per m², 20–80 % cover over bare crust; 2003 survey,
+      // research/nature-refs/VEG.md §5) gated by a 3 m Voronoi-like patch field; olive-green, ~1/3 of the clumps nearest the brine
+      // red (betacyanin above ~1 % soil salt). Crossed alpha cards (coverage-preserving mips), 30→70 m hash-thinned fade, out of mirror/AO.
+      if (GR2 && Q.get('gr2sal') !== '0' && typeof document !== 'undefined') try {
+        let ss = 911; const sr = () => ((ss = (ss * 16807) % 2147483647) / 2147483647);
+        const ph = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+        const patch = (x, z) => { const cx = Math.floor(x / 3), cz = Math.floor(z / 3); let d = 9, h = 0;
+          for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const ox = ph(cx + i, cz + j), oz = ph(cz + j + 17.3, cx + i + 5.1), e = Math.hypot(cx + i + ox - x / 3, cz + j + oz - z / 3); if (e < d) { d = e; h = ph(cx + i + 3.7, cz + j + 9.1); } }
+          return { h, d }; };
+        const COV = +(Q.get('gr2salc') ?? 0.5), DEN = +(Q.get('gr2sald') ?? 5), drop = y + 0.05 - (meta.water_level - 1.2), fw = Math.min(1, (y + 0.05 - meta.water_level - 0.08) / drop);
+        const segs = []; let acc = 0; for (let i = 1; i < D.p.length; i++) { const L = Math.hypot(D.p[i][0] - D.p[i - 1][0], D.p[i][1] - D.p[i - 1][1]); segs.push([acc, L, i]); acc += L; }
+        const items = [];
+        for (const [sgn, o0] of [[1, oS], [-1, oN]]) {   // sgn: +1 = bank goes toward +o, −1 toward −o
+          const n = Math.round(acc * 3 * fw * DEN);
+          for (let k = 0; k < n; k++) { const sv = sr() * acc, t = sr() * fw, sg = segs.find(g => sv <= g[0] + g[1]) || segs[segs.length - 1], f = (sv - sg[0]) / sg[1], a0 = D.p[sg[2] - 1], b0 = D.p[sg[2]];
+            const tx_ = (b0[0] - a0[0]) / sg[1], tz_ = (b0[1] - a0[1]) / sg[1], o = o0 + sgn * 3 * t, x = a0[0] + (b0[0] - a0[0]) * f - tz_ * o, z = a0[1] + (b0[1] - a0[1]) * f + tx_ * o;
+            const pt = patch(x, z); if (pt.h > COV || pt.d > 0.62 + 0.3 * sr()) { sr(); sr(); continue; }
+            items.push([x, y + 0.05 - drop * t, z, t, 0.45 + sr() * 0.95, sr()]); } }
+        const cq = []; for (let k = 0; k < 3; k++) { const pq = new THREE.PlaneGeometry(0.34, 0.24); pq.translate(0, 0.1, 0); pq.rotateY(k * Math.PI / 3); cq.push(pq); }
+        const smat = cardFade(new THREE.MeshStandardMaterial({ map: coverageTexture(salineCanvas()), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: 0xffffff }),
+          +(Q.get('gr2saln') ?? 30), +(Q.get('gr2salf') ?? 70), true, true);
+        smat.userData.veg = 'card';   // same canopy grade as the tufts / hedge cards
+        const sim = new THREE.InstancedMesh(mergeGeometries(cq), smat, Math.max(1, items.length)), M5 = new THREE.Matrix4(), q5 = new THREE.Quaternion(), c5 = new THREE.Color(), Y5 = new THREE.Vector3(0, 1, 0);
+        items.forEach(([x, yy, z, t, sc, hr], i) => { q5.setFromAxisAngle(Y5, hr * 6.283); M5.compose(new THREE.Vector3(x, yy, z), q5, new THREE.Vector3(sc, sc * (0.7 + 0.6 * ((hr * 7.3) % 1)), sc)); sim.setMatrixAt(i, M5);
+          const red = t > 0.55 && ((hr * 13.7) % 1) < 0.45; sim.setColorAt(i, red ? c5.setHSL(0.985 + ((hr * 3.1) % 1) * 0.04, 0.42, 0.045 + ((hr * 5.3) % 1) * 0.02) : c5.setHSL(0.17 + ((hr * 3.1) % 1) * 0.07, 0.36 + ((hr * 2.3) % 1) * 0.14, 0.05 + ((hr * 5.3) % 1) * 0.035)); });
+        sim.count = items.length; sim.castShadow = false; sim.receiveShadow = true; sim.frustumCulled = false; sim.userData.noAO = true; sim.name = 'sl-vcards'; root.add(sim); mirror.hide.push(sim);
+        window.__gr2sal = { clumps: items.length, cov: COV, den: DEN, fw: +fw.toFixed(2), coverage0: smat.map.userData.coverage };
+      } catch (e) { console.error('gr2 saline failed', e); }
     } else {
     add(ribbon(D.p, y, [[-hw + 3, 0, hw - 3, 0]], {}), roadMat);
     add(ribbon(D.p, y, [[hw - 3, 0.05, hw, 0.05]]), trackMat);
@@ -1784,6 +1816,12 @@ async function build(scene, ctx) {
   // touching the brine mirror (mfsat) or city / dusk shots
   if (VGR.on) { const vs = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || vs.has(m) || !m.userData.veg || VGR.x.includes(m.userData.veg)) return; vs.add(m); vegGrade(m, VGR, LK4, meta.water_level); });
     window.__vgr = { n: vs.size, ...VGR.P }; }
+  // grass-1 (?gr2=1): near lawn blades on every ground-cover material (belts/verge, beds, 七彩 dyke lawn/median/verge) within ~9 m
+  // of a low camera (modules/grass.js); colour = the same veg-grade as the ground under them. ?grbench=N → window.__grbench (GPU ms with/without)
+  let GRF = null; if (GR2 && Q.get('gr2blade') !== '0') try { GRF = grassField({ root, renderer, camera, V: VGR, LK: LK4, WL: meta.water_level, mirror }); } catch (e) { console.error('gr2 blades failed', e); }
+  if (Q.get('grbench')) window.__grbench = () => { const objs = []; if (GRF) objs.push(GRF.mesh); root.traverse(o => { if (o.name === 'sl-vcards') objs.push(o); });
+    const r = grassBench({ renderer, scene, camera, objs, N: +Q.get('grbench') > 1 ? +Q.get('grbench') : 20 });
+    if (GRF) { const o2 = [GRF.mesh]; r.blades = grassBench({ renderer, scene, camera, objs: o2, N: r.n }); } return r; };
   // cloud-1 · wind sway on the strip's trees (trunks + crowns, causeway and 观景台) and every alpha card (hedge leaf cards, tufts)
   if (TREESWAY) { const sw = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || sw.has(m)) return; sw.add(m);
     if (treeKit && m === treeKit.trunkMat) windSway(m, 'tree'); else if (treeKit && m === treeKit.crownMat) windSway(m, 'crown');

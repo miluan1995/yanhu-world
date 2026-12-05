@@ -1,0 +1,221 @@
+// grass-1 · near lawn blades + salt-lake ground cover + coverage-preserving alpha mips (?gr2=1). Own code, MIT like the repo.
+// Methods (no code copied): Ghost of Tsushima GDC 2021 (procedural Voronoi clumps drive height / facing / lean / colour row;
+// quadratic-Bézier blade; short blades folded into a tuft; normal → up with distance = spec AA), Outerra 2012 + kitchenbeats
+// WindSweptGrass (MIT; method only: grid placed in the VERTEX shader around the camera and snapped to world cells, per-instance
+// hash discard against a distance keep so the layer thins out instead of ending in a ring, survivors shrink + widen), Horizon
+// Zero Dawn GDC 2018 (alpha-tested cards keep their mip0 coverage in every mip: alpha × 0.5/P per level). Real-world numbers:
+// research/nature-refs/VEG.md §5 (运城 lawns 早熟禾:高羊茅:黑麦草 7:2:1, cut 4–7 cm; 盐湖 shore 1–2 halophytes per m², 20–80 %
+// cover over bare crust, 碱蓬/盐角草 4–21 cm, green inland / red on brine-wet high-salt soil).
+//
+// Layers (all share the ground's colour source and the scene's one wind, wind.js uWind):
+//  · G0 ground = the belt / bed / dyke materials as they are (veg-grade turf albedo + 1.2 m clump field) — the colour source.
+//  · G1 blades (grassField): ≤ ~9 m from the camera, only where a ground material is under them. A 256² top-down mask of the
+//    ground meshes (world height + palette index), re-rendered when the camera has moved a few metres, tells each blade
+//    whether it stands on lawn and at what height; colour = the same material colour × the same veg-grade (chroma push, red
+//    pull, group gain, the SAME Voronoi clump cells as veggrade.js vgClump) so blades and ground meet without a seam. Only drawn
+//    while the camera is low (eye level); never in the mirror / AO / shadow passes (receive only).
+//  · G2 cards (tufts, salt-lake halophytes): coverage-preserving mips (coverageTexture) + hash thinning at the far fade (cardFade thin).
+import * as THREE from 'three';
+import { WIND } from '../wind.js';
+
+const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
+const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
+export const GR2 = Q.get('gr2') === '1';   // grass-1: opt-in while gated
+export const GRP = {
+  s: num('gr2s', 0.13),      // tuft spacing m (3 blades per tuft → ≈ 180 blades / m² before thinning)
+  n: num('gr2n', 141),       // grid side (cells); ring radius ≈ n·s/2 ≈ 9.2 m
+  f0: num('gr2f0', 5.5), f1: num('gr2f1', 9.0),   // 3D-distance fade (hash thinning + shrink/widen) m
+  w: num('gr2w', 0.011),     // blade width m (fescue 4–10 mm, bluegrass 2–4 mm; a bit wider because the lawn is sparser than real)
+  hk: num('gr2h', 1),        // height scale on the per-material cut height
+  cov: num('gr2c', 1),       // governor: fraction of the ring's instances drawn (outer ring trimmed first)
+  hide: num('gr2y', 16),     // blades only while the camera is < WL + this (m) — drone / review shots above it skip the layer
+  ext: num('gr2e', 28),      // mask extent m (256²)
+};
+// linear mean of data/saltlake/tex/grass_col.jpg (Poly Haven leafy_grass, CC0), measured offline (numpy, sRGB→linear)
+const GRASS_TEX_MEAN = [0.316, 0.233, 0.104];
+// per ground material: cut / canopy height m 【估 from VEG.md §5: mowed lawn 4–7 cm (+1–2 summer), beds 8–10, unmown verge 10–20】
+const HEIGHT = { grass: 0.06, bed: 0.09, dyke: 0.07 };
+const HEX_H = { '4f5e34': 0.14 };   // 七彩 dyke-road outer verge: unmown
+const GAIN = { grass: 0.52, bed: 0.5, dyke: 0.45 };   // = veggrade.js GROUND (turf albedo Y ≈ .06)
+
+// ---------- HZD-style coverage-preserving mip chain for an alpha-tested card texture ----------
+// src: canvas (RGBA, blades on transparent). Returns a DataTexture with explicit mips; every level's post-alphaTest coverage
+// equals mip0's (binary search on an alpha scale per level). Colour is alpha-weighted when averaging (no dark fringes).
+export function coverageTexture(cv, test = 0.5) {
+  const W = cv.width, H = cv.height, src = cv.getContext('2d').getImageData(0, 0, W, H).data;
+  let lv = new Float32Array(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // flip rows: DataTexture row 0 = v 0 = bottom of the card
+    const i = (y * W + x) * 4, o = ((H - 1 - y) * W + x) * 4, a = src[i + 3] / 255;
+    lv[o] = src[i] / 255 * a; lv[o + 1] = src[i + 1] / 255 * a; lv[o + 2] = src[i + 2] / 255 * a; lv[o + 3] = a; }   // premultiplied while filtering
+  const cover = (d, k) => { let c = 0; for (let i = 3; i < d.length; i += 4) if (Math.min(1, d[i] * k) > test) c++; return c / (d.length / 4); };
+  const c0 = cover(lv, 1), mips = []; let w = W, h = H;
+  const pack = (d, w2, h2, k) => { const u = new Uint8Array(w2 * h2 * 4);
+    for (let i = 0; i < w2 * h2; i++) { const a = d[i * 4 + 3], a2 = Math.min(1, a * k);
+      for (let c = 0; c < 3; c++) u[i * 4 + c] = a > 1e-4 ? Math.round(Math.min(1, d[i * 4 + c] / a) * 255) : 0;
+      u[i * 4 + 3] = Math.round(a2 * 255); }
+    return { data: u, width: w2, height: h2 }; };
+  mips.push(pack(lv, w, h, 1));
+  while (w > 1 || h > 1) {
+    const w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1), nx = new Float32Array(w2 * h2 * 4);
+    for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) for (let c = 0; c < 4; c++) {
+      let s = 0, n = 0; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const xx = Math.min(w - 1, x * 2 + dx), yy = Math.min(h - 1, y * 2 + dy); s += lv[(yy * w + xx) * 4 + c]; n++; }
+      nx[(y * w2 + x) * 4 + c] = s / n; }
+    lv = nx; w = w2; h = h2;
+    let lo = 0.25, hi = 8; for (let it = 0; it < 18; it++) { const m = (lo + hi) / 2; if (cover(lv, m) < c0) lo = m; else hi = m; }
+    const k = Math.abs(cover(lv, lo) - c0) < Math.abs(cover(lv, hi) - c0) ? lo : hi;   // the closer side of the (discrete) coverage step
+    mips.push(pack(lv, w, h, w * h <= 4 ? 1 : k));   // 2×2 / 1×1: plain average (coverage is meaningless there)
+  }
+  const t = new THREE.DataTexture(mips[0].data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.mipmaps = mips; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false; t.needsUpdate = true; t.userData.coverage = +c0.toFixed(3); return t;
+}
+
+// ---------- salt-lake halophyte clump card (碱蓬 / 盐角草): fleshy short stems in a low dome, luminance only ----------
+export function salineCanvas(size = 128, seed = 23) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); let sd = seed; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  g.clearRect(0, 0, size, size); g.lineCap = 'round';
+  for (let i = 0; i < 16; i++) {   // branching stems from a common root zone, dome outline (taller in the middle)
+    const x0 = size * (0.3 + 0.4 * r()), cx = (x0 / size - 0.5), h = size * (0.35 + 0.35 * r()) * (1 - 1.2 * cx * cx), lean = (cx * 1.4 + (r() - 0.5) * 0.6) * size * 0.45;
+    const L = 95 + r() * 70; g.strokeStyle = `rgb(${L * 0.5 | 0},${L * 0.5 | 0},${L * 0.42 | 0})`; g.lineWidth = 1.6 + r();
+    g.beginPath(); g.moveTo(x0, size); g.quadraticCurveTo(x0 + lean * 0.3, size - h * 0.6, x0 + lean, size - h); g.stroke();
+    for (let k = 0; k < 9; k++) {   // fleshy terete leaves: short thick strokes along the stem, brighter toward the top
+      const t = 0.25 + 0.75 * r(), px = x0 + lean * t * t, py = size - h * t, a = (r() - 0.5) * 2.2 - Math.PI / 2, ll = size * (0.04 + 0.04 * r()), LL = L * (0.75 + 0.5 * t);
+      g.strokeStyle = `rgb(${Math.min(255, LL) | 0},${Math.min(255, LL * 1.04) | 0},${Math.min(255, LL * 0.8) | 0})`; g.lineWidth = 2.6 + 1.6 * r();
+      g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a) * ll, py + Math.sin(a) * ll); g.stroke(); }
+  }
+  return cv;
+}
+
+// ---------- G1 near lawn blades ----------
+// root: salt-lake group (ground meshes already built, materials tagged userData.veg); V = veggrade params (vgrParams), LK = LK4
+// uniform; WL = water level. Returns { mesh, update } or null (no WebGL2 renderer / no ground meshes, e.g. the node bake exporter).
+export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
+  if (!renderer || typeof renderer.render !== 'function' || !renderer.capabilities || !renderer.capabilities.isWebGL2) return null;
+  root.updateMatrixWorld(true);
+  const mats = new Map(), ground = [];
+  root.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; const m = o.material; if (!m || Array.isArray(m) || !(m.userData.veg in HEIGHT)) return;
+    if (!mats.has(m)) mats.set(m, mats.size + 1); ground.push(o); });
+  if (!ground.length || mats.size > 15) return null;
+  const pal = new Float32Array(64), pal2 = new Float32Array(64);
+  for (const [m, i] of mats) { const g = m.userData.veg, c = m.color, mm = m.map ? GRASS_TEX_MEAN : [1, 1, 1];
+    pal.set([c.r * mm[0], c.g * mm[1], c.b * mm[2], HEX_H[c.getHexString()] ?? HEIGHT[g]], i * 4);
+    pal2.set([V && V.on && V.P.g ? GAIN[g] : 1, 0, 0, 0], i * 4); }
+  // mask: proxies of the ground meshes (shared geometry) drawn top-down into a half-float target: r = world y − ref, g = palette index, b = 1
+  const RES = 256, E = GRP.ext, maskScene = new THREE.Scene();
+  const rt = new THREE.WebGLRenderTarget(RES, RES, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  const oc = new THREE.OrthographicCamera(-E / 2, E / 2, E / 2, -E / 2, 1, 1000); oc.up.set(0, 0, -1);
+  const mref = { value: 0 }, mmats = new Map();
+  for (const o of ground) { const i = mats.get(o.material);
+    if (!mmats.has(i)) mmats.set(i, new THREE.ShaderMaterial({ uniforms: { uRef: mref, uCode: { value: i } }, side: THREE.DoubleSide,
+      vertexShader: 'varying float vY; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'uniform float uRef; uniform float uCode; varying float vY; void main() { gl_FragColor = vec4(vY - uRef, uCode, 1.0, 1.0); }' }));
+    const p = new THREE.Mesh(o.geometry, mmats.get(i)); p.matrixAutoUpdate = false; p.matrix.copy(o.matrixWorld); p.frustumCulled = false; maskScene.add(p); }
+  maskScene.updateMatrixWorld(true);
+  // instanced tuft: 3 blades × (2 base + 2 mid + 1 tip) verts; position = (blade index, t along, side)
+  const P = [], I = [];
+  for (let b = 0; b < 3; b++) { const o = b * 5; for (const [t, s] of [[0, -1], [0, 1], [0.5, -1], [0.5, 1], [1, 0]]) P.push(b, t, s); I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
+  const N = GRP.n | 0, R = N / 2, cells = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i - (N - 1) / 2, z = j - (N - 1) / 2; if (x * x + z * z <= R * R) cells.push([x, z, x * x + z * z]); }
+  cells.sort((a, b) => a[2] - b[2]);
+  const ac = new Float32Array(cells.length * 2); cells.forEach(([x, z], k) => { ac[k * 2] = Math.round(x - 0.5 + (N % 2) * 0.5); ac[k * 2 + 1] = Math.round(z - 0.5 + (N % 2) * 0.5); });
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(P.length).fill(0).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+  geo.setIndex(I); geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(ac, 2));
+  const NI = Math.max(1, Math.round(cells.length * Math.min(1, Math.max(0, GRP.cov)))); geo.instanceCount = 0;   // 0 until the mask exists / while the camera is high (the mirror pass re-shows hidden meshes, so count is the switch)
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
+  const U = { uGrMask: { value: rt.texture }, uGrM: { value: new THREE.Vector4(0, 0, E, 0) }, uGrP: { value: new THREE.Vector4(GRP.s, N, GRP.f0, GRP.f1) },
+    uGrB: { value: new THREE.Vector4(GRP.w, GRP.hk, 0, V ? V.P.cs : 1.2) }, uGrPal: { value: pal }, uGrPal2: { value: pal2 }, uGrCam: { value: new THREE.Vector3() },
+    uGrV: { value: new THREE.Vector4(V ? V.P.s : 1, V ? V.P.r : 1, V ? V.P.c : 0, 0) }, uGrLk: V && V.on ? LK : { value: 0 }, uWind: WIND.uWind };
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+  mat.name = 'sl-grass2'; mat.userData.hooks = ['gr2'];
+  mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
+    sh.vertexShader = `uniform sampler2D uGrMask; uniform vec4 uGrM; uniform vec4 uGrP; uniform vec4 uGrB; uniform vec4 uGrPal[16]; uniform vec4 uGrPal2[16];
+      uniform vec3 uGrCam; uniform vec4 uGrV; uniform float uGrLk; uniform vec4 uWind; attribute vec2 aCell; varying vec3 vGrCol;
+      float grH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+      vec2 grH2( vec2 p ) { p = vec2( dot( p, vec2( 127.1, 311.7 ) ), dot( p, vec2( 269.5, 183.3 ) ) ); return fract( sin( p ) * 43758.5453 ); }
+      // = veggrade.js vgClump (same hash, same cells) + the vector to the clump point
+      vec3 grClump( vec2 x ) { vec2 c = floor( x ), f = fract( x ); float d = 9.0, h = 0.0; vec2 v = vec2( 0.0 );
+        for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) { vec2 g = vec2( float( i ), float( j ) ), o = grH2( c + g ); vec2 r = g + o - f; float e = length( r );
+          if ( e < d ) { d = e; h = fract( o.x * 7.31 + o.y * 3.17 ); v = r; } }
+        return vec3( h, v ); }
+      ` + sh.vertexShader.replace('#include <beginnormal_vertex>', `vec3 grPos; vec3 objectNormal; {
+        float S = uGrP.x; vec2 cell = floor( uGrCam.xz / S ) + aCell;
+        vec2 bp = ( cell + grH2( cell * 0.7 + 13.1 ) ) * S;
+        vec2 muv = vec2( bp.x - uGrM.x, uGrM.y - bp.y ) / uGrM.z + 0.5;
+        vec4 mk = texture2D( uGrMask, muv );
+        float ok = step( 0.5, mk.b ) * step( 0.0, muv.x ) * step( muv.x, 1.0 ) * step( 0.0, muv.y ) * step( muv.y, 1.0 ) * uGrB.z;
+        float gy = mk.r + uGrM.w; int code = int( clamp( mk.g + 0.5, 0.0, 15.0 ) );
+        vec4 pal = uGrPal[ code ]; float gain = uGrPal2[ code ].x;
+        float dist = length( vec3( bp.x - uGrCam.x, gy - uGrCam.y, bp.y - uGrCam.z ) );
+        float keep = 1.0 - smoothstep( uGrP.z, uGrP.w, dist ), hs = grH( cell + 0.37 );
+        ok *= step( hs, keep ) * step( 0.3, dist );
+        vec3 cl = grClump( bp / uGrB.w );
+        float bi = position.x, t = position.y, sd = position.z;
+        float hb = grH( cell + bi * 1.37 + 0.11 ), hb2 = grH( cell * 1.3 + bi * 2.11 + 0.5 );
+        float H = pal.w * uGrB.y * ( 0.78 + 0.44 * cl.x ) * ( 0.8 + 0.4 * hb ) * mix( 0.55, 1.0, keep );
+        float W = uGrB.x * ( 0.75 + 0.5 * hb2 ) * mix( 1.8, 1.0, keep );
+        float ang = cl.x * 3.77 + hb * 3.0 + bi * 2.1; vec2 fd = vec2( cos( ang ), sin( ang ) );
+        float ra = bi * 2.094 + hs * 6.2832; vec2 b0 = bp + vec2( cos( ra ), sin( ra ) ) * 0.012;
+        vec2 aw = -cl.yz; float al = length( aw ); aw = al > 1e-3 ? aw / al : fd;
+        vec2 lean = normalize( mix( fd, aw, 0.5 ) + 1e-4 ) * ( 0.25 + 0.35 * hb2 );   // tip offset / height ≈ 14–31° (grass leaves are erectophile, ~67° mean inclination)
+        // one wind (wind.js uWind) + the same down-wind gust train as windSway → the lawn ripples with the trees / hedge cards
+        vec2 D = uWind.xy; float v = uWind.z, tt = uWind.w, sw = dot( bp, D ) - v * tt;
+        float gG = 0.55 + 0.8 * ( 0.5 + 0.5 * sin( 0.105 * sw ) ) * ( 0.5 + 0.5 * sin( 0.042 * sw + 1.3 ) );
+        float damp = 1.0 - 0.5 * smoothstep( 3.0, uGrP.w, dist );
+        float wb = min( 0.035 * v * gG, 0.6 ) * damp, bob = 0.012 * min( v, 6.0 ) * sin( 2.6 * tt + hs * 6.2832 + 3.0 * cl.x + t ) * damp;
+        vec2 tip = lean + D * ( wb + bob ); float bd = min( dot( tip, tip ), 1.0 ), Hc = H * ( 1.0 - 0.2 * bd );
+        vec3 p0 = vec3( b0.x, gy, b0.y ), p2 = p0 + vec3( tip.x * H, Hc, tip.y * H ), p1 = p0 + vec3( tip.x * H * 0.18, Hc * 0.56, tip.y * H * 0.18 );
+        vec3 B = mix( mix( p0, p1, t ), mix( p1, p2, t ), t ), dB = 2.0 * ( ( 1.0 - t ) * ( p1 - p0 ) + t * ( p2 - p1 ) );
+        vec3 sv = vec3( -fd.y, 0.0, fd.x );
+        grPos = mix( p0, B + sv * sd * W * ( 1.0 - 0.85 * t ) * 0.5, ok );
+        vec3 n = normalize( cross( dB + vec3( 0.0, 1e-5, 0.0 ), sv ) ); n *= sign( n.y + 1e-4 );
+        n = normalize( n + sv * sd * 0.35 );   // rounded across the width (GoT)
+        objectNormal = normalize( mix( n, vec3( 0.0, 1.0, 0.0 ), 0.45 + 0.45 * smoothstep( 2.0, uGrP.w, dist ) ) );   // → up with distance: blades shade like the ground they hand off to
+        // colour = the ground material × the same veg-grade as veggrade.js (chroma push, red pull, group gain, clump value ±, straw cells) × LK
+        vec3 c = pal.rgb; float y0 = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+        vec3 g = max( vec3( y0 ) + ( c - y0 ) * uGrV.x, 0.0 ); g.r *= uGrV.y; g *= gain;
+        float y2 = dot( g, vec3( 0.2126, 0.7152, 0.0722 ) ); g *= 1.0 + uGrV.z * ( cl.x * 2.0 - 1.0 );
+        g = mix( g, y2 * vec3( 1.35, 1.15, 0.55 ), 0.5 * step( 0.88, cl.x ) );
+        c = mix( c, g, clamp( uGrLk, 0.0, 1.0 ) );
+        c *= ( 0.92 + 0.16 * grH( cell + bi * 3.7 + 0.9 ) ) * mix( 0.72, 1.12, t );   // root shade (not near-black) → lighter tip
+        vGrCol = mix( c, c * vec3( 1.06, 1.02, 0.82 ), 0.5 * t );
+      }`).replace('#include <begin_vertex>', 'vec3 transformed = grPos;');
+    sh.fragmentShader = 'varying vec3 vGrCol;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vGrCol;')
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
+  };
+  mat.customProgramCacheKey = () => 'gr2';
+  const mesh = new THREE.Mesh(geo, mat); mesh.name = 'sl-cw';   // 'sl-cw' → bake.js gives the blades the same baked sun-vis / AO as the belt under them
+  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.noAO = true; mesh.matrixAutoUpdate = false;
+  root.add(mesh); if (mirror) mirror.hide.push(mesh);
+  mesh.onBeforeRender = (r, s, cam) => { U.uGrCam.value.copy(cam.position); };
+  // mask refresh (own rAF; never inside another render): when the camera leaves the inner part of the mask square
+  const mc = new THREE.Vector2(1e9, 1e9), cc = new THREE.Color(); let maskOK = false, nMask = 0;
+  const update = () => {
+    const c = camera.position, low = c.y < WL + GRP.hide; geo.instanceCount = low && maskOK ? NI : 0; U.uGrB.value.z = low && maskOK ? 1 : 0;
+    if (!low) return;
+    const lim = E / 2 - (N * GRP.s) / 2 - 0.5;
+    if (maskOK && Math.abs(c.x - mc.x) < lim && Math.abs(c.z - mc.y) < lim) return;
+    const tx = E / RES; mc.set(Math.round(c.x / tx) * tx, Math.round(c.z / tx) * tx); mref.value = Math.round(c.y);
+    oc.position.set(mc.x, c.y + 400, mc.y); oc.lookAt(mc.x, c.y - 1, mc.y); oc.updateMatrixWorld(true);
+    const prt = renderer.getRenderTarget(), pa = renderer.getClearAlpha(); renderer.getClearColor(cc); const pac = renderer.autoClear;
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.autoClear = true; renderer.clear(true, true, false);
+    renderer.render(maskScene, oc);
+    renderer.setRenderTarget(prt); renderer.setClearColor(cc, pa); renderer.autoClear = pac;
+    U.uGrM.value.set(mc.x, mc.y, E, mref.value); maskOK = true; nMask++; U.uGrB.value.z = 1; geo.instanceCount = NI;
+    if (typeof window !== 'undefined') window.__gr2 = { instances: NI, ring_m: +(N * GRP.s / 2).toFixed(2), tris: NI * 9, mats: mats.size, masks: nMask, centre: [+mc.x.toFixed(1), +mc.y.toFixed(1)] };
+  };
+  const tick = () => { try { update(); } catch (e) { console.error('gr2 update', e); } requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  if (typeof window !== 'undefined') window.__gr2 = { instances: NI, mats: mats.size, masks: 0 };
+  return { mesh, update, U };
+}
+
+// ?grbench=N: main-pass GPU time with / without the grass-1 layers (readPixels sync like ?cubench), for the shot harness (timing.json grbench)
+export function grassBench({ renderer, scene, camera, objs, N = 20 }) {
+  const gl = renderer.getContext(), px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const prt = renderer.getRenderTarget(); renderer.setRenderTarget(null);
+  const time = () => { renderer.render(scene, camera); sync(); let t = 0; for (let i = 0; i < N; i++) { const t0 = performance.now(); renderer.render(scene, camera); sync(); t += performance.now() - t0; } return t / N; };
+  const vis = objs.map(o => o.visible), on = time(); objs.forEach(o => { o.visible = false; }); const off = time(); objs.forEach((o, i) => { o.visible = vis[i]; }); const on2 = time();
+  renderer.setRenderTarget(prt);
+  const draw = renderer.info.render; return { n: N, with_ms: +((on + on2) / 2).toFixed(3), without_ms: +off.toFixed(3), delta_ms: +((on + on2) / 2 - off).toFixed(3), visible: vis, last_tris: draw.triangles, gr2: (typeof window !== 'undefined' && window.__gr2) || null };
+}
