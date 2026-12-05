@@ -12,32 +12,32 @@
   "arch": {
    "file": "lm_arch.webp",
    "res": 1024,
-   "bytes": 565020,
-   "sun_mean": 0.7608,
+   "bytes": 566074,
+   "sun_mean": 0.7591,
    "ao_mean": 0.7964,
    "coverage": 0.4143,
    "ao_distance": 4.0,
-   "sha256": "35e9fbb72f086fb14c9a5a59ab1b50a075c78e79d3ebbcdc35ca67795a034c74"
+   "sha256": "8d5a7404e77203fc3d8347af1215a68f7ef1ad6ad20f10c48181ea76e3025813"
   },
   "platform": {
    "file": "lm_platform.webp",
    "res": 2048,
-   "bytes": 2061664,
-   "sun_mean": 0.7873,
-   "ao_mean": 0.8,
+   "bytes": 2073380,
+   "sun_mean": 0.7849,
+   "ao_mean": 0.7995,
    "coverage": 0.2663,
    "ao_distance": 3.0,
-   "sha256": "bc1d7a3c1a6bf6cc16d63ec34791b434e2828a2e710bfc5bd6b3e9e72627ce00"
+   "sha256": "e0958003b116d658d0313050f94aca1788a82441ea29378c14f8eae6a164ba74"
   },
   "cwrail": {
    "file": "lm_cwrail.webp",
    "res": 2048,
-   "bytes": 2558460,
-   "sun_mean": 0.5158,
+   "bytes": 2560186,
+   "sun_mean": 0.5131,
    "ao_mean": 0.7779,
    "coverage": 0.4979,
    "ao_distance": 4.0,
-   "sha256": "0c4c0f40f84ad14c2c9af9627de96306b09121a47490605db1affe442b5000c0"
+   "sha256": "9677cffca83cd1e9d0a8e4ed841d4250f15246b93c42ba22dc4b6f46f39ae493"
   }
  },
  "targets": [
