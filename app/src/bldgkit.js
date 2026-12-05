@@ -212,12 +212,13 @@ export function kitProps(scene, walls, camera) {
 }
 
 // ---------- lookdev row (?shot=lookdev_bldg): one of each archetype at a free spot in the north world ----------
-// free rectangle x 2170–2370, z 662–762 (no footprint / road within 5 m; work/module-m4 search), facades face south (+z).
-export const LOOKDEV = { x0: 2186, zf: 690, cam: [2272, 1.7, 758, 2272, 15.0, 680, 60] };
+// free rectangle x 2170–2370, z 662–762 (no footprint / road within 5 m; work/module-m4 search), facades face south (+z);
+// row x 2207–2338 fits the 60° eye-level frame from (2272, 758) with every building whole.
+export const LOOKDEV = { x0: 2207, zf: 690, cam: [2272, 1.7, 758, 2272, 15.0, 680, 60] };
 export function lookdevBuildings(heightAt) {
   // [width m, depth m, floors, style, shop, wall colour (sRGB, palette.json crop-board walls ×1.2*)]
-  const L = [[30, 14, 18, 4, 0, '#cdc1b3'], [30, 13, 11, 3, 1, '#c09c8e'], [24, 12, 6, 1, 1, '#d9d8d6'],
-    [18, 10, 1, 1, 1, '#bdb4ac'], [16, 10, 2, 2, 1, '#c4bcb0'], [16, 10, 3, 5, 0, '#c7bca6'], [14, 9, 2, 5, 0, '#a69c8a'], [14, 10, 4, 5, 0, '#d2c4b5']];
+  const L = [[22, 14, 18, 4, 0, '#cdc1b3'], [24, 13, 11, 3, 1, '#c09c8e'], [18, 12, 6, 1, 1, '#d9d8d6'],
+    [12, 10, 1, 1, 1, '#bdb4ac'], [12, 10, 2, 2, 1, '#c4bcb0'], [11, 10, 3, 5, 0, '#c7bca6'], [10, 9, 2, 5, 0, '#a69c8a'], [11, 10, 4, 5, 0, '#d2c4b5']];
   const ST = { 1: [3.3, 2.9], 2: [3.6, 3.0], 3: [3.3, 2.9], 4: [3.6, 2.9], 5: [3.6, 3.4] }, GH = { 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0 };
   const out = []; let x = LOOKDEV.x0;
   for (let i = 0; i < L.length; i++) {
@@ -226,7 +227,7 @@ export function lookdevBuildings(heightAt) {
     const y = Math.min(...p.map(([a, b]) => heightAt(a, b)));
     const h = shop ? GH[s] + (nf - 1) * fl : nf * fl;
     out.push({ id: 'LD' + i, h, y, p, fac: { s, shop, color: col, bay, floor: fl } });
-    x += W + 2;
+    x += W + 1.5;
   }
   return out;
 }
