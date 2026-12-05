@@ -15,13 +15,16 @@ const vnum = (k, d) => (VQ.get(k) !== null && VQ.get(k) !== '' ? +VQ.get(k) : d)
 export const M2 = {
   trunk: { seed: 5, height: 2.75, radial: 7, rings: 6, r0: 0.145, taper: 0.42, flare: 0.06, bow: 0.035, lean: 0.025,
            limbs: 4, limbEl: 0.75, forkH: 2.15, limbLen: 1.1, limbR: 0.06, limbSides: 5, twigs: 3, twigSides: 3 },
-  crown: { cards: 76, cy: 3.9, rx: 1.9, ry: 2.1, seed: 19, tint: [1, 1, 1], bright: 1 },
+  crown: { cards: 76, cy: 3.9, rx: 1.9, ry: 2.1, seed: 19, tint: [1, 1, 1], bright: 1, spread: 0.62, size: [0.9, 0.5] },
   bark: { color: 0x6f665a, furrowLo: 0.48, furrowHi: 1.15, bump: 0.02 },
   tuft: { h: [0.29, 0.05], s: [0.52, 0.15], l: [0.058, 0.035], w: 0.6, ht: 0.42, lift: 0.19, density: 2.2, near: 55, far: 95 },
   hedgeCard: { color: 0x4a6632, l: [0.72, 0.26], near: 70, far: 120 },
 };
 if (VEG3) {   // detail-3 defaults (per-channel crown tint multiplies the per-instance HSL colour set in saltlake.js)
   M2.crown.tint = (VQ.get('vtint') || '1.7,1.15,0.8').split(',').map(Number); M2.crown.bright = vnum('vbri', 1);
+  // denser crowns: the photo's tree rows read as an almost closed canopy (veg 94–99 % of the crown band) where L1's crowns
+  // covered 35–50 % (sky through every crown) → more, larger cards spread wider around the branch tips
+  M2.crown.cards = vnum('vcards', 76); M2.crown.spread = vnum('vspread', 0.62); M2.crown.size = [vnum('vcs', 0.9), 0.5]; M2.crown.rx = vnum('vrx', 1.9);
   M2.tuft.h = [vnum('vth', 0.21), 0.05]; M2.tuft.l = [0.07, 0.04];
   M2.hedgeCard.color = parseInt(VQ.get('vhc') || '667a30', 16);
 }
@@ -50,14 +53,14 @@ export function treeTrunk(P = M2.trunk) {
 }
 // detail-2 · crown cards clustered on the branch tips (lobes) + a thinner shell → broken, lumpy silhouette with sky gaps
 // instead of one ellipsoid; same per-card occlusion/tint scheme as leafCrown.
-export function leafCrownLobed(tips, n = M2.crown.cards, cy = M2.crown.cy, rx = M2.crown.rx, ry = M2.crown.ry, seed = M2.crown.seed, tint = M2.crown.tint, bright = M2.crown.bright) {
+export function leafCrownLobed(tips, n = M2.crown.cards, cy = M2.crown.cy, rx = M2.crown.rx, ry = M2.crown.ry, seed = M2.crown.seed, tint = M2.crown.tint, bright = M2.crown.bright, spread = M2.crown.spread, csz = M2.crown.size) {
   const tr = tint[0] * bright, tg = tint[1] * bright, tb = tint[2] * bright;
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const P = [], N = [], UV = [], I = [], CC = [], c = new THREE.Vector3(0, cy, 0), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion();
   for (let k = 0; k < n; k++) { let o;
-    if (k % 4 !== 3) { const t = tips[k % tips.length], g = () => (r() + r() + r() - 1.5) * 0.62; o = new THREE.Vector3(t.x + g(), t.y + 0.25 + g() * 0.8, t.z + g()); }
+    if (k % 4 !== 3) { const t = tips[k % tips.length], g = () => (r() + r() + r() - 1.5) * spread; o = new THREE.Vector3(t.x + g(), t.y + 0.25 + g() * 0.8, t.z + g()); }
     else { const u = r() * 2 - 1, th = r() * 6.283, rr = 0.55 + 0.45 * r(), sq = Math.sqrt(1 - u * u); o = new THREE.Vector3(sq * Math.cos(th) * rx * rr * 0.8, u * ry * rr * 0.7, sq * Math.sin(th) * rx * rr * 0.8).add(c); }
-    q.setFromEuler(new THREE.Euler(r() * 6.283, r() * 6.283, r() * 6.283)); const sz = 0.9 + r() * 0.5;
+    q.setFromEuler(new THREE.Euler(r() * 6.283, r() * 6.283, r() * 6.283)); const sz = csz[0] + r() * csz[1];
     a.set(sz / 2, 0, 0).applyQuaternion(q); b.set(0, sz / 2, 0).applyQuaternion(q); const base = P.length / 3;
     const rel = o.clone().sub(c), rr = Math.min(1, Math.hypot(rel.x / rx, rel.y / ry, rel.z / rx)), uu0 = rel.y / ry;
     const ao = 0.45 + 0.55 * Math.min(1, rr * 0.8 + 0.2 + 0.25 * uu0), jit = 0.92 + r() * 0.16, warm = (r() - 0.5) * 0.12;
