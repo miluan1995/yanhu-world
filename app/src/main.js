@@ -140,6 +140,10 @@ const GH = { 0: 4.2, 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0, 7: 5.0 };
 // module-m4: ?shot=lookdev_bldg adds a fixed row of kit buildings (one per archetype) at a free spot (bldgkit.js LOOKDEV), after
 // the real buildings so their indices / seeds are unchanged; KIT walls feed the near-camera 3D AC units (kitProps)
 const SHOTQ = new URLSearchParams(location.search).get('shot');
+// module-m4 (user 15:01): floors + storey height per building from ONE editable table keyed by footprint id (data/bldg_floors.json,
+// written from the current values by tools/bldg/gen_floors.py, then hand-edited; [floors, storey] or [floors, storey, ground]);
+// a changed number rebuilds that building's height + facade grid on reload. ?bfl=0 ignores the table.
+const BFL = new URLSearchParams(location.search).get('bfl') !== '0' ? (await fetchJSON('bldg_floors.json').catch(() => null))?.b : null;
 const LDB = SHOTQ === 'lookdev_bldg' && FAC ? lookdevBuildings(heightAt) : [];
 const kitWalls = [];
 // module-m4 slice mode (?kit=slice): only buildings whose footprint centroid is within KIT_SLICE.dist m of the slice street's OSM
@@ -156,11 +160,14 @@ if (KIT_MODE === 'slice') { const segs = [];
 const BLDG_DOOR = new Map(); window.__bldgDoor = BLDG_DOOR; let kitSliceN = 0;
 for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
+  const BID = b0.id || ('N' + String(bI).padStart(5, '0'));   // stable building id (22 hand-placed boxes have no footprint id → index id)
   const fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
-  const fBay = fac ? fac.bay : 3.4, fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
-  const shopB = R13 && fac && fac.shop && fac.s !== 6, gH = shopB ? (GH[fac.s] || 4.2) : fFl;
+  const fBay = fac ? fac.bay : 3.4; let fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
+  const shopB = R13 && fac && fac.shop && fac.s !== 6; let gH = shopB ? (GH[fac.s] || 4.2) : fFl;
   let b = b0; const lv = R13 && FB.lv && FB.lv[bI];
   if (lv && fac && fac.floor) b = { ...b0, h: (shopB ? gH + (lv - 1) * fFl : lv * fFl) };   // OSM building:levels wins over GloBFP height
+  const fe = BFL && BFL[BID];   // module-m4 (user 15:01): editable floors / storey table wins (bldg_floors.json)
+  if (fe) { fFl = fe[1]; if (fe[2] && shopB) { gH = fe[2]; b = { ...b, h: gH + (fe[0] - 1) * fFl }; } else b = { ...b, h: fe[0] * fFl }; }
   const p = b.p; if (p.length < 3) continue;
   // ensure CCW in x/-z plane for ShapeUtils
   const contour = p.map(([x, z]) => new THREE.Vector2(x, -z));
@@ -188,7 +195,7 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
     }
     else { const u0 = 0, u1 = bays, v0 = -2 / fFl, v1 = b.h / fFl; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
     per += len;
-    if (kitOn) kitWalls.push({ id: b0.id, ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
+    if (kitOn) kitWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
       nF: Math.max(b.h / fFl - (fac.shop ? Math.max(4.3 - Math.max(fFl, 2.5), 0) / Math.max(fFl, 2.5) : 0), 1), seed: 0, st: fac.s, shop: fac.shop });
     clutterWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
   }
@@ -217,11 +224,11 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
     ar.set(kit.r, k0 * 3); cols.set(kit.c, k0 * 3); gR.setAttribute('aRoof', new THREE.BufferAttribute(ar, 3)); }
   const cx = p[0][0], cz = p[0][1], key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
   if (!STH.has(b0.id)) { const ch = chunks.get(key) || chunks.set(key, { r: [], w: [], z: [], ri: [], wi: [], zi: [] }).get(key), wk = b.f === 'zl13' ? 'z' : 'w';
-    ch.r.push(gR); ch.ri.push(b0.id); ch[wk].push(gW); ch[wk + 'i'].push(b0.id); } else { gR.dispose(); gW.dispose(); }
+    ch.r.push(gR); ch.ri.push(BID); ch[wk].push(gW); ch[wk + 'i'].push(BID); } else { gR.dispose(); gW.dispose(); }
   { const se = FB && FB.se && FB.se[bI];   // entrance anchor (phase 2)
     if (se && se.length) { const k = se[0], a = p[k], q = p[(k + 1) % p.length]; let A2 = 0; for (let j = 0; j < p.length; j++) { const u = p[j], v = p[(j + 1) % p.length]; A2 += u[0] * v[1] - v[0] * u[1]; }
       const L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, sg = Math.sign(A2) || 1;
-      BLDG_DOOR.set(b0.id, { x: (a[0] + q[0]) / 2, y: b.y, z: (a[1] + q[1]) / 2, nx: (q[1] - a[1]) / L * sg, nz: -(q[0] - a[0]) / L * sg, edge: k }); } }
+      BLDG_DOOR.set(BID, { x: (a[0] + q[0]) / 2, y: b.y, z: (a[1] + q[1]) / 2, nx: (q[1] - a[1]) / L * sg, nz: -(q[0] - a[0]) / L * sg, edge: k }); } }
   // collision record
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const [x, z] of p) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
