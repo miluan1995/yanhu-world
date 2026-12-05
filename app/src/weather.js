@@ -102,9 +102,15 @@ export class Weather {
   applyLive(L) {
     const cond = classify(L, this.aq), cc = cl((L.cloud_cover ?? 20) / 100, 0, 1), v = L.visibility ?? null;
     const aodL = this.aq?.aerosol_optical_depth ?? null, CLR = +(Q.get('vis') || (Q.get('sl') === '1' ? 30000 : 15000));
+    // research/nature-refs ENV.md: haze is driven by the aerosol optical depth — haze extinction ≈ AOD ÷ 1.2 km (scale height)
+    // → Koschmieder visibility 3.912 · 1200 / AOD m (运城/汾渭 summer AOD ≈ .32 → 14.7 km; hazy .5–.8 → 9.4–5.9 km). Same fog
+    // (state.vis → scene.fog density) and sky (state.aod → turbidity / milky veil) uniforms as before, no new haze layer.
+    // Fallback without CAMS: the reported visibility, and for 霾 an AOD back-derived from it.
+    const AODV = 3.912 * 1200, visA = aodL != null && aodL > 0.02 ? AODV / aodL : null;
     let oc, vis, aod = aodL, rain = 0;
-    if (cond === 'clear') { oc = Math.min(cc * 0.8, 0.5); vis = cl(v ?? CLR, 8000, CLR); }
-    else if (cond === 'haze') { oc = cl(cc * 0.8, 0.35, 0.6); vis = cl(v ?? 6000, 2000, 8000); aod = Math.max(aodL ?? 0, 0.6); }
+    if (cond === 'clear') { oc = Math.min(cc * 0.8, 0.5); vis = cl(Math.min(v ?? CLR, visA ?? Infinity), 8000, CLR); }
+    else if (cond === 'haze') { oc = cl(cc * 0.8, 0.35, 0.6); vis = cl(Math.min(v ?? Infinity, visA ?? Infinity), 2000, 8000); if (!isFinite(vis)) vis = 6000;
+      if (aod == null) aod = cl(AODV / vis, 0.6, 2.5); }
     else if (cond === 'overcast') { oc = 0.75 + 0.15 * cl((cc - 0.8) / 0.2, 0, 1); vis = cl(v ?? 12000, 4000, Math.min(15000, CLR)); }
     else if (cond === 'rain') { oc = 0.9; vis = cl(v ?? 4000, 1500, 4000); rain = 1; }
     else if (cond === 'snow') { oc = 0.9; vis = cl(v ?? 1500, 800, 2500); rain = 2; }
