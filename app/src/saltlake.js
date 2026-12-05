@@ -15,6 +15,7 @@ import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 
 const Q = new URLSearchParams(location.search);
+const DET = Q.get('det') !== '0';   // detail-1: eye-level road / lamp / vegetation-card / near-causeway water detail (?det=0 = before)
 
 // ---------- small geometry helpers ----------
 function triPoly(rings, y) {        // rings: {p:[[x,z]..], h:[[..]]} → flat geometry at height y (normal up)
@@ -152,6 +153,35 @@ function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leav
 }
 // r9 · eye-level material detail without new textures (?eyer=0 off): world-space value noise modulates the albedo in the
 // fragment shader. 'hedge' = clipped-privet leaf clumps (dark gaps, lighter sunlit tips, lighter top face); 'wall' =
+// detail-1 · grass tuft alpha card texture (own code): ~46 tapered blades rising from the bottom edge, darker at the base,
+// lighter / yellower at the tips; luminance only (instance colour sets the hue), alpha = blade coverage.
+function tuftTexture(size = 128, seed = 61) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); let sd = seed; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  g.clearRect(0, 0, size, size); g.lineCap = 'round';
+  for (let i = 0; i < 46; i++) {
+    const x0 = size * (0.12 + 0.76 * r()), h = size * (0.45 + 0.52 * r()), lean = (r() - 0.5) * size * 0.5, w = 1.2 + r() * 2.2, L = 120 + r() * 110;
+    const grd = g.createLinearGradient(0, size, 0, size - h); grd.addColorStop(0, `rgb(${L * 0.42 | 0},${L * 0.45 | 0},${L * 0.4 | 0})`); grd.addColorStop(1, `rgb(${L | 0},${L * 1.02 | 0},${L * 0.82 | 0})`);
+    g.strokeStyle = grd; g.lineWidth = w; g.beginPath(); g.moveTo(x0, size); g.quadraticCurveTo(x0 + lean * 0.2, size - h * 0.6, x0 + lean, size - h); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
+}
+// detail-1 · alpha cards that shrink to nothing past a camera distance (vertex stage, so far cards cost no fragments) and
+// shade with a fixed normal (ground-like, no dark back faces). near/far in metres.
+function cardFade(mat, near, far, upN = true) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 ip = vec3(0.0);
+        #ifdef USE_INSTANCING
+        ip = instanceMatrix[3].xyz;
+        #endif
+        float cd = distance((modelMatrix * vec4(ip, 1.0)).xyz, cameraPosition);
+        transformed *= 1.0 - smoothstep(${near.toFixed(1)}, ${far.toFixed(1)}, cd); }`);
+    if (upN) { sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = vec3(0.0, 1.0, 0.0);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); }
+  };
+  mat.customProgramCacheKey = () => 'cardfade' + near + far + upN; return mat;
+}
 // weathered concrete (mottling, faint 3 m panel joints, darker wet band toward the waterline at wl). Own code.
 // r10: hedge mean gain — r9's 0.62 base darkened the hedge ~16 % on average (eye p50 108 → 97); ?eyehg= (0.62 = r9)
 const EYEHG = (+(new URLSearchParams(location.search).get('eyehg') ?? 0.74)).toFixed(3);
@@ -683,15 +713,34 @@ async function build(scene, ctx) {
   for (const p of far.water) pushW(triPoly(p, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // rest of the lake beyond the strip
   if (faceGap && faceGap.length) for (const [x0, z0, x1, z1] of faceGap) pushW(triPoly({ p: [[Math.max(x0, face.x0), z0], [x1, z0], [x1, z1], [Math.max(x0, face.x0), z1]] }, WL - 2 * WS), pondLook({ k: 'far', id: 'far' }));   // city-11: face-grid lake pocket fill (xzair)
   window.__slFarWater = { polys: far.water, y: WL - 2 * WS };   // city-8: ring.js sinks its own ground under these (the lake west of the strip stays water)
+  // detail-1 · near-causeway water normals (?wnear=0 off, ?wnear= strength): the summer stills show a band of short chop and
+  // shore-parallel wavelets along the embankment (reflection off the wall / riprap) where the open sheet farther out is glassy.
+  // Distance field to the causeway centre line (3 m cells, ±90 m, R8) → extra high-frequency ripple + crests parallel to
+  // the shore, fading 26 → 70 m from the centre line. Normals only (reflectance / body colour are untouched).
+  const WNEAR = DET ? +(Q.get('wnear') ?? 1) : 0;
+  let cwDF = null;
+  if (WNEAR > 0) {
+    const R = 90, C = 3; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of cwl) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    x0 -= R; z0 -= R; x1 += R; z1 += R; const nx = Math.ceil((x1 - x0) / C), nz = Math.ceil((z1 - z0) / C), D = new Float32Array(nx * nz).fill(R);
+    for (let i = 1; i < cwl.length; i++) { const [ax, az] = cwl[i - 1], [bx, bz] = cwl[i], vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz || 1;
+      const j0 = Math.max(0, Math.floor((Math.min(ax, bx) - R - x0) / C)), j1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + R - x0) / C));
+      const k0 = Math.max(0, Math.floor((Math.min(az, bz) - R - z0) / C)), k1 = Math.min(nz - 1, Math.ceil((Math.max(az, bz) + R - z0) / C));
+      for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { const px = x0 + (j + 0.5) * C - ax, pz = z0 + (k + 0.5) * C - az, t = Math.max(0, Math.min(1, (px * vx + pz * vz) / L2));
+        const dd = Math.hypot(px - vx * t, pz - vz * t), id = k * nx + j; if (dd < D[id]) D[id] = dd; } }
+    const u8 = new Uint8Array(nx * nz); for (let i = 0; i < u8.length; i++) u8[i] = Math.round(Math.min(D[i], R) / R * 255);
+    const t = new THREE.DataTexture(u8, nx, nz, THREE.RedFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+    cwDF = { t, o: new THREE.Vector2(x0, z0), sz: new THREE.Vector2(nx * C, nz * C), texel: new THREE.Vector2(1 / nx, 1 / nz), R };
+  }
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
     uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 1.0) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0.3) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
+    if (cwDF) Object.assign(sh.uniforms, { tCwD: { value: cwDF.t }, uCwO: { value: cwDF.o }, uCwS: { value: cwDF.sz }, uCwT: { value: cwDF.texel }, uCwN: { value: WNEAR * 0.12 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMir = aMir;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN; uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg, uOB, uTlo, uObD; vec3 wN;`)
+      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN;${cwDF ? ' uniform sampler2D tCwD; uniform vec2 uCwO, uCwS, uCwT; uniform float uCwN;' : ''} uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg, uOB, uTlo, uObD; vec3 wN;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec2 p = vWP.xz;
@@ -700,6 +749,16 @@ async function build(scene, ctx) {
         vec3 n3 = texture2D(tN, p / 3.1 + vec2(uTime * 0.013, uTime * 0.011)).xyz * 2.0 - 1.0;
         float open = step(0.95, vMir);
         vec2 d = (n1.xy * 0.5 + n2.xy * 0.35 + n3.xy * 0.15) * uRip * mix(1.0, 0.45, open);
+        ${cwDF ? `{ vec2 tuv = (p - uCwO) / uCwS;
+          float dc = texture2D(tCwD, tuv).r * ${cwDF.R.toFixed(1)};
+          vec2 gd = vec2(texture2D(tCwD, tuv + vec2(uCwT.x, 0.0)).r - texture2D(tCwD, tuv - vec2(uCwT.x, 0.0)).r,
+                         texture2D(tCwD, tuv + vec2(0.0, uCwT.y)).r - texture2D(tCwD, tuv - vec2(0.0, uCwT.y)).r);
+          gd = gd / max(length(gd), 1e-4);
+          float nr = 1.0 - smoothstep(26.0, 70.0, dc);
+          vec3 n4 = texture2D(tN, p / 1.3 + vec2(uTime * 0.03, -uTime * 0.021)).xyz * 2.0 - 1.0;
+          vec3 n5 = texture2D(tN, p / 6.0 + vec2(-uTime * 0.011, uTime * 0.017)).xyz * 2.0 - 1.0;
+          float ph = dc * 3.93 - uTime * 2.2 + n5.x * 2.5;   // ≈ 1.6 m wavelets running off the wall
+          d += (gd * sin(ph) * (0.55 + 0.45 * n5.y) * 0.7 + n4.xy * 0.6) * uCwN * nr; }` : ''}
         wN = normalize(vec3(d.x, 1.0, d.y));
         normal = normalize((viewMatrix * vec4(wN, 0.0)).xyz);
       }`)
@@ -823,6 +882,75 @@ async function build(scene, ctx) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMk; varying vec2 vUvm;')
         .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec4 mkc = texture2D(tMk, vUvm); diffuseColor.rgb = mix(diffuseColor.rgb, mkc.rgb, mkc.a * 0.92); }');
     };
+    // detail-1 (?det=0 → the canvas markings above): markings drawn analytically in the road shader from (station s, offset o)
+    // — box-filtered by the pixel footprint (fwidth), so they stay crisp at eye level and fade to the right coverage far out
+    // instead of a 9 cm/px canvas. Worn paint (world noise, more wear in the wheel paths), tyre-polish bands and macro
+    // patching on the asphalt, a fine aggregate bump (faded by footprint). Ortho (Esri z18 0.5 m, vectors only, geo-reg-3
+    // trace): 7 transverse white lines on the E half at st 1062/1077/1096/1116/1140/1168/1198 (centre → E lane edge) and the
+    // junction zebras at st ≈1011 / ≈1056 (traced band centre lines; W ends under the tree canopy → drawn across the whole
+    // carriageway 【估】, depth 5 m 【估】, bars 0.45 / gap 0.6 m per GB 5768). Line widths 【估】 GB 5768 (edge 0.2, lane 0.15,
+    // double yellow 2 × 0.15, transverse 0.45).
+    if (DET) {
+      const TL = [1062.1, 1077.3, 1095.8, 1116.2, 1139.7, 1168.2, 1198.2];
+      const ZB = [[1009.87, 7.59, 1012.64, -16.52], [1054.77, 9.07, 1056.95, -16.5]];
+      const f3 = (v) => (+v).toFixed(3);
+      asph.onBeforeCompile = (sh) => {
+        sh.uniforms.uDetW = { value: +(Q.get('detwear') ?? 1) };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvm; varying vec2 vUvm; varying vec3 vRdW;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvm = uvm;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRdW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+          varying vec2 vUvm; varying vec3 vRdW; uniform float uDetW;
+          float rdH(vec2 p) { p = fract(p * vec2(0.3183, 0.3679) + 0.1); p *= 17.0; return fract(p.x * p.y * (p.x + p.y)); }
+          float rdN(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(rdH(i), rdH(i + vec2(1, 0)), f.x), mix(rdH(i + vec2(0, 1)), rdH(i + vec2(1, 1)), f.x), f.y); }
+          // coverage of the box [c − hw, c + hw] under a pixel box of width w centred at x
+          float rdBox(float x, float c, float hw, float w) { w = max(w, 1e-4); return clamp((min(x - c + hw, 0.5 * w) - max(x - c - hw, -0.5 * w)) / w, 0.0, 1.0); }
+          // periodic dash: on for [0, on) of every period p (coverage, box-filtered by w)
+          float rdDash(float s, float on, float p, float w) { float a = mod(s, p); return max(rdBox(a, on * 0.5, on * 0.5, w), rdBox(a - p, on * 0.5, on * 0.5, w)); }`)
+          .replace('#include <map_fragment>', `#include <map_fragment>
+          {
+            float o = -${f3(cH)} + vUvm.x * ${f3(S.carriage)}, s = vUvm.y * 15.0;
+            float wo = length(vec2(dFdx(o), dFdy(o))), ws = length(vec2(dFdx(s), dFdy(s)));
+            vec2 P = vRdW.xz;
+            // asphalt: macro patching (repairs / binder tone), tyre-polished wheel paths (lane centres ±2/±6/±10, paths ±0.85 m)
+            float mac = rdN(P / 23.0) * 0.6 + rdN(P / 7.0 + 3.1) * 0.4;
+            diffuseColor.rgb *= 0.93 + 0.14 * mac;
+            float lc = mod(abs(o), 4.0) - 2.0, wp = rdBox(abs(lc), 0.85, 0.32, max(wo, 0.05)) * step(abs(o), ${f3(cH - 0.6)});
+            diffuseColor.rgb *= 1.0 - 0.07 * wp * (0.6 + 0.4 * rdN(P / 3.0));
+            diffuseColor.rgb *= 1.0 - 0.05 * rdBox(lc, 0.0, 0.35, max(wo, 0.05)) * rdN(vec2(s / 2.0, o));   // oil drip strip mid-lane
+            // aggregate speckle, faded once a 4 cm grain is sub-pixel
+            float fa = 1.0 - smoothstep(0.02, 0.08, max(wo, ws));
+            diffuseColor.rgb *= mix(1.0, 0.86 + 0.28 * rdH(floor(P * 25.0)), fa * 0.6);
+            // markings (white / yellow coverage)
+            float wht = 0.0, yel = 0.0;
+            wht = max(wht, rdBox(o, ${f3(cH - 0.4)}, 0.10, wo));
+            wht = max(wht, rdBox(o, -${f3(cH - 0.4)}, 0.10, wo));
+            float dsh = rdDash(s, 6.0, 15.0, ws);
+            for (int k = 0; k < 4; k++) { float c = k == 0 ? -8.0 : k == 1 ? -4.0 : k == 2 ? 4.0 : 8.0; wht = max(wht, rdBox(o, c, 0.075, wo) * dsh); }
+            yel = max(rdBox(o, -0.15, 0.075, wo), rdBox(o, 0.15, 0.075, wo));
+            // transverse lines (E half, o < 0)
+            float eh = rdBox(o, -${f3((cH - 0.6 + 0.4) / 2)}, ${f3((cH - 0.6 - 0.4) / 2)}, wo);
+            ${TL.map(t => `wht = max(wht, rdBox(s, ${f3(t)}, 0.225, ws) * eh);`).join('\n            ')}
+            // zebras: band centre s(o) from the traced endpoints, bars along the road
+            float cw_ = rdBox(o, 0.0, ${f3(cH - 0.6)}, wo);
+            ${ZB.map(([sw, ow, se, oe]) => `{ float sc = ${f3(sw)} + (o - ${f3(ow)}) * ${f3((se - sw) / (oe - ow))}; float bar = rdDash(o + 50.0, 0.45, 1.05, wo);
+              float band = rdBox(s, sc, 2.5, ws); wht = max(wht * (1.0 - band), band * bar * cw_); yel *= 1.0 - band; }`).join('\n            ')}
+            // wear: blotchy loss of paint, stronger in the wheel paths and on the old centre line; fades to mean coverage far out
+            float wn = rdN(P * 2.7) * 0.55 + rdN(P * 9.0 + 5.3) * 0.3 + rdN(P * 31.0) * 0.15;
+            float wearF = 1.0 - smoothstep(0.04, 0.25, max(wo, ws));
+            float keepW = mix(0.82, smoothstep(0.18 + 0.25 * wp, 0.5 + 0.25 * wp, wn), wearF);
+            float keepY = mix(0.74, smoothstep(0.3, 0.62, wn), wearF);
+            keepW = mix(1.0, keepW, uDetW); keepY = mix(1.0, keepY, uDetW);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.80, 0.77), wht * keepW * 0.92);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.52, 0.16), yel * keepY * 0.9);
+            vRdPaint = max(wht * keepW, yel * keepY);
+          }`)
+          .replace('#include <common>', '#include <common>\nfloat vRdPaint = 0.0;')
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, vRdPaint);');
+      };
+      asph.customProgramCacheKey = () => 'sl-road-det';
+    }
     asph.userData.hooks = ['slroad'];
     const [road] = ribbon(cl, cy, [[-cH, 0, cH, 0]]);
     { // uvm: u 0..1 across, v = along / 15 m;  uv: metres for the asphalt tiling
@@ -907,9 +1035,21 @@ async function build(scene, ctx) {
       if (geos.length) add(geos, wallMat); }
     // lamps (both carriageway edges, ≈36 m 【估】) — instanced pole + arm + head
     const st = cw.lamps, N = st.length * 2;
-    const poleG = new THREE.CylinderGeometry(0.09, 0.14, 11, 8); poleG.translate(0, 5.5, 0);
-    const armG = new THREE.BoxGeometry(2.4, 0.08, 0.08); armG.translate(-1.2, 10.8, 0);
-    const headG = new THREE.BoxGeometry(0.8, 0.14, 0.35); headG.translate(-2.3, 10.72, 0);
+    let poleG = new THREE.CylinderGeometry(0.09, 0.14, 11, 8); poleG.translate(0, 5.5, 0);
+    let armG = new THREE.BoxGeometry(2.4, 0.08, 0.08); armG.translate(-1.2, 10.8, 0);
+    let headG = new THREE.BoxGeometry(0.8, 0.14, 0.35); headG.translate(-2.3, 10.72, 0);
+    if (DET) {   // detail-1: octagonal tapered pole on a base flange + anchor-bolt plinth, swept arm rising to the head, cobra-head
+      // luminaire (domed shell, flat lens). Same 3 instanced draws. Dimensions 【估】 (generic CN 11 m single-arm road light).
+      const pole = new THREE.LatheGeometry([[0, 0], [0.30, 0], [0.30, 0.03], [0.17, 0.05], [0.155, 0.35], [0.14, 0.4], [0.075, 10.65], [0, 10.7]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
+      const plinth = new THREE.CylinderGeometry(0.42, 0.45, 0.12, 12); plinth.translate(0, -0.04, 0);
+      const doorG = new THREE.BoxGeometry(0.02, 0.4, 0.12); doorG.translate(0.155, 1.0, 0);   // service hatch
+      poleG = mergeGeometries([pole, plinth, doorG].map(g => g.index ? g.toNonIndexed() : g)); poleG.computeVertexNormals();
+      const cur = new THREE.CubicBezierCurve3(new THREE.Vector3(0, 10.1, 0), new THREE.Vector3(0, 10.75, 0), new THREE.Vector3(-0.7, 10.95, 0), new THREE.Vector3(-2.15, 11.0, 0));
+      armG = new THREE.TubeGeometry(cur, 16, 0.045, 6, false);
+      const shell = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2); shell.scale(0.42, 0.13, 0.19);
+      const lens = new THREE.CircleGeometry(1, 14); lens.rotateX(Math.PI / 2); lens.scale(0.38, 1, 0.16); lens.translate(0, 0.005, 0);
+      headG = mergeGeometries([shell, lens].map(g => g.index ? g.toNonIndexed() : g)); headG.rotateZ(0.05); headG.translate(-2.45, 10.96, 0);
+    }
     const poleMat = new THREE.MeshStandardMaterial({ color: 0xb9bcbf, roughness: 0.45, metalness: 0.6 });
     const headMat = new THREE.MeshStandardMaterial({ color: 0x8e9296, roughness: 0.4, metalness: 0.5, emissive: 0xffe2b0, emissiveIntensity: 0 });
     const im = [new THREE.InstancedMesh(poleG, poleMat, N), new THREE.InstancedMesh(armG, poleMat, N), new THREE.InstancedMesh(headG, headMat, N)];
@@ -1032,6 +1172,33 @@ async function build(scene, ctx) {
     const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
     add(ribbon(cl, cy, [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
       [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], { flipWalls: false }), hedgeMat, true).material.side = THREE.DoubleSide;
+    // detail-1 · roadside vegetation as alpha cards (插片): grass tufts on both green belts and the east verge, leaf cards
+    // breaking the clipped hedges' box outline. Instanced (2 draws), shrunk to nothing past 70–120 m (vertex stage), kept
+    // out of the mirror and AO passes. Density / sizes 【估】. ?vcard=0 off.
+    if (DET && Q.get('vcard') !== '0') {
+      let vs = 77; const vr = () => ((vs = (vs * 16807) % 2147483647) / 2147483647);
+      const tq = []; for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(0.5, 0.32); p.translate(0, 0.16, 0); p.rotateY(k * Math.PI / 3); tq.push(p); }
+      const tuftG = mergeGeometries(tq);
+      const tuftMat = cardFade(new THREE.MeshStandardMaterial({ map: tuftTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95, color: 0xffffff }), 55, 95);
+      const bands = [[b0 + 0.45, hm - HW - 0.1], [hm + HW + 0.1, b1 - 0.1], [-hm + HW + 0.1, -b0 - 0.45], [-b1 + 0.1, -hm - HW - 0.1], [-c1 + 0.2, -w1 - 0.1]];
+      const TD = +(Q.get('tuftd') ?? 0.9), tufts = [];
+      for (const [o0, o1] of bands) { const n = Math.round((o1 - o0) * cw.length * TD); for (let i = 0; i < n; i++) tufts.push([o0 + vr() * (o1 - o0), vr() * cw.length, 0.7 + vr() * 0.7]); }
+      const tim = new THREE.InstancedMesh(tuftG, tuftMat, tufts.length), cc3 = new THREE.Color();
+      tufts.forEach(([o, s2, f], i) => { const [x, y, z, tx_, tz_] = at(s2), rx = -tz_, rz = tx_, top = Math.abs(o) > c1 - 0.5 ? BH + 0.1 : (BH + KH) / 2;
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), vr() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + top, z + rz * o), q, new THREE.Vector3(f, f * (0.8 + vr() * 0.5), f));
+        tim.setMatrixAt(i, M); tim.setColorAt(i, cc3.setHSL(0.2 + vr() * 0.06, 0.38 + vr() * 0.15, 0.2 + vr() * 0.08)); });
+      // hedge leaf cards: sides (outward-facing, slight tilt) and top (facing up), ≈ 3 per 0.35 m of hedge
+      const lt = leafTex || leafTexture(); const hq = new THREE.PlaneGeometry(0.42, 0.42);
+      const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: 0x3c5426 }), 70, 120, false);
+      const hc = []; for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
+        hc.push([c - HW, s2 + vr() * 0.3, 0.15 + vr() * (HH - 0.2), -1]); hc.push([c + HW, s2 + vr() * 0.3, 0.15 + vr() * (HH - 0.2), 1]); hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); }
+      const him = new THREE.InstancedMesh(hq, hedgeCardMat, hc.length), eu = new THREE.Euler(), Yv = new THREE.Vector3(0, 1, 0);
+      hc.forEach(([o, s2, h, side], i) => { const [x, y, z, tx_, tz_] = at(s2), rx = -tz_, rz = tx_, yaw = Math.atan2(rx, rz);
+        if (side) eu.set((vr() - 0.5) * 0.9, yaw + (side > 0 ? 0 : Math.PI) + (vr() - 0.5) * 0.8, (vr() - 0.5) * 3, 'YXZ'); else eu.set(-Math.PI / 2 + (vr() - 0.5) * 0.9, vr() * 6.28, 0, 'YXZ');
+        q.setFromEuler(eu); const sc2 = 0.75 + vr() * 0.5; M.compose(new THREE.Vector3(x + rx * (o + side * 0.06), y + BH + h + (side ? 0 : 0.04), z + rz * (o + side * 0.06)), q, new THREE.Vector3(sc2, sc2, sc2));
+        him.setMatrixAt(i, M); him.setColorAt(i, cc3.setHSL(0.24 + vr() * 0.05, 0.4 + vr() * 0.15, 0.4 + vr() * 0.2)); void Yv; });
+      for (const m of [tim, him]) { m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.userData.noAO = true; m.name = 'sl-vcards'; root.add(m); mirror.hide.push(m); }
+    }
     // r4 · utility poles: grey concrete poles with two cross-arms in the east belt, ≈50 m apart 【估 spacing】
     { const pg = new THREE.CylinderGeometry(0.13, 0.2, 12, 8); pg.translate(0, 6, 0);
       const a1 = new THREE.BoxGeometry(0.12, 0.12, 2.6); a1.translate(0, 11.4, 0); const a2 = a1.clone(); a2.translate(0, -1.3, 0);
