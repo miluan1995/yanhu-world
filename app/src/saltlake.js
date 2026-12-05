@@ -1177,26 +1177,28 @@ async function build(scene, ctx) {
     // out of the mirror and AO passes. Density / sizes 【估】. ?vcard=0 off.
     if (DET && Q.get('vcard') !== '0') {
       let vs = 77; const vr = () => ((vs = (vs * 16807) % 2147483647) / 2147483647);
-      const tq = []; for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(0.5, 0.32); p.translate(0, 0.16, 0); p.rotateY(k * Math.PI / 3); tq.push(p); }
+      const tq = []; for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(0.6, 0.42); p.translate(0, 0.19, 0); p.rotateY(k * Math.PI / 3); tq.push(p); }
       const tuftG = mergeGeometries(tq);
       const tuftMat = cardFade(new THREE.MeshStandardMaterial({ map: tuftTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95, color: 0xffffff }), 55, 95);
       const bands = [[b0 + 0.45, hm - HW - 0.1], [hm + HW + 0.1, b1 - 0.1], [-hm + HW + 0.1, -b0 - 0.45], [-b1 + 0.1, -hm - HW - 0.1], [-c1 + 0.2, -w1 - 0.1]];
-      const TD = +(Q.get('tuftd') ?? 0.9), tufts = [];
+      const TD = +(Q.get('tuftd') ?? 2.2), tufts = [];
       for (const [o0, o1] of bands) { const n = Math.round((o1 - o0) * cw.length * TD); for (let i = 0; i < n; i++) tufts.push([o0 + vr() * (o1 - o0), vr() * cw.length, 0.7 + vr() * 0.7]); }
       const tim = new THREE.InstancedMesh(tuftG, tuftMat, tufts.length), cc3 = new THREE.Color();
       tufts.forEach(([o, s2, f], i) => { const [x, y, z, tx_, tz_] = at(s2), rx = -tz_, rz = tx_, top = Math.abs(o) > c1 - 0.5 ? BH + 0.1 : (BH + KH) / 2;
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), vr() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + top, z + rz * o), q, new THREE.Vector3(f, f * (0.8 + vr() * 0.5), f));
-        tim.setMatrixAt(i, M); tim.setColorAt(i, cc3.setHSL(0.2 + vr() * 0.06, 0.38 + vr() * 0.15, 0.2 + vr() * 0.08)); });
+        tim.setMatrixAt(i, M); tim.setColorAt(i, cc3.setHSL(0.2 + vr() * 0.06, 0.45 + vr() * 0.15, 0.085 + vr() * 0.05)); });   // r2: L .2–.28 (linear) read pale grey-green over the belt
       // hedge leaf cards: sides (outward-facing, slight tilt) and top (facing up), ≈ 3 per 0.35 m of hedge
       const lt = leafTex || leafTexture(); const hq = new THREE.PlaneGeometry(0.42, 0.42);
       const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: 0x3c5426 }), 70, 120, false);
       const hc = []; for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
-        hc.push([c - HW, s2 + vr() * 0.3, 0.15 + vr() * (HH - 0.2), -1]); hc.push([c + HW, s2 + vr() * 0.3, 0.15 + vr() * (HH - 0.2), 1]); hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); }
+        hc.push([c - HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), -1]); hc.push([c + HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), 1]);
+        hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); }
       const him = new THREE.InstancedMesh(hq, hedgeCardMat, hc.length), eu = new THREE.Euler(), Yv = new THREE.Vector3(0, 1, 0);
       hc.forEach(([o, s2, h, side], i) => { const [x, y, z, tx_, tz_] = at(s2), rx = -tz_, rz = tx_, yaw = Math.atan2(rx, rz);
-        if (side) eu.set((vr() - 0.5) * 0.9, yaw + (side > 0 ? 0 : Math.PI) + (vr() - 0.5) * 0.8, (vr() - 0.5) * 3, 'YXZ'); else eu.set(-Math.PI / 2 + (vr() - 0.5) * 0.9, vr() * 6.28, 0, 'YXZ');
-        q.setFromEuler(eu); const sc2 = 0.75 + vr() * 0.5; M.compose(new THREE.Vector3(x + rx * (o + side * 0.06), y + BH + h + (side ? 0 : 0.04), z + rz * (o + side * 0.06)), q, new THREE.Vector3(sc2, sc2, sc2));
-        him.setMatrixAt(i, M); him.setColorAt(i, cc3.setHSL(0.24 + vr() * 0.05, 0.4 + vr() * 0.15, 0.4 + vr() * 0.2)); void Yv; });
+        // r2: cards stand at random angles centred on the face (half pokes out) — r1's flush / flat cards kept the box outline
+        eu.set((vr() - 0.5) * 2.4, yaw + (side > 0 ? 0 : side < 0 ? Math.PI : vr() * 6.28) + (vr() - 0.5) * 1.6, vr() * 6.28, 'YXZ');
+        q.setFromEuler(eu); const sc2 = 0.75 + vr() * 0.5; M.compose(new THREE.Vector3(x + rx * (o + side * 0.03), y + BH + h, z + rz * (o + side * 0.03)), q, new THREE.Vector3(sc2, sc2, sc2));
+        him.setMatrixAt(i, M); him.setColorAt(i, cc3.setHSL(0.24 + vr() * 0.06, 0.3 + vr() * 0.2, 0.62 + vr() * 0.3)); void Yv; });
       for (const m of [tim, him]) { m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.userData.noAO = true; m.name = 'sl-vcards'; root.add(m); mirror.hide.push(m); }
     }
     // r4 · utility poles: grey concrete poles with two cross-arms in the east belt, ≈50 m apart 【估 spacing】
