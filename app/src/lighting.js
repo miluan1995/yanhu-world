@@ -213,7 +213,7 @@ const AtmoGradeShader = {
 // offline): mids up (gam .85), slight black/white levels, cool shadows (stS .12) — and cool, not warm, highlights (stH −.1:
 // the stills' cloud/sky highlights are blue-grey), overall sat .7 with greens .55 and blue-grey .4 of that, greens nudged
 // off yellow (hueG −.3). blk ≤ .02 keeps the platform/eye darks (p1 8 vs still 14; .04 crushed them to 1).
-const AG_FAR = 0;   // look-4: far-land grade exemption (?agfar=, 0 = c956db9)
+const AG_FAR = 1;   // look-4: far-land grade exemption (?agfar=, 0 = c956db9; on since look-4 C)
 const AG_DEF = { blk: 0.02, wht: 0.97, gam: 0.85, stS: 0.12, stH: -0.1, sat: 0.7, satG: 0.55, satB: 0.4, hueG: -0.3 };
 
 // debug views (pass 2, skill validation step): albedo = base colour only, unlit, no post; clay = textures off,
