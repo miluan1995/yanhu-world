@@ -14,7 +14,7 @@ import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor } from './modules/vegetation.js';   // module kit M2
-import { M1, kerbJointGLSL } from './modules/road.js';   // module kit M1
+import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL } from './modules/road.js';   // module kit M1
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
@@ -886,6 +886,14 @@ async function build(scene, ctx) {
     if (DET) {
       const TL = [1062.1, 1077.3, 1095.8, 1116.2, 1139.7, 1168.2, 1198.2];
       const ZB = [[1009.87, 7.59, 1012.64, -16.52], [1054.77, 9.07, 1056.95, -16.5]];
+      // M1 r1 (module-m3b): GB 5768.3 lane arrows + crosswalk-ahead diamonds on the northbound (east) approach to the 观景台 junction,
+      // where the 2025 屿境 junction still (yj_00_5) shows them: a set of arrows 3 m past the stop line (st 1062, GB: first set 3–5 m),
+      // a set just past the transverse line at st 1096, three diamonds just past st 1116, a set just past st 1140; inner lane
+      // straight-or-left, the other two straight (the near set's inner arrow is visibly hooked). Stations read off the still against
+      // the traced transverse lines 【估 ±2 m】. The west half's text legends in the still are not modelled. ?m1mk=0 off.
+      const MK = Q.get('m1mk') === '0' ? [] : [[1065.0, 'a1'], [1099.0, 'a2'], [1120.0, 'd3'], [1142.5, 'a4']].flatMap(([st, g]) =>
+        [-2, -6, -10].map((o, k) => g[0] === 'd' ? { id: `m1-yh-nb-${g}-${k}`, kind: 'D', s: st, o }
+          : { id: `m1-yh-nb-${g}-${k}`, kind: k === 0 ? 'SL' : 'S', s: st, o, dir: -1 }));
       const f3 = (v) => (+v).toFixed(3);
       asph.onBeforeCompile = (sh) => {
         sh.uniforms.uDetW = { value: +(Q.get('detwear') ?? 1) };
@@ -900,7 +908,8 @@ async function build(scene, ctx) {
           // coverage of the box [c − hw, c + hw] under a pixel box of width w centred at x
           float rdBox(float x, float c, float hw, float w) { w = max(w, 1e-4); return clamp((min(x - c + hw, 0.5 * w) - max(x - c - hw, -0.5 * w)) / w, 0.0, 1.0); }
           // periodic dash: on for [0, on) of every period p (coverage, box-filtered by w)
-          float rdDash(float s, float on, float p, float w) { float a = mod(s, p); return max(rdBox(a, on * 0.5, on * 0.5, w), rdBox(a - p, on * 0.5, on * 0.5, w)); }`)
+          float rdDash(float s, float on, float p, float w) { float a = mod(s, p); return max(rdBox(a, on * 0.5, on * 0.5, w), rdBox(a - p, on * 0.5, on * 0.5, w)); }
+          ${MK.length ? marksGLSL() : ''}`)
           .replace('#include <map_fragment>', `#include <map_fragment>
           {
             float o = -${f3(cH)} + vUvm.x * ${f3(S.carriage)}, s = vUvm.y * 15.0;
@@ -929,6 +938,9 @@ async function build(scene, ctx) {
             float cw_ = rdBox(o, 0.0, ${f3(cH - 0.6)}, wo);
             ${ZB.map(([sw, ow, se, oe]) => `{ float sc = ${f3(sw)} + (o - ${f3(ow)}) * ${f3((se - sw) / (oe - ow))}; float bar = rdDash(o + 50.0, 0.45, 1.05, wo);
               float band = rdBox(s, sc, 2.5, ws); wht = max(wht * (1.0 - band), band * bar * cw_); yel *= 1.0 - band; }`).join('\n            ')}
+            // M1 pictogram marks (arrows, diamonds)
+            ${MK.length ? `{ float wm = max(wo, ws);
+            ${marksPlaceGLSL(MK)} }` : ''}
             // wear: blotchy loss of paint, stronger in the wheel paths and on the old centre line; fades to mean coverage far out
             float wn = rdN(P * 2.7) * 0.55 + rdN(P * 9.0 + 5.3) * 0.3 + rdN(P * 31.0) * 0.15;
             float wearF = 1.0 - smoothstep(0.04, 0.25, max(wo, ws));
@@ -942,7 +954,7 @@ async function build(scene, ctx) {
           .replace('#include <common>', '#include <common>\nfloat vRdPaint = 0.0;')
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, vRdPaint);');
       };
-      asph.customProgramCacheKey = () => 'sl-road-det';
+      asph.customProgramCacheKey = () => 'sl-road-det' + (MK.length ? '-mk' : '');
     }
     asph.userData.hooks = ['slroad'];
     const [road] = ribbon(cl, cy, [[-cH, 0, cH, 0]]);

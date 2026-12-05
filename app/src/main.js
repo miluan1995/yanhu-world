@@ -387,7 +387,8 @@ ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 // furn (module-m3): the 2026-08 drone still of the causeway re-solved on the section lines (h ≈ 45 m over the west wall, pitch −13.8°,
 // VFOV 45.9°, rms 1.6 px), placed at st 1350 looking north: white wall, both belts, 宫灯 masts (M3 street furniture).
 const LOOKDEV = { veg: '1080.2,-39.2,3064.9,1074.3,-37.9,3065.7,62', road: '1069.3,-39.5,3048.2,1067.6,-40.8,3054.5,55', furn: '1103.4,3.5,3356.3,1098.0,-20.4,3259.4,45.9',
-  furnkit: '1098.0,-39.2,3310.3,1088.3,-38.6,3279.7,55' };   // furnkit: eye level on the west walk (st 1304) looking along the opt-in M3 kit board (signs, guardrails, railings)
+  furnkit: '1098.0,-39.2,3310.3,1088.3,-38.6,3279.7,55',
+  marks: '1085.0,-34.0,3138.9,1079.1,-41.0,3117.7,55' };   // marks (module-m3b M1 r1): 7 m over the northbound lanes at st 1134 looking north over the diamonds (st 1120) and arrows (st 1099)   // furnkit: eye level on the west walk (st 1304) looking along the opt-in M3 kit board (signs, guardrails, railings)
 let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev') || (sp.get('shot') || '').replace(/^lookdev_/, '')];
   if (SHOTQ === 'lookdev_bldg' && LDB.length) { const c = KIT_LOOKDEV.cam, g = heightAt(c[0], c[2]);   // module-m4 M4 lookdev camera (world metres)
     document.body.classList.add('shot'); return { p: new THREE.Vector3(c[0], g + c[1], c[2]), t: new THREE.Vector3(c[3], g + c[4], c[5]), fov: c[6] }; }
