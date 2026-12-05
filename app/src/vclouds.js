@@ -60,15 +60,18 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
   const NS = T <= 1 ? 24 : T >= 3 ? 96 : 56, NL = T <= 1 ? 2 : T >= 3 ? 5 : 4;
   const BASE = WL + q('vclb', 1700), THICK = q('vclh', 1100);   // base 1.7 km above the brine 【估 运城 summer LCL 1.5–2.5 km】
   const S = 512, W = weatherMap(S);
-  const COV = q('vclcov', 0.5), CMAX = q('vclcmax', 0.8).toFixed(3);
+  const COV = q('vclcov', 0.45), SKEW = q('vclskew', 500).toFixed(1), BIAS = q('vclbias', 0.35).toFixed(3), CFW = q('vclcfw', 0.6).toFixed(3);
   const wdata = new Uint8Array(S * S * 4);
   for (let k = 0; k < S * S; k++) { wdata[k * 4] = Math.round(W.R[k] * 255); wdata[k * 4 + 1] = Math.round(W.G[k] * 255); wdata[k * 4 + 3] = 255; }
   const wtex = new THREE.DataTexture(wdata, S, S); wtex.wrapS = wtex.wrapT = THREE.RepeatWrapping; wtex.magFilter = THREE.LinearFilter;
   wtex.minFilter = THREE.LinearFilter; wtex.needsUpdate = true;
   const ntex = noise3D(T <= 1 ? 32 : 48, 11);
   // shadow coverage (wind.js CUSH map, same mapping as the shader's weather lookup): column density proxy at 30 % height
-  const shadowMap = () => { const m = new Uint8Array(S * S), lo = 1 - COV;
-    for (let k = 0; k < S * S; k++) { const c = W.R[k]; m[k] = Math.round(Math.min(1, Math.max(0, (c - lo) / 0.3)) * 0.85 * 255); }
+  const shadowMap = () => { const m = new Uint8Array(S * S), cfw = +CFW, b = +BIAS;
+    // cloud-vol-1c: same weather-density formula as the shader at 30 % of the cloud's own height, × .5 mean shape erosion
+    for (let k = 0; k < S * S; k++) { const hT = Math.min(0.3 / (0.38 + 0.62 * W.G[k]), 0.99), x = Math.min(Math.max(Math.pow(hT, b) * 2 - 1, -1), 1);
+      const f = 1 - COV * (1 - x * x), d = Math.min(Math.max((W.R[k] + (1 - W.R[k]) * cfw - f) / cfw, 0), 1);
+      m[k] = Math.round(Math.min(1, d * 1.6) * 0.85 * 255); }
     const t = new THREE.DataTexture(m, S, S, THREE.RedFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 
@@ -77,7 +80,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
     uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uAmbC: { value: new THREE.Color(0.7, 0.76, 0.86) },
     uGndC: { value: new THREE.Color(0.35, 0.33, 0.3) }, uFogC: { value: new THREE.Color(0.73, 0.78, 0.82) }, uFogD: { value: 2.6e-4 },
     uLay: { value: new THREE.Vector4(BASE, THICK, COV, q('vcld', 1)) },       // base, thickness, coverage, density ×
-    uK: { value: new THREE.Vector4(q('vclsig', 0.02), q('vcldet', 0.32), q('vclfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
+    uK: { value: new THREE.Vector4(q('vclsig', 0.06), q('vcldet', 1), q('vclfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
     uScale: { value: new THREE.Vector2(1 / q('vclss', 2600), 1 / q('vclds', 900)) },   // shape / detail noise periods (m)
     uD: { value: 20000 },
   };
@@ -98,27 +101,37 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
       float hg( float c, float g ) { float g2 = g * g; return ( 1.0 - g2 ) / pow( 1.0 + g2 - 2.0 * g * c, 1.5 ); }   // ×4π
       float rmp( float v, float a, float b, float c, float d ) { return c + ( v - a ) / ( b - a ) * ( d - c ); }
       vec2 wx( vec3 p ) { return texture2D( uWx, ( p.xz - uDrift - uC0 ) / ${CU_P.toFixed(1)} + 0.5 ).rg; }
-      // density at p (world, metres); 0 outside. lod 0 = full (shape + detail), 1 = shape only (sun rays)
-      float dens( vec3 p, int lod ) {
-        float h = ( p.y - uLay.x ) / uLay.y; if ( h < 0.0 || h > 1.0 ) return 0.0;
-        vec2 w = wx( p ); float typ = w.g;
-        // height gradient by cloud type: stratocumulus 0–35 % of the slab, cumulus 0–100 %; flat dense base, rounded top
-        float top = mix( 0.32, 1.0, typ );
-        float grad = smoothstep( 0.0, 0.06, h ) * ( 1.0 - smoothstep( top * 0.45, top, h ) );
-        // coverage shrinks with height → domes narrow upward (Schneider shape-altering)
-        float cov = clamp( ( w.r - ( 1.0 - uLay.z ) ) / 0.3 - h * mix( 0.1, 0.45, typ ), 0.0, 1.0 );   // local coverage 0…1 over the outer 30 % of the cloudy fraction
-        if ( cov * grad <= 0.0 ) return 0.0;
-        vec3 sp = p * uScale.x + vec3( 0.33, 0.12, 0.17 ) * ( uWind.w * 4e-4 );
-        float n = texture( uNoise, sp ).r;
-        float k = uLay.z > 0.0 ? ${CMAX} * cov : 0.0;   // V1b: noise carves the cores too (cumulus turrets), gradient multiplies → flat base
-        float d = clamp( rmp( n, 1.0 - k, 1.0, 0.0, 1.0 ), 0.0, 1.0 ) * grad * min( cov * 1.5, 1.0 );
+      // ---- density (cloud-vol-1c, after reading the sources; see research/nature-refs/CLOUDS.md) ----
+      // takram three-clouds sampleWeather/sampleMedia (MIT) = Schneider/Nubis density model:
+      //  · weather density = remapClamped( mix( w, 1, cfw ), f, f + cfw ), f = 1 − coverage · shapeAltering(h) (Skybolt/takram)
+      //  · shapeAltering(h) = 1 − ( 2 h^bias − 1 )² — semicircle: clouds round off toward the top, flat at the base
+      //  · shape erosion = remapClamped( d, (1 − shapeNoise) · shapeAmount, 1 )  (Nubis 'remap keeps the core')
+      //  · detail: modifier = mix( detail⁶, 1 − detail, remap(h, .2, .4) ) — whispy low, billowy high (Nubis slide 40)
+      //    d = remapClamped( 2 d, modifier · .5, 1 )
+      //  · density profile .75 h + .25 (denser toward the top, Schneider 'density increases with altitude')
+      // wind skew of the tops: p += h · wind · 500 m (Nubis slide 38); evolution scrolls the shape noise (uWind.w)
+      float rc( float v, float a, float b ) { return clamp( ( v - a ) / max( b - a, 1e-4 ), 0.0, 1.0 ); }   // guarded: a = b (shape noise 0) would be 0/0
+      float dens( vec3 p, int lod, out float hOut ) {
+        float h = ( p.y - uLay.x ) / uLay.y; hOut = h; if ( h < 0.0 || h > 1.0 ) return 0.0;
+        vec3 q = p + vec3( uWind.x, 0.0, uWind.y ) * ( h * ${SKEW} );
+        vec2 w = wx( q ); float typ = w.g;
+        float hT = h / mix( 0.38, 1.0, typ );                     // cloud type: stratocumulus fill the lower 38 %, cumulus all of it
+        if ( hT >= 1.0 ) return 0.0;
+        float sa = 1.0 - pow( clamp( pow( hT, ${BIAS} ) * 2.0 - 1.0, -1.0, 1.0 ), 2.0 );
+        float f = 1.0 - uLay.z * sa;
+        float d = rc( mix( w.r, 1.0, ${CFW} ), f, f + ${CFW} );
+        if ( d <= 0.0 ) return 0.0;                                 // cheap reject (2D only), Nubis 'cheap sample'
+        vec3 sp = q * uScale.x + vec3( 0.33, 0.12, 0.17 ) * ( uWind.w * 4e-4 );
+        float sh = texture( uNoise, sp ).r;
+        d = rc( d, 1.0 - sh, 1.0 );
 #if DETAIL
         if ( lod == 0 && d > 0.0 ) {
-          float dn = texture( uNoise, p * uScale.y + vec3( uWind.w * 1.5e-3, 0.0, 0.0 ) ).g;
-          d = clamp( rmp( d, dn * uK.y * mix( 1.0, 0.5, h ), 1.0, 0.0, 1.0 ), 0.0, 1.0 );   // erode the edges, wispier low
+          float dn = texture( uNoise, q * uScale.y + vec3( uWind.w * 1.5e-3, 0.0, 0.0 ) ).g;
+          float mo = mix( pow( dn, 6.0 ), 1.0 - dn, rc( hT, 0.2, 0.4 ) ) * uK.y;
+          d = rc( d * 2.0, mo * 0.5, 1.0 );
         }
 #endif
-        return d * uLay.w;
+        return clamp( d * ( 0.75 * hT + 0.25 ), 0.0, 1.0 ) * uLay.w;
       }
       void main() {
         vec3 rd = normalize( vDir ), ro = cameraPosition;
@@ -131,21 +144,29 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
         float c = dot( rd, uSun );
         float sig = uK.x;
         float Tr = 1.0, tw = 0.0, ws = 0.0; vec3 L = vec3( 0.0 );
+        // primary march: NS jittered steps across the slab (Nubis: 54–96 steps up→horizon; here fixed NS, slab capped 26 km)
         for ( int i = 0; i < NS; i++ ) {
           float t = t0 + ( float( i ) + jit ) * dt; vec3 p = ro + rd * t;
-          float d = dens( p, 0 );
-          if ( d > 0.003 ) {
-            float od = 0.0, ls = 60.0;   // sun ray: 60, 120, 240, 480, 960 m
-            for ( int j = 0; j < NL; j++ ) { od += dens( p + uSun * ls, 1 ) * ls; ls *= 2.0; }
+          float h; float d = dens( p, 0, h );
+          if ( d > 0.002 ) {
+            // sun optical depth: NL exp-spaced steps (Hillaire 5.5.2; takram 100 m × 2ⁿ) + one far sample for
+            // shadows of distant clouds (Schneider 2015 'long distance cone sample')
+            float od = 0.0, ls = 70.0, hj;
+            for ( int j = 0; j < NL; j++ ) { od += dens( p + uSun * ls * ( 0.75 + 0.5 * jit ), 1, hj ) * ls; ls *= 2.0; }
+            od += dens( p + uSun * 2400.0, 1, hj ) * 800.0;
             od *= sig;
             float ext = d * sig;
-            float powder = 1.0 - 0.75 * exp( - ext * 160.0 );                       // dark crisp edges facing away from the sun
+            // multiple scattering: Oz octaves a = b = c = ½ (Wrenninge 2013 via Hillaire 5.8 / takram, 8 octaves)
             float ms = 0.0, a = 1.0, b = 1.0, g = 1.0;
-            for ( int o = 0; o < 4; o++ ) { ms += a * exp( - od * b ) * ( hg( c, 0.7 * g ) * 0.55 + hg( c, -0.2 * g ) * 0.45 ); a *= 0.5 * uK.w; b *= 0.5; g *= 0.5; }
-            float h = clamp( ( p.y - uLay.x ) / uLay.y, 0.0, 1.0 );
-            vec3 S = uSunC * ms * powder + uAmbC * mix( 0.38, 1.0, sqrt( h ) ) + uGndC * ( 1.0 - h ) * 0.12;
+            for ( int o = 0; o < 8; o++ ) { ms += a * exp( - od * b ) * ( hg( c, 0.7 * g ) * 0.5 + hg( c, -0.2 * g ) * 0.5 ); a *= 0.5 * uK.w; b *= 0.5; g *= 0.5; }
+            // in-scatter probability (Nubis 2017 slide 68/70): dark edges + darker cloud bases; directional powder (HZD)
+            float vprob = pow( rc( h, 0.0, 0.14 ) * 0.9 + 0.1, 0.8 );
+            float powder = 1.0 - 0.8 * exp( - ext * 150.0 );                                       // takram powderScale .8, exponent 150
+            vec3 S = uSunC * ms * mix( 1.0, powder, 0.5 + 0.5 * ( 1.0 - c ) * 0.5 ) * vprob
+                   + uAmbC * ( 0.5 + 0.5 * h )                                                      // sky ambient gradient [a, 1] (Hillaire 5.5.1 / takram h·.5+.5)
+                   + uGndC * ( 1.0 - h ) * 0.15 * exp( - d * 2.0 );                                 // weak warm ground bounce at the base
             float tr = exp( - ext * dt );
-            L += Tr * ( S - S * tr );
+            L += Tr * ( S - S * tr );                                                                 // Hillaire eq. 17 (σs = σt, albedo 1)
             tw += Tr * ( 1.0 - tr ) * t; ws += Tr * ( 1.0 - tr );
             Tr *= tr; if ( Tr < 0.01 ) break;
           }
