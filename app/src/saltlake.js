@@ -13,6 +13,7 @@ import { pbr, facadeTexture } from './materials.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
+import { SKY2, S2, S2K, S2_PRE, S2_POST } from './skylut.js';   // sky-1: LUT aerial perspective replaces the backdrop veil / deck fog / mist under its weight
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
@@ -551,7 +552,7 @@ async function build(scene, ctx) {
         sh.fragmentShader = 'uniform float uFalb, uFsat, uLk; uniform vec3 uFtint;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk); }\n#endif'); }
       sh.vertexShader = 'varying vec2 vHoleXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vHoleXZ = ( modelMatrix * hw ).xz; }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 32; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n for ( int k = 0; k < 2; k++ ) { vec4 r = uRidge[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 16; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
-      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
+      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + '#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n' + S2_POST + '#endif'); };
     fm.userData.hooks = ['slfar'];
     window.__slFarMat = fm; window.__slFarOBC = fm.onBeforeCompile;   // city-10: ridge.js draws the 30 m west face with the backdrop material (fog, teal veil)
     const farMeshes = mergeTiles(farGeos).map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
@@ -889,7 +890,7 @@ async function build(scene, ctx) {
     const mg = mergeGeometries([base, base.clone()]), mp = mg.attributes.position, nh = mp.count / 2;
     for (let i = 0; i < mp.count; i++) mp.setY(i, WL + (i < nh ? 1.6 : 4.5)); mg.computeBoundingSphere();
     const mm = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false });
-    mm.onBeforeCompile = (sh) => { sh.uniforms.uHz = ATMO.horizon; sh.uniforms.uMist = { value: ATMO.mist };
+    mm.onBeforeCompile = (sh) => { sh.uniforms.uHz = ATMO.horizon; sh.uniforms.uMist = SKY2 ? { get value() { return ATMO.mist * S2.mistK.value; } } : { value: ATMO.mist };   // sky-1: mist fades out under the sky2 weight (?s2mist=1 keeps it)
       sh.vertexShader = 'varying vec3 vMW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
       sh.fragmentShader = 'uniform vec3 uHz; uniform float uMist; varying vec3 vMW;\nfloat yhH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat yhN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n return mix(mix(yhH(i), yhH(i + vec2(1, 0)), f.x), mix(yhH(i + vec2(0, 1)), yhH(i + vec2(1, 1)), f.x), f.y); }\n'
         + sh.fragmentShader.replace('#include <opaque_fragment>', `float n = 0.55 * yhN(vMW.xz / 260.0) + 0.3 * yhN(vMW.xz / 90.0 + 7.3) + 0.15 * yhN(vMW.xz / 31.0 - 3.1);
@@ -1737,7 +1738,7 @@ async function build(scene, ctx) {
     // r3: real cumulus sits in clearer air than the ground haze: with the scene fog (15 km visibility) the deck was
     // fog-grey beyond ~5 km, so the low sky band and its reflection in the west/east lake had no clouds (?cloudfog=)
     cm.onBeforeCompile = (sh) => { sh.uniforms.uCF = { value: +(Q.get('cloudfog') ?? 0.15) };
-      sh.fragmentShader = 'uniform float uCF;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp( - fogDensity * uCF * vFogDepth );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif'); };
+      sh.fragmentShader = 'uniform float uCF;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + ' float fogFactor = 1.0 - exp( - fogDensity * uCF * vFogDepth );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n' + S2_POST + '#endif'); };
     cm.userData.hooks = ['slcloud'];
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), cm); cloud.rotation.x = -Math.PI / 2; cloud.position.set(1800, 1800, 2400); cloud.renderOrder = -1;
     cloud.castShadow = false; cloud.receiveShadow = false; root.add(cloud);
@@ -1865,6 +1866,8 @@ async function build(scene, ctx) {
   const tick = () => { U.uTime.value = FROZEN ? simTime() : (performance.now() - t0) / 1000;   // cloud-1: review cameras freeze the clock (?ct=)
     if (!MS_FIX) { const el = ctx.lighting?.sunEl; U.uMirSat.value = el === undefined ? MS_DAY : 1 + (MS_DAY - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
     if (!MSO_FIX && !MS_FIX) { const el = ctx.lighting?.sunEl, d = MSO_DAY; U.uMirSatO.value = el === undefined ? d : 1 + (d - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
+    if (SKY2 && S2K.mir > 0) { const k = S2.amt.value * S2K.mir, b1 = MS_FIX ? MS_DAY : U.uMirSat.value, b2 = MSO_FIX ? MSO_DAY : (MS_FIX ? MS_DAY : U.uMirSatO.value);
+      U.uMirSat.value = b1 + (1 - b1) * k; U.uMirSatO.value = b2 + (1 - b2) * k; }   // sky-1 ?s2mir: mirror desaturation lifted under the sky2 weight
     { const el = ctx.lighting?.sunEl, cz = ctx.lighting?.camera?.position.z, F = window.__slFarLk;   // look-4 C2: salt-lake noon weight
       LK4.value = LK4_FIX !== null ? +LK4_FIX : (el === undefined ? 1 : THREE.MathUtils.smoothstep(el, 3, 20)) * (cz === undefined ? 1 : THREE.MathUtils.smoothstep(cz, 1300, 2000));
       if (F) { if (F.FFOG.lk) F.FFOG.value = 1 + (0.3 - 1) * LK4.value; if (F.FTNT.lk) F.FTNT.value = 0.6 + (1 - 0.6) * LK4.value; } }
