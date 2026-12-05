@@ -1,29 +1,40 @@
-name: Review shots (salt-lake sl=1)   # ci-gate-1: no '?' — pages.yml workflow_run filter is a glob where '?' is a quantifier, so the old name never matched
-# Headless SwiftShader shots of the fixed review list, uploaded as an artifact. Comparison against reference
+name: Review shots (salt-lake sl=1)   # ci-gate-1: no '?' in the name (it used to be a workflow_run glob filter in pages.yml)
+# Headless SwiftShader shots of the fixed review list, uploaded as artifacts. Comparison against reference
 # stills is done offline — no reference imagery is stored in this repo or used here.
+# ci-runner-1: the site is built ONCE (job build, GitHub-hosted: city tiles / ring data / Blender street blocks) and handed
+# to the shot jobs as an artifact; the push list (39 shots) runs as 3 shards of 13 instead of 13 jobs of 3 (each job used to
+# rebuild the site, ~8 min × 13, and 13 jobs queued behind the account's concurrent-job limit). Same shots, same shots.mjs,
+# same renderer (SwiftShader), same output file names (<name>_<t>.png + timing.json per shard artifact).
+# Where shots run: repo variable SHOT_RUNNER (JSON runs-on value, e.g. ["self-hosted","windows","gpu2060"]); unset →
+# ubuntu-latest (GitHub-hosted fallback). A dispatch can override it with the `runner` input (same JSON form) to test a runner.
+# Self-hosted jobs never run for pull_request events (public repo; the workflow has no pull_request trigger anyway).
 on:
   workflow_dispatch:
     inputs:
       extra: { description: 'extra query string, e.g. &expo=1.0', required: false, default: '' }
-      only: { description: 'comma list of shot ids (causeway_noon,...); empty = all', required: false, default: '' }
-      matrix: { description: 'module-m4: JSON array of only-lists, one parallel job each (one run instead of several dispatches); overrides only', required: false, default: '' }
+      only: { description: 'comma list of shot ids (causeway_noon,...); empty = all shots.json in one job', required: false, default: '' }
+      push_list: { description: 'run the push review list in its 3 shards (ignores only)', type: boolean, required: false, default: false }
+      runner: { description: 'runs-on JSON for the shot jobs, e.g. ["self-hosted","gpu2060"]; empty = vars.SHOT_RUNNER or ubuntu-latest', required: false, default: '' }
   push:
     branches: [main]
     paths: ['app/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**']
-    # ci-gate-1: pages.yml deploys main only after this workflow's push run succeeds; keep its paths-ignore + gate regex in sync with this list
 permissions: { contents: read }
-concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}-${{ inputs.matrix }}', cancel-in-progress: true }
+# only the newest push to a ref is shot (an older queued/running push run is cancelled); dispatch variants keep their own group
+concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}-${{ inputs.push_list }}-${{ inputs.runner }}', cancel-in-progress: true }
+env:
+  # 3 shards of the push review list; shard 0 = the 8 salt-lake gate shots + the 4 regression shots (temple, causeway_dusk,
+  # street, citywide) so the gate set finishes first
+  PUSH_SHARDS: '["causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon,causeway_dusk,temple_noon,street_noon,citywide_noon,sky_noon", "street2_noon,street3_noon,roofs_noon,roofs2_noon,aerialwide_noon,citystreet_noon,cityshore_noon,spawn_noon,seamE_noon,seamEair_noon,seamW_noon,seamWair_noon,bndair_noon", "northcls_noon,guandi_noon,guandi2_noon,xzair_noon,corridor_noon,ringw_noon,walk_noon,drive_noon,sdl_noon,airport_noon,distair_noon,northvil_noon,eastair_noon"]'
 jobs:
-  shots:
-    # city-11: a push runs the full list split into 13 groups of 3 shots (one job each; build ~8 min + 4–13 min per SwiftShader
-    # shot → ~20–45 min) — one job for all 37 hit the 60 min limit after 4 shots. A dispatch runs one job with its own `only` list (empty = all, one job).
-    strategy:
-      fail-fast: false
-      matrix:
-        only: ${{ fromJSON(github.event_name == 'push' && '["causeway_noon,platform_noon,aerial_noon", "junction_noon,eye_noon,platform_haze_noon", "aerial_haze_noon,junction_haze_noon,causeway_dusk", "sky_noon,street_noon,street2_noon", "street3_noon,roofs_noon,roofs2_noon", "temple_noon,aerialwide_noon,citywide_noon", "citystreet_noon,cityshore_noon,spawn_noon", "seamE_noon,seamEair_noon,seamW_noon", "seamWair_noon,bndair_noon,northcls_noon", "guandi_noon,guandi2_noon,xzair_noon", "corridor_noon,ringw_noon,walk_noon", "drive_noon,sdl_noon,airport_noon", "distair_noon,northvil_noon,eastair_noon"]' || inputs.matrix != '' && inputs.matrix || format('["{0}"]', inputs.only)) }}
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90   # city-11: guard only (a slow runner took 30 min for one shot)
+    outputs: { shards: '${{ steps.m.outputs.shards }}' }
     steps:
+      - id: m
+        env: { EV: '${{ github.event_name }}', PL: '${{ inputs.push_list }}', ONLY: '${{ inputs.only }}' }
+        run: |
+          if [ "$EV" = push ] || [ "$PL" = true ]; then echo "shards=$PUSH_SHARDS" >> "$GITHUB_OUTPUT"
+          else printf 'shards=%s\n' "$(jq -cn --arg o "$ONLY" '[$o]')" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
@@ -34,17 +45,50 @@ jobs:
       - uses: ./.github/actions/streets   # street pipeline blocks for ?streets=1 (Blender 4.3 headless; never committed)
       - run: npx vite build
         working-directory: app
-      - run: npm install --no-audit --no-fund
+      - run: du -sh app/dist
+      - uses: actions/upload-artifact@v4
+        with: { name: 'dist-${{ github.run_id }}', path: app/dist, retention-days: 1, compression-level: 1 }
+  shots:
+    needs: build
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        only: ${{ fromJSON(needs.build.outputs.shards) }}
+    runs-on: ${{ fromJSON(inputs.runner || vars.SHOT_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 240   # 13 SwiftShader shots on a hosted runner: ~4–13 min each
+    defaults: { run: { shell: bash } }   # Windows self-hosted: Git Bash
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/shots }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: 'dist-${{ github.run_id }}', path: dist }
+      - name: npm install   # self-hosted - no Chrome download; the installed Chrome/Edge comes from PUPPETEER_EXECUTABLE_PATH (runner .env)
         working-directory: tools/shots
-      - name: serve dist
-        run: |
-          (cd app/dist && python3 -m http.server 4330 --bind 127.0.0.1 > /tmp/http.log 2>&1 &)
-          sleep 2; curl -sf http://127.0.0.1:4330/ > /dev/null
-      - name: shots
+        env: { PUPPETEER_SKIP_DOWNLOAD: "${{ runner.environment == 'self-hosted' && 'true' || 'false' }}" }
+        run: npm install --no-audit --no-fund
+      - name: serve dist + shots
         working-directory: tools/shots
-        env: { ONLY: '${{ matrix.only }}', EXTRA: '${{ inputs.extra }}' }
+        env: { ONLY: '${{ matrix.only }}', EXTRA: '${{ inputs.extra }}', RUNNER_ENV: '${{ runner.environment }}' }
         run: |
-          nproc; free -m
+          # static server in node (no python on the Windows runner); same port / files as the old python http.server
+          cat > _serve.mjs <<'EOF'
+          import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+          const root = path.resolve(process.argv[2]); const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
+            '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
+            '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.ktx2': 'image/ktx2' };
+          http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
+            const f = path.join(root, p); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }
+            fs.stat(f, (e, st) => { if (e || !st.isFile()) { r.writeHead(404); return r.end(); }
+              r.writeHead(200, { 'content-type': T[path.extname(f).toLowerCase()] || 'application/octet-stream', 'content-length': st.size });
+              fs.createReadStream(f).pipe(r); }); }).listen(4330, '127.0.0.1');
+          EOF
+          node _serve.mjs "$GITHUB_WORKSPACE/dist" > "$RUNNER_TEMP/http.log" 2>&1 &
+          SRV=$!; trap 'kill $SRV 2>/dev/null || true' EXIT
+          node -e "const o=require('os');console.log('runner',process.env.RUNNER_ENV,o.platform(),o.cpus().length,'cpus',Math.round(o.totalmem()/2**20),'MB')"
+          for i in $(seq 1 20); do node -e "fetch('http://127.0.0.1:4330/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" && break; sleep 1; done
           node shots.mjs http://127.0.0.1:4330/ "$GITHUB_WORKSPACE/out" 1024 576 "$EXTRA"
       - uses: actions/upload-artifact@v4
         if: always()
