@@ -27,8 +27,8 @@ export const KIT_DEFAULT = 'slice';   // module-m4b 16:4x: slice passed (f1eye �
 const KL = Q.get('kit'), KQ = (Q.get('bkit') ?? (KL === 'slice' || KL === 'all' ? KL : null) ?? KIT_DEFAULT);
 export const KIT_MODE = KQ === '1' || KQ === 'all' ? 'all' : KQ === 'slice' ? 'slice' : 'off';
 export const KIT = KIT_MODE !== 'off';
-// slice streets: roads.json n regex (?bslice=红旗|解放 overrides, for rolling the slice street by street), centroid distance m
-export const KIT_SLICE = { roads: new RegExp(Q.get('bslice') || '红旗'), dist: 40 };
+// slice streets: roads.json n regex (?bslice=红旗 overrides, for rolling the slice street by street), centroid distance m
+export const KIT_SLICE = { roads: new RegExp(Q.get('bslice') || '红旗|解放|河东'), dist: 40 };   // module-m4c: + 解放路 (F3), + 河东街 (F2 + G13) — both stayed inside their real-vs-real bands
 const KIT_R = +(Q.get('kitr') || 220), AC3D = Q.get('kitac') !== '0';
 
 // sRGB hex sampled from the crop board (pal.py → palette.json), ×1.2 shading compensation 【估】 where marked *
