@@ -214,15 +214,15 @@ const AtmoGradeShader = {
             if (muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0) wF = max(wF, mfAmt * clamp(1.0 - texture2D(tMir, muv).a, 0.0, 1.0)); } } }
       gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt * (1.0 - farAmt * wF)), 1.0);   // amt: zone × daylight (update())
     }` };
-// exposure-1 (?ex2=1, IMPOSSIBLE #36/#41) · display-referred tone curve, last pass. The metered EV already puts the drone stills' sky on
+// exposure-1 (default on, ?ex2=0 off; IMPOSSIBLE #36/#41) · display-referred tone curve, last pass. The metered EV already puts the drone stills' sky on
 // the photo (sky photo/render .98–.99, causeway/platform) — the gap is the mid-tones: land/road/struct read 1.4–1.8× too dark in the
 // downward views. One curve on linear luma, hue preserving: Y' = g·Y / (1 + (g−1)·(Y/Yw)^p) — gain g in the shadows/mids, 1 at Yw,
 // a soft shoulder above (sky, clouds, bright brine held). Channels that clip slide toward their luma (no hue skew). Same zone × daylight
 // weight as AtmoGrade (salt-lake band, sun 3° → 20°): applied city-wide it moved temple/street/citywide .04–.24 FLIP (offline sim,
-// work/exposure-1). Knobs ?ex2g ?ex2w ?ex2p ?ex2amt. Own code.
-const EX2 = SL && QS.get('ex2') === '1';
+// work/exposure-1). Pick g 1.2 / Yw .48 / p 2.5 (most robust of 36 on the 8 gate stills). Knobs ?ex2g ?ex2w ?ex2p ?ex2amt. Own code.
+const EX2 = SL && QS.get('ex2') !== '0';   // default on since exposure-1 (GPU gate vs main 196755c); ?ex2=0 = old
 const Ex2Shader = {
-  uniforms: { tDiffuse: { value: null }, g: { value: 1.25 }, Yw: { value: 0.4 }, p: { value: 2.0 }, amt: { value: 1.0 } },
+  uniforms: { tDiffuse: { value: null }, g: { value: 1.2 }, Yw: { value: 0.48 }, p: { value: 2.5 }, amt: { value: 1.0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float g, Yw, p, amt; varying vec2 vUv;
     vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
@@ -507,7 +507,8 @@ export class Lighting {
     if (this.agrade) { const q = QS.get('agamt');
       this.agrade.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20); }
     if (this.ex2) { const q = QS.get('ex2amt');   // exposure-1: same zone × daylight weight as AtmoGrade (independent of ?agrade/?agamt)
-      this.ex2.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20); }
+      this.ex2.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20);
+      this.ex2.enabled = this.ex2.uniforms.amt.value > 0; }   // city / dusk: pass skipped (the amt 0 branch is an identity anyway)
     if (this.aoComp) { const u = this.aoComp.uniforms; u.exposure.value = this.exposure; u.cameraNear.value = this.camera.near; u.cameraFar.value = this.camera.far; u.tAO.value = this.gtao.gtaoMap; u.tDepth.value = this.gtao.depthTexture; }
     return { exposure: this.exposure, sunI: sunLum, skyE };
   }
