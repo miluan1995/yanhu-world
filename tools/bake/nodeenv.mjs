@@ -6,7 +6,10 @@ export async function boot(appDir, extra = '') {
   const APP = path.resolve(appDir);
   globalThis.window = globalThis; globalThis.location = { search: '?sl=1&gi=0' + extra };
   globalThis.requestAnimationFrame = () => 0; globalThis.addEventListener = () => {};
-  const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  const img = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(1, w * h * 4)) });
+  const base2d = { createImageData: (w, h) => img(w, h), getImageData: (x, y, w, h) => img(w, h), createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), measureText: () => ({ width: 0 }) };
+  const ctx2d = new Proxy(base2d, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d, style: {} }), createElementNS: () => ({ style: {} }) };
   globalThis.fetch = async (u) => { const p = APP + '/public/data/' + String(u).replace(/^.*data\//, ''); const b = fs.readFileSync(p);
     return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
