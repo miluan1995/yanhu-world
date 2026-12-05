@@ -104,6 +104,7 @@ vec3 yhS2(vec3 col, vec3 off) {
       S += max(Ssk - S, vec3(0.0)) * k; T = Td; } }
   return col * T + S * uS2E * uS2KA; }
 `;
+export const S2_GLSL = GATLAS;   // for ShaderMaterials (vclouds.js layer): same lookups, uniforms via s2Uniforms
 export const S2_FOG_PARS = '\n#ifdef USE_FOG\n#define YH_SKY2 1\n' + GATLAS + '\n#endif\n';
 // inject into a compiled shader's uniforms (lighting.js register / saltlake custom fog materials)
 export function s2Uniforms(sh) {
