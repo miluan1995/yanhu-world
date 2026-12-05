@@ -483,13 +483,15 @@ async function build(scene, ctx) {
     // r6: with the shared height-dependent haze (lighting.js, ?hfog=) the backdrop uses the scene's own extinction (×1); the
     // 0.14 fudge stays only for ?hfog=0
     const HFOGON = Q.get('hfog') !== '0';
+    // look-4 C (Loop 1 F5: causeway −.0081, eye −.0071, far ΔE 15.0→6.8): 中条山 teal-green — backdrop veil 1 → .3, teal veil tint .6 → 1,
+    // far-land albedo ×.45 toward #2f7486 (+ AtmoGrade far exemption in lighting.js). Old look: ?farfog=1&fartint=0.6&falb=1&ftint=&agfar=0
     const tealFog = lin('#5f8f93');
-    const FALB = +(Q.get('falb') ?? 1), FSAT = +(Q.get('fsat') ?? 1), FTINT = Q.get('ftint') ? (() => { const c = lin('#' + Q.get('ftint')), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; return new THREE.Vector3(c.r / l, c.g / l, c.b / l); })() : null;
+    const FTH = Q.get('ftint') ?? '2f7486', FALB = +(Q.get('falb') ?? 0.45), FSAT = +(Q.get('fsat') ?? 1), FTINT = FTH ? (() => { const c = lin('#' + FTH), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; return new THREE.Vector3(c.r / l, c.g / l, c.b / l); })() : null;
     // city-8 (v0.21): ring / corridor patches (ring.js) punch holes once loaded — uHoleF: far-backdrop ground replaced by a
     // patch's own GLO-30 ground (non-instanced meshes: far / face / mirror copy); uHoleV: WorldCover village houses replaced by
     // the patch's 3D-GloBFP footprints (instanced meshes: villages, turbines). Rect x0 z0 x1 z1; all-zero = unused.
     const HOLES = window.__slHoles = { far: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, vill: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, ridge: { value: [new THREE.Vector4(), new THREE.Vector4()] } };   // city-10: ridge = the 30 m west face rect (ridge.js), non-instanced only; city-11: [west, east]
-    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || (HFOGON ? 1 : 0.14)) }; sh.uniforms.uTeal = ATMO.on ? ATMO.farTint : { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 0.6) };
+    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || (HFOGON ? 0.3 : 0.14)) }; sh.uniforms.uTeal = ATMO.on ? ATMO.farTint : { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 1) };
       sh.uniforms.uHoleF = HOLES.far; sh.uniforms.uHoleV = HOLES.vill; sh.uniforms.uRidge = HOLES.ridge;
       // look-4: far-land albedo (中条山 / plain backdrop, face bake, 30 m ridge; not the instanced villages/turbines): ?falb= value ×,
       // ?fsat= saturation ×, ?ftint= hue (hex, luminance-normalised). Defaults 1/1/none = c956db9
