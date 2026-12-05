@@ -15,6 +15,7 @@ import { interiorWindows } from './windows.js';
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
+import { KIT, kitProps, lookdevBuildings, LOOKDEV as KIT_LOOKDEV } from './bldgkit.js';   // module-m4 generic-building kit (?kit=1) + lookdev row (?shot=lookdev_bldg)
 import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from './roofs.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
@@ -136,9 +137,14 @@ const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 // ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m
 // old-street shophouse, 5.0 m commercial; upper floors keep the style floor height
 const GH = { 0: 4.2, 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0, 7: 5.0 };
-for (const b0 of bdata.b) {
+// module-m4: ?shot=lookdev_bldg adds a fixed row of kit buildings (one per archetype) at a free spot (bldgkit.js LOOKDEV), after
+// the real buildings so their indices / seeds are unchanged; KIT walls feed the near-camera 3D AC units (kitProps)
+const SHOTQ = new URLSearchParams(location.search).get('shot');
+const LDB = SHOTQ === 'lookdev_bldg' && FAC ? lookdevBuildings(heightAt) : [];
+const kitWalls = [];
+for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
-  const fac = FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null;
+  const fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
   const fBay = fac ? fac.bay : 3.4, fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
   const shopB = R13 && fac && fac.shop && fac.s !== 6, gH = shopB ? (GH[fac.s] || 4.2) : fFl;
   let b = b0; const lv = R13 && FB.lv && FB.lv[bI];
@@ -151,7 +157,7 @@ for (const b0 of bdata.b) {
   const y0 = b.y - 2, y1 = b.y + b.h, n = contour.length;
   const rv = [], rn = [], ru = [], wv = [], wn = [], wu = [];
   for (const t of tris) for (const k of t) { rv.push(contour[k].x, y1, -contour[k].y); rn.push(0, 1, 0); ru.push(contour[k].x, contour[k].y); }
-  let per = 0;
+  let per = 0; const kw0 = kitWalls.length;
   for (let k = 0; k < n; k++) {
     const A = contour[k], B = contour[(k + 1) % n];
     const ax = A.x, az = -A.y, bx = B.x, bz = -B.y, len = Math.hypot(bx - ax, bz - az);
@@ -169,6 +175,8 @@ for (const b0 of bdata.b) {
     }
     else { const u0 = 0, u1 = bays, v0 = -2 / fFl, v1 = b.h / fFl; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
     per += len;
+    if (KIT && fac && fac.s <= 6 && b.f !== 'zl13') kitWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
+      nF: Math.max(b.h / fFl - (fac.shop ? Math.max(4.3 - Math.max(fFl, 2.5), 0) / Math.max(fFl, 2.5) : 0), 1), seed: 0, st: fac.s, shop: fac.shop });
     clutterWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
   }
   const mk = (v, nn, uu) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); return g; };
@@ -186,6 +194,7 @@ for (const b0 of bdata.b) {
   const gR = mk(rv, rn, ru), gW = mk(wv, wn, wu);
   // aAge (pass 2 weathering): metres per facade v, v at the roof line, per-building seed
   const age = b.f === 'zl13' ? [b.h, 1, ++bIdx % 997] : [fFl, b.h / fFl, ++bIdx % 997];
+  for (let q = kw0; q < kitWalls.length; q++) kitWalls[q].seed = age[2];
   if (FAC && b.f !== 'zl13') { const n = gW.attributes.position.count, af = new Float32Array(n * 2), fs = fac ? fac.s : 0, sh = fac ? fac.shop : 0;
     for (let q = 0; q < n; q++) { af[q * 2] = fs; af[q * 2 + 1] = sh; } gW.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); }
   const cW = fac ? new THREE.Color(fac.color) : c;
@@ -216,6 +225,7 @@ if (FAC) applyFacadeAtlas(wallMat);   // r12: atlas of 8 styles × (upper | shop
 // streets-2: the street blocks (?streets=1) get their own copy of the wall chain so streets.js can add the CC0 facade detail
 const stWallMat = STM ? new THREE.MeshStandardMaterial({ map: facade, vertexColors: true, roughness: 0.85, emissiveMap: facadeE, emissive: 0xffffff, emissiveIntensity: 0 }) : null;
 if (stWallMat) { interiorWindows(stWallMat, [1, 1]); ageFacade(stWallMat, [1, 1]); if (FAC) applyFacadeAtlas(stWallMat); }
+if (KIT && kitWalls.length) kitProps(scene, kitWalls, camera);   // module-m4: instanced AC units on slab walls near the camera
 const cityChunks = [];   // r6: kept for the far-city LOD (?farcity=)
 for (const { r, w, z } of chunks.values()) {
   for (const [list, mat] of [[w, wallMat], [r, roofMat], [z, zlMat]]) {
@@ -344,7 +354,10 @@ ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 // module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road = fixed close-up camera on the 盐湖大道 east belt (M2 vegetation /
 // M1 road), same framing as review shots lookdev_veg_noon / lookdev_road_noon in tools/shots/shots.json
 const LOOKDEV = { veg: '1080.2,-39.2,3064.9,1074.3,-37.9,3065.7,62', road: '1069.3,-39.5,3048.2,1067.6,-40.8,3054.5,55' };
-let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev')]; if (!q) return null;
+let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev')];
+  if (SHOTQ === 'lookdev_bldg' && LDB.length) { const c = KIT_LOOKDEV.cam, g = heightAt(c[0], c[2]);   // module-m4 M4 lookdev camera (world metres)
+    document.body.classList.add('shot'); return { p: new THREE.Vector3(c[0], g + c[1], c[2]), t: new THREE.Vector3(c[3], g + c[4], c[5]), fov: c[6] }; }
+  if (!q) return null;
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
   const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
   document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();
