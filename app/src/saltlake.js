@@ -202,6 +202,29 @@ function worldDetail(mat, kind, wl = 0) {
   };
   mat.customProgramCacheKey = () => 'wd-' + kind + EYEHG + HEDGEAA + KERBJ; mat.needsUpdate = true; return mat;
 }
+// detail-4 · belt hedge body (?hb=0 = detail-3 box): knobs ?hbc= albedo hex, ?hbt= top-face lift, ?hby= top-face yellowing,
+// ?hbb= foot darkness (interior shade at aH 0), ?hbn= leaf-clump normal strength. Values 【估】, scored on the hedge crops of
+// lookdev_vegrow vs the eye-level 盐湖大道 photo (local only). Own code.
+const HEDGEB = () => { const q = new URLSearchParams(location.search); if (q.get('hb') === '0') return null;
+  const n = (k, d) => +(q.get(k) ?? d);
+  return { col: parseInt(q.get('hbc') || '4f6a1c', 16), top: n('hbt', 0.45), yel: n('hby', 0.5), foot: n('hbb', 0.55), nrm: n('hbn', 0.6) }; };
+function hedgeBody(mat, HB) {
+  const prev = mat.onBeforeCompile, f = (x) => (+x).toFixed(3);
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; varying float vHbH;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvHbH = aH;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHbH;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float tp = smoothstep( 0.5, 0.95, vWdN.y ), cl = wdN( vWdP * 2.3 );
+        diffuseColor.rgb *= mix( ${f(1 - HB.foot)}, 1.0, smoothstep( 0.0, 0.85, vHbH ) * ( 0.75 + 0.25 * cl ) + tp );   // foot / interior shade
+        diffuseColor.rgb *= 1.0 + ${f(HB.top)} * tp;
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.15, 1.08, 0.6 ), ${f(HB.yel)} * ( tp * 0.7 + 0.3 * smoothstep( 0.4, 0.8, cl ) ) ); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { float fwN = min( length( dFdx( vWdP ) ), length( dFdy( vWdP ) ) ), e = 0.08, k = ${f(HB.nrm)} * ( 1.0 - smoothstep( 0.05, 0.25, fwN ) );
+        vec3 p = vWdP * 2.3; float c0 = wdN( p );
+        vec3 g = vec3( wdN( p + vec3( e, 0, 0 ) ) - c0, wdN( p + vec3( 0, e, 0 ) ) - c0, wdN( p + vec3( 0, 0, e ) ) - c0 ) / e;   // leaf-clump bumps (2.3 /m)
+        normal = normalize( normal - k * 0.35 * mat3( viewMatrix ) * g ); }`); };
+  const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => pk.call(mat) + '-hb' + JSON.stringify(HB); mat.needsUpdate = true; return mat;
+}
 // r11 · walk pavers (?walkp=0 → r8 Poly Haven pavement_04, dark brown brick). The 盐湖大道 walks read as neutral mid-grey
 // concrete pavers in the reference stills (sampled ≈ #717273 in the graded drone frames, plaza #848b8c) → own canvas:
 // 0.6 × 0.3 m running bond along the walk, per-stone tone ±6 %, aggregate speckle, a few darker worn/stained stones,
@@ -1209,11 +1232,17 @@ async function build(scene, ctx) {
 
     try {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
-    const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3a5224, roughness: 0.95 });
+    // detail-4 (?hb=0 = detail-3): the belt hedge body was a near-black blue-green box (eye-level 盐湖大道 photo: hedge L 25 a* −8 b* +12.8,
+    // render L 21–23 a* −10 b* +4) → yellower albedo, sunlit lighter/yellower top face, darker base (interior shade), leaf-clump normals
+    const HB = HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 });
     if (EYER) worldDetail(hedgeMat, 'hedge');
+    if (HB && EYER) hedgeBody(hedgeMat, HB);   // needs worldDetail's vWdP / vWdN / wdN
     const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
-    add(ribbon(cl, cy, [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
-      [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], { flipWalls: false }), hedgeMat, true).material.side = THREE.DoubleSide;
+    const hOffs = [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
+      [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], hGeos = ribbon(cl, cy, hOffs, { flipWalls: false });
+    if (HB) hGeos.forEach((g, k) => { const [, d0, , d1] = hOffs[k], n = g.attributes.position.count, a = new Float32Array(n);   // aH: 0 at the hedge foot, 1 at the top
+      for (let i = 0; i < n; i++) a[i] = ((i % 2 ? d1 : d0) - BH) / HH; g.setAttribute('aH', new THREE.BufferAttribute(a, 1)); });
+    add(hGeos, hedgeMat, true).material.side = THREE.DoubleSide;
     // detail-1 · roadside vegetation as alpha cards (插片): grass tufts on both green belts and the east verge, leaf cards
     // breaking the clipped hedges' box outline. Instanced (2 draws), shrunk to nothing past 70–120 m (vertex stage), kept
     // out of the mirror and AO passes. Density / sizes 【估】. ?vcard=0 off.
