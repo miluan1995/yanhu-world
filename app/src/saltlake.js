@@ -677,11 +677,11 @@ async function build(scene, ctx) {
     if (season === 'winter') return [p.k === 'open' ? '#8f948f' : '#e2e2de', p.k === 'open' ? 1 : 0.25];
     if (season === 'qicai') return p.k === 'open' ? ['#3f525a', 1] : [QICAI[hash(p.id) % QICAI.length], 0.45];
     if (p.k === 'open' || p.k === 'far') return [OPEN_BODY, 1];   // r3: a touch more teal (offline reference: W lake #276674/#1e3d40 under blue sky)
-    // look-1 test knobs: 七彩 pond body colour / mirror weight (?qpc=hex, ?qpm=); target summer still: opaque olive, weak sky mirror
-    // look-1: the 七彩 pond in the summer junction still is opaque olive (#657357 mean, s .26) with almost no sky in it; ours read
-    // (129,140,123) s .13 (too much sky mirror). Runs VA (56663a/.15) junction −.013/−.013, VA2 (46552a/.05) −.016/−.010, pond
-    // (96,108,85) → between: 4c5b30 / .08. ?qpc= ?qpm= (r? #5e6a4e / .45 = old)
-    if (p.k === 'qicai') return ['#' + (Q.get('qpc') || '4c5b30'), +(Q.get('qpm') ?? 0.08)];
+    // look-1: the 七彩 pond is opaque olive seen steeply (junction still: #657357 mean, s .26, almost no sky) but a bright sky
+    // mirror seen at grazing angles (aerial still: (138,157,159)). Body #4c5b30 (old #5e6a4e) and its own mirror tier (tag .45,
+    // shader: weight ?qps= steep → ?qpg= grazing, like the open lake's floor). Runs: VA/VA2 (flat weight .15/.05) junction
+    // −.013/−.016 but L1 (flat .08) aerial +.015/+.019 → the angle matters. ?qpc= ?qpt=0 (flat weight .45 = old)
+    if (p.k === 'qicai') return ['#' + (Q.get('qpc') || '4c5b30'), 0.45];
     // r5: sheltered basins beside the causeway keep the full sky mirror at every angle (reference: bright cloud mirror right
     // up to the causeway on the basin side), the open lake (long fetch, faint wind ripple) shows its teal body when seen
     // steeply → basins are tagged 0.99, the mirror tier (uTier) acts only on weight 1 (open / far sheets)
@@ -737,14 +737,14 @@ async function build(scene, ctx) {
   }
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.55) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0.3) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.3) }, uQT: { value: +(Q.get('qpt') ?? (season === 'summer' ? 1 : 0)) }, uQS: { value: +(Q.get('qps') ?? 0.06) }, uQG: { value: +(Q.get('qpg') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0.3) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     if (cwDF) Object.assign(sh.uniforms, { tCwD: { value: cwDF.t }, uCwO: { value: cwDF.o }, uCwS: { value: cwDF.sz }, uCwT: { value: cwDF.texel }, uCwN: { value: WNEAR * 0.12 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; attribute float aMir; varying float vMir;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMir = aMir;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN;${cwDF ? ' uniform sampler2D tCwD; uniform vec2 uCwO, uCwS, uCwT; uniform float uCwN;' : ''} uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg, uOB, uTlo, uObD; vec3 wN;`)
+      varying vec3 vWP; varying float vMir; uniform sampler2D tRefl, tN;${cwDF ? ' uniform sampler2D tCwD; uniform vec2 uCwO, uCwS, uCwT; uniform float uCwN;' : ''} uniform mat4 texM; uniform float uTime, uRip, uBody, uMir, uMirF, uMirSat, uGlint, uTier, uDbg, uOB, uTlo, uObD, uQT, uQS, uQG; vec3 wN;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec2 p = vWP.xz;
@@ -787,11 +787,15 @@ async function build(scene, ctx) {
         // near water where the aerial still is near-black teal (34–43). The floor now starts at 1 − cosθ = .4 (≈ 53° incidence)
         float floorF = uMirF * mix(1.0, smoothstep(uTlo, 0.85, 1.0 - cosT), uTier * step(0.995, vMir));
         float F = mix(F0, floorF + (1.0 - floorF) * F0, step(0.95, vMir)) * vMir;
+        // look-1: 七彩 pond (tag .45): weight uQS seen steeply → uQG at grazing (1 − cosθ .4 → .85), Schlick on top
+        float isQ = step(0.4, vMir) * step(vMir, 0.5) * uQT;
+        float qW = mix(uQS, uQG, smoothstep(0.4, 0.85, 1.0 - cosT));
+        F = mix(F, qW + (1.0 - qW) * F0, isQ);
         vec4 rp = texM * vec4(vWP + vec3(wN.x, 0.0, wN.z) * 2.5, 1.0);
         vec3 R = texture2D(tRefl, rp.xy / rp.w).rgb;
         // r3: brine haze greys the mirrored sky (blue-grey in the stills, not the deep blue of the sky itself) (?mirsat=)
-        // look-1: 1 → .55 (region FLIP: water is ~1/3 of the error; junction mirror s .22 vs target .08, causeway too blue) — run VB
-        // causeway −.009, aerial −.005, junction −.004, platform −.002, haze shots ±.000
+        // look-1: 1 → .3 (region FLIP: water is ~1/3 of the error; junction mirror s .22 vs target .08, causeway too blue). Runs VB
+        // (.55): causeway −.009, aerial −.005, junction −.004, platform −.002; VB2 (.3): aerial −.007, junction −.007
         R = mix(vec3(dot(R, vec3(0.2126, 0.7152, 0.0722))), R, uMirSat);
         // body colour: diffuse lighting already in outgoingLight; brine is dense and shallow, keep uBody of it
         // r8 (?obody=, r7 1): the open lake is deep brine; it was lit as a diffuse sheet of albedo #1d6577 (≈ .13 linear) → mid
