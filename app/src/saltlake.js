@@ -13,6 +13,8 @@ import { pbr, facadeTexture } from './materials.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
+import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor } from './modules/vegetation.js';   // module kit M2
+import { M1, kerbJointGLSL } from './modules/road.js';   // module kit M1
 
 const Q = new URLSearchParams(location.search);
 const DET = Q.get('det') !== '0';
@@ -126,71 +128,6 @@ function leafCrown(rx, ry, n, cy, seed = 17) {   // n quads in an ellipsoid (rx,
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(CC, 3)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
-// detail-2 · tree trunk with taper + root flare + slight bow, and primary/secondary branches reaching into the crown
-// (one merged geometry → still one instanced draw). Returns { geo, tips } — tips are branch ends (crown lobe centres).
-function treeTrunk(seed = 5) {
-  let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); const parts = [], tips = [];
-  const H = 2.75, NR = 7, NS = 6, P = [], I = [];   // r2: 7 × 6 (r1 9 × 10: +3.9 M tris on cwroad over ~3 k trees × 3 passes)
-  for (let k = 0; k <= NS; k++) { const h = H * k / NS, rad = 0.145 * (1 - 0.42 * h / H) + 0.06 * Math.exp(-h * 7), cx = 0.035 * Math.sin(h * 1.4), cz = 0.025 * h * h / 7;
-    for (let j = 0; j <= NR; j++) { const a = j / NR * Math.PI * 2, w = 1 + 0.06 * Math.sin(a * 3 + h * 2) ; P.push(cx + Math.cos(a) * rad * w, h, cz + Math.sin(a) * rad * w); } }
-  for (let k = 0; k < NS; k++) for (let j = 0; j < NR; j++) { const a = k * (NR + 1) + j, b = a + NR + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
-  const stem = new THREE.BufferGeometry(); stem.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); stem.setIndex(I); stem.computeVertexNormals(); parts.push(stem);
-  const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
-  const limb = (o, dir, len, r0, r1, rs = 5) => { const g = new THREE.CylinderGeometry(r1, r0, len, rs, 1, true); g.translate(0, len / 2, 0); g.applyQuaternion(q.setFromUnitVectors(up, dir)); g.translate(o.x, o.y, o.z); parts.push(g); return o.clone().addScaledVector(dir, len); };
-  for (let b = 0; b < 4; b++) { const yaw = b * 1.5708 + (r() - 0.5) * 0.9, el = 0.75 + r() * 0.35, h0 = 2.15 + r() * 0.5;
-    const dir = new THREE.Vector3(Math.cos(yaw) * Math.cos(el), Math.sin(el), Math.sin(yaw) * Math.cos(el)).normalize();
-    const o = new THREE.Vector3(0.035 * Math.sin(h0 * 1.4), h0, 0.025 * h0 * h0 / 7), len = 1.1 + r() * 0.5, e = limb(o, dir, len, 0.06, 0.03);
-    for (let t = 0; t < 2; t++) { const y2 = yaw + (t ? 1 : -1) * (0.5 + r() * 0.4), el2 = el + (r() - 0.3) * 0.5;
-      const d2 = new THREE.Vector3(Math.cos(y2) * Math.cos(el2), Math.sin(el2), Math.sin(y2) * Math.cos(el2)).normalize();
-      tips.push(limb(e, d2, 0.6 + r() * 0.5, 0.028, 0.012, 3)); }
-    tips.push(limb(e, dir.clone().add(new THREE.Vector3(0, 0.4, 0)).normalize(), 0.5 + r() * 0.3, 0.028, 0.012, 3)); }
-  const geo = mergeGeometries(parts.map(g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; })); geo.computeBoundingSphere(); return { geo, tips };
-}
-// detail-2 · crown cards clustered on the branch tips (lobes) + a thinner shell → broken, lumpy silhouette with sky gaps
-// instead of one ellipsoid; same per-card occlusion/tint scheme as leafCrown.
-function leafCrownLobed(tips, n, cy, rx, ry, seed = 19) {
-  let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const P = [], N = [], UV = [], I = [], CC = [], c = new THREE.Vector3(0, cy, 0), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion();
-  for (let k = 0; k < n; k++) { let o;
-    if (k % 4 !== 3) { const t = tips[k % tips.length], g = () => (r() + r() + r() - 1.5) * 0.62; o = new THREE.Vector3(t.x + g(), t.y + 0.25 + g() * 0.8, t.z + g()); }
-    else { const u = r() * 2 - 1, th = r() * 6.283, rr = 0.55 + 0.45 * r(), sq = Math.sqrt(1 - u * u); o = new THREE.Vector3(sq * Math.cos(th) * rx * rr * 0.8, u * ry * rr * 0.7, sq * Math.sin(th) * rx * rr * 0.8).add(c); }
-    q.setFromEuler(new THREE.Euler(r() * 6.283, r() * 6.283, r() * 6.283)); const sz = 0.9 + r() * 0.5;
-    a.set(sz / 2, 0, 0).applyQuaternion(q); b.set(0, sz / 2, 0).applyQuaternion(q); const base = P.length / 3;
-    const rel = o.clone().sub(c), rr = Math.min(1, Math.hypot(rel.x / rx, rel.y / ry, rel.z / rx)), uu0 = rel.y / ry;
-    const ao = 0.45 + 0.55 * Math.min(1, rr * 0.8 + 0.2 + 0.25 * uu0), jit = 0.92 + r() * 0.16, warm = (r() - 0.5) * 0.12;
-    for (const [i, j, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) {
-      v.copy(o).addScaledVector(a, i).addScaledVector(b, j); P.push(v.x, v.y, v.z);
-      const nn = v.clone().sub(c); nn.y *= 0.8; nn.y += 0.35 * ry; nn.normalize(); N.push(nn.x, nn.y, nn.z); UV.push(uu, vv);
-      CC.push(ao * jit * (1 + warm), ao * jit, ao * jit * (1 - warm)); }
-    I.push(base, base + 1, base + 2, base, base + 2, base + 3); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(CC, 3)); g.setIndex(I); g.computeBoundingSphere(); return g;
-}
-// detail-2 · bark: object-space vertical furrows (stretched value noise) → albedo (dark furrows, lighter grey plates, faint
-// lichen) and a derivative bump on the normal; both faded by the filter width (skill rule 9) so far trunks stay smooth.
-function barkDetail(mat) {
-  const prev = mat.onBeforeCompile;
-  mat.onBeforeCompile = (sh, rr) => { prev && prev.call(mat, sh, rr);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBkP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBkP = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vBkP; float bkH; float bkF;
-      float bkh( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
-      float bkn( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
-        return mix( mix( mix( bkh( i ), bkh( i + vec3( 1, 0, 0 ) ), f.x ), mix( bkh( i + vec3( 0, 1, 0 ) ), bkh( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
-                    mix( mix( bkh( i + vec3( 0, 0, 1 ) ), bkh( i + vec3( 1, 0, 1 ) ), f.x ), mix( bkh( i + vec3( 0, 1, 1 ) ), bkh( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      { float fw = length( fwidth( vBkP ) ); bkF = 1.0 - smoothstep( 0.02, 0.09, fw );
-        float f1 = bkn( vBkP * vec3( 26.0, 2.6, 26.0 ) ), f2 = bkn( vBkP * vec3( 60.0, 7.0, 60.0 ) + 4.0 ), pl = bkn( vBkP * vec3( 9.0, 1.4, 9.0 ) + 9.0 );
-        bkH = mix( 0.5, smoothstep( 0.25, 0.8, f1 * 0.7 + f2 * 0.3 ), bkF );
-        diffuseColor.rgb *= mix( 0.48, 1.15, bkH ) * ( 0.88 + 0.24 * pl );
-        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.95, 1.08, 0.86 ), smoothstep( 0.62, 0.85, pl ) * 0.6 * step( vBkP.y, 1.8 ) ); }`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { vec3 sx = dFdx( -vViewPosition ), sy = dFdy( -vViewPosition ); float dhx = dFdx( bkH ) * 0.02, dhy = dFdy( bkH ) * 0.02;
-        vec3 r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 );
-        vec3 gr = sign( dt ) * ( dhx * r1 + dhy * r2 ); normal = normalize( abs( dt ) * normal - gr * bkF ); }`);
-  };
-  mat.customProgramCacheKey = () => 'bark2'; mat.needsUpdate = true; return mat;
-}
 function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leaves, luminance 0.55–1 with a faint green cast
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d');
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -219,35 +156,6 @@ function leafTexture(size = 256, seed = 23) {   // leaf cluster: ~700 small leav
 }
 // r9 · eye-level material detail without new textures (?eyer=0 off): world-space value noise modulates the albedo in the
 // fragment shader. 'hedge' = clipped-privet leaf clumps (dark gaps, lighter sunlit tips, lighter top face); 'wall' =
-// detail-1 · grass tuft alpha card texture (own code): ~46 tapered blades rising from the bottom edge, darker at the base,
-// lighter / yellower at the tips; luminance only (instance colour sets the hue), alpha = blade coverage.
-function tuftTexture(size = 128, seed = 61) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); let sd = seed; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
-  g.clearRect(0, 0, size, size); g.lineCap = 'round';
-  for (let i = 0; i < 46; i++) {
-    const x0 = size * (0.12 + 0.76 * r()), h = size * (0.45 + 0.52 * r()), lean = (r() - 0.5) * size * 0.5, w = 1.2 + r() * 2.2, L = 120 + r() * 110;
-    const grd = g.createLinearGradient(0, size, 0, size - h); grd.addColorStop(0, `rgb(${L * 0.42 | 0},${L * 0.45 | 0},${L * 0.4 | 0})`); grd.addColorStop(1, `rgb(${L | 0},${L * 1.02 | 0},${L * 0.82 | 0})`);
-    g.strokeStyle = grd; g.lineWidth = w; g.beginPath(); g.moveTo(x0, size); g.quadraticCurveTo(x0 + lean * 0.2, size - h * 0.6, x0 + lean, size - h); g.stroke();
-  }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
-}
-// detail-1 · alpha cards that shrink to nothing past a camera distance (vertex stage, so far cards cost no fragments) and
-// shade with a fixed normal (ground-like, no dark back faces). near/far in metres.
-function cardFade(mat, near, far, upN = true) {
-  const prev = mat.onBeforeCompile;
-  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
-    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      { vec3 ip = vec3(0.0);
-        #ifdef USE_INSTANCING
-        ip = instanceMatrix[3].xyz;
-        #endif
-        float cd = distance((modelMatrix * vec4(ip, 1.0)).xyz, cameraPosition);
-        transformed *= 1.0 - smoothstep(${near.toFixed(1)}, ${far.toFixed(1)}, cd); }`);
-    if (upN) { sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = vec3(0.0, 1.0, 0.0);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); }
-  };
-  mat.customProgramCacheKey = () => 'cardfade' + near + far + upN; return mat;
-}
 // weathered concrete (mottling, faint 3 m panel joints, darker wet band toward the waterline at wl). Own code.
 // r10: hedge mean gain — r9's 0.62 base darkened the hedge ~16 % on average (eye p50 108 → 97); ?eyehg= (0.62 = r9)
 const EYEHG = (+(new URLSearchParams(location.search).get('eyehg') ?? 0.74)).toFixed(3);
@@ -266,9 +174,9 @@ function worldDetail(mat, kind, wl = 0) {
                     mix( mix( wdH( i + vec3( 0, 0, 1 ) ), wdH( i + vec3( 1, 0, 1 ) ), f.x ), mix( wdH( i + vec3( 0, 1, 1 ) ), wdH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (kind === 'stone' ? `{
         float fw = length( fwidth( vWdP ) ), m1 = wdN( vWdP * 1.3 ), m2 = mix( 0.5, wdN( vWdP * 23.0 ), 1.0 - smoothstep( 0.015, 0.06, fw ) );
-        float jx = abs( fract( ${KERBJ ? 'vWdA' : '( vWdP.x + vWdP.z )'} / 1.0 ) - 0.5 );   // detail-2: 1 m joints along the kerb (station), was world x+z
+        float jx = ${KERBJ ? kerbJointGLSL('vWdA') : 'abs( fract( ( vWdP.x + vWdP.z ) / 1.0 ) - 0.5 )'};   // detail-2: 1 m joints along the kerb (station), was world x+z
         float joint = ( 1.0 - smoothstep( 0.0, 0.008 + fw * 0.5, 0.5 - jx ) ) * ( 1.0 - smoothstep( 0.05, 0.2, fw ) );
-        diffuseColor.rgb *= ( 0.9 + 0.14 * m1 ) * ( 0.9 + 0.2 * m2 ) * ( 1.0 - 0.35 * joint );
+        diffuseColor.rgb *= ( 0.9 + 0.14 * m1 ) * ( 0.9 + 0.2 * m2 ) * ( 1.0 - ${M1.kerb.jointDark.toFixed(3)} * joint );
         diffuseColor.rgb *= mix( 1.0, 0.82, smoothstep( 0.55, 0.85, wdN( vWdP * vec3( 0.4, 3.0, 0.4 ) ) ) * ( 1.0 - smoothstep( 0.1, 0.25, vWdN.y ) ) ); }` : kind === 'hedge' ? `{
         // r11: filter-width fade (skill rule 9) — the 19/m leaf noise aliased into pixel blocks beyond ~5 m (?hedgeaa=0 = r10)
         float fw = ${HEDGEAA ? 'min( length( dFdx( vWdP ) ), length( dFdy( vWdP ) ) )' : '0.0'};   // r11e: minor axis, so the grazing top face keeps its leaves
@@ -1044,7 +952,7 @@ async function build(scene, ctx) {
     }
     const rm = new THREE.Mesh(road, asph); rm.receiveShadow = true; root.add(rm);
     const b0 = cH, b1 = cH + S.belt, w1 = b1 + S.walk, c1 = half;   // 12, 18, 22, 25
-    const kerbMat = new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.8 });
+    const kerbMat = new THREE.MeshStandardMaterial({ color: M1.kerb.color, roughness: M1.kerb.roughness });   // M1 kerb
     if (Q.get('kerbd') !== '0') worldDetail(kerbMat, 'stone');   // r11: granite kerb speckle + 1 m joints (?kerbd=0 off)
     // r8: Poly Haven leafy_grass (CC0) on the belts and verge, tinted to the r7 olive (?grasst=0 → r7 flat colour)
     const grassMat = Q.get('grasst') === '0' ? new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 })
@@ -1154,20 +1062,20 @@ async function build(scene, ctx) {
     const TSP = +(Q.get('treesp') || 5);
     for (const o of rows) for (let s = 4 + (o > 0 ? 0 : TSP / 2); s < cw.length - 3; s += TSP) trees.push([o, s + (rnd() - 0.5) * 1.2, 0.8 + rnd() * 0.45]);
     let trunkG = new THREE.CylinderGeometry(0.09, 0.15, 2.6, 7); trunkG.translate(0, 1.3, 0);   // r7: slimmer, tapered (r6 0.12/0.18 read as posts)
-    const TK = DET2 ? treeTrunk() : null; if (TK) trunkG = TK.geo;   // detail-2: tapered, flared, bowed stem + 4 limbs × 3 twigs
+    const TK = DET2 ? treeTrunk(M2.trunk) : null; if (TK) trunkG = TK.geo;   // detail-2: tapered, flared, bowed stem + 4 limbs × 3 twigs
     // r6: foliage cards instead of the faceted icosahedron crown (read as low-poly at every distance): ~26 alpha-tested
     // quads scattered through the crown ellipsoid with spherical normals (soft canopy shading, light through the gaps), one
     // procedural leaf-cluster texture (own code; luminance only, the per-instance colour sets the hue). ?leaf=0 → r5 crowns.
     const LEAF = Q.get('leaf') !== '0';
     let crownG, leafTex = null;
     if (LEAF) {
-      crownG = TK ? leafCrownLobed(TK.tips, 76, 3.9, 1.9, 2.1) : leafCrown(1.9, 2.1, 64, 3.9); leafTex = leafTexture();   // detail-2: cards on the branch tips
+      crownG = TK ? leafCrownLobed(TK.tips) : leafCrown(1.9, 2.1, 64, 3.9); leafTex = leafTexture();   // detail-2: cards on the branch tips
     } else {
       crownG = new THREE.IcosahedronGeometry(1.9, 2); crownG.scale(1, 1.1, 1); crownG.translate(0, 3.9, 0);
       { const p = crownG.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * Math.sin(p.getX(i) * 3.1 + p.getZ(i) * 2.3) * Math.cos(p.getY(i) * 2.7) + 0.09 * Math.sin(p.getX(i) * 7.3 - p.getY(i) * 6.1 + p.getZ(i) * 5.7); p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f); } crownG.computeVertexNormals(); }
     }
-    const trunkMat = new THREE.MeshStandardMaterial({ color: DET2 ? 0x6f665a : 0x5b4a3b, roughness: 0.9 });   // detail-2: grey-brown bark (summer street trees), was dark brown
-    if (DET2) barkDetail(trunkMat);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: DET2 ? M2.bark.color : 0x5b4a3b, roughness: 0.9 });   // detail-2: grey-brown bark (summer street trees), was dark brown
+    if (DET2) barkDetail(trunkMat, M2.bark);
     // r7 (?leaf=1 → r6 cards): per-leaf normal map, per-card occlusion/tint (vertex colour × instance colour), alpha-to-coverage
     // on the MSAA main target (soft leaf edges instead of pixel stairs), wind sway, sun transmission through back-lit leaves
     const LEAF7 = LEAF && Q.get('leaf') !== '1';
@@ -1261,19 +1169,19 @@ async function build(scene, ctx) {
     // out of the mirror and AO passes. Density / sizes 【估】. ?vcard=0 off.
     if (DET && Q.get('vcard') !== '0') {
       let vs = 77; const vr = () => ((vs = (vs * 16807) % 2147483647) / 2147483647);
-      const tq = []; for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(0.6, 0.42); p.translate(0, 0.19, 0); p.rotateY(k * Math.PI / 3); tq.push(p); }
+      const tq = []; for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(M2.tuft.w, M2.tuft.ht); p.translate(0, M2.tuft.lift, 0); p.rotateY(k * Math.PI / 3); tq.push(p); }
       const tuftG = mergeGeometries(tq);
-      const tuftMat = cardFade(new THREE.MeshStandardMaterial({ map: tuftTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95, color: 0xffffff }), 55, 95);
+      const tuftMat = cardFade(new THREE.MeshStandardMaterial({ map: tuftTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95, color: 0xffffff }), M2.tuft.near, M2.tuft.far);
       const bands = [[b0 + 0.45, hm - HW - 0.1], [hm + HW + 0.1, b1 - 0.1], [-hm + HW + 0.1, -b0 - 0.45], [-b1 + 0.1, -hm - HW - 0.1], [-c1 + 0.2, -w1 - 0.1]];
-      const TD = +(Q.get('tuftd') ?? 2.2), tufts = [];
+      const TD = +(Q.get('tuftd') ?? M2.tuft.density), tufts = [];
       for (const [o0, o1] of bands) { const n = Math.round((o1 - o0) * cw.length * TD); for (let i = 0; i < n; i++) tufts.push([o0 + vr() * (o1 - o0), vr() * cw.length, 0.7 + vr() * 0.7]); }
       const tim = new THREE.InstancedMesh(tuftG, tuftMat, tufts.length), cc3 = new THREE.Color();
       tufts.forEach(([o, s2, f], i) => { const [x, y, z, tx_, tz_] = at(s2), rx = -tz_, rz = tx_, top = Math.abs(o) > c1 - 0.5 ? BH + 0.1 : (BH + KH) / 2;
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), vr() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + top, z + rz * o), q, new THREE.Vector3(f, f * (0.8 + vr() * 0.5), f));
-        tim.setMatrixAt(i, M); tim.setColorAt(i, DET2 ? cc3.setHSL(0.29 + vr() * 0.05, 0.52 + vr() * 0.15, 0.058 + vr() * 0.035) : cc3.setHSL(0.2 + vr() * 0.06, 0.45 + vr() * 0.15, 0.085 + vr() * 0.05)); });   // r2: L .2–.28 (linear) read pale grey-green over the belt
+        tim.setMatrixAt(i, M); tim.setColorAt(i, DET2 ? tuftColor(cc3, vr, M2.tuft) : cc3.setHSL(0.2 + vr() * 0.06, 0.45 + vr() * 0.15, 0.085 + vr() * 0.05)); });   // r2: L .2–.28 (linear) read pale grey-green over the belt
       // hedge leaf cards: sides (outward-facing, slight tilt) and top (facing up), ≈ 3 per 0.35 m of hedge
       const lt = leafTex || leafTexture(); const hq = new THREE.PlaneGeometry(0.42, 0.42);
-      const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: DET2 ? 0x4a6632 : 0x3c5426 }), 70, 120, false);   // detail-2: lighter (r2 cards read as near-black clumps)
+      const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: DET2 ? M2.hedgeCard.color : 0x3c5426 }), M2.hedgeCard.near, M2.hedgeCard.far, false);   // detail-2: lighter (r2 cards read as near-black clumps)
       const hc = []; for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
         hc.push([c - HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), -1]); hc.push([c + HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), 1]);
         hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); }
@@ -1282,7 +1190,7 @@ async function build(scene, ctx) {
         // r2: cards stand at random angles centred on the face (half pokes out) — r1's flush / flat cards kept the box outline
         eu.set((vr() - 0.5) * 2.4, yaw + (side > 0 ? 0 : side < 0 ? Math.PI : vr() * 6.28) + (vr() - 0.5) * 1.6, vr() * 6.28, 'YXZ');
         q.setFromEuler(eu); const sc2 = 0.75 + vr() * 0.5; M.compose(new THREE.Vector3(x + rx * (o + side * 0.03), y + BH + h, z + rz * (o + side * 0.03)), q, new THREE.Vector3(sc2, sc2, sc2));
-        him.setMatrixAt(i, M); him.setColorAt(i, cc3.setHSL(0.24 + vr() * 0.06, 0.3 + vr() * 0.2, DET2 ? 0.72 + vr() * 0.26 : 0.62 + vr() * 0.3)); void Yv; });
+        him.setMatrixAt(i, M); him.setColorAt(i, cc3.setHSL(0.24 + vr() * 0.06, 0.3 + vr() * 0.2, DET2 ? M2.hedgeCard.l[0] + vr() * M2.hedgeCard.l[1] : 0.62 + vr() * 0.3)); void Yv; });
       for (const m of [tim, him]) { m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.userData.noAO = true; m.name = 'sl-vcards'; root.add(m); mirror.hide.push(m); }
     }
     // r4 · utility poles: grey concrete poles with two cross-arms in the east belt, ≈50 m apart 【估 spacing】
