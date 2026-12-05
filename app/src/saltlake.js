@@ -130,20 +130,20 @@ function leafCrown(rx, ry, n, cy, seed = 17) {   // n quads in an ellipsoid (rx,
 // (one merged geometry → still one instanced draw). Returns { geo, tips } — tips are branch ends (crown lobe centres).
 function treeTrunk(seed = 5) {
   let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); const parts = [], tips = [];
-  const H = 2.75, NR = 9, NS = 10, P = [], I = [];
+  const H = 2.75, NR = 7, NS = 6, P = [], I = [];   // r2: 7 × 6 (r1 9 × 10: +3.9 M tris on cwroad over ~3 k trees × 3 passes)
   for (let k = 0; k <= NS; k++) { const h = H * k / NS, rad = 0.145 * (1 - 0.42 * h / H) + 0.06 * Math.exp(-h * 7), cx = 0.035 * Math.sin(h * 1.4), cz = 0.025 * h * h / 7;
     for (let j = 0; j <= NR; j++) { const a = j / NR * Math.PI * 2, w = 1 + 0.06 * Math.sin(a * 3 + h * 2) ; P.push(cx + Math.cos(a) * rad * w, h, cz + Math.sin(a) * rad * w); } }
   for (let k = 0; k < NS; k++) for (let j = 0; j < NR; j++) { const a = k * (NR + 1) + j, b = a + NR + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
   const stem = new THREE.BufferGeometry(); stem.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); stem.setIndex(I); stem.computeVertexNormals(); parts.push(stem);
   const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
-  const limb = (o, dir, len, r0, r1) => { const g = new THREE.CylinderGeometry(r1, r0, len, 6, 1, true); g.translate(0, len / 2, 0); g.applyQuaternion(q.setFromUnitVectors(up, dir)); g.translate(o.x, o.y, o.z); parts.push(g.toNonIndexed ? g : g); return o.clone().addScaledVector(dir, len); };
+  const limb = (o, dir, len, r0, r1, rs = 5) => { const g = new THREE.CylinderGeometry(r1, r0, len, rs, 1, true); g.translate(0, len / 2, 0); g.applyQuaternion(q.setFromUnitVectors(up, dir)); g.translate(o.x, o.y, o.z); parts.push(g); return o.clone().addScaledVector(dir, len); };
   for (let b = 0; b < 4; b++) { const yaw = b * 1.5708 + (r() - 0.5) * 0.9, el = 0.75 + r() * 0.35, h0 = 2.15 + r() * 0.5;
     const dir = new THREE.Vector3(Math.cos(yaw) * Math.cos(el), Math.sin(el), Math.sin(yaw) * Math.cos(el)).normalize();
     const o = new THREE.Vector3(0.035 * Math.sin(h0 * 1.4), h0, 0.025 * h0 * h0 / 7), len = 1.1 + r() * 0.5, e = limb(o, dir, len, 0.06, 0.03);
     for (let t = 0; t < 2; t++) { const y2 = yaw + (t ? 1 : -1) * (0.5 + r() * 0.4), el2 = el + (r() - 0.3) * 0.5;
       const d2 = new THREE.Vector3(Math.cos(y2) * Math.cos(el2), Math.sin(el2), Math.sin(y2) * Math.cos(el2)).normalize();
-      tips.push(limb(e, d2, 0.6 + r() * 0.5, 0.028, 0.012)); }
-    tips.push(limb(e, dir.clone().add(new THREE.Vector3(0, 0.4, 0)).normalize(), 0.5 + r() * 0.3, 0.028, 0.012)); }
+      tips.push(limb(e, d2, 0.6 + r() * 0.5, 0.028, 0.012, 3)); }
+    tips.push(limb(e, dir.clone().add(new THREE.Vector3(0, 0.4, 0)).normalize(), 0.5 + r() * 0.3, 0.028, 0.012, 3)); }
   const geo = mergeGeometries(parts.map(g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; })); geo.computeBoundingSphere(); return { geo, tips };
 }
 // detail-2 · crown cards clustered on the branch tips (lobes) + a thinner shell → broken, lumpy silhouette with sky gaps
@@ -182,10 +182,10 @@ function barkDetail(mat) {
       { float fw = length( fwidth( vBkP ) ); bkF = 1.0 - smoothstep( 0.02, 0.09, fw );
         float f1 = bkn( vBkP * vec3( 26.0, 2.6, 26.0 ) ), f2 = bkn( vBkP * vec3( 60.0, 7.0, 60.0 ) + 4.0 ), pl = bkn( vBkP * vec3( 9.0, 1.4, 9.0 ) + 9.0 );
         bkH = mix( 0.5, smoothstep( 0.25, 0.8, f1 * 0.7 + f2 * 0.3 ), bkF );
-        diffuseColor.rgb *= mix( 0.62, 1.12, bkH ) * ( 0.9 + 0.2 * pl );
+        diffuseColor.rgb *= mix( 0.48, 1.15, bkH ) * ( 0.88 + 0.24 * pl );
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.95, 1.08, 0.86 ), smoothstep( 0.62, 0.85, pl ) * 0.6 * step( vBkP.y, 1.8 ) ); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { vec3 sx = dFdx( -vViewPosition ), sy = dFdy( -vViewPosition ); float dhx = dFdx( bkH ) * 0.012, dhy = dFdy( bkH ) * 0.012;
+      { vec3 sx = dFdx( -vViewPosition ), sy = dFdy( -vViewPosition ); float dhx = dFdx( bkH ) * 0.02, dhy = dFdy( bkH ) * 0.02;
         vec3 r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 );
         vec3 gr = sign( dt ) * ( dhx * r1 + dhy * r2 ); normal = normalize( abs( dt ) * normal - gr * bkF ); }`);
   };
@@ -1257,10 +1257,10 @@ async function build(scene, ctx) {
       const tim = new THREE.InstancedMesh(tuftG, tuftMat, tufts.length), cc3 = new THREE.Color();
       tufts.forEach(([o, s2, f], i) => { const [x, y, z, tx_, tz_] = at(s2), rx = -tz_, rz = tx_, top = Math.abs(o) > c1 - 0.5 ? BH + 0.1 : (BH + KH) / 2;
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), vr() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + top, z + rz * o), q, new THREE.Vector3(f, f * (0.8 + vr() * 0.5), f));
-        tim.setMatrixAt(i, M); tim.setColorAt(i, DET2 ? cc3.setHSL(0.27 + vr() * 0.05, 0.5 + vr() * 0.15, 0.07 + vr() * 0.04) : cc3.setHSL(0.2 + vr() * 0.06, 0.45 + vr() * 0.15, 0.085 + vr() * 0.05)); });   // r2: L .2–.28 (linear) read pale grey-green over the belt
+        tim.setMatrixAt(i, M); tim.setColorAt(i, DET2 ? cc3.setHSL(0.29 + vr() * 0.05, 0.52 + vr() * 0.15, 0.058 + vr() * 0.035) : cc3.setHSL(0.2 + vr() * 0.06, 0.45 + vr() * 0.15, 0.085 + vr() * 0.05)); });   // r2: L .2–.28 (linear) read pale grey-green over the belt
       // hedge leaf cards: sides (outward-facing, slight tilt) and top (facing up), ≈ 3 per 0.35 m of hedge
       const lt = leafTex || leafTexture(); const hq = new THREE.PlaneGeometry(0.42, 0.42);
-      const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: 0x3c5426 }), 70, 120, false);
+      const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: DET2 ? 0x4a6632 : 0x3c5426 }), 70, 120, false);   // detail-2: lighter (r2 cards read as near-black clumps)
       const hc = []; for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
         hc.push([c - HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), -1]); hc.push([c + HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), 1]);
         hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); }
@@ -1269,7 +1269,7 @@ async function build(scene, ctx) {
         // r2: cards stand at random angles centred on the face (half pokes out) — r1's flush / flat cards kept the box outline
         eu.set((vr() - 0.5) * 2.4, yaw + (side > 0 ? 0 : side < 0 ? Math.PI : vr() * 6.28) + (vr() - 0.5) * 1.6, vr() * 6.28, 'YXZ');
         q.setFromEuler(eu); const sc2 = 0.75 + vr() * 0.5; M.compose(new THREE.Vector3(x + rx * (o + side * 0.03), y + BH + h, z + rz * (o + side * 0.03)), q, new THREE.Vector3(sc2, sc2, sc2));
-        him.setMatrixAt(i, M); him.setColorAt(i, cc3.setHSL(0.24 + vr() * 0.06, 0.3 + vr() * 0.2, 0.62 + vr() * 0.3)); void Yv; });
+        him.setMatrixAt(i, M); him.setColorAt(i, cc3.setHSL(0.24 + vr() * 0.06, 0.3 + vr() * 0.2, DET2 ? 0.72 + vr() * 0.26 : 0.62 + vr() * 0.3)); void Yv; });
       for (const m of [tim, him]) { m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.userData.noAO = true; m.name = 'sl-vcards'; root.add(m); mirror.hide.push(m); }
     }
     // r4 · utility poles: grey concrete poles with two cross-arms in the east belt, ≈50 m apart 【估 spacing】
