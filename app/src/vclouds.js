@@ -24,7 +24,7 @@ import { noise3D } from './vcloud.js';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 // on/off: ?vcl=1 forces on, ?vcl=0 off; default VCL_DEFAULT (desktop only; phones keep the box cumulus unless ?vcl=1)
-export const VCL_DEFAULT = false;
+export const VCL_DEFAULT = true;
 export function vclOn(mobile) { const v = Q.get('vcl'); return v === '1' ? true : v === '0' ? false : (VCL_DEFAULT && !mobile); }
 
 // tileable value-noise fbm + Worley on a periodic grid, all on the CPU once (512² ≈ 60 ms)
