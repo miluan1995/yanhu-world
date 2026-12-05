@@ -9,6 +9,8 @@
 //  - sun visibility scales the DIRECT light only beyond the CSM range (?lmsf=a,b, 330,420 like bake.js) and only while the
 //    live sun is near the baked one (it fades out by sun-direction match);
 //  - the ground bake (bake.js) skips these materials, so the two maps never stack.
+//  - double-sided targets (堤路挡墙 cw_wall_parapet): only front faces (the baked side) are lightmapped (bake-4: the sunlit back face read
+//    the shaded front face's sun visibility → eye_noon −.13 on the wall)
 // 钟楼 (applyZhonglouLm): the shipped TEXCOORD_1 aoMap of every lightmapped material is swapped for the new AO (R = AO), so
 // aoMap semantics and aging.js grime (reads aoMap.r) keep working unchanged.
 // Knobs: ?lmg=arch,platform (groups), ?lms= sun k (1), ?lmzl=0 (keep the shipped 钟楼 AO). window.__yhLm for the shot harness.
@@ -59,7 +61,7 @@ export async function applyLightmaps(root, { THREE, base, Q }) {
       sh.fragmentShader = 'varying vec2 vLmUv; uniform sampler2D uLm; uniform vec2 uLmK, uLmSF, uLmAF; uniform vec3 uLmSun;\n' +
         sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { vec3 lm = texture2D( uLm, vLmUv ).rgb;
-          if ( lm.b > 0.5 ) {
+          if ( lm.b > 0.5 && ( gl_FrontFacing || ${m.side === THREE.DoubleSide ? 'false' : 'true'} ) ) {   // bake-4: a double-sided target's back face reads its front face's texel (one UV2 layer) → back faces keep today's look
             float sunMatch = 0.0;
           #if NUM_DIR_LIGHTS > 0
             sunMatch = smoothstep( 0.94, 0.995, dot( normalize( ( viewMatrix * vec4( uLmSun, 0.0 ) ).xyz ), directionalLights[ 0 ].direction ) );
