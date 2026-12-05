@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr, facadeTexture } from './materials.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { volumetricCumulus } from './vcloud.js';
+import { vclOn, cloudLayer } from './vclouds.js';   // cloud-vol-1: ray-marched cloud layer (?vcl=1)
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { SKY2, S2, S2K, S2_PRE, S2_POST } from './skylut.js';   // sky-1: LUT aerial perspective replaces the backdrop veil / deck fog / mist under its weight
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
@@ -1671,7 +1672,12 @@ async function build(scene, ctx) {
   // Opt-out ?slc=0. Cover 0.45 【估, from target stills】. Scene-level look (sky) belongs to lighting.js; this is
   // only active with ?sl=1 and is a proposal to move there.
   let cuDeck = null;
-  if (Q.get('slc') !== '0') {
+  const VCL = vclOn(!!ctx.lighting?.mobile);   // cloud-vol-1: the layer replaces deck + box cumulus (+ Sky.js clouds, lighting.js) in the direct view
+  // cloud-vol-1i: VMM = the mirror keeps main's clouds (deck + cumulus + Sky.js) and the ground keeps main's cloud shadows, so every
+  // non-sky pixel (brine reflection, shadows, fog, IBL) = main; the layer only replaces the clouds seen directly in the sky.
+  // ?vclmir=1 → the layer is reflected instead (1h look); ?vclsh=1 → the layer's own shadow map.
+  const VMM = VCL && Q.get('vclmir') !== '1', mirOnly = (o) => { o.visible = false; mirror.show.push(o); };
+  if (Q.get('slc') !== '0' && (!VCL || VMM)) {
     const S = 256, a = new Uint8Array(S * S * 4); let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     const oct = [[4, 0.5], [8, 0.25], [16, 0.14], [32, 0.07], [64, 0.04]].map(([f, w]) => { const g = new Float32Array(f * f); for (let i = 0; i < g.length; i++) g[i] = rnd(); return [f, w, g]; });
     const sm = (t) => t * t * (3 - 2 * t), cover = +(Q.get('cloud') || 0.55), CSOFT = +(Q.get('cloudsoft') || 0.3);   // r8 c1: .45/.18 → .55/.3 (FLIP neutral, more cloud in the basin mirror like the target)   // r8: ?cloudsoft= edge width of the deck mask
@@ -1691,7 +1697,7 @@ async function build(scene, ctx) {
       sh.fragmentShader = 'uniform float uCF;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + ' float fogFactor = 1.0 - exp( - fogDensity * uCF * vFogDepth );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n' + S2_POST + '#endif'); };
     cm.userData.hooks = ['slcloud'];
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), cm); cloud.rotation.x = -Math.PI / 2; cloud.position.set(1800, 1800, 2400); cloud.renderOrder = -1;
-    cloud.castShadow = false; cloud.receiveShadow = false; root.add(cloud);
+    cloud.castShadow = false; cloud.receiveShadow = false; root.add(cloud); if (VMM) mirOnly(cloud);
     // underside brightness: tie the emissive to the sun so the deck reads white at noon and warm-dim at dusk
     const tickC = () => { const L = ctx.lighting; t.offset.set(-WIND.drift.x / 9000, WIND.drift.y / 9000);   // cloud-1: deck drifts with the wind
       if (L && L.sunI !== undefined) { cm.emissive.copy(L.sunCol || cm.emissive); cm.emissiveIntensity = (+(Q.get('cloudE') || 0.4)) * L.sunI + 0.02; } requestAnimationFrame(tickC); };
@@ -1702,7 +1708,18 @@ async function build(scene, ctx) {
   // Instanced cylindrical billboards (yaw toward the camera only, so the planar-mirror camera — same x/z — sees the same
   // cloud flipped, as a real reflection), 2×2 procedural atlas, 36 clouds on a 7–28 km ring, bases 1.4–2.1 km above the lake
   // 【估 cover/sizes】; fogged by the shared height haze (clear air at cloud height). ?cu=0 off, ?cun= count, ?cubk= brightness.
-  if (Q.get('cu') !== '0') try {
+  if (VCL) try {
+    const C0 = new THREE.Vector3(1800, 0, 2400), V = cloudLayer({ WL, C0, mobile: !!ctx.lighting?.mobile });
+    root.add(V.mesh); window.__slvcl = V.info; if (VMM) mirror.hide.push(V.mesh);
+    const CSH = CUSHADOW && (!VMM || Q.get('vclsh') === '1') ? +(Q.get('cushs') ?? 0.15) : 0;
+    if (CSH > 0) { CUSH.map.value = V.shadowMap(); CUSH.sh.value.y = +(Q.get('cush') ?? (V.base + 0.3 * V.thick)); CUSH.geo.value.set(0, 0, C0.x, C0.z); }
+    const tickL = () => { const L = ctx.lighting, sp = L?.su?.sunPosition?.value; V.tick(L, sp, scene);
+      if (CSH > 0) { if (sp) CUSH.sun.value.copy(sp).normalize();
+        CUSH.sh.value.x = CSH * THREE.MathUtils.smoothstep(L?.sunEl ?? 45, 5, 15); CUSH.geo.value.x = WIND.drift.x; CUSH.geo.value.y = WIND.drift.y; }
+      requestAnimationFrame(tickL); };
+    requestAnimationFrame(tickL);
+  } catch (e) { console.error('cloud-vol-1 layer failed', e); }
+  if (Q.get('cu') !== '0' && (!VCL || VMM)) try {
     const n = +(Q.get('cun') || 80), CUW = +(Q.get('cuw') || 0.55),   // r8 c3: 36 × 1 → 80 × .55 (target: many small cumulus over the ridge; FLIP neutral)
       atlasF = () => cumulusAtlas();   // r8: ?cuw= cloud size ×   // r10: built only for the sprite path
     const pg = new THREE.PlaneGeometry(1, 0.5); pg.translate(0, 0.25, 0);
@@ -1716,7 +1733,7 @@ async function build(scene, ctx) {
     const CUQ = Q.get('cuq') !== null ? +Q.get('cuq') : (ctx.lighting?.mobile || new URLSearchParams(location.search).get('q') === 'low' ? 1 : 2);
     if (CUQ > 0) {
       const vim = volumetricCumulus(list, { tier: CUQ, Q }); root.add(vim); window.__slcu = vim.userData.info;
-      vim.userData.noAO = true;   // look-4: out of the GTAO prepass so its depth = land only (AtmoGrade far-land weight; AO fades out by 500 m anyway)
+      vim.userData.noAO = true; if (VMM) mirOnly(vim);   // look-4: out of the GTAO prepass so its depth = land only (AtmoGrade far-land weight; AO fades out by 500 m anyway)
       // cloud-1 · cloud-shadow coverage map (wind.js chunk): the cumulus footprints (+ the deck × ?cudeck=, opt-in) top-down over
       // the 72 km tile; strength ?cushs= on the direct sun term, faded in with the sun 5° → 15° (dusk keeps main's look).
       // cloud-1c: deck term default 0 — the thin deck covers the whole basin, so its footprint is a near-uniform ~1–2/255 dimming
@@ -1756,7 +1773,7 @@ async function build(scene, ctx) {
     const im = new THREE.InstancedMesh(pg, cmat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion();
     list.forEach(([x, y, z, w, c], i) => { M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(w, w, w)); im.setMatrixAt(i, M); cell[i] = c; });
     pg.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 1));
-    im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'sl-cumulus'; im.renderOrder = -1; root.add(im);
+    im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'sl-cumulus'; im.renderOrder = -1; root.add(im); if (VMM) mirOnly(im);
     const CBK = +(Q.get('cubk') || 0.55), cw0 = new THREE.Color();
     const tickU = () => { const L = ctx.lighting; if (L && L.sunI !== undefined) { cw0.copy(L.sunCol || cw0.set(1, 1, 1)); cmat.color.copy(cw0).multiplyScalar(CBK * L.sunI + 0.03); } requestAnimationFrame(tickU); };
     requestAnimationFrame(tickU);
