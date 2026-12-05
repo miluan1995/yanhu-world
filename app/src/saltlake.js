@@ -210,11 +210,14 @@ function worldDetail(mat, kind, wl = 0) {
 // detail-4 · belt hedge body (?hb=0 = detail-3 box): knobs ?hbc= albedo hex, ?hbt= top-face lift, ?hby= top-face yellowing,
 // ?hbb= foot darkness (interior shade at aH 0), ?hbn= leaf-clump normal strength. Values 【估】, scored on the hedge crops of
 // lookdev_vegrow vs the eye-level 盐湖大道 photo (local only): defaults = detail-4 H2a (hedge veg palette ΔE 11.47 → 8.04, mean 9.68 → 6.21,
-// a* −10.3 → −8.3 vs photo −8.0; b* 4.4 → 7.8 — yellowness floor ≈8 from AgX/sky, IMPOSSIBLE #35). Own code.
+// a* −10.3 → −8.3 vs photo −8.0; b* 4.4 → 7.8 — yellowness floor ≈8 from AgX/sky, IMPOSSIBLE #35).
+// Top face: ?hbs=1 (default) replaces the lit/yellowed top with grey-green ?hbtc (4c5e38) — the drone gate views (platform, junction)
+// see mostly the top, where the reference hedge is neutral grey-green; H2a's yellow top cost +.003–.004 FLIP there (?hbs=0 = H2a).
+// Final look = detail-4 V1: hedge veg palette ΔE 11.47 → 8.72, mean 9.68 → 7.04. Own code.
 const HEDGEB = () => { const q = new URLSearchParams(location.search); if (q.get('hb') === '0') return null;
   const n = (k, d) => +(q.get(k) ?? d);
   return { col: parseInt(q.get('hbc') || '646e10', 16), top: n('hbt', 0.45), yel: n('hby', 0.8), foot: n('hbb', 0.55), nrm: n('hbn', 0.6),
-    tc: new THREE.Color(parseInt(q.get('hbtc') || '4c5e38', 16)), ts: n('hbs', 0) }; };
+    tc: new THREE.Color(parseInt(q.get('hbtc') || '4c5e38', 16)), ts: n('hbs', 1) }; };
 function hedgeBody(mat, HB) {
   const prev = mat.onBeforeCompile, f = (x) => (+x).toFixed(3);
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
