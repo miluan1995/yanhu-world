@@ -83,6 +83,8 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
     uK: { value: new THREE.Vector4(q('vclsig', 0.035), q('vcldet', 1), q('cloudfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
     uScale: { value: new THREE.Vector2(1 / q('vclss', 2600), 1 / q('vclds', 900)) },   // shape / detail noise periods (m)
     uD: { value: 20000 },
+    uMir: { value: 0 },   // 1f: 1 while the planar-mirror camera renders the layer
+    uSoft: { value: new THREE.Vector4(q('vclcon', 0.7), q('vclmcon', 0.55), q('vclma', 0.8), q('vclmcfw', 0.9)) },   // 1f: contrast main / mirror, mirror alpha ×, mirror coverage edge width
     // the shared ATMO uniforms (lighting.js; window.__yhAtmo avoids a circular import) — zeros when ATMO is off = plain fog colour
     uAtmoSunDir: (typeof window !== 'undefined' && window.__yhAtmo?.on) ? window.__yhAtmo.sunDir : { value: new THREE.Vector3(0, 1, 0) },
     uAtmoScat: (typeof window !== 'undefined' && window.__yhAtmo?.on) ? window.__yhAtmo.sunScat : { value: new THREE.Color(0, 0, 0) },
@@ -100,7 +102,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
       #define NL ${NL}
       #define DETAIL ${T <= 1 ? 0 : 1}
       uniform sampler2D uWx; uniform sampler3D uNoise; uniform vec4 uWind; uniform vec2 uDrift, uC0;
-      uniform vec3 uSun, uSunC, uAmbC, uGndC, uFogC; uniform float uFogD; uniform vec3 uAtmoSunDir, uAtmoScat; uniform float uAtmoG; uniform vec4 uLay, uK; uniform vec2 uScale;
+      uniform vec3 uSun, uSunC, uAmbC, uGndC, uFogC; uniform float uFogD; uniform vec3 uAtmoSunDir, uAtmoScat; uniform float uAtmoG; uniform vec4 uLay, uK; uniform vec2 uScale; uniform float uMir; uniform vec4 uSoft;
       varying vec3 vDir;
       float hg( float c, float g ) { float g2 = g * g; return ( 1.0 - g2 ) / pow( 1.0 + g2 - 2.0 * g * c, 1.5 ); }   // ×4π
       float rmp( float v, float a, float b, float c, float d ) { return c + ( v - a ) / ( b - a ) * ( d - c ); }
@@ -123,13 +125,14 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
         if ( hT >= 1.0 ) return 0.0;
         float sa = 1.0 - pow( clamp( pow( hT, ${BIAS} ) * 2.0 - 1.0, -1.0, 1.0 ), 2.0 );
         float f = 1.0 - uLay.z * sa;
-        float d = rc( mix( w.r, 1.0, ${CFW} ), f, f + ${CFW} );
+        float cfw = mix( ${CFW}, uSoft.w, uMir );   // 1f: mirror = wider coverage edge (Bruneton 2010: unresolved ripple slopes blur the reflection)
+        float d = rc( mix( w.r, 1.0, cfw ), f, f + cfw );
         if ( d <= 0.0 ) return 0.0;                                 // cheap reject (2D only), Nubis 'cheap sample'
         vec3 sp = q * uScale.x + vec3( 0.33, 0.12, 0.17 ) * ( uWind.w * 4e-4 );
         float sh = texture( uNoise, sp ).r;
         d = rc( d, 1.0 - sh, 1.0 );
 #if DETAIL
-        if ( lod == 0 && d > 0.0 ) {
+        if ( lod == 0 && d > 0.0 && uMir < 0.5 ) {   // 1f: no detail erosion in the mirror (its footprint is wider than the detail)
           float dn = texture( uNoise, q * uScale.y + vec3( uWind.w * 1.5e-3, 0.0, 0.0 ) ).g;
           float mo = mix( pow( dn, 6.0 ), 1.0 - dn, rc( hT, 0.2, 0.4 ) ) * uK.y;
           d = rc( d * 2.0, mo * 0.5, 1.0 );
@@ -139,17 +142,24 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
       }
       void main() {
         vec3 rd = normalize( vDir ), ro = cameraPosition;
-        if ( rd.y < 0.002 ) discard;
-        float t0 = ( uLay.x - ro.y ) / rd.y, t1 = ( uLay.x + uLay.y - ro.y ) / rd.y;
-        t0 = max( t0, 0.0 ); if ( t0 > 60000.0 ) discard;
+        // 1f: no early discard — the 2×2 quad blur below takes derivatives, which need every pixel of the quad alive
+        bool live = rd.y >= 0.002;
+        float ry = max( rd.y, 0.002 );
+        float t0 = ( uLay.x - ro.y ) / ry, t1 = ( uLay.x + uLay.y - ro.y ) / ry;
+        t0 = max( t0, 0.0 ); live = live && t0 <= 60000.0;
         t1 = min( t1, t0 + 26000.0 );
         float dt = ( t1 - t0 ) / float( NS );
-        float jit = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );   // IGN (Jimenez 2014)
+        // 1f: the V2h dot pattern = one IGN offset per pixel at 56 steps. Now the 4 pixels of each 2×2 quad take 4 stratified
+        // offsets (k/4 + IGN of the quad / 4) and the result is box-averaged over the quad through derivatives (below) →
+        // ≈ 4× the step count's banding resolution at the same cost, no visible dither (stills are frozen: no temporal AA).
+        vec2 qp = mod( floor( gl_FragCoord.xy ), 2.0 ); float qk = qp.x + 2.0 * qp.y;
+        float ign = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy * 0.5 ), vec2( 0.06711056, 0.00583715 ) ) ) );   // IGN (Jimenez 2014) per quad
+        float jit = fract( ( qk + ign ) * 0.25 + ign * 0.618034 );
         float c = dot( rd, uSun );
         float sig = uK.x;
         float Tr = 1.0, tw = 0.0, ws = 0.0; vec3 L = vec3( 0.0 );
         // primary march: NS jittered steps across the slab (Nubis: 54–96 steps up→horizon; here fixed NS, slab capped 26 km)
-        for ( int i = 0; i < NS; i++ ) {
+        for ( int i = 0; i < NS; i++ ) { if ( !live ) break;
           float t = t0 + ( float( i ) + jit ) * dt; vec3 p = ro + rd * t;
           float h; float d = dens( p, 0, h );
           if ( d > 0.002 ) {
@@ -175,7 +185,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
             Tr *= tr; if ( Tr < 0.01 ) break;
           }
         }
-        float a = 1.0 - Tr; if ( a < 0.003 ) discard;
+        float a = 1.0 - Tr;
         float dm = tw / max( ws, 1e-5 );
         // cloud-vol-1d: NO new haze term — the clouds fade into the scene's existing fog exactly as the old deck did
         // (lighting.js ATMO chain: fogColor = metered sky horizon + the shared forward-scatter lobe yhFc; FogExp2 density ×
@@ -183,9 +193,19 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
         // (Hillaire 5.9.1) instead of the fragment depth. ENV.md: one atmosphere, one veil.
         float fogFactor = 1.0 - exp( - uFogD * uK.z * dm );
         vec3 yhFc = uFogC + uAtmoScat * pow( max( dot( rd, uAtmoSunDir ), 0.0 ), max( uAtmoG, 1.0 ) );
-        vec3 col = mix( L / a, yhFc, fogFactor );
-        a *= smoothstep( 0.002, 0.05, rd.y );                                        // sink into the horizon band
-        gl_FragColor = vec4( col, a );
+        vec3 col = L / max( a, 1e-4 );
+        // 1f: cloud contrast toward the target sky (V2h sky std 29 vs target 16.9, flat white cut-outs): compress the cloud
+        // luminance about its lit-side mean (sun + ambient at mid height), more in the mirror (reflection blur, Bruneton 2010 σ²)
+        float lm = dot( uSunC * 0.55 + uAmbC * 0.65, vec3( 0.2126, 0.7152, 0.0722 ) ), lc = dot( col, vec3( 0.2126, 0.7152, 0.0722 ) );
+        col *= mix( lm, lc, mix( uSoft.x, uSoft.y, uMir ) ) / max( lc, 1e-4 );
+        col = mix( col, yhFc, fogFactor );
+        a *= smoothstep( 0.002, 0.05, rd.y ) * mix( 1.0, uSoft.z, uMir );          // sink into the horizon band; mirror alpha ×
+        if ( !live ) a = 0.0;
+        // 1f: 2×2 quad box blur through derivatives (premultiplied): mean = v ∓ ½ dFdx ∓ ½ dFdy by the pixel's quad parity
+        vec4 pm = vec4( col * a, a ), sx = vec4( 1.0 - 2.0 * qp.x ) * 0.5, sy = vec4( 1.0 - 2.0 * qp.y ) * 0.5;
+        pm = pm + sx * dFdx( pm ); pm = pm + sy * dFdy( pm );
+        if ( pm.a < 0.003 ) discard;
+        gl_FragColor = vec4( pm.rgb / pm.a, pm.a );
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -193,7 +213,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
   const g = new THREE.SphereGeometry(1, 48, 24);
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false;
   mesh.renderOrder = -2; mesh.name = 'sl-vcl'; mesh.userData.noAO = true;
-  mesh.onBeforeRender = (r, sc, cam) => { U.uD.value = 0.9 * cam.far; };
+  mesh.onBeforeRender = (r, sc, cam) => { U.uD.value = 0.9 * cam.far; U.uMir.value = cam.name === 'mirror' ? 1 : 0; };
   const SK = q('vclsun', 0.34), AK = q('vclamb', 0.24), sky = new THREE.Color(0.74, 0.82, 1.0), gnd = new THREE.Color(0.42, 0.38, 0.32);
   const tick = (L, sunDir, scene) => {
     if (sunDir) U.uSun.value.copy(sunDir).normalize();
