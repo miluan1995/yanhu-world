@@ -681,7 +681,10 @@ async function build(scene, ctx) {
     // mirror seen at grazing angles (aerial still: (138,157,159)). Body #4c5b30 (old #5e6a4e) and its own mirror tier (tag .45,
     // shader: weight ?qps= steep → ?qpg= grazing, like the open lake's floor). Runs: VA/VA2 (flat weight .15/.05) junction
     // −.013/−.016 but L1 (flat .08) aerial +.015/+.019 → the angle matters. ?qpc= ?qpt=0 (flat weight .45 = old)
-    if (p.k === 'qicai') return ['#' + (Q.get('qpc') || '4c5b30'), 0.45];
+    // look-1 R3: NOT on by default — L2 (tier .06 → .75) fixed nothing at the junction (camera sees the pond at 1 − cosθ ≈ .45–.6,
+    // inside the ramp) and mirrored white clouds into the aerial view (+.015); the aerial still shows it uniform grey-blue. Old look
+    // (#5e6a4e, flat .45) is the default; ?qpt=1&qpc=4c5b30 = L2 for the next round (ramp should start ≈ .62)
+    if (p.k === 'qicai') return ['#' + (Q.get('qpc') || '5e6a4e'), 0.45];
     // r5: sheltered basins beside the causeway keep the full sky mirror at every angle (reference: bright cloud mirror right
     // up to the causeway on the basin side), the open lake (long fetch, faint wind ripple) shows its teal body when seen
     // steeply → basins are tagged 0.99, the mirror tier (uTier) acts only on weight 1 (open / far sheets)
@@ -737,7 +740,7 @@ async function build(scene, ctx) {
   }
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
-    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.3) }, uQT: { value: +(Q.get('qpt') ?? (season === 'summer' ? 1 : 0)) }, uQS: { value: +(Q.get('qps') ?? 0.06) }, uQG: { value: +(Q.get('qpg') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0.3) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
+    uRip: { value: +(Q.get('rip') || 0.22) }, uBody: { value: +(Q.get('body') || 1.0) }, uMir: { value: 1 }, uMirF: { value: +(Q.get('mirf') || 0.78) }, uMirSat: { value: +(Q.get('mirsat') ?? 0.3) }, uQT: { value: +(Q.get('qpt') ?? 0) }, uQS: { value: +(Q.get('qps') ?? 0.06) }, uQG: { value: +(Q.get('qpg') ?? 0.75) }, uGlint: { value: +(Q.get('glint') ?? 0.35) }, uTier: { value: +(Q.get('mirtier') ?? 1) }, uOB: { value: +(Q.get('obody') ?? 0.3) }, uTlo: { value: +(Q.get('tlo') ?? 0.5) }, uObD: { value: +(Q.get('obdes') ?? 0.3) }, uDbg: { value: +(Q.get('wdbg') || 0) } };
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     if (cwDF) Object.assign(sh.uniforms, { tCwD: { value: cwDF.t }, uCwO: { value: cwDF.o }, uCwS: { value: cwDF.sz }, uCwT: { value: cwDF.texel }, uCwN: { value: WNEAR * 0.12 } });
