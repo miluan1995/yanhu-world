@@ -178,10 +178,11 @@ const AtmoGradeShader = {
   uniforms: { tDiffuse: { value: null }, blk: { value: 0.0 }, wht: { value: 1.0 }, gam: { value: 1.0 }, stS: { value: 0.0 }, stH: { value: 0.0 },
     sat: { value: 1.0 }, satG: { value: 1.0 }, satB: { value: 1.0 }, hueG: { value: 0.0 }, amt: { value: 1.0 },
     tDepth: { value: null }, hasD: { value: 0 }, cNear: { value: 0.3 }, cFar: { value: 6000 }, pInv: { value: new THREE.Matrix4() }, cWorld: { value: new THREE.Matrix4() },
-    farAmt: { value: 0 }, fD0: { value: 2500 }, fD1: { value: 5000 }, fWL: { value: -44.25 } },
+    farAmt: { value: 0 }, fD0: { value: 2500 }, fD1: { value: 5000 }, fWL: { value: -44.25 },
+    tMir: { value: null }, mTex: { value: new THREE.Matrix4() }, mfAmt: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float blk, wht, gam, stS, stH, sat, satG, satB, hueG, amt; varying vec2 vUv;
-    uniform sampler2D tDepth; uniform float hasD, cNear, cFar, farAmt, fD0, fD1, fWL; uniform mat4 pInv, cWorld;
+    uniform sampler2D tDepth; uniform float hasD, cNear, cFar, farAmt, fD0, fD1, fWL; uniform mat4 pInv, cWorld; uniform sampler2D tMir; uniform mat4 mTex; uniform float mfAmt;
     vec3 hsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
       vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y);
       return vec3(abs(q.z + (q.w - q.y) / (6. * d + 1e-10)), d / (q.x + 1e-10), q.x); }
@@ -206,7 +207,10 @@ const AtmoGradeShader = {
       if (hasD > 0.5 && farAmt > 0.0) { float d = texture2D(tDepth, vUv).x;
         if (d < 0.99999) { vec4 vp = pInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vp /= vp.w;
           vec3 wp = (cWorld * vec4(vp.xyz, 1.0)).xyz;
-          wF = smoothstep(fD0, fD1, length(vp.xyz)) * smoothstep(fWL + 5.0, fWL + 15.0, wp.y); } }
+          wF = smoothstep(fD0, fD1, length(vp.xyz)) * smoothstep(fWL + 5.0, fWL + 15.0, wp.y);
+          // look-5 (#37): brine (−1.5…+.15 m about the lake level) that mirrors far land — read from the planar mirror RT's alpha mark (saltlake.js, ?mfag=)
+          if (mfAmt > 0.0 && wp.y < fWL + 0.15 && wp.y > fWL - 1.5) { vec4 mp = mTex * vec4(wp, 1.0); vec2 muv = mp.xy / mp.w;
+            if (muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0) wF = max(wF, mfAmt * clamp(1.0 - texture2D(tMir, muv).a, 0.0, 1.0)); } } }
       gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt * (1.0 - farAmt * wF)), 1.0);   // amt: zone × daylight (update())
     }` };
 // atmo-grade-1 fit (8 salt-lake review shots, FLIP + a guard keeping p1/p50/p99/sat near the stills; mean .5159 → .4935
@@ -358,7 +362,9 @@ export class Lighting {
         // look-4: far-land weight from the GTAO prepass depth (camera matrices by reference, near/far + depth refreshed per frame)
         a.uniforms.farAmt.value = +(QS.get('agfar') ?? AG_FAR); a.uniforms.pInv.value = camera.projectionMatrixInverse; a.uniforms.cWorld.value = camera.matrixWorld;
         { const rr = a.render.bind(a); a.render = (...args) => { const u = a.uniforms, g = this.gtao;
-          u.hasD.value = g && g.enabled && g.depthTexture ? 1 : 0; u.tDepth.value = g ? g.depthTexture : null; u.cNear.value = camera.near; u.cFar.value = camera.far; rr(...args); }; }
+          u.hasD.value = g && g.enabled && g.depthTexture ? 1 : 0; u.tDepth.value = g ? g.depthTexture : null; u.cNear.value = camera.near; u.cFar.value = camera.far;
+          { const M = window.__sl?.mirror, mf = +(window.__slMfag ?? 0); u.mfAmt.value = M && mf > 0 ? mf : 0; if (M) { u.tMir.value = M.rt.texture; u.mTex.value = M.texM; } }   // look-5
+          rr(...args); }; }
         comp.addPass(a);
       }
     }
