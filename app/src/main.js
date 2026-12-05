@@ -341,10 +341,13 @@ const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 { const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = heightAt(pos.x, pos.z); } }
 // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
-// module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road = fixed close-up camera on the 盐湖大道 east belt (M2 vegetation /
-// M1 road), same framing as review shots lookdev_veg_noon / lookdev_road_noon in tools/shots/shots.json
-const LOOKDEV = { veg: '1080.2,-39.2,3064.9,1074.3,-37.9,3065.7,62', road: '1069.3,-39.5,3048.2,1067.6,-40.8,3054.5,55' };
-let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev')]; if (!q) return null;
+// module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road|furn (or &shot=lookdev_<name>) = fixed camera of review shot
+// lookdev_<name>_noon in tools/shots/shots.json. veg / road (detail-2): close-up on the 盐湖大道 east belt (M2 vegetation / M1 road).
+// furn (module-m3): the 2026-08 drone still of the causeway re-solved on the section lines (h ≈ 45 m over the west wall, pitch −13.8°,
+// VFOV 45.9°, rms 1.6 px), placed at st 1350 looking north: white wall, both belts, 宫灯 masts (M3 street furniture).
+const LOOKDEV = { veg: '1080.2,-39.2,3064.9,1074.3,-37.9,3065.7,62', road: '1069.3,-39.5,3048.2,1067.6,-40.8,3054.5,55', furn: '1103.4,3.5,3356.3,1098.0,-20.4,3259.4,45.9',
+  furnkit: '1098.0,-39.2,3310.3,1088.3,-38.6,3279.7,55' };   // furnkit: eye level on the west walk (st 1304) looking along the opt-in M3 kit board (signs, guardrails, railings)
+let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev') || (sp.get('shot') || '').replace(/^lookdev_/, '')]; if (!q) return null;
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
   const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
   document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();

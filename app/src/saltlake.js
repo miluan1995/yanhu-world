@@ -15,9 +15,12 @@ import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL } from './modules/road.js';   // module kit M1
+import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
+import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
 const Q = new URLSearchParams(location.search);
 const DET = Q.get('det') !== '0';
+const M3 = Q.get('m3') !== '0';   // module-m3: street furniture from the kit (宫灯 masts, junction signals; ?m3=0 = detail-1 lamps, ?m3lamp=cobra = detail-1 lamp through the kit)
 const DET2 = DET && Q.get('det2') !== '0';   // detail-2: trunks/bark/branch crowns, greener tufts, kerb joints along the kerb, larger near-causeway ripple (?det2=0 = detail-1)   // detail-1: eye-level road / lamp / vegetation-card / near-causeway water detail (?det=0 = before)
 
 // ---------- small geometry helpers ----------
@@ -1021,10 +1024,47 @@ async function build(scene, ctx) {
       cl.forEach((p, i) => { const far_ = Math.hypot(p[0] - P0[0], p[1] - P0[1]) > feats.platform.r + 4;
         if (far_) { if (!cur) runs.push(cur = { p: [], y: [] }); cur.p.push(p); cur.y.push(cy[i]); } else cur = null; });
       const geos = []; for (const r of runs) if (r.p.length > 1)
-        geos.push(...ribbon(r.p, r.y, [[c1, drop - cy[0], c1, BH + 0.1 + 0.9], [c1 - 0.25, BH + 1.0, c1 - 0.25, BH + 0.1], [c1 - 0.25, BH + 1.0, c1, BH + 1.0]]));
+        geos.push(...ribbon(r.p, r.y, wallProfile({ o: c1, base: drop - cy[0], top: BH + 0.1, t: 0.25, h: 0.9 })));   // module-m3: kit wall profile (= r6 white wall + 0.9 m parapet)
       if (geos.length) add(geos, wallMat); }
     // lamps (both carriageway edges, ≈36 m 【估】) — instanced pole + arm + head
     const st = cw.lamps, N = st.length * 2;
+    const at = (s) => { let acc = 0; for (let i = 1; i < cl.length; i++) { const L = Math.hypot(cl[i][0] - cl[i - 1][0], cl[i][1] - cl[i - 1][1]);
+      if (acc + L >= s) { const t = (s - acc) / L; return [cl[i - 1][0] + (cl[i][0] - cl[i - 1][0]) * t, cy[i - 1] + (cy[i] - cy[i - 1]) * t, cl[i - 1][1] + (cl[i][1] - cl[i - 1][1]) * t, (cl[i][0] - cl[i - 1][0]) / L, (cl[i][1] - cl[i - 1][1]) / L]; } acc += L; }
+      const k = cl.length - 1; return [cl[k][0], cy[k], cl[k][1], 0, 1]; };
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1);
+    if (M3) {   // module-m3: 宫灯 masts from the furniture kit (photos: dark square mast, long upper arm over the carriageway with a
+      // drum lantern, lower arm to the walk with a second one; both belts, same stations / offset as before). ?m3lamp=cobra =
+      // detail-1's cobra-head light through the same kit. Junction signal poles where OSM has traffic_signals (3 nodes at
+      // st 1019–1039 on the 观景台 / 七彩 junction): northbound stop line (east kerb, st 1058), southbound (west kerb, st 1009),
+      // westbound 七彩 road (north kerb, 8 m east of its start). Pole positions / arm lengths 【估】.
+      const kit = registerSigns(new FurnKit({ name: 'sl-m3' })), F = polyFrame(cl, cy), lamp = kit.item(Q.get('m3lamp') === 'cobra' ? 'cobra' : 'lantern');
+      // r4: champagne median railing on the double yellow line (?m3med=0 off). Evidence: 豆包 盐湖大道/06 + D2_road/06–08 (winter, eye level:
+      // gold picket railing between the carriageways), 屿境 junction still 2025 (gold band ending at the stop lines) and the 2026-08 drone
+      // still (a ≈ 1 m gold band with a periodic texture where a painted double yellow would be 0.45 m = the railing seen from 44 m).
+      // Broken across the 观景台 junction (stop lines ≈ 5 m outside the zebras at st ≈ 1011 / 1056 【估】). Same item as the city median.
+      if (Q.get('m3med') !== '0') kit.run(kit.item('median'), F, { o: 0, dy: 0.0, s0: 2, s1: F.len - 2, sp: 2.5, skip: [[1004, 1063]] });
+      for (const s of st) for (const side of [1, -1]) { const [x, y, z, tx_, tz_] = F.at(s), rx = -tz_, rz = tx_, o = side * (b0 + 0.9);
+        kit.add(lamp, x + rx * o, y + KH, z + rz * o, Math.atan2(rz * side, -rx * side)); }
+      if (Q.get('m3sig') !== '0') { const sig = kit.item('signal');
+        for (const [s, side, arm] of [[1058, -1, 1], [1009, 1, 1]]) { const [x, y, z, tx_, tz_] = F.at(s), rx = -tz_, rz = tx_, o = side * (b0 + 0.6);
+          kit.add(sig, x + rx * o, y + KH, z + rz * o, Math.atan2(rz * side, -rx * side) + 0 * arm); }
+        const D = feats.dykeroad, a0 = D.p[0], a1 = D.p[1], L = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), tx_ = (a1[0] - a0[0]) / L, tz_ = (a1[1] - a0[1]) / L;
+        const nx = tz_, nz = -tx_, x = a0[0] + tx_ * 8 + nx * 25, z = a0[1] + tz_ * 8 + nz * 25;   // north kerb of the westbound carriageway (sec 14.5–24.5 m north)
+        kit.add(sig, x, D.y + 0.15, z, Math.atan2(-nz, nx)); }   // arm (−x) points south over the lanes
+      if (Q.get('m3board') === '1' || Q.get('lookdev') === 'furnkit') {   // lookdev board (opt-in, NOT placed in the world): the kit items with no
+        // photo evidence on the causeway, in a row on the west walk (st 1250–1300) for the close-up lookdev_furnkit camera — city median
+        // railing, W-beam guardrail, GB 5768 signs (warning / speed / mandatory / prohibitory / small guide on single posts, F-type guide),
+        // railing bay, 小区 fence, bollards, cobra light
+        const wo = b1 + 3.2, tN = (s) => { const [, , , tx_, tz_] = F.at(s); return Math.atan2(tz_, -tx_); };   // face (−x) toward +station (the camera)
+        kit.run(kit.item('median'), F, { o: wo, dy: KH, s0: 1290, s1: 1297.5, sp: 2.5 }); kit.run(kit.item('wbeam'), F, { o: wo, dy: KH, s0: 1280, s1: 1288, sp: 4 });
+        kit.run(kit.item('rail'), F, { o: wo, dy: KH, s0: 1236, s1: 1242, sp: 2 }); kit.run(kit.item('fence'), F, { o: wo, dy: KH, s0: 1226, s1: 1235, sp: 3 });
+        for (const [it, s, o] of [[['signpost', { kind: 'warn' }], 1277], [['signpost', { kind: 'speed' }], 1274], [['signpost', { kind: 'mand' }], 1271], [['signpost', { kind: 'prohib' }], 1268],
+          [['signpost', { kind: 'guide' }], 1264], [['bollard'], 1246], [['bollard'], 1244.5], [['cobra'], 1222]]) { const [x, y, z, tx_, tz_] = F.at(s), rx = -tz_, rz = tx_;
+          kit.add(kit.item(...it, ...[]), x + rx * wo, y + KH, z + rz * wo, tN(s)); }
+        { const s = 1255, [x, y, z, tx_, tz_] = F.at(s), rx = -tz_, rz = tx_; kit.add(kit.item('signF', { kind: 'guideG' }), x + rx * (b1 + 3.6), y + KH, z + rz * (b1 + 3.6), Math.atan2(-tx_, -tz_)); } }
+      const ks = kit.build(root); root.userData.m3 = ks; window.__m3Stats = ks;
+      const tickN = () => { const L = ctx.lighting; kit.night(L?.su?.sunPosition?.value); requestAnimationFrame(tickN); }; tickN();
+    } else {
     let poleG = new THREE.CylinderGeometry(0.09, 0.14, 11, 8); poleG.translate(0, 5.5, 0);
     let armG = new THREE.BoxGeometry(2.4, 0.08, 0.08); armG.translate(-1.2, 10.8, 0);
     let headG = new THREE.BoxGeometry(0.8, 0.14, 0.35); headG.translate(-2.3, 10.72, 0);
@@ -1043,10 +1083,7 @@ async function build(scene, ctx) {
     const poleMat = new THREE.MeshStandardMaterial({ color: 0xb9bcbf, roughness: 0.45, metalness: 0.6 });
     const headMat = new THREE.MeshStandardMaterial({ color: 0x8e9296, roughness: 0.4, metalness: 0.5, emissive: 0xffe2b0, emissiveIntensity: 0 });
     const im = [new THREE.InstancedMesh(poleG, poleMat, N), new THREE.InstancedMesh(armG, poleMat, N), new THREE.InstancedMesh(headG, headMat, N)];
-    const at = (s) => { let acc = 0; for (let i = 1; i < cl.length; i++) { const L = Math.hypot(cl[i][0] - cl[i - 1][0], cl[i][1] - cl[i - 1][1]);
-      if (acc + L >= s) { const t = (s - acc) / L; return [cl[i - 1][0] + (cl[i][0] - cl[i - 1][0]) * t, cy[i - 1] + (cy[i] - cy[i - 1]) * t, cl[i - 1][1] + (cl[i][1] - cl[i - 1][1]) * t, (cl[i][0] - cl[i - 1][0]) / L, (cl[i][1] - cl[i - 1][1]) / L]; } acc += L; }
-      const k = cl.length - 1; return [cl[k][0], cy[k], cl[k][1], 0, 1]; };
-    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1); let k = 0;
+    let k = 0;
     for (const s of st) for (const side of [1, -1]) {
       const [x, y, z, tx_, tz_] = at(s), rx = -tz_, rz = tx_, o = side * (b0 + 0.9);
       const ang = Math.atan2(-rz * side, -rx * side);   // arm points toward the road
@@ -1055,6 +1092,7 @@ async function build(scene, ctx) {
       for (const m of im) m.setMatrixAt(k, M); k++; void ang;
     }
     for (const m of im) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-lamps'; root.add(m); }
+    }
     // trees: 4 rows (2 per green belt) every 7 m 【估】, two species-ish shapes
     const rows = [b0 + 1.6, b1 - 1.6, -b0 - 1.6, -b1 + 1.6], trees = [];
     let rs = 9; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
