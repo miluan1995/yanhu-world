@@ -2,8 +2,8 @@
 // weather-fix-1 · live apply path. Until now the `this.live = j.current; … apply()` statement sat inside a `//` comment
 // (city-11), so the real-time button never used the real weather (only the live aerosol depth + wind got through).
 // · Default (?lwx=0 off) applies the live Open-Meteo reading (current cloud_cover / weather_code / precipitation / visibility + CAMS
-//   aerosol depth) as one of the weather conditions below, easing between them (≈8 s time constant, stepped at 4 Hz so the
-//   sky calibration is not re-run every frame). ?lwx=0 = the old fixed auto day (cloud 20 %, clear-day visibility).
+//   aerosol depth) as one of the weather conditions below, easing between them (≈8 s time constant, every frame; the sky calibration re-meters per .01 of overcast, async).
+//   ?lwx=0 = the old fixed auto day (cloud 20 %, clear-day visibility).
 // · Never under a review camera (?cam / ?shot / ?lookdev = wind.js FROZEN): those keep the fixed default and the 晴 click,
 //   live readings are ignored. ?lwxcode= pins a condition in ANY mode, review cameras included (tests / gate renders):
 //   a WMO code (0 晴, 2 少云, 3 阴, 45 雾, 61 雨, 71 雪, …) or a name (clear, cloudy, overcast, haze, fog, rain, snow);
@@ -40,7 +40,7 @@ export class Weather {
   constructor(scene, low) {
     this.mode = 'auto'; this.live = null; this.liveAt = 0; this.state = { overcast: 0, fogNear: 600, fogFar: 3200, vis: 15000 };
     this.useLive = !!PIN || (LWX && !FROZEN);   // live readings drive the auto mode
-    this.cur = null; this.tgt = null; this.ease = 0;   // eased {oc, lv (log10 vis), aod, rain} while live
+    this.cur = null; this.tgt = null;   // eased {oc, lv (log10 vis), aod, rain} while live
     const N = low ? 2500 : 7000; this.N = N;
     const g = new THREE.BufferGeometry(); this.p = new Float32Array(N * 3);
     for (let i = 0; i < N * 3; i++) this.p[i] = (Math.random() - 0.5) * 60;
@@ -126,9 +126,10 @@ export class Weather {
     const rk = c.rk || 0; this.pts.visible = c.rp > 0.01 && rk > 0;
     this.mat.size = rk === 2 ? 0.12 : 0.05; this.mat.opacity = (rk === 2 ? 0.9 : 0.55) * c.rp; this.fall = rk === 2 ? 1.2 : 14;
   }
-  stepEase(dt) {   // exponential approach, τ 8 s, at 4 Hz
+  stepEase(dt) {   // exponential approach, τ 8 s, every frame (a 4 Hz step moved shade luma up to 2.7 % per step); the sky
+    // calibration key (oc to .01) still re-meters only every ~.01 of overcast, async + coalesced in lighting.js
     if (!this.cur || !this.tgt || this.mode !== 'auto' || PIN) return;
-    this.ease += dt; if (this.ease < 0.25) return; const h = Math.min(this.ease, 2); this.ease = 0;
+    const h = Math.min(dt, 0.5);
     const a = 1 - Math.exp(-h / 8), c = this.cur, t = this.tgt, mv = (x, y, e) => (Math.abs(y - x) < e ? y : x + (y - x) * a);
     c.oc = mv(c.oc, t.oc, 0.004); c.lv = mv(c.lv, t.lv, 0.003); c.aod = mv(c.aod, t.aod, 0.005);
     // particles: fade out when the kind changes or the rain stops, then fade in the new kind
