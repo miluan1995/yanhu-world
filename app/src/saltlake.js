@@ -219,7 +219,8 @@ function worldDetail(mat, kind, wl = 0) {
 // a* −10.3 → −8.3 vs photo −8.0; b* 4.4 → 7.8 — yellowness floor ≈8 from AgX/sky, IMPOSSIBLE #35). Own code.
 const HEDGEB = () => { const q = new URLSearchParams(location.search); if (q.get('hb') === '0') return null;
   const n = (k, d) => +(q.get(k) ?? d);
-  return { col: parseInt(q.get('hbc') || '646e10', 16), top: n('hbt', 0.45), yel: n('hby', 0.8), foot: n('hbb', 0.55), nrm: n('hbn', 0.6) }; };
+  return { col: parseInt(q.get('hbc') || '646e10', 16), top: n('hbt', 0.45), yel: n('hby', 0.8), foot: n('hbb', 0.55), nrm: n('hbn', 0.6),
+    tc: new THREE.Color(parseInt(q.get('hbtc') || '4c5e38', 16)), ts: n('hbs', 0) }; };
 function hedgeBody(mat, HB) {
   const prev = mat.onBeforeCompile, f = (x) => (+x).toFixed(3);
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
@@ -229,7 +230,9 @@ function hedgeBody(mat, HB) {
       { float tp = smoothstep( 0.5, 0.95, vWdN.y ), cl = wdN( vWdP * 2.3 );
         diffuseColor.rgb *= mix( ${f(1 - HB.foot)}, 1.0, smoothstep( 0.0, 0.85, vHbH ) * ( 0.75 + 0.25 * cl ) + tp );   // foot / interior shade
         diffuseColor.rgb *= 1.0 + ${f(HB.top)} * tp;
-        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.15, 1.08, 0.6 ), ${f(HB.yel)} * ( tp * 0.7 + 0.3 * smoothstep( 0.4, 0.8, cl ) ) ); }`)
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.15, 1.08, 0.6 ), ${f(HB.yel)} * ( tp * 0.7 + 0.3 * smoothstep( 0.4, 0.8, cl ) ) * ( 1.0 - ${f(HB.ts)} ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${f(HB.tc.r)}, ${f(HB.tc.g)}, ${f(HB.tc.b)} ) * ( 0.85 + 0.3 * cl ), ${f(HB.ts)} * tp ); }   // ?hbs: grey-green top (drone views)
+      `)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { float fwN = min( length( dFdx( vWdP ) ), length( dFdy( vWdP ) ) ), e = 0.08, k = ${f(HB.nrm)} * ( 1.0 - smoothstep( 0.05, 0.25, fwN ) );
         vec3 p = vWdP * 2.3; float c0 = wdN( p );
