@@ -20,6 +20,11 @@ import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guard
 
 const Q = new URLSearchParams(location.search);
 const DET = Q.get('det') !== '0';
+// look-4 C2: the 中条山 teal look (veil .3, teal tint 1, albedo ×.45 → #2f7486) is a noon salt-lake look — the C2 gate saw dusk lose
+// its warm haze (causeway_dusk .118) and the city view change (citywide .029). Like AtmoGrade it follows the camera into the salt-lake
+// band (z 1300 → 2000 m) and the sun (3° → 20°); ?lk4= forces the weight (0 = main's backdrop, 1 = full look-4)
+const LK4 = { value: 1 }, LK4_FIX = Q.get('lk4');
+const FARFOG_Q = Q.get('farfog'), FARTINT_Q = Q.get('fartint');
 const M3 = Q.get('m3') !== '0';   // module-m3: street furniture from the kit (宫灯 masts, junction signals; ?m3=0 = detail-1 lamps, ?m3lamp=cobra = detail-1 lamp through the kit)
 const DET2 = DET && Q.get('det2') !== '0';   // detail-2: trunks/bark/branch crowns, greener tufts, kerb joints along the kerb, larger near-causeway ripple (?det2=0 = detail-1)   // detail-1: eye-level road / lamp / vegetation-card / near-causeway water detail (?det=0 = before)
 
@@ -486,17 +491,20 @@ async function build(scene, ctx) {
     // look-4 C (Loop 1 F5: causeway −.0081, eye −.0071, far ΔE 15.0→6.8): 中条山 teal-green — backdrop veil 1 → .3, teal veil tint .6 → 1,
     // far-land albedo ×.45 toward #2f7486 (+ AtmoGrade far exemption in lighting.js). Old look: ?farfog=1&fartint=0.6&falb=1&ftint=&agfar=0
     const tealFog = lin('#5f8f93');
+    // look-4 C2: veil density / teal tint blend main → look-4 by LK4 (per frame in the mirror tick) unless ?farfog= / ?fartint= fix them
+    const FFOG = { value: FARFOG_Q ? +FARFOG_Q : (HFOGON ? 0.3 : 0.14) }, FTNT = { value: FARTINT_Q !== null ? +FARTINT_Q : 1 };
+    FFOG.lk = !FARFOG_Q && HFOGON; FTNT.lk = FARTINT_Q === null; window.__slFarLk = { FFOG, FTNT };
     const FTH = Q.get('ftint') ?? '2f7486', FALB = +(Q.get('falb') ?? 0.45), FSAT = +(Q.get('fsat') ?? 1), FTINT = FTH ? (() => { const c = lin('#' + FTH), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; return new THREE.Vector3(c.r / l, c.g / l, c.b / l); })() : null;
     // city-8 (v0.21): ring / corridor patches (ring.js) punch holes once loaded — uHoleF: far-backdrop ground replaced by a
     // patch's own GLO-30 ground (non-instanced meshes: far / face / mirror copy); uHoleV: WorldCover village houses replaced by
     // the patch's 3D-GloBFP footprints (instanced meshes: villages, turbines). Rect x0 z0 x1 z1; all-zero = unused.
     const HOLES = window.__slHoles = { far: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, vill: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, ridge: { value: [new THREE.Vector4(), new THREE.Vector4()] } };   // city-10: ridge = the 30 m west face rect (ridge.js), non-instanced only; city-11: [west, east]
-    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = { value: +(Q.get('farfog') || (HFOGON ? 0.3 : 0.14)) }; sh.uniforms.uTeal = ATMO.on ? ATMO.farTint : { value: tealFog }; sh.uniforms.uTint = { value: +(Q.get('fartint') ?? 1) };
+    fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = FFOG; sh.uniforms.uTeal = ATMO.on ? ATMO.farTint : { value: tealFog }; sh.uniforms.uTint = FTNT; sh.uniforms.uLk = LK4;
       sh.uniforms.uHoleF = HOLES.far; sh.uniforms.uHoleV = HOLES.vill; sh.uniforms.uRidge = HOLES.ridge;
       // look-4: far-land albedo (中条山 / plain backdrop, face bake, 30 m ridge; not the instanced villages/turbines): ?falb= value ×,
       // ?fsat= saturation ×, ?ftint= hue (hex, luminance-normalised). Defaults 1/1/none = c956db9
       if (FALB !== 1 || FSAT !== 1 || FTINT) { sh.uniforms.uFalb = { value: FALB }; sh.uniforms.uFsat = { value: FSAT }; sh.uniforms.uFtint = { value: FTINT || new THREE.Vector3(1, 1, 1) };
-        sh.fragmentShader = 'uniform float uFalb, uFsat; uniform vec3 uFtint;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, uFsat), 0.0) * uFtint * uFalb; }\n#endif'); }
+        sh.fragmentShader = 'uniform float uFalb, uFsat, uLk; uniform vec3 uFtint;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk); }\n#endif'); }
       sh.vertexShader = 'varying vec2 vHoleXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vHoleXZ = ( modelMatrix * hw ).xz; }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 24; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n for ( int k = 0; k < 2; k++ ) { vec4 r = uRidge[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 8; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
       sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[8]; uniform vec4 uHoleV[24]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
@@ -1710,6 +1718,9 @@ async function build(scene, ctx) {
   const tick = () => { U.uTime.value = (performance.now() - t0) / 1000;
     if (!MS_FIX) { const el = ctx.lighting?.sunEl; U.uMirSat.value = el === undefined ? MS_DAY : 1 + (MS_DAY - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
     if (!MSO_FIX && !MS_FIX) { const el = ctx.lighting?.sunEl, d = MSO_DAY; U.uMirSatO.value = el === undefined ? d : 1 + (d - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
+    { const el = ctx.lighting?.sunEl, cz = ctx.lighting?.camera?.position.z, F = window.__slFarLk;   // look-4 C2: salt-lake noon weight
+      LK4.value = LK4_FIX !== null ? +LK4_FIX : (el === undefined ? 1 : THREE.MathUtils.smoothstep(el, 3, 20)) * (cz === undefined ? 1 : THREE.MathUtils.smoothstep(cz, 1300, 2000));
+      if (F) { if (F.FFOG.lk) F.FFOG.value = 1 + (0.3 - 1) * LK4.value; if (F.FTNT.lk) F.FTNT.value = 0.6 + (1 - 0.6) * LK4.value; } }
     requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   // r7 debug ?chips=1: black/white test chips pinned in front of the camera at 20 m / 400 m / 4 km (top row of the frame,
   // NDC y 0.86), per distance: unlit black (fog on), lit black albedo 0.03, lit white 0.9, unlit black with fog off.
