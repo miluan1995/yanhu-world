@@ -1768,9 +1768,9 @@ async function build(scene, ctx) {
   // the 400 m backdrop copy from it
   if (Q.get('mirhide')) { const L = Q.get('mirhide').split(',');
     root.traverse(o => { if (o.isMesh && o.name && L.some(p => o.name.startsWith(p))) { if (o.name === 'sl-far-mirror') mirror.show = mirror.show.filter(x => x !== o); else mirror.hide.push(o); } }); }
-  // bake-2: ?bake=1 adds the Blender UV2 lightmaps of the structures (src/lightmap.js, tools/bake/lm/); before the ground bake,
-  // which then skips the lightmapped materials
-  if (Q.get('bake') === '1') try { await (await import('./lightmap.js')).applyLightmaps(root, { THREE, base: B, Q }); } catch (e) { console.error('lightmaps failed', e); }
+  // bake-2: Blender UV2 lightmaps of the structures (src/lightmap.js, tools/bake/lm/); before the ground bake, which then skips
+  // the lightmapped materials. bake-8: default on (GPU gate vs main 6403038); ?bake=0 = all bakes off, ?lm=0 = lightmaps off only (pre-bake-8 default)
+  if (Q.get('bake') !== '0' && Q.get('lm') !== '0') try { await (await import('./lightmap.js')).applyLightmaps(root, { THREE, base: B, Q }); } catch (e) { console.error('lightmaps failed', e); }
   // cloud-1 · wind sway on the strip's trees (trunks + crowns, causeway and 观景台) and every alpha card (hedge leaf cards, tufts)
   if (TREESWAY) { const sw = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || sw.has(m)) return; sw.add(m);
     if (treeKit && m === treeKit.trunkMat) windSway(m, 'tree'); else if (treeKit && m === treeKit.crownMat) windSway(m, 'crown');

@@ -1,4 +1,4 @@
-// Opt-in (?bake=1; bake-2, 2026-12-05): Blender/Cycles UV2 lightmaps for the salt-lake structures and the 钟楼 (tools/bake/lm/,
+// Default on since bake-8 (2026-12-06; was opt-in ?bake=1 since bake-2, 2026-12-05; ?bake=0 = all bakes off, ?lm=0 = these lightmaps off): Blender/Cycles UV2 lightmaps for the salt-lake structures and the 钟楼 (tools/bake/lm/,
 // baked on GPU3 RTX 3070 with Blender 4.2.3 + OptiX; own geometry only). Own code, MIT like the repo.
 // Salt lake (applyLightmaps): per group one RGB map, R = sun visibility (fixed sun 07-15 12:30 北京), G = ambient occlusion,
 // B = coverage. UV2 comes from data/saltlake/bake/lm/lm_uv2.bin (Uint16, glTF convention), one uv per triangle corner in the

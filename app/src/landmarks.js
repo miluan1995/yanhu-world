@@ -58,9 +58,9 @@ function placeGLB(scene, L, file, onReady) {
     if (window.__yhRegister) window.__yhRegister(root);
     root.position.set(L.x, L.y, L.z); root.rotation.y = L.rot || 0;
     scene.add(root); onReady && onReady(root);
-    // bake-2 (?bake=1, ?lmzl=0 off): Blender/OptiX AO bake replaces the shipped TEXCOORD_1 aoMap (src/lightmap.js)
+    // bake-2 (default on since bake-8; ?bake=0 / ?lm=0 / ?lmzl=0 off): Blender/OptiX AO bake replaces the shipped TEXCOORD_1 aoMap (src/lightmap.js)
     const q = new URLSearchParams(location.search);
-    if (q.get('bake') === '1' && q.get('lmzl') !== '0') { window.__yhPending++;
+    if (q.get('bake') !== '0' && q.get('lm') !== '0' && q.get('lmzl') !== '0') { window.__yhPending++;
       import('./lightmap.js').then(m => m.applyZhonglouLm(root, file, THREE, MODELS + 'lm/')).catch(e => console.warn('zhonglou lm failed', e))
         .finally(() => { window.__yhPending--; }); }
     done();

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 export async function boot(appDir, extra = '') {
   const APP = path.resolve(appDir);
-  globalThis.window = globalThis; globalThis.location = { search: '?sl=1&gi=0' + extra };
+  globalThis.window = globalThis; globalThis.location = { search: '?sl=1&gi=0&lm=0' + extra };   // bake-8: &lm=0 — lightmaps are default on, the exporter/matcher need the un-lightmapped geometry
   globalThis.requestAnimationFrame = () => 0; globalThis.addEventListener = () => {};
   const img = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(1, w * h * 4)) });
   const base2d = { createImageData: (w, h) => img(w, h), getImageData: (x, y, w, h) => img(w, h), createLinearGradient: () => ({ addColorStop() {} }),
