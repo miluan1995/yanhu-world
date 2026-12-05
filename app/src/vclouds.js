@@ -80,7 +80,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
     uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uAmbC: { value: new THREE.Color(0.7, 0.76, 0.86) },
     uGndC: { value: new THREE.Color(0.35, 0.33, 0.3) }, uFogC: { value: new THREE.Color(0.73, 0.78, 0.82) }, uFogD: { value: 2.6e-4 },
     uLay: { value: new THREE.Vector4(BASE, THICK, COV, q('vcld', 1)) },       // base, thickness, coverage, density ×
-    uK: { value: new THREE.Vector4(q('vclsig', 0.06), q('vcldet', 1), q('cloudfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
+    uK: { value: new THREE.Vector4(q('vclsig', 0.035), q('vcldet', 1), q('cloudfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
     uScale: { value: new THREE.Vector2(1 / q('vclss', 2600), 1 / q('vclds', 900)) },   // shape / detail noise periods (m)
     uD: { value: 20000 },
     // the shared ATMO uniforms (lighting.js; window.__yhAtmo avoids a circular import) — zeros when ATMO is off = plain fog colour
@@ -164,10 +164,10 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
             float ms = 0.0, a = 1.0, b = 1.0, g = 1.0;
             for ( int o = 0; o < 8; o++ ) { ms += a * exp( - od * b ) * ( hg( c, 0.7 * g ) * 0.5 + hg( c, -0.2 * g ) * 0.5 ); a *= 0.5 * uK.w; b *= 0.5; g *= 0.5; }
             // in-scatter probability (Nubis 2017 slide 68/70): dark edges + darker cloud bases; directional powder (HZD)
-            float vprob = pow( rc( h, 0.0, 0.14 ) * 0.9 + 0.1, 0.8 );
+            float vprob = pow( rc( h, 0.0, 0.35 ) * 0.85 + 0.15, 0.8 );   // 1e: wider than Nubis .07–.14 (our slab is shallow; V2h bases read white)
             float powder = 1.0 - 0.8 * exp( - ext * 150.0 );                                       // takram powderScale .8, exponent 150
-            vec3 S = uSunC * ms * mix( 1.0, powder, 0.5 + 0.5 * ( 1.0 - c ) * 0.5 ) * vprob
-                   + uAmbC * ( 0.5 + 0.5 * h )                                                      // sky ambient gradient [a, 1] (Hillaire 5.5.1 / takram h·.5+.5)
+            vec3 S = uSunC * ms * mix( 1.0, powder, 0.5 + 0.25 * ( 1.0 - c ) ) * vprob
+                   + uAmbC * ( 0.3 + 0.7 * h )                                                      // sky ambient gradient [a, 1] (Hillaire 5.5.1 / takram h·.5+.5)
                    + uGndC * ( 1.0 - h ) * 0.15 * exp( - d * 2.0 );                                 // weak warm ground bounce at the base
             float tr = exp( - ext * dt );
             L += Tr * ( S - S * tr );                                                                 // Hillaire eq. 17 (σs = σt, albedo 1)
@@ -194,7 +194,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false;
   mesh.renderOrder = -2; mesh.name = 'sl-vcl'; mesh.userData.noAO = true;
   mesh.onBeforeRender = (r, sc, cam) => { U.uD.value = 0.9 * cam.far; };
-  const SK = q('vclsun', 0.42), AK = q('vclamb', 0.24), sky = new THREE.Color(0.74, 0.82, 1.0), gnd = new THREE.Color(0.42, 0.38, 0.32);
+  const SK = q('vclsun', 0.34), AK = q('vclamb', 0.24), sky = new THREE.Color(0.74, 0.82, 1.0), gnd = new THREE.Color(0.42, 0.38, 0.32);
   const tick = (L, sunDir, scene) => {
     if (sunDir) U.uSun.value.copy(sunDir).normalize();
     if (L && L.sunI !== undefined) { U.uSunC.value.copy(L.sunCol || U.uSunC.value).multiplyScalar(SK * L.sunI + 0.02);
