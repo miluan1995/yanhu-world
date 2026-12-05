@@ -15,26 +15,22 @@ on:
       only: { description: 'comma list of shot ids (causeway_noon,...); empty = all shots.json in one job', required: false, default: '' }
       push_list: { description: 'run the push review list in its 3 shards (ignores only)', type: boolean, required: false, default: false }
       runner: { description: 'runs-on JSON for the shot jobs, e.g. ["self-hosted","gpu2060"]; empty = vars.SHOT_RUNNER or ubuntu-latest', required: false, default: '' }
+      dist_run: { description: 'reuse the dist-<id> artifact of this earlier shots run (same app/ content) and skip the hosted build job', required: false, default: '' }
   push:
     branches: [main]
     paths: ['app/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**']
-permissions: { contents: read }
+permissions: { contents: read, actions: read }   # actions: read → download-artifact from another run (dist_run)
 # only the newest push to a ref is shot (an older queued/running push run is cancelled); dispatch variants keep their own group
-concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}-${{ inputs.push_list }}-${{ inputs.runner }}', cancel-in-progress: true }
+concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}-${{ inputs.push_list }}-${{ inputs.runner }}-${{ inputs.dist_run }}', cancel-in-progress: true }
 env:
   # 3 shards of the push review list; shard 0 = the 8 salt-lake gate shots + the 4 regression shots (temple, causeway_dusk,
   # street, citywide) so the gate set finishes first
   PUSH_SHARDS: '["causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon,causeway_dusk,temple_noon,street_noon,citywide_noon,sky_noon", "street2_noon,street3_noon,roofs_noon,roofs2_noon,aerialwide_noon,citystreet_noon,cityshore_noon,spawn_noon,seamE_noon,seamEair_noon,seamW_noon,seamWair_noon,bndair_noon", "northcls_noon,guandi_noon,guandi2_noon,xzair_noon,corridor_noon,ringw_noon,walk_noon,drive_noon,sdl_noon,airport_noon,distair_noon,northvil_noon,eastair_noon"]'
 jobs:
   build:
+    if: inputs.dist_run == ''
     runs-on: ubuntu-latest
-    outputs: { shards: '${{ steps.m.outputs.shards }}' }
     steps:
-      - id: m
-        env: { EV: '${{ github.event_name }}', PL: '${{ inputs.push_list }}', ONLY: '${{ inputs.only }}' }
-        run: |
-          if [ "$EV" = push ] || [ "$PL" = true ]; then echo "shards=$PUSH_SHARDS" >> "$GITHUB_OUTPUT"
-          else printf 'shards=%s\n' "$(jq -cn --arg o "$ONLY" '[$o]')" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
@@ -50,11 +46,12 @@ jobs:
         with: { name: 'dist-${{ github.run_id }}', path: app/dist, retention-days: 1, compression-level: 1 }
   shots:
     needs: build
-    if: github.event_name != 'pull_request'
+    if: always() && github.event_name != 'pull_request' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.dist_run != ''))
     strategy:
       fail-fast: false
       matrix:
-        only: ${{ fromJSON(needs.build.outputs.shards) }}
+        # the 3 shards = env PUSH_SHARDS above (env is not readable here; keep both lists identical)
+        only: ${{ fromJSON((github.event_name == 'push' || inputs.push_list) && '["causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon,causeway_dusk,temple_noon,street_noon,citywide_noon,sky_noon", "street2_noon,street3_noon,roofs_noon,roofs2_noon,aerialwide_noon,citystreet_noon,cityshore_noon,spawn_noon,seamE_noon,seamEair_noon,seamW_noon,seamWair_noon,bndair_noon", "northcls_noon,guandi_noon,guandi2_noon,xzair_noon,corridor_noon,ringw_noon,walk_noon,drive_noon,sdl_noon,airport_noon,distair_noon,northvil_noon,eastair_noon"]' || format('["{0}"]', inputs.only)) }}
     runs-on: ${{ fromJSON(inputs.runner || vars.SHOT_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 240   # 13 SwiftShader shots on a hosted runner: ~4–13 min each
     # ci-runner-1b: the shot steps run as node scripts (`shell: node {0}`) — one code path on ubuntu-latest and on the Windows
@@ -65,7 +62,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
-        with: { name: 'dist-${{ github.run_id }}', path: dist }
+        with: { name: 'dist-${{ inputs.dist_run || github.run_id }}', run-id: '${{ inputs.dist_run || github.run_id }}', github-token: '${{ github.token }}', path: dist }
       - name: npm install   # self-hosted - no Chrome download; the installed Chrome/Edge comes from PUPPETEER_EXECUTABLE_PATH (runner .env)
         working-directory: tools/shots
         shell: node {0}
