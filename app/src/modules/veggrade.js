@@ -10,7 +10,8 @@ export function vgrParams(Q) {
   const n = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
   const on = Q.get('vgr') === '1';
   const P = { k: n('vgrk', 0.3), kn: n('vgrn', 1.0), d0: n('vgrd0', 40), d1: n('vgrd1', 220), s: n('vgrs', 1.3), r: n('vgrr', 0.88) };
-  return { on, P, U: { uVgr: { value: new Float32Array([P.k, P.kn, P.d0, P.d1]) }, uVgr2: { value: new Float32Array([P.s, P.r, 0, 0]) } } };
+  const x = (Q.get('vgrx') || '').split(',').filter(Boolean);   // material groups left ungraded
+  return { on, P, x, U: { uVgr: { value: new Float32Array([P.k, P.kn, P.d0, P.d1]) }, uVgr2: { value: new Float32Array([P.s, P.r, 0, 0]) } } };
 }
 export function vegGrade(mat, V, LK) {
   const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat);
