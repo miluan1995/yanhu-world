@@ -214,6 +214,29 @@ const AtmoGradeShader = {
             if (muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0) wF = max(wF, mfAmt * clamp(1.0 - texture2D(tMir, muv).a, 0.0, 1.0)); } } }
       gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt * (1.0 - farAmt * wF)), 1.0);   // amt: zone × daylight (update())
     }` };
+// exposure-1 (?ex2=1, IMPOSSIBLE #36/#41) · display-referred tone curve, last pass. The metered EV already puts the drone stills' sky on
+// the photo (sky photo/render .98–.99, causeway/platform) — the gap is the mid-tones: land/road/struct read 1.4–1.8× too dark in the
+// downward views. One curve on linear luma, hue preserving: Y' = g·Y / (1 + (g−1)·(Y/Yw)^p) — gain g in the shadows/mids, 1 at Yw,
+// a soft shoulder above (sky, clouds, bright brine held). Channels that clip slide toward their luma (no hue skew). Same zone × daylight
+// weight as AtmoGrade (salt-lake band, sun 3° → 20°): applied city-wide it moved temple/street/citywide .04–.24 FLIP (offline sim,
+// work/exposure-1). Knobs ?ex2g ?ex2w ?ex2p ?ex2amt. Own code.
+const EX2 = SL && QS.get('ex2') === '1';
+const Ex2Shader = {
+  uniforms: { tDiffuse: { value: null }, g: { value: 1.25 }, Yw: { value: 0.4 }, p: { value: 2.0 }, amt: { value: 1.0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float g, Yw, p, amt; varying vec2 vUv;
+    vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+    vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }
+    void main() {
+      vec3 c = clamp(texture2D(tDiffuse, vUv).rgb, 0.0, 1.0);
+      if (amt <= 0.0) { gl_FragColor = vec4(c, 1.0); return; }
+      vec3 l = dec(c); float Y = max(dot(l, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
+      float f = g * Y / (1.0 + (g - 1.0) * pow(Y / Yw, p));
+      vec3 o = l * (1.0 + amt * (f / Y - 1.0));
+      float Lo = dot(o, vec3(0.2126, 0.7152, 0.0722)), m = max(o.r, max(o.g, o.b));
+      if (m > 1.0) o = Lo + (o - Lo) * clamp((1.0 - Lo) / max(m - Lo, 1e-5), 0.0, 1.0);
+      gl_FragColor = vec4(enc(clamp(o, 0.0, 1.0)), 1.0);
+    }` };
 // atmo-grade-1 fit (8 salt-lake review shots, FLIP + a guard keeping p1/p50/p99/sat near the stills; mean .5159 → .4935
 // offline): mids up (gam .85), slight black/white levels, cool shadows (stS .12) — and cool, not warm, highlights (stH −.1:
 // the stills' cloud/sky highlights are blue-grey), overall sat .7 with greens .55 and blue-grey .4 of that, greens nudged
@@ -368,6 +391,12 @@ export class Lighting {
           rr(...args); }; }
         comp.addPass(a);
       }
+      if (EX2) {   // exposure-1: last in the chain (display-referred, after AtmoGrade)
+        const e = this.ex2 = new ShaderPass(Ex2Shader);
+        for (const k of ['g', 'p']) { const q = QS.get('ex2' + k); if (q !== null) e.uniforms[k].value = +q; }
+        { const q = QS.get('ex2w'); if (q !== null) e.uniforms.Yw.value = +q; }
+        comp.addPass(e);
+      }
     }
   }
 
@@ -477,6 +506,8 @@ export class Lighting {
     // salt-lake band (z 1300 → 2000 m, the 池神庙 north shore → the brine) and daylight (sun 3° → 20°). ?agamt= forces it.
     if (this.agrade) { const q = QS.get('agamt');
       this.agrade.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20); }
+    if (this.ex2) { const q = QS.get('ex2amt');   // exposure-1: same zone × daylight weight as AtmoGrade (independent of ?agrade/?agamt)
+      this.ex2.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20); }
     if (this.aoComp) { const u = this.aoComp.uniforms; u.exposure.value = this.exposure; u.cameraNear.value = this.camera.near; u.cameraFar.value = this.camera.far; u.tAO.value = this.gtao.gtaoMap; u.tDepth.value = this.gtao.depthTexture; }
     return { exposure: this.exposure, sunI: sunLum, skyE };
   }
