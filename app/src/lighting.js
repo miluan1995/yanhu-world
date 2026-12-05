@@ -460,7 +460,12 @@ export class Lighting {
       hzv = THREE.MathUtils.clamp(this.hz0 + 0.7 * (a - 0.25), 0, 1); }
     this.su.skyHaze.value = hzv;
     this.su.rayleigh.value = P.R + oc * 2; this.su.turbidity.value = T + oc * 8;
-    if (this.su.cloudCoverage) this.su.cloudCoverage.value = this.vcl ?? (this.vcl = vclOn(this.mobile)) ? 0 : P.cc + oc * 0.7;
+    if (this.su.cloudCoverage) this.su.cloudCoverage.value = P.cc + oc * 0.7;
+    // cloud-vol-1i: with ?vcl=1 the Sky.js clouds stay in the uniform (so the env cube / metered horizon → fog colour, IBL and
+    // exposure = main, and the planar mirror = main); the main camera's own draw of the dome zeroes them (onBeforeRender below).
+    if ((this.vcl ?? (this.vcl = vclOn(this.mobile))) && !this.sky.userData.vclHook) { const sk = this.sky, cc = this.su.cloudCoverage, cam0 = this.camera; sk.userData.vclHook = true;
+      sk.onBeforeRender = (r, s, cam) => { if (cc && cam === cam0) { sk.userData.cc = cc.value; cc.value = 0; } };
+      sk.onAfterRender = (r, s, cam) => { if (cc && cam === cam0 && sk.userData.cc !== undefined) { cc.value = sk.userData.cc; sk.userData.cc = undefined; } }; }
 
     // sky calibration + env (only when the sun moved or weather changed)
     const key = el.toFixed(1) + '|' + oc.toFixed(2) + '|' + T.toFixed(1);
