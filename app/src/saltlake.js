@@ -8,6 +8,7 @@
 //   instanced lamps and trees, 观景台, 驿站, 碑, 彩虹门, 七彩 dyke road + island, Overture/GloBFP buildings.
 // Estimates are marked 【估】 in pipeline/build_saltlake.py and data/saltlake/meta.json.
 import * as THREE from 'three';
+import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr, facadeTexture } from './materials.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
@@ -378,10 +379,15 @@ async function build(scene, ctx) {
   let faceGap = null;   // city-11: face-grid lake cells no water polygon covers (filled in the water section)
   let S2G = null;
   if (Q.get('s2g') !== '0') try {
-    const gj = await (await fetch(base + 'ring/ground.json')).json();
-    const bm = await createImageBitmap(await (await fetch(base + 'ring/' + gj.file)).blob());
+    const gj = await fetchJSON(base + 'ring/ground.json');
+    if (!gj.file || ![gj.x0, gj.x1, gj.z0, gj.z1, gj.nx, gj.nz, gj.step].every(Number.isFinite) ||
+      !Number.isInteger(gj.nx) || !Number.isInteger(gj.nz) || gj.nx < 2 || gj.nz < 2 || gj.step <= 0)
+      throw new Error('Invalid ring/ground.json metadata');
+    const imageBytes = await fetchArrayBuffer(base + 'ring/' + gj.file);
+    const bm = await createImageBitmap(new Blob([imageBytes], { type: 'image/jpeg' }));
+    if (bm.width !== gj.nx || bm.height !== gj.nz) throw new Error('ring ground image dimensions do not match ground.json');
     const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; const c2 = cv.getContext('2d', { willReadFrequently: true }); c2.drawImage(bm, 0, 0);
-    const gp = c2.getImageData(0, 0, bm.width, bm.height).data, gnx = bm.width, gnz = bm.height, gs = (gj.x1 - gj.x0) / (gnx - 1);
+    const gp = c2.getImageData(0, 0, bm.width, bm.height).data, gnx = bm.width, gnz = bm.height, gs = gj.step;
     const LUT = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; LUT[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
     const at = (x, z, o = [0, 0, 0]) => { const fj = Math.min(Math.max((x - gj.x0) / gs, 0), gnx - 1.001), fi = Math.min(Math.max((z - gj.z0) / gs, 0), gnz - 1.001), j0 = fj | 0, i0 = fi | 0, a = fj - j0, b = fi - i0;
       for (let c = 0; c < 3; c++) { const k = (i0 * gnx + j0) * 4 + c; o[c] = (LUT[gp[k]] * (1 - a) + LUT[gp[k + 4]] * a) * (1 - b) + (LUT[gp[k + gnx * 4]] * (1 - a) + LUT[gp[k + gnx * 4 + 4]] * a) * b; } return o; };

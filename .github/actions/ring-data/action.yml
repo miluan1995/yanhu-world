@@ -11,7 +11,7 @@ runs:
           app/public/data/ring
           app/public/data/ridge
           app/public/data/district
-        key: ring-data-v2-${{ hashFiles('pipeline/ring/**', 'pipeline/xiezhou/**') }}
+        key: ring-data-v3-${{ hashFiles('.github/actions/ring-data/action.yml', 'pipeline/ring/**', 'pipeline/xiezhou/**') }}
     - if: steps.out.outputs.cache-hit != 'true'
       uses: actions/setup-python@v5
       with: { python-version: '3.12' }
@@ -41,5 +41,25 @@ runs:
         python3 pipeline/ring/build_ground.py ~/ground-src app/public/data/ring
         python3 pipeline/ring/build_ridge.py ~/ridge-src app/public/data/ridge ~/district2-src/east
         python3 pipeline/ring/build_district.py ~/district-src ~/ring-src app/public/data/district ~/district2-src
+    - shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PY'
+        import json, os
+        root = 'app/public/data/ring'
+        for name in ('index.json', 'ground.json'):
+            path = os.path.join(root, name)
+            if not os.path.isfile(path) or os.path.getsize(path) == 0:
+                raise SystemExit('required ring data asset missing/empty: ' + path)
+        meta = json.load(open(os.path.join(root, 'ground.json'), encoding='utf-8'))
+        image = os.path.join(root, meta.get('file', ''))
+        if not meta.get('file') or not os.path.isfile(image) or os.path.getsize(image) == 0:
+            raise SystemExit('ground.json references missing/empty image: ' + image)
+        if not all(isinstance(meta.get(k), (int, float)) for k in ('x0', 'x1', 'z0', 'z1', 'nx', 'nz', 'step')):
+            raise SystemExit('ground.json missing numeric extent/grid metadata')
+        if meta['nx'] < 2 or meta['nz'] < 2 or meta['step'] <= 0:
+            raise SystemExit('ground.json has invalid grid dimensions or step')
+        print('ring data validated:', 'index.json', 'ground.json', meta['file'], os.path.getsize(image), 'bytes')
+        PY
     - shell: bash
       run: du -sh app/public/data/xiezhou app/public/data/ring app/public/data/ridge app/public/data/district
