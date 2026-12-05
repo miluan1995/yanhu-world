@@ -96,23 +96,26 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
     try { const buf = await (await fetch(B + f)).arrayBuffer(); st.bytes += buf.byteLength; st.loads++;
       const gl = await new Promise((res, rej) => loader.parse(buf, B, res, rej)); gl.scene.updateMatrixWorld(true); return gl.scene; }
     finally { window.__streetsBusy--; } };
-  const parts = (sceneObj, lod1) => { const w = [], r = [];
+  const parts = (sceneObj, lod1) => { const w = [], r = [], l = [];
     sceneObj.traverse(o => { if (!o.isMesh) return; const nm = o.material?.name;
-      if (lod1) r.push(convert(o, 'lod1')); else if (nm === 'city_wall') w.push(convert(o, 'wall')); else r.push(convert(o, 'roof'));
+      if (lod1) l.push(convert(o, 'lod1')); else if (nm === 'city_wall') w.push(convert(o, 'wall')); else r.push(convert(o, 'roof'));
       o.geometry.dispose(); });
-    return { w, r }; };
-  let meshW = null, meshR = null, meshK = null, kit = null, kitSurf = null, kitMat = null;
+    return { w, r, l }; };
+  const lod1Mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
+  let meshW = null, meshR = null, meshL = null, meshK = null, kit = null, kitSurf = null, kitMat = null;
   const rebuild = () => {
-    const w = [], r = [];
+    const w = [], r = [], l = [];
     const k = kitSurf ? [kitSurf] : [];
-    for (const s of segs) { if (s.l0) { w.push(...s.l0.w); r.push(...s.l0.r); if (s.kp) k.push(s.kp); } else if (s.l1) r.push(...s.l1.r); }
-    for (const m of [meshW, meshR, meshK]) if (m) { root.remove(m); m.geometry.dispose(); }
-    meshW = meshR = meshK = null; st.tris = 0;
+    for (const s of segs) { if (s.l0) { w.push(...s.l0.w); r.push(...s.l0.r); if (s.kp) k.push(s.kp); } else if (s.l1) l.push(...s.l1.l); }
+    for (const m of [meshW, meshR, meshL, meshK]) if (m) { root.remove(m); m.geometry.dispose(); }
+    meshW = meshR = meshL = meshK = null; st.tris = 0;
     const mk = (list, mat) => { if (!list.length) return null; const g = mergeGeometries(list); if (!g) return null;
       const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; g.computeBoundingSphere();
       m.onBeforeRender = function () {};   // not the prototype hook → merge.js mergeStatic / shadowProxies leave these dynamic meshes alone
       m.userData.noMerge = true; root.add(m); st.tris += g.index.count / 3; return m; };
-    meshW = mk(w, mats.wallMat); meshR = mk(r, mats.roofMat); if (meshW) meshW.userData.cityWalls = true;
+    meshW = mk(w, mats.wallMat); meshR = mk(r, mats.roofMat); meshL = mk(l, lod1Mat);
+    if (meshW) meshW.userData.cityWalls = true;
+    if (meshL) { meshL.name = 'street-lod1'; meshL.userData.lod = 1; st.lod1Tris = meshL.geometry.index.count / 3; }
     if (kitMat && k.length) { meshK = mk(k, kitMat); meshK.castShadow = false; meshK.renderOrder = 2; st.kitTris = meshK.geometry.index.count / 3; }
     st.lod0 = segs.filter(s => s.l0).map(s => s.id);
   };
