@@ -27,7 +27,7 @@ const DET = Q.get('det') !== '0';
 // band (z 1300 → 2000 m) and the sun (3° → 20°); ?lk4= forces the weight (0 = main's backdrop, 1 = full look-4)
 const LK4 = { value: 1 }, LK4_FIX = Q.get('lk4');
 // veg-grade-1: ?vgr=1 foliage grade (modules/veggrade.js); knobs ?vgrk= far gain ?vgrn= near gain ?vgrd0= ?vgrd1= (m) ?vgrs= chroma ?vgrr= red
-// ?vgrx= groups left out (crown,hedge,card,bank,grass,bed,dyke)
+// ?vgrx= groups left out (crown,hedge,card,bank,grass,bed,dyke); ?vgrg= ground base gain ?vgrc= ?vgrcs= clump colour ?vgrh0= ?vgrh1= camera-height ramp
 const VGR = vgrParams(Q);
 // look-5 (#37): the planar mirror pass marks far land (中条山 + plain, same 2.5→5 km / 5→15 m-above-brine test as the AtmoGrade
 // far exemption) in the mirror RT's alpha (1 − mark; sky/near = 1). The brine then keeps the reflected range's colour: ?mfsat=
@@ -1746,7 +1746,7 @@ async function build(scene, ctx) {
   // shrubs, 观景台 beds, dyke-road lawn/median/verge, tufts, hedge cards) before lighting — distance-weighted darkening +
   // green-chroma push × LK4 (salt-lake band × daylight), so far vegetation lands near the stills' dark olive canopy without
   // touching the brine mirror (mfsat) or city / dusk shots
-  if (VGR.on) { const vs = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || vs.has(m) || !m.userData.veg || VGR.x.includes(m.userData.veg)) return; vs.add(m); vegGrade(m, VGR, LK4); });
+  if (VGR.on) { const vs = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || vs.has(m) || !m.userData.veg || VGR.x.includes(m.userData.veg)) return; vs.add(m); vegGrade(m, VGR, LK4, meta.water_level); });
     window.__vgr = { n: vs.size, ...VGR.P }; }
   // cloud-1 · wind sway on the strip's trees (trunks + crowns, causeway and 观景台) and every alpha card (hedge leaf cards, tufts)
   if (TREESWAY) { const sw = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || sw.has(m)) return; sw.add(m);
