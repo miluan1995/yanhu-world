@@ -21,10 +21,11 @@ import { WIND } from '../wind.js';
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
 export const GR2 = Q.get('gr2') === '1';   // grass-1: opt-in while gated
+const MOB = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');   // phone tier: half the instances, ring 7.5 m
 export const GRP = {
-  s: num('gr2s', 0.13),      // tuft spacing m (3 blades per tuft → ≈ 180 blades / m² before thinning)
-  n: num('gr2n', 141),       // grid side (cells); ring radius ≈ n·s/2 ≈ 9.2 m
-  f0: num('gr2f0', 5.5), f1: num('gr2f1', 9.0),   // 3D-distance fade (hash thinning + shrink/widen) m
+  s: num('gr2s', MOB ? 0.15 : 0.13),      // tuft spacing m (3 blades per tuft → ≈ 180 blades / m² before thinning)
+  n: num('gr2n', MOB ? 101 : 141),       // grid side (cells); ring radius ≈ n·s/2 ≈ 9.2 m (phone 7.6 m)
+  f0: num('gr2f0', MOB ? 4.5 : 5.5), f1: num('gr2f1', MOB ? 7.5 : 9.0),   // 3D-distance fade (hash thinning + shrink/widen) m
   w: num('gr2w', 0.011),     // blade width m (fescue 4–10 mm, bluegrass 2–4 mm; a bit wider because the lawn is sparser than real)
   hk: num('gr2h', 1),        // height scale on the per-material cut height
   cov: num('gr2c', 1),       // governor: fraction of the ring's instances drawn (outer ring trimmed first)
