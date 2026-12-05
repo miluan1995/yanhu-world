@@ -15,7 +15,7 @@ import { interiorWindows } from './windows.js';
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
-import { KIT, KIT_MODE, KIT_SLICE, kitProps, lookdevBuildings, LOOKDEV as KIT_LOOKDEV } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all) + lookdev row (?shot=lookdev_bldg)
+import { KIT, KIT_MODE, KIT_SLICE, KIT_STREETS, kitProps, lookdevBuildings, LOOKDEV as KIT_LOOKDEV } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all) + lookdev row (?shot=lookdev_bldg)
 import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from './roofs.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
@@ -150,10 +150,13 @@ const kitWalls = [];
 // centrelines (红旗街) get the kit; aFac.y + 2 marks them for the shader
 let inSlice = () => true;
 if (KIT_MODE === 'slice') { const segs = [];
-  for (const r of await fetchJSON('roads.json')) if (KIT_SLICE.roads.test(r.n || '')) for (let k = 0; k + 1 < r.p.length; k++) segs.push([...r.p[k], ...r.p[k + 1]]);
-  inSlice = (p) => { let cx = 0, cz = 0; for (const [x, z] of p) { cx += x; cz += z; } cx /= p.length; cz /= p.length;
-    for (const [ax, az, bx, bz] of segs) { const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((cx - ax) * ex + (cz - az) * ez) / (ex * ex + ez * ez || 1)));
-      if (Math.hypot(cx - ax - ex * t, cz - az - ez * t) < KIT_SLICE.dist) return true; } return false; }; }
+  // module-m4e: each segment carries its street's palette index (KIT_STREETS order + 1; 0 = a ?bslice street without its own palette)
+  for (const r of await fetchJSON('roads.json')) if (KIT_SLICE.roads.test(r.n || '')) { const si = KIT_STREETS.findIndex(k => (r.n || '').includes(k)) + 1;
+    for (let k = 0; k + 1 < r.p.length; k++) segs.push([...r.p[k], ...r.p[k + 1], si]); }
+  // returns 0 = outside the slice, else 1 + palette index of the nearest slice street
+  inSlice = (p) => { let cx = 0, cz = 0; for (const [x, z] of p) { cx += x; cz += z; } cx /= p.length; cz /= p.length; let best = KIT_SLICE.dist, bi = -1;
+    for (const [ax, az, bx, bz, si] of segs) { const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((cx - ax) * ex + (cz - az) * ez) / (ex * ex + ez * ez || 1)));
+      const d = Math.hypot(cx - ax - ex * t, cz - az - ez * t); if (d < best) { best = d; bi = si; } } return bi + 1; }; }
 // phase-2 hooks (user 14:57: buildings become enterable/interactive later): every merged chunk keeps an id → vertex-range map
 // (mesh.userData.bldg = {ids, start}; window.__bldgAt(mesh, faceIndex) → footprint id) and BLDG_DOOR keeps an entrance anchor per
 // building where the facade data has one (facades.json se = road-facing shop edges: midpoint at ground, outward normal)
@@ -176,8 +179,8 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   const y0 = b.y - 2, y1 = b.y + b.h, n = contour.length;
   const rv = [], rn = [], ru = [], wv = [], wn = [], wu = [];
   for (const t of tris) for (const k of t) { rv.push(contour[k].x, y1, -contour[k].y); rn.push(0, 1, 0); ru.push(contour[k].x, contour[k].y); }
-  let per = 0; const kw0 = kitWalls.length;
-  const kitOn = KIT && fac && fac.s <= 6 && b.f !== 'zl13' && (KIT_MODE === 'all' || !!b0.fac || inSlice(p)); if (kitOn && KIT_MODE === 'slice') kitSliceN++;
+  let per = 0; const kw0 = kitWalls.length; let sliceK = 0;
+  const kitOn = KIT && fac && fac.s <= 6 && b.f !== 'zl13' && (KIT_MODE === 'all' || !!b0.fac || (sliceK = inSlice(p))); if (kitOn && KIT_MODE === 'slice') kitSliceN++;
   for (let k = 0; k < n; k++) {
     const A = contour[k], B = contour[(k + 1) % n];
     const ax = A.x, az = -A.y, bx = B.x, bz = -B.y, len = Math.hypot(bx - ax, bz - az);
@@ -216,7 +219,7 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   const age = b.f === 'zl13' ? [b.h, 1, ++bIdx % 997] : [fFl, b.h / fFl, ++bIdx % 997];
   for (let q = kw0; q < kitWalls.length; q++) kitWalls[q].seed = age[2];
   if (FAC && b.f !== 'zl13') { const n = gW.attributes.position.count, af = new Float32Array(n * 2), fs = fac ? fac.s : 0, sh = fac ? fac.shop : 0;
-    const shK = sh + (kitOn && KIT_MODE === 'slice' ? 2 : 0);
+    const shK = sh + (kitOn && KIT_MODE === 'slice' ? 2 * Math.max(sliceK, 1) : 0);   // m4e: aFac.y = shop + 2·(1 + street palette idx)
     for (let q = 0; q < n; q++) { af[q * 2] = fs; af[q * 2 + 1] = shK; } gW.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); }
   const cW = fac ? new THREE.Color(fac.color) : c;
   for (const g of [gR, gW]) { const cc = g === gW ? cW : c, cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3), ag = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = cc.r; cols[q + 1] = cc.g; cols[q + 2] = cc.b; ag[q] = age[0]; ag[q + 1] = age[1]; ag[q + 2] = age[2]; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3)); }

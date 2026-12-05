@@ -37,9 +37,24 @@ export const KIT_PAL = {
   sign: ['#8a1d22', '#8a1d22', '#a5302a', '#24508f', '#c49a2a', '#2f6e47', '#e4e1da', '#3a3c3e'],   // shop palette: sign reds (#731c21, #851019), blue, yellow, green, white, black
   low: ['#8f8d86', '#9a6450', '#b19269', '#c7c0b2', '#dcdcd6'],   // grey brick (#807769*), red brick (#885148*), yellow brick (#b19269), render (#c7c0b2), lime-wash white (#dadfde, low board k-means 17 %)
 };
+// module-m4e: per-street palettes (?bspal=0 = m4d: one global kit palette). Numbers from k-means of facade crops of each street's
+// own 豆包 photos (work/module-m4e/pal_street.py, crops local only): body = lit wall clusters (L > 45) as 8 weighted slots, low =
+// [grey brick, red brick, tan/yellow, render, white] like KIT_PAL.low. Red brick desaturated to half chroma (#9a6450 C 28 → #886b61
+// C 14; photo red-brown lows read C 7–10, hdeye2's right block was the saturated #9a6450), yellow brick → the photos' tan.
+export const KIT_SPAL = Q.get('bspal') !== '0';
+export const KIT_STREETS = ['红旗', '解放', '河东'];
+const LOW_DESAT = ['#8f8d86', '#886b61', '#b19269', '#c7c0b2', '#dcdcd6'];   // non-slice / unknown street: only the red brick changes
+const STREET_PAL = {
+  红旗: { body: ['#a89585', '#a89585', '#a89585', '#c3b8a7', '#c3b8a7', '#79716d', '#79716d', '#e6e2dc'],   // F1 01/02/05: tan, cream, warm grey, white
+          low: ['#807971', '#886b61', '#bba58c', '#c7c0b2', '#dcdcd6'] },                                    // F1 04 low block: grey, red-brown, tan
+  解放: { body: ['#95918e', '#95918e', '#95918e', '#787677', '#787677', '#b3b1ae', '#b3b1ae', '#e0ddd8'],   // F3 01/03/04/05: neutral greys (C ≤ 3)
+          low: ['#8d857f', '#886b61', '#b3ab9f', '#c3bdbd', '#e6e4e0'] },                                    // F3 03/05: grey, red-brown, greige, render, white
+  河东: { body: ['#b7b2a5', '#b7b2a5', '#9c938b', '#9c938b', '#83736f', '#83736f', '#83736f', '#e5e9e9'],   // F2 01/02 + G13 G9-02: stone, greige, red-brown tile
+          low: ['#85837f', '#886b61', '#c9a68a', '#c7c0b2', '#dcdcd6'] },                                    // F2 02 low row: grey, red-brown, warm tan
+};
 
 export const KIT_GLSL = /* glsl */`
-uniform vec3 uKitAcc[8]; uniform vec3 uKitSign[8]; uniform vec3 uKitLow[5];
+uniform vec3 uKitAcc[8]; uniform vec3 uKitSign[8]; uniform vec3 uKitLow[20]; uniform vec3 uKitBody[24];   // m4e: low ×4 groups (0 global, 1–3 streets), body ×3 streets
 uint kH(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
 int kI(float x) { return int(floor(x + 0.5)); }   // r2: round — the per-building seed is an interpolated varying (523.9999 → 523 flipped the hash per pixel)
 float kR(float i, float j, float s, float k) {
@@ -57,13 +72,15 @@ vec3 kGlass(vec2 f, float y0, float y1, float h) {   // reflective glass: sky gr
   float sh = 1.0 - smoothstep(0.0, 0.08, abs(f.x - 0.25 - (f.y - y0) * 0.6)); return g + sh * 0.035; }   // r2: edge0 < edge1 (reversed smoothstep is undefined)
 // returns albedo (linear) in rgb, glass mask in a. fu = (bays, floors) facade uv, body = wall colour (linear),
 // A = aAge (metres per v, v at the roof line, seed), st = style, shop = 1 for 底商
-vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop) {
+vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   // sp: street palette 1–3 (KIT_STREETS), ≤ 0 = global
+  int sg = sp > 0.5 && sp < 3.5 ? int(sp + 0.5) : 0;
   vec2 cell = floor(fu), f = fract(fu), dfu = fwidth(fu), w = max(dfu * 0.75, vec2(1e-4));   // r2: derivatives only here (uniform flow)
   float seed = A.z, hm = max(A.x, 2.5), ci = cell.x, cj = cell.y;
   float nF = max(A.y - shop * max(4.3 - hm, 0.0) / hm, 1.0);         // aAge.y = h / floor height; a shop row is ~4.3 m tall
   float far = smoothstep(0.16, 0.42, max(w.x, w.y));                 // r2: cell 6 → 2.4 px → average (was 3.3 → 1.5 px)
   float b1 = kR(0.0, 0.0, seed, 1.0), b2 = kR(0.0, 0.0, seed, 2.0), b3 = kR(0.0, 0.0, seed, 3.0), b4 = kR(0.0, 0.0, seed, 4.0);
   float b5 = kR(0.0, 0.0, seed, 5.0), b6 = kR(0.0, 0.0, seed, 6.0), b7 = kR(0.0, 0.0, seed, 7.0);
+  if (sg > 0) body = uKitBody[(sg - 1) * 8 + int(kR(0.0, 0.0, seed, 21.0) * 7.99)] * (0.94 + 0.12 * kR(0.0, 0.0, seed, 22.0));   // m4e per-street body
   vec3 acc = uKitAcc[int(b7 * 7.99)];
   bool low = st > 4.5 || nF < 4.5;
   bool pod = shop > 0.5 && (cj < 0.5 || (nF < 2.3 && cj < 1.5)) && cj > -0.5;
@@ -104,7 +121,7 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop) {
     }
   } else if (low) {                                                   // ---- low / older 1–4 F ----
     float m = kR(0.0, 0.0, seed, 11.0);
-    vec3 wall = (m < 0.3 ? uKitLow[0] : (m < 0.42 ? uKitLow[1] : (m < 0.5 ? uKitLow[2] : (m < 0.64 ? uKitLow[4] : body)))) * 0.86;   // m4c: + lime-wash white
+    int lb = sg * 5; vec3 wall = (m < 0.3 ? uKitLow[lb] : (m < 0.42 ? uKitLow[lb + 1] : (m < 0.5 ? uKitLow[lb + 2] : (m < 0.64 ? uKitLow[lb + 4] : body)))) * 0.86;   // m4c: + lime-wash white
     float brick = step(m, 0.5);
     float rowv = 0.065 / hm, row = floor(fu.y / rowv), off = mod(row, 2.0) * 0.5;
     float jw = max(dfu.y / rowv, dfu.x * 3.4 / 0.24) + 1e-4;              // r2: both axes (grazing walls aliased)
@@ -173,7 +190,9 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop) {
 
 export function kitUniforms() {
   const L = (a) => a.map(h => new THREE.Color(h));
-  return { uKitAcc: { value: L(KIT_PAL.acc) }, uKitSign: { value: L(KIT_PAL.sign) }, uKitLow: { value: L(KIT_PAL.low) } };
+  const low = KIT_SPAL ? [...LOW_DESAT, ...KIT_STREETS.flatMap(k => STREET_PAL[k].low)] : Array(4).fill(KIT_PAL.low).flat();
+  const body = KIT_STREETS.flatMap(k => STREET_PAL[k].body);
+  return { uKitAcc: { value: L(KIT_PAL.acc) }, uKitSign: { value: L(KIT_PAL.sign) }, uKitLow: { value: L(low) }, uKitBody: { value: L(body) } };
 }
 
 // JS mirror of the GLSL hash (uint arithmetic) so the 3D AC units sit exactly where the shader paints them
