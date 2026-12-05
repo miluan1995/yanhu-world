@@ -677,7 +677,8 @@ async function build(scene, ctx) {
     if (season === 'winter') return [p.k === 'open' ? '#8f948f' : '#e2e2de', p.k === 'open' ? 1 : 0.25];
     if (season === 'qicai') return p.k === 'open' ? ['#3f525a', 1] : [QICAI[hash(p.id) % QICAI.length], 0.45];
     if (p.k === 'open' || p.k === 'far') return [OPEN_BODY, 1];   // r3: a touch more teal (offline reference: W lake #276674/#1e3d40 under blue sky)
-    if (p.k === 'qicai') return ['#5e6a4e', 0.45];
+    // look-1 test knobs: 七彩 pond body colour / mirror weight (?qpc=hex, ?qpm=); target summer still: opaque olive, weak sky mirror
+    if (p.k === 'qicai') return ['#' + (Q.get('qpc') || '5e6a4e'), +(Q.get('qpm') ?? 0.45)];
     // r5: sheltered basins beside the causeway keep the full sky mirror at every angle (reference: bright cloud mirror right
     // up to the causeway on the basin side), the open lake (long fetch, faint wind ripple) shows its teal body when seen
     // steeply → basins are tagged 0.99, the mirror tier (uTier) acts only on weight 1 (open / far sheets)
