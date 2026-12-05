@@ -726,7 +726,8 @@ async function build(scene, ctx) {
   // open lake left of the causeway in the hero still along with the grey basin mirrors on the right). (b) 七彩 pond olive by
   // camera height (?qph=1): look-2/3 P4 (body #4c5b30) fixed the junction (94 m) −.017…−.021 but cost the aerial (177 m) +.011;
   // the darker body now applies below ?qph0= m above the brine and fades out by ?qph1= m (summer only; ?qphc= colour).
-  const MSO_DEF = 0.3, QPH = season === 'summer' ? +(Q.get('qph') ?? 0) : 0;
+  // look-4 C: on by default (Loop 1 Q1: junction −.0212, pond ΔE 12.6→4.4; aerial/platform unchanged); ?qph=0 = c956db9
+  const MSO_DEF = 0.3, QPH = season === 'summer' ? +(Q.get('qph') ?? 1) : 0;
   const qpK = (() => { const a = lin('#' + (Q.get('qphc') || '4c5b30')), b = lin('#' + (Q.get('qpc') || '5e6a4e')); return new THREE.Vector3(a.r / b.r, a.g / b.g, a.b / b.b); })();
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMapIntensity: 0 });
   const U = { tRefl: { value: mirror.rt.texture }, texM: { value: mirror.texM }, tN: { value: normTex }, uTime: { value: 0 },
