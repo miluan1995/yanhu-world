@@ -105,7 +105,7 @@ export function barkDetail(mat, B = M2.bark) {
 }
 // detail-1 · grass tuft alpha card texture (own code): ~46 tapered blades rising from the bottom edge, darker at the base,
 // lighter / yellower at the tips; luminance only (instance colour sets the hue), alpha = blade coverage.
-export function tuftTexture(size = 128, seed = 61) {
+export function tuftTexture(size = 128, seed = 61, canvasOnly = false) {   // grass-1: canvasOnly → the canvas (coverage-preserving mips in grass.js)
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); let sd = seed; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   g.clearRect(0, 0, size, size); g.lineCap = 'round';
   for (let i = 0; i < 46; i++) {
@@ -113,11 +113,14 @@ export function tuftTexture(size = 128, seed = 61) {
     const grd = g.createLinearGradient(0, size, 0, size - h); grd.addColorStop(0, `rgb(${L * 0.42 | 0},${L * 0.45 | 0},${L * 0.4 | 0})`); grd.addColorStop(1, `rgb(${L | 0},${L * 1.02 | 0},${L * 0.82 | 0})`);
     g.strokeStyle = grd; g.lineWidth = w; g.beginPath(); g.moveTo(x0, size); g.quadraticCurveTo(x0 + lean * 0.2, size - h * 0.6, x0 + lean, size - h); g.stroke();
   }
+  if (canvasOnly) return cv;
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
 // detail-1 · alpha cards that shrink to nothing past a camera distance (vertex stage, so far cards cost no fragments) and
 // shade with a fixed normal (ground-like, no dark back faces). near/far in metres.
-export function cardFade(mat, near, far, upN = true) {
+// grass-1 (thin = true): instead of every card shrinking uniformly, a per-instance hash drops cards against the keep value
+// (stochastic thinning, kitchenbeats/GoT) and the survivors only shrink to 60 % → the band thins out with no scale-down ring
+export function cardFade(mat, near, far, upN = true, thin = false) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -126,11 +129,12 @@ export function cardFade(mat, near, far, upN = true) {
         ip = instanceMatrix[3].xyz;
         #endif
         float cd = distance((modelMatrix * vec4(ip, 1.0)).xyz, cameraPosition);
-        transformed *= 1.0 - smoothstep(${near.toFixed(1)}, ${far.toFixed(1)}, cd); }`);
+        ${thin ? `{ float kp = 1.0 - smoothstep(${near.toFixed(1)}, ${far.toFixed(1)}, cd), hh = fract(sin(dot((modelMatrix * vec4(ip, 1.0)).xz, vec2(41.31, 289.17))) * 43758.5453);
+          transformed *= step(hh, kp) * mix(0.6, 1.0, kp); }` : `transformed *= 1.0 - smoothstep(${near.toFixed(1)}, ${far.toFixed(1)}, cd);`} }`);
     if (upN) { sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = vec3(0.0, 1.0, 0.0);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); }
   };
-  mat.customProgramCacheKey = () => 'cardfade' + near + far + upN; return mat;
+  mat.customProgramCacheKey = () => 'cardfade' + near + far + upN + (thin ? 'thin' : ''); return mat;
 }
 // cloud-1 · wind sway (user 12-05 19:22 「还有树」): vertex-stage bend of every tree / crown / hedge card / grass tuft with the
 // shared live wind (wind.js WIND.uWind: toward-x/z, speed m/s, sim time). Own code.
