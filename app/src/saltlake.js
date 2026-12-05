@@ -209,10 +209,11 @@ function worldDetail(mat, kind, wl = 0) {
 }
 // detail-4 · belt hedge body (?hb=0 = detail-3 box): knobs ?hbc= albedo hex, ?hbt= top-face lift, ?hby= top-face yellowing,
 // ?hbb= foot darkness (interior shade at aH 0), ?hbn= leaf-clump normal strength. Values 【估】, scored on the hedge crops of
-// lookdev_vegrow vs the eye-level 盐湖大道 photo (local only). Own code.
+// lookdev_vegrow vs the eye-level 盐湖大道 photo (local only): defaults = detail-4 H2a (hedge veg palette ΔE 11.47 → 8.04, mean 9.68 → 6.21,
+// a* −10.3 → −8.3 vs photo −8.0; b* 4.4 → 7.8 — yellowness floor ≈8 from AgX/sky, IMPOSSIBLE #35). Own code.
 const HEDGEB = () => { const q = new URLSearchParams(location.search); if (q.get('hb') === '0') return null;
   const n = (k, d) => +(q.get(k) ?? d);
-  return { col: parseInt(q.get('hbc') || '4f6a1c', 16), top: n('hbt', 0.45), yel: n('hby', 0.5), foot: n('hbb', 0.55), nrm: n('hbn', 0.6) }; };
+  return { col: parseInt(q.get('hbc') || '646e10', 16), top: n('hbt', 0.45), yel: n('hby', 0.8), foot: n('hbb', 0.55), nrm: n('hbn', 0.6) }; };
 function hedgeBody(mat, HB) {
   const prev = mat.onBeforeCompile, f = (x) => (+x).toFixed(3);
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
