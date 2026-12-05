@@ -1,6 +1,7 @@
 // bake-1 (own code, MIT like the repo): export the lightmap-bake input packs from current main geometry.
 //   node tools/bake/lm/export_lm.mjs [APP=app] [OUT=pack] → OUT/saltlake/{geo.bin,geo.json}  OUT/zhonglou/{geo.bin,geo.json}
-// (traversal indices re-picked for main c4cf831: +2 after the car instancing; the signature check fails loudly if main moves again)
+// (traversal indices re-picked for main 6bd1f20 (= 6403038): +40 platform/arch; the signature check fails loudly if main moves again)
+// sl-vcards (grass/hedge vertical cards) are skipped: alpha-cut foliage cards must not occlude in the bake (bake-6).
 // Every object is a triangle soup (float32 xyz, three.js frame: x east, y up, z south), triangles in the exact order
 // the app draws them: indexed → index order, non-indexed → vertex order, InstancedMesh → instance-major. That order is
 // the contract with the app loader (src/lightmap.js): uv2 per corner in this order maps 1:1 onto
@@ -17,14 +18,14 @@ const meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
 const sig = (o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material, g = o.geometry;
   return `${o.name || '-'}|${o.isInstancedMesh ? o.count : 0}|${(g.index ? g.index.count : g.attributes.position.count) / 3}|${m && m.color ? m.color.getHexString() : ''}`; };
 const T = {   // group → [ [idx, expected signature, key] ]
-  arch: [[98, 'sl-arch|0|1072|f3f3f0', 'arch_ribs'], [99, '-|0|12|b8574a', 'arch_plinth_a'], [100, '-|0|12|b8574a', 'arch_plinth_b']],
-  platform: [[72, '-|0|47|d4d2cc', 'plat_top'], [73, '-|0|98|bdb7ac', 'plat_wall'], [74, '-|92|12|9a9890', 'plat_posts'],
-    [75, '-|460|24|9a9890', 'plat_balusters'], [76, '-|46|12|9a9890', 'plat_rail'], [77, '-|46|12|9a9890', 'plat_lowrail'],
-    [78, '-|46|12|6f6e69', 'plat_kerb'], [79, '-|0|96|4f6a2a', 'plat_beds'], [80, '-|0|204|b4b1a8', 'plat_bedkerb'],
-    [81, '-|0|12|d8d2c6', 'stele'], [82, '-|0|12|ffffff', 'yizhan_body'], [83, '-|0|12|3f6e9e', 'yizhan_roof']],
+  arch: [[138, 'sl-arch|0|1072|f3f3f0', 'arch_ribs'], [139, '-|0|12|b8574a', 'arch_plinth_a'], [140, '-|0|12|b8574a', 'arch_plinth_b']],
+  platform: [[112, '-|0|47|d4d2cc', 'plat_top'], [113, '-|0|98|bdb7ac', 'plat_wall'], [114, '-|92|12|9a9890', 'plat_posts'],
+    [115, '-|460|24|9a9890', 'plat_balusters'], [116, '-|46|12|9a9890', 'plat_rail'], [117, '-|46|12|9a9890', 'plat_lowrail'],
+    [118, '-|46|12|6f6e69', 'plat_kerb'], [119, '-|0|96|4f6a2a', 'plat_beds'], [120, '-|0|204|b4b1a8', 'plat_bedkerb'],
+    [121, '-|0|12|d8d2c6', 'stele'], [122, '-|0|12|ffffff', 'yizhan_body'], [123, '-|0|12|3f6e9e', 'yizhan_roof']],
   cwrail: [[59, 'sl-cw|0|1866|e6e4de', 'cw_wall_parapet']],
 };
-const SKIP = /^(sl-far|sl-far-mirror|sl-far-xz|sl-face|sl-water|sl-mist|sl-tao|sl-cars|sl-people|sl-cumulus|sl-chip|sl-cloud|sl-villages|sl-wind)/;
+const SKIP = /^(sl-far|sl-far-mirror|sl-far-xz|sl-face|sl-water|sl-mist|sl-tao|sl-cars|sl-people|sl-cumulus|sl-chip|sl-cloud|sl-villages|sl-wind|sl-vcards)/;
 const v = new THREE.Vector3(), M = new THREE.Matrix4(), MI = new THREE.Matrix4();
 const proxy = new THREE.IcosahedronGeometry(1, 1);
 
@@ -82,7 +83,7 @@ function writePack(dir, objs, extra) {
     let ymin = 1e9; for (let i = 1; i < f.length; i += 3) ymin = Math.min(ymin, f[i]); if (ymin > 1500) return;
     objs.push({ key, group: null, role: o.name === 'sl-terrain' ? 'ground' : 'occ', idx, sig: sig(o), f });
   });
-  writePack(OUTD + '/saltlake', objs, { frame: 'three world (x east, y up, z south), metres; app ?sl=1 strip', region_min: lo.toArray(), region_max: hi.toArray(), source: 'main 7962d17 saltlake.js via nodeenv' });
+  writePack(OUTD + '/saltlake', objs, { frame: 'three world (x east, y up, z south), metres; app ?sl=1 strip', region_min: lo.toArray(), region_max: hi.toArray(), source: 'main saltlake.js via nodeenv' });
 }
 
 // ================= 钟楼 (shipped GLBs, existing TEXCOORD_1 = UV2) =================
