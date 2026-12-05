@@ -508,7 +508,7 @@ async function build(scene, ctx) {
     fm.onBeforeCompile = (sh) => { sh.uniforms.uFarFog = FFOG; sh.uniforms.uTeal = ATMO.on ? ATMO.farTint : { value: tealFog }; sh.uniforms.uTint = FTNT; sh.uniforms.uLk = LK4;
       sh.uniforms.uHoleF = HOLES.far; sh.uniforms.uHoleV = HOLES.vill; sh.uniforms.uRidge = HOLES.ridge; sh.uniforms.uMirP = MIRP;
       // look-5: far-land mark in the mirror pass only (vFogDepth/vFogY = distance from the mirrored camera / world height)
-      sh.fragmentShader = 'uniform float uMirP;\n' + sh.fragmentShader.replace('#include <premultiplied_alpha_fragment>', '#if defined( USE_FOG ) && defined( YH_HFOG )\n gl_FragColor.a *= 1.0 - uMirP * smoothstep( 2500.0, 5000.0, vFogDepth ) * smoothstep( ${(WL + 5).toFixed(2)}, ${(WL + 15).toFixed(2)}, vFogY );\n#endif\n#include <premultiplied_alpha_fragment>');
+      sh.fragmentShader = 'uniform float uMirP;\n' + sh.fragmentShader.replace('#include <premultiplied_alpha_fragment>', '#if defined( USE_FOG ) && defined( YH_HFOG )\n gl_FragColor.a *= 1.0 - uMirP * smoothstep( 2500.0, 5000.0, vFogDepth ) * smoothstep( ' + (WL + 5).toFixed(2) + ', ' + (WL + 15).toFixed(2) + ', vFogY );\n#endif\n#include <premultiplied_alpha_fragment>');
       // look-4: far-land albedo (中条山 / plain backdrop, face bake, 30 m ridge; not the instanced villages/turbines): ?falb= value ×,
       // ?fsat= saturation ×, ?ftint= hue (hex, luminance-normalised). Defaults 1/1/none = c956db9
       if (FALB !== 1 || FSAT !== 1 || FTINT) { sh.uniforms.uFalb = { value: FALB }; sh.uniforms.uFsat = { value: FSAT }; sh.uniforms.uFtint = { value: FTINT || new THREE.Vector3(1, 1, 1) };
