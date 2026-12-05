@@ -48,6 +48,9 @@ function weatherMap(S, seed = 29) {
     const cell = (1 - w24(u, v)) * 0.7 + (1 - w48(u, v)) * 0.3;                    // individual cumulus heads
     R[k] = Math.min(1, Math.max(0, big * 0.62 + cell * 0.55 - 0.18));
     G[k] = Math.min(1, Math.max(0, (t3(u, v) * 0.7 + t6(u, v) * 0.3 - 0.3) * 1.9)); }   // 0 = flat stratocumulus … 1 = cumulus
+  // V1b: rank-normalise R to a uniform 0…1 → ?vclcov = the fraction of the map under cloud (V1 raw R spanned .27–.70 only:
+  // coverage .42 left 1 % of the sky cloudy)
+  const ord = Array.from(R.keys()).sort((a, b) => R[a] - R[b]); for (let i = 0; i < ord.length; i++) R[ord[i]] = i / (ord.length - 1);
   return { R, G, S };
 }
 
@@ -57,7 +60,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
   const NS = T <= 1 ? 24 : T >= 3 ? 96 : 56, NL = T <= 1 ? 2 : T >= 3 ? 5 : 4;
   const BASE = WL + q('vclb', 1700), THICK = q('vclh', 1100);   // base 1.7 km above the brine 【估 运城 summer LCL 1.5–2.5 km】
   const S = 512, W = weatherMap(S);
-  const COV = q('vclcov', 0.42);
+  const COV = q('vclcov', 0.5), CMAX = q('vclcmax', 0.8).toFixed(3);
   const wdata = new Uint8Array(S * S * 4);
   for (let k = 0; k < S * S; k++) { wdata[k * 4] = Math.round(W.R[k] * 255); wdata[k * 4 + 1] = Math.round(W.G[k] * 255); wdata[k * 4 + 3] = 255; }
   const wtex = new THREE.DataTexture(wdata, S, S); wtex.wrapS = wtex.wrapT = THREE.RepeatWrapping; wtex.magFilter = THREE.LinearFilter;
@@ -65,7 +68,7 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
   const ntex = noise3D(T <= 1 ? 32 : 48, 11);
   // shadow coverage (wind.js CUSH map, same mapping as the shader's weather lookup): column density proxy at 30 % height
   const shadowMap = () => { const m = new Uint8Array(S * S), lo = 1 - COV;
-    for (let k = 0; k < S * S; k++) { const c = W.R[k]; m[k] = Math.round(Math.min(1, Math.max(0, (c - lo) / 0.22)) * 0.85 * 255); }
+    for (let k = 0; k < S * S; k++) { const c = W.R[k]; m[k] = Math.round(Math.min(1, Math.max(0, (c - lo) / 0.3)) * 0.85 * 255); }
     const t = new THREE.DataTexture(m, S, S, THREE.RedFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 
@@ -74,8 +77,8 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
     uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uAmbC: { value: new THREE.Color(0.7, 0.76, 0.86) },
     uGndC: { value: new THREE.Color(0.35, 0.33, 0.3) }, uFogC: { value: new THREE.Color(0.73, 0.78, 0.82) }, uFogD: { value: 2.6e-4 },
     uLay: { value: new THREE.Vector4(BASE, THICK, COV, q('vcld', 1)) },       // base, thickness, coverage, density ×
-    uK: { value: new THREE.Vector4(q('vclsig', 0.035), q('vcldet', 0.32), q('vclfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
-    uScale: { value: new THREE.Vector2(1 / q('vclss', 5200), 1 / q('vclds', 900)) },   // shape / detail noise periods (m)
+    uK: { value: new THREE.Vector4(q('vclsig', 0.02), q('vcldet', 0.32), q('vclfog', 0.15), q('vclms', 1)) },   // σ per m at d = 1, detail erosion, clear-air fog factor, multi-scatter
+    uScale: { value: new THREE.Vector2(1 / q('vclss', 2600), 1 / q('vclds', 900)) },   // shape / detail noise periods (m)
     uD: { value: 20000 },
   };
   const mat = new THREE.ShaderMaterial({
@@ -103,11 +106,12 @@ export function cloudLayer({ WL, C0, tier = 2, mobile = false }) {
         float top = mix( 0.32, 1.0, typ );
         float grad = smoothstep( 0.0, 0.06, h ) * ( 1.0 - smoothstep( top * 0.45, top, h ) );
         // coverage shrinks with height → domes narrow upward (Schneider shape-altering)
-        float cov = clamp( w.r - ( 1.0 - uLay.z ) - h * mix( 0.05, 0.22, typ ), 0.0, 1.0 ) * 2.2;
+        float cov = clamp( ( w.r - ( 1.0 - uLay.z ) ) / 0.3 - h * mix( 0.1, 0.45, typ ), 0.0, 1.0 );   // local coverage 0…1 over the outer 30 % of the cloudy fraction
         if ( cov * grad <= 0.0 ) return 0.0;
         vec3 sp = p * uScale.x + vec3( 0.33, 0.12, 0.17 ) * ( uWind.w * 4e-4 );
         float n = texture( uNoise, sp ).r;
-        float d = clamp( rmp( n * grad, 1.0 - min( cov, 1.0 ), 1.0, 0.0, 1.0 ), 0.0, 1.0 ) * min( cov, 1.0 );
+        float k = uLay.z > 0.0 ? ${CMAX} * cov : 0.0;   // V1b: noise carves the cores too (cumulus turrets), gradient multiplies → flat base
+        float d = clamp( rmp( n, 1.0 - k, 1.0, 0.0, 1.0 ), 0.0, 1.0 ) * grad * min( cov * 1.5, 1.0 );
 #if DETAIL
         if ( lod == 0 && d > 0.0 ) {
           float dn = texture( uNoise, p * uScale.y + vec3( uWind.w * 1.5e-3, 0.0, 0.0 ) ).g;
