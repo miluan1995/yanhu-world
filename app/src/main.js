@@ -1,5 +1,6 @@
 // 网上盐湖 · 白模原型 v0.1
 // Real terrain + OSM roads (baked ground) + extruded Overture/GloBFP footprints, third-person walk.
+import { fetchJSON as fetchJSONWithRetry, fetchArrayBuffer } from './data-loader.js';
 import './wxpreset.js';   // r9: ?wx= weather preset fills query defaults first (must stay the first import)
 import * as THREE from 'three';
 import { Lighting } from './lighting.js';
@@ -62,12 +63,12 @@ renderer.info.autoReset = false;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); lighting.resize(innerWidth, innerHeight); });
 
 // ---------- load data ----------
-const fetchJSON = (f) => fetch(BASE + f).then(r => r.json());
+const fetchJSON = (f) => fetchJSONWithRetry(BASE + f);
 prog(0.05, '读取世界元数据');
 const world = await fetchJSON('world.json');
 const T = world.terrain;
 prog(0.15, '地形 (Terrain Tiles / SRTM)');
-const Hgrid = new Float32Array(await (await fetch(BASE + T.file)).arrayBuffer());
+const Hgrid = new Float32Array(await fetchArrayBuffer(BASE + T.file));
 // exact height of the rendered terrain triangles (cells split along b–c, same as the mesh index)
 const heightAt = (x, z) => {
   const fj = (x - T.x0) / T.step, fi = (z - T.z0) / T.step;

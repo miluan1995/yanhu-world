@@ -16,6 +16,7 @@
 // Built by pipeline/build_city.py. The north world (its own terrain + buildings) sits in a hole cut out of the tiles; the
 // salt-lake far backdrop skips its chunks under the city (saltlake.js, same ?city=1). Failures never block the world.
 import * as THREE from 'three';
+import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -26,7 +27,7 @@ export async function init(scene, ctx) {
 async function build(scene, { camera, base, mats }) {
   const Q = new URLSearchParams(location.search);
   const B = base + 'city/';
-  const man = await (await fetch(B + 'manifest.json')).json();
+  const man = await fetchJSON(B + 'manifest.json');
   const root = new THREE.Group(); root.name = 'city'; scene.add(root);
   camera.far = Math.max(camera.far, 24000); camera.updateProjectionMatrix();
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -82,7 +83,7 @@ async function build(scene, { camera, base, mats }) {
   // only within 1 km (was 1.5; ?citylod1b=) — behind the camera they stay on LOD2 until you turn   // city-3: resident LOD0 byte budget
   window.__cityBusy = 0; window.__cityStats = { bytes: 0, loads: 0, lod: [0, 0, 0] };
   const fetchGLB = async (f) => { window.__cityBusy++;
-    try { const buf = await (await fetch(B + f)).arrayBuffer(); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
+    try { const buf = await fetchArrayBuffer(B + f); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
       return await new Promise((res, rej) => loader.parse(buf, B, res, rej)); } finally { window.__cityBusy--; } };
   // city-4 street detail (LOD0): roads with shader lane markings, kerbs / sidewalks / plazas (paving), water, instanced trees
   const street = streetKit(Q);

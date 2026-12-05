@@ -7,10 +7,12 @@
 //  - both only on up-facing receiver surfaces (terrain, causeway deck, dykes, roofs, far plain), never on the casters.
 // Knobs: ?bks= sun strength (2; >1 = vis^k, ≤1 = blend), ?bka= occlusion strength (3; >1 = occ^k), ?bksf=a,b sun fade-in metres (330,420),
 // ?bkaf=a,b occlusion fade-in metres (20,80), ?bktao=1 keeps the r8 canopy discs (hidden by default: the bake replaces them).
+import { fetchJSON } from './data-loader.js';
+
 const RECV = /^(sl-terrain|sl-far|sl-far-mirror|sl-face|sl-cw|sl-dyke)$/;   // sl-far-mirror shares the far material
 
 export async function applyBake(root, { THREE, base, Q }) {
-  const meta = await fetch(base + 'bake/bake.json').then(r => r.json());
+  const meta = await fetchJSON(base + 'bake/bake.json');
   const loader = new THREE.TextureLoader();
   const load = async (r) => { const t = await loader.loadAsync(base + 'bake/' + r.file); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4;
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t; };

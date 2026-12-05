@@ -8,6 +8,7 @@
 // (saltlake.js uRidge, non-instanced meshes). ?ridge=0 off.
 // city-11 (v0.23): + east.bin — 中条山 NE of the face box (far cols 17–21 × rows 0–7, toward 夏县), second hole rect (uRidge[1]).
 import * as THREE from 'three';
+import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 const Q = new URLSearchParams(location.search);
 
 export async function init(scene, { base }) {
@@ -15,9 +16,9 @@ export async function init(scene, { base }) {
   while ((window.__frames || 0) < 2) await new Promise(r => setTimeout(r, 200));   // after the first frames (first load unchanged)
   window.__cityBusy = (window.__cityBusy || 0) + 1;
   try {
-    const idx = await (await fetch(base + 'ridge/index.json')).json(), roots = [];
+    const idx = await fetchJSON(base + 'ridge/index.json'), roots = [];
     for (const b of idx.blocks) {
-      const H16 = new Int16Array(await (await fetch(base + 'ridge/' + b.file)).arrayBuffer()), nx = b.nx, nz = b.nz, S = b.step;
+      const H16 = new Int16Array(await fetchArrayBuffer(base + 'ridge/' + b.file)), nx = b.nx, nz = b.nz, S = b.step;
       const H = new Float32Array(H16.length); for (let k = 0; k < H.length; k++) H[k] = H16[k] * b.scale;
       const Hc = (i, j) => H[Math.min(Math.max(i, 0), nz - 1) * nx + Math.min(Math.max(j, 0), nx - 1)];
       const P = window.__slPal, G = window.__slGround, WL = P.WL, cc = new THREE.Color(), sc = [0, 0, 0];
