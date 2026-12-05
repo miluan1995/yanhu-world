@@ -93,6 +93,12 @@ jobs:
             console.log('runner', process.env.RUNNER_ENV, os.platform(), os.cpus().length, 'cpus', Math.round(os.totalmem() / 2 ** 20), 'MB;',
               'chrome', process.env.PUPPETEER_EXECUTABLE_PATH || '(puppeteer download)', 'SHOT_GPU', process.env.SHOT_GPU);
             const c = spawn(process.execPath, ['shots.mjs', 'http://127.0.0.1:4330/', out, '1024', '576', process.env.EXTRA || ''], { stdio: 'inherit' });
+            // ci-gpu-1c: a cancelled run (incl. concurrency cancel-in-progress) must free the single self-hosted runner at once —
+            // plain cancel left a Windows job running for 7+ min (needed force-cancel). Kill shots.mjs and its Chrome tree on signal.
+            const kill = (sig) => { console.log('shots step got', sig, '- killing shots.mjs + Chrome');
+              try { if (os.platform() === 'win32') require('child_process').execSync(`taskkill /pid ${c.pid} /T /F`, { stdio: 'ignore' }); else c.kill('SIGKILL'); } catch (e) {}
+              process.exit(130); };
+            for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(sig, () => kill(sig));
             c.on('exit', (code) => { srv.close();
               try { const t = JSON.parse(fs.readFileSync(path.join(out, 'timing.json'), 'utf8'));   // renderer per shot → job summary
                 const lines = t.map(x => `| ${x.id} | ${x.ok ? 'ok' : 'FAIL'} | ${x.gl_mode || ''} | ${x.renderer || ''} | ${x.total_s ?? ''} |`);
