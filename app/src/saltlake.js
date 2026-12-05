@@ -1673,9 +1673,12 @@ async function build(scene, ctx) {
     if (CUQ > 0) {
       const vim = volumetricCumulus(list, { tier: CUQ, Q }); root.add(vim); window.__slcu = vim.userData.info;
       vim.userData.noAO = true;   // look-4: out of the GTAO prepass so its depth = land only (AtmoGrade far-land weight; AO fades out by 500 m anyway)
-      // cloud-1 · cloud-shadow coverage map (wind.js chunk): the cumulus footprints + the deck (× ?cudeck=) top-down over the
-      // 72 km tile; strength ?cushs= on the direct sun term, faded in with the sun 5° → 15° (dusk keeps main's look)
-      const CSH = CUSHADOW ? +(Q.get('cushs') ?? 0.15) : 0, CDW = +(Q.get('cudeck') ?? 0.5);
+      // cloud-1 · cloud-shadow coverage map (wind.js chunk): the cumulus footprints (+ the deck × ?cudeck=, opt-in) top-down over
+      // the 72 km tile; strength ?cushs= on the direct sun term, faded in with the sun 5° → 15° (dusk keeps main's look).
+      // cloud-1c: deck term default 0 — the thin deck covers the whole basin, so its footprint is a near-uniform ~1–2/255 dimming
+      // of all sunlit ground (temple reg .0349, street .0244 vs main) that the exposure/sky already carry; the cumulus patches
+      // are the moving shadows people see. ?cudeck=.5 = cloud-1 G1c look.
+      const CSH = CUSHADOW ? +(Q.get('cushs') ?? 0.15) : 0, CDW = +(Q.get('cudeck') ?? 0);
       if (CSH > 0) { const N = 1024, m = new Uint8Array(N * N), px = CU_P / N, ex = C0.x - CU_P / 2, ez = C0.z - CU_P / 2;
         if (cuDeck && CDW > 0) { const { a, S } = cuDeck;
           for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ex + (i + 0.5) * px, z = ez + (j + 0.5) * px;

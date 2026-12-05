@@ -8,7 +8,7 @@
 // · Determinism (review shots / gate): with a fixed review camera (?cam= / ?shot= / ?lookdev=) the clock is frozen at ?ct=
 //   (default 0 s) and the live wind is ignored → every shot is a pure function of the URL; clouds sit exactly where main put
 //   them at ct=0. Motion checks render the same shot at &ct=0,10,20.
-// · ?cudrift=0 clouds/deck stay put, ?cushadow=0 no cloud shadows, ?treesway=0 vegetation keeps the pre-cloud-1 flutter.
+// · ?cudrift=0 clouds/deck stay put, ?cushadow=0 no cloud shadows (?cudeck=.5 adds the deck footprint, default 0), ?treesway=0 vegetation keeps the pre-cloud-1 flutter.
 import * as THREE from 'three';
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 export const FROZEN = !!(Q.get('cam') || Q.get('shot') || Q.get('lookdev'));
