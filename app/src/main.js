@@ -15,6 +15,7 @@ import { interiorWindows } from './windows.js';
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
+import { KIT, KIT_MODE, KIT_SLICE, kitProps, lookdevBuildings, LOOKDEV as KIT_LOOKDEV } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all) + lookdev row (?shot=lookdev_bldg)
 import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from './roofs.js';
 import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
@@ -136,13 +137,37 @@ const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 // ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m
 // old-street shophouse, 5.0 m commercial; upper floors keep the style floor height
 const GH = { 0: 4.2, 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0, 7: 5.0 };
-for (const b0 of bdata.b) {
+// module-m4: ?shot=lookdev_bldg adds a fixed row of kit buildings (one per archetype) at a free spot (bldgkit.js LOOKDEV), after
+// the real buildings so their indices / seeds are unchanged; KIT walls feed the near-camera 3D AC units (kitProps)
+const SHOTQ = new URLSearchParams(location.search).get('shot');
+// module-m4 (user 15:01): floors + storey height per building from ONE editable table keyed by footprint id (data/bldg_floors.json,
+// written from the current values by tools/bldg/gen_floors.py, then hand-edited; [floors, storey] or [floors, storey, ground]);
+// a changed number rebuilds that building's height + facade grid on reload. ?bfl=0 ignores the table.
+const BFL = new URLSearchParams(location.search).get('bfl') !== '0' ? (await fetchJSON('bldg_floors.json').catch(() => null))?.b : null;
+const LDB = SHOTQ === 'lookdev_bldg' && FAC ? lookdevBuildings(heightAt) : [];
+const kitWalls = [];
+// module-m4 slice mode (?bkit=slice): only buildings whose footprint centroid is within KIT_SLICE.dist m of the slice street's OSM
+// centrelines (红旗街) get the kit; aFac.y + 2 marks them for the shader
+let inSlice = () => true;
+if (KIT_MODE === 'slice') { const segs = [];
+  for (const r of await fetchJSON('roads.json')) if (KIT_SLICE.roads.test(r.n || '')) for (let k = 0; k + 1 < r.p.length; k++) segs.push([...r.p[k], ...r.p[k + 1]]);
+  inSlice = (p) => { let cx = 0, cz = 0; for (const [x, z] of p) { cx += x; cz += z; } cx /= p.length; cz /= p.length;
+    for (const [ax, az, bx, bz] of segs) { const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((cx - ax) * ex + (cz - az) * ez) / (ex * ex + ez * ez || 1)));
+      if (Math.hypot(cx - ax - ex * t, cz - az - ez * t) < KIT_SLICE.dist) return true; } return false; }; }
+// phase-2 hooks (user 14:57: buildings become enterable/interactive later): every merged chunk keeps an id → vertex-range map
+// (mesh.userData.bldg = {ids, start}; window.__bldgAt(mesh, faceIndex) → footprint id) and BLDG_DOOR keeps an entrance anchor per
+// building where the facade data has one (facades.json se = road-facing shop edges: midpoint at ground, outward normal)
+const BLDG_DOOR = new Map(); window.__bldgDoor = BLDG_DOOR; let kitSliceN = 0;
+for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
-  const fac = FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null;
-  const fBay = fac ? fac.bay : 3.4, fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
-  const shopB = R13 && fac && fac.shop && fac.s !== 6, gH = shopB ? (GH[fac.s] || 4.2) : fFl;
+  const BID = b0.id || ('N' + String(bI).padStart(5, '0'));   // stable building id (22 hand-placed boxes have no footprint id → index id)
+  const fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
+  const fBay = fac ? fac.bay : 3.4; let fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
+  const shopB = R13 && fac && fac.shop && fac.s !== 6; let gH = shopB ? (GH[fac.s] || 4.2) : fFl;
   let b = b0; const lv = R13 && FB.lv && FB.lv[bI];
   if (lv && fac && fac.floor) b = { ...b0, h: (shopB ? gH + (lv - 1) * fFl : lv * fFl) };   // OSM building:levels wins over GloBFP height
+  const fe = BFL && BFL[BID];   // module-m4 (user 15:01): editable floors / storey table wins (bldg_floors.json)
+  if (fe) { fFl = fe[1]; if (fe[2] && shopB) { gH = fe[2]; b = { ...b, h: gH + (fe[0] - 1) * fFl }; } else b = { ...b, h: fe[0] * fFl }; }
   const p = b.p; if (p.length < 3) continue;
   // ensure CCW in x/-z plane for ShapeUtils
   const contour = p.map(([x, z]) => new THREE.Vector2(x, -z));
@@ -151,7 +176,8 @@ for (const b0 of bdata.b) {
   const y0 = b.y - 2, y1 = b.y + b.h, n = contour.length;
   const rv = [], rn = [], ru = [], wv = [], wn = [], wu = [];
   for (const t of tris) for (const k of t) { rv.push(contour[k].x, y1, -contour[k].y); rn.push(0, 1, 0); ru.push(contour[k].x, contour[k].y); }
-  let per = 0;
+  let per = 0; const kw0 = kitWalls.length;
+  const kitOn = KIT && fac && fac.s <= 6 && b.f !== 'zl13' && (KIT_MODE === 'all' || !!b0.fac || inSlice(p)); if (kitOn && KIT_MODE === 'slice') kitSliceN++;
   for (let k = 0; k < n; k++) {
     const A = contour[k], B = contour[(k + 1) % n];
     const ax = A.x, az = -A.y, bx = B.x, bz = -B.y, len = Math.hypot(bx - ax, bz - az);
@@ -169,6 +195,8 @@ for (const b0 of bdata.b) {
     }
     else { const u0 = 0, u1 = bays, v0 = -2 / fFl, v1 = b.h / fFl; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
     per += len;
+    if (kitOn) kitWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
+      nF: Math.max(b.h / fFl - (fac.shop ? Math.max(4.3 - Math.max(fFl, 2.5), 0) / Math.max(fFl, 2.5) : 0), 1), seed: 0, st: fac.s, shop: fac.shop });
     clutterWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
   }
   const mk = (v, nn, uu) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); return g; };
@@ -186,14 +214,21 @@ for (const b0 of bdata.b) {
   const gR = mk(rv, rn, ru), gW = mk(wv, wn, wu);
   // aAge (pass 2 weathering): metres per facade v, v at the roof line, per-building seed
   const age = b.f === 'zl13' ? [b.h, 1, ++bIdx % 997] : [fFl, b.h / fFl, ++bIdx % 997];
+  for (let q = kw0; q < kitWalls.length; q++) kitWalls[q].seed = age[2];
   if (FAC && b.f !== 'zl13') { const n = gW.attributes.position.count, af = new Float32Array(n * 2), fs = fac ? fac.s : 0, sh = fac ? fac.shop : 0;
-    for (let q = 0; q < n; q++) { af[q * 2] = fs; af[q * 2 + 1] = sh; } gW.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); }
+    const shK = sh + (kitOn && KIT_MODE === 'slice' ? 2 : 0);
+    for (let q = 0; q < n; q++) { af[q * 2] = fs; af[q * 2 + 1] = shK; } gW.setAttribute('aFac', new THREE.BufferAttribute(af, 2)); }
   const cW = fac ? new THREE.Color(fac.color) : c;
   for (const g of [gR, gW]) { const cc = g === gW ? cW : c, cnt = g.attributes.position.count, cols = new Float32Array(cnt * 3), ag = new Float32Array(cnt * 3); for (let q = 0; q < cols.length; q += 3) { cols[q] = cc.r; cols[q + 1] = cc.g; cols[q + 2] = cc.b; ag[q] = age[0]; ag[q + 1] = age[1]; ag[q + 2] = age[2]; } g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setAttribute('aAge', new THREE.BufferAttribute(ag, 3)); }
   if (R13) { const cnt = gR.attributes.position.count, k0 = cnt - kit.v.length / 3, ar = new Float32Array(cnt * 3), cols = gR.attributes.color.array;
     ar.set(kit.r, k0 * 3); cols.set(kit.c, k0 * 3); gR.setAttribute('aRoof', new THREE.BufferAttribute(ar, 3)); }
   const cx = p[0][0], cz = p[0][1], key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
-  if (!STH.has(b0.id)) { (chunks.get(key) || chunks.set(key, { r: [], w: [], z: [] }).get(key)); chunks.get(key).r.push(gR); chunks.get(key)[b.f === 'zl13' ? 'z' : 'w'].push(gW); } else { gR.dispose(); gW.dispose(); }
+  if (!STH.has(b0.id)) { const ch = chunks.get(key) || chunks.set(key, { r: [], w: [], z: [], ri: [], wi: [], zi: [] }).get(key), wk = b.f === 'zl13' ? 'z' : 'w';
+    ch.r.push(gR); ch.ri.push(BID); ch[wk].push(gW); ch[wk + 'i'].push(BID); } else { gR.dispose(); gW.dispose(); }
+  { const se = FB && FB.se && FB.se[bI];   // entrance anchor (phase 2)
+    if (se && se.length) { const k = se[0], a = p[k], q = p[(k + 1) % p.length]; let A2 = 0; for (let j = 0; j < p.length; j++) { const u = p[j], v = p[(j + 1) % p.length]; A2 += u[0] * v[1] - v[0] * u[1]; }
+      const L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, sg = Math.sign(A2) || 1;
+      BLDG_DOOR.set(BID, { x: (a[0] + q[0]) / 2, y: b.y, z: (a[1] + q[1]) / 2, nx: (q[1] - a[1]) / L * sg, nz: -(q[0] - a[0]) / L * sg, edge: k }); } }
   // collision record
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const [x, z] of p) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
@@ -216,14 +251,20 @@ if (FAC) applyFacadeAtlas(wallMat);   // r12: atlas of 8 styles × (upper | shop
 // streets-2: the street blocks (?streets=1) get their own copy of the wall chain so streets.js can add the CC0 facade detail
 const stWallMat = STM ? new THREE.MeshStandardMaterial({ map: facade, vertexColors: true, roughness: 0.85, emissiveMap: facadeE, emissive: 0xffffff, emissiveIntensity: 0 }) : null;
 if (stWallMat) { interiorWindows(stWallMat, [1, 1]); ageFacade(stWallMat, [1, 1]); if (FAC) applyFacadeAtlas(stWallMat); }
+if (KIT && kitWalls.length) kitProps(scene, kitWalls, camera);   // module-m4: instanced AC units on slab walls near the camera
 const cityChunks = [];   // r6: kept for the far-city LOD (?farcity=)
-for (const { r, w, z } of chunks.values()) {
-  for (const [list, mat] of [[w, wallMat], [r, roofMat], [z, zlMat]]) {
+window.__kitSliceN = kitSliceN;
+for (const { r, w, z, ri, wi, zi } of chunks.values()) {
+  for (const [list, mat, ids] of [[w, wallMat, wi], [r, roofMat, ri], [z, zlMat, zi]]) {
     if (!list.length) continue;
-    const m = new THREE.Mesh(mergeGeometries(list), mat);
+    const start = new Int32Array(list.length); let acc = 0; list.forEach((g, k) => { start[k] = acc; acc += g.attributes.position.count; });
+    const m = new THREE.Mesh(mergeGeometries(list), mat); m.userData.bldg = { ids, start };   // id → vertex range (non-indexed: vertex = 3·face)
     m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); scene.add(m); list.forEach(g => g.dispose()); cityChunks.push(m);
   }
 }
+// phase-2 pick: footprint id of the building a raycast hit on a merged chunk (binary search in the id → range map)
+window.__bldgAt = (mesh, faceIndex) => { const B = mesh?.userData?.bldg; if (!B) return null; const v = faceIndex * 3; let lo = 0, hi = B.start.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (B.start[mid] <= v) lo = mid; else hi = mid - 1; } return B.ids[lo]; };
 prog(0.75, '地标（钟楼 / 鼓楼 占位）');
 const landmarks = await fetchJSON('landmarks.json');
 const lmCollide = await buildLandmarks(scene, landmarks, renderer);
@@ -347,7 +388,10 @@ ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 // VFOV 45.9°, rms 1.6 px), placed at st 1350 looking north: white wall, both belts, 宫灯 masts (M3 street furniture).
 const LOOKDEV = { veg: '1080.2,-39.2,3064.9,1074.3,-37.9,3065.7,62', road: '1069.3,-39.5,3048.2,1067.6,-40.8,3054.5,55', furn: '1103.4,3.5,3356.3,1098.0,-20.4,3259.4,45.9',
   furnkit: '1098.0,-39.2,3310.3,1088.3,-38.6,3279.7,55' };   // furnkit: eye level on the west walk (st 1304) looking along the opt-in M3 kit board (signs, guardrails, railings)
-let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev') || (sp.get('shot') || '').replace(/^lookdev_/, '')]; if (!q) return null;
+let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev') || (sp.get('shot') || '').replace(/^lookdev_/, '')];
+  if (SHOTQ === 'lookdev_bldg' && LDB.length) { const c = KIT_LOOKDEV.cam, g = heightAt(c[0], c[2]);   // module-m4 M4 lookdev camera (world metres)
+    document.body.classList.add('shot'); return { p: new THREE.Vector3(c[0], g + c[1], c[2]), t: new THREE.Vector3(c[3], g + c[4], c[5]), fov: c[6] }; }
+  if (!q) return null;
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
   const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
   document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();

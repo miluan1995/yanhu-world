@@ -6,6 +6,7 @@
 // interior-window cell grid (windows.js) and the weathering pass (aging.js) of the generic bay. Shop sign bands are plain
 // colour bands (no text), colour per bay from a hash. ?fac=0 → the v0.12 generic bay everywhere.
 import * as THREE from 'three';
+import { KIT, KIT_MODE, KIT_GLSL, kitUniforms } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all)
 
 export const FAC_COLS = 13, FAC_ROWS = 2, T = 256, PAD = 8;   // atlas 3328 × 512 (city-6: + 5 class styles), 8 px wrap gutter per tile
 const S = T - 2 * PAD;
@@ -128,11 +129,13 @@ export function applyFacadeAtlas(mat) {
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
     sh.uniforms.uFacMask = { value: mask }; sh.uniforms.uSignPal = { value: pal };
+    const kitOk = KIT && sh.fragmentShader.includes('varying vec3 vAge;');   // module-m4: needs aAge (ageFacade hook)
+    if (kitOk) Object.assign(sh.uniforms, kitUniforms());
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFac; varying vec2 vFac;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFac = aFac;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec2 vFac; uniform sampler2D uFacMask; uniform vec3 uSignPal[8]; float gFacGlass = 0.0;
-      float facH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`)
+      float facH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }${kitOk ? KIT_GLSL : ''}`)
       .replace('#include <map_fragment>', `{
         vec2 fu = vMapUv, cell = floor(fu), f = fract(fu);
         vec2 sc = vec2(${(S / T / FAC_COLS).toFixed(6)}, ${(S / T / FAC_ROWS).toFixed(6)});
@@ -143,12 +146,13 @@ export function applyFacadeAtlas(mat) {
         vec3 col = tex.rgb * mix(vec3(1.0), vColor.rgb, msk.g);
         int si = int(facH(cell + vec2(vFac.x * 3.1, floor(vColor.r * 97.0))) * 7.99);
         col = mix(col, tex.rgb * uSignPal[si], msk.b);
+        ${kitOk ? `if (vFac.x < 6.5${KIT_MODE === 'slice' ? ' && vFac.y > 1.5' : ''}) { vec4 kf = kitFacade(fu, vColor.rgb, vAge, floor(vFac.x + 0.5), mod(vFac.y, 2.0)); col = kf.rgb; msk.r = kf.a; }   // module-m4 kit (slice: aFac.y + 2 marks the slice buildings)` : ''}
         diffuseColor.rgb *= col; gFacGlass = msk.r;
       }`)
       .replace('#include <color_fragment>', '')
       .replace('texture2D(emissiveMap, vEmissiveMapUv).r', 'gFacGlass');
   };
-  mat.customProgramCacheKey = () => 'facatlas-c6';
+  mat.customProgramCacheKey = () => KIT ? 'facatlas-c6-kit-' + KIT_MODE : 'facatlas-c6';
   mat.needsUpdate = true;
   return mat;
 }

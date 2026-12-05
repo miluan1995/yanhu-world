@@ -6,12 +6,13 @@ on:
     inputs:
       extra: { description: 'extra query string, e.g. &expo=1.0', required: false, default: '' }
       only: { description: 'comma list of shot ids (causeway_noon,...); empty = all', required: false, default: '' }
+      matrix: { description: 'module-m4: JSON array of only-lists, one parallel job each (one run instead of several dispatches); overrides only', required: false, default: '' }
   push:
     branches: [main]
     paths: ['app/**', 'tools/shots/**', 'pipeline/build_city.py', 'pipeline/city/**', 'pipeline/ring/**', 'pipeline/xiezhou/**']
     # ci-gate-1: pages.yml deploys main only after this workflow's push run succeeds; keep its paths-ignore + gate regex in sync with this list
 permissions: { contents: read }
-concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}', cancel-in-progress: true }
+concurrency: { group: 'shots-${{ github.ref }}-${{ inputs.extra }}-${{ inputs.only }}-${{ inputs.matrix }}', cancel-in-progress: true }
 jobs:
   shots:
     # city-11: a push runs the full list split into 13 groups of 3 shots (one job each; build ~8 min + 4–13 min per SwiftShader
@@ -19,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        only: ${{ fromJSON(github.event_name == 'push' && '["causeway_noon,platform_noon,aerial_noon", "junction_noon,eye_noon,platform_haze_noon", "aerial_haze_noon,junction_haze_noon,causeway_dusk", "sky_noon,street_noon,street2_noon", "street3_noon,roofs_noon,roofs2_noon", "temple_noon,aerialwide_noon,citywide_noon", "citystreet_noon,cityshore_noon,spawn_noon", "seamE_noon,seamEair_noon,seamW_noon", "seamWair_noon,bndair_noon,northcls_noon", "guandi_noon,guandi2_noon,xzair_noon", "corridor_noon,ringw_noon,walk_noon", "drive_noon,sdl_noon,airport_noon", "distair_noon,northvil_noon,eastair_noon"]' || format('["{0}"]', inputs.only)) }}
+        only: ${{ fromJSON(github.event_name == 'push' && '["causeway_noon,platform_noon,aerial_noon", "junction_noon,eye_noon,platform_haze_noon", "aerial_haze_noon,junction_haze_noon,causeway_dusk", "sky_noon,street_noon,street2_noon", "street3_noon,roofs_noon,roofs2_noon", "temple_noon,aerialwide_noon,citywide_noon", "citystreet_noon,cityshore_noon,spawn_noon", "seamE_noon,seamEair_noon,seamW_noon", "seamWair_noon,bndair_noon,northcls_noon", "guandi_noon,guandi2_noon,xzair_noon", "corridor_noon,ringw_noon,walk_noon", "drive_noon,sdl_noon,airport_noon", "distair_noon,northvil_noon,eastair_noon"]' || inputs.matrix != '' && inputs.matrix || format('["{0}"]', inputs.only)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90   # city-11: guard only (a slow runner took 30 min for one shot)
     steps:
