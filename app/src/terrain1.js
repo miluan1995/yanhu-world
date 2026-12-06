@@ -128,7 +128,9 @@ export class TerrainShadow {
       this.mInit.uniforms.uH.value = L.hTex; this._pass(this.mInit, L.rt[0]);
       let src = 0; const n = Math.round(Math.log2(L.N));
       Object.assign(this.uStep.uL.value, L.L); this.uStep.uSun.value.set(dx, dz, rise); this.uStep.uN.value = L.N;
-      this.uStep.uHasC.value = li === 1 ? 1 : 0; this.uStep.uCoarse.value = c.rt[c.final].texture; this.uStep.uC.value.copy(c.L);
+      this.uStep.uHasC.value = li === 1 ? 1 : 0; this.uStep.uC.value.copy(c.L);
+      // never bind a texture of the level being drawn (loop 1 bound the coarse level's own target as uCoarse → 'feedback loop' → every 2nd pass dropped)
+      this.uStep.uCoarse.value = li === 1 ? c.rt[c.final].texture : this.lv[1].hTex;
       for (let k = 0; k < n; k++) { this.uStep.uSrc.value = L.rt[src].texture; this.uStep.uS.value = 1 << k; this._pass(this.mStep, L.rt[1 - src]); src = 1 - src; }
       L.final = src; }
     r.setRenderTarget(prevRT); r.xr.enabled = prevXR; r.autoClear = prevAuto;
