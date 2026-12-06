@@ -1,0 +1,90 @@
+{
+  "schema": "yanhu-building-batch/1",
+  "assets": [
+    {
+      "building_id": "B03533",
+      "preset": "B03533.json"
+    },
+    {
+      "building_id": "TEST_RESIDENTIAL_MIDRISE",
+      "synthetic": true,
+      "archetype": "residential_midrise",
+      "width_m": 24,
+      "depth_m": 14,
+      "height_m": 18,
+      "floors": 6,
+      "seed": 1001
+    },
+    {
+      "building_id": "TEST_RESIDENTIAL_RETAIL",
+      "synthetic": true,
+      "archetype": "residential_retail",
+      "width_m": 32,
+      "depth_m": 16,
+      "height_m": 21,
+      "floors": 7,
+      "ground_m": 4.2,
+      "seed": 1002
+    },
+    {
+      "building_id": "TEST_DETACHED_RETAIL",
+      "synthetic": true,
+      "archetype": "detached_retail",
+      "width_m": 18,
+      "depth_m": 12,
+      "height_m": 5,
+      "floors": 1,
+      "seed": 1003
+    },
+    {
+      "building_id": "TEST_OFFICE",
+      "synthetic": true,
+      "archetype": "office",
+      "width_m": 30,
+      "depth_m": 18,
+      "height_m": 30,
+      "floors": 10,
+      "seed": 1004
+    },
+    {
+      "building_id": "TEST_SCHOOL",
+      "synthetic": true,
+      "archetype": "school",
+      "width_m": 48,
+      "depth_m": 16,
+      "height_m": 16,
+      "floors": 4,
+      "seed": 1005
+    },
+    {
+      "building_id": "TEST_CLINIC",
+      "synthetic": true,
+      "archetype": "clinic",
+      "width_m": 36,
+      "depth_m": 20,
+      "height_m": 18,
+      "floors": 5,
+      "seed": 1006
+    },
+    {
+      "building_id": "TEST_WAREHOUSE",
+      "synthetic": true,
+      "archetype": "warehouse_industrial",
+      "width_m": 54,
+      "depth_m": 28,
+      "height_m": 9,
+      "floors": 1,
+      "seed": 1007
+    },
+    {
+      "building_id": "TEST_CIVIC",
+      "synthetic": true,
+      "archetype": "civic_public",
+      "width_m": 40,
+      "depth_m": 22,
+      "height_m": 15,
+      "floors": 3,
+      "seed": 1008
+    }
+  ]
+}
