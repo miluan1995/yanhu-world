@@ -1,38 +1,3 @@
 # Rasters under app/public whose provenance is not (yet) named in CREDITS.md. One line: <path> <reason>.
 # A reason is required. Prefer fixing CREDITS.md and deleting the line; repo_rules.py warns on stale lines.
 # Baseline written by rules-audit-1 (2026-12-07) from origin/main 84d74c8: 35 files.
-app/public/data/saltlake/bake/bake_plain.webp BASELINE rules-audit-1: own Blender Cycles bake output (tools/bake/bake_blender.py); add a CREDITS row naming data/saltlake/bake/
-app/public/data/saltlake/bake/bake_strip.webp BASELINE rules-audit-1: own Blender Cycles bake output (tools/bake/bake_blender.py); add a CREDITS row naming data/saltlake/bake/
-app/public/data/saltlake/bake/lm/lm_arch.webp BASELINE rules-audit-1: own Blender Cycles bake output (tools/bake/bake_blender.py); add a CREDITS row naming data/saltlake/bake/
-app/public/data/saltlake/bake/lm/lm_cwrail.webp BASELINE rules-audit-1: own Blender Cycles bake output (tools/bake/bake_blender.py); add a CREDITS row naming data/saltlake/bake/
-app/public/data/saltlake/bake/lm/lm_platform.webp BASELINE rules-audit-1: own Blender Cycles bake output (tools/bake/bake_blender.py); add a CREDITS row naming data/saltlake/bake/
-app/public/data/saltlake/tex/crust_col.jpg BASELINE rules-audit-1: covered only by the generic "ambientCG / Poly Haven 盐湖泥、盐壳、堤坝贴图 CC0" row; name the source asset ids
-app/public/data/saltlake/tex/crust_nor.jpg BASELINE rules-audit-1: covered only by the generic "ambientCG / Poly Haven 盐湖泥、盐壳、堤坝贴图 CC0" row; name the source asset ids
-app/public/data/saltlake/tex/dyke_col.jpg BASELINE rules-audit-1: covered only by the generic "ambientCG / Poly Haven 盐湖泥、盐壳、堤坝贴图 CC0" row; name the source asset ids
-app/public/data/saltlake/tex/dyke_nor.jpg BASELINE rules-audit-1: covered only by the generic "ambientCG / Poly Haven 盐湖泥、盐壳、堤坝贴图 CC0" row; name the source asset ids
-app/public/data/saltlake/tex/face_col50.jpg BASELINE rules-audit-1: DEM-derived bake colour, 50 m variant of credited tex/face_col.jpg (pipeline/build_saltlake_face.py); name it in the Copernicus row
-app/public/data/saltlake/tex/mud_col.jpg BASELINE rules-audit-1: covered only by the generic "ambientCG / Poly Haven 盐湖泥、盐壳、堤坝贴图 CC0" row; name the source asset ids
-app/public/data/saltlake/tex/mud_nor.jpg BASELINE rules-audit-1: covered only by the generic "ambientCG / Poly Haven 盐湖泥、盐壳、堤坝贴图 CC0" row; name the source asset ids
-app/public/data/saltlake/tex/rip_col.jpg BASELINE rules-audit-1: covered only by the generic "ambientCG / Poly Haven 盐湖泥、盐壳、堤坝贴图 CC0" row; name the source asset ids
-app/public/data/saltlake/tex/rip_nor.jpg BASELINE rules-audit-1: covered only by the generic "ambientCG / Poly Haven 盐湖泥、盐壳、堤坝贴图 CC0" row; name the source asset ids
-app/public/tex/asphalt_02_Diffuse.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/asphalt_02_arm.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/asphalt_02_nor_gl.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/brick_wall_10_Diffuse.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/brick_wall_10_arm.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/brick_wall_10_nor_gl.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/large_grey_tiles_Diffuse.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/large_grey_tiles_arm.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/large_grey_tiles_nor_gl.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/pavement_04_Diffuse.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/pavement_04_arm.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/pavement_04_nor_gl.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/plastered_wall_02_Diffuse.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/plastered_wall_02_arm.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/plastered_wall_02_nor_gl.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/roof_tiles_Diffuse.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/roof_tiles_arm.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/roof_tiles_nor_gl.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/wood_table_001_Diffuse.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/wood_table_001_arm.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one
-app/public/tex/wood_table_001_nor_gl.jpg BASELINE rules-audit-1: CC0 PBR set from v0.2 (1eecc3b), Poly Haven asset name per filename; CREDITS has no row naming app/public/tex/*.jpg — add one

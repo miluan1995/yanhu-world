@@ -7,8 +7,11 @@
 | 3D-GloBFP (Che et al., 2024) | 建筑高度 | CC BY 4.0 |
 | Mapzen / Tilezen Terrain Tiles (SRTM) | 地形 | 公有领域 / 署名 |
 | ESA WorldCover 2021 v200 | 地表覆盖（盐湖条带；r6 起含中条山前平原农田/村镇与山体林草配色、村镇建筑分布） | CC BY 4.0 |
-| Copernicus GLO-30 DEM (© DLR e.V. 2010-2014, © Airbus DS 2014-2018, Copernicus / ESA) | 盐湖地形 (`data/saltlake`)；中条山正面 `data/saltlake/face.bin` + 烘焙色 `tex/face_col.jpg`（`pipeline/build_saltlake_face.py`，由 DEM 派生） | Licence for the use of the Copernicus WorldDEM-30 (COP-DEM-GLO-30-F)：允许复制、分发、公开传播、改编（署名，见下） |
-| ambientCG / Poly Haven | 盐湖泥、盐壳、堤坝贴图 | CC0 |
+| Copernicus GLO-30 DEM (© DLR e.V. 2010-2014, © Airbus DS 2014-2018, Copernicus / ESA) | 盐湖地形 (`data/saltlake`)；中条山正面 `data/saltlake/face.bin` + 烘焙色 `tex/face_col.jpg` 与 50 m 旧版 `tex/face_col50.jpg`（r13，`?face50=1`；配色按 ESA WorldCover，见上行）（`pipeline/build_saltlake_face.py`，由 DEM 派生） | Licence for the use of the Copernicus WorldDEM-30 (COP-DEM-GLO-30-F)：允许复制、分发、公开传播、改编（署名，见下） |
+| ambientCG Snow010A（https://ambientcg.com/view?id=Snow010A，Color + NormalGL，512 px 缩样 → `crust_col.jpg`, `crust_nor.jpg`） | 盐壳 (`data/saltlake/tex/`) | CC0 1.0 |
+| Poly Haven brown_mud_dry（Rob Tuytel，https://polyhaven.com/a/brown_mud_dry，diff + nor_gl，512 px 缩样 → `dyke_col.jpg`, `dyke_nor.jpg`） | 堤坝 / 堤岸土 (`data/saltlake/tex/`) | CC0 1.0 |
+| ambientCG Ground094A（https://ambientcg.com/view?id=Ground094A，Color + NormalGL，512 px 缩样 → `mud_col.jpg`, `mud_nor.jpg`） | 盐池岸湿泥 (`data/saltlake/tex/`) | CC0 1.0 |
+| ambientCG Ground054（https://ambientcg.com/view?id=Ground054，Color + NormalGL，512 px 缩样 → `rip_col.jpg`, `rip_nor.jpg`） | 乱石护坡 (`data/saltlake/tex/`) | CC0 1.0 |
 | Poly Haven leafy_grass (`data/saltlake/tex/grass_col.jpg`, `grass_nor.jpg`，512 px 缩样) | 堤顶绿化带草地（r8） | CC0 |
 | 盐池/堤坝轮廓 | 自绘矢量（参照 2024-04-09 卫星影像描绘，不含任何影像像素） | — |
 | ambientCG Leaking001, Leaking008, ManholeCover008, Grate001 (Lennart Demes) | 钟楼城台流痕、井盖、雨水箅子贴花 (`tex/aging/decals_cc0.webp`) | CC0 |
@@ -23,6 +26,18 @@
 Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 
 仓库不含任何第三方照片；社交平台与新闻图片仅作离线参考，不收录、不转载。
+
+## v0.2 近景 PBR 贴图（`app/public/tex/`，1eecc3b）
+全部 Poly Haven CC0 1.0（https://polyhaven.com/license），1K 原图（Diffuse / ARM / nor_gl）。
+| 素材 | 文件 | 来源 |
+|---|---|---|
+| asphalt_02（Rob Tuytel） | `asphalt_02_Diffuse.jpg`, `asphalt_02_arm.jpg`, `asphalt_02_nor_gl.jpg` | https://polyhaven.com/a/asphalt_02 |
+| brick_wall_10（Dimitrios Savva） | `brick_wall_10_Diffuse.jpg`, `brick_wall_10_arm.jpg`, `brick_wall_10_nor_gl.jpg` | https://polyhaven.com/a/brick_wall_10 |
+| large_grey_tiles（Rob Tuytel） | `large_grey_tiles_Diffuse.jpg`, `large_grey_tiles_arm.jpg`, `large_grey_tiles_nor_gl.jpg` | https://polyhaven.com/a/large_grey_tiles |
+| pavement_04（Jan Burghardt） | `pavement_04_Diffuse.jpg`, `pavement_04_arm.jpg`, `pavement_04_nor_gl.jpg` | https://polyhaven.com/a/pavement_04 |
+| plastered_wall_02（Charlotte Baglioni） | `plastered_wall_02_Diffuse.jpg`, `plastered_wall_02_arm.jpg`, `plastered_wall_02_nor_gl.jpg` | https://polyhaven.com/a/plastered_wall_02 |
+| roof_tiles（Stephan Seeliger） | `roof_tiles_Diffuse.jpg`, `roof_tiles_arm.jpg`, `roof_tiles_nor_gl.jpg` | https://polyhaven.com/a/roof_tiles |
+| wood_table_001（Dimitrios Savva, Rico Cilliers） | `wood_table_001_Diffuse.jpg`, `wood_table_001_arm.jpg`, `wood_table_001_nor_gl.jpg` | https://polyhaven.com/a/wood_table_001 |
 
 ## 工具代码（tools/cine）
 
@@ -39,6 +54,7 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 | Blender 4.2.3 LTS（官方 tarball，仅在 GitHub Actions 中作为工具运行） | Cycles 俯视正交渲染：太阳可见度 + 天空/反弹相对光照 | GPL（工具；仓库不含 Blender 代码） |
 | bishrulhaq/placeforge-landmark `engine/pf_bake.py`（commit ab2ce92） | 方法：俯视光照图、统一灰反照率 (0.34/0.30/0.25) + 漫反射反弹、除以“开阔全日照”参照得相对光照（此处改为逐像素参照）；8 位存图先设色彩空间。`tools/bake/bake_blender.py` 为自写，文件中注明借用处 | MIT，© 2026 Bishrul Haq |
 | EL4CTEO/blender-skills `blender-asset-qa/qa_check.py`（commit e21818b） | 烘焙前硬闸门（工作流运行时克隆，不收录进仓库） | MIT，© 2026 EL4CTEO |
+| 本仓库 Blender 烘焙输出 `data/saltlake/bake/`（`bake_plain.webp`, `bake_strip.webp`：`tools/bake/bake_blender.py` 在 Actions 中烘焙；`lm/lm_arch.webp`, `lm/lm_cwrail.webp`, `lm/lm_platform.webp`：GPU3 Blender 4.2.3 Cycles 光照图，`tools/bake/lm/pack_lm.py` 打包） | 太阳可见度 / 天空遮蔽 / 光照图（不含照片像素） | 本仓库 MIT（同其它自建素材行） |
 
 ### r12 (v0.13) 逐楼立面
 | 来源 | 用途 | 许可 |
