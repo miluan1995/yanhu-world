@@ -15,7 +15,7 @@ import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
-import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
+import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL, RD3, RD3U, rd3Wetness, rd3HeadGLSL, rd3SurfaceGLSL, rd3MarksGLSL, rd3RoughGLSL, rd3NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
 import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
@@ -967,6 +967,7 @@ async function build(scene, ctx) {
       const f3 = (v) => (+v).toFixed(3);
       asph.onBeforeCompile = (sh) => {
         sh.uniforms.uDetW = { value: +(Q.get('detwear') ?? 1) };
+        if (RD3) Object.assign(sh.uniforms, RD3U);   // road-2: wetness uniform (shared, set per frame)
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvm; varying vec2 vUvm; varying vec3 vRdW;')
           .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvm = uvm;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRdW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -997,7 +998,7 @@ async function build(scene, ctx) {
             diffuseColor.rgb *= 1.0 - 0.05 * rdBox(lc, 0.0, 0.35, max(wo, 0.05)) * rdN(vec2(s / 2.0, o));   // oil drip strip mid-lane
             // aggregate speckle, faded once a 4 cm grain is sub-pixel
             float fa = 1.0 - smoothstep(0.02, 0.08, max(wo, ws));
-            diffuseColor.rgb *= mix(1.0, 0.86 + 0.28 * rdH(floor(P * 25.0)), fa * 0.6);`}
+            diffuseColor.rgb *= mix(1.0, 0.86 + 0.28 * rdH(floor(P * 25.0)), fa * 0.6);`}${RD3 ? rd3SurfaceGLSL(cH) + rd3MarksGLSL({ cH, TL, ZB, MK }) : `
             // markings (white / yellow coverage)
             float wht = 0.0, yel = 0.0;
             wht = max(wht, rdBox(o, ${f3(cH - 0.4)}, 0.10, wo));
@@ -1023,15 +1024,15 @@ async function build(scene, ctx) {
             keepW = mix(1.0, keepW, uDetW); keepY = mix(1.0, keepY, uDetW);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.80, 0.77), wht * keepW * 0.92);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.52, 0.16), yel * keepY * 0.9);
-            vRdPaint = max(wht * keepW, yel * keepY);
+            vRdPaint = max(wht * keepW, yel * keepY);`}
           }`)
-          .replace('#include <common>', '#include <common>\nfloat vRdPaint = 0.0;' + (RD2 ? '\nfloat vRdWp = 0.0; ' + rd2HeadGLSL : ''))
+          .replace('#include <common>', '#include <common>\nfloat vRdPaint = 0.0;' + (RD2 ? '\nfloat vRdWp = 0.0; ' + rd2HeadGLSL : '') + (RD3 ? '\n' + rd3HeadGLSL : ''))
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (RD2
             ? `roughnessFactor = sqrt(roughnessFactor * roughnessFactor + vRdVar) - ${f3(RD2.polish)} * vRdWp;   // road-1: faded aggregate slope variance → roughness; polished wheel paths\n` : '')
-            + 'roughnessFactor = mix(roughnessFactor, 0.62, vRdPaint);')
-          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (RD2 ? '\n' + rd2NormalGLSL : ''));
+            + (RD3 ? rd3RoughGLSL() : 'roughnessFactor = mix(roughnessFactor, 0.62, vRdPaint);'))
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (RD2 ? '\n' + rd2NormalGLSL : '') + (RD3 ? '\n' + rd3NormalGLSL : ''));
       };
-      asph.customProgramCacheKey = () => 'sl-road-det' + (MK.length ? '-mk' : '') + (RD2 ? '-rd2' : '');
+      asph.customProgramCacheKey = () => 'sl-road-det' + (MK.length ? '-mk' : '') + (RD2 ? '-rd2' : '') + (RD3 ? '-rd3' : '');
     }
     asph.userData.hooks = ['slroad'];
     const [road] = ribbon(cl, cy, [[-cH, 0, cH, 0]]);
@@ -1043,6 +1044,7 @@ async function build(scene, ctx) {
       road.setAttribute('uvm', new THREE.BufferAttribute(uvm, 2));
     }
     const rm = new THREE.Mesh(road, asph); rm.receiveShadow = true; root.add(rm);
+    if (RD3 && DET) rm.onBeforeRender = () => { RD3U.uRdWet.value = rd3Wetness(); };   // road-2: wet only under rain
     const b0 = cH, b1 = cH + S.belt, w1 = b1 + S.walk, c1 = half;   // 12, 18, 22, 25
     const kerbMat = new THREE.MeshStandardMaterial({ color: M1.kerb.color, roughness: M1.kerb.roughness });   // M1 kerb
     if (Q.get('kerbd') !== '0') worldDetail(kerbMat, 'stone');   // r11: granite kerb speckle + 1 m joints (?kerbd=0 off)
