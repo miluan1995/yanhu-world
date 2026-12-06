@@ -1,6 +1,6 @@
 {
  "schema": "yanhu-asset/1",
- "updated": "2026-12-06 23:28 CST",
+ "updated": "2026-12-06 23:25 CST",
  "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
  "refs": {
   "main": "f887184",
@@ -4550,6 +4550,241 @@
     }
    ],
    "next": "—"
+  },
+  {
+   "status": "research",
+   "branch": "det-veh-1",
+   "commit": "—",
+   "flag": "?veh=1",
+   "live_version": null,
+   "sources": [],
+   "impl_note": "未实现；占位形状由 I1 (det-veh-i1) 提供",
+   "draws": 0,
+   "textures": [],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": "ws:work/det-veh-1/INTERACT2.md",
+   "report": "ws:work/det-veh-1/REF.md",
+   "kit_status": "research",
+   "version": "v0",
+   "id": "veh.bus",
+   "zh": "运城公交 大运纯电动城市客车",
+   "category": "公共载具",
+   "tris": {
+    "hi": 12000,
+    "lo": null,
+    "other": {
+     "bones_budget": 3000,
+     "mat_budget": 300
+    }
+   },
+   "lod_m": null,
+   "dims": {
+    "L": 10.5,
+    "W": 2.5,
+    "H": [
+     3.05,
+     3.2
+    ],
+    "wb": 6.1,
+    "oh_f": 2.225,
+    "oh_r": 2.175,
+    "track_f": [
+     2.097,
+     2.115
+    ],
+    "track_r": [
+     1.86,
+     1.885
+    ],
+    "tyre": "275/70R22.5",
+    "turn_circle_m": [
+     22,
+     25
+    ]
+   },
+   "variants": [
+    "CGC6106BEV1JACKJATM (最可能)",
+    "CGC6106BEV1PAQHJATM"
+   ],
+   "spec": [
+    "工信部公告第289批 CGC6106BEV1JACKJATM (2020) 尺寸 10500×2500×3050/3200; 电池 148 vs 162.3 kWh【待确认】",
+    "车内国标值(非运城实测): 地板≤380 mm; 首级踏步≤340/360; 双开门≥1100–1200, 单开门≥650, 门高≥1800; 走道前≥800/后≥500; 车内高≥2200; 座宽420/840, 座距≥680; 扶手800–1950 离地 (JT/T 888, GB 19260, GB 13094)",
+    "载客 84/75/67, 座 10–39; 票价 1 元(88路 2 元); 2025-12-31 起城市通小程序",
+    "真实线路 6 路: 福同惠老字号→鼓楼→南城墙街→池神庙→盐湖景区 (2023 线路表)",
+    "交互: 3.2 m 请求开门, 「滴·1元」, 后轴内切, 起步≈1.0 m/s², 停靠 20–30 s, 限速≈40 km/h【估】",
+    "参考: REF.md 公交 19 张 (4 张 © chinabuses 仅本地); BLUEPRINTS.md; 大运无客车外观专利 (PATENTS.md)"
+   ],
+   "gaps": [
+    "无三视线图",
+    "司机区/刷卡机/LED屏/轮椅位无运城资料",
+    "模型未做"
+   ],
+   "history": [
+    {
+     "v": "v0",
+     "date": "2026-12-06",
+     "commit": "— (research)",
+     "what": "研究入档: 型号/尺寸/车内国标/线路/交互参数 (det-veh-ref, det-veh-bp, det-veh-int, det-veh-int2)"
+    }
+   ],
+   "next": "I6 坐公交; 建模"
+  },
+  {
+   "status": "research",
+   "branch": "det-veh-1",
+   "commit": "—",
+   "flag": "?veh=1",
+   "live_version": null,
+   "sources": [],
+   "impl_note": "未实现；占位形状由 I1 (det-veh-i1) 提供",
+   "draws": 0,
+   "textures": [],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": "ws:work/det-veh-1/INTERACT2.md",
+   "report": "ws:work/det-veh-1/REF.md",
+   "kit_status": "research",
+   "version": "v0",
+   "id": "veh.taxi",
+   "zh": "运城出租 比亚迪秦EV / 吉利帝豪EV",
+   "category": "公共载具",
+   "tris": {
+    "hi": 10000,
+    "lo": null,
+    "other": {
+     "bones_budget": 2000,
+     "mat_budget": 150
+    }
+   },
+   "lod_m": null,
+   "dims": {
+    "qin": {
+     "L": 4.675,
+     "W": 1.77,
+     "H": 1.5,
+     "wb": 2.67,
+     "oh_f": 0.96,
+     "oh_r": 1.045,
+     "track": [
+      1.525,
+      1.52
+     ],
+     "tyre": [
+      "205/55R16",
+      "205/50R17"
+     ]
+    },
+    "emgrand_pro": {
+     "L": 4.755,
+     "W": 1.802,
+     "H": 1.503,
+     "wb": 2.7,
+     "oh_f": 0.976,
+     "oh_r": 1.079,
+     "track": [
+      1.565,
+      1.569
+     ],
+     "tyre": [
+      "205/60R16",
+      "215/50R17"
+     ]
+    }
+   },
+   "variants": [
+    "BYD7005BEVA4 (秦EV, 第330批)",
+    "MR7002BEV22 帝豪EV (4736×1804×1503)",
+    "MR7002BEV28 帝豪EV Pro"
+   ],
+   "spec": [
+    "外观专利(无尺寸, 按公告尺寸缩放): 秦 CN305376122S 龙颜三厢(外形推断); 帝豪 CN304656881S; 另 CN306540582S, CN304117073S, CN306646339S",
+    "车内: T形中控, 10.1寸旋转屏, 5寸仪表 (出行版 8寸屏+塑料方向盘, 冲突【待确认】); 方向盘Ø≈370【估】; H点≈280【估】",
+    "计价(2021, 待核2026): 起步 5 元/2 km, 1.5 元/km; 夜间 22:00–06:00 5.5 元/2 km, 1.8 元/km; >6 km 加收 50%; 每等 2.5 min 计 0.5 km; 顶灯 空车红/载客绿",
+    "交互: 地图点目的地, 默认后排车窗视角, 计价器常显, 跳过同价/×4; 限速≈60 km/h【估】"
+   ],
+   "gaps": [
+    "隔板/计价器位置无运城资料",
+    "专利图未下载到本地",
+    "模型未做"
+   ],
+   "history": [
+    {
+     "v": "v0",
+     "date": "2026-12-06",
+     "commit": "— (research)",
+     "what": "研究入档: 型号/尺寸/外观专利/计价/交互参数"
+    }
+   ],
+   "next": "I4 打车; I5 开出租; 建模"
+  },
+  {
+   "status": "research",
+   "branch": "det-veh-1",
+   "commit": "—",
+   "flag": "?veh=1",
+   "live_version": null,
+   "sources": [],
+   "impl_note": "未实现；占位形状由 I1 (det-veh-i1) 提供",
+   "draws": 0,
+   "textures": [],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": "ws:work/det-veh-1/INTERACT2.md",
+   "report": "ws:work/det-veh-1/REF.md",
+   "kit_status": "research",
+   "version": "v0",
+   "id": "veh.ebike",
+   "zh": "共享电动车 小蓝 (小彬/唐·大唐)",
+   "category": "公共载具",
+   "tris": {
+    "hi": 3000,
+    "lo": null,
+    "other": {
+     "bones_budget": 400
+    }
+   },
+   "lod_m": null,
+   "dims": {
+    "L": 1.75,
+    "wb": 1.25,
+    "seat_h_min": 0.635,
+    "note": "未公布; 估"
+   },
+   "variants": [
+    "小彬 (CN307071731S 外观, CN113706791B 结构)",
+    "唐·大唐 (无专利命中)"
+   ],
+   "spec": [
+    "专利: 小彬外观 CN307071731S 7视图; 结构 CN113706791B Fig.1 线图 (ebike/blueprints/)",
+    "部件: 车把, 脚踏板, 翻盖座垫(下储物), 前车架4槽充电宝盒, 头盔套分配器, 智能头盔, 电量显示, 车篮",
+    "限速 6.94 m/s = 25 km/h (GB 17761); 25 km/h 时转向≈5.3°, 最小转弯半径 13.5 m; δmax=atan(WB·g·tan20°/v²)",
+    "交互: 提示 2.0 m, 搜索 6 m, 上车 <0.55 m/s, 下车 <1.1 m/s, 350 ms; 解锁卡(电量/续航)→戴头盔通电→骑→P点框内且方向±30°还车, 自动摆正",
+    "价格(2021, 待核2026): 2 元/30 min, 之后 1 元/10 min(小彬) 或 1 元/15 min(唐·大唐); P点外 5 元, 服务区外 15 元; 服务区南至滨湖大道"
+   ],
+   "gaps": [
+    "型号/CCC未查到",
+    "实拍无开放许可",
+    "模型未做(占位 I1)"
+   ],
+   "history": [
+    {
+     "v": "v0",
+     "date": "2026-12-06",
+     "commit": "— (research)",
+     "what": "研究入档: 专利/部件/限速/交互/价格"
+    }
+   ],
+   "next": "I1 上下车 (det-veh-i1 进行中) → I2 骑行"
   }
  ]
 }
