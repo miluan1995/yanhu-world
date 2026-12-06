@@ -17,7 +17,7 @@
 | 变体 | — |
 | 研究 | ws:work/det-water-1/RESEARCH.md |
 | 报告 | ws:work/det-water-1/REPORT.md |
-| 下一步 | det-water R0–R7 待批 |
+| 下一步 | L03 gate: regs FLIP ≤.015 ×8 + eye check wet band at waterline (else &swl=±0.3) → v2-pre branch_only if PASS |
 
 ## 源文件
 - `app/src/saltlake.js` — build (---------- brine ---------- 段), rippleNormals, planar mirror pass (Lengyel/clip plane)
@@ -27,7 +27,7 @@
 
 ## Lookdev
 - 镜头: causeway_noon, platform_noon
-- 最新运行: —
+- 最新运行: det-water-1 a92ce54 ?wat2=1 R1 shoreline: LD_off 47661478392 (done) / LD_on 47661489658 / SL_off 47661500193 / SL_on 47661520947 (gate pending)
 - 图: —
 
 ## 真实规格/参照

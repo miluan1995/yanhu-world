@@ -17,7 +17,7 @@
 | 变体 | lawn_mix, maidong |
 | 研究 | ws:work/det-grass-1/RESEARCH.md |
 | 报告 | ws:work/grass-2/REPORT.md |
-| 下一步 | grass-2 gate 结论; det-grass R0–R6 待批 |
+| 下一步 | L25 gate: pick gr4lb (2.5 overshoots L* 45 vs 38 → expect 1.8 or lower), R1 curved/clumped blades + GL 0, eye_noon ≤ base+.002 → v4 branch_only |
 
 ## 源文件
 - `app/src/modules/grass.js` — grassField, coverageTexture, salineCanvas, GR2
@@ -28,8 +28,8 @@
 
 ## Lookdev
 - 镜头: eye_noon (唯一受影响)
-- 最新运行: 【待确认】
-- 图: 【待确认】
+- 最新运行: det-grass-1 R0 9daf07a / R1 5fcbd5e ?gr4=1: R0_lb25 47661539685 done (belt L* 45.3 = overshoot, GL 0, 1 m cam above turf); R0_before 47661516237 / R0_after 47661528424 / R1_after 47661718219 pending
+- 图: ws:work/det-grass-1/shots/R0_lb25/lookdev_grass_noon.png (lb 2.5 only)
 
 ## 真实规格/参照
 - work/ref-grass-2/GRASS2.md (D1/13 视高照片 b* +37)

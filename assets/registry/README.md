@@ -28,10 +28,10 @@
 | [板楼标准开间](bm.bay_slab.md) `bm.bay_slab` | 建筑模块 | v2 | 仅分支 | det-bldg-1 / ?bldg2=1 | 0 / 0 | det-bldg-1 R2: 加强 reveal 阴影 |
 | [2000s 白瓷砖住宅](bm.bay_tile_white.md) `bm.bay_tile_white` | 建筑模块 | v2 | 仅分支 | det-bldg-1 / ?bldg2=1 | 0 / 0 | det-bldg-1 R2 (fwidth fade + 防盗网/阳台) |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
-| [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v3 | 仅分支 | grass-2 / ?gr3=1 | — | grass-2 gate 结论; det-grass R0–R6 待批 |
+| [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v3 | 仅分支 | grass-2 / ?gr3=1 | — | L25 gate: pick gr4lb (2.5 overshoots L* 45 vs 38 → expect 1.8 or lower), R1 curved/clumped blades + GL 0, eye_noon ≤ base+.002 → v4 branch_only |
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v3 | 仅分支 | det-road-1 / ?rd4=1 (&rd4r2=0 关 R2) | — | R3: 单张打包 RGBA8 256² / 1 m tile (r 亮度 g 高度 b 粗糙 a AO) = 349 525 B ✓, 斜率由高度导数求; 删 2048²/1024² 路径; 固定 k=2.197 去 ReadPixels; 空隙密度减半, 石子 16→10–12 mm, 2 m Lsd ≤30; 补 CREDITS night-street MIT; 40 m 重拍 |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 12000 / ? | I6 坐公交; 建模 |
-| [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 3000 / ? | I1 上下车 (det-veh-i1 进行中) → I2 骑行 |
+| [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 3000 / ? | I1 gate (det-veh-1 gate.py: F/E/tap 10/10, refuse at speed, GL 0, veh-off Δ≤.005) → v1 placeholder if PASS → I2 骑行/解锁 |
 | [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 10000 / ? | I4 打车; I5 开出租; 建模 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
 | [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v0 | 研究/未过 | lm-1 / — | — | 照片核对 → lm-2 构建 |
@@ -57,7 +57,7 @@
 | [法桐/悬铃木](ve.fatong.md) `ve.fatong` | 树木 | v1 | main 已上线 | main / 默认 | 900 / 40 | — |
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
-| [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v1 | main 已上线 | main / 默认 | — | det-water R0–R7 待批 |
+| [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v1 | main 已上线 | main / 默认 | — | L03 gate: regs FLIP ≤.015 ×8 + eye check wet band at waterline (else &swl=±0.3) → v2-pre branch_only if PASS |
 | [解州关帝庙建筑群](lm.xiezhou.md) `lm.xiezhou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [钟楼 (程序生成楼阁)](lm.zhonglou.md) `lm.zhonglou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [污渍/井盖贴花](tex.decals.md) `tex.decals` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |

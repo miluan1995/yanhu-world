@@ -17,7 +17,7 @@
 | 变体 | 小彬 (CN307071731S 外观, CN113706791B 结构), 唐·大唐 (无专利命中) |
 | 研究 | ws:work/det-veh-1/INTERACT2.md |
 | 报告 | ws:work/det-veh-1/REF.md |
-| 下一步 | I1 上下车 (det-veh-i1 进行中) → I2 骑行 |
+| 下一步 | I1 gate (det-veh-1 gate.py: F/E/tap 10/10, refuse at speed, GL 0, veh-off Δ≤.005) → v1 placeholder if PASS → I2 骑行/解锁 |
 
 ## 源文件
 - —
@@ -27,7 +27,7 @@
 
 ## Lookdev
 - 镜头: —
-- 最新运行: —
+- 最新运行: I1 cbea5be ?veh=1: V1b 47664954146 / V2b 47664964984 (gate pending 00:00 2026-12-07, SwiftShader still rendering); main baseline B 47664897754 done
 - 图: —
 
 ## 真实规格/参照

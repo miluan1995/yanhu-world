@@ -3446,8 +3446,8 @@
     "shots": [
      "eye_noon (唯一受影响)"
     ],
-    "latest_run": "【待确认】",
-    "image": "【待确认】"
+    "latest_run": "det-grass-1 R0 9daf07a / R1 5fcbd5e ?gr4=1: R0_lb25 47661539685 done (belt L* 45.3 = overshoot, GL 0, 1 m cam above turf); R0_before 47661516237 / R0_after 47661528424 / R1_after 47661718219 pending",
+    "image": "ws:work/det-grass-1/shots/R0_lb25/lookdev_grass_noon.png (lb 2.5 only)"
    },
    "research": "ws:work/det-grass-1/RESEARCH.md",
    "report": "ws:work/grass-2/REPORT.md",
@@ -3479,7 +3479,7 @@
      "what": "grass-2: 视高 ≤16 m 黄绿草 (F1–F6: 高光削减, 三频斑驳, 叶片根暗尖亮, 干草场 fBm); 未合并"
     }
    ],
-   "next": "grass-2 gate 结论; det-grass R0–R6 待批"
+   "next": "L25 gate: pick gr4lb (2.5 overshoots L* 45 vs 38 → expect 1.8 or lower), R1 curved/clumped blades + GL 0, eye_noon ≤ base+.002 → v4 branch_only"
   },
   {
    "id": "ve.lowpoly_far",
@@ -3741,7 +3741,7 @@
      "causeway_noon",
      "platform_noon"
     ],
-    "latest_run": null,
+    "latest_run": "det-water-1 a92ce54 ?wat2=1 R1 shoreline: LD_off 47661478392 (done) / LD_on 47661489658 / SL_off 47661500193 / SL_on 47661520947 (gate pending)",
     "image": null
    },
    "research": "ws:work/det-water-1/RESEARCH.md",
@@ -3763,7 +3763,7 @@
      "what": "卤水: 平面镜像 + 涟漪法线 + 池塘弱镜像 (live)"
     }
    ],
-   "next": "det-water R0–R7 待批"
+   "next": "L03 gate: regs FLIP ≤.015 ×8 + eye check wet band at waterline (else &swl=±0.3) → v2-pre branch_only if PASS"
   },
   {
    "id": "env.mtn",
@@ -4766,7 +4766,7 @@
    "textures": [],
    "lookdev": {
     "shots": [],
-    "latest_run": null,
+    "latest_run": "I1 cbea5be ?veh=1: V1b 47664954146 / V2b 47664964984 (gate pending 00:00 2026-12-07, SwiftShader still rendering); main baseline B 47664897754 done",
     "image": null
    },
    "research": "ws:work/det-veh-1/INTERACT2.md",
@@ -4814,7 +4814,7 @@
      "what": "研究入档: 专利/部件/限速/交互/价格"
     }
    ],
-   "next": "I1 上下车 (det-veh-i1 进行中) → I2 骑行"
+   "next": "I1 gate (det-veh-1 gate.py: F/E/tap 10/10, refuse at speed, GL 0, veh-off Δ≤.005) → v1 placeholder if PASS → I2 骑行/解锁"
   }
  ]
 }
