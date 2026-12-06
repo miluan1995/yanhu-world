@@ -12,8 +12,10 @@ narrower question: *did this change move the picture?*
 ## Rules
 
 - **Same renderer.** Baselines and candidates must be rendered by the same backend
-  (SwiftShader on `ubuntu-latest`, or the RTX 2070S self-hosted runner). A renderer swap is a
-  baseline refresh, not a gate failure - but never mix them in one comparison.
+  The gate renders on the self-hosted RTX 2060 runner **wb-2060s** (`SHOT_GPU=1`, ANGLE/D3D11);
+  the committed baselines are RTX 2060 renders, and the gate's compare job fails if a candidate's
+  `timing.json` renderer is not the 2060 (`vars.GATE_RENDERER_RE`, default `RTX 2060`). Never compare
+  2060 vs SwiftShader vs 3070 images; a renderer swap is a baseline refresh, not a gate result.
 - **Band.** default `dFLIP <= 0.015` (ci-gate-on 12-07; static noon shots re-render at ~.0015, the dusk shot at ~.012), per-shot overrides `{shot: band}` in `bands.json` (to be measured by measure_bands.py),
   plus `dluma_p50 <= 2.0` and `dsat <= 0.01` as report-only secondary checks (`--stats-report-only` in CI).
 - **Refresh = a picture change.** `bash tools/cine/baselines/refresh.sh` re-renders and
@@ -22,17 +24,32 @@ narrower question: *did this change move the picture?*
 - **Shot list.** The 8 salt-lake gate shots + 4 regression shots (temple / causeway_dusk /
   street / citywide) - the same set the push review list uses as shard 0.
 
-## Refreshing on the gate runner (hosted ubuntu-latest)
+## When the gate runs (and the merge rule)
+
+- Triggers: **push to any branch except `main`**, and `workflow_dispatch`. There is no
+  `pull_request` trigger: this is a public repo and the render job runs on a self-hosted PC, which
+  must never execute code from a pull_request event. A PR is judged by the push run on its head sha.
+- Jobs: `build` (hosted: city-tiles / ring-data / streets + vite build -> `dist-gate-<run>`),
+  `render` (`vars.GATE_RUNNER` or `["self-hosted","windows","gpu2060"]`, 12 shots at 1024x576),
+  `compare` (hosted: renderer check + `ci_gate.py`). One run per ref; a newer push cancels the older.
+- A push whose diff vs `origin/main` touches no render path (`app/`, `tools/shots/`, `tools/cine/`,
+  `pipeline/`, `.github/`) is green without rendering.
+- **Merge rule:** `main` is only fast-forward pushed, and only to a sha whose push gate run is
+  green (plus Repo rules where that workflow exists). Pages deploys from `main`.
+
+## Refreshing the baselines (on wb-2060s)
 
 `refresh.sh` is the local recipe, but its build skips the city-tiles / ring-data / streets
 composite actions the gate's build job runs. To render baselines on exactly the gate's build +
 renderer, dispatch the shots workflow on main and copy its PNGs:
 
-    shots.yml  ref=main  only=<the 12 GATE_SHOTS>  runner="ubuntu-latest"  gpu=0  extra=''
-    -> artifact shots-<run_number>-0: <shot>.png (1024x576) -> tools/cine/baselines/<shot>.png
+    shots.yml  ref=main  only=<the 12 GATE_SHOTS>  runner=["self-hosted","windows","gpu2060"]  gpu=1  extra=''
+    -> artifact shots-<run_number>-0: <shot>.png (1024x576) + timing.json -> tools/cine/baselines/<shot>.png
 
-The first baselines (ci-gate-on, 2026-12-07) came from shots run 47673075414 on main 84d74c8.
+Check `timing.json`: every shot `ok`, renderer = the RTX 2060 (ANGLE/D3D11).
 
+The first baselines (ci-gate-enable-3, 2026-12-07) came from shots run 47683690249 on main 84d74c8
+(wb-2060s, `ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 SUPER ... Direct3D11 ...)`, dist of run 47673075414).
 ## Installing the workflow
 
 The workflow source is `tools/cine/baselines/ci-gate.yml` (it lives here because writing
@@ -42,5 +59,5 @@ token does not have):
     bash tools/cine/baselines/install-workflow.sh   # -> .github/workflows/ci-gate.yml
     git add .github/workflows/ci-gate.yml && git commit -m "ci-gate: install the render gate workflow"
 
-Until the baselines exist the workflow stays inactive (green + a note), so it costs no runner
-minutes and never blocks a PR for the wrong reason.
+Until the baselines exist the workflow stays inactive (green + a note). Edit the source here and
+copy it over the installed file (the script refuses to overwrite); keep the two identical.

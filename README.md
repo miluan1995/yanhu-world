@@ -19,6 +19,10 @@ WASD/方向键 移动 · Shift 跑 · 空格 跳 · 鼠标拖动 转视角 · �
 - `pipeline/build_world.py` 离线数据管线（输入为原始数据，不在仓库内）→ `app/public/data/`
 - `app/` Three.js + Vite 前端
 
+## 合并规则 / 渲染门禁
+- `main` 只做快进（FF）推送，且只能推到**该 head sha 上的 push 门禁（Render gate, `.github/workflows/ci-gate.yml`）已绿**的提交；Pages（`pages.yml`）随 main 部署。
+- 门禁在自托管 GPU 机 wb-2060s（RTX 2060）上跑 12 个门禁镜头，对比 `tools/cine/baselines/` 基线，dFLIP 带 .015。只在推送非 main 分支和手动触发时运行（公开仓库：自托管 runner 永不跑 pull_request）。详见 `tools/cine/baselines/README.md`。
+
 ## 待确认
 盬街长度（地图约 762 m / 官方 1290 m）、鼓楼城台尺寸、钟楼小区各楼层数、3D-GloBFP 高层高度偏低。
 
