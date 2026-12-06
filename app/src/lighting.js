@@ -180,10 +180,10 @@ const AtmoGradeShader = {
     sat: { value: 1.0 }, satG: { value: 1.0 }, satB: { value: 1.0 }, hueG: { value: 0.0 }, amt: { value: 1.0 },
     tDepth: { value: null }, hasD: { value: 0 }, cNear: { value: 0.3 }, cFar: { value: 6000 }, pInv: { value: new THREE.Matrix4() }, cWorld: { value: new THREE.Matrix4() },
     farAmt: { value: 0 }, fD0: { value: 2500 }, fD1: { value: 5000 }, fWL: { value: -44.25 },
-    tMir: { value: null }, mTex: { value: new THREE.Matrix4() }, mfAmt: { value: 0 } },
+    tMir: { value: null }, mTex: { value: new THREE.Matrix4() }, mfAmt: { value: 0 }, g3ag: { value: 0 }, g3h: { value: new THREE.Vector2(16, 28) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float blk, wht, gam, stS, stH, sat, satG, satB, hueG, amt; varying vec2 vUv;
-    uniform sampler2D tDepth; uniform float hasD, cNear, cFar, farAmt, fD0, fD1, fWL; uniform mat4 pInv, cWorld; uniform sampler2D tMir; uniform mat4 mTex; uniform float mfAmt;
+    uniform sampler2D tDepth; uniform float hasD, cNear, cFar, farAmt, fD0, fD1, fWL; uniform mat4 pInv, cWorld; uniform sampler2D tMir; uniform mat4 mTex; uniform float mfAmt; uniform float g3ag; uniform vec2 g3h;
     vec3 hsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
       vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y);
       return vec3(abs(q.z + (q.w - q.y) / (6. * d + 1e-10)), d / (q.x + 1e-10), q.x); }
@@ -204,15 +204,20 @@ const AtmoGradeShader = {
       c = mix(vec3(L2), c, sat * (1.0 + (satG - 1.0) * wG + (satB - 1.0) * wB));
       // look-4: far land (中条山 + the plain beyond the lake, 2.5 → 5 km, ≥ 5–15 m above the brine; GTAO prepass depth, sky = 1)
       // keeps its own colour: the noon fit (sat .7, blue-grey .4) turned the dark teal-green range of the stills pale grey (?agfar=)
-      float wF = 0.0;
-      if (hasD > 0.5 && farAmt > 0.0) { float d = texture2D(tDepth, vUv).x;
+      float wF = 0.0, wN = 0.0;
+      if (hasD > 0.5 && (farAmt > 0.0 || g3ag > 0.0)) { float d = texture2D(tDepth, vUv).x;
         if (d < 0.99999) { vec4 vp = pInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vp /= vp.w;
           vec3 wp = (cWorld * vec4(vp.xyz, 1.0)).xyz;
-          wF = smoothstep(fD0, fD1, length(vp.xyz)) * smoothstep(fWL + 5.0, fWL + 15.0, wp.y);
+          // grass-2 (?gr3=1, ?gr3ag): near vegetation seen from eye level keeps its own colour — the noon fit (yellow-green sat ×.385,
+          // hue push to olive, blue split-tone in the shadows) was fitted to the drone stills; it made the eye-level verge colour of
+          // D1/13 unreachable for any albedo (work/grass-2/tools/agsim.py). Camera ≤ g3h.x m above the brine (→ 0 at g3h.y), ≤ 40 m (→ 0 at 90 m), yellow-green hues only.
+          if (g3ag > 0.0) { vec3 hh = hsv(max(c0, 0.0));
+            wN = g3ag * (1.0 - smoothstep(g3h.x, g3h.y, cWorld[3].y - fWL)) * (1.0 - smoothstep(40.0, 90.0, length(vp.xyz))) * bump(hh.x, 0.25, 0.13) * smoothstep(0.06, 0.18, hh.y); }
+          if (farAmt > 0.0) wF = smoothstep(fD0, fD1, length(vp.xyz)) * smoothstep(fWL + 5.0, fWL + 15.0, wp.y);
           // look-5 (#37): brine (−1.5…+.15 m about the lake level) that mirrors far land — read from the planar mirror RT's alpha mark (saltlake.js, ?mfag=)
-          if (mfAmt > 0.0 && wp.y < fWL + 0.15 && wp.y > fWL - 1.5) { vec4 mp = mTex * vec4(wp, 1.0); vec2 muv = mp.xy / mp.w;
+          if (farAmt > 0.0 && mfAmt > 0.0 && wp.y < fWL + 0.15 && wp.y > fWL - 1.5) { vec4 mp = mTex * vec4(wp, 1.0); vec2 muv = mp.xy / mp.w;
             if (muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0) wF = max(wF, mfAmt * clamp(1.0 - texture2D(tMir, muv).a, 0.0, 1.0)); } } }
-      gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt * (1.0 - farAmt * wF)), 1.0);   // amt: zone × daylight (update())
+      gl_FragColor = vec4(mix(c0, clamp(c, 0.0, 1.0), amt * (1.0 - farAmt * wF) * (1.0 - wN)), 1.0);   // amt: zone × daylight (update())
     }` };
 // exposure-1 (default on, ?ex2=0 off; IMPOSSIBLE #36/#41) · display-referred tone curve, last pass. The metered EV already puts the drone stills' sky on
 // the photo (sky photo/render .98–.99, causeway/platform) — the gap is the mid-tones: land/road/struct read 1.4–1.8× too dark in the
@@ -385,6 +390,7 @@ export class Lighting {
         for (const k in AG_DEF) { const q = QS.get('ag' + k); a.uniforms[k].value = q !== null ? +q : AG_DEF[k]; }
         // look-4: far-land weight from the GTAO prepass depth (camera matrices by reference, near/far + depth refreshed per frame)
         a.uniforms.farAmt.value = +(QS.get('agfar') ?? AG_FAR); a.uniforms.pInv.value = camera.projectionMatrixInverse; a.uniforms.cWorld.value = camera.matrixWorld;
+        if (QS.get('gr3') === '1' && QS.get('gr2') !== '0') { a.uniforms.g3ag.value = +(QS.get('gr3ag') ?? 1); a.uniforms.g3h.value.set(+(QS.get('gr3h0') ?? 16), +(QS.get('gr3h1') ?? 28)); }   // grass-2: eye-level near-vegetation exemption
         { const rr = a.render.bind(a); a.render = (...args) => { const u = a.uniforms, g = this.gtao;
           u.hasD.value = g && g.enabled && g.depthTexture ? 1 : 0; u.tDepth.value = g ? g.depthTexture : null; u.cNear.value = camera.near; u.cFar.value = camera.far;
           { const M = window.__sl?.mirror, mf = +(window.__slMfag ?? 0); u.mfAmt.value = M && mf > 0 ? mf : 0; if (M) { u.tMir.value = M.rt.texture; u.mTex.value = M.texM; } }   // look-5
