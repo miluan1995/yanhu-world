@@ -62,7 +62,7 @@ def _metadata(record, root, lod0, lod1, collision, entrance):
     root["height_m"]=float(record.height_m)
     root["floors"]=float(record.floors)
     root["facade_style"]=record.facade_style_name
-    root["source"]="app/public/data/buildings.json + facades.json + bldg_floors.json"
+    root["source"]=("synthetic sample config 【估】" if record.overrides.get("synthetic") else "app/public/data/buildings.json + facades.json + bldg_floors.json")
     root["source_index"]=int(record.source_index)
     root["synthetic"]=bool(record.overrides.get("synthetic",False))
     root["estimated"]=bool(record.overrides.get("estimated",False))
@@ -122,11 +122,12 @@ def generate_building(record, collection_name=None):
     upper_h=float(record.storey_m if record.storey_m>0 else 3.0)
     upper_count=max(1,int(math.ceil((record.height_m-ground_h)/upper_h)))
     bay_w=edge["length"]/bays
+    is_shop=bool(record.overrides.get("is_shop",record.is_shop))
     # Ground-floor bays: alternate glazing/shutter pattern where supplied.
     pattern=record.overrides.get("storefront_pattern",[])
     for i in range(bays):
         along=(i+0.5)*bay_w
-        if record.is_shop:
+        if is_shop:
             kind=pattern[i%len(pattern)] if pattern else "storefront_glass"
             components.create_shopfront(record.building_id,edge,along,record.base_y_m,
                 max(0.8,bay_w*0.82),ground_h,lod0,kind)
@@ -134,8 +135,8 @@ def generate_building(record, collection_name=None):
             components.create_entrance(record.building_id,edge,along,record.base_y_m,
                 1.8, min(2.4,ground_h),entrance_col,"residential")
     # Retail building gets one clearly marked retail entrance as a separate trigger.
-    entrance_kind="retail" if record.is_shop else "residential"
-    entrance_width=2.4 if record.is_shop else 1.8
+    entrance_kind="retail" if is_shop else "residential"
+    entrance_width=2.4 if is_shop else 1.8
     entrance_along=edge["length"]*0.5
     trigger=components.create_entrance(record.building_id,edge,entrance_along,
         record.base_y_m,entrance_width,min(2.4,ground_h),entrance_col,entrance_kind)
