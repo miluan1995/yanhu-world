@@ -1,0 +1,28 @@
+name: Blender F1 sample data audit
+
+on:
+  pull_request:
+    paths:
+      - "tools/blender/**"
+      - "app/public/data/buildings.json"
+      - "app/public/data/facades.json"
+      - ".github/workflows/blender-sample-audit.yml"
+  push:
+    branches:
+      - "codex/f1-blender-sample-pipeline-2026-12-07"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate sample building source join and geometry
+        run: |
+          python tools/blender/f1_sample_building.py \
+            --buildings app/public/data/buildings.json \
+            --facades app/public/data/facades.json \
+            --building-id B03533 \
+            --audit-only
