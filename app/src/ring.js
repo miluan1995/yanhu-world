@@ -7,8 +7,10 @@
 // far ground under 'far' patches, WorldCover village houses under every patch). Nothing unloads (≤ 24 patches incl. the 7 globfp-1 fill chunks, ≤ 240 KB
 // each). ?ring=0 off, ?ringr= scales every R.
 import * as THREE from 'three';
+import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 
 const Q = new URLSearchParams(location.search);
+const ringInitByScene = new WeakMap();
 class Acc {   // vertex-colour triangles, non-indexed → computeVertexNormals gives face normals (GTAO needs real normals, city-7g)
   constructor() { this.p = []; this.c = []; }
   tri(a, b, c, col) { for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.c.push(col.r, col.g, col.b); } }
@@ -31,10 +33,20 @@ function buildingMat() {   // walls with the city LOD1 world-space window grid (
   return mat;
 }
 
-export async function init(scene, { camera, base }) {
+export function init(scene, context) {
   if (Q.get('ring') === '0') return null;
+  const existing = ringInitByScene.get(scene);
+  if (existing) return existing;
+  const task = initOnce(scene, context);
+  ringInitByScene.set(scene, task);
+  task.catch(() => ringInitByScene.delete(scene));
+  return task;
+}
+
+async function initOnce(scene, { camera, base }) {
   const B = base + 'ring/';
-  let idx; try { idx = await (await fetch(B + 'index.json')).json(); } catch (e) { console.warn('ring: no data', e); return null; }
+  const idx = await fetchJSON(B + 'index.json');
+  if (!Array.isArray(idx?.patches)) throw new Error('Invalid ring index: patches must be an array');
   const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, s: 0 }));
   const stats = window.__ringStats = { loaded: [], bytes: 0, buildings: 0 };
   let nF = 0, nV = 0;
@@ -49,11 +61,13 @@ export async function init(scene, { camera, base }) {
   tick(); setInterval(tick, 300);
 
   async function load(p) {
-    const r = await fetch(B + p.file); const txt = await r.text(); const d = JSON.parse(txt); let bytes = txt.length;
+    const txt = await fetchText(B + p.file); const d = JSON.parse(txt); let bytes = new TextEncoder().encode(txt).byteLength;
+    if (!Array.isArray(d?.b) || !Array.isArray(d?.roads)) throw new Error('Invalid ring patch payload: ' + p.file);
     const E = p.extent, root = new THREE.Group(); root.name = 'ring-' + p.i + '-' + p.j;
     let hAt = null;
     if (p.kind === 'far') {
-      const ab = await (await fetch(B + p.terrain.file)).arrayBuffer(); bytes += ab.byteLength;
+      const ab = await fetchArrayBuffer(B + p.terrain.file); bytes += ab.byteLength;
+      if (ab.byteLength !== p.terrain.n * p.terrain.n * Float32Array.BYTES_PER_ELEMENT) throw new Error('Invalid ring terrain byte length: ' + p.terrain.file);
       const H = new Float32Array(ab), n = p.terrain.n, s = p.terrain.step;
       hAt = (x, z) => { const j = Math.min(Math.max((x - E.x0) / s, 0), n - 1.001), i = Math.min(Math.max((z - E.z0) / s, 0), n - 1.001), j0 = j | 0, i0 = i | 0, a = j - j0, b = i - i0;
         return (H[i0 * n + j0] * (1 - a) + H[i0 * n + j0 + 1] * a) * (1 - b) + (H[(i0 + 1) * n + j0] * (1 - a) + H[(i0 + 1) * n + j0 + 1] * a) * b; };
