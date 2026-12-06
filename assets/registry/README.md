@@ -57,7 +57,7 @@
 | [法桐/悬铃木](ve.fatong.md) `ve.fatong` | 树木 | v1 | main 已上线 | main / 默认 | 900 / 40 | — |
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
-| [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v1 | main 已上线 | main / 默认 | — | L03 gate: regs FLIP ≤.015 ×8 + eye check wet band at waterline (else &swl=±0.3) → v2-pre branch_only if PASS |
+| [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v2 | main 已上线 | main / ?wat2=1 (默认关; &swl= 岸线水位偏移) | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |
 | [解州关帝庙建筑群](lm.xiezhou.md) `lm.xiezhou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [钟楼 (程序生成楼阁)](lm.zhonglou.md) `lm.zhonglou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [污渍/井盖贴花](tex.decals.md) `tex.decals` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |

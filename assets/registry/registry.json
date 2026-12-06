@@ -3701,11 +3701,11 @@
    "id": "env.brine",
    "zh": "盐湖卤水水面",
    "category": "水",
-   "version": "v1",
+   "version": "v2",
    "status": "live_main",
    "branch": "main",
-   "commit": "f887184",
-   "flag": null,
+   "commit": "96f7ac9",
+   "flag": "?wat2=1 (默认关; &swl= 岸线水位偏移)",
    "live_version": "v1",
    "sources": [
     {
@@ -3713,7 +3713,8 @@
      "functions": [
       "build (---------- brine ---------- 段)",
       "rippleNormals",
-      "planar mirror pass (Lengyel/clip plane)"
+      "planar mirror pass (Lengyel/clip plane)",
+      "shoreWet (wat2 岸线四区: 水膜/湿带/硝花线)"
      ]
     }
    ],
@@ -3721,9 +3722,11 @@
    "tris": {
     "hi": null,
     "lo": null,
-    "other": null
+    "other": {
+     "新增": "0 (仅着色器)"
+    }
    },
-   "draws": null,
+   "draws": 0,
    "textures": [
     {
      "file": "app/public/data/saltlake/tex/rip_col.jpg + rip_nor.jpg",
@@ -3738,11 +3741,15 @@
    "variants": null,
    "lookdev": {
     "shots": [
+     "lookdev_water_near_noon",
+     "lookdev_water_shore_noon",
+     "lookdev_water_shoreE_noon",
+     "lookdev_water_dyke_noon",
      "causeway_noon",
      "platform_noon"
     ],
-    "latest_run": "det-water-1 a92ce54 ?wat2=1 R1 shoreline: LD_off 47661478392 (done) / LD_on 47661489658 / SL_off 47661500193 / SL_on 47661520947 (gate pending)",
-    "image": null
+    "latest_run": "det-water-1 R1: LD_off 47661478392 / LD_on 47661489658; no-break SL pair on cb62e07 base — see REPORT",
+    "image": "ws:work/det-water-1/cmp/"
    },
    "research": "ws:work/det-water-1/RESEARCH.md",
    "report": "ws:work/det-water-1/REPORT.md",
@@ -3751,8 +3758,10 @@
     "Bruneton 2010 / SoT SIGGRAPH18 (方法)"
    ],
    "gaps": [
-    "W1–W12: 1-tap 硬镜像, 无 mips, 无 σ², 固定涟漪滚动, 无岸线分区",
-    "?wat2=1 R0–R7 未批准"
+    "W1–W8, W10–W12: 1-tap 硬镜像, 无 mips, 无 σ², 固定涟漪滚动",
+    "水侧弯月面/σ²_shore 需岸线 SDF (未建)",
+    "膜区无法线压平; bank.json 灌木未湿",
+    "硝花覆盖率 .2/.1 【估】; 岸墙水位 WL−WS 【估】"
    ],
    "kit_status": null,
    "history": [
@@ -3761,9 +3770,15 @@
      "date": "【待确认】",
      "commit": "main (r7 色/镜像 MSAA)",
      "what": "卤水: 平面镜像 + 涟漪法线 + 池塘弱镜像 (live)"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-07",
+     "commit": "96f7ac9",
+     "what": "det-water-1 R0+R1: lookdev 4 镜头 + 岸线四区 shoreWet (湿带 0.18–0.62 m / 2–6 cm 水膜 / 硝花线), ?wat2=1 合并默认关"
     }
    ],
-   "next": "L03 gate: regs FLIP ≤.015 ×8 + eye check wet band at waterline (else &swl=±0.3) → v2-pre branch_only if PASS"
+   "next": "det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面"
   },
   {
    "id": "env.mtn",
