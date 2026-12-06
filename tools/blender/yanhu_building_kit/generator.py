@@ -74,6 +74,19 @@ def _metadata(record, root, lod0, lod1, collision, entrance):
         obj["archetype"]=record.archetype
         obj["seed"]=int(record.seed)
         obj["photo_verified"]=bool(record.photo_verified)
+    # GLB exporters serialize mesh custom properties; mirror root metadata onto LOD0 shell.
+    for key in ("schema","building_id","archetype","seed","photo_verified",
+                "confidence_dimensions","confidence_visual","footprint_area_m2",
+                "height_m","floors","facade_style","source","source_index",
+                "synthetic","estimated","coordinate_conversion","primary_use","visual_note"):
+        if key in root: lod0["building_shell"][""].get(key) if False else None
+    shell_obj=next((o for o in lod0.objects if o.get("semantic_role")=="building_shell"),None)
+    if shell_obj:
+        for key in ("schema","building_id","archetype","seed","photo_verified",
+                    "confidence_dimensions","confidence_visual","footprint_area_m2",
+                    "height_m","floors","facade_style","source","source_index",
+                    "synthetic","estimated","coordinate_conversion","primary_use","visual_note"):
+            if key in root: shell_obj[key]=root[key]
 
 def generate_building(record, collection_name=None):
     """Generate LOD0, LOD1, collision and at least one entrance for one record."""
