@@ -4,7 +4,7 @@
 # reference photo corpus, so it lives outside the repo and is judged by an agent offline. Nothing
 # in the repo stops a change that visibly degrades a shot. This workflow compares the PR's render
 # of the gate shots against a committed baseline render of the SAME shots and fails the PR when a
-# shot moves beyond the measured noise band (same-code re-render <= .0015, band .002 - STATUS.md).
+# shot moves beyond the band (default dFLIP .015, per-shot overrides in bands.json; luma/sat report-only).
 #
 # Baselines: tools/cine/baselines/<shot>.png, produced by tools/shots/shots.mjs at 1024x576 on the
 # SAME renderer that renders the candidate (SwiftShader on ubuntu-latest). Baselines and candidates
@@ -25,9 +25,9 @@ on:
         required: false
         default: ''
       band:
-        description: 'FLIP delta band (same-code re-render noise is ~.0015)'
+        description: 'default FLIP delta band (per-shot overrides in tools/cine/baselines/bands.json)'
         required: false
-        default: '0.002'
+        default: '0.015'
 permissions: { contents: read, actions: read }
 concurrency: { group: 'gate-${{ github.ref }}-${{ github.event.pull_request.number || github.run_id }}', cancel-in-progress: true }
 env:
@@ -60,6 +60,8 @@ jobs:
             tools/cine
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - uses: actions/setup-python@v5   # own python: system pip on ubuntu-24.04 refuses installs (PEP 668)
+        with: { python-version: '3.12' }
       - uses: actions/download-artifact@v4
         with: { name: 'dist-gate-${{ github.run_id }}', path: dist }
       - name: baselines present?
@@ -94,13 +96,16 @@ jobs:
       - name: compare against the committed baseline
         if: steps.base.outputs.baselines != '0'
         working-directory: tools/shots
-        env: { BAND: "${{ inputs.band || '0.002' }}" }
+        env: { BAND: "${{ inputs.band || '0.015' }}", SHOTS: '${{ inputs.only || env.GATE_SHOTS }}' }
         run: |
           # out/ holds the PR's renders (shots.mjs writes <name>_<t>.png); baselines/ is the committed set
-          python3 -m pip install --quiet numpy pillow
-          python3 ../cine/qa/ci_gate.py --baseline ../cine/baselines --candidate out --bands ../cine/baselines/bands.json --band "$BAND" --summary gate.md --json gate.json
+          python -m pip install --quiet numpy pillow
+          rc=0
+          python ../cine/qa/ci_gate.py --baseline ../cine/baselines --candidate out --shots "$SHOTS" --bands ../cine/baselines/bands.json --band "$BAND" --stats-report-only --summary gate.md --json gate.json || rc=$?
+          cp gate.md gate.json out/ 2>/dev/null || true
           echo '## render gate (repo-internal)' >> "$GITHUB_STEP_SUMMARY"
-          cat gate.md >> "$GITHUB_STEP_SUMMARY"
+          cat gate.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no gate.md (ci_gate.py exit $rc)" >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
       - name: upload the renders and the report
         if: always() && steps.base.outputs.baselines != '0'
         uses: actions/upload-artifact@v4

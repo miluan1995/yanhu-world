@@ -1,0 +1,112 @@
+# ci-gate: repo-internal render-to-render gate (T1 of the verification pyramid).
+#
+# Why this exists: the visual gate (FLIP <= .30 / lookscore dE band / blind test) needs the local
+# reference photo corpus, so it lives outside the repo and is judged by an agent offline. Nothing
+# in the repo stops a change that visibly degrades a shot. This workflow compares the PR's render
+# of the gate shots against a committed baseline render of the SAME shots and fails the PR when a
+# shot moves beyond the band (default dFLIP .015, per-shot overrides in bands.json; luma/sat report-only).
+#
+# Baselines: tools/cine/baselines/<shot>.png, produced by tools/shots/shots.mjs at 1024x576 on the
+# SAME renderer that renders the candidate (SwiftShader on ubuntu-latest). Baselines and candidates
+# must come from the same renderer - a GPU/SwiftShader mix makes the band meaningless.
+# Refresh: tools/cine/baselines/refresh.sh (run on main, reviewed as a normal commit).
+#
+# The reference-photo gate (still_metrics.py + palette + blind test) stays as the outer, slower
+# tier and still decides "is it photoreal enough"; this one only decides "did this change move
+# the picture".
+name: Render gate (repo-internal)
+on:
+  pull_request:
+    paths: ['app/**', 'tools/shots/**', 'tools/cine/**', 'pipeline/**']
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'comma list of shot ids; empty = the gate + regression list'
+        required: false
+        default: ''
+      band:
+        description: 'default FLIP delta band (per-shot overrides in tools/cine/baselines/bands.json)'
+        required: false
+        default: '0.015'
+permissions: { contents: read, actions: read }
+concurrency: { group: 'gate-${{ github.ref }}-${{ github.event.pull_request.number || github.run_id }}', cancel-in-progress: true }
+env:
+  GATE_SHOTS: 'causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon,causeway_dusk,temple_noon,street_noon,citywide_noon'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+        working-directory: app
+      - uses: ./.github/actions/city-tiles
+      - uses: ./.github/actions/ring-data
+      - uses: ./.github/actions/streets
+      - run: npx vite build
+        working-directory: app
+      - uses: actions/upload-artifact@v4
+        with: { name: 'dist-gate-${{ github.run_id }}', path: app/dist, retention-days: 1, compression-level: 1 }
+  gate:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:   # shot runner + gate script + baselines (one pattern per line)
+          sparse-checkout: |
+            tools/shots
+            tools/cine
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5   # own python: system pip on ubuntu-24.04 refuses installs (PEP 668)
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v4
+        with: { name: 'dist-gate-${{ github.run_id }}', path: dist }
+      - name: baselines present?
+        id: base
+        run: |
+          n=$(ls tools/cine/baselines/*.png 2>/dev/null | wc -l)
+          echo "baselines=$n" >> "$GITHUB_OUTPUT"
+          if [ "$n" -eq 0 ]; then echo "gate inactive: no baseline renders yet (tools/cine/baselines/refresh.sh)" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: npm install (shots)
+        if: steps.base.outputs.baselines != '0'
+        working-directory: tools/shots
+        run: npm install --no-audit --no-fund
+      - name: render the gate shots
+        if: steps.base.outputs.baselines != '0'
+        working-directory: tools/shots
+        env: { ONLY: '${{ inputs.only || env.GATE_SHOTS }}' }
+        run: |
+          node - <<'JS'
+          const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
+          const root = path.resolve(process.env.GITHUB_WORKSPACE, 'dist'), out = path.join(process.env.GITHUB_WORKSPACE, 'tools', 'shots', 'out');
+          const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf+json', '.bin': 'application/octet-stream', '.ktx2': 'image/ktx2' };
+          const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
+            const f = path.join(root, p); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }
+            fs.stat(f, (e, st) => { if (e || !st.isFile()) { r.writeHead(404); return r.end(); }
+              r.writeHead(200, { 'content-type': T[path.extname(f).toLowerCase()] || 'application/octet-stream', 'content-length': st.size });
+              fs.createReadStream(f).pipe(r); }); });
+          srv.listen(4331, '127.0.0.1', () => {
+            const c = spawn(process.execPath, ['shots.mjs', 'http://127.0.0.1:4331/', out, '1024', '576', ''], { stdio: 'inherit' });
+            c.on('exit', (code) => { srv.close(); process.exit(code ?? 1); });
+          });
+          JS
+      - name: compare against the committed baseline
+        if: steps.base.outputs.baselines != '0'
+        working-directory: tools/shots
+        env: { BAND: "${{ inputs.band || '0.015' }}", SHOTS: '${{ inputs.only || env.GATE_SHOTS }}' }
+        run: |
+          # out/ holds the PR's renders (shots.mjs writes <name>_<t>.png); baselines/ is the committed set
+          python -m pip install --quiet numpy pillow
+          rc=0
+          python ../cine/qa/ci_gate.py --baseline ../cine/baselines --candidate out --shots "$SHOTS" --bands ../cine/baselines/bands.json --band "$BAND" --stats-report-only --summary gate.md --json gate.json || rc=$?
+          cp gate.md gate.json out/ 2>/dev/null || true
+          echo '## render gate (repo-internal)' >> "$GITHUB_STEP_SUMMARY"
+          cat gate.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no gate.md (ci_gate.py exit $rc)" >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - name: upload the renders and the report
+        if: always() && steps.base.outputs.baselines != '0'
+        uses: actions/upload-artifact@v4
+        with: { name: 'gate-report-${{ github.run_id }}', path: 'tools/shots/out', retention-days: 7 }

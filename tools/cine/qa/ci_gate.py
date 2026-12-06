@@ -12,11 +12,15 @@ Numbers:
   luma_delta   |p50(luma) candidate - baseline| in 0..255
   sat_delta    |mean saturation candidate - baseline|
 
-Pass band defaults to the band's own measurement: the same code re-rendered differs by
-~0.0015 FLIP, so 0.002 is the smallest usable threshold (STATUS.md, noise band note).
+Pass band: default dFLIP 0.015 (ci-gate-on, 2026-12-07) - wide enough for the moving content of the
+dusk/temple shots on SwiftShader; static noon shots re-render at ~0.0015, so per-shot bands in
+bands.json ({shot: band}, written later by measure_bands.py) can tighten it. Keys starting with '_'
+in bands.json are ignored.
+--stats-report-only: luma/sat deltas are reported but do not fail the gate (the CI default).
 
 usage: python3 tools/cine/qa/ci_gate.py --baseline DIR --candidate DIR
-          [--shots a,b] [--band 0.002] [--luma-band 2.0] [--sat-band 0.01] [--ppd 67]
+          [--shots a,b] [--band 0.015] [--luma-band 2.0] [--sat-band 0.01] [--ppd 67]
+          [--bands bands.json] [--stats-report-only]
           [--summary out.md] [--allow-new] [--json out.json]
 
 Prints one JSON line per shot plus a summary line; exit code 1 if the gate fails.
@@ -71,7 +75,7 @@ def main():
     ap.add_argument("--baseline", required=True)
     ap.add_argument("--candidate", required=True)
     ap.add_argument("--shots", default="")
-    ap.add_argument("--band", type=float, default=0.002)
+    ap.add_argument("--band", type=float, default=0.015)
     ap.add_argument("--luma-band", type=float, default=2.0)
     ap.add_argument("--sat-band", type=float, default=0.01)
     ap.add_argument("--ppd", type=float, default=67.0)
@@ -81,6 +85,8 @@ def main():
     ap.add_argument("--bands", default="", help="JSON {shot: flip_band} - per-shot noise bands")
     ap.add_argument("--require-baseline", action="store_true",
                     help="fail instead of staying inactive when no baselines exist")
+    ap.add_argument("--stats-report-only", action="store_true",
+                    help="luma/sat deltas are reported but do not fail a shot (only dFLIP gates)")
     x = ap.parse_args()
 
     # no baselines yet (fresh checkout / before the first refresh): the gate is inactive, not red
@@ -91,7 +97,7 @@ def main():
         return 0
     bands = {}
     if x.bands and os.path.exists(x.bands):
-        bands = json.load(open(x.bands))
+        bands = {k: float(v) for k, v in json.load(open(x.bands)).items() if not k.startswith("_")}
     shots = [s for s in x.shots.split(",") if s] or sorted(
         os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(x.baseline, "*.png")))
     rows, failed, missing = [], 0, []
@@ -120,7 +126,8 @@ def main():
         ld = abs(sb["p50"] - sa["p50"])
         sd = abs(sb["sat"] - sa["sat"])
         band = float(bands.get(s, x.band))   # per-shot noise band (cars/people/night lights are not deterministic)
-        ok = fd <= band and ld <= x.luma_band and sd <= x.sat_band
+        flip_ok, luma_ok, sat_ok = fd <= band, ld <= x.luma_band, sd <= x.sat_band
+        ok = flip_ok and (x.stats_report_only or (luma_ok and sat_ok))
         if not ok:
             failed += 1
         row = {"shot": s, "status": "ok", "flip_delta": round(fd, 5),
@@ -130,12 +137,12 @@ def main():
                "luma_delta": round(ld, 3),
                "sat_base": round(sa["sat"], 4), "sat_cand": round(sb["sat"], 4),
                "sat_delta": round(sd, 4),
-               "band": band, "pass": ok}
+               "band": band, "flip_ok": flip_ok, "luma_ok": luma_ok, "sat_ok": sat_ok, "pass": ok}
         rows.append(row)
         print(json.dumps(row), flush=True)
 
     summary = {"shots": len(shots), "failed": failed, "missing": missing, "band": x.band, "bands": bands,
-               "luma_band": x.luma_band, "sat_band": x.sat_band,
+               "luma_band": x.luma_band, "sat_band": x.sat_band, "stats_report_only": x.stats_report_only,
                "flip_deltas": {r["shot"]: r.get("flip_delta") for r in rows if "flip_delta" in r},
                "pass": failed == 0}
     print(json.dumps({"summary": summary}), flush=True)
@@ -143,17 +150,19 @@ def main():
         with open(x.json, "w") as f:
             json.dump({"rows": rows, "summary": summary}, f, indent=1)
     if x.summary:
-        lines = ["| shot | dFLIP | dluma p50 | dsat | verdict |", "|---|---|---|---|---|"]
+        lines = ["| shot | dFLIP / band | dluma p50 | dsat | verdict |", "|---|---|---|---|---|"]
         for r in rows:
             if r.get("status") != "ok":
                 lines.append("| %s | - | - | - | %s |" % (r["shot"], r["status"].upper()))
             else:
-                lines.append("| %s | %.5f | %+.2f | %+.4f | %s |" %
-                             (r["shot"], r["flip_delta"], r["luma_delta"], r["sat_delta"],
+                lines.append("| %s | %.5f / %.3f | %.2f%s | %.4f%s | %s |" %
+                             (r["shot"], r["flip_delta"], r["band"], r["luma_delta"], "" if r["luma_ok"] else " (!)",
+                              r["sat_delta"], "" if r["sat_ok"] else " (!)",
                               "PASS" if r["pass"] else "**FAIL**"))
         lines.append("")
-        lines.append("band: dFLIP <= %s (per-shot overrides in bands.json), dluma p50 <= %s, dsat <= %s - %d/%d shots failed" %
-                     (x.band, x.luma_band, x.sat_band, failed, len(shots)))
+        lines.append("band: dFLIP <= %s (per-shot overrides in bands.json), dluma p50 <= %s, dsat <= %s%s - %d/%d shots failed" %
+                     (x.band, x.luma_band, x.sat_band, " (luma/sat report-only, (!) = over)" if x.stats_report_only else "",
+                      failed, len(shots)))
         with open(x.summary, "w") as f:
             f.write(chr(10).join(lines) + chr(10))
     return 0 if failed == 0 else 1

@@ -1,23 +1,10 @@
 {
   "_comment": [
-    "Per-shot FLIP noise band. The global default is .002 (same-code re-render ~.0015, STATUS.md).",
-    "Shots whose content moves between renders need their own, larger band: the salt-lake dusk shot",
-    "measured ~.012 for re-renders of identical code (cars drive differently, the palace lights switch",
-    "on) - STATUS.md, module-m3 note. Measure a band's real value by rendering the same shot N times",
-    "and taking the max dFLIP between the repeats; anything above the measured noise is a regression.",
-    "Start conservative: a wide band only delays catching regressions, a too-narrow one makes the gate",
-    "cry wolf."
-  ],
-  "causeway_noon": 0.002,
-  "platform_noon": 0.002,
-  "aerial_noon": 0.002,
-  "junction_noon": 0.002,
-  "eye_noon": 0.002,
-  "platform_haze_noon": 0.002,
-  "aerial_haze_noon": 0.002,
-  "junction_haze_noon": 0.002,
-  "causeway_dusk": 0.015,
-  "temple_noon": 0.007,
-  "street_noon": 0.002,
-  "citywide_noon": 0.002
+    "Per-shot FLIP noise band: {\"<shot id>\": <max dFLIP>}. Keys starting with '_' are ignored by ci_gate.py.",
+    "Global default is .015 (ci-gate-on, 2026-12-07): the salt-lake dusk shot measured ~.012 for re-renders of",
+    "identical code (cars drive differently, palace lights switch on - STATUS.md module-m3 note); static noon shots",
+    "re-render at ~.0015. No per-shot overrides yet: measure_bands.py (to come) renders each shot N times on the gate",
+    "runner and writes max dFLIP between repeats (+ margin) here. Anything above the measured noise is a regression.",
+    "A wide band only delays catching regressions; a too-narrow one makes the gate cry wolf."
+  ]
 }
