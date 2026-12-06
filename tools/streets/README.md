@@ -21,3 +21,8 @@
 
 Built in Actions only (`.github/workflows/streets.yml` artifact; `.github/actions/streets` for shots / pages); generated
 files and reference photos are never committed. Every estimated value is flagged 【估】 in the node extras and block JSON.
+
+- streets-arch-1 (prototype, not wired in): `archetypes.py` — 8 street archetypes = CJJ 37 断面形式 × 道路等级 mapped from OSM
+  (China tagging guide grades; dual carriageway = paired same-name oneway ways), parameter ranges from CJJ 37/193/45/75 + GB 5768.3
+  (sources inline), street = archetype ⊕ evidence diff (OSM lanes, measured pair spacing / frontage gap). `block()` emits this
+  F1.json schema + an `arch` key (gen_block ignores it). Research + F1 diff: work/streets-arch-1/ (outside the repo).
