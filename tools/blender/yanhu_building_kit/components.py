@@ -180,3 +180,10 @@ def create_parapet(building_id,edge,z,height=0.55,thickness=0.22,
     return _assembly(f"{building_id}_parapet",
         [(mid,t,n,edge["length"],thickness,height,"concrete")],
         collection,building_id,"parapet")
+
+def create_feature_box(building_id,edge,along,z,width,height,depth,collection=None,
+                       material_key="metal",role="archetype_feature"):
+    """Reusable oriented box for canopies, ramps, loading doors and civic details."""
+    center,t,n=_at(edge,along,z,depth*0.5+0.05)
+    return _assembly(f"{building_id}_{role}",[(center,t,n,width,depth,height,material_key)],
+                     collection,building_id,role)
