@@ -136,7 +136,7 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
       if (KIT && heightAt && (M.kit || []).length) {
         try { st.kitProps = {}; kit = await loadKit(import.meta.env.BASE_URL, st);   // tex/streets/ sits beside data/, not in it
           if (KIT2) { await loadKitManifest(import.meta.env.BASE_URL); kit.tpl = unifyStreetTemplates(kit.tpl, FURN_ITEMS); }
-          if (KIT2) { const V = await import('./modules/vegetation.js'); st.kit2 = kitStreetLife(root, M.kit, heightAt, { FurnKit, V, G: KIT_GEOM }); }   // kit-2: lamps + 国槐 per archetype
+          if (KIT2) { const V = await import('./modules/vegetation.js'), { coverageTexture } = await import('./modules/grass.js'); st.kit2 = kitStreetLife(root, M.kit, heightAt, { FurnKit, V, G: KIT_GEOM, cov: coverageTexture }); }   // kit-2: lamps + 国槐 per archetype
           kitMat = kitMaterial(kit.kit); streetDetail(mats.wallMat, kit.fac, { glass }); mats.wallMat.needsUpdate = true;
           kitSurf = buildSurfaces(M.kit, heightAt); st.kitSurfTris = kitSurf.index.count / 3;
           const cr = document.getElementById('credit'); if (cr) cr.textContent += ' · 街道 CC0: CGBookcase · ambientCG · The Base Mesh · 3dmodelscc0'; }
