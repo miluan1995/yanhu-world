@@ -93,6 +93,7 @@ for (const s of list) {
     r.cubench = await p.evaluate(() => (window.__cubench ? window.__cubench() : null)).catch((e) => String(e).slice(0, 200));   // r10: ?cubench=1 cloud-pass timing
     r.grbench = await p.evaluate(() => (window.__grbench ? window.__grbench() : null)).catch((e) => String(e).slice(0, 200));   // grass-1: ?grbench=N grass layers GPU ms
     r.gr2 = await p.evaluate(() => ({ blades: window.__gr2 || null, saline: window.__gr2sal || null })).catch(() => null);
+    r.quality = await p.evaluate(() => { const q = window.__yhQuality; return q ? { tier: q.tier, source: q.source, mobile: q.mobile, lq: q.lq, pr: window.devicePixelRatio, gpu: q.gpu } : null; }).catch(() => null);   // tiers-1
     r.logs = logs; r.ok = true;
   } catch (e) { r.error = String(e).slice(0, 500); }
   r.total_s = T(); await b.close().catch(() => {});

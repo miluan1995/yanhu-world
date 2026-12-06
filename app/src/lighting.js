@@ -326,16 +326,18 @@ export class Lighting {
     this.envRT = null; this.lastKey = '';
     this._buf = new Uint16Array(32 * 32 * 4);
 
+    // tiers-1: shadow map size from the quality tier (?shm=; default = the old rule 1024 on q=low, else 2048; 极致 4096)
+    const SHM = +(QS.get('shm') ?? (quality === 'low' ? 1024 : 2048));
     // sun: CSM on desktop, a single light on mobile
     // r7 perf (?sl=1): 2 cascades over the same 420 m (?csmc=): the third cascade re-drew ~55 strip casters per frame
     // (platform shadow pass 164 of 451 draws); the strip's shadows that matter (trees, lamps, people, cars) sit < 400 m
     if (!mobile && SUNMODE === 'sunlight') {
       // r187 SunLight: built-in 2-cascade CSM on WebGL, no target; shadow.camera.far = max shadow distance
       const sl = this.sunLight = new SunLight(0xffffff, 1); sl.castShadow = true;
-      sl.shadow.mapSize.set(quality === 'low' ? 1024 : 2048, quality === 'low' ? 1024 : 2048);
+      sl.shadow.mapSize.set(SHM, SHM);
       sl.shadow.camera.far = 420; sl.shadow.bias = 0; sl.shadow.normalBias = 0.05; scene.add(sl);
     } else if (!mobile) {
-      this.csm = new CSM({ maxFar: 420, cascades: +(QS.get('csmc') ?? (SL ? 2 : 3)), mode: 'practical', parent: scene, shadowMapSize: quality === 'low' ? 1024 : 2048,
+      this.csm = new CSM({ maxFar: 420, cascades: +(QS.get('csmc') ?? (SL ? 2 : 3)), mode: 'practical', parent: scene, shadowMapSize: SHM,
         lightDirection: new THREE.Vector3(-1, -1, -1).normalize(), camera, lightMargin: 120, lightFar: 900, shadowBias: 0 });   // pass 2: depth bias 0 (−0.00015 × 900 m ≈ 13.5 cm detach); normalBias per cascade texel below
       this.csm.fade = true;
       this._nb();
@@ -348,12 +350,12 @@ export class Lighting {
     // post (desktop)
     if (!mobile && quality !== 'off' && VIEW !== 'nopost' && VIEW !== 'albedo') {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 });
+      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : +(QS.get('msaa') ?? 4) });   // tiers-1: ?msaa= (均衡 2)
       const comp = this.composer = new EffectComposer(renderer, rt);
       comp.addPass(new RenderPass(scene, camera));
       if (quality !== 'low') {
         const ao = this.gtao = new GTAOPass(scene, camera, size.x, size.y);
-        ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 12 });
+        ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: +(QS.get('aos') ?? 12) });   // tiers-1: ?aos= GTAO samples (均衡 8, 极致 16)
         ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
         // atmo-grade-1: meshes flagged userData.noAO (the ground-mist sheets: position-only, transparent) stay out of the AO
         // normal/depth prepass — run x_* showed the sheets' missing normals turned AO to ≈0 over all near water (×0.15)

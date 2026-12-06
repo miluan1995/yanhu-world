@@ -21,7 +21,8 @@ import { WIND } from '../wind.js';
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
 export const GR2 = Q.get('gr2') !== '0';   // grass-1: default on after GPU gate 12/12 (?gr2=0 = off = pre-grass-1 look)
-const MOB = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');   // phone tier: half the instances, ring 7.5 m
+const MOB = typeof window !== 'undefined' && window.__yhQuality ? window.__yhQuality.mobile   // tiers-1: 手机 tier (quality.js) …
+  : typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');   // … else the old UA test   // phone tier: half the instances, ring 7.5 m
 export const GRP = {
   s: num('gr2s', MOB ? 0.13 : 0.11),      // tuft spacing m (4 blades per tuft → ≈ 330 blades / m² before thinning; loop 1 had 3 @ 13 cm: sparse dark ticks)
   n: num('gr2n', MOB ? 101 : 141),       // grid side (cells); ring radius ≈ n·s/2 ≈ 7.8 m (phone 6.6 m)

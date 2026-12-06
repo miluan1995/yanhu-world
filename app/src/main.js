@@ -1,6 +1,7 @@
 // 网上盐湖 · 白模原型 v0.1
 // Real terrain + OSM roads (baked ground) + extruded Overture/GloBFP footprints, third-person walk.
 import './wxpreset.js';   // r9: ?wx= weather preset fills query defaults first (must stay the first import)
+import { QUALITY, GL, webglFailMessage, mountQualityUI, fpsProbe } from './quality.js';   // tiers-1: quality tier fills knob defaults second
 import * as THREE from 'three';
 import { Lighting } from './lighting.js';
 import { buildProps } from './props.js';
@@ -23,21 +24,26 @@ import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from '.
 import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
 
 const BASE = import.meta.env.BASE_URL + 'data/';
-const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
+// tiers-1: the light render path (no shadow maps / post, mobile props) is now the 手机 tier's, not the UA's (quality.js)
+const isMobile = QUALITY.mobile;
 const lbar = document.getElementById('lbar'), lmsg = document.getElementById('lmsg');
 const prog = (p, m) => { lbar.style.width = (p * 100) + '%'; lmsg.textContent = m; };
 
 // ---------- renderer / quality tier ----------
-const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+// tiers-1: WebGL2 missing or context creation failing → a clean message on the loading screen instead of a blank page
+let renderer;
+try { if (!GL.ok) throw new Error('WebGL2 unavailable'); renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' }); }
+catch (e) { webglFailMessage(e && e.message); window.__yhFatal = 'webgl2'; throw e; }
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); webglFailMessage('图形设备中断（context lost），请刷新页面'); document.getElementById('loading').style.display = 'flex'; });
+renderer.setPixelRatio(QUALITY.pixelRatio());   // 精细/极致 min(dpr, 2) · 均衡 min(dpr, 1.5) × .85 · 流畅 min(dpr, 1.25) × .75 · 手机 min(dpr, 1.5)
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 6000);
-// quality tier: ?q=high|low|off (desktop default high; mobile always the light tier)
-const Q = new URLSearchParams(location.search).get('q') || 'high';
+// lighting quality from the tier (quality.js): high (MSAA + GTAO) | low (no MSAA / GTAO, 1024 shadows) | off (no post); legacy ?q=high|low|off still works
+const Q = QUALITY.lq;
 const lighting = new Lighting(renderer, scene, camera, { mobile: isMobile, quality: Q });
 window.__yhRegister = (root) => lighting.register(root);
 // r5: per-frame draw-call accounting (renderer.info over the whole frame: shadow maps + mirror + main + post), exposed
@@ -412,6 +418,7 @@ ctl.onKey = (k) => { if (k === '1') setMode('walk'); if (k === '2') setMode('ebi
 
 // ---------- weather / time ----------
 const weather = new Weather(scene, isMobile);
+mountQualityUI();   // tiers-1: 画质 chip in the top-right panel (hidden in review shots)
 
 document.getElementById('panel').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -663,6 +670,9 @@ renderer.setAnimationLoop(() => {
   { const agg = {}; for (const [k, n] of window.__yhPass) agg[k] = (agg[k] || 0) + n;
     window.__yhDraw = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, passes: agg, culled: window.__yhCull?.hidden, cullN: window.__yhCull?.n, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries }; }
 
+  // tiers-1: auto tier only — 2 s fps probe once the world is interactive; < 45 fps → one tier down (pixel ratio live, rest next load)
+  fpsProbe(dt, (window.__yhPending || 0) <= 0 && window.__frames > 30, (pr) => { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight);
+    lighting.composer?.setPixelRatio(pr); lighting.resize(innerWidth, innerHeight); });
   // HUD
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 0.5) { document.getElementById('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps'; fpsAcc = 0; fpsN = 0; }

@@ -1762,7 +1762,7 @@ async function build(scene, ctx) {
       list.push([C0.x + Math.cos(a) * d, WL + 1400 + r() * 700, C0.z + Math.sin(a) * d, w, (r() * 4) | 0, d]); }
     list.sort((p, q) => q[5] - p[5]);   // far first (one transparent object: instance order = draw order)
     // r10: volumetric (ray-marched box) cumulus by default — vcloud.js; ?cuq=0 = r9 billboard sprites
-    const CUQ = Q.get('cuq') !== null ? +Q.get('cuq') : (ctx.lighting?.mobile || new URLSearchParams(location.search).get('q') === 'low' ? 1 : 2);
+    const CUQ = Q.get('cuq') !== null ? +Q.get('cuq') : (ctx.lighting?.mobile || ctx.lighting?.quality === 'low' ? 1 : 2)   /* tiers-1: tier sets ?cuq= (legacy ?q=low → lighting quality low) */;
     if (CUQ > 0) {
       const vim = volumetricCumulus(list, { tier: CUQ, Q }); root.add(vim); window.__slcu = vim.userData.info;
       vim.userData.noAO = true;   // look-4: out of the GTAO prepass so its depth = land only (AtmoGrade far-land weight; AO fades out by 500 m anyway)
