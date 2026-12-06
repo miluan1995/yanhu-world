@@ -187,3 +187,73 @@ def create_feature_box(building_id,edge,along,z,width,height,depth,collection=No
     center,t,n=_at(edge,along,z,depth*0.5+0.05)
     return _assembly(f"{building_id}_{role}",[(center,t,n,width,depth,height,material_key)],
                      collection,building_id,role)
+
+# Stable component API names required by the building-kit specification.
+def window_single(*args, **kwargs): return create_facade_opening(*args, window_type="window_single", **kwargs)
+def window_double(*args, **kwargs): return create_facade_opening(*args, window_type="window_double", **kwargs)
+def window_three_panel(*args, **kwargs): return create_facade_opening(*args, window_type="window_three_panel", **kwargs)
+def window_office_band(*args, **kwargs): return create_facade_opening(*args, window_type="window_office_band", **kwargs)
+def window_clinic(*args, **kwargs): return create_facade_opening(*args, window_type="window_clinic", **kwargs)
+def door_residential(*args, **kwargs): return create_entrance(*args, kind="residential", **kwargs)
+def door_retail_glass(*args, **kwargs): return create_entrance(*args, kind="retail", **kwargs)
+def door_service(*args, **kwargs): return create_entrance(*args, kind="service", **kwargs)
+def door_loading(*args, **kwargs): return create_entrance(*args, kind="loading", **kwargs)
+def rolling_shutter(*args, **kwargs): return create_shopfront(*args, pattern="storefront_shutter", **kwargs)
+
+def shop_signboard(building_id, edge, along, z, width, collection=None):
+    return create_feature_box(building_id,edge,along,z,width,0.48,0.12,collection,"shopfront","blank_shop_signboard")
+def awning_flat(*args, **kwargs): return create_awning(*args, **kwargs)
+def awning_sloped(*args, **kwargs): return create_awning(*args, **kwargs)
+def retail_pilaster(building_id,edge,along,z,height,collection=None):
+    return create_feature_box(building_id,edge,along,z,0.22,height,0.22,collection,"concrete","retail_pilaster")
+def shop_recess(building_id,edge,along,z,width,height,collection=None):
+    return create_feature_box(building_id,edge,along,z,width,height,0.16,collection,"concrete","shop_recess")
+def balcony_open(*args, **kwargs): return create_balcony(*args, **kwargs)
+def balcony_glazed(*args, **kwargs): return create_balcony(*args, **kwargs)
+def ac_outdoor_unit(*args, **kwargs): return create_ac_unit(*args, **kwargs)
+def ac_bracket(building_id,edge,along,z,collection=None):
+    return create_feature_box(building_id,edge,along,z,0.7,0.10,0.28,collection,"metal","ac_bracket")
+def residential_lobby(*args, **kwargs): return create_entrance(*args, kind="residential", **kwargs)
+def clothes_rail(building_id,edge,along,z,width,collection=None):
+    return create_feature_box(building_id,edge,along,z,width,0.05,0.08,collection,"metal","clothes_rail")
+def drain_pipe(building_id,edge,along,z,height,collection=None):
+    return create_feature_box(building_id,edge,along,z,0.08,height,0.08,collection,"metal","drain_pipe")
+def office_curtain_band(building_id,edge,along,z,width,height,collection=None):
+    return create_feature_box(building_id,edge,along,z,width,height,0.12,collection,"glass_blue","office_curtain_band")
+def office_main_entrance(*args, **kwargs): return create_entrance(*args, kind="residential", **kwargs)
+def school_gate_canopy(*args, **kwargs): return create_awning(*args, **kwargs)
+def school_window_band(*args, **kwargs): return create_facade_opening(*args, window_type="window_three_panel", **kwargs)
+def clinic_canopy(*args, **kwargs): return create_awning(*args, **kwargs)
+def clinic_accessible_ramp(building_id,edge,along,z,width=2.2,collection=None):
+    return create_feature_box(building_id,edge,along,z,width,0.20,1.6,collection,"concrete","clinic_accessible_ramp")
+def civic_column(building_id,edge,along,z,height=3.2,collection=None):
+    return create_feature_box(building_id,edge,along,z,0.42,height,0.42,collection,"concrete","civic_column")
+def civic_steps(building_id,edge,along,z,width=4.0,collection=None):
+    return create_feature_box(building_id,edge,along,z,width,0.35,1.2,collection,"concrete","civic_steps")
+def civic_portico(*args, **kwargs): return create_awning(*args, **kwargs)
+def loading_door(building_id,edge,along,z,width=4.0,height=3.8,collection=None):
+    return create_feature_box(building_id,edge,along,z,width,height,0.18,collection,"metal","loading_door")
+def service_door(*args, **kwargs): return create_entrance(*args, kind="service", **kwargs)
+def sawtooth_roof_segment(building_id,center_xy,z,width=6.0,depth=4.0,height=1.2,collection=None):
+    return create_feature_box(building_id,{"start":(center_xy[0]-width/2,center_xy[1]),"end":(center_xy[0]+width/2,center_xy[1]),"length":width,"tangent":(1.0,0.0),"normal":(0.0,1.0)},width/2,z,width, height,depth,collection,"metal","sawtooth_roof_segment")
+def roof_vent(building_id,center_xy,z,collection=None):
+    return create_roof_tank(building_id,center_xy,z,0.22,0.65,collection)
+def roof_access_box(building_id,center_xy,z,collection=None):
+    return create_roof_tank(building_id,center_xy,z,0.65,1.8,collection)
+def water_tank(*args, **kwargs): return create_roof_tank(*args, **kwargs)
+def hvac_box(building_id,center_xy,z,collection=None):
+    return create_roof_tank(building_id,center_xy,z,0.6,0.8,collection)
+def vent_pipe(building_id,center_xy,z,collection=None):
+    return create_roof_tank(building_id,center_xy,z,0.10,0.9,collection)
+def collision_box(building_id,edge,along,z,width,height,collection=None):
+    obj=create_feature_box(building_id,edge,along,z,width,height,0.2,collection,"metal","collision_box")
+    obj.display_type="WIRE";obj.hide_render=True
+    return obj
+def metadata_empty(building_id,collection=None):
+    import bpy
+    obj=bpy.data.objects.new(building_id+"_metadata",None)
+    (collection or bpy.context.collection).objects.link(obj)
+    obj["building_id"]=building_id;obj["semantic_role"]="metadata";obj["provenance"]="public_data"
+    return obj
+def lod_proxy(building_id,edge,along,z,width,height,collection=None):
+    return create_feature_box(building_id,edge,along,z,width,height,0.1,collection,"concrete","lod_proxy")
