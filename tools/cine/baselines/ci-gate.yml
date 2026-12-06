@@ -41,9 +41,9 @@ permissions: { contents: read, actions: read }
 # one gate per ref; a newer push cancels the older run (frees the single GPU runner)
 concurrency: { group: 'gate-${{ github.ref }}', cancel-in-progress: true }
 env:
-  # still renders: cars on 盐湖大道 advance with performance.now() even under the frozen review clock (?cam=),
-  # so the gate (and its baselines) render with &carsmove=0 - ci-gate-enable-4, 2026-12-07
-  GATE_EXTRA: '&carsmove=0'
+  # extra query for the gate shots (empty). Since car-freeze-1 (2026-12-07) the frozen review clock (?cam=) also freezes
+  # the cars on 盐湖大道, so the former '&carsmove=0' is no longer needed; baselines must use the same extra
+  GATE_EXTRA: ''
   GATE_SHOTS: 'causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon,causeway_dusk,temple_noon,street_noon,citywide_noon'
 jobs:
   build:

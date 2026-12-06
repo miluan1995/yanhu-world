@@ -16,8 +16,8 @@ GATE="causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_ha
 ONLY="${1:-$GATE}"
 OUT="${TMPDIR:-/tmp}/yanhu-baselines"
 PORT=4332
-# same still-render extra as the gate (cars ignore the frozen review clock otherwise)
-EXTRA="&carsmove=0"
+# same extra as the gate (empty: ?cam= freezes cars too since car-freeze-1)
+EXTRA=""
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 (cd "$ROOT/app" && npm ci --no-audit --no-fund && npx vite build)
