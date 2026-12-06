@@ -22,7 +22,9 @@ import { G3LIB, G3BOUNCE, g3Mat } from './veggrade.js';   // grass-2 (?gr3=1): s
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
 export const GR2 = Q.get('gr2') !== '0';
-export const GR3 = GR2 && Q.get('gr3') === '1';   // grass-2: off by default while gated (work/ref-grass-2/GRASS2.md)   // grass-1: default on after GPU gate 12/12 (?gr2=0 = off = pre-grass-1 look)
+export const GR3 = GR2 && (Q.get('gr3') === '1' || Q.get('gr4') === '1');
+export const GR4 = GR2 && Q.get('gr4') === '1';   // det-grass-1 (?gr4=1, implies gr3): R0 belt brightness (veggrade.js P.g4)
+const glf = (v) => { const t = String(+v); return /[.e]/.test(t) ? t : t + '.0'; };   // grass-2: off by default while gated (work/ref-grass-2/GRASS2.md)   // grass-1: default on after GPU gate 12/12 (?gr2=0 = off = pre-grass-1 look)
 const MOB = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');   // phone tier: half the instances, ring 7.5 m
 export const GRP = {
   s: num('gr2s', MOB ? 0.13 : 0.11),      // tuft spacing m (4 blades per tuft → ≈ 330 blades / m² before thinning; loop 1 had 3 @ 13 cm: sparse dark ticks)
@@ -104,7 +106,7 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
   for (const [m, i] of mats) { const g = m.userData.veg, c = m.color, mm = m.map ? GRASS_TEX_MEAN : [1, 1, 1];
     pal.set([c.r * mm[0], c.g * mm[1], c.b * mm[2], (G3 && m.userData.g3k === 'verge' ? 0.14 : HEX_H[c.getHexString()]) ?? HEIGHT[g]], i * 4);   // grass-2: the dyke verge colour is ÷ texture mean under gr2dt, so its hex no longer matches HEX_H (grass-1 drew it at the lawn's 7 cm)
     const G = G3 ? g3Mat(m, V) : { T: [1, 1, 1], t: 2, tip: 0, tipb: 0.2 };
-    pal2.set([V && V.on && V.P.g ? GAIN[g] : 1, ...G.T], i * 4); pal3.set([G.t, G.tip, G.tipb, 0], i * 4); }
+    pal2.set([V && V.on && V.P.g ? GAIN[g] : 1, ...G.T], i * 4); pal3.set([G.t, G.tip, G.tipb, G3 && GR4 ? (G.lb ?? 1) : 0], i * 4); }
   // mask: proxies of the ground meshes (shared geometry) drawn top-down into a half-float target: r = world y − ref, g = palette index, b = 1
   const RES = 256, E = GRP.ext, maskScene = new THREE.Scene();
   const rt = new THREE.WebGLRenderTarget(RES, RES, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
@@ -194,7 +196,7 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
           gB = mix( gB, dot( gB, vec3( 0.2126, 0.7152, 0.0722 ) ) * 1.15 * G3STRAW, 0.85 * dryT );
           g = mix( g, gB, 1.0 - smoothstep( uVg3.w, uVg3b.x, abs( uGrCam.y - uGrB2.y ) ) ); }` : ''}
         c = mix( c, g, clamp( uGrLk, 0.0, 1.0 ) );
-        ${G3 ? `{ c *= uGrB2.x * ( 0.92 + 0.16 * grH( cell + bi * 3.7 + 0.9 ) ) * mix( 0.55, 1.35, t );   // grass-2 F3: root ×.55 → tip ×1.35 (≥ 2.5×; was .82 → 1.15)
+        ${G3 ? `{ c *= uGrB2.x * ( 0.92 + 0.16 * grH( cell + bi * 3.7 + 0.9 ) ) * mix( ${GR4 ? glf(V.P.g4p.root) : '0.55'}, 1.35, t );${GR4 ? ' c *= uGrPal3[ code ].w;   // det-grass-1 R0: root ×gr4root, belt lift' : ''}   // grass-2 F3: root ×.55 → tip ×1.35 (≥ 2.5×; was .82 → 1.15)
           vec4 p3 = uGrPal3[ code ]; float yc = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
           c = mix( c, yc * G3TIP, 0.5 * t * t );   // yellower tip: r/g .9, b/g .22
           float dtip = step( grH( cell + bi * 5.3 + 0.27 ), p3.y ) * smoothstep( 1.0 - p3.z, 1.0, t );
@@ -209,7 +211,7 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
         .replace('#include <lights_fragment_end>', 'irradiance += g3bounce( material.diffuseColor, irradiance + iblIrradiance, uVg3.y, uVg3.z, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );\n#include <lights_fragment_end>');
     }
   };
-  mat.customProgramCacheKey = () => 'gr2' + (G3 ? 'g3' : '');
+  mat.customProgramCacheKey = () => 'gr2' + (G3 ? 'g3' : '') + (G3 && GR4 ? 'g4' : '');
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'sl-cw';   // 'sl-cw' → bake.js gives the blades the same baked sun-vis / AO as the belt under them
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.noAO = true; mesh.matrixAutoUpdate = false;
   root.add(mesh); if (mirror) mirror.hide.push(mesh);
@@ -228,7 +230,7 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
     renderer.render(maskScene, oc);
     renderer.setRenderTarget(prt); renderer.setClearColor(cc, pa); renderer.autoClear = pac;
     U.uGrM.value.set(mc.x, mc.y, E, mref.value); maskOK = true; nMask++; U.uGrB.value.z = 1; geo.instanceCount = NI;
-    if (typeof window !== 'undefined') window.__gr2 = { gr3: !!G3, instances: NI, ring_m: +(N * GRP.s / 2).toFixed(2), tris: NI * 9 * NB / 3, mats: mats.size, masks: nMask, centre: [+mc.x.toFixed(1), +mc.y.toFixed(1)] };
+    if (typeof window !== 'undefined') window.__gr2 = { gr3: !!G3, gr4: !!(G3 && GR4), instances: NI, ring_m: +(N * GRP.s / 2).toFixed(2), tris: NI * 9 * NB / 3, mats: mats.size, masks: nMask, centre: [+mc.x.toFixed(1), +mc.y.toFixed(1)] };
   };
   const tick = () => { try { update(); } catch (e) { console.error('gr2 update', e); } requestAnimationFrame(tick); };
   requestAnimationFrame(tick);

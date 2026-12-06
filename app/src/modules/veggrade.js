@@ -18,9 +18,12 @@ export function vgrParams(Q) {
     g: n('vgrg', 1), c: n('vgrc', 0.15), cs: n('vgrcs', 1.2), h0: n('vgrh0', 4), h1: n('vgrh1', 25),
     soft: Q.get('gr2') !== '0' && Q.get('gr2soft') !== '0' };   // grass-1: soft clump field (the hard Voronoi cells read as polygons at eye level)
   // grass-2 (?gr3=1): eye-level ground-cover look — work/ref-grass-2/GRASS2.md §1 F1–F4/F6 (see G3 below)
-  P.g3 = Q.get('gr3') === '1';
+  // det-grass-1 (?gr4=1, implies gr3): R0 belt brightness — SB2 belt L* 22.7 vs D1/13 photo 38 (work/det-grass-1/REPORT.md). Ground under the
+  // blade ring no longer darkened (gr3near .7 → 1; SV1 probe +2.5 L*) and belt-kind turf (ground + blades) × ?gr4lb; blade root ×.55 → ?gr4root.
+  P.g4 = Q.get('gr4') === '1'; P.g4p = { lb: n('gr4lb', 1.8), root: n('gr4root', 0.8) };
+  P.g3 = Q.get('gr3') === '1' || P.g4;
   P.g3p = { spec: n('gr3spec', 0.25), bsky: n('gr3bsky', 0.45), bsun: n('gr3bsun', 0.10), h0: n('gr3h0', 16), h1: n('gr3h1', 28),
-    dryw: n('gr3dryw', 9), dryb: n('gr3dryb', 0.36), bump: n('gr3bump', 1), near: n('gr3near', 0.7), chr: n('gr3chr', 1), mac: n('gr3mac', 0.09), k: {} };
+    dryw: n('gr3dryw', 9), dryb: n('gr3dryb', 0.36), bump: n('gr3bump', 1), near: n('gr3near', P.g4 ? 1.0 : 0.7), chr: n('gr3chr', 1), mac: n('gr3mac', 0.09), k: {} };
   // ?gr3k=belt:.70:.02,lawn:.68:.03 — per-kind chroma target override (linear r/g : b/g) for lookdev probes
   for (const e of (Q.get('gr3k') || '').split(',').filter(Boolean)) { const [kk, r, bb] = e.split(':'); if (kk && r !== undefined && bb !== undefined) P.g3p.k[kk] = [+r, +bb]; }
   const x = (Q.get('vgrx') || '').split(',').filter(Boolean);   // material groups left ungraded
@@ -51,7 +54,7 @@ export function g3Mat(mat, V) {
   const kd = g3Kind(mat), ov = V.P.g3p.k && V.P.g3p.k[kd], k = ov ? [ov[0], ov[1], ...G3K[kd].slice(2)] : G3K[kd], c0 = mat.color, mm = mat.map ? TEXM : [1, 1, 1], c = [c0.r * mm[0], c0.g * mm[1], c0.b * mm[2]];
   const y = Y(c); const gc = c.map((v) => Math.max(0, y + (v - y) * V.P.s)); gc[0] *= V.P.r; const yg = Y(gc) || 1e-4;
   const tg = [k[0], 1, k[1]], yt = Y(tg), cm = gc.map((v) => v / yg), ch = V.P.g3p.chr, T = [0, 1, 2].map((i) => cm[i] + (tg[i] / yt - cm[i]) * ch);
-  return { T, cm, t: dryT(k[2]), tip: k[3], tipb: k[4], kind: g3Kind(mat) };
+  return { T, cm, t: dryT(k[2]), tip: k[3], tipb: k[4], kind: g3Kind(mat), lb: V.P.g4 && kd === 'belt' ? V.P.g4p.lb : 1 };
 }
 export const G3LIB = `
 uint g3u( ivec2 i ) { uint h = ( uint( i.x ) * 1597334673u ) ^ ( uint( i.y ) * 3812015801u ); h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
@@ -93,7 +96,7 @@ export function vegGrade(mat, V, LK, WL = 0) {
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
     sh.uniforms.uVgrA = { value: V.U.uVgr.value }; sh.uniforms.uVgrB = { value: V.U.uVgr2.value }; sh.uniforms.uVgrC = { value: V.U.uVgr3.value }; sh.uniforms.uVgrW = LK;
     sh.uniforms.uVgrG = { value: new Float32Array([gain, clump, WL, ground && V.P.g ? 1 : 0]) };   // w 1: ground at its turf albedo → no extra far darkening
-    if (g3) { sh.uniforms.uVg3 = V.U.uVg3; sh.uniforms.uVg3b = V.U.uVg3b; sh.uniforms.uVg3c = V.U.uVg3c; sh.uniforms.uVg3M = { value: new Float32Array([...G.T, G.t]) }; sh.uniforms.uVg3N = { value: new Float32Array([...G.cm, 0]) }; }
+    if (g3) { sh.uniforms.uVg3 = V.U.uVg3; sh.uniforms.uVg3b = V.U.uVg3b; sh.uniforms.uVg3c = V.U.uVg3c; sh.uniforms.uVg3M = { value: new Float32Array([...G.T, G.t]) }; sh.uniforms.uVg3N = { value: new Float32Array([...G.cm, V.P.g4 ? G.lb : 0]) }; }
     if (clump > 0) sh.vertexShader = 'varying vec3 vVgW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvVgW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'uniform vec4 uVgrA; uniform vec4 uVgrB; uniform vec4 uVgrC; uniform vec4 uVgrG; uniform float uVgrW;\n' +
       (g3 ? 'uniform vec4 uVg3; uniform vec4 uVg3b; uniform vec4 uVg3c; uniform vec4 uVg3M; uniform vec4 uVg3N;\n' + G3LIB : '') + (clump > 0 ? `varying vec3 vVgW;
@@ -115,7 +118,8 @@ export function vegGrade(mat, V, LK, WL = 0) {
       ${g3 ? `if (vg3w > 0.001) {   // grass-2: chroma target (F4) × three frequencies (F2) × ground under the blade ring darker (F3) + soft warped-fBm dry patches (F1)
         vec2 p3 = vVgW.xz; float yb = dot(vgB, vec3(0.2126, 0.7152, 0.0722));
         vec3 v3 = max(yb * (uVg3M.rgb + 0.6 * (vgB / max(yb, 1e-5) - uVg3N.rgb)), 0.0) * g3vary(p3, vg3px, uVg3c.y);
-        v3 *= mix(uVg3c.x, 1.0, smoothstep(1.5, 12.0, length(vViewPosition)));
+        v3 *= mix(uVg3c.x, 1.0, smoothstep(1.5, 12.0, length(vViewPosition)));${V.P.g4 ? `
+        v3 *= uVg3N.w;   // det-grass-1 R0: belt turf lift (1 for other kinds)` : ''}
         float s3 = smoothstep(uVg3M.w - 0.5 * uVg3b.z, uVg3M.w + 0.5 * uVg3b.z, g3dry(p3, uVg3b.y));
         float gf3 = clamp(1.0 - vg3px / 0.028, 0.0, 1.0), wd = min(0.6, 0.6 * s3 * mix(1.0, 0.4 + 1.2 * (gf3 > 0.0 ? g3grain(p3) : 0.5), gf3));   // straw multiplied into blade-scale grain, ≤ .6 (Frostbite overlay idea)
         v3 = mix(v3, dot(v3, vec3(0.2126, 0.7152, 0.0722)) * 1.15 * G3STRAW, wd);
@@ -142,5 +146,5 @@ export function vegGrade(mat, V, LK, WL = 0) {
     }
     if (!sh.fragmentShader.includes('uVgrB.y;')) console.warn('vgr: anchor missing', mat.name || mat.type);
   };
-  mat.customProgramCacheKey = () => pk() + ':vgr' + grp + (V.P.soft ? 's' : '') + (g3 ? 'g3' + G.kind : ''); mat.needsUpdate = true; return mat;
+  mat.customProgramCacheKey = () => pk() + ':vgr' + grp + (V.P.soft ? 's' : '') + (g3 ? 'g3' + G.kind : '') + (g3 && V.P.g4 ? 'g4' : ''); mat.needsUpdate = true; return mat;
 }
