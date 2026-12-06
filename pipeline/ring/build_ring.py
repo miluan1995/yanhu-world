@@ -24,6 +24,9 @@ from srcpack import Pack, chunk_rect
 PACK, OUT = sys.argv[1:3]; os.makedirs(OUT, exist_ok=True); SP = Pack(PACK)
 RING = [(1, 8), (2, 8), (3, 8), (4, 8), (2, 13), (3, 13), (4, 13), (5, 8), (5, 9), (5, 10), (5, 11), (5, 12), (6, 9), (6, 10)]
 CORR = [(5, 7), (6, 7), (7, 7)]
+# globfp-1 (12-06): fill chunks — 3D-GloBFP footprints of the 运城 box 110.90–111.10 E × 34.95–35.10 N that no layer drew
+# (city rect / ring / district all skipped them: NW (0,8), NE (0,13) (1,13), W edge (1–4,7)); same ring pack, no new data
+FILL = [(0, 8), (0, 13), (1, 13), (1, 7), (2, 7), (3, 7), (4, 7)]
 LAKE = {(5, 9), (5, 10), (5, 11), (5, 12), (6, 9), (6, 10)}
 FACE = lambda i, j: 4 <= i < 11 and 8 <= j < 17          # face.json far_rows 128–352, far_cols 256–544 (/ 32)
 W = {'motorway': 24, 'trunk': 18, 'primary': 14, 'secondary': 12, 'tertiary': 9, 'motorway_link': 8, 'trunk_link': 8, 'primary_link': 8,
@@ -42,9 +45,9 @@ def clip_dense(p, x0, z0, x1, z1, m=30.0):
             elif cur: (out.append(cur) if len(cur) > 1 else None); cur = []
     if len(cur) > 1: out.append(cur)
     return out
-for (i, j) in RING + CORR:
+for (i, j) in RING + CORR + FILL:
     x0, z0, x1, z1 = chunk_rect(i, j); kind = 'face' if FACE(i, j) else 'far'
-    name = 'r_%d_%d' % (i, j); P = dict(i=i, j=j, kind=kind, set='corridor' if (i, j) in CORR or (i, j) == (5, 8) else 'ring',
+    name = 'r_%d_%d' % (i, j); P = dict(i=i, j=j, kind=kind, set='corridor' if (i, j) in CORR or (i, j) == (5, 8) else 'fill' if (i, j) in FILL else 'ring',
                                         R=600 if (i, j) in LAKE else 2000, extent=dict(x0=round(x0, 2), z0=round(z0, 2), x1=round(x1, 2), z1=round(z1, 2)))
     if kind == 'far':
         xs = x0 + np.arange(N + 1) * STEP; zs = z0 + np.arange(N + 1) * STEP; ZZ, XX = np.meshgrid(zs, xs, indexing='ij')

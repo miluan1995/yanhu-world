@@ -4,7 +4,7 @@
 //   (1 draw), and for 'far' patches their own 25 m GLO-30 ground (1 draw) coloured from the backdrop it replaces.
 // A patch loads when the camera comes within its R (index.json: 2000 m from the chunk edge; 600 m for the six chunks south
 // of 盐池 that the causeway review shots look at) and then punches its holes in the backdrop (saltlake.js window.__slHoles:
-// far ground under 'far' patches, WorldCover village houses under every patch). Nothing unloads (≤ 17 patches, ≤ 240 KB
+// far ground under 'far' patches, WorldCover village houses under every patch). Nothing unloads (≤ 24 patches incl. the 7 globfp-1 fill chunks, ≤ 240 KB
 // each). ?ring=0 off, ?ringr= scales every R.
 import * as THREE from 'three';
 

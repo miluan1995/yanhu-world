@@ -128,6 +128,12 @@ Python 移植），均为本仓库自写代码。
   WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union
   and ESA; all rights reserved）。
 
+## globfp-1：运城城区 3D-GloBFP 补缺块（`pipeline/ring/build_ring.py` FILL，ring 源包不变）
+- 7 个补缺块 r_0_8 / r_0_13 / r_1_13 / r_1_7…r_4_7（运城盒 110.90–111.10 E × 34.95–35.10 N 里此前没有任何图层画到的楼，
+  1.12 万栋）：3D-GloBFP（Che et al. 2024, ESSD 16:5357，Zenodo v4 doi:10.5281/zenodo.15487006，tiles 2285 / 2307，
+  CC BY 4.0）楼体轮廓与机器学习高度，全部为【估】（ML 高度，未核实）；GLO-30 地面与道路同 city-8 村庄环（版权声明同上，
+  OpenStreetMap contributors，ODbL）。
+
 ## city-12（v0.24）：楼体颜色按实拍照片（小区高层、学校/医院/商场/机关/厂房、关帝庙御书楼/春秋楼）
 - 10 个小区（关铝花园、华荣·东方明珠、恒大绿洲、信合名都、天泰文化苑北区/南区、宝鼎大厦、御景华庭、华林逸墅、天安嘉苑）108 栋高层的
   外墙颜色，学校 / 医院 / 商场 / 机关 / 厂房五类外墙色板，彩钢屋面蓝 / 灰蓝 / 红：取色自素材线（豆包）回传的公开网页实拍照片
