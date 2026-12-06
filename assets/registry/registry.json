@@ -4823,7 +4823,7 @@
       "version": "v1",
       "status": "branch_only",
       "branch": "feat/blender-reusable-building-kit-v1",
-      "commit": "b972e240b0257fcf4402184bdd985c5adba9d86b",
+      "commit": "500b47c0d485f5c911948f17e36f3956cdbdfde5",
       "flag": null,
       "live_version": null,
       "sources": [
@@ -4901,19 +4901,19 @@
       ],
       "gaps": [
         "B03533 尚未照片验证；立面节奏、入口细节和屋顶设备仍标记【估】",
-        "交接文档要求的部分命名组件尚未逐项实现为独立组件 API",
+        "部分命名组件当前是通用几何代理，需继续细化差异和参数语义",
         "固定 front/corner/street 多机位渲染和 contact-sheet 尚未完成",
-        "registry_check.py --write 与 repo_rules.py 尚未在仓库工作树中实际执行"
+        "registry_check.py --write、repo_rules.py 与 git diff --check 尚未在仓库工作树中实际执行"
       ],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-07",
-          "commit": "b972e240b0257fcf4402184bdd985c5adba9d86b",
-          "what": "八类原型配置、九个样本在 Blender 5.3.0 生成并通过预算检查；五项破坏测试和九个 GLB 往返导入通过"
+          "commit": "500b47c0d485f5c911948f17e36f3956cdbdfde5",
+          "what": "八类原型与九样本生成通过；九个 GLB 往返导入通过；B03533 面积/边长/来源元数据检查及五项破坏测试通过"
         }
       ],
-      "next": "补齐组件 API 和固定镜头 contact sheet；由仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR"
+      "next": "补齐组件几何差异和固定镜头 contact sheet；在仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR"
     }
   ]
 }
