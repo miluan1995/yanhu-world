@@ -43,6 +43,9 @@ jobs:
       # street-merge-1: street blocks + streets.json deploy with the site (same cached action as shots.yml): roads.js reads kit[].L
       # for the paired 红旗西街 / 红旗东街 carriageways even with streets off; ?streets=1 now works on the live site too
       - uses: ./.github/actions/streets
+      - name: Validate generated public data
+        run: npm run validate:data
+        working-directory: app
       - run: npx vite build
         working-directory: app
       - uses: actions/upload-pages-artifact@v3
