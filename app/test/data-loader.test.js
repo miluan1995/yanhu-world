@@ -73,3 +73,20 @@ test('external abort stops the request and does not retry', async () => {
   await assert.rejects(pending, error => error.name === 'AbortError');
   assert.equal(calls, 1);
 });
+
+test('fetchJSON retries a rate-limited 429 response', async () => {
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return calls === 1 ? new Response('slow down', { status: 429 }) : new Response('{"ok":true}', { status: 200 });
+  };
+  assert.deepEqual(await fetchJSON('/rate-limited.json', { attempts: 2 }), { ok: true });
+  assert.equal(calls, 2);
+});
+
+test('fetchJSON retries a transient network rejection and reports exhaustion', async () => {
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new TypeError('network unavailable'); };
+  await assert.rejects(fetchJSON('/offline.json', { attempts: 2 }), error => error.retryable === true && error.attempts === 2);
+  assert.equal(calls, 2);
+});
