@@ -7,7 +7,8 @@ from __future__ import annotations
 import math
 from .geometry import validate_footprint, longest_edge_index, edge_frame
 from .materials import get_material
-from . import components\nfrom .archetypes import resolve_overrides
+from . import components
+from .archetypes import resolve_overrides
 
 def _new_collection(name, parent=None):
     import bpy
