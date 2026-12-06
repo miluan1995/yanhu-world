@@ -181,7 +181,7 @@ if (SKY2 && ATMO_ON) {
   THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment + S2_FOG_PARS;
   THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 yhS2Pre = gl_FragColor.rgb;')
     .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );',
-      'gl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );\n#ifdef YH_SKY2\n\tif ( uS2Amt > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, yhS2( yhS2Pre, vAtmoDir ), uS2Amt * yhS2W( vAtmoDir ) );\n#endif\n');   // sky-1e: only with s2Uniforms (YH_S2U)
+      'gl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );\n#ifdef YH_SKY2\n\tif ( uS2Amt > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, yhS2Cap( gl_FragColor.rgb, yhS2( yhS2Pre, vAtmoDir ) ), uS2Amt * yhS2W( vAtmoDir ) );\n#endif\n');   // sky-1e: only with s2Uniforms (YH_S2U)
 }
 // Display-space grade after GradeShader (inputs/outputs sRGB 0–1). Tuned offline against the 屿境 stills on ?agrade=0
 // renders of the solved cameras (work notes; the stills stay local). ?agrade=0 = identity; every term has an ag* knob.

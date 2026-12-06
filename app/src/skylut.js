@@ -53,11 +53,16 @@ export const S2K = {   // knobs (all ?s2*): physics + the one camera/calibration
   // dome is not drawn in the planar-mirror pass (the brine reflects main's Sky.js as before). sky-1e S0/S5: the +35–40 level 'near
   // ground' lift was mostly the mirrored dome (open brine), not AP scale (S3 ?s2ka=.5 left the causeway water unchanged).
   apFix: num('s2apfix', 0),
+  // sky-farap-1: >0 = the LUT aerial-perspective colour is capped (per pixel, by scaling) at farCap × the luminance of the legacy
+  // fog result it replaces, so the far land / 中条山 backdrop keeps main's Sky.js-era far haze level and contrast while taking the
+  // LUT hue. sky-1h F1 (?s2apfix=1): rows .20–.45 H of causeway_noon (mountains 10–20 km) were +30…+50 levels over S0 → causeway
+  // FLIP +.0159. 0 = off (AP as sky-1h); 1 = never brighter than the legacy fog.
+  farCap: num('s2farcap', 0),
 };
 const ATW = 1024, ATH = 300;
 // shared uniforms (materials + dome); values set by Sky2.update()
 export const S2 = { on: SKY2, k: S2K, amt: { value: 0 }, atl: { value: null }, sun: { value: new THREE.Vector3(0, 1, 0) }, E: { value: new THREE.Vector3() },
-  Ec: { value: new THREE.Vector3() }, cam: { value: new THREE.Vector3(1, 1, 1) }, mistK: { value: 1 }, wl: { value: -44.25 }, kA: { value: S2K.kA }, sunMax: { value: 1e9 }, fix: { value: S2K.apFix } };
+  Ec: { value: new THREE.Vector3() }, cam: { value: new THREE.Vector3(1, 1, 1) }, mistK: { value: 1 }, wl: { value: -44.25 }, kA: { value: S2K.kA }, sunMax: { value: 1e9 }, fix: { value: S2K.apFix }, cap: { value: S2K.farCap } };
 if (typeof window !== 'undefined') window.__yhS2 = S2;
 
 // ---------------------------------------------------------------------------------------------------- GLSL (shared)
@@ -81,7 +86,7 @@ vec2 s2DirUV(float r, vec3 d, vec3 sun, vec2 res) {
 `;
 // atlas lookups for materials / dome
 const GATLAS = /* glsl */`
-uniform float uS2Amt, uS2Wl, uS2KA, uS2Fix; uniform sampler2D uS2Atl; uniform vec3 uS2Sun, uS2E;
+uniform float uS2Amt, uS2Wl, uS2KA, uS2Fix, uS2Cap; uniform sampler2D uS2Atl; uniform vec3 uS2Sun, uS2E;
 ${GCOMMON}
 vec4 s2At(vec2 px) { return texture2D(uS2Atl, px / vec2(${ATW}.0, ${ATH}.0)); }
 vec3 s2Tr(float r, float mu) { return s2At(s2TrUV(r, mu) * vec2(256.0, 64.0) + vec2(0.0, 236.0)).rgb; }
@@ -113,6 +118,9 @@ vec3 yhS2(vec3 col, vec3 off) {
   return col * T + S * uS2E * uS2KA; }
 // sky-1h: weight of the AP over the legacy fog by distance (?s2apfix=1: 0 below 0.5 km → 1 beyond 1.5 km; else 1)
 float yhS2W(vec3 off) { return uS2Fix > 0.5 ? smoothstep(500.0, 1500.0, length(off)) : 1.0; }
+// sky-farap-1: ?s2farcap=c → AP colour scaled down to ≤ c × the legacy fog result's luminance (hue kept); off when c ≤ 0
+vec3 yhS2Cap(vec3 leg, vec3 ap) { if (uS2Cap <= 0.0) return ap; const vec3 S2LY = vec3(0.2126, 0.7152, 0.0722);
+  float la = dot(ap, S2LY), lc = uS2Cap * dot(leg, S2LY); return la > lc ? ap * (lc / max(la, 1e-6)) : ap; }
 `;
 export const S2_GLSL = GATLAS;   // for ShaderMaterials (vclouds.js layer): same lookups, uniforms via s2Uniforms
 // sky-1e: only programs whose material got s2Uniforms() declare the atlas sampler (YH_S2U). A sampler2D with no uniform binding
@@ -123,12 +131,12 @@ export const S2_FOG_PARS = '\n#if defined( USE_FOG ) && defined( YH_S2U )\n#defi
 // inject into a compiled shader's uniforms (lighting.js register / saltlake custom fog materials)
 export function s2Uniforms(sh) {
   if (!SKY2) return;
-  Object.assign(sh.uniforms, { uS2Amt: S2.amt, uS2Atl: S2.atl, uS2Sun: S2.sun, uS2E: S2.Ec, uS2Wl: S2.wl, uS2KA: S2.kA, uS2Fix: S2.fix });
+  Object.assign(sh.uniforms, { uS2Amt: S2.amt, uS2Atl: S2.atl, uS2Sun: S2.sun, uS2E: S2.Ec, uS2Wl: S2.wl, uS2KA: S2.kA, uS2Fix: S2.fix, uS2Cap: S2.cap });
   if (!sh.fragmentShader.includes('#define YH_S2U')) sh.fragmentShader = '#define YH_S2U 1\n' + sh.fragmentShader;   // sky-1e: enables the sampler (S2_FOG_PARS)
 }
 // snippet for materials that replace three's fog_fragment with their own code (saltlake far backdrop / cloud deck)
 export const S2_PRE = '\n#ifdef YH_SKY2\n vec3 yhS2Pre = gl_FragColor.rgb;\n#endif\n';
-export const S2_POST = '\n#ifdef YH_SKY2\n if ( uS2Amt > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, yhS2( yhS2Pre, vAtmoDir ), uS2Amt * yhS2W( vAtmoDir ) );\n#endif\n';
+export const S2_POST = '\n#ifdef YH_SKY2\n if ( uS2Amt > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, yhS2Cap( gl_FragColor.rgb, yhS2( yhS2Pre, vAtmoDir ) ), uS2Amt * yhS2W( vAtmoDir ) );\n#endif\n';
 
 // LUT passes
 const GPASS = /* glsl */`
@@ -210,7 +218,7 @@ void main() { vec2 p = gl_FragCoord.xy; vec3 Sd = vec3(sqrt(max(1.0 - uSunZ * uS
   if (p.y >= 128.0) { if (p.x > 192.0) { gl_FragColor = vec4(0.0); return; }
     float r = S2RB + uHC; vec3 V = s2UVDir(vec2(p.x, p.y - 128.0) / vec2(192.0, 108.0), r, vec2(192.0, 108.0));
     integ(vec3(0.0, 0.0, r), V, Sd, 1e9, 30, 1 + 8, L, T, F);
-    const vec3 Y = vec3(0.2126, 0.7152, 0.0722); gl_FragColor = vec4(L, clamp(dot(gLR, Y) / max(dot(L, Y), 1e-9), 0.0, 1.0)); return; }
+    const vec3 S2LY = vec3(0.2126, 0.7152, 0.0722); gl_FragColor = vec4(L, clamp(dot(gLR, Y) / max(dot(L, Y), 1e-9), 0.0, 1.0)); return; }
   float sl = floor(p.x / 32.0), band = floor(p.y / 32.0);
   float r = S2RB + (band < 2.0 ? uHC : 0.002);
   vec3 V = s2UVDir(vec2(p.x - sl * 32.0, p.y - band * 32.0) / 32.0, r, vec2(32.0));
@@ -290,7 +298,7 @@ export class Sky2 {
     this.qT = mk(FS_T, U0); this.qM = mk(FS_MS, { ...U0, uTr }); this.qA = mk(FS_ATL, U);
     // dome over main's Sky.js box (same geometry/position); alpha = zone × daylight weight → at 0 hidden, main's sky untouched
     const su = skyMesh.material.uniforms;
-    this.domeU = { uS2Amt: S2.amt, uS2Atl: S2.atl, uS2Sun: S2.sun, uS2E: S2.Ec, uS2Ew: S2.E, uS2Wl: S2.wl, uS2KA: S2.kA, uS2Fix: S2.fix, uSunMax: S2.sunMax, uS2Cam: S2.cam, uS2CamR: { value: S2K.camR }, uS2Cl: { value: S2K.cl },
+    this.domeU = { uS2Amt: S2.amt, uS2Atl: S2.atl, uS2Sun: S2.sun, uS2E: S2.Ec, uS2Ew: S2.E, uS2Wl: S2.wl, uS2KA: S2.kA, uS2Fix: S2.fix, uS2Cap: S2.cap, uSunMax: S2.sunMax, uS2Cam: S2.cam, uS2CamR: { value: S2K.camR }, uS2Cl: { value: S2K.cl },
       cloudScale: su.cloudScale, cloudSpeed: su.cloudSpeed, cloudCoverage: su.cloudCoverage, cloudDensity: su.cloudDensity, cloudElevation: su.cloudElevation, time: su.time,
       uCH: { value: S2K.cloudH }, uDomeCl: { value: 1 } };
     const dm = new THREE.ShaderMaterial({ uniforms: this.domeU, vertexShader: DOME_VS, fragmentShader: DOME_FS, side: THREE.BackSide, depthWrite: false, transparent: true });

@@ -24,7 +24,7 @@ let headed = process.env.SHOT_GPU_HEADED === '1';   // sticky: once headed was n
 const probe = async (b) => { const p = await b.newPage(); try { return await p.evaluate(() => { const c = document.createElement('canvas');
   const g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return 'no-webgl'; const e = g.getExtension('WEBGL_debug_renderer_info');
   return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) + ' | ' + g.getParameter(e.UNMASKED_VENDOR_WEBGL) : g.getParameter(g.RENDERER); }); } finally { await p.close().catch(() => {}); } };
-const launch = async () => { const o = { protocolTimeout: 900000, args };
+const launch = async () => { const o = { protocolTimeout: +(process.env.SHOT_PROTO_MS || 1800000), args };   // sky-farap-1: 900 s → 1800 s (SwiftShader platform_noon screenshot timed out at 900 s, F1 47654431031)
   if (!GPU) return { b: await puppeteer.launch({ ...o, headless: 'shell' }) };
   for (;;) { const b = await puppeteer.launch({ ...o, headless: headed ? false : true }); const renderer = await probe(b);
     if (!SOFT.test(renderer) && renderer !== 'no-webgl') return { b, renderer };
@@ -81,7 +81,7 @@ for (const s of list) {
     // wait until no calibration is in flight, then 2 more frames
     { const s0 = Date.now(); while (Date.now() - s0 < 180000 && (await p.evaluate(() => window.__yhCalBusy || 0))) await sleep(1000);
       r.cal_wait_s = T(); await waitF((await p.evaluate(() => window.__frames)) + 2, 600000); }
-    const ts = Date.now(); await p.screenshot({ path: `${out}/${id}.png` }); r.screenshot_s = (Date.now() - ts) / 1000;
+    const ts = Date.now(); try { await p.screenshot({ path: `${out}/${id}.png` }); } catch (e) { if (!/timed out/i.test(String(e))) throw e; r.shot_retry = String(e).slice(0, 120); await p.screenshot({ path: `${out}/${id}.png` }); } r.screenshot_s = (Date.now() - ts) / 1000;   // sky-farap-1: one retry on a protocol timeout
     const dts = await p.evaluate(() => window.__dts.slice(-30)); r.frame_ms = dts; r.median_frame_ms = [...dts].sort((a, b) => a - b)[dts.length >> 1];
     r.fps_est = r.median_frame_ms ? +(1000 / r.median_frame_ms).toFixed(2) : null;
     r.draw = await p.evaluate(() => window.__yhDraw || null);   // r5: draw calls of the last frame (shadow+mirror+main+post)
