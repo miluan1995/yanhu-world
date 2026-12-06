@@ -59,6 +59,8 @@ def _metadata(record, root, lod0, lod1, collision, entrance):
     root["confidence_dimensions"]=float(record.confidence_dimensions)
     root["confidence_visual"]=float(record.confidence_visual)
     root["footprint_area_m2"]=abs(sum(record.footprint[i][0]*record.footprint[(i+1)%len(record.footprint)][1]-record.footprint[(i+1)%len(record.footprint)][0]*record.footprint[i][1] for i in range(len(record.footprint)))/2)
+    root["footprint_vertex_count"]=len(record.footprint)
+    root["minimum_edge_m"]=min(math.hypot(record.footprint[(i+1)%len(record.footprint)][0]-record.footprint[i][0],record.footprint[(i+1)%len(record.footprint)][1]-record.footprint[i][1]) for i in range(len(record.footprint)))
     root["height_m"]=float(record.height_m)
     root["floors"]=float(record.floors)
     root["facade_style"]=record.facade_style_name
@@ -78,7 +80,7 @@ def _metadata(record, root, lod0, lod1, collision, entrance):
     shell_obj=next((o for o in lod0.objects if o.get("semantic_role")=="building_shell"),None)
     if shell_obj:
         for key in ("schema","building_id","archetype","seed","photo_verified",
-                    "confidence_dimensions","confidence_visual","footprint_area_m2",
+                    "confidence_dimensions","confidence_visual","footprint_area_m2","footprint_vertex_count","minimum_edge_m",
                     "height_m","floors","facade_style","source","source_index",
                     "synthetic","estimated","coordinate_conversion","primary_use","visual_note"):
             if key in root: shell_obj[key]=root[key]
