@@ -159,3 +159,12 @@ Python 移植），均为本仓库自写代码。
 | The Base Mesh concrete_bollard | https://www.thebasemesh.com/asset/concrete-bollard | 石墩 |
 | The Base Mesh cast_iron_tree_grate_01 | https://www.thebasemesh.com/asset/cast-iron-tree-grate-01 | 树池箅子（1.2 m） |
 | 3dmodelscc0 AC_Unit_Outdoor（City Environment Pack） | https://3dmodelscc0.itch.io/city-environment-pack | 空调外机（×0.75） |
+
+## terrain-1（`?tr1=1`）：中条山逐像素 DEM 法线 + 实时太阳 + 高度场山体投影
+| 来源 | 用途 | 许可 |
+|---|---|---|
+| jeanjerome/OpenSkyFlight `js/terrain/TerrainShadow.js` | 地形阴影接收公式：阴影高度 + 遮挡距离、按太阳角半径（0.00465）放宽阴影边、地球曲率项、由粗级读取细级边界外的数据；`app/src/terrain1.js` 为 WebGL2 GLSL 改写（原为 TSL/WebGPU） | MIT，© 2026 jeanjerome |
+| directed-games/directed-desert `three/dunes-three.js`（地平线 jump-flood 段） | 沿太阳方向 log2(N) 次跳跃传播"上风最高视线高度 + 遮挡距离"、按最高阴影边位移节流重建；`app/src/terrain1.js` 改写为片元 ping-pong | MIT，© 2026 IDNN Productions |
+| Copernicus GLO-30（已有 face.bin）/ AWS terrarium（已有 far.bin） | 法线图与阴影高度纹理均在加载时由已有高度网格生成，仓库不增加数据文件 | 同上文原有署名 |
+
+MIT License (OpenSkyFlight, directed-desert): Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

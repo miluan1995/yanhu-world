@@ -32,7 +32,7 @@ export async function init(scene, { camera, base }) {
   window.__cityBusy = (window.__cityBusy || 0) + 1;
   let ix, H, nx, nz, S;
   const farMat = () => { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), obc = window.__slFarOBC;
-    mat.onBeforeCompile = (sh, r) => { obc(sh, r); sh.uniforms.uRidge = { value: [new THREE.Vector4(), new THREE.Vector4()] }; }; mat.userData.hooks = ['sldist']; return mat; };
+    mat.onBeforeCompile = (sh, r) => { obc(sh, r); sh.uniforms.uRidge = { value: [new THREE.Vector4(), new THREE.Vector4()] }; sh.uniforms.uTnK = { value: 0 }; /* terrain-1: own normals */ }; mat.userData.hooks = ['sldist']; return mat; };
   const hAt = (x, z) => { const fj = Math.min(Math.max((x - ix.x0) / S, 0), nx - 1.001), fi = Math.min(Math.max((z - ix.z0) / S, 0), nz - 1.001), j = fj | 0, i = fi | 0, a = fj - j, b = fi - i;
     return (H[i * nx + j] * (1 - a) + H[i * nx + j + 1] * a) * (1 - b) + (H[(i + 1) * nx + j] * (1 - a) + H[(i + 1) * nx + j + 1] * a) * b; };
   try {

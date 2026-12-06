@@ -19,6 +19,7 @@ import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2Deta
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
 import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
+import { TR1, normalMap, hillshadeFactor, TerrainShadow, TS_PARS, TS_APPLY, TN_PARS, TN_APPLY } from './terrain1.js';   // terrain-1: DEM normal maps + live sun + JFA terrain shadows (?tr1=1)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
 const Q = new URLSearchParams(location.search);
@@ -461,6 +462,11 @@ async function build(scene, ctx) {
     const s2c = [0, 0, 0];
     window.__slPal = { cFarm, cFoot, cSlope, cRock, cTop, cRidge, cGully, HILL, HL, CURV, WL };   // city-10: ridge.js colours the 30 m west face with the same palette
     let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    // terrain-1: the baked SW light is taken out of the vertex colours — hs replaced by its curvature-weighted mean over the
+    // range (level kept, direction removed); the live sun + normal map + JFA shadows shade the range instead (ridge.js too)
+    let HSM = null;
+    if (TR1 && Q.get('tr1hill') !== '1') { let a = 0, b = 0; for (let k = 0; k < nx * nz; k++) { const e = FH[k] - WL; if (e <= 120) continue; const w = Math.min((e - 120) / 200, 1);
+        a += w * Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]); b += w; } HSM = b ? a / b : 0.6; window.__slPal.HSM = HSM; }
     for (let k = 0; k < nx * nz; k++) { const e = FH[k] - WL, sl = 1 - nrm[k * 3 + 1];
       if (e < 40) cc.copy(cFarm).lerp(cFoot, rnd() * 0.5);
       else if (e < 220) cc.copy(cFarm).lerp(cFoot, (e - 40) / 180);
@@ -475,7 +481,7 @@ async function build(scene, ctx) {
         else { cc.lerp(cGully, Math.min(-cv / 12, 1) * 0.8 * w); cc.multiplyScalar(1 - Math.min(-cv / 18, 1) * 0.5 * w); }
         // baked hillshade (DEM normals, key from the SW, 45° up): the camera sees the N face, which the real sun leaves in
         // flat shade; the summer stills read the spurs by their W-lit facets 【估】 (?hill=, 0 off)
-        const hs = Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]);
+        const hs = HSM ?? Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]);
         cc.multiplyScalar(1 + HILL * w * (hs * 1.5 - 0.95)); }
       if (S2G) { const i = (k / nx) | 0, x = far.x0 + (k - i * nx) * st, z = far.z0 + i * st, ww = S2G.w(x, z, FH[k]); if (ww > 0) { S2G.at(x, z, s2c); cc.r += (s2c[0] - cc.r) * ww; cc.g += (s2c[1] - cc.g) * ww; cc.b += (s2c[2] - cc.b) * ww; } }   // city-10
       col[k * 3] = cc.r; col[k * 3 + 1] = cc.g; col[k * 3 + 2] = cc.b; }
@@ -524,6 +530,11 @@ async function build(scene, ctx) {
       gMir = mergeGeometries(mg); mg.forEach(g => g.dispose()); gMir.computeBoundingSphere(); }
     else gMir = chunk(0, 0, Math.max(nx, nz), 4);
     const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+    // terrain-1: world-space normal maps (far 60 m from far.bin; face 20 m from face.bin, set below) + terrain shadow receiver
+    const TNF = { map: { value: null }, rect: { value: new THREE.Vector4() }, k: { value: +(Q.get('tr1n') ?? 1) } }, TNC = { map: { value: null }, rect: { value: new THREE.Vector4() } };
+    const TSU = { uTs0: { value: null }, uTs1: { value: null }, uTsR0: { value: new THREE.Vector4() }, uTsR1: { value: new THREE.Vector4() }, uTsSun: { value: new THREE.Vector4(0, 1, 1, 0) }, uTsK: { value: new THREE.Vector4(1, 0.5, 1.5, 0) } };
+    if (TR1) { const t0 = performance.now(), nmF = normalMap(FH, nx, nz, st, far.x0, far.z0, +(Q.get('tr1fart') || 60)); TNF.map.value = nmF.tex; TNF.rect.value.copy(nmF.rect);
+      window.__tr1 = Object.assign(window.__tr1 || {}, { farNormal: [nmF.W, nmF.H], farNormalMs: Math.round(performance.now() - t0), hsMean: HSM }); }
     // backdrop aerial perspective: the scene fog uses the day's visibility (15 km clear default), which would erase a
     // ridge 12–20 km away; the target film shows it clearly through haze → this mesh fogs at 0.3× the density 【估】
     // r3: the veil over 中条山 in the target is teal-blue, not the horizon grey → fog colour pulled toward teal (?fartint=)
@@ -551,6 +562,9 @@ async function build(scene, ctx) {
         sh.fragmentShader = 'uniform float uFalb, uFsat, uLk; uniform vec3 uFtint;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk); }\n#endif'); }
       sh.vertexShader = 'varying vec2 vHoleXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vHoleXZ = ( modelMatrix * hw ).xz; }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 32; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n for ( int k = 0; k < 2; k++ ) { vec4 r = uRidge[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 16; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
+      if (TR1) { Object.assign(sh.uniforms, TSU, { uTnMap: TNF.map, uTnR: TNF.rect, uTnK: TNF.k });
+        sh.fragmentShader = TS_PARS + TN_PARS + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + TN_APPLY)
+          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + TS_APPLY); }
       sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
     window.__slFarMat = fm; window.__slFarOBC = fm.onBeforeCompile;   // city-10: ridge.js draws the 30 m west face with the backdrop material (fog, teal veil)
@@ -560,16 +574,28 @@ async function build(scene, ctx) {
     // ---- r4: 中条山 face from Copernicus GLO-30 (pipeline/build_saltlake_face.py): 50 m grid, 32-cell chunks (50 m where the
     // chunk relief > 300 m, 100 m for 100–300 m, 200 m below), draped with a 25 m baked colour (summer palette + broad
     // spur/valley curvature + two-sided hillshade, derived from the DEM only). Same fog/teal veil as the far mesh.
+    let TSF = null;   // terrain-1: the face grid handed to the 30 m shadow level
     if (FACE) {
       const GH = new Float32Array(await (await fetch(B + face.file)).arrayBuffer()), gnx = face.nx, gnz = face.nz, gs = face.step;
       const ftex = await loader.loadAsync(B + face.tex); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
       // city-10: the bake's plain north / west of the lake takes the S2 ground colour (same weight as the far backdrop)
-      if (S2G) { const im = ftex.image, tw = im.width, th = im.height, cv = document.createElement('canvas'); cv.width = tw; cv.height = th;
+      if (S2G || TR1) { const im = ftex.image, tw = im.width, th = im.height, cv = document.createElement('canvas'); cv.width = tw; cv.height = th;
         const c2 = cv.getContext('2d', { willReadFrequently: true }); c2.drawImage(im, 0, 0); const id = c2.getImageData(0, 0, tw, th), d = id.data, o = [0, 0, 0];
         const Hg0 = (x, z) => GH[Math.min(Math.max(Math.round((z - face.z0) / gs), 0), gnz - 1) * gnx + Math.min(Math.max(Math.round((x - face.x0) / gs), 0), gnx - 1)];
         const enc = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
         let nb = 0;
-        for (let i = 0; i < th; i++) for (let j = 0; j < tw; j++) { const x = face.x0 + (j + 0.5) / tw * (face.x1 - face.x0), z = face.z0 + (i + 0.5) / th * (face.z1 - face.z0), ww = S2G.w(x, z, Hg0(x, z));
+        // terrain-1: divide the bake's two-sided hillshade back out (texel by texel, linear light), normalised by its median over
+        // the range (w > .5) so the range keeps its level and loses only the fixed-light variation (?tr1hill=1 keeps the bake)
+        if (TR1 && Q.get('tr1hill') !== '1') { const t0 = performance.now(), fac = hillshadeFactor(GH, gnx, gnz, gs, WL), DEC = new Float32Array(256), ENC = new Uint8Array(4097);
+          for (let i = 0; i < 256; i++) { const c = i / 255; DEC[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+          for (let i = 0; i <= 4096; i++) ENC[i] = Math.round(enc(i / 4096 * 1.25) > 255 ? 255 : enc(i / 4096 * 1.25));
+          const F = new Float32Array(tw * th), Wm = []; const sx = (face.x1 - face.x0) / tw / gs, sz = (face.z1 - face.z0) / th / gs;
+          for (let i = 0; i < th; i++) for (let j = 0; j < tw; j++) { const r = fac((i + 0.5) * sz, (j + 0.5) * sx); F[i * tw + j] = r.f; if (r.w > 0.5 && ((i * 7 + j * 13) & 15) === 0) Wm.push(r.f); }
+          Wm.sort((a, b) => a - b); const med = Wm.length ? Wm[Wm.length >> 1] : 1;
+          for (let k = 0; k < tw * th; k++) { const f = F[k] / med, q = k * 4; if (Math.abs(f - 1) < 1e-3) continue;
+            for (let c = 0; c < 3; c++) d[q + c] = ENC[Math.min(4096, Math.round(DEC[d[q + c]] / f / 1.25 * 4096))]; }
+          nb = 1; window.__tr1 = Object.assign(window.__tr1 || {}, { deshadeMed: +med.toFixed(3), deshadeMs: Math.round(performance.now() - t0) }); }
+        if (S2G) for (let i = 0; i < th; i++) for (let j = 0; j < tw; j++) { const x = face.x0 + (j + 0.5) / tw * (face.x1 - face.x0), z = face.z0 + (i + 0.5) / th * (face.z1 - face.z0), ww = S2G.w(x, z, Hg0(x, z));
           if (ww <= 0) continue; S2G.at(x, z, o); const k = (i * tw + j) * 4; for (let c = 0; c < 3; c++) d[k + c] = d[k + c] + (enc(o[c]) - d[k + c]) * ww; nb++; }
         if (nb) { c2.putImageData(id, 0, 0); ftex.image = cv; ftex.needsUpdate = true; } console.log('s2 ground: face bake px', nb, 'of', tw * th); }
       const Hg = (i, j) => GH[Math.min(Math.max(i, 0), gnz - 1) * gnx + Math.min(Math.max(j, 0), gnx - 1)];
@@ -616,9 +642,12 @@ async function build(scene, ctx) {
       // r8 (?facek=, 0 = r7): the hero still's 中条山 face has near-black gullies between lit spurs; the 25 m bake + aerial veil
       // read flat (pale mid green). Expand the bake's own luminance about its mean (.14 linear): shadowed gullies (dark in
       // the bake) go darker, lit spurs a touch brighter — the bake already encodes where the shade is 【估 .45】
-      const FK = +(Q.get('facek') ?? 0.45);
+      const FK = +(Q.get('facek') ?? (TR1 ? +(Q.get('tr1fk') ?? 0) : 0.45));   // terrain-1: the luminance stretch patched in the baked light's contrast → off (TERRAIN.md P1.3)
       const fmOBC = fm.onBeforeCompile;   // captured now: the yhProbe guard below wraps fm later (calling it here prepended the guard twice)
-      facm.onBeforeCompile = (sh) => { fmOBC(sh); if (!FK) return; sh.uniforms.uFK = { value: FK };
+      TSF = { GH, gnx, gnz, gs };
+      if (TR1) { const t0 = performance.now(), nmC = normalMap(GH, gnx, gnz, gs, face.x0, face.z0, +(Q.get('tr1facet') || 20)); TNC.map.value = nmC.tex; TNC.rect.value.copy(nmC.rect);
+        window.__tr1 = Object.assign(window.__tr1 || {}, { faceNormal: [nmC.W, nmC.H], faceNormalMs: Math.round(performance.now() - t0) }); }
+      facm.onBeforeCompile = (sh) => { fmOBC(sh); if (TR1) { sh.uniforms.uTnMap = TNC.map; sh.uniforms.uTnR = TNC.rect; } if (!FK) return; sh.uniforms.uFK = { value: FK };
         sh.fragmentShader = 'uniform float uFK;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb *= pow(clamp(l / 0.14, 0.1, 4.0), uFK); }'); };
       facm.userData.hooks = ['slface'];
       // r14: 30 m grid → chunks of ~1.6 km (53 cells) so the super-tiles (draws) stay as at 50 m. LOD: full 30 m where the
@@ -636,6 +665,30 @@ async function build(scene, ctx) {
         const g = fchunk(i0, j0, i1 - i0, F30 ? (rel > 300 ? (front ? 1 : 2) : shore ? 1 : rel > 100 ? 2 : 4) : (rel > 300 ? 1 : rel > 100 ? 2 : 4), j1 - j0); g.userData.tile = ((ki / FMG) | 0) + ',' + ((kj / FMG) | 0); faceGeos.push(g); }
       for (const g of mergeTiles(faceGeos)) { const m = new THREE.Mesh(g, facm); m.name = 'sl-face'; root.add(m); farMeshes.push(m); }
     }
+    // terrain-1 P2: heightfield shadows. 100 m level = the far grid (712×511 → 1024²); 30 m level = the GLO-30 face grid
+    // (961×748) placed 31 cols / 26 rows in (most of the spare rows to the south, toward the noon sun), the far grid
+    // (bilinear) around it. −1e4 = no ground.
+    if (TR1 && Q.get('tr1sh') !== '0') try {
+      const t0 = performance.now(), N = 1024, Hc = new Float32Array(N * N).fill(-1e4);
+      for (let i = 0; i < Math.min(nz, N); i++) for (let j = 0; j < Math.min(nx, N); j++) Hc[i * N + j] = FH[i * nx + j];
+      const farAt = (x, z) => { const fj = (x - far.x0) / st, fi = (z - far.z0) / st; if (fj < 0 || fi < 0 || fj > nx - 1 || fi > nz - 1) return -1e4;
+        const j = Math.min(fj | 0, nx - 2), i = Math.min(fi | 0, nz - 2), a = fj - j, b = fi - i, k = i * nx + j; return (FH[k] * (1 - a) + FH[k + 1] * a) * (1 - b) + (FH[k + nx] * (1 - a) + FH[k + nx + 1] * a) * b; };
+      let fine;
+      if (TSF) { const { GH, gnx, gnz, gs } = TSF, pj = 31, pi = 26, x0 = face.x0 - pj * gs, z0 = face.z0 - pi * gs, Hf = new Float32Array(N * N);
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const gi = i - pi, gj = j - pj;
+          Hf[i * N + j] = gi >= 0 && gj >= 0 && gi < gnz && gj < gnx ? GH[gi * gnx + gj] : farAt(x0 + j * gs, z0 + i * gs); }
+        fine = { H: Hf, N, x0, z0, cell: gs }; }
+      else fine = { H: Hc.slice(), N, x0: far.x0, z0: far.z0, cell: st };
+      const TS = new TerrainShadow(renderer, { H: Hc, N, x0: far.x0, z0: far.z0, cell: st }, fine);
+      if (TS.ok) { TSU.uTsK.value.copy(TS.U.uTsK.value); TS.U = TSU;   // same uniform objects → every far-terrain material sees the rebuilt maps
+        TSU.uTs0.value = TS.lv[1].rt[0].texture; TSU.uTs1.value = TS.lv[0].rt[0].texture; TSU.uTsR0.value.copy(TS.lv[1].L); TSU.uTsR1.value.copy(TS.lv[0].L);
+        const sunV = new THREE.Vector3(), dl = []; scene.traverse(o => { if (o.isDirectionalLight) dl.push(o); });
+        const sunNow = () => { if (ATMO.on) return sunV.copy(ATMO.sunDir.value); const l = dl.find(o => o.intensity > 0) || dl[0]; return l ? sunV.subVectors(l.position, l.target.position).normalize() : sunV.set(0, 1, 0); };
+        const _r = renderer.render.bind(renderer); let dep = 0;
+        renderer.render = (s, c) => { if (dep === 0 && c === camera) { dep++; try { TS.update(sunNow()); } catch (e) { console.warn('terrain-1 shadow', e); } finally { dep--; } }
+          dep++; try { _r(s, c); } finally { dep--; } };
+        window.__tr1 = Object.assign(window.__tr1 || {}, { shadowInitMs: Math.round(performance.now() - t0), fine: [fine.x0, fine.z0, fine.cell], coarse: [far.x0, far.z0, st] }); }
+    } catch (e) { console.warn('terrain-1 shadow init', e); }
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);
     farLOD = { fine: MIRFACE && FACE ? farMeshes.filter(m => m.name !== 'sl-face') : farMeshes, mir: mirFar };
     // ---- r6: villages / towns of the plain band (pipeline/build_saltlake_face.py: one house per 30 m cell of ESA WorldCover
