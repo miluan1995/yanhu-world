@@ -1,0 +1,42 @@
+name: P0 data validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'tools/validate-data.mjs'
+      - 'pipeline/city/**'
+      - 'pipeline/ring/**'
+      - 'pipeline/xiezhou/**'
+      - 'tools/streets/**'
+      - '.github/actions/city-tiles/**'
+      - '.github/actions/ring-data/**'
+      - '.github/actions/streets/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: p0-data-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - uses: ./.github/actions/city-tiles
+      - uses: ./.github/actions/ring-data
+      - uses: ./.github/actions/streets
+      - name: Validate generated public data
+        run: npm run validate:data
+        working-directory: app
+      - name: Build production bundle
+        run: npm run build
+        working-directory: app
