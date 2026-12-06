@@ -7,6 +7,7 @@
 // far ground under 'far' patches, WorldCover village houses under every patch). Nothing unloads (≤ 17 patches, ≤ 240 KB
 // each). ?ring=0 off, ?ringr= scales every R.
 import * as THREE from 'three';
+import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 
 const Q = new URLSearchParams(location.search);
 class Acc {   // vertex-colour triangles, non-indexed → computeVertexNormals gives face normals (GTAO needs real normals, city-7g)
@@ -34,7 +35,7 @@ function buildingMat() {   // walls with the city LOD1 world-space window grid (
 export async function init(scene, { camera, base }) {
   if (Q.get('ring') === '0') return null;
   const B = base + 'ring/';
-  let idx; try { idx = await (await fetch(B + 'index.json')).json(); } catch (e) { console.warn('ring: no data', e); return null; }
+  let idx; try { idx = await fetchJSON(B + 'index.json'); } catch (e) { console.warn('ring: no data after retries', e); return null; }
   const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, s: 0 }));
   const stats = window.__ringStats = { loaded: [], bytes: 0, buildings: 0 };
   let nF = 0, nV = 0;
@@ -49,11 +50,11 @@ export async function init(scene, { camera, base }) {
   tick(); setInterval(tick, 300);
 
   async function load(p) {
-    const r = await fetch(B + p.file); const txt = await r.text(); const d = JSON.parse(txt); let bytes = txt.length;
+    const txt = await fetchText(B + p.file); const d = JSON.parse(txt); let bytes = txt.length;
     const E = p.extent, root = new THREE.Group(); root.name = 'ring-' + p.i + '-' + p.j;
     let hAt = null;
     if (p.kind === 'far') {
-      const ab = await (await fetch(B + p.terrain.file)).arrayBuffer(); bytes += ab.byteLength;
+      const ab = await fetchArrayBuffer(B + p.terrain.file); bytes += ab.byteLength;
       const H = new Float32Array(ab), n = p.terrain.n, s = p.terrain.step;
       hAt = (x, z) => { const j = Math.min(Math.max((x - E.x0) / s, 0), n - 1.001), i = Math.min(Math.max((z - E.z0) / s, 0), n - 1.001), j0 = j | 0, i0 = i | 0, a = j - j0, b = i - i0;
         return (H[i0 * n + j0] * (1 - a) + H[i0 * n + j0 + 1] * a) * (1 - b) + (H[(i0 + 1) * n + j0] * (1 - a) + H[(i0 + 1) * n + j0 + 1] * a) * b; };
