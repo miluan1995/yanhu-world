@@ -45,7 +45,7 @@ for (const s of list) {
     if (fatal) break; continue; }
   try {
     const p = await b.newPage(); await p.setViewport({ width: +W, height: +H });
-    const logs = []; p.on('console', m => logs.length < 60 && logs.push(m.type() + ': ' + m.text().slice(0, 300))); p.on('pageerror', e => logs.push('ERR ' + e.message));
+    const logs = []; p.on('console', m => { const t = m.type() + ': ' + m.text().slice(0, 300); if (logs.length < 60 || (/s2diag|INVALID|eedback|WebGL:/.test(t) && logs.length < 200)) logs.push(t); });   // sky-1c: diag/GL-error lines survive the 60-line cap p.on('pageerror', e => logs.push('ERR ' + e.message));
     // city-11: the runner's open-meteo weather/air-quality fetches sometimes hang (ERR_TIMED_OUT) and held networkidle0
     // past the 300 s navigation timeout. Shots click 晴 anyway → answer them locally with a fixed clear-sky reply
     // (EXTRA &wxnet=1 lets the real request through)
