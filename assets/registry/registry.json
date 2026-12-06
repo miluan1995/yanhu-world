@@ -4823,7 +4823,7 @@
       "version": "v1",
       "status": "branch_only",
       "branch": "feat/blender-reusable-building-kit-v1",
-      "commit": "500b47c0d485f5c911948f17e36f3956cdbdfde5",
+      "commit": "f8993e37eddd616182975f2f9bdd25c0f1e03633",
       "flag": null,
       "live_version": null,
       "sources": [
@@ -4890,7 +4890,7 @@
       "lod_m": "F1 LOD0/LOD1",
       "lookdev": {
         "shots": [],
-        "latest_run": "Blender 5.3.0 · 九样本生成/预算/破坏测试/GLB往返导入通过",
+        "latest_run": "Blender 5.3.0 · 九样本生成/GLB往返导入/九个 front render 通过执行",
         "image": null
       },
       "research": null,
@@ -4902,18 +4902,18 @@
       "gaps": [
         "B03533 尚未照片验证；立面节奏、入口细节和屋顶设备仍标记【估】",
         "部分命名组件当前是通用几何代理，需继续细化差异和参数语义",
-        "固定 front/corner/street 多机位渲染和 contact-sheet 尚未完成",
+        "九个 front render 已执行，但 contact sheet 文件未确认可从工作区取回；corner/street 视角未完成",
         "registry_check.py --write、repo_rules.py 与 git diff --check 尚未在仓库工作树中实际执行"
       ],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-07",
-          "commit": "500b47c0d485f5c911948f17e36f3956cdbdfde5",
+          "commit": "f8993e37eddd616182975f2f9bdd25c0f1e03633",
           "what": "八类原型与九样本生成通过；九个 GLB 往返导入通过；B03533 面积/边长/来源元数据检查及五项破坏测试通过"
         }
       ],
-      "next": "补齐组件几何差异和固定镜头 contact sheet；在仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR"
+      "next": "验证 contact sheet 持久文件并补 corner/street 镜头；在仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR"
     }
   ]
 }
