@@ -194,14 +194,16 @@ def unlab(L):
     Mi = np.linalg.inv(np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])); return xyz @ Mi.T
 SIG = float(os.environ.get('T2SIG', 1000)) / T
 Lp, Ls = lab(np.clip(pal20, 0, 1)), lab(med)
-GL = float(os.environ.get('T2GL', 1.0)); GC = float(os.environ.get('T2GC', 1.0))
+GL = float(os.environ.get('T2GL', 1.5)); GC = float(os.environ.get('T2GC', 1.0))
 lowp = np.stack([gaussian_filter(Lp[..., c], SIG) for c in range(3)], -1); lows = np.stack([gaussian_filter(Ls[..., c], SIG) for c in range(3)], -1)
 # loop 2 (palette low-pass + S2 detail only) read as a flat hazy sheet: Sentinel-2's own detail over the range is L* σ 4.3 vs
 # the palette's painted curvature 15.0 (the summer canopy is uniform; ESA L2A is terrain-corrected, so no shading either) —
 # the reference stills' 'pale spurs, near-black gullies' is light + occlusion, which the live sun / JFA / SVF now supply
 # only partly at the 76° gate sun. So the painted mid-band is kept at KP (L .6, chroma .5; TERRAIN.md P3: halve the painted
 # gully darkening once SVF exists) and Sentinel-2's real < 1 km pattern is added on top.
-KPL = float(os.environ.get('T2KPL', 0.6)); KPC = float(os.environ.get('T2KPC', 0.5))
+# loop 2 (SwiftShader SA1/SP1/SH1: range local contrast main 6.51 → 4.98 at s2mtn 1, ref 8.99 — tr1 already removed the baked
+# light's contrast, the .6 palette share took more): palette mid-band kept whole (L 1, chroma .7), S2 luminance detail × 1.5.
+KPL = float(os.environ.get('T2KPL', 1.0)); KPC = float(os.environ.get('T2KPC', 0.7))
 Lt = lowp + (Lp - lowp) * np.array([KPL, KPC, KPC]) + (Ls - lows) * np.array([GL, GC, GC])
 Lt[..., 0] = np.clip(Lt[..., 0], 0, 100)
 tgt = np.clip(unlab(Lt), 0, 1)
