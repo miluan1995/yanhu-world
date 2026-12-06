@@ -73,7 +73,10 @@ def _metadata(record, root, lod0, lod1, collision, entrance):
 def generate_building(record, collection_name=None):
     """Generate LOD0, LOD1, collision and at least one entrance for one record."""
     import bpy
-    if record.height_m<=0: raise ValueError("height_m must be positive")\n    # Apply archetype defaults, then let the building preset override them.\n    from dataclasses import replace\n    record=replace(record,overrides=resolve_overrides(record.archetype,record.overrides))
+    if record.height_m<=0: raise ValueError("height_m must be positive")
+    # Apply archetype defaults, then let the building preset override them.
+    from dataclasses import replace
+    record=replace(record,overrides=resolve_overrides(record.archetype,record.overrides))
     points=list(record.footprint)
     errors=validate_footprint(points)
     if errors: raise ValueError(record.building_id+": "+"; ".join(errors))
