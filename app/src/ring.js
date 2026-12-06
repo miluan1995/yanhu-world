@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 
 const Q = new URLSearchParams(location.search);
+const ringInitByScene = new WeakMap();
 class Acc {   // vertex-colour triangles, non-indexed → computeVertexNormals gives face normals (GTAO needs real normals, city-7g)
   constructor() { this.p = []; this.c = []; }
   tri(a, b, c, col) { for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.c.push(col.r, col.g, col.b); } }
@@ -32,25 +33,40 @@ function buildingMat() {   // walls with the city LOD1 world-space window grid (
   return mat;
 }
 
-export async function init(scene, { camera, base }) {
+export function init(scene, context) {
   if (Q.get('ring') === '0') return null;
+  const existing = ringInitByScene.get(scene);
+  if (existing) return existing;
+  const task = initOnce(scene, context).then(result => { if (!result) ringInitByScene.delete(scene); return result; }, error => { ringInitByScene.delete(scene); throw error; });
+  ringInitByScene.set(scene, task);
+  return task;
+}
+
+async function initOnce(scene, { camera, base }) {
   const B = base + 'ring/';
-  let idx; try { idx = await fetchJSON(B + 'index.json'); } catch (e) { console.warn('ring: no data after retries', e); return null; }
-  const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, s: 0 }));
+  let idx; let indexError; for (let attempt = 0; attempt < 5; attempt++) {
+    try { idx = await fetchJSON(B + 'index.json'); indexError = null; break; }
+    catch (e) { indexError = e; if (e?.retryable === false || attempt === 4) break; await new Promise(resolve => setTimeout(resolve, 750 * (2 ** attempt))); }
+  }
+  if (!idx) { console.warn('ring: no data after retries', indexError); return null; }
+  const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, s: 0, attempts: 0, retryAt: 0 }));
   const stats = window.__ringStats = { loaded: [], bytes: 0, buildings: 0 };
   let nF = 0, nV = 0;
   const hole = (list, k, E) => { const H = window.__slHoles?.[list]; if (H && k < H.value.length) H.value[k].set(E.x0, E.z0, E.x1, E.z1); };
   const tick = () => { const c = camera.position;
-    for (const e of st) { if (e.s) continue; const E = e.p.extent;
+    for (const e of st) { if (e.s || Date.now() < e.retryAt) continue; const E = e.p.extent;
       if (Math.hypot(Math.max(E.x0 - c.x, 0, c.x - E.x1), Math.max(E.z0 - c.z, 0, c.z - E.z1)) > e.p.R * K) continue;
       e.s = 1; window.__cityBusy = (window.__cityBusy || 0) + 1;
-      load(e.p).then((n) => { stats.loaded.push(e.p.file); stats.bytes += n.bytes; stats.buildings += n.nb;
+      load(e.p).then((n) => { stats.loaded.push(e.p.file); stats.bytes += n.bytes; stats.buildings += n.nb; e.s = 2; e.attempts = 0;
           if (e.p.kind === 'far') hole('far', nF++, E); hole('vill', nV++, E); })
-        .catch(err => console.error('ring', e.p.file, err)).finally(() => { window.__cityBusy--; e.s = 2; }); } };
+        .catch(err => { e.s = 0; e.attempts++; e.retryAt = Date.now() + Math.min(30000, 750 * (2 ** Math.min(e.attempts - 1, 5))); console.error('ring', e.p.file, err); })
+        .finally(() => { window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1); }); } };
   tick(); setInterval(tick, 300);
+  return { stats };
 
   async function load(p) {
     const txt = await fetchText(B + p.file); const d = JSON.parse(txt); let bytes = txt.length;
+    if (!Array.isArray(d?.b) || !Array.isArray(d?.roads)) throw new Error('Invalid ring patch structure: ' + p.file);
     const E = p.extent, root = new THREE.Group(); root.name = 'ring-' + p.i + '-' + p.j;
     let hAt = null;
     if (p.kind === 'far') {
