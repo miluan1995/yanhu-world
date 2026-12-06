@@ -84,17 +84,23 @@ function lanternLamp(P = FURN.lantern) {
   return { hi, lo, lod: FURN.lod.lamp };
 }
 // kit item #1 = detail-1's lamp (octagonal tapered pole on a flange + plinth + hatch, swept arm, cobra head), moved verbatim
-function cobraLamp() {
-  const pole = new THREE.LatheGeometry([[0, 0], [0.30, 0], [0.30, 0.03], [0.17, 0.05], [0.155, 0.35], [0.14, 0.4], [0.075, 10.65], [0, 10.7]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
+// kit-2: optional { h (pole top, m; default 10.7 = detail-1), arm (arm reach factor, 1 = 2.45 m head), double (mirrored second
+// arm + head = fu.lamp_double for medians) }. Default call (no opts) builds exactly the detail-1 geometry (literal values kept).
+function cobraLamp({ h = 10.7, arm = 1, double = false } = {}) {
+  const Y = (v) => (h === 10.7 ? v : v - 10.7 + h), X = (v) => (arm === 1 ? v : v * arm);
+  const pole = new THREE.LatheGeometry([[0, 0], [0.30, 0], [0.30, 0.03], [0.17, 0.05], [0.155, 0.35], [0.14, 0.4], [0.075, Y(10.65)], [0, Y(10.7)]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
   const plinth = cyl(0.42, 0.45, 0.12, 12, 0, -0.04, 0), doorG = box(0.02, 0.4, 0.12, 0.155, 1.0, 0);
   const poleG = merge([pole, plinth, doorG]);
-  const cur = new THREE.CubicBezierCurve3(new THREE.Vector3(0, 10.1, 0), new THREE.Vector3(0, 10.75, 0), new THREE.Vector3(-0.7, 10.95, 0), new THREE.Vector3(-2.15, 11.0, 0));
+  const cur = new THREE.CubicBezierCurve3(new THREE.Vector3(0, Y(10.1), 0), new THREE.Vector3(0, Y(10.75), 0), new THREE.Vector3(X(-0.7), Y(10.95), 0), new THREE.Vector3(X(-2.15), Y(11.0), 0));
   const armG = new THREE.TubeGeometry(cur, 16, 0.045, 6, false);
   const shell = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2); shell.scale(0.42, 0.13, 0.19);
   const lens = new THREE.CircleGeometry(1, 14); lens.rotateX(Math.PI / 2); lens.scale(0.38, 1, 0.16); lens.translate(0, 0.005, 0);
-  const headG = mergeGeometries([shell, lens].map(ni)); headG.rotateZ(0.05); headG.translate(-2.45, 10.96, 0);
-  const lo = [[merge([cyl(0.08, 0.14, 10.7, 4, 0, 5.35, 0), box(2.4, 0.08, 0.08, -1.2, 10.9, 0)]), 'cobraPole'], [box(0.8, 0.14, 0.35, -2.4, 10.9, 0), 'cobraHead']];
-  return { hi: [[merge([poleG, armG]), 'cobraPole'], [headG, 'cobraHead']], lo, lod: FURN.lod.lamp };
+  const headG = mergeGeometries([shell, lens].map(ni)); headG.rotateZ(0.05); headG.translate(X(-2.45), Y(10.96), 0);
+  const lo = [[merge([cyl(0.08, 0.14, Y(10.7), 4, 0, Y(10.7) / 2, 0), box(X(2.4), 0.08, 0.08, X(-1.2), Y(10.9), 0)]), 'cobraPole'], [box(0.8, 0.14, 0.35, X(-2.4), Y(10.9), 0), 'cobraHead']];
+  if (!double) return { hi: [[merge([poleG, armG]), 'cobraPole'], [headG, 'cobraHead']], lo, lod: FURN.lod.lamp };
+  const mir = (g) => { const c = g.clone(); c.rotateY(Math.PI); return c; };
+  return { hi: [[merge([poleG, armG, mir(armG)]), 'cobraPole'], [merge([headG, mir(headG)]), 'cobraHead']],
+    lo: [[merge([cyl(0.08, 0.14, Y(10.7), 4, 0, Y(10.7) / 2, 0), box(X(4.8), 0.08, 0.08, 0, Y(10.9), 0)]), 'cobraPole'], [merge([lo[1][0], mir(lo[1][0])]), 'cobraHead']], lod: FURN.lod.lamp };
 }
 // railing bay (length 1 along +z, scaled per instance): one post at z = 0, top + bottom rail, vertical bars every `bar` m
 function railBay({ h = 1.1, post = 0.08, rail = 0.05, bar = 0.12, len = 2.0, bars = true } = {}) {

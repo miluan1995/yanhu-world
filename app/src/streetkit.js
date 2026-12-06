@@ -10,6 +10,7 @@
 // (keeps the spawn draw budget: +2 draws = main + depth prepass). Placement rules are 【估】 (see each line).
 // Facade detail (streetDetail): CC0 white-tiles-03 / long-tiles-02 / stucco-wall-01 / corrugated-metal-panel-01 luminance +
 // normal on the street-block walls only (fac_c / fac_n atlas, aDet from the block glb uv3.x; glass cells left alone).
+import { kitPlan, kitTreePits } from './modules/kitv.js';   // kit-2: ?kitv=2 tree pits at the archetype tree stations (off: kitTreePits() = false)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -221,6 +222,7 @@ export function buildSurfaces(K, H) {
 // surfaces) stays ≤ 40 k tris: AC units first (gen_block.py placements), then bollards / guardrail panels / tree grates
 // interleaved, nearest the segment centre first. Rules 【估】: 人行道护栏 2 m panels in 24 m runs every 60 m at the kerb, 3 石墩 in each gap,
 // 树池 grates (1.2 m, cast iron) every 10 m 0.95 m inside the kerb (no tree added: city clutter owns trees).
+export const geom = { resample, frames, layout };   // kit-2: modules/kitv.js kitStreetLife places lamps / trees on the same stations
 export function buildProps(K, seg, tpl, H, budget = 40000 - (seg.tris_lod0 || 8000) - 7000) {
   const [x0, z0, x1, z1] = seg.bbox, M = 10, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, inB = (x, z) => x > x0 - M && x < x1 + M && z > z0 - M && z < z1 + M;
   const C = [];   // [priority, d2, fn args]
@@ -229,6 +231,7 @@ export function buildProps(K, seg, tpl, H, budget = 40000 - (seg.tris_lod0 || 80
     const at = (s, sd) => { let i = 1; while (i < F.length - 1 && F[i].s < s) i++; const a = F[i - 1], b = F[i], t = (s - a.s) / ((b.s - a.s) || 1), k = sd > 0 ? 0 : 1;
       return { x: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, z: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t, f: b, hw: Ly.e[k][i], walk: Ly.p[k][i] > 0 }; };
     const push = (pr, x, z, args) => { if (inB(x, z)) C.push([pr, (x - cx) ** 2 + (z - cz) ** 2, args]); };
+    const pits = kitTreePits() ? kitPlan(r, pts, F, Ly) : null;   // kit-2 (?kitv=2): 树池 at the archetype's tree stations
     for (const sd of [1, -1]) {
       for (let s = 4; s < L - 4; s += 2) {
         const ph = (s + (sd > 0 ? 0 : 30)) % 60, q = at(s, sd), hw = q.hw; if (!q.walk) continue;   // streets-4: walk sides only
@@ -237,6 +240,7 @@ export function buildProps(K, seg, tpl, H, budget = 40000 - (seg.tris_lod0 || 80
         else if (ph === 26 || ph === 28 || ph === 30) { const ob = sd * (hw + 0.55), bx = q.x + q.f.nx * ob, bz = q.z + q.f.nz * ob;
           push(1, bx, bz, ['bollard', bx, bz, top, 0, 1, 'conc', [0.86, 0.85, 0.82]]); }
       }
+      if (pits) { for (const [x, z, , s, tsd] of pits.trees) if (tsd === sd) { const q = at(s, sd); push(3, x, z, ['grate', x, z, top + 0.004, Math.atan2(-q.f.tz, q.f.tx), 1.2, 'steel', [0.26, 0.25, 0.24]]); } continue; }   // kit-2: one pit per tree
       for (let s = 5; s < L - 2; s += 10) {
         const q = at(s, sd); if (!q.walk) continue; const o = sd * (q.hw + 0.3 + 0.95), x = q.x + q.f.nx * o, z = q.z + q.f.nz * o;
         push(3, x, z, ['grate', x, z, top + 0.004, Math.atan2(-q.f.tz, q.f.tx), 1.2, 'steel', [0.26, 0.25, 0.24]]);
