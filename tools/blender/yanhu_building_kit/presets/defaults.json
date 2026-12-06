@@ -1,0 +1,20 @@
+{
+  "schema": "yanhu-building-defaults/1",
+  "unit": "metre",
+  "coordinate_conversion": "blender_x=three_x; blender_y=-three_z; blender_z=three_y",
+  "budgets": {
+    "lod0_triangles": 60000,
+    "lod1_triangles": 4000,
+    "mesh_objects": 400,
+    "materials": 20,
+    "entrance_triggers": 8,
+    "collision_meshes": 4,
+    "glb_bytes": 3000000
+  },
+  "evidence": {
+    "photo_verified_default": false,
+    "rule_generated_provenance": "rule_generated",
+    "rule_generated_confidence_max": 0.2,
+    "synthetic_marker": "estimated"
+  }
+}
