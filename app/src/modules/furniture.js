@@ -90,6 +90,7 @@ function lanternLamp(P = FURN.lantern) {
 // arm + head = fu.lamp_double for medians) }. Default call (no opts) builds exactly the detail-1 geometry (literal values kept).
 function cobraLamp({ h = 10.7, arm = 1, double = false } = {}) {
   const Y = (v) => (h === 10.7 ? v : v - 10.7 + h), X = (v) => (arm === 1 ? v : v * arm);
+  if (PROPD) return cobraLampPD({ h, arm, double, Y, X });
   const pole = new THREE.LatheGeometry([[0, 0], [0.30, 0], [0.30, 0.03], [0.17, 0.05], [0.155, 0.35], [0.14, 0.4], [0.075, Y(10.65)], [0, Y(10.7)]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
   const plinth = cyl(0.42, 0.45, 0.12, 12, 0, -0.04, 0), doorG = box(0.02, 0.4, 0.12, 0.155, 1.0, 0);
   const poleG = PROPD ? mergeN([smoothAz(pole), smoothAz(plinth), doorG]) : merge([pole, plinth, doorG]);   // det-prop-1: round, not 8 flat facets
@@ -104,6 +105,26 @@ function cobraLamp({ h = 10.7, arm = 1, double = false } = {}) {
   const mir = (g) => { const c = g.clone(); c.rotateY(Math.PI); return c; };
   return { hi: [[mg([poleG, armG, mir(armG)]), 'cobraPole'], [merge([headG, mir(headG)]), 'cobraHead']],
     lo: [[merge([cyl(0.08, 0.14, Y(10.7), 4, 0, Y(10.7) / 2, 0), box(X(4.8), 0.08, 0.08, 0, Y(10.9), 0)]), 'cobraPole'], [merge([lo[1][0], mir(lo[1][0])]), 'cobraHead']], lod: FURN.lod.lamp };
+}
+// det-prop-1 R2 (?propd=1): proportions to CJJ 45-2015 + six CN maker tables (RESEARCH.md §2): conical Q235 pole Ø 190 mm at
+// the base → Ø 80 mm at the top for 10–12 m (was Ø 300 → 150, 1.6–2× thick), 350 × 350 × 18 mm base plate on 4 M24 anchor bolts
+// with hex nuts, 0.6 m base sleeve, same arm / head / concrete plinth; arm reach unchanged (2.45 m ≤ H/4).
+function cobraLampPD({ h, arm, double, Y, X }) {
+  const top = Y(10.7), pole = new THREE.LatheGeometry([[0, 0.018], [0.112, 0.018], [0.112, 0.08], [0.099, 0.09], [0.095, 0.62], [0.04, top - 0.05], [0.0, top]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
+  const plate = box(0.35, 0.018, 0.35, 0, 0.009, 0), plinth = cyl(0.3, 0.32, 0.12, 12, 0, -0.06, 0), doorG = box(0.02, 0.4, 0.12, 0.097, 1.0, 0);
+  const nuts = []; for (const [x, z] of [[0.135, 0.135], [-0.135, 0.135], [0.135, -0.135], [-0.135, -0.135]]) nuts.push(smoothAz(cyl(0.012, 0.012, 0.07, 6, x, 0.035, z), x, z), cyl(0.024, 0.024, 0.024, 6, x, 0.03, z));   // stud (round) + hex nut (flat)
+  const poleG = mergeN([smoothAz(pole), smoothAz(plinth), merge([plate, doorG, ...nuts.filter((_, i) => i % 2)]), ...nuts.filter((_, i) => i % 2 === 0)]);
+  const cur = new THREE.CubicBezierCurve3(new THREE.Vector3(0, Y(10.1), 0), new THREE.Vector3(0, Y(10.75), 0), new THREE.Vector3(X(-0.7), Y(10.95), 0), new THREE.Vector3(X(-2.15), Y(11.0), 0));
+  const armG = new THREE.TubeGeometry(cur, 16, 0.04, 8, false);
+  const shell = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2); shell.scale(0.42, 0.13, 0.19);
+  const lens = new THREE.CircleGeometry(1, 14); lens.rotateX(Math.PI / 2); lens.scale(0.38, 1, 0.16); lens.translate(0, 0.005, 0);
+  const headG = mergeN([shell, lens]); headG.rotateZ(0.05); headG.translate(X(-2.45), Y(10.96), 0);
+  const loPole = cyl(0.04, 0.095, top, 4, 0, top / 2, 0);
+  const lo = [[merge([loPole, box(X(2.4), 0.07, 0.07, X(-1.2), Y(10.9), 0)]), 'cobraPole'], [box(0.8, 0.14, 0.35, X(-2.4), Y(10.9), 0), 'cobraHead']];
+  if (!double) return { hi: [[mergeN([poleG, armG]), 'cobraPole'], [headG, 'cobraHead']], lo, lod: FURN.lod.lamp };
+  const mir = (g) => { const c = g.clone(); c.rotateY(Math.PI); return c; };
+  return { hi: [[mergeN([poleG, armG, mir(armG)]), 'cobraPole'], [mergeN([headG, mir(headG)]), 'cobraHead']],
+    lo: [[merge([loPole, box(X(4.8), 0.07, 0.07, 0, Y(10.9), 0)]), 'cobraPole'], [merge([lo[1][0], mir(lo[1][0])]), 'cobraHead']], lod: FURN.lod.lamp };
 }
 // railing bay (length 1 along +z, scaled per instance): one post at z = 0, top + bottom rail, vertical bars every `bar` m
 function railBay({ h = 1.1, post = 0.08, rail = 0.05, bar = 0.12, len = 2.0, bars = true } = {}) {
@@ -120,9 +141,9 @@ function fenceBay({ len = 3.0, wall = 0.5, h = 1.8 } = {}) {
   const lo = merge([box(0.4, h, 0.4, 0, h / 2, 0), box(0.24, h * 0.9, len, 0, h * 0.45, len / 2)]); lo.scale(1, 1, 1 / len);
   return { hi: [[st, 'stone'], [R, 'rail']], lo: [[lo, 'stone']], lod: FURN.lod.fence };
 }
-function bollard({ r = 0.1, h = 0.9 } = {}) {
+function bollard({ r = 0.1, h = 0.9 } = {}) {   // det-prop-1 (?propd=1): white ring → 0.1 m V 类 reflective band in the upper middle (DB11/T 1116 §5.5.1)
   return { hi: [[(PROPD ? mergeN : merge)([cyl(r, r * 1.1, h, 10, 0, h / 2, 0), new THREE.SphereGeometry(r, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, h, 0)]), 'stone'],   // det-prop-1: keep the smooth cylinder / dome normals
-    [cyl(r * 1.02, r * 1.02, 0.06, 10, 0, h - 0.12, 0), 'white']], lo: [[cyl(r, r, h, 4, 0, h / 2, 0), 'stone']], lod: FURN.lod.small };
+    [PROPD ? cyl(r * 1.02, r * 1.02, 0.1, 10, 0, h - 0.22, 0) : cyl(r * 1.02, r * 1.02, 0.06, 10, 0, h - 0.12, 0), 'white']], lo: [[cyl(r, r, h, 4, 0, h / 2, 0), 'stone']], lod: FURN.lod.small };
 }
 function signPole({ h = 3.2, w = 1.2, sh = 0.8 } = {}) {   // single pole, rectangular plate facing −x
   return { hi: [[cyl(0.04, 0.04, h, 8, 0, h / 2, 0), 'signal'], [box(0.03, sh, w, -0.06, h - sh / 2, 0), 'sign']], lo: [[box(0.06, h, 0.06, 0, h / 2, 0), 'signal'], [box(0.03, sh, w, -0.06, h - sh / 2, 0), 'sign']], lod: FURN.lod.small };
@@ -158,7 +179,7 @@ export class FurnKit {
     Object.assign(this, { chunk, name, mats, shadows }); this.inst = new Map(); this.geo = new Map(); this.index = new Map(); this.stats = { items: 0, draws: 0, tris: 0 };
   }
   item(key, opts) { const id = opts ? key + JSON.stringify(opts) : key;
-    if (!this.geo.has(id)) this.geo.set(id, ITEMS[key](opts ?? (KIT2 && key === 'rail' ? KIT_DIMS.rail_ped : undefined))); return id; }   // kit-2: ?kitv=2 → fu.rail_ped kit dims
+    if (!this.geo.has(id)) this.geo.set(id, ITEMS[key](opts ?? (KIT2 && key === 'rail' ? (PROPD ? { ...KIT_DIMS.rail_ped, bar: Math.min(KIT_DIMS.rail_ped.bar, 0.13) } : KIT_DIMS.rail_ped) : undefined))); return id; }   // det-prop-1: bars ≤ 0.13 m → clear gap ≤ 110 mm (SJG 166 / DB11/T 500)   // kit-2: ?kitv=2 → fu.rail_ped kit dims
   // place one instance: position, yaw about +y (radians; local −x → world direction (−cos yaw, 0, sin yaw)), optional scale.z (bay length)
   // Returns the instance's stable id (phase 2, user 12-05 14:57: every object addressable for later behaviour): `uid` if given,
   // else `<kit name>:<item key>:<n>` with n = placement order of that item (deterministic: placement follows the data order).
@@ -197,5 +218,6 @@ export class FurnKit {
   }
   // lanterns / heads glow after sunset (sun elevation +2° → −4°); call each frame with the sun direction (any length)
   night(sunDir) { if (!sunDir) return; const el = Math.asin(Math.max(-1, Math.min(1, sunDir.y / (Math.hypot(sunDir.x, sunDir.y, sunDir.z) || 1))));
-    const n = THREE.MathUtils.smoothstep(-el, -0.035, 0.07); this.mats.lanternVC.emissiveIntensity = 1.8 * n; this.mats.cobraHead.emissiveIntensity = 2.0 * n; }
+    const n = THREE.MathUtils.smoothstep(-el, -0.035, 0.07); this.mats.lanternVC.emissiveIntensity = 1.8 * n; this.mats.cobraHead.emissiveIntensity = (PROPD ? 3.0 : 2.0) * n;
+    if (PROPD) { const w = this.mats.white; if (w) { w.emissive.set(0xfff6e8); w.emissiveIntensity = 0.3 * n; w.roughness = 0.3; } } }   // det-prop-1: lens-only glow (smaller area → 3.0); bollard band retro-reflection stand-in
 }

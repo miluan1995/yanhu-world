@@ -15,8 +15,8 @@ export const PROPD = (() => { try { return new URLSearchParams(location.search).
 
 // per material key: dirt amount, band height (m), rust amount, edge wear, weld heights (item frame, m)
 const CFG = {
-  cobraPole: { d: 1.0, h: 0.38, r: 0.55, e: 0.5, w: [0.05, 0.39, 0.0] },
-  cobraHead: { d: 0.25, h: 0.0, r: 0.0, e: 0.3, w: [] },
+  cobraPole: { d: 1.0, h: 0.38, r: 0.55, e: 0.5, w: [0.018, 0.08, 0.0] },   // R2 pole: plate top (18 mm plate) + base-sleeve top
+  cobraHead: { d: 0.25, h: 0.0, r: 0.0, e: 0.3, w: [], lens: 1 },   // R2: only the downward lens glows (Frostbite §4.8: emissive = the visible part of the source)
   signal: { d: 0.9, h: 0.35, r: 0.4, e: 0.5, w: [0.04, 0.0, 0.0] },
   signPole: { d: 0.9, h: 0.35, r: 0.45, e: 0.4, w: [] },
   rail: { d: 0.9, h: 0.25, r: 0.5, e: 0.6, w: [] },
@@ -29,17 +29,17 @@ const CFG = {
 };
 
 const VERT_PARS = /* glsl */`
-varying vec3 vPwL; varying vec3 vPwW; varying vec3 vPwV;`;
+varying vec3 vPwL; varying vec3 vPwW; varying vec3 vPwV; varying float vPwNy;`;
 const VERT_MAIN = /* glsl */`
-vPwL = position;
+vPwL = position; vPwNy = normal.y;
 { vec4 pw = vec4( position, 1.0 );
 #ifdef USE_INSTANCING
   pw = instanceMatrix * pw;
 #endif
   pw = modelMatrix * pw; vPwW = pw.xyz; vPwV = ( viewMatrix * pw ).xyz; }`;
 const FRAG_PARS = /* glsl */`
-varying vec3 vPwL; varying vec3 vPwW; varying vec3 vPwV;
-uniform vec4 uPw; uniform vec3 uPwWeld;   // uPw = (dirt, band h, rust, edge)
+varying vec3 vPwL; varying vec3 vPwW; varying vec3 vPwV; varying float vPwNy;
+uniform vec4 uPw; uniform vec3 uPwWeld; uniform float uPwLens;   // uPw = (dirt, band h, rust, edge)
 float pwH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float pwN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( mix( pwH( i ), pwH( i + vec3( 1, 0, 0 ) ), f.x ), mix( pwH( i + vec3( 0, 1, 0 ) ), pwH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
@@ -67,6 +67,8 @@ const FRAG_ROUGH = /* glsl */`
 roughnessFactor = clamp( roughnessFactor + ( pwNz - 0.5 ) * 0.18 + pwBand * 0.22 + pwRust * 0.3 + pwBead * 0.2 - pwEdge * 0.1, 0.06, 1.0 );`;
 const FRAG_METAL = /* glsl */`
 metalnessFactor *= clamp( 1.0 - pwBand * 0.7 - pwRust * 0.9, 0.0, 1.0 ); metalnessFactor = mix( metalnessFactor, max( metalnessFactor, 0.85 ), pwEdge * 0.6 );`;
+const FRAG_EMIS = /* glsl */`
+if ( uPwLens > 0.5 ) totalEmissiveRadiance *= smoothstep( -0.5, -0.9, vPwNy );`;
 const FRAG_NORMAL = /* glsl */`
 if ( pwBead > 0.0 ) { vec3 up = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
   float s = clamp( ( vPwL.y - uPwWeld.x ) / 0.012, -1.0, 1.0 );
@@ -79,13 +81,14 @@ export function propWear(mat, key) {
   mat.userData.propWear = key; const w = [0, 1, 2].map(i => c.w[i] || 0);
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r);
-    sh.uniforms.uPw = { value: new THREE.Vector4(c.d, c.h, c.r, c.e) }; sh.uniforms.uPwWeld = { value: new THREE.Vector3(...w) };
+    sh.uniforms.uPw = { value: new THREE.Vector4(c.d, c.h, c.r, c.e) }; sh.uniforms.uPwWeld = { value: new THREE.Vector3(...w) }; sh.uniforms.uPwLens = { value: c.lens ? 1 : 0 };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_PARS).replace('#include <project_vertex>', '#include <project_vertex>' + VERT_MAIN);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_PARS)
       .replace('#include <color_fragment>', '#include <color_fragment>' + FRAG_COLOR)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + FRAG_ROUGH)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + FRAG_METAL)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FRAG_NORMAL); };
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FRAG_NORMAL)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + FRAG_EMIS); };
   const pk = mat.customProgramCacheKey?.bind(mat); mat.customProgramCacheKey = () => (pk ? pk() : '') + '|pw:' + key;
   mat.needsUpdate = true; return mat;
 }
