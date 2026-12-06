@@ -464,7 +464,7 @@ async function build(scene, ctx) {
     let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     // terrain-1: the baked SW light is taken out of the vertex colours — hs replaced by its curvature-weighted mean over the
     // range (level kept, direction removed); the live sun + normal map + JFA shadows shade the range instead (ridge.js too)
-    let HSM = null;
+    let HSM = null; const TR1HK = +(Q.get('tr1hk') ?? 0); if (TR1) window.__slPal.HK = TR1HK;
     if (TR1 && Q.get('tr1hill') !== '1') { let a = 0, b = 0; for (let k = 0; k < nx * nz; k++) { const e = FH[k] - WL; if (e <= 120) continue; const w = Math.min((e - 120) / 200, 1);
         a += w * Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]); b += w; } HSM = b ? a / b : 0.6; window.__slPal.HSM = HSM; }
     for (let k = 0; k < nx * nz; k++) { const e = FH[k] - WL, sl = 1 - nrm[k * 3 + 1];
@@ -481,7 +481,7 @@ async function build(scene, ctx) {
         else { cc.lerp(cGully, Math.min(-cv / 12, 1) * 0.8 * w); cc.multiplyScalar(1 - Math.min(-cv / 18, 1) * 0.5 * w); }
         // baked hillshade (DEM normals, key from the SW, 45° up): the camera sees the N face, which the real sun leaves in
         // flat shade; the summer stills read the spurs by their W-lit facets 【估】 (?hill=, 0 off)
-        const hs = HSM ?? Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]);
+        const hs0 = Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]), hs = HSM === null ? hs0 : HSM + TR1HK * (hs0 - HSM);   // ?tr1hk= share of the baked light kept (0)
         cc.multiplyScalar(1 + HILL * w * (hs * 1.5 - 0.95)); }
       if (S2G) { const i = (k / nx) | 0, x = far.x0 + (k - i * nx) * st, z = far.z0 + i * st, ww = S2G.w(x, z, FH[k]); if (ww > 0) { S2G.at(x, z, s2c); cc.r += (s2c[0] - cc.r) * ww; cc.g += (s2c[1] - cc.g) * ww; cc.b += (s2c[2] - cc.b) * ww; } }   // city-10
       col[k * 3] = cc.r; col[k * 3 + 1] = cc.g; col[k * 3 + 2] = cc.b; }
@@ -592,7 +592,8 @@ async function build(scene, ctx) {
           const F = new Float32Array(tw * th), Wm = []; const sx = (face.x1 - face.x0) / tw / gs, sz = (face.z1 - face.z0) / th / gs;
           for (let i = 0; i < th; i++) for (let j = 0; j < tw; j++) { const r = fac((i + 0.5) * sz, (j + 0.5) * sx); F[i * tw + j] = r.f; if (r.w > 0.5 && ((i * 7 + j * 13) & 15) === 0) Wm.push(r.f); }
           Wm.sort((a, b) => a - b); const med = Wm.length ? Wm[Wm.length >> 1] : 1;
-          for (let k = 0; k < tw * th; k++) { const f = F[k] / med, q = k * 4; if (Math.abs(f - 1) < 1e-3) continue;
+          const HK = 1 - +(Q.get('tr1hk') ?? 0);
+          for (let k = 0; k < tw * th; k++) { const f = Math.pow(F[k] / med, HK), q = k * 4; if (Math.abs(f - 1) < 1e-3) continue;
             for (let c = 0; c < 3; c++) d[q + c] = ENC[Math.min(4096, Math.round(DEC[d[q + c]] / f / 1.25 * 4096))]; }
           nb = 1; window.__tr1 = Object.assign(window.__tr1 || {}, { deshadeMed: +med.toFixed(3), deshadeMs: Math.round(performance.now() - t0) }); }
         if (S2G) for (let i = 0; i < th; i++) for (let j = 0; j < tw; j++) { const x = face.x0 + (j + 0.5) / tw * (face.x1 - face.x0), z = face.z0 + (i + 0.5) / th * (face.z1 - face.z0), ww = S2G.w(x, z, Hg0(x, z));
