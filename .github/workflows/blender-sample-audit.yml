@@ -24,10 +24,10 @@ jobs:
           python-version: "3.11"
       - name: Validate sample building source join and geometry
         run: |
-          python tools/blender/f1_sample_building.py \\
-            --buildings app/public/data/buildings.json \\
-            --facades app/public/data/facades.json \\
-            --building-id B03533 \\
+          python tools/blender/f1_sample_building.py \
+            --buildings app/public/data/buildings.json \
+            --facades app/public/data/facades.json \
+            --building-id B03533 \
             --audit-only
       - name: Test opt-in GLB replacement invariants
         run: node --test app/test/f1-replacement.test.js
