@@ -165,7 +165,7 @@ jobs:
       - name: compare against the committed baseline
         env: { BAND: "${{ inputs.band || '0.015' }}", SHOTS: "${{ inputs.only || env.GATE_SHOTS }}" }
         run: |
-          python -m pip install --quiet numpy pillow
+          python -m pip install --quiet numpy pillow opencv-python-headless   # flip_api imports cv2 (ci-gate-enable-4: run 47689226822 compare died on ModuleNotFoundError cv2)
           rc=0
           python tools/cine/qa/ci_gate.py --baseline tools/cine/baselines --candidate out --shots "$SHOTS" --bands tools/cine/baselines/bands.json --band "$BAND" --stats-report-only --summary out/gate.md --json out/gate.json || rc=$?
           echo '## render gate (repo-internal, wb-2060s)' >> "$GITHUB_STEP_SUMMARY"
