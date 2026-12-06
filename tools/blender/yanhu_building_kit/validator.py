@@ -1,5 +1,6 @@
 """Structural, provenance and performance validation for generated building assets."""
 from __future__ import annotations
+import math
 
 DEFAULT_BUDGETS = {
     "lod0_triangles": 60000, "lod1_triangles": 4000,
