@@ -63,6 +63,11 @@ def _metadata(record, root, lod0, lod1, collision, entrance):
     root["floors"]=float(record.floors)
     root["facade_style"]=record.facade_style_name
     root["source"]="app/public/data/buildings.json + facades.json + bldg_floors.json"
+    root["source_index"]=int(record.source_index)
+    root["synthetic"]=bool(record.overrides.get("synthetic",False))
+    root["estimated"]=bool(record.overrides.get("estimated",False))
+    root["coordinate_conversion"]="blender_x=three_x; blender_y=-three_z; blender_z=three_y"
+    root["primary_use"]=str(record.primary_use)
     root["visual_note"]="Facade rhythm, openings and roof equipment are procedural estimates; no facade photo verification."
     for obj in (lod0,lod1,collision,entrance):
         obj["building_id"]=record.building_id
