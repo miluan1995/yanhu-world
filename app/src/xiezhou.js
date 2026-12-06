@@ -107,12 +107,20 @@ async function initOnce(scene, { camera, base, renderer }) {
   const meta = await fetchJSON(B + 'meta.json');
   if (!meta?.extent || !meta?.terrain?.file || !Number.isInteger(meta.terrain.n) || !Number.isFinite(meta.terrain.step)) throw new Error('Invalid Xiezhou metadata');
   const E = meta.extent, cx = (E.x0 + E.x1) / 2, cz = (E.z0 + E.z1) / 2, R = +(Q.get('xzr') || 7000);
-  let done = false;
+  let done = false, attempts = 0, retryAt = 0;
   const tick = async () => {
-    if (done) return; const p = camera.position;
+    if (done || Date.now() < retryAt) return;
+    const p = camera.position;
     if (Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
     window.__cityBusy = (window.__cityBusy || 0) + 1;
-    try { await build(scene, meta, B, renderer); done = true; } catch (e) { console.error('xiezhou', e); } finally { window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1); }
+    try { await build(scene, meta, B, renderer); done = true; }
+    catch (e) {
+      if (e?.retryable === true && attempts < 5) {
+        attempts++;
+        retryAt = Date.now() + Math.min(30000, 1000 * (2 ** (attempts - 1)));
+        console.warn('xiezhou: retry scheduled', attempts, e);
+      } else { done = true; console.error('xiezhou: permanent build failure', e); }
+    } finally { window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1); }
   };
   const iv = setInterval(() => { if (done) clearInterval(iv); else tick(); }, 300);
   return { meta };
