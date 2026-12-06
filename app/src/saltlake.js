@@ -37,7 +37,45 @@ const VGR = vgrParams(Q);
 const MIRP = { value: 0 }, MFSAT = +(Q.get('mfsat') ?? 1), MFAG = +(Q.get('mfag') ?? 1), MFDK = +(Q.get('mfdk') ?? 1); window.__slMfag = MFAG;   // ?mfdk=: reflected far land × (linear; 1 = off)
 const FARFOG_Q = Q.get('farfog'), FARTINT_Q = Q.get('fartint');
 const M3 = Q.get('m3') !== '0';   // module-m3: street furniture from the kit (宫灯 masts, junction signals; ?m3=0 = detail-1 lamps, ?m3lamp=cobra = detail-1 lamp through the kit)
-const DET2 = DET && Q.get('det2') !== '0';   // detail-2: trunks/bark/branch crowns, greener tufts, kerb joints along the kerb, larger near-causeway ripple (?det2=0 = detail-1)   // detail-1: eye-level road / lamp / vegetation-card / near-causeway water detail (?det=0 = before)
+const DET2 = DET && Q.get('det2') !== '0';
+// det-water-1 R1 (?wat2=1, default off): shoreline zones (U4 SIGGRAPH16 wetness A–D, Lagarde porosity, 运城 硝花 line) on the
+// faces that meet the brine: dyke sides (mud), causeway wall (concrete), riprap (rock). Off → this block adds nothing.
+const WAT2 = Q.get('wat2') === '1';
+function shoreWet(mat, wl, poro, salt) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uSwWL = { value: wl };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSwP;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n{ vec4 sw_ = modelMatrix * vec4( transformed, 1.0 ); vSwP = sw_.xyz; }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vSwP; uniform float uSwWL; float swWet, swFilm, swSalt;
+      float swH( vec2 p ) { p = fract( p * vec2( 0.3183, 0.3679 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }
+      float swN( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+        return mix( mix( swH( i ), swH( i + vec2( 1, 0 ) ), f.x ), mix( swH( i + vec2( 0, 1 ) ), swH( i + vec2( 1, 1 ) ), f.x ), f.y ); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 q = vSwP.xz + vec2( vSwP.y * 0.37 );                       // along-shore coordinate (works on any wall orientation)
+        float n1 = swN( q * 0.33 ), n2 = swN( q * 1.7 ), n3 = swN( q * 6.1 ), n4 = swN( q * 2.3 + 7.0 );
+        float h = vSwP.y - uSwWL, fw = max( fwidth( vSwP.y ), 1e-4 );
+        // C wet band: top 0.18–0.62 m above the line, ragged (capillary rise + wash), soft 8–14 cm fade (no straight cut)
+        float top = 0.18 + 0.32 * n1 + 0.12 * n2 + 0.05 * ( n3 - 0.5 );
+        swWet = 1.0 - smoothstep( top - 0.1 - 0.04 * n2, top + fw, h );
+        // B meniscus / film: 2–6 cm glossy skin at the contact line
+        swFilm = 1.0 - smoothstep( 0.02 + 0.04 * n2, 0.06 + 0.04 * n2 + fw, abs( h ) );
+        // salt / 硝花 line 3–9 cm up: broken white crust (coverage ${salt.toFixed(2)}), box-filtered by footprint so it never aliases far out
+        float c0 = 0.05 + 0.03 * ( n1 - 0.5 ) * 2.0 + 0.015 * ( n3 - 0.5 ), wdt = 0.012 + 0.012 * n2;
+        float band = 1.0 - smoothstep( wdt, wdt + fw, abs( h - c0 ) );
+        float cov = smoothstep( ${(1 - salt).toFixed(3)}, ${(1 - salt + 0.18).toFixed(3)}, n4 * 0.7 + n3 * 0.3 );
+        float far_ = ${salt.toFixed(3)} * 0.55 * min( 1.0, 2.0 * wdt / fw );
+        swSalt = mix( band * cov, far_ * ( 1.0 - smoothstep( 0.0, 3.0 * fw, abs( h - c0 ) - wdt ) ), smoothstep( 0.01, 0.04, fw ) );
+        swWet *= step( -0.6, h );                                          // below the sheet: leave the material as it was
+        diffuseColor.rgb *= mix( 1.0, ${(1 - 0.8 * poro).toFixed(3)}, swWet );                      // Lagarde: albedo × lerp(1, .2, porosity)
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.85, 0.81 ), swSalt * 0.85 ); }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.45, swWet ); roughnessFactor = mix( roughnessFactor, 0.06, swFilm * step( -0.6, vSwP.y - uSwWL ) );
+      roughnessFactor = mix( roughnessFactor, 0.85, swSalt );`);
+  };
+  const k0 = mat.customProgramCacheKey.bind(mat);
+  mat.customProgramCacheKey = () => k0() + '-sw' + poro + salt; mat.needsUpdate = true; return mat;
+}   // detail-2: trunks/bark/branch crowns, greener tufts, kerb joints along the kerb, larger near-causeway ripple (?det2=0 = detail-1)   // detail-1: eye-level road / lamp / vegetation-card / near-causeway water detail (?det=0 = before)
 
 // ---------- small geometry helpers ----------
 function triPoly(rings, y) {        // rings: {p:[[x,z]..], h:[[..]]} → flat geometry at height y (normal up)
@@ -214,9 +252,9 @@ function worldDetail(mat, kind, wl = 0) {
         float jx = abs( fract( ( vWdP.x + vWdP.z ) / 3.0 ) - 0.5 );
         diffuseColor.rgb *= ( 0.86 + 0.14 * m1 ) * ( 0.95 + 0.07 * m2 ) * ( 0.94 + 0.06 * m3 ) * ( 1.0 - 0.18 * ( 1.0 - smoothstep( 0.0, 0.012, 0.5 - jx ) ) );
         float wet = 1.0 - smoothstep( uWL + 0.2, uWL + 1.6 + 0.6 * m1, vWdP.y );
-        diffuseColor.rgb *= mix( 1.0, 0.55, wet ) * mix( 1.0, 0.9, smoothstep( 0.55, 0.8, m3 ) ); }`));
+        diffuseColor.rgb *= mix( 1.0, ${WAT2 ? '0.8' : '0.55'}, wet ) * mix( 1.0, 0.9, smoothstep( 0.55, 0.8, m3 ) ); }`));
   };
-  mat.customProgramCacheKey = () => 'wd-' + kind + EYEHG + HEDGEAA + KERBJ; mat.needsUpdate = true; return mat;
+  mat.customProgramCacheKey = () => 'wd-' + kind + EYEHG + HEDGEAA + KERBJ + (WAT2 ? 'w2' : ''); mat.needsUpdate = true; return mat;
 }
 // detail-4 · belt hedge body (?hb=0 = detail-3 box): knobs ?hbc= albedo hex, ?hbt= top-face lift, ?hby= top-face yellowing,
 // ?hbb= foot darkness (interior shade at aH 0), ?hbn= leaf-clump normal strength. Values 【估】, scored on the hedge crops of
@@ -920,6 +958,7 @@ async function build(scene, ctx) {
     const topMat = season === 'summer' ? new THREE.MeshStandardMaterial({ normalMap: tx('dyke_nor.jpg', false, 4), color: 0xa9a69b, roughness: 0.95 })
       : new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), normalMap: tx('dyke_nor.jpg', false, 4), color: 0xcfcdc4, roughness: 0.95 });
     const sideMat = new THREE.MeshStandardMaterial({ map: tx('mud_col.jpg', true, 2.5), normalMap: tx('mud_nor.jpg', false, 2.5), color: +('0x' + (Q.get('mudc') || '5c5a52')), roughness: 0.4, side: THREE.DoubleSide });   // wet mud at the waterline (r8 darker, wetter: r7 8b8a80 / .55, ?mudc=)
+    if (WAT2) shoreWet(sideMat, WL, 0.7, season === 'summer' ? 0.2 : 0.7);   // det-water-1 R1: basins sit at WL
     const mt = new THREE.Mesh(mergeGeometries(tops), topMat), ms = new THREE.Mesh(mergeGeometries(sides), sideMat);
     mt.receiveShadow = ms.receiveShadow = true; mt.castShadow = true; mt.name = ms.name = 'sl-dyke'; root.add(mt, ms);
   }
@@ -1058,6 +1097,8 @@ async function build(scene, ctx) {
     const ripMat = new THREE.MeshStandardMaterial({ map: tx('rip_col.jpg', true, 3), normalMap: tx('rip_nor.jpg', false, 3), color: 0xb0a89c, roughness: 0.95, side: THREE.DoubleSide });
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.7, side: THREE.DoubleSide });
     const EYER = Q.get('eyer') !== '0'; if (EYER) { worldDetail(wallMat, 'wall', meta.water_level); worldDetail(crestMat, 'wall', meta.water_level); }   // r9 eye-level detail
+    const SWL = meta.water_level - +(Q.get('wstep') ?? 0.3) + +(Q.get('swl') ?? 0);   // det-water-1 R1: open lake beside the causeway at WL − WS 【估】, ?swl= offset
+    if (WAT2) { shoreWet(wallMat, SWL, 0.35, season === 'summer' ? 0.2 : 0.7); shoreWet(ripMat, SWL, 0.5, season === 'summer' ? 0.1 : 0.4); }
     const add = (geos, mat, cast = false) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; m.castShadow = cast; m.name = 'sl-cw'; root.add(m); return m; };
     // kerbs (0.2 m up) and belts / walks on both sides (o>0 = west)
     const KH = 0.2, BH = 0.25;
