@@ -8,7 +8,7 @@
 | 最新版本 | **v1** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | feat/blender-reusable-building-kit-v1 / b05b307b195f1adbd68928bcf7cd2e9cd8d13bf8 |
+| 分支 / 提交 | feat/blender-reusable-building-kit-v1 / b972e240b0257fcf4402184bdd985c5adba9d86b |
 | 开关 | 默认 |
 | 面数 hi / lo | 3736 / 20 |
 | draws | 60 |
@@ -16,7 +16,7 @@
 | 尺寸 | — |
 | 变体 | — |
 | 研究 | — |
-| 报告 | — |
+| 报告 | tools/blender/BUILD_STATUS.md |
 | 下一步 | 补齐组件 API 和固定镜头 contact sheet；由仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR |
 
 ## 源文件
@@ -27,6 +27,8 @@
 - `tools/blender/yanhu_building_kit/exporter.py` — export_glb
 - `tools/blender/yanhu_building_kit/renderer.py` — render_review_shots
 - `tools/blender/generate_building_batch.py` — main
+
+- `tools/blender/BUILD_STATUS.md` 
 
 ## 纹理
 - 无
