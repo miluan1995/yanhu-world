@@ -3388,11 +3388,11 @@
    "id": "ve.turf",
    "zh": "草坪/麦冬",
    "category": "草",
-   "version": "v3",
+   "version": "v4",
    "status": "branch_only",
-   "branch": "grass-2",
-   "commit": "06c76a8",
-   "flag": "?gr3=1",
+   "branch": "det-grass-1",
+   "commit": "9daf07a (R0; base grass-2 06c76a8)",
+   "flag": "?gr4=1&gr4b=0 (gr4lb 1.8 default; R1 blades off)",
    "live_version": "v2",
    "sources": [
     {
@@ -3414,9 +3414,9 @@
    ],
    "impl_note": "modules/grass.js, modules/veggrade.js",
    "tris": {
-    "hi": null,
+    "hi": 187452,
     "lo": null,
-    "other": null
+    "other": "R0 15621 tufts × 4 blades × 3; R1 (返工) 299280"
    },
    "draws": 1,
    "textures": [
@@ -3444,19 +3444,24 @@
    ],
    "lookdev": {
     "shots": [
-     "eye_noon (唯一受影响)"
+     "lookdev_g1m_noon",
+     "lookdev_g5m_noon",
+     "lookdev_g30m_noon",
+     "lookdev_grass_noon",
+     "eye_noon"
     ],
-    "latest_run": "det-grass-1 R0 9daf07a / R1 5fcbd5e ?gr4=1: R0_lb25 47661539685 done (belt L* 45.3 = overshoot, GL 0, 1 m cam above turf); R0_before 47661516237 / R0_after 47661528424 / R1_after 47661718219 pending",
-    "image": "ws:work/det-grass-1/shots/R0_lb25/lookdev_grass_noon.png (lb 2.5 only)"
+    "latest_run": "L25 gate 2026-12-07 00:55: R0_after(lb1.8) 47661528424 belt L* 39.8/−7.3/+13.1 (target 38; lb2.5 45.3; before 22.7), g1m 39.5, g5m 47.8, g30m 36.3, ΔE D1/13 31.6→24.7, GL 0 ×5. R1_after 47661718219 L* 39.5 GL 0 but eye FAIL",
+    "image": "ws:work/det-grass-1/cmp/sbs_lookdev_grass_noon.jpg + sbs_lookdev_g1m_noon.jpg"
    },
    "research": "ws:work/det-grass-1/RESEARCH.md",
-   "report": "ws:work/grass-2/REPORT.md",
+   "report": "ws:work/det-grass-1/REPORT.md",
    "spec": [
     "work/ref-grass-2/GRASS2.md (D1/13 视高照片 b* +37)"
    ],
    "gaps": [
-    "det-grass-1 G1–G11: 1 m 处 3.1 mm/texel + 5 顶点叶片; 7.8 m 环外无草; 城区无草层【推断】",
-    "grass-2 gate 结论 【待确认】"
+    "R1 (5fcbd5e) 返工: 1 m 处新增叶片为均匀散布的浅色短刺, 不弯不成丛; tris +112k",
+    "地面纹理仍偏干草黄, 深绿叶丛 vs 浅地面 明度反差大 (eye)",
+    "7.8 m 环外无叶片; 城区无草层【推断】"
    ],
    "kit_status": "exists",
    "history": [
@@ -3477,9 +3482,15 @@
      "date": "2026-12-06",
      "commit": "2b985fa+7eeeaa3+06c76a8",
      "what": "grass-2: 视高 ≤16 m 黄绿草 (F1–F6: 高光削减, 三频斑驳, 叶片根暗尖亮, 干草场 fBm); 未合并"
+    },
+    {
+     "v": "v4",
+     "date": "2026-12-07",
+     "commit": "9daf07a (det-grass-1 R0)",
+     "what": "det-grass-1 R0: 草带地面提亮 gr4lb 1.8 (L* 22.7→39.8, 目标 38), gr3near 1.0; GL 0; R1 叶片未通过不含"
     }
    ],
-   "next": "L25 gate: pick gr4lb (2.5 overshoots L* 45 vs 38 → expect 1.8 or lower), R1 curved/clumped blades + GL 0, eye_noon ≤ base+.002 → v4 branch_only"
+   "next": "R1 返工: 叶片弯曲+成丛 (clump 中心+弯曲贝塞尔), 地面色往绿偏; eye_noon belts ≤ base+.002 未测"
   },
   {
    "id": "ve.lowpoly_far",
@@ -3741,7 +3752,7 @@
      "causeway_noon",
      "platform_noon"
     ],
-    "latest_run": "det-water-1 a92ce54 ?wat2=1 R1 shoreline: LD_off 47661478392 (done) / LD_on 47661489658 / SL_off 47661500193 / SL_on 47661520947 (gate pending)",
+    "latest_run": "det-water-1 a92ce54 ?wat2=1 R1: LD_off/LD_on done 2026-12-07 00:55 — eye: shoreE 湿带贴水线 (riprap 暗带+接触光膜, 不浮不沉), shore 墙脚差异 6% px, near/dyke ≈0; SL_off 47661500193 / SL_on 47661520947 still rendering",
     "image": null
    },
    "research": "ws:work/det-water-1/RESEARCH.md",
@@ -4766,7 +4777,7 @@
    "textures": [],
    "lookdev": {
     "shots": [],
-    "latest_run": "I1 cbea5be ?veh=1: V1b 47664954146 / V2b 47664964984 (gate pending 00:00 2026-12-07, SwiftShader still rendering); main baseline B 47664897754 done",
+    "latest_run": "I1 gate 2026-12-07 00:55 FAIL: F 2/10, E 0/4, tap 8/10 (SwiftShader 17 s/帧, 按键在帧间丢失【推断】); 拒下车/限速/GL 0 PASS; veh 关 eye_noon Δ .0237 (>.005) / spawn .0019; 目检车停广场铺装上, 不在绿篱/路沿, 骑乘镜头人物立于车后未坐上",
     "image": null
    },
    "research": "ws:work/det-veh-1/INTERACT2.md",
@@ -4814,7 +4825,7 @@
      "what": "研究入档: 专利/部件/限速/交互/价格"
     }
    ],
-   "next": "I1 gate (det-veh-1 gate.py: F/E/tap 10/10, refuse at speed, GL 0, veh-off Δ≤.005) → v1 placeholder if PASS → I2 骑行/解锁"
+   "next": "I1 返工: 输入改事件队列 (keydown 记账而非逐帧轮询) + 骑乘姿态挂到座位; 查 eye_noon Δ .0237 来源 (云/时间漂移?); 再拍 V1c/V2c"
   }
  ]
 }

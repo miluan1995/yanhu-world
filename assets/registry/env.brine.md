@@ -27,7 +27,7 @@
 
 ## Lookdev
 - 镜头: causeway_noon, platform_noon
-- 最新运行: det-water-1 a92ce54 ?wat2=1 R1 shoreline: LD_off 47661478392 (done) / LD_on 47661489658 / SL_off 47661500193 / SL_on 47661520947 (gate pending)
+- 最新运行: det-water-1 a92ce54 ?wat2=1 R1: LD_off/LD_on done 2026-12-07 00:55 — eye: shoreE 湿带贴水线 (riprap 暗带+接触光膜, 不浮不沉), shore 墙脚差异 6% px, near/dyke ≈0; SL_off 47661500193 / SL_on 47661520947 still rendering
 - 图: —
 
 ## 真实规格/参照

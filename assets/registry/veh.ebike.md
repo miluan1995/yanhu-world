@@ -17,7 +17,7 @@
 | 变体 | 小彬 (CN307071731S 外观, CN113706791B 结构), 唐·大唐 (无专利命中) |
 | 研究 | ws:work/det-veh-1/INTERACT2.md |
 | 报告 | ws:work/det-veh-1/REF.md |
-| 下一步 | I1 gate (det-veh-1 gate.py: F/E/tap 10/10, refuse at speed, GL 0, veh-off Δ≤.005) → v1 placeholder if PASS → I2 骑行/解锁 |
+| 下一步 | I1 返工: 输入改事件队列 (keydown 记账而非逐帧轮询) + 骑乘姿态挂到座位; 查 eye_noon Δ .0237 来源 (云/时间漂移?); 再拍 V1c/V2c |
 
 ## 源文件
 - —
@@ -27,7 +27,7 @@
 
 ## Lookdev
 - 镜头: —
-- 最新运行: I1 cbea5be ?veh=1: V1b 47664954146 / V2b 47664964984 (gate pending 00:00 2026-12-07, SwiftShader still rendering); main baseline B 47664897754 done
+- 最新运行: I1 gate 2026-12-07 00:55 FAIL: F 2/10, E 0/4, tap 8/10 (SwiftShader 17 s/帧, 按键在帧间丢失【推断】); 拒下车/限速/GL 0 PASS; veh 关 eye_noon Δ .0237 (>.005) / spawn .0019; 目检车停广场铺装上, 不在绿篱/路沿, 骑乘镜头人物立于车后未坐上
 - 图: —
 
 ## 真实规格/参照
