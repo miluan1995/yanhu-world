@@ -1,0 +1,32 @@
+{
+  "schema": "yanhu-building-preset/1",
+  "building_id": "B03533",
+  "archetype": "residential_retail",
+  "seed": 3533,
+  "photo_verified": false,
+  "confidence": {
+    "dimensions": 0.55,
+    "visual": 0.25,
+    "entrances": 0.2
+  },
+  "overrides": {
+    "height_m": 10.0,
+    "front_bays": 12,
+    "ground_floor_height_m": 3.6,
+    "upper_window_type": "window_double",
+    "storefront_pattern": [
+      "storefront_shutter",
+      "storefront_glass",
+      "storefront_shutter"
+    ],
+    "roof_type": "flat",
+    "parapet_height_m": 0.55,
+    "enable_balconies": false,
+    "enable_ac_units": true,
+    "enable_roof_tanks": true
+  },
+  "notes": [
+    "Facade rhythm, signs, openings and roof equipment remain estimates.",
+    "No georeferenced facade photograph has verified this preset."
+  ]
+}
