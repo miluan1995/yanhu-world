@@ -702,7 +702,7 @@ async function build(scene, ctx) {
         const V = new Float32Array(keepV.length * 7); keepV.forEach((k, i) => V.set(V0.subarray(k * 7, k * 7 + 7), i * 7)); const n = keepV.length;
         if (n) {
           const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
-          const vm = new THREE.MeshStandardMaterial({ roughness: 0.85 }); vm.onBeforeCompile = fm.onBeforeCompile; vm.userData.hooks = ['slvill'];
+          const vm = new THREE.MeshStandardMaterial({ roughness: 0.85 }), vOBC = fm.onBeforeCompile; vm.onBeforeCompile = TR1 ? (sh, r) => { vOBC(sh, r); sh.uniforms.uTnK = { value: 0 }; } : vOBC; vm.userData.hooks = ['slvill'];   // terrain-1: box walls keep their own normals (USE_INSTANCING is vertex-only, the fragment guard never fired)
           const im = new THREE.InstancedMesh(bg, vm, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
           const PAL = [['#f4f2ec', 0.58], ['#d6d4cd', 0.2], ['#b49a80', 0.1], ['#9a9994', 0.07], ['#7c97b3', 0.05]];
           let sd = 5; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -729,7 +729,7 @@ async function build(scene, ctx) {
         const na = new THREE.BoxGeometry(3.4, 3.4, 10); na.translate(0, hub + 1, 1.5); parts.push(na);
         for (let k = 0; k < 3; k++) { const bl = new THREE.BoxGeometry(2.2, R, 0.5); bl.translate(0, R / 2 + 1.5, 0); bl.rotateZ(k * Math.PI * 2 / 3 + 0.4); bl.translate(0, hub + 1, -3.6); parts.push(bl); }
         const tg = mergeGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g)));
-        const tm = new THREE.MeshStandardMaterial({ color: 0xf2f2ef, roughness: 0.5 }); tm.onBeforeCompile = fm.onBeforeCompile; tm.userData.hooks = ['slwind'];
+        const tm = new THREE.MeshStandardMaterial({ color: 0xf2f2ef, roughness: 0.5 }), tOBC = fm.onBeforeCompile; tm.onBeforeCompile = TR1 ? (sh, r) => { tOBC(sh, r); sh.uniforms.uTnK = { value: 0 }; } : tOBC; tm.userData.hooks = ['slwind'];   // terrain-1: turbines keep their own normals
         const im = new THREE.InstancedMesh(tg, tm, TJ.t.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
         TJ.t.forEach(([x, y, z], i) => { M.compose(new THREE.Vector3(x, y - 1, z), q.setFromAxisAngle(Y, (i % 7) * 0.05 - 0.15), one); im.setMatrixAt(i, M); });
         im.castShadow = false; im.name = 'sl-wind'; im.computeBoundingSphere(); root.add(im);
