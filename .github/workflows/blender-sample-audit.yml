@@ -26,3 +26,13 @@ jobs:
             --facades app/public/data/facades.json \
             --building-id B03533 \
             --audit-only
+      - name: Test opt-in GLB replacement invariants
+        run: node --test app/test/f1-replacement.test.js
+      - name: Validate GLB with Khronos glTF Validator when asset is present
+        run: |
+          if [ -f app/public/models/f1/B03533_sample_v5.glb ]; then
+            npm install --prefix app --no-save gltf-validator
+            node tools/blender/validate_glb.mjs app/public/models/f1/B03533_sample_v5.glb
+          else
+            echo "::notice::B03533 GLB not yet uploaded by the local agent; Khronos validation is pending."
+          fi
