@@ -107,11 +107,16 @@ vec3 yhS2(vec3 col, vec3 off) {
   return col * T + S * uS2E * uS2KA; }
 `;
 export const S2_GLSL = GATLAS;   // for ShaderMaterials (vclouds.js layer): same lookups, uniforms via s2Uniforms
-export const S2_FOG_PARS = '\n#ifdef USE_FOG\n#define YH_SKY2 1\n' + GATLAS + '\n#endif\n';
+// sky-1e: only programs whose material got s2Uniforms() declare the atlas sampler (YH_S2U). A sampler2D with no uniform binding
+// stays on texture unit 0, which often holds a PCF shadow map (DepthTexture + compareFunction = shadow sampler) → ANGLE
+// GL_INVALID_OPERATION "Mismatch between texture format and sampler type" and the draw is DROPPED (sky-1d: 131+ per shot from
+// unregistered fogged Line/Points/Sprite/Basic materials, also in city shots where uS2Amt = 0 — the sampler is statically used).
+export const S2_FOG_PARS = '\n#if defined( USE_FOG ) && defined( YH_S2U )\n#define YH_SKY2 1\n' + GATLAS + '\n#endif\n';
 // inject into a compiled shader's uniforms (lighting.js register / saltlake custom fog materials)
 export function s2Uniforms(sh) {
   if (!SKY2) return;
   Object.assign(sh.uniforms, { uS2Amt: S2.amt, uS2Atl: S2.atl, uS2Sun: S2.sun, uS2E: S2.Ec, uS2Wl: S2.wl, uS2KA: S2.kA });
+  if (!sh.fragmentShader.includes('#define YH_S2U')) sh.fragmentShader = '#define YH_S2U 1\n' + sh.fragmentShader;   // sky-1e: enables the sampler (S2_FOG_PARS)
 }
 // snippet for materials that replace three's fog_fragment with their own code (saltlake far backdrop / cloud deck)
 export const S2_PRE = '\n#ifdef YH_SKY2\n vec3 yhS2Pre = gl_FragColor.rgb;\n#endif\n';

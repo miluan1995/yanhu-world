@@ -176,12 +176,12 @@ if (ATMO_ON) {
 // sky-1 (?sky2=1, skylut.js): the fog path of every material gains the aerial perspective of the LUT atmosphere — colour·T + S from
 // the AP volume (≤ 16 km) completed toward the sky-view in-scatter beyond — mixed in by uS2Amt (salt-lake zone × daylight, like
 // AtmoGrade/ex2; city and dusk keep the legacy chain). It replaces, under that weight, Koschmieder + height haze + the forward lobe
-// above (and, in saltlake.js, the backdrop veil, the deck's clear-air fog and the ground mist). Materials without the uniforms read 0.
+// above (and, in saltlake.js, the backdrop veil, the deck's clear-air fog and the ground mist). Materials without s2Uniforms() keep the legacy fog (no sampler declared, sky-1e).
 if (SKY2 && ATMO_ON) {
   THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment + S2_FOG_PARS;
   THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 yhS2Pre = gl_FragColor.rgb;')
     .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );',
-      'gl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );\n\tif ( uS2Amt > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, yhS2( yhS2Pre, vAtmoDir ), uS2Amt );');
+      'gl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );\n#ifdef YH_SKY2\n\tif ( uS2Amt > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, yhS2( yhS2Pre, vAtmoDir ), uS2Amt );\n#endif\n');   // sky-1e: only with s2Uniforms (YH_S2U)
 }
 // Display-space grade after GradeShader (inputs/outputs sRGB 0–1). Tuned offline against the 屿境 stills on ?agrade=0
 // renders of the solved cameras (work notes; the stills stay local). ?agrade=0 = identity; every term has an ag* knob.
