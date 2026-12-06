@@ -22,6 +22,7 @@ const ALIAS = { 手机: 'phone', 流畅: 'smooth', 均衡: 'balanced', 精细: '
 // q = URL knob defaults (only applied where the URL does not set the knob):
 //   shm shadow map px · csmc CSM cascades · msaa composer samples · aos GTAO samples · aodist GTAO prepass distance m
 //   slr mirror RT scale · mirms mirror MSAA · cuq cloud quality 1–3 · gr2n/gr2s/gr2f0/gr2f1 near-grass grid / spacing / fade
+//   (grass fade end gr2f1 must stay inside the ring n·s/2: 手机 6.6 m, 流畅 6.1, 均衡 6.7, 精细 7.8, 极致 10.0)
 //   cull contribution-cull px (bigger = fewer small far meshes) · sldet strip detail distance m · shd small-caster shadow distance m
 //   citylod0 city LOD0 (full building detail) distance m · gi probe-grid GI bake
 export const TABLE = {
@@ -29,7 +30,7 @@ export const TABLE = {
                                                                cull: '3', sldet: '800', citylod0: '600', gi: '0' } },
   smooth:   { pr: [1.25, 0.75], mobile: false, lq: 'low',  q: { csmc: '2', cuq: '1', slr: '0.5', mirms: '0', gr2n: '101', gr2s: '0.12', gr2f0: '3.8', gr2f1: '6.0',
                                                                cull: '2.5', sldet: '1000', shd: '100', citylod0: '700', gi: '0' } },
-  balanced: { pr: [1.5, 0.85], mobile: false, lq: 'high', q: { csmc: '2', msaa: '2', aos: '8', aodist: '250', slr: '0.6', mirms: '2', gr2n: '121',
+  balanced: { pr: [1.5, 0.85], mobile: false, lq: 'high', q: { csmc: '2', msaa: '2', aos: '8', aodist: '250', slr: '0.6', mirms: '2', gr2n: '121', gr2f0: '4', gr2f1: '6.4',
                                                                cull: '2', sldet: '1200', shd: '130', citylod0: '800' } },
   fine:     { pr: [2, 1],      mobile: false, lq: 'high', q: {} },
   ultra:    { pr: [2, 1],      mobile: false, lq: 'high', q: { shm: '4096', csmc: '3', aos: '16', aodist: '600', slr: '1', cuq: '3', gr2n: '181', gr2f0: '6', gr2f1: '9.4',
