@@ -54,20 +54,24 @@ jobs:
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: 'tools/shots,tools/cine' }   # shot runner + gate script + baselines
+        with:   # shot runner + gate script + baselines (one pattern per line)
+          sparse-checkout: |
+            tools/shots
+            tools/cine
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
         with: { name: 'dist-gate-${{ github.run_id }}', path: dist }
-      - name: npm install (shots)
-        working-directory: tools/shots
-        run: npm install --no-audit --no-fund
       - name: baselines present?
         id: base
         run: |
           n=$(ls tools/cine/baselines/*.png 2>/dev/null | wc -l)
           echo "baselines=$n" >> "$GITHUB_OUTPUT"
           if [ "$n" -eq 0 ]; then echo "gate inactive: no baseline renders yet (tools/cine/baselines/refresh.sh)" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: npm install (shots)
+        if: steps.base.outputs.baselines != '0'
+        working-directory: tools/shots
+        run: npm install --no-audit --no-fund
       - name: render the gate shots
         if: steps.base.outputs.baselines != '0'
         working-directory: tools/shots
@@ -75,7 +79,7 @@ jobs:
         run: |
           node - <<'JS'
           const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
-          const root = path.resolve(process.env.GITHUB_WORKSPACE, 'dist'), out = path.join(process.env.GITHUB_WORKSPACE, 'out');
+          const root = path.resolve(process.env.GITHUB_WORKSPACE, 'dist'), out = path.join(process.env.GITHUB_WORKSPACE, 'tools', 'shots', 'out');
           const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf+json', '.bin': 'application/octet-stream', '.ktx2': 'image/ktx2' };
           const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
             const f = path.join(root, p); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }
@@ -98,6 +102,6 @@ jobs:
           echo '## render gate (repo-internal)' >> "$GITHUB_STEP_SUMMARY"
           cat gate.md >> "$GITHUB_STEP_SUMMARY"
       - name: upload the renders and the report
-        if: always()
+        if: always() && steps.base.outputs.baselines != '0'
         uses: actions/upload-artifact@v4
         with: { name: 'gate-report-${{ github.run_id }}', path: 'tools/shots/out', retention-days: 7 }

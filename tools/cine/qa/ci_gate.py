@@ -156,6 +156,7 @@ def main():
                      (x.band, x.luma_band, x.sat_band, failed, len(shots)))
         with open(x.summary, "w") as f:
             f.write(chr(10).join(lines) + chr(10))
+    return 0 if failed == 0 else 1
 
 if __name__ == "__main__":
     sys.exit(main())
