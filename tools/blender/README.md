@@ -60,6 +60,18 @@ The index join is rejected unless `facades.city.n` exactly equals the number of 
 6. Export GLB and run glTF validation; import it into the project's Three.js scene and check origin, scale, material colour space, normals and Z-fighting.
 7. Only replace the in-scene building after a same-camera screenshot comparison and a no-regression performance check.
 
-## Current execution limitation
+## Actual Blender Bridge execution (2026-12-06 UTC)
 
-The Blender Bridge account currently reports `subscription_required`, and no receiving Blender computer is available to this chat. Therefore this branch can provide the script and reproducible audit path, but it must not be described as having generated or visually verified the `.blend` / `.glb` outputs. Run it on an authorized Blender 4.2+ workstation, then attach the render and validation logs before marking the modelling task complete.
+The first live Blender execution has now completed on Blender 5.3.0 through the connected Blender Bridge.
+
+- Generated an isolated `F1_SAMPLE_GENERATED` collection for `B03533`.
+- Geometry report: 8 objects created (5 meshes, 2 area lights and 1 presentation camera); 5,358 vertices and 3,982 faces; estimated 3 storeys; footprint area 616.14 m²; world bounds `[[228.32, 2.68, -425.83], [290.06, 12.68, -388.88]]`.
+- Removed the untouched startup `Cube` before final export; no generated sample objects were removed.
+- Saved editable scene copy `B03533_sample_v2.blend`.
+- Exported `Exports/B03533_sample_v2.glb`: 434,484 bytes, 5 mesh objects, metre units, Y-up axes, no exporter warnings.
+- Rendered `Renders/B03533_sample_review.png` at 1600×1000; a camera viewport capture was also obtained.
+- Structural scene checks inspected 10 objects. One informational surface-intersection finding remains between the shell and floor bands; collision-mesh-budget checks were skipped. This is not an artistic-quality or real-world accuracy validation.
+
+**Delivery limitation:** Blender Bridge's project-file retrieval currently returns `file_delivery_unauthorized`. The `.blend`, `.glb` and render were created in the receiving Desktop workspace, but could not yet be retrieved into this repository branch. The first GLB export accidentally included Blender's untouched startup cube; that export was superseded by `B03533_sample_v2.glb`, whose export log confirms only the five generated building meshes. No runtime integration into the web scene or external glTF-validator run has been completed.
+
+The live result remains a procedural geometry sample, not a verified real facade. The existing source/evidence gates above still apply before integrating it into the public city scene.
