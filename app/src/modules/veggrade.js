@@ -20,7 +20,9 @@ export function vgrParams(Q) {
   // grass-2 (?gr3=1): eye-level ground-cover look — work/ref-grass-2/GRASS2.md §1 F1–F4/F6 (see G3 below)
   P.g3 = Q.get('gr3') === '1';
   P.g3p = { spec: n('gr3spec', 0.25), bsky: n('gr3bsky', 0.45), bsun: n('gr3bsun', 0.10), h0: n('gr3h0', 16), h1: n('gr3h1', 28),
-    dryw: n('gr3dryw', 9), dryb: n('gr3dryb', 0.36), bump: n('gr3bump', 1), near: n('gr3near', 0.7), chr: n('gr3chr', 1), mac: n('gr3mac', 0.09) };
+    dryw: n('gr3dryw', 9), dryb: n('gr3dryb', 0.36), bump: n('gr3bump', 1), near: n('gr3near', 0.7), chr: n('gr3chr', 1), mac: n('gr3mac', 0.09), k: {} };
+  // ?gr3k=belt:.70:.02,lawn:.68:.03 — per-kind chroma target override (linear r/g : b/g) for lookdev probes
+  for (const e of (Q.get('gr3k') || '').split(',').filter(Boolean)) { const [kk, r, bb] = e.split(':'); if (kk && r !== undefined && bb !== undefined) P.g3p.k[kk] = [+r, +bb]; }
   const x = (Q.get('vgrx') || '').split(',').filter(Boolean);   // material groups left ungraded
   const g = P.g3p;
   return { on, P, x, U: { uVg3: { value: new Float32Array([g.spec, g.bsky, g.bsun, g.h0]) }, uVg3b: { value: new Float32Array([g.h1, g.dryw, g.dryb, g.bump]) },
@@ -46,7 +48,7 @@ export const dryT = (f) => 0.5 + Math.log((1 - f) / f) / 1.702 / 4 * 1.03;
 export function g3Kind(mat) { const g = mat.userData.veg; return mat.userData.g3k || (g === 'grass' ? 'belt' : g === 'bed' ? 'bed' : 'lawn'); }
 // per material: target chroma T and graded mean chroma cm (both Y = 1; luminance kept, per-pixel chroma deviations kept at 60 %) + dry threshold
 export function g3Mat(mat, V) {
-  const k = G3K[g3Kind(mat)], c0 = mat.color, mm = mat.map ? TEXM : [1, 1, 1], c = [c0.r * mm[0], c0.g * mm[1], c0.b * mm[2]];
+  const kd = g3Kind(mat), ov = V.P.g3p.k && V.P.g3p.k[kd], k = ov ? [ov[0], ov[1], ...G3K[kd].slice(2)] : G3K[kd], c0 = mat.color, mm = mat.map ? TEXM : [1, 1, 1], c = [c0.r * mm[0], c0.g * mm[1], c0.b * mm[2]];
   const y = Y(c); const gc = c.map((v) => Math.max(0, y + (v - y) * V.P.s)); gc[0] *= V.P.r; const yg = Y(gc) || 1e-4;
   const tg = [k[0], 1, k[1]], yt = Y(tg), cm = gc.map((v) => v / yg), ch = V.P.g3p.chr, T = [0, 1, 2].map((i) => cm[i] + (tg[i] / yt - cm[i]) * ch);
   return { T, cm, t: dryT(k[2]), tip: k[3], tipb: k[4], kind: g3Kind(mat) };
