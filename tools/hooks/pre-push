@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Local pre-push guard for agents pushing from the Hark box (rules-audit-1, 2026-12-07).
+# Install once per clone/worktree:   git config core.hooksPath tools/hooks     (or: cp tools/hooks/pre-push .git/hooks/)
+# Enforces the push rules from the project notes that no repo-side CI can see before the push lands:
+#   1. pushes to main must be fast-forward (no force / rewrite)
+#   2. no pushed commit may add a path under research/, reference/, user-photos/ or social/
+#   3. no pushed commit may add a blob >= 100 MB (warn >= 20 MB)
+#   4. tools/lint/repo_rules.py must pass on the tree being pushed to main (when the file exists)
+# Bypass only with Hark's explicit approval: git push --no-verify
+set -euo pipefail
+zero=0000000000000000000000000000000000000000
+fail=0
+while read -r lref lsha rref rsha; do
+  [ "$lsha" = "$zero" ] && { [ "$rref" = refs/heads/main ] && { echo "pre-push: refusing to delete main" >&2; fail=1; }; continue; }
+  if [ "$rref" = refs/heads/main ] && [ "$rsha" != "$zero" ]; then
+    if ! git cat-file -e "$rsha^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$rsha" "$lsha"; then
+      echo "pre-push: push to main is not a fast-forward of ${rsha:0:7} (fetch + rebase first)" >&2; fail=1
+    fi
+  fi
+  if [ "$rsha" = "$zero" ]; then range=$(git rev-list "$lsha" --not --remotes 2>/dev/null || true); else range=$(git rev-list "$rsha..$lsha" 2>/dev/null || true); fi
+  for c in $range; do
+    while IFS=$'\t' read -r meta path; do
+      case "$meta" in *" A"|*" M"|*" C"*|*" R"*) ;; *) continue;; esac
+      if printf '%s\n' "$path" | grep -qiE '(^|/)(research|reference|references|user-photos|social)/'; then
+        echo "pre-push: ${c:0:7} adds $path (research/reference material stays local)" >&2; fail=1
+      fi
+      blob=$(echo "$meta" | awk '{print $4}')
+      [ "$blob" = "$zero" ] && continue
+      size=$(git cat-file -s "$blob" 2>/dev/null || echo 0)
+      if [ "$size" -ge 104857600 ]; then echo "pre-push: ${c:0:7} adds $path ($((size/1048576)) MB >= 100 MB)" >&2; fail=1
+      elif [ "$size" -ge 20971520 ]; then echo "pre-push: warning: ${c:0:7} adds $path ($((size/1048576)) MB)" >&2; fi
+    done < <(git diff-tree -r --no-commit-id --root "$c" | sed 's/^://')
+  done
+  if [ "$rref" = refs/heads/main ] && git cat-file -e "$lsha:tools/lint/repo_rules.py" 2>/dev/null; then
+    tmp=$(mktemp -d); git worktree add -q --detach "$tmp" "$lsha" >/dev/null 2>&1 || true
+    if [ -f "$tmp/tools/lint/repo_rules.py" ]; then
+      python3 "$tmp/tools/lint/repo_rules.py" --root "$tmp" || { echo "pre-push: repo_rules.py failed on ${lsha:0:7}" >&2; fail=1; }
+    fi
+    git worktree remove --force "$tmp" >/dev/null 2>&1 || rm -rf "$tmp"
+  fi
+done
+exit $fail

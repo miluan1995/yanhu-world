@@ -1,0 +1,26 @@
+name: Repo rules
+# rules-audit-1 (2026-12-07): prose rules from the project notes turned into checks (tools/lint/repo_rules.py).
+# Read-only, separate from pages.yml / ci-gate.yml, never deploys or blocks a deploy.
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, gh-pages]
+permissions:
+  contents: read
+concurrency:
+  group: repo-rules-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # registry_check.py verifies asset commits exist
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Self-test (each rule fails on a synthetic violation)
+        run: python3 -m unittest tools/lint/test_repo_rules.py -v
+      - name: Repo rules
+        run: python3 tools/lint/repo_rules.py
