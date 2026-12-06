@@ -46,6 +46,7 @@ export const S2K = {   // knobs (all ?s2*): physics + the one camera/calibration
   cloudH: num('s2ch', 1.8),                 // dome cloud plane height (km) for its haze veil
   amt: QS.get('s2amt') !== null ? +QS.get('s2amt') : null,
   cl: num('s2cl', 0.22),                   // sky-1c (H3): dome-cloud sunlight factor (≈ ρc/π; .22 = sky-1)
+  aodV: num('s2aodv', 0),                  // sky-1e: 1 = AOD capped by the Koschmieder value of the legacy visibility (3.912·H_M/V), so ?wx=haze (aod .7, vis 14 km) gets one consistent haze
   camR: num('s2camr', 0),                   // ref-sky-2: 1 = camera response only on the Rayleigh single-scatter share (neutral haze)
 };
 const ATW = 1024, ATH = 300;
@@ -300,7 +301,8 @@ export class Sky2 {
   update(camera, wx, vis, sunDir, el, sunLum0, amt, skyMax) {
     S2.amt.value = amt; S2.mistK.value = 1 - amt * (1 - S2K.mist); this.dome.visible = amt > 0; this.dome.position.copy(this.sky.position);
     if (amt <= 0) return;
-    const K = S2K, aod = K.aod0 ?? (wx && wx.aod != null && isFinite(wx.aod) ? wx.aod : 3.912 * K.HM / Math.max(vis, 500) * 1000);
+    const K = S2K, aodVis = 3.912 * K.HM / Math.max(vis, 500) * 1000, aodWx = wx && wx.aod != null && isFinite(wx.aod) ? wx.aod : aodVis;
+    const aod = K.aod0 ?? (K.aodV > 0 ? Math.min(aodWx, aodVis) : aodWx);
     this.aod = aod;
     const k0 = aod.toFixed(4);
     if (k0 !== this.key0) {   // atmosphere changed → transmittance + multiple scattering
