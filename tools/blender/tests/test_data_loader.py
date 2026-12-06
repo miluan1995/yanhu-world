@@ -15,7 +15,7 @@ class BuildingLoaderTests(unittest.TestCase):
         self.preset = root / "preset.json"
         self._write(self.buildings, {"b":[{"id":"B03533","h":10,"y":2.68,
             "p":[[0,0],[10,0],[10,-8],[0,-8]]}]})
-        self._write(self.facades, {"city":{"n":["x"],"s":["5"],"c":["#a89a86"],"shop":["1"]},
+        self._write(self.facades, {"city":{"n":1,"s":"5","c":["#a89a86"],"shop":"1"},
             "styles":{"5":{"name":"oldshop","floor":3.4}}})
         self._write(self.floors, {"b":{"B03533":[2.765,3.4,4.0]}})
         self._write(self.preset, {"building_id":"B03533","archetype":"residential_retail",
@@ -43,7 +43,7 @@ class BuildingLoaderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"photo_verified"):
             self.load()
     def test_rejects_misaligned_facade_arrays(self):
-        self._write(self.facades,{"city":{"n":["x"],"s":[],"c":["#fff"],"shop":["1"]},"styles":{}})
+        self._write(self.facades,{"city":{"n":1,"s":"","c":["#fff"],"shop":"1"},"styles":{}})
         with self.assertRaisesRegex(ValueError,"lengths"):
             self.load()
     def test_rejects_non_finite_height(self):
