@@ -259,5 +259,8 @@
   {"name": "zleye", "t": "noon", "cam": "0.0,32.0,-55.0,0.0,15.0,0.0,46"},
   {"name": "veh_bike_prompt", "t": "noon", "cam": "", "x": "&veh=1&vehshot=prompt&vehkeys=1"},
   {"name": "veh_bike_mounted", "t": "noon", "cam": "", "x": "&veh=1&vehmount=1&vehrefuse=1"},
-  {"name": "veh_bike_touch", "t": "noon", "cam": "", "x": "&veh=1&vehshot=prompt&vehtouch=1", "vp": "390x844"}
+  {"name": "veh_bike_touch", "t": "noon", "cam": "", "x": "&veh=1&vehshot=prompt&vehtouch=1", "vp": "390x844"},
+  {"name": "veh_ride_2m", "t": "noon", "cam": "", "x": "&veh=1&vehmount=1&d=1.6&p=0.15"},
+  {"name": "veh_ride_6m", "t": "noon", "cam": "", "x": "&veh=1&vehmount=1&d=4.3&p=0.22"},
+  {"name": "veh_ride_15m", "t": "noon", "cam": "", "x": "&veh=1&vehmount=1&d=10.7&p=0.3"}
 ]

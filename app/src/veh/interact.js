@@ -6,7 +6,7 @@
 // Method credits: interaction numbers from loop-scoot config (MIT, values only); walk-to-seat lerp idea from Sketchbook (MIT). No code copied.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BIKE, INTERACT as I, SPOTS } from './presets.js';
+import { BIKE, INTERACT as I, SPOTS, RIDER } from './presets.js';
 import { pickTarget, canMount, canDismount, ease, lerpAng, sidePoint, seatPoint } from './pick.js';
 
 const BLUE = 0x1d6fd8, WHITE = 0xeef2f5, DARK = 0x1b1d21, GREY = 0x8a9099;
@@ -35,6 +35,41 @@ export function bikeGeometry() {
   const g = mergeGeometries(parts); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
 
+// I1-rework: seated rider rig (bike-local metres, +z forward, ground = 0). Joint positions come from RIDER (presets.js):
+// hips on the saddle, feet on the footboard (knee by 2-bone IK in the side plane), hands on the grips (elbow by 2-bone IK).
+const _Y = new THREE.Vector3(0, 1, 0);
+function limb(mat, r, a, b) {   // capsule from point a to point b
+  const d = new THREE.Vector3().subVectors(b, a), L = d.length();
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.01, L), 3, 8), mat);
+  m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(_Y, d.normalize()); m.castShadow = true; return m; }
+// 2-bone IK: joint between root a and end c with bone lengths l1, l2, bent towards `pole` (unit vector)
+export function ik2(a, c, l1, l2, pole) {
+  const d = new THREE.Vector3().subVectors(c, a); let L = d.length(); const u = d.clone().normalize();
+  L = Math.min(L, l1 + l2 - 1e-4); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  const pv = pole.clone().addScaledVector(u, -pole.dot(u)).normalize();
+  return a.clone().addScaledVector(u, x).addScaledVector(pv, h); }
+export function riderPose(R = RIDER) {   // returns the joints (bike-local) so tools can check them
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), j = {};
+  j.hip = V3(0, R.hipY, R.hipZ); const lean = R.lean;
+  j.neck = V3(0, R.hipY + Math.cos(lean) * R.torso, R.hipZ + Math.sin(lean) * R.torso);
+  j.head = j.neck.clone().add(V3(0, R.headUp, R.headFwd));
+  for (const s of [-1, 1]) { const k = s < 0 ? 'L' : 'R';
+    const hip = V3(s * R.hipW, R.hipY, R.hipZ), ank = V3(s * R.footX, R.footY, R.footZ);
+    j['hip' + k] = hip; j['ank' + k] = ank; j['knee' + k] = ik2(hip, ank, R.thigh, R.shin, V3(0, 0.6, 0.8));
+    const sh = j.neck.clone().add(V3(s * R.shW, -R.shDown, 0)), gr = V3(s * R.gripX, R.gripY, R.gripZ);
+    j['sh' + k] = sh; j['grip' + k] = gr; j['elb' + k] = ik2(sh, gr, R.upperArm, R.foreArm, V3(s * 0.5, -0.6, -0.3).normalize()); }
+  return j; }
+function buildRider(avatar) {
+  const ms = avatar.children.filter(c => c.isMesh), cloth = ms[0].material, skin = ms[1].material, pants = ms[2].material;
+  const j = riderPose(), g = new THREE.Group(); g.name = 'veh-rider';
+  const torsoMid = j.hip.clone().lerp(j.neck, 0.5); const torso = limb(cloth, 0.19, j.hip.clone().lerp(j.neck, 0.12), j.neck.clone().lerp(j.hip, 0.08)); torso.scale.set(1.15, 1, 0.8); g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), skin); head.position.copy(j.head); head.castShadow = true; g.add(head);
+  for (const k of ['L', 'R']) {
+    g.add(limb(pants, 0.075, j['hip' + k], j['knee' + k]), limb(pants, 0.06, j['knee' + k], j['ank' + k]));
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.24), pants); foot.position.copy(j['ank' + k]).add(new THREE.Vector3(0, -0.02, 0.07)); foot.castShadow = true; g.add(foot);
+    g.add(limb(cloth, 0.05, j['sh' + k], j['elb' + k]), limb(skin, 0.04, j['elb' + k], j['grip' + k])); }
+  g.userData.torsoMid = torsoMid; g.visible = false; return g; }
+
 export function initVeh(o) {
   // o: { scene, pos, player, avatar, riderBike, ground(x,z), setMode(m), getMode(), getHeading(), setHeading(h), ctl, isMobile }
   const geo = bikeGeometry(), tris = geo.attributes.position.count / 3;
@@ -43,6 +78,7 @@ export function initVeh(o) {
   const im = new THREE.InstancedMesh(geo, mat, bikes.length); im.name = 'veh-ebike'; im.castShadow = true; im.receiveShadow = true;
   im.frustumCulled = false;   // instances are 330 m apart; a single bounding sphere would be wrong
   o.scene.add(im);
+  const rider = buildRider(o.avatar); rider.position.z = -I.seatZ; o.player.add(rider);   // player origin = seat marker; rig is bike-local
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
   const place = (i) => { const b = bikes[i]; M4.compose(V.set(b.x, b.y, b.z), Q.setFromAxisAngle(Y, b.yaw), S1); im.setMatrixAt(i, M4); im.instanceMatrix.needsUpdate = true; };
   bikes.forEach((_, i) => place(i));
@@ -66,17 +102,18 @@ export function initVeh(o) {
   function startMount(i, instant = false) {
     const b = bikes[i]; b.rider = true; riding = i; target = -1; mounts++;
     const to = seatPoint(b); o.setMode('ebike'); o.riderBike.visible = false;
-    trans = { kind: 'on', t: instant ? 1 : 0, fx: o.pos.x, fz: o.pos.z, fh: o.getHeading(), tx: to.x, tz: to.z, th: b.yaw };
+    trans = { kind: 'on', t: instant ? 1 : 0, t0: performance.now() - (instant ? I.transMs : 0), fx: o.pos.x, fz: o.pos.z, fh: o.getHeading(), tx: to.x, tz: to.z, th: b.yaw };
     o.avatar.position.y = 0; }
   function startDismount() {
     const b = bikes[riding]; b.x = o.pos.x; b.z = o.pos.z; b.yaw = o.getHeading(); b.y = o.ground(b.x, b.z);   // bike stays here
     // seatPoint offset: the player stands on the seat marker, so the bike centre is behind it by seatZ
     b.x -= Math.sin(b.yaw) * I.seatZ; b.z -= Math.cos(b.yaw) * I.seatZ; place(riding);
     const to = sidePoint(b); dismounts++;
-    trans = { kind: 'off', t: 0, fx: o.pos.x, fz: o.pos.z, fh: b.yaw, tx: to.x, tz: to.z, th: b.yaw + (I.mountSide === -1 ? 0.6 : -0.6) }; }
+    trans = { kind: 'off', t: 0, t0: performance.now(), fx: o.pos.x, fz: o.pos.z, fh: b.yaw, tx: to.x, tz: to.z, th: b.yaw + (I.mountSide === -1 ? 0.6 : -0.6) }; }
   function press() {
     if (trans) return;
     if (riding >= 0) { if (!canDismount(speed)) { refused++; return toast('请先减速再下车'); } return startDismount(); }
+    target = pickTarget(o.pos.x, o.pos.z, bikes, target);   // fresh, not last frame's
     if (target >= 0) { if (!canMount(speed)) { refused++; return toast('请先停下再上车'); } startMount(target); }
   }
   act.addEventListener('click', (e) => { e.stopPropagation(); press(); });
@@ -84,14 +121,14 @@ export function initVeh(o) {
 
   const api = {
     get busy() { return !!trans; }, get mounted() { return riding >= 0 && !trans; }, get riding() { return riding >= 0; },
-    vMax: BIKE.vMax, bikes, im, tris,
+    vMax: BIKE.vMax, bikes, im, tris, rider,
     key(k) { if (k === 'f' || k === 'F' || k === 'e' || k === 'E') press(); },
     modeKey(m) {   // 1 / 3 while on a bike: get off in place first (bike stays), then switch
       if (riding >= 0) { const b = bikes[riding]; b.x = o.pos.x; b.z = o.pos.z; b.yaw = o.getHeading(); b.y = o.ground(b.x, b.z); b.rider = false; place(riding); riding = -1; trans = null; o.avatar.position.y = 0; }
       o.setMode(m); },
     camMul() { return trans || riding >= 0 ? 1 + (I.camMul - 1) * camK : null; },
     pre(dt) {   // before main.js movement: run the transition (main skips input while busy)
-      if (!trans) return; trans.t = Math.min(1, trans.t + dt * 1000 / I.transMs); const e = ease(trans.t);
+      if (!trans) return; trans.t = Math.min(1, Math.max(trans.t, (performance.now() - trans.t0) / I.transMs));   // wall clock: same 350 ms at 60 fps or 0.06 fps const e = ease(trans.t);
       o.pos.x = trans.fx + (trans.tx - trans.fx) * e; o.pos.z = trans.fz + (trans.tz - trans.fz) * e;
       o.setHeading(lerpAng(trans.fh, trans.th, e));
       o.avatar.position.y = BIKE.riderLift * (trans.kind === 'on' ? e : 1 - e);
@@ -104,6 +141,8 @@ export function initVeh(o) {
       if (riding >= 0 && (!trans || trans.kind === 'on')) { const b = bikes[riding], h = trans ? b.yaw : o.getHeading();
         if (!trans) { b.yaw = h; b.x = o.pos.x - Math.sin(h) * I.seatZ; b.z = o.pos.z - Math.cos(h) * I.seatZ; b.y = o.pos.y; place(riding); } }
       if (riding < 0 && !trans) { const t2 = pickTarget(o.pos.x, o.pos.z, bikes, target); if (t2 !== target && target >= 0 && t2 >= 0) switches++; target = t2; }
+      const seated = riding >= 0 && (!trans || (trans.kind === 'on' ? trans.t >= 0.5 : trans.t < 0.5));
+      rider.visible = seated; if (seated) o.avatar.visible = false; else if (o.getMode() !== 'car') o.avatar.visible = true;
       const show = !trans && (riding >= 0 || target >= 0);
       act.style.display = show ? 'flex' : 'none'; if (show) act.lastChild.textContent = riding >= 0 ? '下车' : '骑车';
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.style.display = 'none'; }
@@ -114,7 +153,7 @@ export function initVeh(o) {
     mountNow(i = 0) { api.standBy(i, I.sideOff); startMount(i, true); api.pre(0); camK = 1; const b = bikes[i]; o.ctl.yaw = b.yaw + Math.PI + 0.5; window.__snapCam = true; },
     state() { return { target, riding, busy: !!trans, mode: o.getMode(), speed: +speed.toFixed(3), switches, mounts, dismounts, refused,
       act: act.style.display !== 'none' ? act.lastChild.textContent : null, actRect: (() => { const r = act.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })(),
-      tris, instances: bikes.length, bikes: bikes.map(b => ({ id: b.id, x: +b.x.toFixed(2), z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(3), rider: b.rider })) }; },
+      tris, instances: bikes.length, frame: window.__frames, seated: rider.visible, bikes: bikes.map(b => ({ id: b.id, x: +b.x.toFixed(2), z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(3), rider: b.rider })) }; },
   };
   window.__veh = api; console.log('veh I1 ready', bikes.length, 'bikes', tris, 'tris/bike');
   return api;

@@ -85,10 +85,14 @@ for (const s of list) {
       r.cal_wait_s = T(); await waitF((await p.evaluate(() => window.__frames)) + 2, 600000); }
     const ts = Date.now(); await p.screenshot({ path: `${out}/${id}.png` }); r.screenshot_s = (Date.now() - ts) / 1000;
     // det-veh-1 I1 (?veh=1): interaction gates after the screenshot — &vehkeys=1 F on/off cycles + key 2 ignored, &vehtouch=1 taps
-    // on #act, &vehrefuse=1 hold W on the bike then F (must be refused above 1.1 m/s). Each step waits for the state (max 60 s).
+    // on #act, &vehrefuse=1 hold W on the bike then F (must be refused above 1.1 m/s). Each step waits for the state (max 240 s, frame-rate independent).
     if (/[?&]veh=1/.test(url)) { const vs = () => p.evaluate(() => window.__veh ? window.__veh.state() : null); r.veh0 = await vs();
-      const cyc = async (fn, n) => { const o = []; for (let i = 0; i < n; i++) for (const want of [true, false]) { await fn(); const s0 = Date.now(); let st = null;
-        while (Date.now() - s0 < 60000) { st = await vs(); if (st && !st.busy && (st.riding >= 0) === want) break; await sleep(250); } o.push(st && !st.busy && (st.riding >= 0) === want ? 1 : 0); } return o; };
+      // I1-rework: frame-rate independent — before each input wait (≤240 s) until the page is idle and shows the button, after it
+      // wait until the state is reached AND one more frame has rendered (transitions run on the wall clock, ≥1 frame at 0.06 fps)
+      const until = async (ok, ms = 240000) => { const s0 = Date.now(); let st = null; while (Date.now() - s0 < ms) { st = await vs(); if (st && ok(st)) return st; await sleep(200); } return st; };
+      const cyc = async (fn, n) => { const o = []; for (let i = 0; i < n; i++) for (const want of [true, false]) {
+        await until(st => !st.busy && st.act && (st.riding >= 0) === !want); await fn(); const f0 = (await vs()).frame;
+        const st = await until(st => !st.busy && (st.riding >= 0) === want && st.frame > f0); o.push(st && !st.busy && (st.riding >= 0) === want ? 1 : 0); } return o; };
       try {
         if (/[?&]vehkeys=1/.test(url)) { await p.keyboard.press('Digit2'); await sleep(500); r.vehKey2 = (await vs()).mode; r.vehKeys = await cyc(() => p.keyboard.press('KeyF'), 5);
           r.vehKeysE = await cyc(() => p.keyboard.press('KeyE'), 2); }
@@ -97,7 +101,7 @@ for (const s of list) {
           const a = await vs(); await p.keyboard.press('KeyF'); await sleep(300); const b2 = await vs(); await p.keyboard.up('KeyW');
           r.vehRefuse = { speed: a.speed, refused: b2.refused - a.refused, stillRiding: b2.riding >= 0, speedMaxOk: a.speed <= 6.95 };
           const s1 = Date.now(); while (Date.now() - s1 < 30000 && (await vs()).speed > 0.2) await sleep(250); await p.keyboard.press('KeyF');
-          const s2 = Date.now(); let c = null; while (Date.now() - s2 < 60000) { c = await vs(); if (!c.busy && c.riding < 0) break; await sleep(250); } r.vehRefuse.offAfterStop = c.riding < 0; }
+          const c = await until(c => !c.busy && c.riding < 0); r.vehRefuse.offAfterStop = c.riding < 0; }
       } catch (e) { r.vehErr = String(e).slice(0, 300); }
       r.veh1 = await vs(); }
     const dts = await p.evaluate(() => window.__dts.slice(-30)); r.frame_ms = dts; r.median_frame_ms = [...dts].sort((a, b) => a - b)[dts.length >> 1];

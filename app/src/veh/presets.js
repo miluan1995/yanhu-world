@@ -36,3 +36,18 @@ export const SPOTS = [
   { id: 'gulou-a', x: 312.0, z: -55.0, yaw: 0.0 },
   { id: 'gulou-b', x: 312.7, z: -55.0, yaw: 0.0 },
 ];
+
+// I1-rework: seated rider (bike-local m, +z forward, ground 0), fitted to the placeholder bike above: seat top BIKE.seatH 0.80
+// (saddle centre z −0.18), footboard top 0.42 (deck z −0.44…+0.34), grips at y 1.00, z 0.54, ±BIKE.width/2.
+// Body: GB/T 10000-1988 adult male 50th percentile, from memory 【估】: thigh 0.47→0.44 (hip-to-knee joint), shin 0.45,
+// upper arm 0.31, forearm+hand to grip centre 0.30, hip-to-neck seated 0.52. Real 小蓝 seat/deck heights 【待核】 (BLUEPRINTS §3).
+export const RIDER = {
+  hipY: 0.88, hipZ: -0.10,   // hip joint 0.08 above the seat top (buttock), front half of the saddle 【估】
+  hipW: 0.10,                // half hip-joint spacing
+  lean: 0.33,                // torso forward lean rad (~19°), upright scooter posture 【估】
+  torso: 0.52, headUp: 0.17, headFwd: 0.03,
+  thigh: 0.44, shin: 0.45,
+  footX: 0.10, footY: 0.47, footZ: 0.10,   // ankle 0.05 above the footboard top, mid-deck 【估】
+  shW: 0.18, shDown: 0.05, upperArm: 0.31, foreArm: 0.30,
+  gripX: 0.27, gripY: 1.00, gripZ: 0.54,  // = handlebar ends (BIKE.width 0.62, bar y 1.00 z 0.54 in bikeGeometry)
+};
