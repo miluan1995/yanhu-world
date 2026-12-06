@@ -60,10 +60,15 @@ Nine GLBs were exported and re-imported into Blender. Every imported asset conta
 
 All are below the 3 MB GLB budget. Binary outputs are local workspace artifacts and are not committed to Git.
 
+## Lookdev status
+
+- Nine fixed front-view renders were executed in the active Blender 5.3.0 session.
+- The contact-sheet image was assembled in Blender memory, but its workspace file path was not confirmed retrievable; it is not counted as a delivered artifact.
+
 ## Remaining gates
 
 - Named facade/door/shop/roof/public-building component entry points have been added; several are still simplified procedural proxies rather than fully differentiated geometry.
-- Produce fixed front/corner/street review renders and a contact sheet.
+- Produce fixed front/corner/street review renders and verify a persistent contact-sheet file; the nine front renders ran, but the image delivery path remains unverified.
 - Run `tools/assets/registry_check.py --write`, `tools/lint/repo_rules.py`, and `git diff --check` in a repository working tree.
 - Review visual accuracy against real facade evidence before treating any facade detail as measured.
 - Only then open a Draft PR. No merge, main modification, or deployment is authorized.
