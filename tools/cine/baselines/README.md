@@ -21,3 +21,15 @@ narrower question: *did this change move the picture?*
   diff like any other visual change.
 - **Shot list.** The 8 salt-lake gate shots + 4 regression shots (temple / causeway_dusk /
   street / citywide) - the same set the push review list uses as shard 0.
+
+## Installing the workflow
+
+The workflow source is `tools/cine/baselines/ci-gate.yml` (it lives here because writing
+`.github/workflows/*` needs the separate `workflows` scope, which a plain contents-write
+token does not have):
+
+    bash tools/cine/baselines/install-workflow.sh   # -> .github/workflows/ci-gate.yml
+    git add .github/workflows/ci-gate.yml && git commit -m "ci-gate: install the render gate workflow"
+
+Until the baselines exist the workflow stays inactive (green + a note), so it costs no runner
+minutes and never blocks a PR for the wrong reason.
