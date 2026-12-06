@@ -51,7 +51,7 @@ async function initOnce(scene, { camera, base }) {
     const E = p?.extent;
     const validExtent = E && ['x0', 'z0', 'x1', 'z1'].every(k => Number.isFinite(E[k])) && E.x1 > E.x0 && E.z1 > E.z0;
     const validPatch = typeof p.file === 'string' && p.file.length > 0 && Number.isFinite(p.R) && p.R > 0 &&
-      (p.kind === 'far' || p.kind === 'village') && validExtent;
+      (p.kind === 'far' || p.kind === 'face') && validExtent;
     const validTerrain = p.kind !== 'far' || (typeof p.terrain?.file === 'string' && Number.isInteger(p.terrain?.n) && p.terrain.n > 1 &&
       Number.isFinite(p.terrain?.step) && p.terrain.step > 0);
     if (!validPatch || !validTerrain) { const error = new Error('Invalid ring index patch at position ' + i); error.retryable = false; throw error; }
