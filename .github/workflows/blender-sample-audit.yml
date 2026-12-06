@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "tools/blender/**"
+      - "app/src/main.js"
+      - "app/test/f1-replacement.test.js"
+      - "app/public/models/f1/B03533_sample_v5.glb"
       - "app/public/data/buildings.json"
       - "app/public/data/facades.json"
       - ".github/workflows/blender-sample-audit.yml"
