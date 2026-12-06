@@ -31,8 +31,6 @@ def main():
             if not check.passed: raise RuntimeError("; ".join(check.errors))
             glb=export_glb(result,out/bid/(bid+".glb"))
             if not glb["passed_budget"]: raise RuntimeError("GLB exceeds 3 MB")
-            blend=out/bid/(bid+".blend");blend.parent.mkdir(parents=True,exist_ok=True)
-            bpy.ops.wm.save_as_mainfile(filepath=str(blend))
             rows.append({"building_id":bid,"status":"success","archetype":rec.archetype,"metrics":check.metrics,"glb":glb})
         except Exception as e:
             rows.append({"building_id":bid,"status":"failed","error":str(e),"traceback":traceback.format_exc()})
