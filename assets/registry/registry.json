@@ -1,6 +1,6 @@
 {
  "schema": "yanhu-asset/1",
- "updated": "2026-12-06 23:25 CST",
+ "updated": "2026-12-06 23:58 CST",
  "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
  "refs": {
   "main": "f887184",
@@ -900,8 +900,8 @@
      "lookdev_furnkit_noon",
      "f1eye_dusk"
     ],
-    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559",
-    "image": "【待下载】(runs 未取回)"
+    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559 — gate L24 23:56: FIX (R1_before/R1_after hung, cancelled; R1b_before 47667702070 / R1b_after 47667712971 pending)",
+    "image": "ws:work/det-prop-1/cmp/zoom_R2_2m_base.png (+ shots/R2_after/*.png, cmp/zoom_R2_night_head.png)"
    },
    "research": "ws:work/det-prop-1/RESEARCH.md",
    "report": "ws:work/det-prop-1/REPORT.md",
@@ -910,7 +910,9 @@
    ],
    "gaps": [
     "832 tris 超 kit 预算 (lamp hi 532 记录)",
-    "ART2 draws 15 > 12/chunk 预算"
+    "ART2 draws 15 > 12/chunk 预算",
+    "plinth 与铺装共面 z-fight (L24 gate)",
+    "底部污渍带太弱"
    ],
    "kit_status": "exists",
    "history": [
@@ -931,9 +933,15 @@
      "date": "2026-12-06",
      "commit": "2b6f9fb+300014c",
      "what": "det-prop R1 磨损shader(propwear.js) + R2 CJJ 45/厂家尺寸: Ø190→80 锥杆, 350×350×18 底板 + 4×M24, 0.6 m 套筒, 532→832 tris, 仅灯罩夜间发光"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "300014c",
+     "what": "gate L24 23:56 FIX: 0 GL errors (5 shots), pole/sleeve/plate/4 nuts read ✓, night lens-only glow ✓; Ø0.6 plinth z-fights paving (锯齿浅色边) + 太亮, 底部污渍带 2 m 几乎不可见"
     }
    ],
-   "next": "det-prop R2 shots 取回 + gate"
+   "next": "R3: plinth 顶面抬高 5–10 mm 或 polygonOffset, 颜色→混凝土灰 0.35–0.45, ≥24 段; 加强 0.25–0.4 m 污渍带; 取回 R1b before/after 量 draws/tris 差; kit.json tris 532→832"
   },
   {
    "id": "fu.lamp_double",
@@ -1614,8 +1622,8 @@
      "lookdev_furnkit_noon",
      "f1eye_dusk"
     ],
-    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559",
-    "image": "【待下载】(runs 未取回)"
+    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559 — gate L24 23:56: FIX (R1_before/R1_after hung, cancelled; R1b_before 47667702070 / R1b_after 47667712971 pending)",
+    "image": "ws:work/det-prop-1/shots/R2_after/lookdev_furnkit_noon.png"
    },
    "research": "ws:work/det-prop-1/RESEARCH.md",
    "report": "ws:work/det-prop-1/REPORT.md",
@@ -1646,9 +1654,15 @@
      "date": "2026-12-06",
      "commit": "300014c",
      "what": "det-prop: 栏杆间距 .16→.13 m (净距 110 mm), 180→216 tris, 磨损 shader"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "300014c",
+     "what": "gate L24 23:56 FIX (轮次): 0 GL 错误; furnkit 远景护栏正常, 110 mm 净距近景未验"
     }
    ],
-   "next": "同步 kit.json bar .13; gate"
+   "next": "近景验 0.13 m 栏距/磨损; kit.json bar 0.16→0.13 同步; 随 det-prop-1 R3 重拍"
   },
   {
    "id": "fu.wbeam",
@@ -1778,8 +1792,8 @@
      "lookdev_furnkit_noon",
      "f1eye_dusk"
     ],
-    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559",
-    "image": "【待下载】(runs 未取回)"
+    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559 — gate L24 23:56: FIX (R1_before/R1_after hung, cancelled; R1b_before 47667702070 / R1b_after 47667712971 pending)",
+    "image": "ws:work/det-prop-1/cmp/zoom_R2_2m_base.png (+ shots/R2_after/*.png, cmp/zoom_R2_night_head.png)"
    },
    "research": "ws:work/det-prop-1/RESEARCH.md",
    "report": "ws:work/det-prop-1/REPORT.md",
@@ -1810,9 +1824,15 @@
      "date": "2026-12-06",
      "commit": "300014c",
      "what": "det-prop: 光滑法线, 0.1 m 反光带(中上部) + 夜间微自发光, 磨损带; tris 不变 150/16"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "300014c",
+     "what": "gate L24 23:56 FIX (轮次): 着色器编译 0 错误; 石墩未进任何 lookdev 画面 → 反光带未验"
     }
    ],
-   "next": "det-prop R2 gate"
+   "next": "加石墩近景 lookdev (2 m 白天+夜) 验 0.1 m 反光带 h−0.22; 随 det-prop-1 R3 重拍"
   },
   {
    "id": "fu.fence_xiaoqu",
@@ -3953,8 +3973,8 @@
     {
      "file": "(运行时 GPU bake 2 m tile)",
      "slot": "albedo+height / slope+rough",
-     "size": "1024² 手机 / 2048² 桌面",
-     "bytes": null,
+     "size": "1024² 手机 11 184 810 B / 2048² 桌面 44 739 242 B (2×RGBA8+mips, 实测 log 42.7 MB)",
+     "bytes": 44739242,
      "licence": "own-procedural (method after night-street MIT)"
     }
    ],
@@ -3967,8 +3987,8 @@
      "lookdev_road_10m_noon",
      "lookdev_road_40m_noon"
     ],
-    "latest_run": "D2 47657194983 (D1 47657184361, DB 47657164780)",
-    "image": "【待下载】"
+    "latest_run": "D2b 47657346955 (D1b 47657337316, before DB2 47657326698) — gate L23 23:52: FIX (R1 FIX, R2 pass-in-principle); 40 m re-cam DB4_40 47666954033 / D2d_40 47666964730 pending",
+    "image": "ws:work/det-road-1/sbs_R1R2.jpg"
    },
    "research": "ws:work/det-road-1/RESEARCH.md",
    "report": "ws:work/det-road-1/REPORT.md",
@@ -3978,8 +3998,12 @@
     "FC4 10 tx/cm (方法)"
    ],
    "gaps": [
-    "GLSL 未本地验证 → hosted 运行待看",
-    "lookdev_road 相机 y≈−41.0【估】"
+    "lookdev_road 相机 y≈−41.0【估】",
+    "运行时 bake 44.7 MB (桌面) = 85× new_texture_bytes 524 288 B; 手机 21×",
+    "R1 2 m 空隙黑点过多/石子过大 (Lsd 25.9→37.2)",
+    "ReadPixels 均值回读 → GPU stall",
+    "CREDITS.md 缺 night-street (MIT) 行 — 合并前必须补",
+    "40 m 镜头两次未对准路面 (f812eed 重拍中)"
    ],
    "kit_status": null,
    "history": [
@@ -4000,9 +4024,15 @@
      "date": "2026-12-06",
      "commit": "6ef2a01",
      "what": "det-road R1 GPU 烘焙 2 m 程序沥青 + R2 轮迹/曝露/裂缝封条/补丁"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "6ef2a01",
+     "what": "gate L23 23:52 FIX: 0 GL 错误, draws/tris 不变 (363/376/378), programs +3; bake 2048² 1.7–2.7 s 44.7 MB 超预算 85×; 2 m R1 像开级配碎石 (空隙过多), 10 m R2 轮迹/补丁好"
     }
    ],
-   "next": "D1/D2 shots → gate"
+   "next": "R3: 单张打包 RGBA8 256² / 1 m tile (r 亮度 g 高度 b 粗糙 a AO) = 349 525 B ✓, 斜率由高度导数求; 删 2048²/1024² 路径; 固定 k=2.197 去 ReadPixels; 空隙密度减半, 石子 16→10–12 mm, 2 m Lsd ≤30; 补 CREDITS night-street MIT; 40 m 重拍"
   },
   {
    "id": "mat.road_marks",

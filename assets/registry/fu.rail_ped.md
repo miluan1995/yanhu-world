@@ -17,7 +17,7 @@
 | 变体 | galvanized |
 | 研究 | ws:work/det-prop-1/RESEARCH.md |
 | 报告 | ws:work/det-prop-1/REPORT.md |
-| 下一步 | 同步 kit.json bar .13; gate |
+| 下一步 | 近景验 0.13 m 栏距/磨损; kit.json bar 0.16→0.13 同步; 随 det-prop-1 R3 重拍 |
 
 ## 源文件
 - `app/src/modules/furniture.js` — railBay, FurnKit.item(rail)
@@ -28,8 +28,8 @@
 
 ## Lookdev
 - 镜头: lookdev_furn2m_noon, lookdev_furn10m_noon, lookdev_furn10m_night, lookdev_furnkit_noon, f1eye_dusk
-- 最新运行: R2_after 47656992726 / R2_kitv 47657003559
-- 图: 【待下载】(runs 未取回)
+- 最新运行: R2_after 47656992726 / R2_kitv 47657003559 — gate L24 23:56: FIX (R1_before/R1_after hung, cancelled; R1b_before 47667702070 / R1b_after 47667712971 pending)
+- 图: ws:work/det-prop-1/shots/R2_after/lookdev_furnkit_noon.png
 
 ## 真实规格/参照
 - The Base Mesh (CC0)
@@ -45,3 +45,4 @@
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: exists; impl = main 现有代码 |
 | v2 | 2026-12-06 | 9a2a4d2 | kit-2: railBay kit 尺寸 h1.05 / 2 m / bar .16【估】→ 180 tris, streetkit(189)+FurnKit(228) 统一 |
 | v3 | 2026-12-06 | 300014c | det-prop: 栏杆间距 .16→.13 m (净距 110 mm), 180→216 tris, 磨损 shader |
+| v3 | 2026-12-06 | 300014c | gate L24 23:56 FIX (轮次): 0 GL 错误; furnkit 远景护栏正常, 110 mm 净距近景未验 |

@@ -17,7 +17,7 @@
 | 变体 | concrete, steel_band |
 | 研究 | ws:work/det-prop-1/RESEARCH.md |
 | 报告 | ws:work/det-prop-1/REPORT.md |
-| 下一步 | det-prop R2 gate |
+| 下一步 | 加石墩近景 lookdev (2 m 白天+夜) 验 0.1 m 反光带 h−0.22; 随 det-prop-1 R3 重拍 |
 
 ## 源文件
 - `app/src/modules/furniture.js` — bollard
@@ -28,8 +28,8 @@
 
 ## Lookdev
 - 镜头: lookdev_furn2m_noon, lookdev_furn10m_noon, lookdev_furn10m_night, lookdev_furnkit_noon, f1eye_dusk
-- 最新运行: R2_after 47656992726 / R2_kitv 47657003559
-- 图: 【待下载】(runs 未取回)
+- 最新运行: R2_after 47656992726 / R2_kitv 47657003559 — gate L24 23:56: FIX (R1_before/R1_after hung, cancelled; R1b_before 47667702070 / R1b_after 47667712971 pending)
+- 图: ws:work/det-prop-1/cmp/zoom_R2_2m_base.png (+ shots/R2_after/*.png, cmp/zoom_R2_night_head.png)
 
 ## 真实规格/参照
 - 【估】
@@ -45,3 +45,4 @@
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: exists; impl = main 现有代码 |
 | v2 | 2026-12-06 | 9a2a4d2 | kit-2: 统一为 furniture.js bollard (150 tris) 替换 kit_props.glb 262-tri 方块 (?kitv=2) |
 | v3 | 2026-12-06 | 300014c | det-prop: 光滑法线, 0.1 m 反光带(中上部) + 夜间微自发光, 磨损带; tris 不变 150/16 |
+| v3 | 2026-12-06 | 300014c | gate L24 23:56 FIX (轮次): 着色器编译 0 错误; 石墩未进任何 lookdev 画面 → 反光带未验 |
