@@ -47,17 +47,31 @@ async function initOnce(scene, { camera, base }) {
   const B = base + 'ring/';
   const idx = await fetchJSON(B + 'index.json');
   if (!Array.isArray(idx?.patches)) throw new Error('Invalid ring index: patches must be an array');
-  const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, s: 0 }));
+  const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, s: 0, attempts: 0, retryAt: 0 }));
   const stats = window.__ringStats = { loaded: [], bytes: 0, buildings: 0 };
   let nF = 0, nV = 0;
   const hole = (list, k, E) => { const H = window.__slHoles?.[list]; if (H && k < H.value.length) H.value[k].set(E.x0, E.z0, E.x1, E.z1); };
   const tick = () => { const c = camera.position;
-    for (const e of st) { if (e.s) continue; const E = e.p.extent;
+    for (const e of st) {
+      if (e.s === 1 || e.s === 3 || e.s === 4) continue;
+      if (e.s === 2 && Date.now() < e.retryAt) continue;
+      if (e.s === 2) e.s = 0;
+      const E = e.p.extent;
       if (Math.hypot(Math.max(E.x0 - c.x, 0, c.x - E.x1), Math.max(E.z0 - c.z, 0, c.z - E.z1)) > e.p.R * K) continue;
       e.s = 1; window.__cityBusy = (window.__cityBusy || 0) + 1;
-      load(e.p).then((n) => { stats.loaded.push(e.p.file); stats.bytes += n.bytes; stats.buildings += n.nb;
+      load(e.p).then((n) => { e.s = 3; e.attempts = 0; e.retryAt = 0; stats.loaded.push(e.p.file); stats.bytes += n.bytes; stats.buildings += n.nb;
           if (e.p.kind === 'far') hole('far', nF++, E); hole('vill', nV++, E); })
-        .catch(err => console.error('ring', e.p.file, err)).finally(() => { window.__cityBusy--; e.s = 2; }); } };
+        .catch(err => {
+          if (err?.retryable === false || err instanceof SyntaxError || /Invalid ring/.test(err?.message || '')) {
+            e.s = 4;
+            console.error('ring: permanent data failure', e.p.file, err);
+          } else {
+            e.attempts++;
+            e.s = 2;
+            e.retryAt = Date.now() + Math.min(30000, 1000 * (2 ** Math.min(e.attempts - 1, 5)));
+            console.warn('ring: retry scheduled', e.p.file, e.attempts, err);
+          }
+        }).finally(() => { window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1); }); } };
   tick(); setInterval(tick, 300);
 
   async function load(p) {
