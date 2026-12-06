@@ -1383,7 +1383,10 @@ async function build(scene, ctx) {
       let tl = performance.now(); const L = cw.length;
       const tickCars = () => { const t = performance.now(), dt = Math.min((t - tl) / 1000, 0.25); tl = t;
         for (const c of cars) { c.s += c.v * dt; if (c.s > L) c.s -= L; if (c.s < 0) c.s += L; } place(); requestAnimationFrame(tickCars); };
-      if (Q.get('carsmove') !== '0') requestAnimationFrame(tickCars);
+      // car-freeze-1: review cameras (wind.js FROZEN) freeze traffic on the same clock as trees/water/clouds — cars sit at
+      // s0 + v·ct (default ct=0 = the spawn positions, same as ?carsmove=0), so gate shots need no &carsmove=0. Live play unchanged.
+      if (Q.get('carsmove') !== '0') { if (!FROZEN) requestAnimationFrame(tickCars);
+        else if (simTime()) { const ct = simTime(); for (const c of cars) c.s = ((c.s + c.v * ct) % L + L) % L; place(); } }
     }
     } catch (e) { console.error('saltlake r4 causeway props failed', e); }
   }
