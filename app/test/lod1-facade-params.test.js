@@ -12,7 +12,7 @@ test('LOD1 non-industrial walls carry their own facade bay and floor values', ()
 });
 
 test('city_vcw exports the per-vertex facade values as TEXCOORD_2', () => {
-  assert.match(pipeline, /if mat == 'city_vcw':[\s\S]{0,180}attrs\\['TEXCOORD_2'\\] = add_acc\(np\.array\(m\.F, np\.float32\), 'VEC2'\)/);
+  assert.match(pipeline, /if mat == 'city_vcw':[\s\S]{0,180}attrs\['TEXCOORD_2'\] = add_acc\(np\.array\(m\.F, np\.float32\), 'VEC2'\)/);
 });
 
 test('city_vcw shader uses the imported per-building bay and floor values', () => {
