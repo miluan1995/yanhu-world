@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-07 17:00 CST",
+  "updated": "2026-12-07 17:20 CST",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "f887184",
@@ -4885,12 +4885,8 @@
       "textures": [],
       "lod_m": "F1 LOD0/LOD1",
       "lookdev": {
-        "shots": [
-          "front",
-          "corner",
-          "street"
-        ],
-        "latest_run": "Blender M1 nine-sample generation 2026-12-07",
+        "shots": [],
+        "latest_run": "Blender 5.3.0 · 9 个 M1 样本生成/预算检查/GLB 往返导入通过",
         "image": null
       },
       "research": null,
@@ -4900,20 +4896,20 @@
         "B03533 preset dimensions/footprint sourced from buildings.json; facade details 【估】"
       ],
       "gaps": [
-        "B03533 is not photo-verified; facade rhythm and roof equipment remain 【估】",
-        "Remaining named reusable components in the handoff spec need dedicated implementations",
-        "GLB export smoke-tested for B03533 only; nine-asset GLB re-import batch gate not yet completed",
-        "Fixed-camera contact sheet and registry card generation still need local repo check"
+        "B03533 尚未照片验证；立面节奏、入口细节和屋顶设备仍标记【估】",
+        "交接文档要求的部分命名组件尚未逐项实现为独立组件 API",
+        "固定 front/corner/street 多机位渲染和 contact-sheet 尚未完成",
+        "registry_check.py --write 与 repo_rules.py 尚未在仓库工作树中实际执行"
       ],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-07",
           "commit": "b05b307b195f1adbd68928bcf7cd2e9cd8d13bf8",
-          "what": "建立八类建筑原型、九样本配置、生成器/验证器/GLB导出与CLI；Blender九样本预算检查通过"
+          "what": "八类原型配置、九个样本在 Blender 5.3.0 生成并通过预算检查；五项破坏测试和九个 GLB 往返导入通过"
         }
       ],
-      "next": "完成九个GLB导出和重新导入验证，补齐缺失组件，运行 registry_check.py 与 repo_rules.py，再创建 Draft PR"
+      "next": "补齐组件 API 和固定镜头 contact sheet；由仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR"
     }
   ]
 }
