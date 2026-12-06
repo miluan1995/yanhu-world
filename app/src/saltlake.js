@@ -16,6 +16,7 @@ import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere unifo
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL, RD3, RD3U, rd3Wetness, rd3HeadGLSL, rd3SurfaceGLSL, rd3MarksGLSL, rd3RoughGLSL, rd3NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
+import { RD4, RD4U, bakeAsphalt, rd4HeadGLSL, rd4AlbedoGLSL, rd4AggGLSL, rd4WorldGLSL } from './modules/roadbake.js';   // det-road-1: ?rd4=1 baked asphalt (off by default)
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
 import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
@@ -939,6 +940,9 @@ async function build(scene, ctx) {
     const mk = new THREE.CanvasTexture(cv); mk.wrapS = THREE.ClampToEdgeWrapping; mk.wrapT = THREE.RepeatWrapping; mk.colorSpace = THREE.SRGBColorSpace; mk.anisotropy = 8;
     const asph = pbr('asphalt_02', 5, { color: 0x8a8a88 });
     rd2Material(asph, { detail: DET });   // road-1 (?rd2=1): albedo ≈ .09 linear, photo colour kept at 40 % contrast (loop 2), roughness map dropped, normal ×.4
+    let R4 = null, R4W = false;   // det-road-1 (?rd4=1): GPU-baked asphalt tile replaces the asphalt_02 photo maps on the causeway (needs det + rd2)
+    if (RD4 && RD2 && DET) try { const bk = bakeAsphalt(renderer, RD2.albedo); if (bk) { R4 = bk; R4W = RD4.r2;
+      RD4U.tRd4A.value = bk.tA; RD4U.tRd4B.value = bk.tB; RD4U.uRd4K.value = bk.k; asph.map = null; asph.normalMap = null; asph.needsUpdate = true; } } catch (e) { console.error('rd4 bake failed', e); }
     asph.onBeforeCompile = (sh) => {
       sh.uniforms.tMk = { value: mk };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvm; varying vec2 vUvm;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvm = uvm;');
@@ -968,6 +972,7 @@ async function build(scene, ctx) {
       asph.onBeforeCompile = (sh) => {
         sh.uniforms.uDetW = { value: +(Q.get('detwear') ?? 1) };
         if (RD3) Object.assign(sh.uniforms, RD3U);   // road-2: wetness uniform (shared, set per frame)
+        if (R4) Object.assign(sh.uniforms, RD4U);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvm; varying vec2 vUvm; varying vec3 vRdW;')
           .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvm = uvm;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRdW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -989,11 +994,11 @@ async function build(scene, ctx) {
             // asphalt: macro patching (repairs / binder tone), tyre-polished wheel paths (lane centres ±2/±6/±10, paths ±0.85 m)
             float mac = rdN(P / 23.0) * 0.6 + rdN(P / 7.0 + 3.1) * 0.4;
             float lc = mod(abs(o), 4.0) - 2.0, wp = rdBox(abs(lc), 0.85, 0.32, max(wo, 0.05)) * step(abs(o), ${f3(cH - 0.6)});
-            ${RD2 ? `// road-1 rd2: low-contrast terms on the flat albedo (+ photo colour at reduced contrast, loop 2)${rd2DetailGLSL(asph)}
-            diffuseColor.rgb *= 1.0 + ${f3(RD2.macro)} * (2.0 * mac - 1.0);
-            diffuseColor.rgb *= 1.0 - 0.05 * wp * (0.6 + 0.4 * rdN(P / 3.0));
+            ${RD2 ? `// road-1 rd2: low-contrast terms on the flat albedo (+ photo colour at reduced contrast, loop 2)${R4 ? rd4AlbedoGLSL('P') : rd2DetailGLSL(asph)}
+            diffuseColor.rgb *= 1.0 + ${f3(RD2.macro)} * (2.0 * mac - 1.0);${R4W ? '' : `
+            diffuseColor.rgb *= 1.0 - 0.05 * wp * (0.6 + 0.4 * rdN(P / 3.0));`}
             diffuseColor.rgb *= 1.0 - 0.035 * rdBox(lc, 0.0, 0.35, max(wo, 0.05)) * rdN(vec2(s / 2.0, o));
-            vRdWp = wp;${rd2AggGLSL('P', 'max(wo, ws)')}` : `diffuseColor.rgb *= 0.93 + 0.14 * mac;
+            vRdWp = ${R4W ? '0.0' : 'wp'};${R4 ? rd4AggGLSL('max(wo, ws)') + (R4W ? rd4WorldGLSL(cH) : '') : rd2AggGLSL('P', 'max(wo, ws)')}` : `diffuseColor.rgb *= 0.93 + 0.14 * mac;
             diffuseColor.rgb *= 1.0 - 0.07 * wp * (0.6 + 0.4 * rdN(P / 3.0));
             diffuseColor.rgb *= 1.0 - 0.05 * rdBox(lc, 0.0, 0.35, max(wo, 0.05)) * rdN(vec2(s / 2.0, o));   // oil drip strip mid-lane
             // aggregate speckle, faded once a 4 cm grain is sub-pixel
@@ -1026,13 +1031,13 @@ async function build(scene, ctx) {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.52, 0.16), yel * keepY * 0.9);
             vRdPaint = max(wht * keepW, yel * keepY);`}
           }`)
-          .replace('#include <common>', '#include <common>\nfloat vRdPaint = 0.0;' + (RD2 ? '\nfloat vRdWp = 0.0; ' + rd2HeadGLSL : '') + (RD3 ? '\n' + rd3HeadGLSL : ''))
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (RD2
+          .replace('#include <common>', '#include <common>\nfloat vRdPaint = 0.0;' + (RD2 ? '\nfloat vRdWp = 0.0; ' + rd2HeadGLSL : '') + (RD3 ? '\n' + rd3HeadGLSL : '') + (R4 ? '\n' + rd4HeadGLSL : ''))
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (R4 ? 'roughnessFactor = vRd4R;   // det-road-1: baked roughness (+ R2 world terms)\n' : '') + (RD2
             ? `roughnessFactor = sqrt(roughnessFactor * roughnessFactor + vRdVar) - ${f3(RD2.polish)} * vRdWp;   // road-1: faded aggregate slope variance → roughness; polished wheel paths\n` : '')
             + (RD3 ? rd3RoughGLSL() : 'roughnessFactor = mix(roughnessFactor, 0.62, vRdPaint);'))
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (RD2 ? '\n' + rd2NormalGLSL : '') + (RD3 ? '\n' + rd3NormalGLSL : ''));
       };
-      asph.customProgramCacheKey = () => 'sl-road-det' + (MK.length ? '-mk' : '') + (RD2 ? '-rd2' : '') + (RD3 ? '-rd3' : '');
+      asph.customProgramCacheKey = () => 'sl-road-det' + (MK.length ? '-mk' : '') + (RD2 ? '-rd2' : '') + (RD3 ? '-rd3' : '') + (R4 ? '-rd4' + (R4W ? 'w' : '') : '');
     }
     asph.userData.hooks = ['slroad'];
     const [road] = ribbon(cl, cy, [[-cH, 0, cH, 0]]);
