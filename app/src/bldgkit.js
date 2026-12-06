@@ -53,7 +53,7 @@ const STREET_PAL = {
           low: ['#85837f', '#886b61', '#c9a68a', '#c7c0b2', '#dcdcd6'] },                                    // F2 02 low row: grey, red-brown, warm tan
 };
 
-export const KIT_GLSL = /* glsl */`
+const KIT_GLSL1 = /* glsl */`
 uniform vec3 uKitAcc[8]; uniform vec3 uKitSign[8]; uniform vec3 uKitLow[20]; uniform vec3 uKitBody[24];   // m4e: low ×4 groups (0 global, 1–3 streets), body ×3 streets
 uint kH(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
 int kI(float x) { return int(floor(x + 0.5)); }   // r2: round — the per-building seed is an interpolated varying (523.9999 → 523 flipped the hash per pixel)
@@ -187,6 +187,49 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
   return vec4(col, glass);
 }
 `;
+// det-bldg-1 (?bldg2=1, default off; off = KIT_GLSL1 byte for byte): R1 = G10 sill height, G4 45×95 tile, G1 window recess + sill
+export const BLDG2 = Q.get('bldg2') === '1';
+const KIT_GLSL2 = KIT_GLSL1.replace(`uniform vec3 uKitAcc[8];`, `vec3 gKitPx = vec3(0.0);   // det-bldg-1: set per pixel before kitFacade (facades.js)
+uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
+    tw = max(tw, dfu.y * hm / 0.1);
+    wall *= 1.0 - 0.07 * tile * (1.0 - smoothstep(0.2, 0.6, tw)) * max(kL(fract(fu.x * 3.4 / 0.2), 0.0, 0.08, tw * 0.5), kL(fract(fu.y * hm / 0.1), 0.0, 0.08, tw * 0.5));
+`, `    // det-bldg-1 G4 (JGJ 126-2015): 45×95 mm tiles laid landscape, 5.5 mm light-grey joints (pitch 100×50 mm, half bond),
+    // 20 mm movement joints at every bay (≤ 3.4 m < 6 m) and every floor; joints' mean kept when the grid fades out
+    vec2 tq = vec2(fu.x * 3.4 / 0.1, fu.y * hm / 0.05); tq.x += 0.5 * mod(floor(tq.y), 2.0);
+    float tw = max(dfu.x * 3.4 / 0.1, dfu.y * hm / 0.05) + 1e-4, tfade = tile * (1.0 - smoothstep(0.2, 0.6, tw));
+    float jn = max(kL(fract(tq.x), 0.0, 0.055, tw * 0.5), kL(fract(tq.y), 0.0, 0.11, tw * 0.5));
+    float mj = max(kT(f.x, 0.0, 0.02 / 3.4, w.x), kT(f.y, 0.0, 0.02 / hm, w.y));
+    vec3 jc = mix(wall, vec3(0.50, 0.50, 0.48), 0.55), tv = wall * (1.0 + 0.06 * (kR(floor(tq.x), floor(tq.y), seed, 31.0) - 0.5));
+    wall = mix(wall, mix(wall, jc, 0.16), tile);
+    wall = mix(wall, mix(tv, jc, jn), tfade);
+    wall = mix(wall, jc * 0.9, mj * tile * (1.0 - far));
+`).replace(`      float wo = kB(f, vec4(0.20, 0.27, 0.80, 0.84), w), wi = kB(f, vec4(0.23, 0.30, 0.77, 0.81), w);
+      vec3 g = kGlass(f, 0.30, 0.81, h);
+      g = mix(g, fr, max(kT(f.x, 0.485, 0.515, w.x), kT(f.y, 0.62, 0.65, w.y) * step(b3, 0.65)) * (1.0 - far));   // r2: transom only on light frames
+      c = mix(wall, fr, wo); c = mix(c, g, wi);
+      c = mix(c, wall * 1.08, kB(f, vec4(0.18, 0.24, 0.82, 0.27), w));                    // sill
+`, `      // det-bldg-1 G10 (GB 50096-2011 5.8.1): opening bottom 0.87 m → glass ≥ 0.90 m above the floor at any storey height
+      float y0 = max(0.27, 0.87 / hm), fy = 0.087 / hm;
+      vec4 O = vec4(0.20, y0, 0.80, 0.84);
+      // G1: frame + glass plane 0.12 m 【估】 behind the wall face (analytic parallax, gKitPx = fu shift per metre of depth)
+      vec2 q = f + gKitPx.xy * 0.12 * (1.0 - far);
+      float inO = kB(f, O, w), qin = kB(q, O, w), wi = kB(q, vec4(0.23, y0 + fy, 0.77, 0.81), w);
+      vec3 g = kGlass(q, y0 + fy, 0.81, h);
+      g = mix(g, fr, max(kT(q.x, 0.485, 0.515, w.x), kT(q.y, 0.62, 0.65, w.y) * step(b3, 0.65)) * (1.0 - far));
+      vec3 rv = wall * (q.y > O.w ? 0.55 : (q.y < O.y ? 1.04 : 0.80));                    // reveal: soffit / sill top / jamb
+      float lsh = 1.0 - 0.35 * smoothstep(O.w - 0.16 / hm, O.w, q.y);                     // head shadow on the recessed frame
+      c = mix(wall, mix(rv, mix(fr, g, wi) * lsh, qin), inO);
+      wi *= qin * inO;
+      c = mix(c, wall * 1.12, kB(f, vec4(0.18, y0 - 0.06 / hm, 0.82, y0), w));            // G1 sill 0.06 m, projects 0.04 m: lit top
+      c *= 1.0 - 0.35 * kB(f, vec4(0.185, y0 - 0.11 / hm, 0.815, y0 - 0.06 / hm), w);    // and its 0.05 m shadow
+`);
+export const KIT_GLSL = BLDG2 ? KIT_GLSL2 : KIT_GLSL1;
+// facades.js map_fragment prelude under BLDG2: view ray → facade (u, v) shift per metre of recess depth (uniform flow, before kitFacade)
+export const KIT_PX_GLSL = `{ vec3 kq = -vViewPosition, kp1 = dFdx(kq), kp2 = dFdy(kq); vec2 kd1 = dFdx(fu), kd2 = dFdy(fu);
+  float kdet = kd1.x * kd2.y - kd2.x * kd1.y; vec3 kN = normalize(cross(kp1, kp2)), kV = normalize(vViewPosition);
+  if (dot(kN, kV) < 0.0) kN = -kN;
+  if (abs(kdet) > 1e-12) { vec3 du = (kp1 * kd2.y - kp2 * kd1.y) / kdet, dv = (kp2 * kd1.x - kp1 * kd2.x) / kdet; float vn = max(dot(kV, kN), 0.2);
+    gKitPx = vec3(-dot(kV, du) / (max(dot(du, du), 1e-6) * vn), -dot(kV, dv) / (max(dot(dv, dv), 1e-6) * vn), 0.0); } }`;
 
 export function kitUniforms() {
   const L = (a) => a.map(h => new THREE.Color(h));
@@ -248,12 +291,17 @@ export function kitProps(scene, walls, camera) {
 // ---------- lookdev row (?shot=lookdev_bldg): one of each archetype at a free spot in the north world ----------
 // free rectangle x 2170–2370, z 662–762 (no footprint / road within 5 m; work/module-m4 search), facades face south (+z);
 // row x 2207–2338 fits the 60° eye-level frame from (2272, 758) with every building whole.
-export const LOOKDEV = { x0: 2207, zf: 690, cam: [2272, 1.7, 758, 2272, 15.0, 680, 60] };
+export const LOOKDEV = { x0: 2207, zf: 690, cam: [2272, 1.7, 758, 2272, 15.0, 680, 60],
+  // det-bldg-1 R0 (&bcam=): close-ups of LD1 (11 F slab with tile, shop podium; x 2230.5–2254.5, facade z 690 facing +z).
+  // 2: 2 m off the facade at 3rd-floor window height, looking 20° oblique so the reveal shows; 15: eye level 15 m out, 30° oblique;
+  // 80: 78 m out square-on (whole slab). y is metres above the ground at the camera.
+  near: { 2: [2245.0, 9.6, 692.0, 2241.6, 9.0, 690.0, 60], 15: [2236.0, 1.7, 703.0, 2246.0, 13.0, 690.0, 60], 80: [2242.5, 1.7, 768.0, 2242.5, 17.0, 690.0, 50] } };
 export function lookdevBuildings(heightAt) {
   // [width m, depth m, floors, style, shop, wall colour (sRGB, palette.json crop-board walls ×1.2*)]
   const L = [[22, 14, 18, 4, 0, '#cdc1b3'], [24, 13, 11, 3, 1, '#c09c8e'], [18, 12, 6, 1, 1, '#d9d8d6'],
     [12, 10, 1, 1, 1, '#bdb4ac'], [12, 10, 2, 2, 1, '#c4bcb0'], [11, 10, 3, 5, 0, '#c7bca6'], [10, 9, 2, 5, 0, '#a69c8a'], [11, 10, 4, 5, 0, '#d2c4b5']];
-  const ST = { 1: [3.3, 2.9], 2: [3.6, 3.0], 3: [3.3, 2.9], 4: [3.6, 2.9], 5: [3.6, 3.4] }, GH = { 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0 };
+  const ST = BLDG2 ? { 1: [3.3, 2.8], 2: [3.6, 3.0], 3: [3.3, 2.8], 4: [3.6, 2.8], 5: [3.6, 3.4] }   // det-bldg-1 G10: residential storey 2.80 m (GB 50096-2011 5.5.1)
+    : { 1: [3.3, 2.9], 2: [3.6, 3.0], 3: [3.3, 2.9], 4: [3.6, 2.9], 5: [3.6, 3.4] }, GH = { 1: 4.2, 2: 4.5, 3: 4.2, 4: 4.5, 5: 4.0 };
   const out = []; let x = LOOKDEV.x0;
   for (let i = 0; i < L.length; i++) {
     const [W, D, nf, s, shop, col] = L[i], [bay, fl] = ST[s];
