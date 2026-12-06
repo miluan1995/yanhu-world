@@ -474,23 +474,47 @@ def ccw_xz(p):  # counter-clockwise seen from above (+y): area in (x, -z) > 0
     a = sum(p[i][0] * -p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * -p[i][1] for i in range(len(p)))
     return p if a > 0 else p[::-1]
 
+WALL_RUNS = os.environ.get('CITY_WALLRUNS', '1') != '0'
+def wall_runs(p, bay, thr=30.0):
+    """building-1 A6 = app/src/modules/bldgwin.js wallRuns (streets-gl WallsBuilder rule, MIT © 2020-2023 StrandedKitty): per edge
+    (u0, u1); runs between sharp corners (turn ≥ 30°) get n = round(L / bay) whole windows, u keeps counting across runs, n = 0 → u
+    constant (plain wall). floor(x + .5) = JS Math.round for x ≥ 0."""
+    n = len(p); ln = [math.hypot(p[(k + 1) % n][0] - p[k][0], p[(k + 1) % n][1] - p[k][1]) for k in range(n)]
+    if not WALL_RUNS: return [(0.0, float(max(1, math.floor(L / bay + 0.5)))) for L in ln]
+    c = math.cos(math.radians(thr)); sm = []
+    for k in range(n):
+        a, v, b = p[(k - 1) % n], p[k], p[(k + 1) % n]; e1 = (v[0] - a[0], v[1] - a[1]); e2 = (b[0] - v[0], b[1] - v[1])
+        l1, l2 = math.hypot(*e1), math.hypot(*e2)
+        sm.append(l1 > 1e-6 and l2 > 1e-6 and (e1[0] * e2[0] + e1[1] * e2[1]) / (l1 * l2) > c)
+    s = sm.index(False) if False in sm else 0
+    out = [None] * n; prog = 0; k = 0
+    while k < n:
+        run = []; L = 0.0
+        while True:
+            e = (s + k) % n; run.append((e, L, L + ln[e])); L += ln[e]; k += 1
+            if not (k < n and sm[(s + k) % n]): break
+        cnt = int(math.floor(L / bay + 0.5)) if bay else 0; w = L / cnt if cnt > 0 else 1.0
+        for e, a0, b0 in run: out[e] = (prog + a0 / w, prog + b0 / w) if cnt > 0 else (float(prog), float(prog))
+        prog += cnt
+    return out
+
 def walls(m, p, y0, y1, col, age, bay=3.4, fl=3.0, fac2=(0, 3.0), split=None):
     """main.js wall UVs: u = whole bays, v = floors from y0 = base − 2 m; split = (ground-floor top y, gH): shop row v 0..1"""
-    n = len(p)
+    n = len(p); R = wall_runs(p, bay) if bay else None
     for k in range(n):
         ax, az = p[k]; bx, bz = p[(k + 1) % n]; L = math.hypot(bx - ax, bz - az)
         if L < 0.05: continue
         nrm = (-(bz - az) / L, 0, (bx - ax) / L)
-        u1 = max(1, round(L / bay)) if bay else L
+        u0, u1 = R[k] if bay else (0, L)
         F = [fac2] * 4
         if split and y1 > split[0] + 0.5:
             yg, gH = split
-            m.quad((ax, y0, az), (bx, y0, bz), (bx, yg, bz), (ax, yg, az), nrm, [(0, -2 / gH), (u1, -2 / gH), (u1, 1), (0, 1)], col, age, F)
+            m.quad((ax, y0, az), (bx, y0, bz), (bx, yg, bz), (ax, yg, az), nrm, [(u0, -2 / gH), (u1, -2 / gH), (u1, 1), (u0, 1)], col, age, F)
             v2 = 1 + (y1 - yg) / fl
-            m.quad((ax, yg, az), (bx, yg, bz), (bx, y1, bz), (ax, y1, az), nrm, [(0, 1), (u1, 1), (u1, v2), (0, v2)], col, age, F)
+            m.quad((ax, yg, az), (bx, yg, bz), (bx, y1, bz), (ax, y1, az), nrm, [(u0, 1), (u1, 1), (u1, v2), (u0, v2)], col, age, F)
         else:
             v0, v1 = -2 / fl, (y1 - y0 - 2) / fl
-            m.quad((ax, y0, az), (bx, y0, bz), (bx, y1, bz), (ax, y1, az), nrm, [(0, v0), (u1, v0), (u1, v1), (0, v1)], col, age, F)
+            m.quad((ax, y0, az), (bx, y0, bz), (bx, y1, bz), (ax, y1, az), nrm, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], col, age, F)
 
 def inset(p, t):   # roofs.js inset() (p CCW-from-above after ccw_xz)
     s_ = 1 if sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p))) > 0 else -1
@@ -595,7 +619,10 @@ def building(mw, mr, b, base, lod, seed, fac):
             rc = tuple(c * 0.86 for c in RC['tile']); top = base + h + min(2.6, o['hv'] * 0.5) * 0.5
         elif kind in ('k', 's'): rc = tuple(c * 0.9 for c in steel_col(b['i']))
         else: rc = tuple(a * b2 for a, b2 in zip(tcol, ROOFMUL))
-        walls(mw, p, y0, top, wl, (0, 0), bay=0); mr.poly(p, top, rc, (0, 0)); return
+        if lod == 1 and WALL_RUNS:   # building-1 A6/A4: LOD1 walls carry the LOD0 window u (same run rule, bay, floor) + the building seed
+            walls(mw, p, y0, top, wl, age, fac['bay'], fl, fac2, (base + fac['gH'], fac['gH']) if fac['shop'] and s != 6 else None)
+        else: walls(mw, p, y0, top, wl, (0, 0), bay=0)
+        mr.poly(p, top, rc, (0, 0)); return
     split = (base + fac['gH'], fac['gH']) if fac['shop'] and s != 6 else None
     if kind in ('g', 'x') and o:
         walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split)
@@ -960,6 +987,7 @@ def glb(path, meshes, origin, images=None, nodes_in=None):
                        TEXCOORD_0=add_acc(np.array(m.U, np.float32), 'VEC2'), COLOR_0=add_acc(np.array(m.C, np.float32), 'VEC3'))
           if mat == 'city_road':
               attrs['TEXCOORD_1'] = add_acc(np.array(m.A, np.float32), 'VEC2'); attrs['TEXCOORD_2'] = add_acc(np.array(m.F, np.float32), 'VEC2')
+          if mat == 'city_vcw': attrs['TEXCOORD_1'] = add_acc(np.array(m.A, np.float32), 'VEC2')   # building-1: (v roof, seed/997) for the shared window hash
           if mat in ('city_wall', 'city_roof'):
               attrs['TEXCOORD_1'] = add_acc(np.array(m.A, np.float32), 'VEC2'); attrs['TEXCOORD_2'] = add_acc(np.array(m.F, np.float32), 'VEC2')
               if mat == 'city_roof': attrs['TEXCOORD_3'] = add_acc(np.array(m.R, np.float32), 'VEC2')

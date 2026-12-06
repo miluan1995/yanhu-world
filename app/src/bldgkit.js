@@ -18,6 +18,7 @@
 // URL: ?bkit=off|slice|all (1 = all, 0 = off). ?kit= belongs to the ?streets=1 street kit (?kit=0 turns that off) and no longer
 // touches the building kit; only the unambiguous legacy values ?kit=slice / ?kit=all are still read here.
 import * as THREE from 'three';
+import { WINHASH_GLSL } from './modules/bldgwin.js';   // building-1 A4: one shared window hash (kH/kR moved there)
 
 const Q = new URLSearchParams(location.search);
 // modes: 'all' (every generic building, north world + city LOD0), 'slice' (only the vertical-slice street, user 14:57: test
@@ -55,21 +56,64 @@ const STREET_PAL = {
 
 export const KIT_GLSL = /* glsl */`
 uniform vec3 uKitAcc[8]; uniform vec3 uKitSign[8]; uniform vec3 uKitLow[20]; uniform vec3 uKitBody[24];   // m4e: low ×4 groups (0 global, 1–3 streets), body ×3 streets
-uint kH(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
-int kI(float x) { return int(floor(x + 0.5)); }   // r2: round — the per-building seed is an interpolated varying (523.9999 → 523 flipped the hash per pixel)
-float kR(float i, float j, float s, float k) {
-  uint a = uint(kI(i) + 4096) * 747796405u + uint(kI(j) + 4096) * 2891336453u + uint(kI(s)) * 277803737u + uint(kI(k)) * 1664525u;
-  return float(kH(a) >> 8u) / 16777216.0; }
+${WINHASH_GLSL}
 float kL(float x, float lo, float hi, float w) { return smoothstep(lo - w, lo + w, x) * (1.0 - smoothstep(hi - w, hi + w, x)); }
 float kB(vec2 f, vec4 r, vec2 w) { return kL(f.x, r.x, r.z, w.x) * kL(f.y, r.y, r.w, w.y); }
 // thin line: fades out once it is under ~1 px wide (r2: sub-pixel lines aliased into moiré / barcode noise)
 float kT(float x, float lo, float hi, float w) { return kL(x, lo, hi, w) * (1.0 - smoothstep(hi - lo, 2.5 * (hi - lo), w)); }
-vec3 kGlass(vec2 f, float y0, float y1, float h) {   // reflective glass: sky gradient + per-window tone + soft diagonal sheen
-  float t = clamp((f.y - y0) / max(y1 - y0, 1e-3), 0.0, 1.0);
+#ifndef YH_BD1
+vec3 kGlass(vec2 f, vec4 r, float h) {   // reflective glass: sky gradient + per-window tone + soft diagonal sheen (r = window rect in the cell)
+  float y0 = r.y, y1 = r.w, t = clamp((f.y - y0) / max(y1 - y0, 1e-3), 0.0, 1.0);
   vec3 g = mix(vec3(0.055, 0.062, 0.07), vec3(0.17, 0.20, 0.235), t);
   g = mix(g, vec3(0.30, 0.27, 0.22), step(h, 0.28) * 0.45);            // curtains / blinds behind ~28 % of windows
   g *= mix(0.8, 1.2, fract(h * 7.31));
   float sh = 1.0 - smoothstep(0.0, 0.08, abs(f.x - 0.25 - (f.y - y0) * 0.6)); return g + sh * 0.035; }   // r2: edge0 < edge1 (reversed smoothstep is undefined)
+#else
+// building-1 A1: room box behind the glass. imRoomBoxUV is three-fenestra src/shader/chunks.ts (MIT © 2026 Edgar Perez), here
+// fed the view ray directly; the "room image" it indexes is coloured analytically (no atlas, project rule): back wall where
+// |uv − .5| < backScale/2, side walls / floor / ceiling by the diagonal of the projected box. Gaxil Unity-InteriorMapping (MIT)
+// depth fade col *= sat(1 − dist / 2). Linear albedo .04–.09 (BUILDINGS.md A1). Mean-preserving: scaled per window so its
+// nominal mean equals the old gradient glass (+ curtain + tone) mean → far/LOD colour unchanged, only the structure changes.
+// Frame (gBd*) comes from screen derivatives in facades.js (uniform flow), as windows.js does.
+vec3 gBdT, gBdB, gBdN, gBdV; vec2 gBdS;
+vec2 imRoomBoxUV(vec3 dir, vec2 localXY, float depth, float backScale, out vec3 hit) {
+  vec3 origin = vec3(localXY, 0.0);
+  vec3 invDir = 1.0 / dir;
+  vec3 tNear  = (vec3(-0.5, -0.5, -depth) - origin) * invDir;
+  vec3 tFar   = (vec3(0.5, 0.5, 0.0) - origin) * invDir;
+  vec3 tMax   = max(tNear, tFar);
+  float t     = min(min(tMax.x, tMax.y), tMax.z);
+  hit         = origin + dir * t;
+  float bs      = clamp(backScale, 0.05, 0.999);
+  float camDist = bs * depth / (1.0 - bs);
+  float scale   = camDist / (camDist - hit.z);
+  return hit.xy * scale + 0.5; }
+const float BD_DEPTH = 0.83, BD_BS = 0.57;               // fenestra asia-building demo (window units)
+const vec3 BD_BACK = vec3(0.085, 0.074, 0.062);           // dim warm grey (linear)
+const vec3 BD_MEAN = vec3(0.0524, 0.0457, 0.0383);        // nominal mean of kRoom over windows and street/aerial views (work/building-1/roommean.py)
+vec3 kGlass(vec2 f, vec4 r, float h) {
+  vec2 ext = max(r.zw - r.xy, vec2(1e-3)), sz = ext * gBdS; float m = max(max(sz.x, sz.y), 1e-3);
+  vec2 lxy = clamp((f - 0.5 * (r.xy + r.zw)) / ext, -0.4999, 0.4999);
+  vec3 d = vec3(dot(gBdV, gBdT) / max(sz.x, 1e-3), dot(gBdV, gBdB) / max(sz.y, 1e-3), min(dot(gBdV, gBdN), -0.03) / m);
+  vec3 hit; vec2 uv = imRoomBoxUV(normalize(d), lxy, BD_DEPTH, BD_BS, hit), q = abs(uv - 0.5);
+  float tone = mix(0.75, 1.25, winHash(h * 4096.0, 1.0, 0.0, 31.0));
+  vec3 c = BD_BACK * tone * mix(vec3(1.04, 1.0, 0.94), vec3(0.94, 0.99, 1.06), winHash(h * 4096.0, 2.0, 0.0, 32.0));
+  if (max(q.x, q.y) < 0.5 * BD_BS) {                     // back wall: a darker furniture mass on its lower part
+    float fy = (uv.y - 0.5) / BD_BS + 0.5, fx = (uv.x - 0.5) / BD_BS + 0.5, fh = mix(0.25, 0.45, winHash(h * 4096.0, 3.0, 0.0, 33.0));
+    float fx0 = winHash(h * 4096.0, 4.0, 0.0, 34.0) * 0.5;
+    c *= 1.0 - 0.45 * step(fy, fh) * step(fx0, fx) * step(fx, fx0 + 0.5);
+  } else if (q.x > q.y) c *= 0.8;                        // side walls
+  else c *= uv.y < 0.5 ? 0.6 : 1.1;                       // floor / ceiling
+  c *= clamp(1.0 - (-hit.z) / 2.0, 0.0, 1.0);             // Gaxil depth fade (DepthFade 2)
+  // curtains / blinds as a front layer in front of the room (~28 % of windows, as before), drawn from both sides
+  float cur = step(h, 0.28), op = mix(0.12, 0.42, fract(h * 13.7)), cov = cur * smoothstep(op - 0.02, op + 0.02, abs(lxy.x));
+  vec3 cc = vec3(0.30, 0.27, 0.22) * mix(0.85, 1.0, 0.5 + 0.5 * sin(lxy.x * 40.0 + h * 50.0));
+  c = mix(c, cc, cov);
+  // mean preservation: old nominal mean (gradient mean, curtain tint .45, tone) / new nominal mean (room mean, curtain cover)
+  vec3 mOld = mix(vec3(0.1125, 0.131, 0.1525), vec3(0.30, 0.27, 0.22), cur * 0.45) * mix(0.8, 1.2, fract(h * 7.31));
+  vec3 mNew = mix(BD_MEAN * 1.0, vec3(0.30, 0.27, 0.22) * 0.925, cur * (1.0 - 2.0 * op));
+  return c * mOld / max(mNew, vec3(1e-3)); }
+#endif
 // returns albedo (linear) in rgb, glass mask in a. fu = (bays, floors) facade uv, body = wall colour (linear),
 // A = aAge (metres per v, v at the roof line, seed), st = style, shop = 1 for 底商
 vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   // sp: street palette 1–3 (KIT_STREETS), ≤ 0 = global
@@ -114,7 +158,7 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
       avg = pier * 0.12 + sc * 0.25 + (ty < 0.62 ? vec3(0.09, 0.08, 0.065) : vec3(0.33)) * 0.58 + vec3(0.02);
     } else {                                                          // 2nd podium floor: ribbon window + small sign
       float rib = kL(f.y, 0.24, 0.80, w.y);
-      vec3 g = kGlass(f, 0.24, 0.80, hs); g = mix(g, vec3(0.62), kT(fract(lx * 2.0), 0.0, 0.03, wl.x * 2.0));
+      vec3 g = kGlass(f, vec4(0.0, 0.24, 1.0, 0.80), hs); g = mix(g, vec3(0.62), kT(fract(lx * 2.0), 0.0, 0.03, wl.x * 2.0));
       col = mix(body * 0.86, g, rib); glass = rib;
       float tb = kL(f.y, 0.86, 0.97, w.y) * step(0.5, ty); col = mix(col, sc, tb);
       avg = mix(body * 0.86, vec3(0.12), 0.56) * (1.0 - 0.11 * step(0.5, ty)) + sc * 0.11 * step(0.5, ty);
@@ -136,7 +180,7 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
     float wo = kB(f, wr + vec4(-0.035, -0.03, 0.035, 0.03), w), wi = kB(f, wr, w);
     // m4c: old windows read as dark warm holes (dim interior, dusty single glazing), not sky-blue reflections — the low board
     // palette has ~20 % #271f19 darks and no blue-grey; kGlass sky tone made low ΔE 12.28 (> band 12.21)
-    vec3 g = door ? vec3(0.09, 0.075, 0.06) : kGlass(f, wr.y, wr.w, kR(ci, cj, seed, 13.0)) * vec3(0.55, 0.50, 0.45);
+    vec3 g = door ? vec3(0.09, 0.075, 0.06) : kGlass(f, wr, kR(ci, cj, seed, 13.0)) * vec3(0.55, 0.50, 0.45);
     float bars = (cj < 0.5 || b4 < 0.5) && !door ? kT(fract((f.x - 0.3) / 0.4 * 6.0), 0.0, 0.18, w.x * 15.0) * (1.0 - far) : 0.0;
     col = wall; col = mix(col, fr, wo); col = mix(col, g, wi); col = mix(col, vec3(0.16), bars * wi * 0.8);
     glass = door ? 0.0 : wi;
@@ -159,14 +203,14 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
     vec3 c;
     if (bal) {                                                         // enclosed balcony: parapet + glazed band
       float band = kB(f, vec4(0.05, 0.36, 0.95, 0.93), w), par = kB(f, vec4(0.04, 0.0, 0.96, 0.36), w);
-      vec3 g = kGlass(f, 0.36, 0.93, h); g = mix(g, fr, kT(fract((f.x - 0.05) / 0.9 * 3.0), 0.0, 0.04, w.x * 3.3) * (1.0 - far));   // r2: 3 lights
+      vec3 g = kGlass(f, vec4(0.05, 0.36, 0.95, 0.93), h); g = mix(g, fr, kT(fract((f.x - 0.05) / 0.9 * 3.0), 0.0, 0.04, w.x * 3.3) * (1.0 - far));   // r2: 3 lights
       g = mix(g, fr, max(kT(f.y, 0.36, 0.40, w.y), kT(f.y, 0.89, 0.93, w.y)) * (1.0 - far));
       c = mix(wall, mix(acc, wall, 0.35) * 0.95, par); c = mix(c, g, band); c *= mix(1.0, 0.72, kL(f.y, 0.0, 0.035, w.y));
       glass = band;
       avg = mix(mix(wall, acc * 0.95, 0.33), vec3(0.13), 0.52);
     } else {                                                           // window + AC
       float wo = kB(f, vec4(0.20, 0.27, 0.80, 0.84), w), wi = kB(f, vec4(0.23, 0.30, 0.77, 0.81), w);
-      vec3 g = kGlass(f, 0.30, 0.81, h);
+      vec3 g = kGlass(f, vec4(0.23, 0.30, 0.77, 0.81), h);
       g = mix(g, fr, max(kT(f.x, 0.485, 0.515, w.x), kT(f.y, 0.62, 0.65, w.y) * step(b3, 0.65)) * (1.0 - far));   // r2: transom only on light frames
       c = mix(wall, fr, wo); c = mix(c, g, wi);
       c = mix(c, wall * 1.08, kB(f, vec4(0.18, 0.24, 0.82, 0.27), w));                    // sill
@@ -225,8 +269,11 @@ export function kitProps(scene, walls, camera) {
       const b1 = kR(0, 0, w.seed, 1), b2 = kR(0, 0, w.seed, 2), P_ = b1 < 0.35 ? 2 : (b1 < 0.75 ? 3 : 0), off = Math.floor(b2 * 3);
       q.setFromAxisAngle(Y, Math.atan2(w.nx, w.nz));
       const nTop = Math.floor(w.nF - 0.3);
-      for (let ci = 0; ci < w.bays; ci++) {
-        const u = (ci + 0.89) / w.bays, x = w.ax + (w.bx - w.ax) * u, z = w.az + (w.bz - w.az) * u;
+      const u0 = w.u0 ?? 0, u1 = w.u1 ?? w.bays;   // building-1 A6: the wall's u range inside its run (cells keep counting across walls)
+      if (u1 - u0 < 1e-3) continue;                // run too short for a window → plain wall
+      for (let ci = Math.ceil(u0 - 0.89 - 1e-6); ci + 0.89 <= u1 + 1e-6; ci++) {
+        const u = (ci + 0.89 - u0) / (u1 - u0); if (u < 0) continue;
+        const x = w.ax + (w.bx - w.ax) * u, z = w.az + (w.bz - w.az) * u;
         for (let cj = 1; cj <= nTop; cj++) {
           if (P_ > 0 && ((ci + off) % P_) === 0) continue;                       // balcony cell
           if (kR(ci, cj, w.seed, 13) >= 0.45) continue;

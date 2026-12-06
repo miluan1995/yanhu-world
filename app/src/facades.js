@@ -7,6 +7,7 @@
 // colour bands (no text), colour per bay from a hash. ?fac=0 → the v0.12 generic bay everywhere.
 import * as THREE from 'three';
 import { KIT, KIT_MODE, KIT_GLSL, kitUniforms } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all)
+import { BD1 } from './modules/bldgwin.js';   // building-1 A1 room box + A2 glass gloss (?bd1=1)
 
 export const FAC_COLS = 13, FAC_ROWS = 2, T = 256, PAD = 8;   // atlas 3328 × 512 (city-6: + 5 class styles), 8 px wrap gutter per tile
 const S = T - 2 * PAD;
@@ -135,9 +136,14 @@ export function applyFacadeAtlas(mat) {
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFac = aFac;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec2 vFac; uniform sampler2D uFacMask; uniform vec3 uSignPal[8]; float gFacGlass = 0.0;
-      float facH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }${kitOk ? KIT_GLSL : ''}`)
+      float facH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }${kitOk && BD1 ? '\n#define YH_BD1\nfloat gBdGl = 0.0;' : ''}${kitOk ? KIT_GLSL : ''}`)
       .replace('#include <map_fragment>', `{
         vec2 fu = vMapUv, cell = floor(fu), f = fract(fu);
+        ${kitOk && BD1 ? `{ vec3 bP = -vViewPosition, dp1 = dFdx(bP), dp2 = dFdy(bP); vec2 du1 = dFdx(fu), du2 = dFdy(fu);   // building-1 A1: wall frame from screen derivatives (uniform flow; windows.js method)
+          float det = du1.x * du2.y - du1.y * du2.x, inv = 1.0 / (abs(det) < 1e-12 ? 1e-12 : det);
+          vec3 T = (dp1 * du2.y - dp2 * du1.y) * inv, B = (dp2 * du1.x - dp1 * du2.x) * inv;
+          gBdS = max(vec2(length(T), length(B)), vec2(1e-4)); gBdT = T / gBdS.x; gBdB = B / gBdS.y;
+          gBdN = normalize(cross(dp1, dp2)); if (dot(gBdN, bP) > 0.0) gBdN = -gBdN; gBdV = normalize(bP); }` : ''}
         vec2 sc = vec2(${(S / T / FAC_COLS).toFixed(6)}, ${(S / T / FAC_ROWS).toFixed(6)});
         vec2 gx = dFdx(fu) * sc, gy = dFdy(fu) * sc;
         float row = (vFac.y > 0.5 && fu.y < 1.0) ? 0.0 : 1.0;   // flipY: canvas row 1 (shop) sits at atlas v 0..0.5
@@ -146,13 +152,17 @@ export function applyFacadeAtlas(mat) {
         vec3 col = tex.rgb * mix(vec3(1.0), vColor.rgb, msk.g);
         int si = int(facH(cell + vec2(vFac.x * 3.1, floor(vColor.r * 97.0))) * 7.99);
         col = mix(col, tex.rgb * uSignPal[si], msk.b);
-        ${kitOk ? `if (vFac.x < 6.5${KIT_MODE === 'slice' ? ' && vFac.y > 1.5' : ''}) { vec4 kf = kitFacade(fu, vColor.rgb, vAge, floor(vFac.x + 0.5), mod(vFac.y, 2.0), floor(vFac.y * 0.5 + 0.01) - 1.0); col = kf.rgb; msk.r = kf.a; }   // module-m4 kit (slice: aFac.y + 2 marks the slice buildings)` : ''}
+        ${kitOk ? `if (vFac.x < 6.5${KIT_MODE === 'slice' ? ' && vFac.y > 1.5' : ''}) { vec4 kf = kitFacade(fu, vColor.rgb, vAge, floor(vFac.x + 0.5), mod(vFac.y, 2.0), floor(vFac.y * 0.5 + 0.01) - 1.0); col = kf.rgb; msk.r = kf.a;${BD1 ? ' gBdGl = kf.a;' : ''} }   // module-m4 kit (slice: aFac.y + 2 marks the slice buildings)` : ''}
         diffuseColor.rgb *= col; gFacGlass = msk.r;
       }`)
       .replace('#include <color_fragment>', '')
+      // building-1 A2: kit glass is smooth (roughness .06) → the standard GGX + IBL specular reflects the scene sky (PMREM
+      // environment = the same Preetham sky, so dusk glass turns warm) with Schlick Fresnel F0 .04 rising at grazing angles
+      // (fenestra fresnel sheen, here physically from the existing BRDF instead of an added constant colour)
+      .replace('#include <lights_physical_fragment>', kitOk && BD1 ? 'roughnessFactor = mix(roughnessFactor, 0.06, gBdGl);\n#include <lights_physical_fragment>' : '#include <lights_physical_fragment>')
       .replace('texture2D(emissiveMap, vEmissiveMapUv).r', 'gFacGlass');
   };
-  mat.customProgramCacheKey = () => KIT ? 'facatlas-c6-kit-' + KIT_MODE : 'facatlas-c6';
+  mat.customProgramCacheKey = () => (KIT ? 'facatlas-c6-kit-' + KIT_MODE : 'facatlas-c6') + (BD1 ? '-bd1' : '');
   mat.needsUpdate = true;
   return mat;
 }

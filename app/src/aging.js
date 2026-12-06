@@ -40,7 +40,7 @@ export function ageFacade(mat, grid = [1, 1], { zl = false } = {}) {
   chain(mat, 'ageF' + (zl ? 'z' : 'c'), (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aAge; varying vec3 vAge;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvAge = aAge;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAge; uniform float uAge;\n' + NOISE)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAge; uniform float uAge;\n#define YH_VAGE\n' + NOISE)   // building-1: YH_VAGE lets windows.js use the building seed
       .replace('#include <map_fragment>', `#include <map_fragment>
       {
         vec2 uv = vMapUv; float seed = vAge.z;

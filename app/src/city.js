@@ -19,6 +19,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { windSway } from './modules/vegetation.js';   // cloud-1
+import { WINHASH_GLSL, BWH } from './modules/bldgwin.js';   // building-1 A4 shared window hash
+import { WIN_U } from './windows.js';
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
@@ -37,16 +39,31 @@ async function build(scene, { camera, base, mats }) {
   // position (3.4 m bays along the wall, 3 m storeys), mean-preserving (pier ×1.21, glass ×0.45 over 28 % of the wall), fading
   // to the flat mean once a cell is < ~2.5 px (no shimmer); no new vertex data. ?cwin=0 off
   const vcwMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  // building-1 A6/A4: the LOD1 walls now carry the LOD0 window u (build_city.py wall_runs: whole windows per wall run, same bay /
+  // floor as LOD0) and the building seed (aCwS) → the window grid lines up with the near kit at the LOD switch, day glass gets the
+  // kit's per-window tone (winHash key 13, mean 1 → mean-preserving) and at night the same windows light up (keys 21/22/23, lit
+  // share / level shared with windows.js via WIN_U; far → the lit-share average, as windows.js). Tiles without aCwS (or ?bwh=0)
+  // keep the old world-space 3.4 × 3 m grid.
+  const CWS = BWH;
   if (Q.get('cwin') !== '0') { vcwMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCwP = (modelMatrix * vec4(transformed, 1.0)).xyz; vCwN = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;')
+    Object.assign(sh.uniforms, WIN_U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN; attribute float aCwS; varying vec3 vCwU;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCwP = (modelMatrix * vec4(transformed, 1.0)).xyz; vCwN = normalize(mat3(modelMatrix) * objectNormal); vCwU = vec3(uv, aCwS);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN; varying vec3 vCwU; uniform float uWinLit, uWinNight; float gCwE = 0.0; vec3 gCwL = vec3(0.0);\n' + WINHASH_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 t = normalize(vec2(-vCwN.z, vCwN.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / 3.4, vCwP.y / 3.0);
-        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(vCwN.y), 0.5);
+        bool sd = ${CWS ? 'vCwU.z > 0.5' : 'false'}; float bs = vCwU.z - 1.0; if (sd) g = vCwU.xy;
+        vec2 f = fract(g), w = fwidth(g), cl = floor(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(vCwN.y), 0.5);
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
-    vcwMat.customProgramCacheKey = () => 'city-vcw-c6'; }
+        float tone = sd ? mix(0.8, 1.2, fract(winHash(cl.x, cl.y, bs, 13.0) * 7.31)) : 1.0;
+        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45 * tone, win), fade);
+        if (sd) { vec3 lampA = mix(vec3(1.0, 0.69, 0.40), vec3(0.62, 0.77, 1.0), 0.15) * 2.2 * 0.78 * 0.42 * uWinLit;   // windows.js far average (level 2.2)
+          float lit = step(winHash(cl.x, cl.y, bs, 21.0), uWinLit);
+          vec3 lamp = mix(vec3(1.0, 0.69, 0.40), vec3(0.62, 0.77, 1.0), step(0.85, winHash(cl.x, cl.y, bs, 22.0)));
+          float br = mix(0.55, 1.0, winHash(cl.x, cl.y, bs, 23.0)) / 0.775;
+          gCwL = mix(lampA * 0.28, lamp * 2.2 * 0.78 * 0.42 * br * lit * win, fade) * uWinNight * step(abs(vCwN.y), 0.5); } }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gCwL;'); };
+    vcwMat.customProgramCacheKey = () => 'city-vcw-b1' + (CWS ? 's' : ''); }
   // city-7 (v0.20) coarse band: tiles on LOD2 inside the view wedge within ?cband= m (air, default 3.6 km) / ?cbandg= m (camera
   // < 120 m up, 2.6 km) also show their band file (build_city.py band_box: every building LOD2 leaves out as an oriented box,
   // position + colour only, ~46 B/building) — the 2.2–3.6 km mid-ground no longer drops to the sparse LOD2 boxes. Flat
@@ -117,6 +134,8 @@ async function build(scene, { camera, base, mats }) {
         groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;
       } else if (name === 'city_vcw') {   // city-6: LOD1 walls (all but industrial cladding) with the window grid
         o.material.dispose?.(); o.material = vcwMat; o.receiveShadow = true; o.castShadow = false; o.userData.cityWalls = true;
+        { const u1 = g.attributes.uv1, n = g.attributes.position.count, sd = new Float32Array(n);   // building-1: seed (uv1.y·997, as LOD0 aAge.z); 0 = none
+          if (u1) for (let i = 0; i < n; i++) sd[i] = Math.round(u1.getY(i) * 997) + 1; g.setAttribute('aCwS', new THREE.BufferAttribute(sd, 1)); if (u1) g.deleteAttribute('uv1'); }
       } else { o.material.dispose?.(); o.material = vcMat; o.receiveShadow = lod < 2; o.castShadow = false; o.userData.cityWalls = lod === 1; }
       o.name = 'city-l' + lod;
     });

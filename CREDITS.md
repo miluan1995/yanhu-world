@@ -152,3 +152,22 @@ Python 移植），均为本仓库自写代码。
 | The Base Mesh concrete_bollard | https://www.thebasemesh.com/asset/concrete-bollard | 石墩 |
 | The Base Mesh cast_iron_tree_grate_01 | https://www.thebasemesh.com/asset/cast-iron-tree-grate-01 | 树池箅子（1.2 m） |
 | 3dmodelscc0 AC_Unit_Outdoor（City Environment Pack） | https://3dmodelscc0.itch.io/city-environment-pack | 空调外机（×0.75） |
+
+## building-1（楼宇窗户：整窗对齐 / 统一窗哈希 / 室内盒 + 玻璃反射）
+代码移植（只移植算法，未拷贝任何贴图或模型；室内颜色全部是程序化数值，不用照片图集）：
+- **StrandedKitty/streets-gl**（`src/app/world/geometry/builders/WallsBuilder.ts`，commit 2412c8e）— MIT License,
+  Copyright (c) 2020-2023 StrandedKitty。按尖角（≥ 30°）分墙段、每段窗数 = round(段长/开间)、u 跨段累计、窗数 0 的段不画窗：
+  `app/src/modules/bldgwin.js wallRuns()` 与 `pipeline/build_city.py wall_runs()`。
+- **codedgar/three-fenestra**（`src/shader/chunks.ts` imRoomBoxUV、玻璃 Fresnel、公开窗哈希种子约定，commit d63feeb）— MIT License,
+  Copyright (c) 2026 Edgar Perez。`app/src/bldgkit.js`（?bd1=1 室内盒）、`app/src/modules/bldgwin.js`（共享窗哈希）。
+- **Gaxil/Unity-InteriorMapping**（`InteriorMapping.shader` 深度衰减，commit 7819425）— MIT License, Copyright (c) 2018 Gaxil（shader © 2013 Gil Damoiseaux）。
+  只移植 `col *= saturate(1 − dist / DepthFade)` 一行数学。
+上述三个 MIT 许可全文：Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to
+whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission
+notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT
+WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+THE USE OR OTHER DEALINGS IN THE SOFTWARE.

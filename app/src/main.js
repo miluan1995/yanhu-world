@@ -11,7 +11,8 @@ import { Controls } from './controls.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildRoads } from './roads.js';
 import { pbr, setAniso, facadeTexture, facadeEmissive, zl13Facade } from './materials.js';
-import { interiorWindows } from './windows.js';
+import { interiorWindows, WIN_U } from './windows.js';
+import { wallRuns, BWH, WIN_LIT_MAX } from './modules/bldgwin.js';   // building-1 A6 wall runs + A4 window contract
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
@@ -181,24 +182,26 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   for (const t of tris) for (const k of t) { rv.push(contour[k].x, y1, -contour[k].y); rn.push(0, 1, 0); ru.push(contour[k].x, contour[k].y); }
   let per = 0; const kw0 = kitWalls.length; let sliceK = 0;
   const kitOn = KIT && fac && fac.s <= 6 && b.f !== 'zl13' && (KIT_MODE === 'all' || !!b0.fac || (sliceK = inSlice(p))); if (kitOn && KIT_MODE === 'slice') kitSliceN++;
+  const runs = wallRuns(contour.map(v => [v.x, -v.y]), fBay);   // building-1 A6: whole windows per wall run (streets-gl rule; ?bwr=0 old)
   for (let k = 0; k < n; k++) {
     const A = contour[k], B = contour[(k + 1) % n];
     const ax = A.x, az = -A.y, bx = B.x, bz = -B.y, len = Math.hypot(bx - ax, bz - az);
     let nxv = -(bz - az), nzv = (bx - ax); const L = len || 1; nxv /= L; nzv /= L;
     wv.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
     for (let q = 0; q < 6; q++) wn.push(nxv, 0, nzv);
-    // u: whole bays per wall so windows never cut at corners; v: floors of 3 m
-    const bays = Math.max(1, Math.round(len / fBay));
+    // u: whole bays per wall run between sharp corners (building-1 A6: u keeps counting across runs, a run too short for one
+    // bay gets a plain wall), so windows never cut at corners; v: floors of 3 m
+    const bays = Math.max(1, Math.round(len / fBay)), [u0, u1] = runs[k];
     if (b.f === 'zl13') { const u1 = Math.max(1, Math.round(bays / 2)), v0 = -2 / b.h; wu.push(0, v0, u1, v0, u1, 1, 0, v0, u1, 1, 0, 1); } // whole-height 钟楼小区 facade, 2 bays per tile
     else if (shopB && b.h > gH + 0.5) {   // r13: ground floor gH tall (v 0..1 = shop row), upper floors fFl each from there
-      const u1 = bays, v0 = -2 / gH, yg = b.y + gH, v2 = 1 + (b.h - gH) / fFl; wu.push(0, v0, u1, v0, u1, 1, 0, v0, u1, 1, 0, 1);
+      const v0 = -2 / gH, yg = b.y + gH, v2 = 1 + (b.h - gH) / fFl; wu.push(u0, v0, u1, v0, u1, 1, u0, v0, u1, 1, u0, 1);
       wv.push(ax, yg, az, bx, yg, bz, bx, y1, bz, ax, yg, az, bx, y1, bz, ax, y1, az); for (let q = 0; q < 6; q++) wn.push(nxv, 0, nzv);
-      wu.push(0, 1, u1, 1, u1, v2, 0, 1, u1, v2, 0, v2);
+      wu.push(u0, 1, u1, 1, u1, v2, u0, 1, u1, v2, u0, v2);
       for (const q of [2, 4, 5]) wv[wv.length - 18 - 18 + q * 3 + 1] = yg;   // lower quad's top vertices → ground-floor line
     }
-    else { const u0 = 0, u1 = bays, v0 = -2 / fFl, v1 = b.h / fFl; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
+    else { const v0 = -2 / fFl, v1 = b.h / fFl; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
     per += len;
-    if (kitOn) kitWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
+    if (kitOn) kitWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, bays, u0, u1, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
       nF: Math.max(b.h / fFl - (fac.shop ? Math.max(4.3 - Math.max(fFl, 2.5), 0) / Math.max(fFl, 2.5) : 0), 1), seed: 0, st: fac.s, shop: fac.shop });
     clutterWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
   }
@@ -625,7 +628,11 @@ renderer.setAnimationLoop(() => {
   const wx = weather.state;
   lighting.update(sunDir, s.alt, wx, wx.vis || 15000, pos);
   const lk = lighting.lampK || 1;
-  wallMat.emissiveIntensity = (1 - day) * 0.9 * lk; zlMat.emissiveIntensity = (1 - day) * 0.9 * lk; if (stWallMat) stWallMat.emissiveIntensity = wallMat.emissiveIntensity;
+  // building-1 A4: the night lit share rises over the evening (litRatio = 0.6 × (1 − day)) at a constant lamp level, instead of
+  // every lit window fading in together (fenestra day↔night contract); same mean emission as before. ?bwh=0 → old ramp.
+  const winK = BWH ? THREE.MathUtils.smoothstep(1 - day, 0, 0.02) : 1 - day;
+  WIN_U.uWinLit.value = BWH ? WIN_LIT_MAX * (1 - day) : 0.6; WIN_U.uWinNight.value = winK * 0.9 * lk;
+  wallMat.emissiveIntensity = winK * 0.9 * lk; zlMat.emissiveIntensity = winK * 0.9 * lk; if (stWallMat) stWallMat.emissiveIntensity = wallMat.emissiveIntensity;
   props.update(day, lk, camera, dt);
   const lights = THREE.MathUtils.smoothstep(-s.alt, -0.05, 0.08); // on from ~3° above the horizon
   for (const l of landmarks) l.setNight && l.setNight(lights, lk);
