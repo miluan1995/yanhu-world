@@ -963,6 +963,8 @@ def glb(path, meshes, origin, images=None, nodes_in=None):
           if mat in ('city_wall', 'city_roof'):
               attrs['TEXCOORD_1'] = add_acc(np.array(m.A, np.float32), 'VEC2'); attrs['TEXCOORD_2'] = add_acc(np.array(m.F, np.float32), 'VEC2')
               if mat == 'city_roof': attrs['TEXCOORD_3'] = add_acc(np.array(m.R, np.float32), 'VEC2')
+          if mat == 'city_vcw':   # LOD1 per-building bay / floor for city.js window grid
+              attrs['TEXCOORD_2'] = add_acc(np.array(m.F, np.float32), 'VEC2')
           idx = np.array(m.I, np.uint32)
           if mat in ('city_road', 'city_walk', 'city_water') and len(idx):   # city-4: wind every triangle to face its vertex normal
               T3 = idx.reshape(-1, 3); PP = np.array(m.P, np.float64); NN = np.array(m.N, np.float64)
