@@ -15,6 +15,7 @@ import { interiorWindows } from './windows.js';
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
+import { LOOKDEV_TREE, buildTreeLookdev, treeLookdevCam } from './modules/treelook.js';   // det-tree-1 tree lookdev (?lookdev=tree, default off)
 import { KIT, KIT_MODE, KIT_SLICE, KIT_STREETS, KIT_SPAL, kitProps, lookdevBuildings, LOOKDEV as KIT_LOOKDEV } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all) + lookdev row (?shot=lookdev_bldg)
 import { ROOF_ON, RoofAcc, roofKind, buildRoof, canopy, obb, patchRoofMat } from './roofs.js';
 import { buildClutter } from './clutter.js';
@@ -145,6 +146,7 @@ const SHOTQ = new URLSearchParams(location.search).get('shot');
 // a changed number rebuilds that building's height + facade grid on reload. ?bfl=0 ignores the table.
 const BFL = new URLSearchParams(location.search).get('bfl') !== '0' ? (await fetchJSON('bldg_floors.json').catch(() => null))?.b : null;
 const LDB = SHOTQ === 'lookdev_bldg' && FAC ? lookdevBuildings(heightAt) : [];
+if (LOOKDEV_TREE) await buildTreeLookdev(scene, heightAt);   // det-tree-1: ?lookdev=tree row of 5 street 国槐 (treelook.js; &tree2=1 new generator)
 const kitWalls = [];
 // module-m4 slice mode (?bkit=slice): only buildings whose footprint centroid is within KIT_SLICE.dist m of the slice street's OSM
 // centrelines (红旗街) get the kit; aFac.y + 2 marks them for the shader
@@ -394,6 +396,7 @@ const LOOKDEV = { veg: '1080.2,-39.2,3064.9,1074.3,-37.9,3065.7,62', road: '1069
   furnkit: '1098.0,-39.2,3310.3,1088.3,-38.6,3279.7,55',
   marks: '1085.0,-34.0,3138.9,1079.1,-41.0,3117.7,55' };   // marks (module-m3b M1 r1): 7 m over the northbound lanes at st 1134 looking north over the diamonds (st 1120) and arrows (st 1099)   // furnkit: eye level on the west walk (st 1304) looking along the opt-in M3 kit board (signs, guardrails, railings)
 let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev') || (sp.get('shot') || '').replace(/^lookdev_/, '')];
+  if (LOOKDEV_TREE) { document.body.classList.add('shot'); return treeLookdevCam(heightAt); }   // det-tree-1 lookdev cameras (&ldcam=2m|15m|80m|back)
   if (SHOTQ === 'lookdev_bldg' && LDB.length) { const c = KIT_LOOKDEV.cam, g = heightAt(c[0], c[2]);   // module-m4 M4 lookdev camera (world metres)
     document.body.classList.add('shot'); return { p: new THREE.Vector3(c[0], g + c[1], c[2]), t: new THREE.Vector3(c[3], g + c[4], c[5]), fov: c[6] }; }
   if (!q) return null;
