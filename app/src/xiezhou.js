@@ -14,7 +14,7 @@
 //   precinct from the OSM wall (way 520809995). Everything else — bay widths, depths, the axis spacing, gate/tower heights,
 //   colours (green glaze + yellow ridges, vermilion columns/walls, grey brick) — is 【估】.
 import * as THREE from 'three';
-import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
+import { fetchJSON, fetchArrayBuffer, singleFlight } from './data-loader.js';
 import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
 
@@ -91,20 +91,72 @@ function cypress(acc, x, y, z, h, r) {   // cone crown on a short trunk 【估�
     acc.tri([x + Math.cos(a0) * r, y + h * 0.25, z + Math.sin(a0) * r], top, [x + Math.cos(a1) * r, y + h * 0.25, z + Math.sin(a1) * r], C.cypress); }
 }
 
-export async function init(scene, { camera, base, renderer }) {
+const xiezhouInitByScene = new WeakMap();
+
+function validMeta(meta) {
+  const E = meta?.extent, T = meta?.terrain;
+  return !!(E && [E.x0, E.x1, E.z0, E.z1].every(Number.isFinite) && E.x1 > E.x0 && E.z1 > E.z0 &&
+    T && typeof T.file === 'string' && Number.isInteger(T.n) && T.n > 1 &&
+    Number.isFinite(T.step) && T.step > 0 && Array.isArray(meta.temple?.wall) && Array.isArray(meta.roads));
+}
+
+export function init(scene, context) {
   if (Q.get('xz') === '0') return null;
-  const B = base + 'xiezhou/';
-  const meta = await fetchJSON(B + 'meta.json');
-  const E = meta.extent, cx = (E.x0 + E.x1) / 2, cz = (E.z0 + E.z1) / 2, R = +(Q.get('xzr') || 7000);
-  let done = false;
+  const existing = xiezhouInitByScene.get(scene);
+  if (existing) return existing;
+  const task = initOnce(scene, context);
+  xiezhouInitByScene.set(scene, task);
+  return task;
+}
+
+function initOnce(scene, { camera, base, renderer }) {
+  const B = base + 'xiezhou/', R = +(Q.get('xzr') || 7000);
+  let meta = null, status = 'idle', attempts = 0, retryAt = 0, busy = false;
+  const diagnostic = window.__xiezhouState = { status, attempts: 0, metaRequests: 0, lastError: null };
+  const getMeta = singleFlight(async () => {
+    if (meta) return meta;
+    diagnostic.metaRequests++;
+    const value = await fetchJSON(B + 'meta.json');
+    if (!validMeta(value)) { const error = new Error('Invalid Xiezhou meta.json structure'); error.retryable = false; throw error; }
+    meta = value;
+    return meta;
+  });
   const tick = async () => {
-    if (done) return; const p = camera.position;
-    if (Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
-    done = true; window.__cityBusy = (window.__cityBusy || 0) + 1;
-    try { await build(scene, meta, B, renderer); } catch (e) { console.error('xiezhou', e); } finally { window.__cityBusy--; }
+    if (status === 'loading' || status === 'loaded' || status === 'failed' || Date.now() < retryAt) return;
+    status = diagnostic.status = 'loading';
+    try {
+      const loadedMeta = await getMeta();
+      const p = camera.position, E = loadedMeta.extent;
+      if (Math.hypot(Math.max(Math.abs(p.x - (E.x0 + E.x1) / 2) - 1600, 0),
+        Math.max(Math.abs(p.z - (E.z0 + E.z1) / 2) - 1600, 0)) > R) {
+        status = diagnostic.status = 'idle';
+        return;
+      }
+      busy = true;
+      window.__cityBusy = (window.__cityBusy || 0) + 1;
+      await build(scene, loadedMeta, B, renderer);
+      status = diagnostic.status = 'loaded';
+      diagnostic.lastError = null;
+      clearInterval(iv);
+    } catch (error) {
+      diagnostic.lastError = error?.message || String(error);
+      if (error?.retryable === false) {
+        status = diagnostic.status = 'failed';
+        clearInterval(iv);
+      } else {
+        attempts++;
+        status = diagnostic.status = 'retry_wait';
+        diagnostic.attempts = attempts;
+        retryAt = Date.now() + Math.min(30000, 750 * (2 ** Math.min(attempts - 1, 5)));
+      }
+      console.error('xiezhou', error);
+    } finally {
+      if (busy) { window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1); busy = false; }
+    }
   };
-  const iv = setInterval(() => { if (done) clearInterval(iv); else tick(); }, 300);
-  return { meta };
+  const iv = setInterval(() => { void tick(); }, 300);
+  void tick();
+  return { state: diagnostic, get meta() { return meta; } };
 }
 
 async function build(scene, meta, B, renderer) {
