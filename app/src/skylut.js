@@ -283,7 +283,7 @@ export class Sky2 {
       this._pass(this.qT, this.tr, [0, 0, 256, 64]); this._pass(this.qM, this.msRT, [0, 0, 32, 32]); this.key1 = ''; }
     const hc = Math.max((camera.position.y - S2.wl.value) * 0.001, 0.002);
     const k1 = sunDir.x.toFixed(4) + sunDir.y.toFixed(4) + sunDir.z.toFixed(4) + '|' + (hc * 1000 / 2).toFixed(0);   // sun or eye height (2 m steps); never yaw
-    if (k1 !== this.key1) { this.key1 = k1; this.U.uHC.value = hc; this.U.uSunZ.value = sunDir.y; this._pass(this.qA, this.atl, [0, 0, ATW, ATH]); this.builds = (this.builds || 0) + 1; }
+    if (k1 !== this.key1) { this.key1 = k1; this.U.uHC.value = hc; this.U.uSunZ.value = sunDir.y; this._pass(this.qA, this.atl, [0, 0, ATW, ATH]); this.builds = (this.builds || 0) + 1;  if (QS.get('s2diag') === '1' && this.builds <= 4) this._diag(aod, hc); }
     S2.sun.value.copy(sunDir);
     const Tr = sunT(K.aodRef, el), lumT = 0.2126 * Tr[0] + 0.7152 * Tr[1] + 0.0722 * Tr[2], Et = sunLum0 / Math.max(lumT, 1e-3);
     S2.E.value.setScalar(Et);                                                     // TOA sun (white) — direct sun / clouds
@@ -291,4 +291,13 @@ export class Sky2 {
     S2.sunMax.value = skyMax; this.Et = Et;
   }
 }
+// sky-1 loop 2 diagnostic (?s2diag=1): atlas texels (sky-view / AP / transmittance copy) + the scale terms → console (shots logs)
+Sky2.prototype._diag = function (aod, hc) {
+  try { const r = this.r, b = new Uint16Array(4), f = THREE.DataUtils.fromHalfFloat, px = (x, y) => { r.readRenderTargetPixels(this.atl, x, y, 1, 1, b); return [f(b[0]), f(b[1]), f(b[2])].map((v) => +v.toPrecision(4)); };
+    const sv = {}; for (const v of [5, 20, 40, 52]) for (const u of [0, 96, 191]) sv[u + ',' + v] = px(u, 128 + v);
+    const ms = []; for (const [x, y] of [[16, 0], [31, 0], [16, 16]]) { const bb = new Uint16Array(4); r.readRenderTargetPixels(this.msRT, x, y, 1, 1, bb); ms.push([f(bb[0]), f(bb[1]), f(bb[2])].map((v) => +v.toPrecision(4))); }
+    console.log('s2diag A ' + JSON.stringify({ b: this.builds, aod: +aod.toFixed(4), hc: +hc.toFixed(4), sunZ: +this.U.uSunZ.value.toFixed(4), mieS: this.U.uMieS.value.toArray().map((v) => +v.toPrecision(3)), g: this.U.uG.value, amt: S2.amt.value, E: S2.E.value.x.toPrecision(4), Ec: S2.Ec.value.toArray().map((v) => +v.toPrecision(4)), expo: +r.toneMappingExposure.toFixed(4) }));
+    console.log('s2diag SV ' + JSON.stringify(sv));
+    console.log('s2diag MS ' + JSON.stringify(ms) + ' TR ' + JSON.stringify([px(0, 236), px(128, 236), px(255, 236), px(128, 268)]) + ' AP ' + JSON.stringify([px(16 * 32 + 16, 16), px(31 * 32 + 16, 16), px(31 * 32 + 16, 48)]));
+  } catch (e) { console.log('s2diag ERR ' + e.message); } };
 export const _GLSL = { GATLAS, GPASS, FS_T, FS_MS, FS_ATL, DOME_FS };   // offline GLSL check (work harness)
