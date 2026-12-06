@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-06 23:58 CST · 共 66 个资产 · main f887184
+更新: 2026-12-07 17:20 CST · 共 67 个资产 · main f887184
 
-按类别: 小摆件 18 · 道路断面 12 · 建筑模块 11 · 树木 6 · 纹理图集 4 · 特色建筑 3 · 公共载具 3 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 地面 1 · 工具 1
+按类别: 小摆件 18 · 道路断面 12 · 建筑模块 11 · 树木 6 · 纹理图集 4 · 特色建筑 3 · 公共载具 3 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 地面 1 · 工具 1 · 建筑资产 1
 
-按状态: main 已上线 37 · 缺口 13 · 仅分支 11 · 研究/未过 5
+按状态: main 已上线 37 · 缺口 13 · 仅分支 12 · 研究/未过 5
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -14,7 +14,6 @@
 4. 运行 `python3 tools/assets/registry_check.py --write`（校验 + 重新生成本 README 和每张资产卡），0 错误才能汇报；
 5. 新资产：新增一条记录（id 用 kit 前缀：xs. fu. bm. ve. env. mat. lm. tex.），同样跑一遍。
 合并进 main 时把 `status` 改为 `live_main`、`live_version` 设为该版本。未知写【待确认】，估计写【估】，推断写【推断】。
-
 ## 索引
 
 | 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |
@@ -27,6 +26,7 @@
 | [建筑 lookdev 台](tool.lookdev.bldg.md) `tool.lookdev.bldg` | 工具 | v1 | 仅分支 | det-bldg-1 / &bcam=2m|15m|80m|night (shots lookdev_bldg_*) | 0 / 0 | — |
 | [板楼标准开间](bm.bay_slab.md) `bm.bay_slab` | 建筑模块 | v2 | 仅分支 | det-bldg-1 / ?bldg2=1 | 0 / 0 | det-bldg-1 R2: 加强 reveal 阴影 |
 | [2000s 白瓷砖住宅](bm.bay_tile_white.md) `bm.bay_tile_white` | 建筑模块 | v2 | 仅分支 | det-bldg-1 / ?bldg2=1 | 0 / 0 | det-bldg-1 R2 (fwidth fade + 防盗网/阳台) |
+| [可复用建筑资产套件 v1](bm.building_kit_v1.md) `bm.building_kit_v1` | 建筑资产 | v1 | 仅分支 | feat/blender-reusable-building-kit-v1 / 默认 | 3736 / 20 | 补齐组件 API 和固定镜头 contact sheet；由仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v3 | 仅分支 | grass-2 / ?gr3=1 | — | L25 gate: pick gr4lb (2.5 overshoots L* 45 vs 38 → expect 1.8 or lower), R1 curved/clumped blades + GL 0, eye_noon ≤ base+.002 → v4 branch_only |
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v3 | 仅分支 | det-road-1 / ?rd4=1 (&rd4r2=0 关 R2) | — | R3: 单张打包 RGBA8 256² / 1 m tile (r 亮度 g 高度 b 粗糙 a AO) = 349 525 B ✓, 斜率由高度导数求; 删 2048²/1024² 路径; 固定 k=2.197 去 ReadPixels; 空隙密度减半, 石子 16→10–12 mm, 2 m Lsd ≤30; 补 CREDITS night-street MIT; 40 m 重拍 |
