@@ -34,9 +34,11 @@ export function vgrParams(Q) {
 // Weighted by camera height above the brine (full ≤ ?gr3h0 16 m → off at ?gr3h1 28 m): the eye-level photos read yellow-green
 // (D1/13 b* +37) while the drone stills veg-grade was tuned on read dark olive — drone views keep veg-grade's look.
 // per kind: albedo chroma target (linear r/g, b/g; GRASS2 F4), dry fraction (F1: lawn .12 / verge .35), dry-tip fraction + blend
-// b/g sits at the low end of the palettes because the lit photo verge is b/g .10 (D1/13) and sky light still adds blue on top 【choice】
-export const G3K = { belt: [0.70, 0.14, 0.20, 0.25, 0.18], bed: [0.58, 0.22, 0.12, 0.25, 0.18], lawn: [0.66, 0.16, 0.12, 0.25, 0.18],
-  median: [0.74, 0.13, 0.25, 0.35, 0.25], verge: [0.82, 0.12, 0.35, 0.50, 0.35] };
+// Chroma targets sit OUTSIDE GRASS2's AAA palettes (lawn r/g .5–.65, b/g .18–.25) on purpose: the lit D1/13 verge is r/g .84 b/g .08 in
+// display linear, and sky light + AgX still add blue on top, so the albedo keeps the graded blue (≈ 0) and only moves red up
+// (SwiftShader preview SS1 with the palette values: lit b/g .67–.70, a grey khaki) 【choice, measured】. 观景台 beds stay closer to the city 地被 (G-02 b/g .39).
+export const G3K = { belt: [0.80, 0.06, 0.20, 0.25, 0.18], bed: [0.62, 0.15, 0.12, 0.25, 0.18], lawn: [0.76, 0.07, 0.12, 0.25, 0.18],
+  median: [0.82, 0.06, 0.25, 0.35, 0.25], verge: [0.88, 0.05, 0.35, 0.50, 0.35] };
 const LUMW = [0.2126, 0.7152, 0.0722], Y = (c) => c[0] * LUMW[0] + c[1] * LUMW[1] + c[2] * LUMW[2];
 const TEXM = [0.316, 0.233, 0.104];   // linear mean of grass_col.jpg (= grass.js GRASS_TEX_MEAN)
 // dryness quantile: field D' (normalised in G3LIB, ≈ N(.5, .25)) → threshold t for a dry fraction f (numpy port, work/grass-2/tools/drystats.py)
