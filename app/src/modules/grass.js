@@ -20,7 +20,7 @@ import { WIND } from '../wind.js';
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
-export const GR2 = Q.get('gr2') === '1';   // grass-1: opt-in while gated
+export const GR2 = Q.get('gr2') !== '0';   // grass-1: default on after GPU gate 12/12 (?gr2=0 = off = pre-grass-1 look)
 const MOB = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');   // phone tier: half the instances, ring 7.5 m
 export const GRP = {
   s: num('gr2s', MOB ? 0.13 : 0.11),      // tuft spacing m (4 blades per tuft → ≈ 330 blades / m² before thinning; loop 1 had 3 @ 13 cm: sparse dark ticks)

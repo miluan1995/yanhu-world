@@ -16,7 +16,7 @@ export function vgrParams(Q) {
   const on = Q.get('vgr') !== '0';   // veg-grade-1: default on after gate 12/12 (?vgr=0 = off = pre-veg-grade look)
   const P = { k: n('vgrk', 0.3), kn: n('vgrn', 1.0), d0: n('vgrd0', 40), d1: n('vgrd1', 220), s: n('vgrs', 1.3), r: n('vgrr', 0.88),
     g: n('vgrg', 1), c: n('vgrc', 0.15), cs: n('vgrcs', 1.2), h0: n('vgrh0', 4), h1: n('vgrh1', 25),
-    soft: Q.get('gr2') === '1' && Q.get('gr2soft') !== '0' };   // grass-1: soft clump field (the hard Voronoi cells read as polygons at eye level)
+    soft: Q.get('gr2') !== '0' && Q.get('gr2soft') !== '0' };   // grass-1: soft clump field (the hard Voronoi cells read as polygons at eye level)
   const x = (Q.get('vgrx') || '').split(',').filter(Boolean);   // material groups left ungraded
   return { on, P, x, U: { uVgr: { value: new Float32Array([P.k, P.kn, P.d0, P.d1]) }, uVgr2: { value: new Float32Array([P.s, P.r, P.h0, P.h1]) },
     uVgr3: { value: new Float32Array([P.c, P.cs, 0, 0]) } } };
