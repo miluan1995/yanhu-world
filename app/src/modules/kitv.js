@@ -101,20 +101,21 @@ export function kitTreePits() { return KIT2 && ({ ...PLACE_FALLBACK, ...(manifes
 // 国槐 young street tree, 运城园林绿化服务中心 2024 补栽 spec: 胸径 15 cm (r 0.075 m at 1.3 m), 分枝点 2.8 m, 冠幅 3 m
 export const GUOHUAI = { trunk: { height: 3.4, r0: 0.09, taper: 0.42, flare: 0.03, forkH: 2.8, limbs: 4, limbEl: 0.95, limbLen: 0.75, limbR: 0.05, twigs: 3 },
   crown: { cards: 56, cy: 4.15, rx: 1.5, ry: 1.3, seed: 29, spread: 0.5, size: [0.8, 0.4] }, colour: [0.27, 0.42, 0.2] };   // HSL 【估】 summer 国槐 dark green
-function leafCard(size = 128, seed = 41) {   // own procedural compound-leaf card (国槐 small ovate leaflets), luminance only
+function leafCard(size = 128, seed = 41, cov = null) {   // own procedural compound-leaf card (国槐 small ovate leaflets), luminance only
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   g.clearRect(0, 0, size, size);
   for (let k = 0; k < 260; k++) { const a = r() * 6.283, d = Math.pow(r(), 0.6) * size * 0.42, x = size / 2 + Math.cos(a) * d, y = size / 2 + Math.sin(a) * d, L = (150 + r() * 100) | 0;
     g.save(); g.translate(x, y); g.rotate(r() * 6.283); g.fillStyle = `rgb(${(L * 0.92) | 0},${L},${(L * 0.8) | 0})`; g.beginPath(); g.ellipse(0, 0, size * 0.03, size * 0.016, 0, 0, 6.283); g.fill(); g.restore(); }
+  if (cov) return cov(cv, 0.5);   // L20 gate: coverage-preserving mips + un-premultiplied colour (grass.js) — plain mips gave grey card quads + dark fringe
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 // trees [[x, y, z, yaw]] → Group of 600 m cells (THREE.LOD: shown to 400 m + cell radius, kit tree LOD), 2 draws per cell
-export function kitTrees(list, V) {
+export function kitTrees(list, V, cov = null) {
   const grp = new THREE.Group(); grp.name = 'kit2-trees'; if (!list.length) return { grp, stats: { trees: 0, draws: 0, tris: 0 } };
   const T = { ...V.M2.trunk, ...GUOHUAI.trunk }, C = GUOHUAI.crown, TK = V.treeTrunk(T);
   const crown = V.leafCrownLobed(TK.tips, C.cards, C.cy, C.rx, C.ry, C.seed, V.M2.crown.tint, V.M2.crown.bright, C.spread, C.size);
   const trunkMat = new THREE.MeshStandardMaterial({ color: V.M2.bark.color, roughness: 0.9 }); V.barkDetail(trunkMat, V.M2.bark);
-  const crownMat = new THREE.MeshStandardMaterial({ map: leafCard(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true });
+  const crownMat = new THREE.MeshStandardMaterial({ map: leafCard(128, 41, cov), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true });
   const cells = new Map(); for (const t of list) { const k = Math.floor(t[0] / 600) + "," + Math.floor(t[2] / 600); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); }
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); const st = { trees: list.length, draws: 0, tris: 0, cells: cells.size };
@@ -133,7 +134,7 @@ export function kitTrees(list, V) {
 }
 // lamps + trees for every kit carriageway (built once; independent of the per-segment prop budget). H = heightAt.
 // FurnKit / ITEMS come from furniture.js, V = vegetation.js exports, G = streetkit { resample, frames, layout } (no import cycles).
-export function kitStreetLife(root, K, H, { FurnKit, V, G }) {
+export function kitStreetLife(root, K, H, { FurnKit, V, G, cov = null }) {
   if (!KIT2) return null;
   const P = { ...PLACE_FALLBACK, ...(manifest?.placement || {}) }, fk = new FurnKit({ name: 'kit2-lamps' }), trees = [], per = {};
   for (const r of K) {
@@ -145,7 +146,7 @@ export function kitStreetLife(root, K, H, { FurnKit, V, G }) {
     per[r.id] = { arch: pl.arch, lamps: pl.lamps.length, trees: pl.trees.length };
   }
   const lg = new THREE.Group(); lg.name = 'kit2-lamps'; const ls = fk.build(lg); root.add(lg);
-  const { grp, stats } = kitTrees(trees, V); root.add(grp);
+  const { grp, stats } = kitTrees(trees, V, cov); root.add(grp);
   const out = { lamps: ls, trees: stats, per };
   if (typeof window !== 'undefined') window.__kitv = { ...(window.__kitv || {}), life: out };
   return out;
