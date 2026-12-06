@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "test:data-loader": "node --test test/data-loader.test.js"
+    "test:data-loader": "node --test test/data-loader.test.js",
+    "validate:data": "node ../tools/validate-data.mjs public/data"
   },
   "dependencies": {
     "three": "^0.187.0"
