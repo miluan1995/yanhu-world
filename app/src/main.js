@@ -40,6 +40,7 @@ const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 60
 const Q = new URLSearchParams(location.search).get('q') || 'high';
 const lighting = new Lighting(renderer, scene, camera, { mobile: isMobile, quality: Q });
 window.__yhRegister = (root) => lighting.register(root);
+if (new URLSearchParams(location.search).get('propd') === '1') window.__yhLighting = lighting;   // det-prop-1 R2: kitv.js lamp night tick (?propd=1 only)
 // r5: per-frame draw-call accounting (renderer.info over the whole frame: shadow maps + mirror + main + post), exposed
 // as window.__yhDraw for the CI shots (tools/shots) — exclusive counts per render() call, labelled by camera
 renderer.info.autoReset = false;

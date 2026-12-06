@@ -146,6 +146,7 @@ export function kitStreetLife(root, K, H, { FurnKit, V, G, cov = null }) {
     per[r.id] = { arch: pl.arch, lamps: pl.lamps.length, trees: pl.trees.length };
   }
   const lg = new THREE.Group(); lg.name = 'kit2-lamps'; const ls = fk.build(lg); root.add(lg);
+  if (new URLSearchParams(location.search).get('propd') === '1') { const L = window.__yhLighting; if (L) { const tk = () => { fk.night(L.su?.sunPosition?.value); requestAnimationFrame(tk); }; tk(); } }   // det-prop-1 R2: kit lamps glow at night (?propd=1)
   const { grp, stats } = kitTrees(trees, V, cov); root.add(grp);
   const out = { lamps: ls, trees: stats, per };
   if (typeof window !== 'undefined') window.__kitv = { ...(window.__kitv || {}), life: out };
