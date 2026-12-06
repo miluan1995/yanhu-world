@@ -24,7 +24,10 @@ const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
 export const GR2 = Q.get('gr2') !== '0';
 export const GR3 = GR2 && (Q.get('gr3') === '1' || Q.get('gr4') === '1');
 export const GR4 = GR2 && Q.get('gr4') === '1';   // det-grass-1 (?gr4=1, implies gr3): R0 belt brightness (veggrade.js P.g4)
-export const GR4B = GR4 && Q.get('gr4b') !== '0';   // det-grass-1 R1 (on under gr4; &gr4b=0 = R0 only): 7-vert/5-tri curved blades in outward-leaning clusters
+export const GR4B = GR4 && Q.get('gr4b') === '1';   // det-grass-1 R1b (&gr4b=1 on top of ?gr4=1; off by default → ?gr4=1 = R0 only): 7-vert/5-tri curved blades bunched into clumped tufts
+// R1b knobs (work/det-grass-1/RESEARCH.md; values marked 【估】 are estimates): tuft cell .24 m 【估】(Pesce tuft mottle .22 m), root pull .55 【估】,
+// blade root ×gr4br .38 → tip 1.05 (≥ 2.5×, skill F3) + root AO .62 to t .26 (field-grass), blades take √(belt lift) not the full lift (R1 read pale).
+const R1B = { ts: num('gr4ts', 0.24), pull: num('gr4tp', 0.55), root: num('gr4br', 0.38), tip: num('gr4bt', 1.05), bl: num('gr4bl', 0.5) };
 const glf = (v) => { const t = String(+v); return /[.e]/.test(t) ? t : t + '.0'; };   // grass-2: off by default while gated (work/ref-grass-2/GRASS2.md)   // grass-1: default on after GPU gate 12/12 (?gr2=0 = off = pre-grass-1 look)
 const MOB = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');   // phone tier: half the instances, ring 7.5 m
 export const GRP = {
@@ -165,15 +168,20 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
         float dist = length( vec3( bp.x - uGrCam.x, gy - uGrCam.y, bp.y - uGrCam.z ) );
         float keep = 1.0 - smoothstep( uGrP.z, uGrP.w, dist ), hs = grH( cell + 0.37 );
         ok *= step( hs, keep ) * step( 0.3, dist );
-        vec3 cl = grClump( bp / uGrB.w );
+        vec3 cl = grClump( bp / uGrB.w );${GR4B ? `
+        // R1b tufts: nearest jittered tuft point (${glf(R1B.ts)} m cells); roots pulled toward it, cells far from it thinned → bunches with gaps
+        vec3 tf = grClump( bp / ${glf(R1B.ts)} ); vec2 tc = bp + tf.yz * ${glf(R1B.ts)}; float td = length( tf.yz );
+        float th = tf.x, th2 = fract( th * 13.7 + 0.31 ), th3 = fract( th * 29.1 + 0.73 );
+        ok *= step( grH( cell * 2.3 + 0.19 ), 1.0 - smoothstep( 0.32 + 0.2 * th2, 0.62 + 0.2 * th2, td ) );   // gaps between tufts
+        ok *= step( grH( cell + position.x * 4.9 + 0.63 ), 0.5 + 0.5 * th3 + 0.25 * ( 1.0 - td ) );   // 2–4 blades per cell, fuller at the tuft centre` : ''}
         float bi = position.x, t = position.y, sd = position.z;
         float hb = grH( cell + bi * 1.37 + 0.11 ), hb2 = grH( cell * 1.3 + bi * 2.11 + 0.5 );
-        float H = pal.w * uGrB.y * ( 0.78 + 0.44 * cl.x ) * ${GR4B ? '( 0.7 + 0.45 * hb )' : '( 0.8 + 0.4 * hb )'} * mix( 0.55, 1.0, keep );
-        float W = uGrB.x * ${GR4B ? '( 0.82 + 0.42 * hb2 )' : '( 0.75 + 0.5 * hb2 )'} * mix( 1.8, 1.0, keep );
+        float H = pal.w * uGrB.y * ( 0.78 + 0.44 * cl.x ) * ${GR4B ? '( 0.85 + 0.3 * hb ) * ( 0.85 + 0.55 * th ) * ( 1.12 - 0.3 * td )   /* R1b: tuft height ×.85–1.4 【估】, centre blades taller */' : '( 0.8 + 0.4 * hb )'} * mix( 0.55, 1.0, keep );
+        float W = uGrB.x * ${GR4B ? '( 0.82 + 0.42 * hb2 ) * ( 0.85 + 0.35 * th2 )' : '( 0.75 + 0.5 * hb2 )'} * mix( 1.8, 1.0, keep );
         float ang = cl.x * 3.77 + hb * 3.0 + bi * 2.1; vec2 fd = vec2( cos( ang ), sin( ang ) );
-        float ra = bi * 1.571 + hs * 6.2832; vec2 b0 = bp + vec2( cos( ra ), sin( ra ) ) * ${GR4B ? '( 0.02 + 0.02 * hb2 )' : '( 0.01 + 0.012 * hb2 )'};
+        float ra = bi * 1.571 + hs * 6.2832; vec2 b0 = ${GR4B ? `mix( bp, tc, ${glf(R1B.pull)} ) + vec2( cos( ra ), sin( ra ) ) * ( 0.008 + 0.012 * hb2 )` : 'bp + vec2( cos( ra ), sin( ra ) ) * ( 0.01 + 0.012 * hb2 )'};
         vec2 aw = -cl.yz; float al = length( aw ); aw = al > 1e-3 ? aw / al : fd;
-        vec2 lean = ${GR4B ? 'normalize( vec2( cos( ra ), sin( ra ) ) * 0.6 + aw * 0.25 + fd * 0.15 + 1e-4 ) * ( 0.22 + 0.4 * hb2 )' : 'normalize( mix( fd, aw, 0.5 ) + 1e-4 ) * ( 0.25 + 0.35 * hb2 )'};   // tip offset / height ≈ 14–31° (grass leaves are erectophile, ~67° mean inclination)
+        vec2 lean = ${GR4B ? 'normalize( ( b0 - tc ) / max( length( b0 - tc ), 1e-3 ) * 0.7 + vec2( cos( ra ), sin( ra ) ) * 0.2 + fd * 0.1 + 1e-4 ) * ( 0.18 + 0.35 * th3 ) * ( 0.6 + 0.9 * min( td, 0.7 ) ) * ( 0.85 + 0.3 * hb2 )   /* R1b: fan out from the tuft point; curvature per tuft */' : 'normalize( mix( fd, aw, 0.5 ) + 1e-4 ) * ( 0.25 + 0.35 * hb2 )'};   // tip offset / height ≈ 14–31° (grass leaves are erectophile, ~67° mean inclination)
         // one wind (wind.js uWind) + the same down-wind gust train as windSway → the lawn ripples with the trees / hedge cards
         vec2 D = uWind.xy; float v = uWind.z, tt = uWind.w, sw = dot( bp, D ) - v * tt;
         float gG = 0.55 + 0.8 * ( 0.5 + 0.5 * sin( 0.105 * sw ) ) * ( 0.5 + 0.5 * sin( 0.042 * sw + 1.3 ) );
@@ -200,9 +208,9 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
           gB = mix( gB, dot( gB, vec3( 0.2126, 0.7152, 0.0722 ) ) * 1.15 * G3STRAW, 0.85 * dryT );
           g = mix( g, gB, 1.0 - smoothstep( uVg3.w, uVg3b.x, abs( uGrCam.y - uGrB2.y ) ) ); }` : ''}
         c = mix( c, g, clamp( uGrLk, 0.0, 1.0 ) );
-        ${G3 ? `{ c *= uGrB2.x * ( 0.92 + 0.16 * grH( cell + bi * 3.7 + 0.9 ) ) * mix( ${GR4 ? glf(V.P.g4p.root) : '0.55'}, 1.35, t );${GR4 ? ' c *= uGrPal3[ code ].w;   // det-grass-1 R0: root ×gr4root, belt lift' : ''}   // grass-2 F3: root ×.55 → tip ×1.35 (≥ 2.5×; was .82 → 1.15)
+        ${G3 ? `{ c *= uGrB2.x * ( 0.92 + 0.16 * grH( cell + bi * 3.7 + 0.9 ) ) * ${GR4B ? `pow( max( uGrPal3[ code ].w, 1e-3 ), ${glf(R1B.bl)} ) * ( 0.86 + 0.3 * th ) * vec3( 1.0 + 0.06 * ( th2 - 0.5 ), 1.0, 1.0 - 0.12 * ( th2 - 0.5 ) ) * mix( ${glf(R1B.root)}, ${glf(R1B.tip)}, pow( t, 0.8 ) ) * mix( 0.62, 1.0, smoothstep( 0.0, 0.26, t ) )   /* R1b: per-tuft value .86–1.16 + hue drift (field-grass), dark base → tip, root AO */` : `mix( ${GR4 ? glf(V.P.g4p.root) : '0.55'}, 1.35, t )`};${GR4 && !GR4B ? ' c *= uGrPal3[ code ].w;   // det-grass-1 R0: root ×gr4root, belt lift' : ''}   // grass-2 F3: root ×.55 → tip ×1.35 (≥ 2.5×; was .82 → 1.15)
           vec4 p3 = uGrPal3[ code ]; float yc = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-          c = mix( c, yc * G3TIP, 0.5 * t * t );   // yellower tip: r/g .9, b/g .22
+          c = mix( c, yc * G3TIP, ${GR4B ? '0.35' : '0.5'} * t * t );   // yellower tip: r/g .9, b/g .22
           float dtip = step( grH( cell + bi * 5.3 + 0.27 ), p3.y ) * smoothstep( 1.0 - p3.z, 1.0, t );
           vGrCol = mix( c, yc * 1.1 * G3STRAW, 0.8 * dtip ); }` : `c *= uGrB2.x * ( 0.92 + 0.16 * grH( cell + bi * 3.7 + 0.9 ) ) * mix( 0.82, 1.15, t );   // lift (loop 1 read darker than the grazing-lit ground) · root shade (not near-black) → lighter tip
         vGrCol = mix( c, c * vec3( 1.06, 1.02, 0.82 ), 0.5 * t );`}
