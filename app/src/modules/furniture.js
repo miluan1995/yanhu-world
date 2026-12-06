@@ -15,9 +15,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KIT2, KIT_DIMS } from './kitv.js';   // kit-2: ?kitv=2 canonical piece dims (off: unused)
+import { PROPD, propWear, smoothAz } from './propwear.js';   // det-prop-1: ?propd=1 wear shader + smooth-shaded round parts (off: unused)
 
 const ni = (g) => (g.index ? g.toNonIndexed() : g);
 const merge = (gs) => { const g = mergeGeometries(gs.map(ni)); g.computeVertexNormals(); return g; };
+const mergeN = (gs) => mergeGeometries(gs.map(ni));   // det-prop-1: keep each part's own normals (smooth round parts, flat boxes)
 // vertex colour (sRGB hex → linear working space) so a multi-colour item stays one draw per material
 const tint = (g, hex) => { g = ni(g); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
@@ -90,16 +92,17 @@ function cobraLamp({ h = 10.7, arm = 1, double = false } = {}) {
   const Y = (v) => (h === 10.7 ? v : v - 10.7 + h), X = (v) => (arm === 1 ? v : v * arm);
   const pole = new THREE.LatheGeometry([[0, 0], [0.30, 0], [0.30, 0.03], [0.17, 0.05], [0.155, 0.35], [0.14, 0.4], [0.075, Y(10.65)], [0, Y(10.7)]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
   const plinth = cyl(0.42, 0.45, 0.12, 12, 0, -0.04, 0), doorG = box(0.02, 0.4, 0.12, 0.155, 1.0, 0);
-  const poleG = merge([pole, plinth, doorG]);
+  const poleG = PROPD ? mergeN([smoothAz(pole), smoothAz(plinth), doorG]) : merge([pole, plinth, doorG]);   // det-prop-1: round, not 8 flat facets
   const cur = new THREE.CubicBezierCurve3(new THREE.Vector3(0, Y(10.1), 0), new THREE.Vector3(0, Y(10.75), 0), new THREE.Vector3(X(-0.7), Y(10.95), 0), new THREE.Vector3(X(-2.15), Y(11.0), 0));
   const armG = new THREE.TubeGeometry(cur, 16, 0.045, 6, false);
   const shell = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2); shell.scale(0.42, 0.13, 0.19);
   const lens = new THREE.CircleGeometry(1, 14); lens.rotateX(Math.PI / 2); lens.scale(0.38, 1, 0.16); lens.translate(0, 0.005, 0);
   const headG = mergeGeometries([shell, lens].map(ni)); headG.rotateZ(0.05); headG.translate(X(-2.45), Y(10.96), 0);
   const lo = [[merge([cyl(0.08, 0.14, Y(10.7), 4, 0, Y(10.7) / 2, 0), box(X(2.4), 0.08, 0.08, X(-1.2), Y(10.9), 0)]), 'cobraPole'], [box(0.8, 0.14, 0.35, X(-2.4), Y(10.9), 0), 'cobraHead']];
-  if (!double) return { hi: [[merge([poleG, armG]), 'cobraPole'], [headG, 'cobraHead']], lo, lod: FURN.lod.lamp };
+  const mg = PROPD ? mergeN : merge;   // det-prop-1: the swept arm keeps its tube normals
+  if (!double) return { hi: [[mg([poleG, armG]), 'cobraPole'], [headG, 'cobraHead']], lo, lod: FURN.lod.lamp };
   const mir = (g) => { const c = g.clone(); c.rotateY(Math.PI); return c; };
-  return { hi: [[merge([poleG, armG, mir(armG)]), 'cobraPole'], [merge([headG, mir(headG)]), 'cobraHead']],
+  return { hi: [[mg([poleG, armG, mir(armG)]), 'cobraPole'], [merge([headG, mir(headG)]), 'cobraHead']],
     lo: [[merge([cyl(0.08, 0.14, Y(10.7), 4, 0, Y(10.7) / 2, 0), box(X(4.8), 0.08, 0.08, 0, Y(10.9), 0)]), 'cobraPole'], [merge([lo[1][0], mir(lo[1][0])]), 'cobraHead']], lod: FURN.lod.lamp };
 }
 // railing bay (length 1 along +z, scaled per instance): one post at z = 0, top + bottom rail, vertical bars every `bar` m
@@ -118,7 +121,7 @@ function fenceBay({ len = 3.0, wall = 0.5, h = 1.8 } = {}) {
   return { hi: [[st, 'stone'], [R, 'rail']], lo: [[lo, 'stone']], lod: FURN.lod.fence };
 }
 function bollard({ r = 0.1, h = 0.9 } = {}) {
-  return { hi: [[merge([cyl(r, r * 1.1, h, 10, 0, h / 2, 0), new THREE.SphereGeometry(r, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, h, 0)]), 'stone'],
+  return { hi: [[(PROPD ? mergeN : merge)([cyl(r, r * 1.1, h, 10, 0, h / 2, 0), new THREE.SphereGeometry(r, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, h, 0)]), 'stone'],   // det-prop-1: keep the smooth cylinder / dome normals
     [cyl(r * 1.02, r * 1.02, 0.06, 10, 0, h - 0.12, 0), 'white']], lo: [[cyl(r, r, h, 4, 0, h / 2, 0), 'stone']], lod: FURN.lod.small };
 }
 function signPole({ h = 3.2, w = 1.2, sh = 0.8 } = {}) {   // single pole, rectangular plate facing −x
@@ -178,7 +181,8 @@ export class FurnKit {
         const cx = ts.reduce((a, t) => a + t[0], 0) / ts.length, cy = ts.reduce((a, t) => a + t[1], 0) / ts.length, cz = ts.reduce((a, t) => a + t[2], 0) / ts.length;
         const lod = new THREE.LOD(); lod.position.set(cx, cy, cz); lod.name = `${this.name}-${id.replace(/\W.*/, '')}`;
         const level = (parts) => { const g = new THREE.Group();
-          for (const [geo, mk] of parts) { const im = new THREE.InstancedMesh(geo, this.mats[mk], ts.length);
+          for (const [geo, mk] of parts) { if (PROPD) propWear(this.mats[mk], mk);   // det-prop-1: wear layers (shader only)
+            const im = new THREE.InstancedMesh(geo, this.mats[mk], ts.length);
             ts.forEach(([x, y, z, yaw, sz], i) => { q.setFromAxisAngle(Yax, yaw); M.compose(p.set(x - cx, y - cy, z - cz), q, s.set(1, 1, sz)); im.setMatrixAt(i, M); });
             im.userData.ids = ts.map(t => t[5]); im.computeBoundingSphere(); im.castShadow = this.shadows; im.receiveShadow = true; g.add(im);
             this.stats.draws++; this.stats.tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * ts.length; }
