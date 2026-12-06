@@ -46,7 +46,7 @@ def load_building_record(building_id, buildings_path, facades_path, floors_path,
     storey = float(floors_row[1]) if len(floors_row) >= 2 else 3.0
     ground = float(floors_row[2]) if len(floors_row) >= 3 else None
     style_id = _style_id(facades.get("s", "")[i])
-    style = facades.get("styles", {}).get(str(style_id), {})
+    style = _read(facades_path).get("styles", {}).get(str(style_id), {})
     color = facades.get("c", ["#b8b0a2"] * len(buildings))[i]
     is_shop = ground is not None or style.get("name") in {"oldshop", "lane", "mall"}
     preset = _read(preset_path) if preset_path else {}
