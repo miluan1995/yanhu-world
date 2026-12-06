@@ -211,7 +211,7 @@ def generate_building(record, collection_name=None):
         components.create_roof_tank(record.building_id,(cx,cy),
             record.base_y_m+record.height_m,0.5,0.9,lod0)
     # Attach compact metadata to the root collection and structural objects.
-    _metadata(record,root,shell,simple,coll,trigger)
+    _metadata(record,root,lod0,lod1,collision_col,entrance_col)
     root["lod0_object_count"]=len(lod0.objects)
     root["lod1_object_count"]=len(lod1.objects)
     root["collision_mesh_count"]=len(collision_col.objects)
