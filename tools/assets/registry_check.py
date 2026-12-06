@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""yanhu-asset/1 registry check + generator.
+
+  python3 tools/assets/registry_check.py            # validate + report missing files/commits
+  python3 tools/assets/registry_check.py --write    # also regenerate assets/registry/README.md + <id>.md cards
+  --ws DIR   project workspace root for 'ws:' paths (default $YW_WS, else skipped)
+Exit 1 on schema errors or missing commits/files.
+"""
+import json, os, re, subprocess, sys
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+REG = os.path.join(ROOT, 'assets', 'registry')
+REQ = ['id', 'zh', 'category', 'version', 'status', 'branch', 'commit', 'flag', 'sources', 'tris', 'draws', 'textures',
+       'lod_m', 'lookdev', 'research', 'report', 'spec', 'gaps', 'history', 'next']
+STAT = {'live_main', 'branch_only', 'research', 'gap'}
+ZH = {'live_main': 'main 已上线', 'branch_only': '仅分支', 'research': '研究/未过', 'gap': '缺口'}
+
+def git(*a):
+    return subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True)
+
+def ref_of(c):
+    c = (c or '').split()[0].split('+')[-1].split('→')[-1]
+    return c if re.fullmatch(r'[0-9a-f]{7,40}', c) else None
+
+def check(d, ws):
+    errs, miss = [], []
+    if d.get('schema') != 'yanhu-asset/1': errs.append('schema != yanhu-asset/1')
+    ids = set()
+    for a in d['assets']:
+        i = a.get('id', '?')
+        for k in REQ:
+            if k not in a: errs.append(f'{i}: missing field {k}')
+        if i in ids: errs.append(f'{i}: duplicate id')
+        ids.add(i)
+        if a.get('status') not in STAT: errs.append(f'{i}: bad status {a.get("status")}')
+        h = a.get('history') or []
+        if not h or h[-1].get('v') != a.get('version'): errs.append(f'{i}: history last v != version {a.get("version")}')
+        if a.get('status') == 'gap': continue
+        c = ref_of(a.get('commit'))
+        if a.get('commit') and a['commit'] != '—':
+            if not c: errs.append(f'{i}: commit not a hash: {a["commit"]}')
+            elif git('cat-file', '-e', c + '^{commit}').returncode:
+                miss.append(f'{i}: commit {c} not in repo (git fetch origin {a.get("branch")}?)'); c = None
+        for s in a.get('sources', []):
+            p = s['path']
+            if not re.match(r'^(app|tools|pipeline)/\S+$', p) or not c: continue
+            if git('cat-file', '-e', f'{c}:{p}').returncode: miss.append(f'{i}: {p} not at {c}')
+        if ws:
+            for k in ('report', 'research'):
+                v = a.get(k) or ''
+                if v.startswith('ws:'):
+                    p = v[3:].split()[0]
+                    if not os.path.exists(os.path.join(ws, p)): miss.append(f'{i}: {k} {p} missing in workspace')
+    return errs, miss
+
+def tris(a):
+    t = a.get('tris') or {}
+    if t.get('hi') is None and t.get('lo') is None:
+        o = t.get('other')
+        return ', '.join(f'{k} {v}' for k, v in o.items()) if o else '—'
+    return f'{t.get("hi") if t.get("hi") is not None else "?"} / {t.get("lo") if t.get("lo") is not None else "?"}'
+
+def card(a):
+    L = [f'# {a["zh"]} · `{a["id"]}`', '', '> 本卡由 `tools/assets/registry_check.py --write` 从 registry.json 生成；改 JSON，不要手改此卡。', '',
+         '| 字段 | 值 |', '|---|---|',
+         f'| 类别 | {a["category"]} |', f'| 最新版本 | **{a["version"]}** |', f'| 状态 | {ZH[a["status"]]} (`{a["status"]}`) |',
+         f'| main 上版本 | {a.get("live_version") or "—"} |', f'| 分支 / 提交 | {a.get("branch") or "—"} / {a.get("commit") or "—"} |',
+         f'| 开关 | {a.get("flag") or "默认"} |', f'| 面数 hi / lo | {tris(a)} |', f'| draws | {a.get("draws") if a.get("draws") is not None else "—"} |',
+         f'| LOD 距离 (m) | {a.get("lod_m") if a.get("lod_m") is not None else "—"} |',
+         f'| 尺寸 | {json.dumps(a.get("dims"), ensure_ascii=False) if a.get("dims") else "—"} |',
+         f'| 变体 | {", ".join(a.get("variants") or []) or "—"} |',
+         f'| 研究 | {a.get("research") or "—"} |', f'| 报告 | {a.get("report") or "—"} |', f'| 下一步 | {a.get("next")} |', '',
+         '## 源文件', *([f'- `{s["path"]}` {("— " + ", ".join(s["functions"])) if s["functions"] else ""}' for s in a['sources']] or ['- —']), '',
+         '## 纹理', *([f'- {t.get("file") or "—"} · slot {t.get("slot")} · {t.get("size") or "—"} · {t.get("bytes") if t.get("bytes") is not None else "?"} B · 许可 {t.get("licence")}' for t in a['textures']] or ['- 无']), '',
+         '## Lookdev', f'- 镜头: {", ".join(a["lookdev"].get("shots") or []) or "—"}', f'- 最新运行: {a["lookdev"].get("latest_run") or "—"}', f'- 图: {a["lookdev"].get("image") or "—"}', '',
+         '## 真实规格/参照', *([f'- {s}' for s in a['spec']] or ['- 【待确认】']), '',
+         '## 已知缺口', *([f'- {g}' for g in a['gaps']] or ['- —']), '',
+         '## 历史', '| 版本 | 日期 | 提交 | 变化 |', '|---|---|---|---|',
+         *[f'| {h["v"]} | {h["date"]} | {h["commit"]} | {h["what"]} |' for h in a['history']], '']
+    return '\n'.join(L)
+
+RULE = """## 更新规则（每轮必做）
+任何改动可复用资产的构建轮次，在汇报之前必须：
+1. 在 `registry.json` 中把该资产 `version` 加一（v# → v#+1），更新 `status / branch / commit / flag / tris / draws / textures / lod_m`；
+2. 在 `history` 末尾追加 `{v, date, commit, what}`（`history` 最后一条的 v 必须等于 `version`）；
+3. 更新 `lookdev`（镜头 id、最新 run id、图片路径）和 `gaps / next`；
+4. 运行 `python3 tools/assets/registry_check.py --write`（校验 + 重新生成本 README 和每张资产卡），0 错误才能汇报；
+5. 新资产：新增一条记录（id 用 kit 前缀：xs. fu. bm. ve. env. mat. lm. tex.），同样跑一遍。
+合并进 main 时把 `status` 改为 `live_main`、`live_version` 设为该版本。未知写【待确认】，估计写【估】，推断写【推断】。
+"""
+
+def readme(d):
+    A = d['assets']
+    from collections import Counter
+    cc = Counter(a['category'] for a in A); sc = Counter(a['status'] for a in A)
+    L = ['# 网上运城 · 可复用资产档案 (yanhu-asset/1)', '', f'更新: {d.get("updated")} · 共 {len(A)} 个资产 · main {d["refs"]["main"]}', '',
+         '按类别: ' + ' · '.join(f'{k} {v}' for k, v in cc.most_common()), '',
+         '按状态: ' + ' · '.join(f'{ZH[k]} {v}' for k, v in sc.most_common()), '', RULE, '## 索引', '',
+         '| 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |', '|---|---|---|---|---|---|---|']
+    order = {'branch_only': 0, 'research': 1, 'live_main': 2, 'gap': 3}
+    for a in sorted(A, key=lambda a: (order[a['status']], a['category'], a['id'])):
+        L.append(f'| [{a["zh"]}]({a["id"]}.md) `{a["id"]}` | {a["category"]} | {a["version"]} | {ZH[a["status"]]} | {a.get("branch") or "—"} / {a.get("flag") or "默认"} | {tris(a)} | {a.get("next")} |')
+    return '\n'.join(L) + '\n'
+
+def main():
+    ws = None
+    if '--ws' in sys.argv: ws = sys.argv[sys.argv.index('--ws') + 1]
+    else: ws = os.environ.get('YW_WS')
+    d = json.load(open(os.path.join(REG, 'registry.json'), encoding='utf-8'))
+    errs, miss = check(d, ws)
+    for e in errs: print('ERROR', e)
+    for m in miss: print('MISSING', m)
+    print(f'{len(d["assets"])} assets · {len(errs)} errors · {len(miss)} missing')
+    if '--write' in sys.argv and not errs:
+        open(os.path.join(REG, 'README.md'), 'w', encoding='utf-8').write(readme(d))
+        for a in d['assets']: open(os.path.join(REG, a['id'] + '.md'), 'w', encoding='utf-8').write(card(a))
+        print('wrote README.md +', len(d['assets']), 'cards')
+    sys.exit(1 if errs or miss else 0)
+
+if __name__ == '__main__': main()

@@ -1,0 +1,4413 @@
+{
+ "schema": "yanhu-asset/1",
+ "updated": "2026-12-06 22:10 CST",
+ "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
+ "refs": {
+  "main": "f887184",
+  "kit_manifest": "tools/kit/kit.json @ kit-2 e4fa925 (48 pieces)"
+ },
+ "statuses": {
+  "live_main": "main 上可见 (默认或旗标)",
+  "branch_only": "最新版只在分支",
+  "research": "仅研究/未通过 gate",
+  "gap": "未实现"
+ },
+ "assets": [
+  {
+   "id": "xs.lane",
+   "zh": "机动车道",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/streetkit.js",
+     "functions": []
+    },
+    {
+     "path": "app/src/roads.js",
+     "functions": []
+    },
+    {
+     "path": "app/src/saltlake.js",
+     "functions": []
+    },
+    {
+     "path": "app/src/modules/road.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "app/src/streetkit.js buildSurfaces ribbon('road'); roads.js; markings analytic (saltlake.js detail-1, modules/road.js M1MARKS)",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 2
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "road",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": "ribbon",
+   "dims": {
+    "w": [
+     3.25,
+     3.5,
+     3.75
+    ]
+   },
+   "variants": [
+    "asphalt",
+    "asphalt_patched",
+    "concrete_loc"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "CJJ 37 表5.3.2"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "xs.centre_line",
+   "zh": "中心线/双黄线",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/road.js",
+     "functions": []
+    },
+    {
+     "path": "app/src/roads.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "modules/road.js marksGLSL (盐湖大道 only); city streets: roads.js shader lines",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "analytic",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": "shader",
+   "dims": {
+    "w": [
+     0.15,
+     0.3
+    ]
+   },
+   "variants": [
+    "double_yellow",
+    "yellow_dash_4_6"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "GB 5768.3-2009 §4"
+   ],
+   "gaps": [
+    "kit-1 标记 partial: 仅部分场景实现"
+   ],
+   "kit_status": "partial",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "xs.kerb",
+   "zh": "路缘石",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/streetkit.js",
+     "functions": []
+    },
+    {
+     "path": "app/src/modules/road.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "streetkit.js kerbSweep KERB; joints modules/road.js kerbJointGLSL",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 6
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "granite",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": "sweep",
+   "dims": {
+    "h": [
+     0.1,
+     0.2
+    ],
+    "profile": "CN 150×300 half-battered"
+   },
+   "variants": [
+    "walk_side_0.15",
+    "median_0.18"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "CJJ 193 §5.5.2"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "xs.walk",
+   "zh": "人行道(透水砖)",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/streetkit.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "streetkit.js ribbon('paving')",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 2
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "paving",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": "ribbon",
+   "dims": {
+    "w": [
+     2.0,
+     5.0
+    ]
+   },
+   "variants": [
+    "paver_grey",
+    "paver_red_old",
+    "granite_slab"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "CJJ 37 表5.3.4"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "xs.tactile",
+   "zh": "盲道",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/streetkit.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "streetkit.js ribbon('tact5'/'tact3') 【估 placement】",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 2
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "tact5|tact3",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": "ribbon",
+   "dims": {
+    "w": 0.6,
+    "warn_len": 1.2
+   },
+   "variants": [
+    "guide",
+    "warning"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "streetkit.js 【估】"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "xs.forecourt",
+   "zh": "建筑前区铺装",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/streetkit.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "streetkit.js layout() p > 0 (gen_block.kit_layout)",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 2
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "paving",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": "ribbon",
+   "dims": {
+    "w": [
+     0,
+     12
+    ]
+   },
+   "variants": [
+    "paver"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "archetypes.PROPS fc_max 12"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "xs.median",
+   "zh": "中央分隔带(硬质)",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/streetkit.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "streetkit.js ribbon('conc') on p < 0",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 2
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "conc",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": "ribbon",
+   "dims": {
+    "w": [
+     2.0,
+     6.0
+    ]
+   },
+   "variants": [
+    "concrete_top"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "CJJ 37 表5.3.5"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "xs.median_green",
+   "zh": "中央分车绿带",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "saltlake.js 七彩 median uses M2 hedge cards — not on city streets",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 2
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "procedural turf (veg-grade) + ve.hedge",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": "ribbon+cards",
+   "dims": {
+    "w": [
+     1.5,
+     6.0
+    ]
+   },
+   "variants": [
+    "hedge_only",
+    "hedge_trees"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "CJJ 75 §4.2 (<1.5 m → shrubs only)",
+    "运城城管局 2024-10: 机非隔离带/渠化岛 = 红叶石楠/金森女贞绿篱"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "xs.side_sep",
+   "zh": "两侧分车带(机非隔离带)",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "—",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 2
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "as xs.median_green",
+     "size": null,
+     "bytes": 0,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": "ribbon+cards",
+   "dims": {
+    "w": [
+     2.0,
+     4.0
+    ]
+   },
+   "variants": [
+    "hedge_trees"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "CJJ 37 表5.3.5",
+    "CJJ 193 §5.2.4"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "xs.bike",
+   "zh": "非机动车道",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "reuse xs.lane ribbon + edge line",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 2
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "road",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": "ribbon",
+   "dims": {
+    "w": [
+     2.5,
+     4.5
+    ]
+   },
+   "variants": [
+    "asphalt_marked"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "CJJ 37 §5.3.3",
+    "CJJ 193 §5.3.2"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "xs.tree_pit",
+   "zh": "树池",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/public/tex/streets/kit_props.glb",
+     "functions": []
+    }
+   ],
+   "impl_note": "kit_props.glb 'grate' (482 tris — heaviest small prop) via streetkit.buildProps",
+   "tris": {
+    "hi": 482,
+    "lo": 2,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "steel",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": {
+    "hi": "mesh",
+    "lo": "decal"
+   },
+   "dims": {
+    "w": 1.2,
+    "offset_from_kerb": [
+     0.75,
+     1.2
+    ]
+   },
+   "variants": [
+    "cast_iron_grate",
+    "frp_ring"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "CJJ 75 §4.2 (trunk ≥0.75 m from kerb)",
+    "运城国土空间生态修复规划: 玻璃钢树围 (垣曲) → frp_ring variant"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "xs.paving_ped",
+   "zh": "步行街整铺",
+   "category": "道路断面",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "钟楼广场/盬街 use roads.js + large_grey_tiles",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_2m": 2
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "trim/kit",
+     "size": null,
+     "bytes": 0,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": "ribbon",
+   "dims": {
+    "w": [
+     6,
+     15
+    ]
+   },
+   "variants": [
+    "granite_slab",
+    "brick_herringbone"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "archetypes PED"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "fu.lamp_cobra",
+   "zh": "单挑路灯",
+   "category": "小摆件",
+   "version": "v3",
+   "status": "branch_only",
+   "branch": "det-prop-1",
+   "commit": "300014c",
+   "flag": "?propd=1 (+?kitv=2 for kit 布置)",
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/furniture.js",
+     "functions": [
+      "cobraLamp"
+     ]
+    },
+    {
+     "path": "app/src/modules/kitv.js",
+     "functions": [
+      "kitLamps 【待确认】"
+     ]
+    },
+    {
+     "path": "app/src/modules/propwear.js",
+     "functions": [
+      "propwear (onBeforeCompile)"
+     ]
+    }
+   ],
+   "impl_note": "modules/furniture.js cobraLamp({ h, arm }) (kit-2 h parameter; default 10.7 = detail-1)",
+   "tris": {
+    "hi": 832,
+    "lo": 40,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "material colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    140,
+    2600
+   ],
+   "dims": {
+    "h": [
+     8,
+     10,
+     12
+    ],
+    "arm": 2.45
+   },
+   "variants": [
+    "h8",
+    "h10",
+    "h12"
+   ],
+   "lookdev": {
+    "shots": [
+     "lookdev_furn2m_noon",
+     "lookdev_furn10m_noon",
+     "lookdev_furn10m_night",
+     "lookdev_furnkit_noon",
+     "f1eye_dusk"
+    ],
+    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559",
+    "image": "【待下载】(runs 未取回)"
+   },
+   "research": "ws:work/det-prop-1/RESEARCH.md",
+   "report": "ws:work/det-prop-1/REPORT.md",
+   "spec": [
+    "CJJ 45-2015 §5.1 布置; S ≤ 3H 截光型"
+   ],
+   "gaps": [
+    "832 tris 超 kit 预算 (lamp hi 532 记录)",
+    "ART2 draws 15 > 12/chunk 预算"
+   ],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "76432bf",
+     "what": "kit-2: cobraLamp({h,arm}) 参数化, 按原型 lamp_s = round(0.85·3·h) 布灯 (CJJ 45 S≤3H)"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "2b6f9fb+300014c",
+     "what": "det-prop R1 磨损shader(propwear.js) + R2 CJJ 45/厂家尺寸: Ø190→80 锥杆, 350×350×18 底板 + 4×M24, 0.6 m 套筒, 532→832 tris, 仅灯罩夜间发光"
+    }
+   ],
+   "next": "det-prop R2 shots 取回 + gate"
+  },
+  {
+   "id": "fu.lamp_double",
+   "zh": "双挑路灯(中央分隔带)",
+   "category": "小摆件",
+   "version": "v2",
+   "status": "branch_only",
+   "branch": "kit-2",
+   "commit": "e4fa925",
+   "flag": "?kitv=2",
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/furniture.js",
+     "functions": [
+      "cobraLamp({double:true})"
+     ]
+    }
+   ],
+   "impl_note": "modules/furniture.js cobraLamp({ h, double: true }) (kit-2: mirrored arm + head; tris measured in kit-2 REPORT)",
+   "tris": {
+    "hi": 892,
+    "lo": 52,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "material colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    140,
+    2600
+   ],
+   "dims": {
+    "h": [
+     10,
+     12
+    ],
+    "arm": 2.45
+   },
+   "variants": [
+    "h10",
+    "h12"
+   ],
+   "lookdev": {
+    "shots": [
+     "f1eye_noon",
+     "f1air_noon",
+     "street_noon",
+     "street2_noon",
+     "street3_noon"
+    ],
+    "latest_run": "H 47654204992 (e4fa925, 结果未下载 【待确认】)",
+    "image": "ws:work/kit-2/shots/G/f1eye_noon.png (G @76432bf; H 待下载)"
+   },
+   "research": null,
+   "report": "ws:work/kit-2/REPORT.md",
+   "spec": [
+    "CJJ 45 中心对称 for 两幅/四幅"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "76432bf",
+     "what": "kit-2: 双挑 (镜像臂+灯头) 中央分隔带 h12 每 31 m (F1 129 盏)"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "fu.lamp_lantern",
+   "zh": "宫灯杆",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/furniture.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "modules/furniture.js lanternLamp (盐湖大道)",
+   "tris": {
+    "hi": 508,
+    "lo": 60,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "vertex colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    140,
+    2600
+   ],
+   "dims": {
+    "h": 10.0
+   },
+   "variants": [
+    "causeway"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "豆包 D2_road/05 measured proportions"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "fu.lamp_garden",
+   "zh": "庭院/步行街灯",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "—",
+   "tris": {
+    "hi": 300,
+    "lo": 24,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "material colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    140,
+    2600
+   ],
+   "dims": {
+    "h": [
+     4,
+     6
+    ]
+   },
+   "variants": [
+    "post_top",
+    "仿古"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "CJJ 45 居住区人行道灯 H ≥3.5 m",
+    "archetypes PED lamp_h 4–6"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "fu.signal_cantilever",
+   "zh": "悬臂信号灯",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/furniture.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "modules/furniture.js signalPole",
+   "tris": {
+    "hi": 100,
+    "lo": 24,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "material colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "h": [
+     6.5,
+     7.0
+    ],
+    "arm": [
+     7,
+     9
+    ]
+   },
+   "variants": [
+    "arm7",
+    "arm9"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "【估】 module-m3c"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "fu.signal_ped",
+   "zh": "人行信号灯",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "—",
+   "tris": {
+    "hi": 80,
+    "lo": 16,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "material colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "h": 3.0
+   },
+   "variants": [
+    "post"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "【估】"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "fu.sign_post",
+   "zh": "单柱标志",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/signs.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "modules/signs.js signPost",
+   "tris": {
+    "hi": 136,
+    "lo": 40,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "canvas faces (GB 5768.2 layout)",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "y0": 2.2,
+    "disc": 0.8,
+    "tri": 0.9
+   },
+   "variants": [
+    "warn",
+    "prohib",
+    "speed",
+    "mand",
+    "guide"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "GB 5768.2-2009"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "fu.sign_F",
+   "zh": "悬臂指路标志",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/signs.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "modules/signs.js signF",
+   "tris": {
+    "hi": 140,
+    "lo": 26,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "canvas",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "clr": 5.5,
+    "panel": [
+     4.0,
+     2.2
+    ]
+   },
+   "variants": [
+    "guide",
+    "guideG",
+    "tour"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "GB 5768.2-2009"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "fu.sign_gantry",
+   "zh": "门架标志",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "—",
+   "tris": {
+    "hi": 400,
+    "lo": 40,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "canvas",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "span": [
+     20,
+     40
+    ],
+    "clr": 5.5
+   },
+   "variants": [
+    "guideG"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "GB 5768.2 【估 span】"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "fu.rail_median",
+   "zh": "市政隔离护栏",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/signs.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "modules/signs.js medianRail (解放路 photo)",
+   "tris": {
+    "hi": 584,
+    "lo": 36,
+    "other": null
+   },
+   "draws": 1,
+   "textures": [
+    {
+     "file": null,
+     "slot": "vertex colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    90,
+    900
+   ],
+   "dims": {
+    "h": 1.1,
+    "panel": 2.5
+   },
+   "variants": [
+    "champagne_gold_caps"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": "ws:work/det-prop-1/RESEARCH.md",
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "豆包 F3 解放路/04 measured proportions"
+   ],
+   "gaps": [
+    "584 tris 超预算 → det-prop R3"
+   ],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "det-prop R3 减面"
+  },
+  {
+   "id": "fu.rail_ped",
+   "zh": "人行道护栏",
+   "category": "小摆件",
+   "version": "v3",
+   "status": "branch_only",
+   "branch": "det-prop-1",
+   "commit": "300014c",
+   "flag": "?propd=1 (+?kitv=2 for kit 布置)",
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/furniture.js",
+     "functions": [
+      "railBay",
+      "FurnKit.item(rail)"
+     ]
+    },
+    {
+     "path": "app/src/modules/kitv.js",
+     "functions": [
+      "unifyStreetTemplates"
+     ]
+    }
+   ],
+   "impl_note": "kit_props.glb 'guardrail' (streetkit merged mesh); also modules/furniture.js railBay 228/24",
+   "tris": {
+    "hi": 216,
+    "lo": 24,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "steel",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": [
+    90,
+    900
+   ],
+   "dims": {
+    "panel": 2.0,
+    "h": 1.05,
+    "bar": 0.16
+   },
+   "variants": [
+    "galvanized"
+   ],
+   "lookdev": {
+    "shots": [
+     "lookdev_furn2m_noon",
+     "lookdev_furn10m_noon",
+     "lookdev_furn10m_night",
+     "lookdev_furnkit_noon",
+     "f1eye_dusk"
+    ],
+    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559",
+    "image": "【待下载】(runs 未取回)"
+   },
+   "research": "ws:work/det-prop-1/RESEARCH.md",
+   "report": "ws:work/det-prop-1/REPORT.md",
+   "spec": [
+    "The Base Mesh (CC0)",
+    "深圳 SJG 166 §15.2.2",
+    "北京 DB11/T 500-2024 §5.1.1.4 (h≥0.9, 净距≤110 mm)"
+   ],
+   "gaps": [
+    "kit.json bar 0.16【估】未同步为 0.13"
+   ],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "9a2a4d2",
+     "what": "kit-2: railBay kit 尺寸 h1.05 / 2 m / bar .16【估】→ 180 tris, streetkit(189)+FurnKit(228) 统一"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "300014c",
+     "what": "det-prop: 栏杆间距 .16→.13 m (净距 110 mm), 180→216 tris, 磨损 shader"
+    }
+   ],
+   "next": "同步 kit.json bar .13; gate"
+  },
+  {
+   "id": "fu.wbeam",
+   "zh": "波形梁护栏",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/signs.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "modules/signs.js wBeam",
+   "tris": {
+    "hi": 152,
+    "lo": 24,
+    "other": null
+   },
+   "draws": 1,
+   "textures": [
+    {
+     "file": null,
+     "slot": "vertex colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "post_sp": 4.0,
+    "beam": [
+     0.31,
+     0.085
+    ]
+   },
+   "variants": [
+    "Gr-B"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "JTG D81 / GB/T 31439.1"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "fu.bollard",
+   "zh": "石墩/阻车桩",
+   "category": "小摆件",
+   "version": "v3",
+   "status": "branch_only",
+   "branch": "det-prop-1",
+   "commit": "300014c",
+   "flag": "?propd=1 (+?kitv=2 for kit 布置)",
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/furniture.js",
+     "functions": [
+      "bollard"
+     ]
+    },
+    {
+     "path": "app/src/modules/kitv.js",
+     "functions": [
+      "unifyStreetTemplates"
+     ]
+    }
+   ],
+   "impl_note": "modules/furniture.js bollard (150/16) and kit_props.glb 'bollard' (262)",
+   "tris": {
+    "hi": 150,
+    "lo": 16,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "conc",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "h": 0.9,
+    "r": 0.1
+   },
+   "variants": [
+    "concrete",
+    "steel_band"
+   ],
+   "lookdev": {
+    "shots": [
+     "lookdev_furn2m_noon",
+     "lookdev_furn10m_noon",
+     "lookdev_furn10m_night",
+     "lookdev_furnkit_noon",
+     "f1eye_dusk"
+    ],
+    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559",
+    "image": "【待下载】(runs 未取回)"
+   },
+   "research": "ws:work/det-prop-1/RESEARCH.md",
+   "report": "ws:work/det-prop-1/REPORT.md",
+   "spec": [
+    "【估】",
+    "北京 DB11/T 1116-2024 §5.5.1 (h 0.6–0.9, V类反光膜中上部)",
+    "浙江人行道导则 §5.4"
+   ],
+   "gaps": [
+    "自发光非真实回反射 (与视角无关)"
+   ],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "9a2a4d2",
+     "what": "kit-2: 统一为 furniture.js bollard (150 tris) 替换 kit_props.glb 262-tri 方块 (?kitv=2)"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "300014c",
+     "what": "det-prop: 光滑法线, 0.1 m 反光带(中上部) + 夜间微自发光, 磨损带; tris 不变 150/16"
+    }
+   ],
+   "next": "det-prop R2 gate"
+  },
+  {
+   "id": "fu.fence_xiaoqu",
+   "zh": "小区围墙栅栏",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/furniture.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "modules/furniture.js fenceBay",
+   "tris": {
+    "hi": 348,
+    "lo": 24,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "material colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    90,
+    900
+   ],
+   "dims": {
+    "h": 1.8,
+    "wall": 0.5,
+    "bay": 3.0
+   },
+   "variants": [
+    "brick_iron"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "运城 2019 市政府令第2号 §14 透景围栏",
+    "【估 dims】"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "fu.bus_stop",
+   "zh": "公交站亭",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "—",
+   "tris": {
+    "hi": 1200,
+    "lo": 40,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "trim",
+     "size": null,
+     "bytes": 0,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "l": [
+     6,
+     12
+    ],
+    "h": 2.6
+   },
+   "variants": [
+    "shelter_6",
+    "shelter_12"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "【估】 (OSM bus_stop: 2 nodes in bbox)"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "fu.bin",
+   "zh": "分类垃圾桶",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "—",
+   "tris": {
+    "hi": 200,
+    "lo": 12,
+    "other": null
+   },
+   "draws": 1,
+   "textures": [
+    {
+     "file": null,
+     "slot": "material colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "w": 0.9,
+    "h": 1.0
+   },
+   "variants": [
+    "pair_green_grey"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "【估】"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "fu.planter",
+   "zh": "花箱",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/props.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "props.js (钟楼广场 only)",
+   "tris": {
+    "hi": 60,
+    "lo": 12,
+    "other": null
+   },
+   "draws": 1,
+   "textures": [
+    {
+     "file": null,
+     "slot": "material colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "l": [
+     1.2,
+     2.0
+    ]
+   },
+   "variants": [
+    "stone"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "【估】"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "fu.manhole",
+   "zh": "井盖/雨水箅",
+   "category": "小摆件",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/decals.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "decals.js (盬街 only)",
+   "tris": {
+    "hi": 2,
+    "lo": 2,
+    "other": null
+   },
+   "draws": 1,
+   "textures": [
+    {
+     "file": "app/public/tex/aging/decals_cc0.webp",
+     "slot": "manhole|grate",
+     "size": [
+      1024,
+      256
+     ],
+     "bytes": null,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": [
+    60,
+    400
+   ],
+   "dims": {
+    "d": 0.7
+   },
+   "variants": [
+    "manhole",
+    "grate"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "ambientCG CC0"
+   ],
+   "gaps": [
+    "kit-1 标记 partial: 仅部分场景实现"
+   ],
+   "kit_status": "partial",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.bay_slab",
+   "zh": "板楼标准开间",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/bldgkit.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "app/src/bldgkit.js slab",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_bay": 0
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "analytic (bldgkit KIT_GLSL) → trim rows (kit-3)",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": "facade_detail_px",
+   "dims": {
+    "bay": "grid.bays",
+    "storey": "grid.storey_res"
+   },
+   "variants": [
+    "paint",
+    "tile_45x95",
+    "tile_45x145",
+    "mosaic_25"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "skill realistic-buildings-webgl B5 tile formats"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.bay_balcony",
+   "zh": "封闭阳台开间",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/bldgkit.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "bldgkit.js slab balcony columns",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_bay": 0
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "analytic",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": "facade_detail_px",
+   "dims": {
+    "bay": "grid.bays"
+   },
+   "variants": [
+    "glazed_band"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "豆包 F photos (numbers only)"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.bay_low_brick",
+   "zh": "老式红砖/青砖低层",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/bldgkit.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "bldgkit.js low",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_bay": 0
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "analytic → trim rows brick_red/brick_grey",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": "facade_detail_px",
+   "dims": {
+    "floors": [
+     1,
+     4
+    ]
+   },
+   "variants": [
+    "red_brick",
+    "grey_brick",
+    "render"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "KIT_PAL.low (k-means of local photos)"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.bay_tile_white",
+   "zh": "2000s 白瓷砖住宅",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [],
+   "impl_note": "streetkit.streetDetail aDet=1 (street blocks only)",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_bay": 0
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/fac_c.webp + fac_n.webp",
+     "slot": "tile_w → trim tile rows",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 luminance+normal only (white-tiles-03, long-tiles-02, stucco-wall-01, corrugated-metal-panel-01)"
+    }
+   ],
+   "lod_m": "facade_detail_px",
+   "dims": {
+    "tile": [
+     0.045,
+     0.095
+    ]
+   },
+   "variants": [
+    "white",
+    "cream"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "skill B5"
+   ],
+   "gaps": [
+    "kit-1 标记 partial: 仅部分场景实现"
+   ],
+   "kit_status": "partial",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.shop_bay",
+   "zh": "底商门头",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/bldgkit.js",
+     "functions": []
+    },
+    {
+     "path": "app/src/facades.js",
+     "functions": []
+    },
+    {
+     "path": "app/src/clutter.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "bldgkit.js shop; facades.js shop row; clutter.js sign boards",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_bay": 0
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "analytic sign band (no text)",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": "facade_detail_px",
+   "dims": {
+    "sign_h_max": 2.0,
+    "sign_zone": "一层门楣以上、二层窗下"
+   },
+   "variants": [
+    "glass_front",
+    "shutter"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "运城市政府令第2号(2019) §12 牌匾平行立面、宽不超两侧墙、门楣以下不设",
+    "运城 2018 公报征求意见稿 §14 牌面高 ≤2 m (draft)"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.floor_band",
+   "zh": "楼层带/滴水",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/bldgkit.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "bldgkit.js floor-slab bands",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_bay": 0
+    }
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/kit/trim_c.ktx2 + trim_n.ktx2",
+     "slot": "slab_band",
+     "size": 1024,
+     "bytes": null,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": "facade_detail_px",
+   "dims": {
+    "h": [
+     0.1,
+     0.3
+    ]
+   },
+   "variants": [
+    "paint",
+    "tile"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "Olsen trim / skill B4 1–2 cm lit edge"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.corner_run",
+   "zh": "墙段转角规则",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "skill A6 (streets-gl WallsBuilder rule), not in code",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "—",
+     "size": null,
+     "bytes": 0,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": "LOD0=LOD1 same u",
+   "dims": {
+    "n": "round(L/bay)"
+   },
+   "variants": [],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "skill realistic-buildings-webgl A6"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "bm.burglar_bar",
+   "zh": "防盗窗",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/bldgkit.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "bldgkit.js low paints 6 bars/0.4 bay (wrong spacing)",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "hi_cage": 300
+    }
+   },
+   "draws": 1,
+   "textures": [
+    {
+     "file": null,
+     "slot": "shader bars + instanced cage near",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": "2 px fade",
+   "dims": {
+    "bar_sp": 0.11,
+    "proj": [
+     0,
+     0.15
+    ]
+   },
+   "variants": [
+    "flush_inset",
+    "cage_015"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "skill A5 (GB 50352 ≤0.11 m)",
+    "运城市政府令第2号(2019) §11(二) 防盗网平镶内嵌或隐形 → main streets flush (inferred)"
+   ],
+   "gaps": [
+    "kit-1 标记 partial: 仅部分场景实现"
+   ],
+   "kit_status": "partial",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.ac_unit",
+   "zh": "空调外机",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/bldgkit.js",
+     "functions": []
+    },
+    {
+     "path": "app/public/tex/streets/kit_props.glb",
+     "functions": []
+    }
+   ],
+   "impl_note": "bldgkit.js kitProps (instanced boxes) + kit_props.glb 'ac' (streets)",
+   "tris": {
+    "hi": 467,
+    "lo": 12,
+    "other": null
+   },
+   "draws": 1,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "ac",
+     "size": 1024,
+     "bytes": null,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": "camera ring (KIT_R 220 m)",
+   "dims": {
+    "w": [
+     0.78,
+     0.95
+    ],
+    "h": [
+     0.54,
+     0.7
+    ],
+    "d": [
+     0.24,
+     0.41
+    ]
+   },
+   "variants": [
+    "1p",
+    "2p",
+    "cover_box"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "skill Chinese residential numbers",
+    "运城市政府令第2号(2019) §11(三) 空调外机统一样式美化遮挡 → cover_box variant (inferred)"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.roof_kit",
+   "zh": "屋顶部件",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/roofs.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "app/src/roofs.js (彩钢 shed missing, skill B2)",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "roofs.js aRoof",
+     "size": null,
+     "bytes": 0,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": "merged in roof chunk",
+   "dims": {},
+   "variants": [
+    "parapet",
+    "gable_硬山",
+    "gable_悬山",
+    "stair_house",
+    "water_tank",
+    "solar_heater",
+    "lift_room",
+    "steel_shed_彩钢"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "roofs.js r13",
+    "skill B2"
+   ],
+   "gaps": [
+    "kit-1 标记 partial: 仅部分场景实现"
+   ],
+   "kit_status": "partial",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "bm.clutter",
+   "zh": "立面杂物(落水管/招牌/雨棚/电线)",
+   "category": "建筑模块",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/clutter.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "app/src/clutter.js (钟楼 only)",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": 4,
+   "textures": [
+    {
+     "file": null,
+     "slot": "colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": "R 260 m around 钟楼",
+   "dims": {},
+   "variants": [
+    "downpipe",
+    "sign_board",
+    "awning",
+    "cable"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "【估】"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "ve.guohuai",
+   "zh": "国槐(行道树)",
+   "category": "树木",
+   "version": "v3",
+   "status": "branch_only",
+   "branch": "det-tree-1",
+   "commit": "f148993",
+   "flag": "?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back)",
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/kitv.js",
+     "functions": [
+      "kitTrees"
+     ]
+    },
+    {
+     "path": "app/src/modules/vegetation.js",
+     "functions": [
+      "treeTrunk",
+      "leafCrownLobed"
+     ]
+    },
+    {
+     "path": "app/src/modules/grass.js",
+     "functions": [
+      "coverageTexture"
+     ]
+    },
+    {
+     "path": "app/src/modules/tree2.js",
+     "functions": [
+      "tree2Skeleton",
+      "sprigAtlas",
+      "sprigCrown"
+     ]
+    },
+    {
+     "path": "app/src/modules/treelook.js",
+     "functions": [
+      "lookdev rig"
+     ]
+    }
+   ],
+   "impl_note": "modules/kitv.js kitTrees under ?kitv=2 (vegetation.js treeTrunk + leafCrownLobed with the 2024 spec; own leaf card)",
+   "tris": {
+    "hi": 672,
+    "lo": null,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "M2 crown cards + bark",
+     "size": null,
+     "bytes": 0,
+     "licence": "【待确认】"
+    },
+    {
+     "file": "(运行时 canvas) tree2.js sprigAtlas",
+     "slot": "sprig",
+     "size": [
+      256,
+      128
+     ],
+     "bytes": 175104,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    55,
+    400
+   ],
+   "dims": {
+    "dbh": 0.15,
+    "clear_stem": 2.8,
+    "crown": 3.0
+   },
+   "variants": [
+    "young_dbh15",
+    "mature"
+   ],
+   "lookdev": {
+    "shots": [
+     "lookdev_tree_2m",
+     "lookdev_tree_15m",
+     "lookdev_tree_80m",
+     "lookdev_tree_back"
+    ],
+    "latest_run": "R3 47656791415 (before 47656480958, R2 47656625710)",
+    "image": "【待下载】"
+   },
+   "research": "ws:work/det-tree-1/RESEARCH.md",
+   "report": "ws:work/det-tree-1/REPORT.md",
+   "spec": [
+    "运城园林绿化服务中心 2024 补栽采购(ccgp 2024-11-27): 国槐 胸径15cm 分枝点2.8m 冠幅3m",
+    "跨湖大道 2700 株国槐 (运城晚报 2023-04, 转载)",
+    "运城学院学报 2011 摘要: main street trees Sophora japonica, Platanus orientalis, Ligustrum lucidum…",
+    "运城 2024 行道树补栽规格 (胸径 15 cm, 分枝点 2.8 m, 冠幅 3 m)"
+   ],
+   "gaps": [
+    "kit-1 标记 partial: 仅部分场景实现",
+    "冠幅 ≈4 m > 规格 3 m (卡片外伸 0.5 m), 待 shots 确认",
+    "R4 着色+风 未开始",
+    "lo/impostor LOD 未做"
+   ],
+   "kit_status": "partial",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "e4fa925",
+     "what": "kit-2: 国槐 运城2024补栽规格 (胸径15cm/分枝点2.8m/冠幅3m, 308 tris) 每 6 m; e4fa925 叶卡 coverage mips 修灰边"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "c19f88d+c271da6+f148993",
+     "what": "det-tree R1 lookdev 台 + R2 骨架 376 木 tris + R3 自绘复叶 atlas 256×128 (171 KB w/ mips) 296 叶 tris = 672"
+    }
+   ],
+   "next": "R1–R3 shots 取回 → R4 着色+风"
+  },
+  {
+   "id": "ve.baila",
+   "zh": "白蜡",
+   "category": "树木",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "M2 preset",
+   "tris": {
+    "hi": 350,
+    "lo": 24,
+    "other": null
+   },
+   "draws": 3,
+   "textures": [
+    {
+     "file": null,
+     "slot": "M2",
+     "size": null,
+     "bytes": 0,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": [
+    55,
+    400
+   ],
+   "dims": {
+    "clear_stem": [
+     2.5,
+     2.8
+    ]
+   },
+   "variants": [
+    "young"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "魏风街绿化 2024-04 (运城晚报): 国槐、白蜡、大叶女贞、红叶石楠",
+    "高志英等(运城农职院) 16 种行道树含白蜡 (摘要)"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "ve.fatong",
+   "zh": "法桐/悬铃木",
+   "category": "树木",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/props.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "app/src/props.js planeTree (钟楼广场 only)",
+   "tris": {
+    "hi": 900,
+    "lo": 40,
+    "other": null
+   },
+   "draws": 3,
+   "textures": [
+    {
+     "file": null,
+     "slot": "procedural lobes",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    55,
+    400
+   ],
+   "dims": {},
+   "variants": [
+    "pollarded",
+    "mature"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "运城城乡建设志: 工农路 1978–83 更新为法桐; 运临路法桐 (高志英等)"
+   ],
+   "gaps": [
+    "kit-1 标记 partial: 仅部分场景实现"
+   ],
+   "kit_status": "partial",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "ve.nvzhen_tree",
+   "zh": "大叶女贞(常绿乔木)",
+   "category": "树木",
+   "version": "v1",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [],
+   "impl_note": "M2 preset",
+   "tris": {
+    "hi": 350,
+    "lo": 24,
+    "other": null
+   },
+   "draws": 3,
+   "textures": [
+    {
+     "file": null,
+     "slot": "M2",
+     "size": null,
+     "bytes": 0,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": [
+    55,
+    400
+   ],
+   "dims": {},
+   "variants": [
+    "single",
+    "multi_stem"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "运城城管局 2024-10-14 补栽: 大叶女贞树、红叶石楠树…",
+    "运城学院学报 2011 Ligustrum lucidum"
+   ],
+   "gaps": [
+    "未实现 (gap)"
+   ],
+   "kit_status": "gap",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: gap; impl = main 现有代码"
+    }
+   ],
+   "next": "kit-2 后续轮"
+  },
+  {
+   "id": "ve.hedge",
+   "zh": "绿篱(红叶石楠/金森女贞)",
+   "category": "树木",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/vegetation.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "modules/vegetation.js M2.hedgeCard (causeway)",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": {
+     "per_m": 40
+    }
+   },
+   "draws": 1,
+   "textures": [
+    {
+     "file": null,
+     "slot": "M2 hedgeCard",
+     "size": null,
+     "bytes": 0,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": [
+    55,
+    400
+   ],
+   "dims": {
+    "h": [
+     0.6,
+     1.0
+    ]
+   },
+   "variants": [
+    "hongye_shinan",
+    "jinsen_nvzhen",
+    "ball_1m"
+   ],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "运城城管局 2024-10-14: 红叶石楠绿篱、金森女贞绿篱、球类",
+    "ccgp 2024: 红叶石楠 高60cm 冠幅25cm; 红叶石楠球 冠幅1–1.2 m"
+   ],
+   "gaps": [
+    "kit-1 标记 partial: 仅部分场景实现"
+   ],
+   "kit_status": "partial",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "ve.turf",
+   "zh": "草坪/麦冬",
+   "category": "草",
+   "version": "v3",
+   "status": "branch_only",
+   "branch": "grass-2",
+   "commit": "06c76a8",
+   "flag": "?gr3=1",
+   "live_version": "v2",
+   "sources": [
+    {
+     "path": "app/src/modules/grass.js",
+     "functions": [
+      "grassField",
+      "coverageTexture",
+      "salineCanvas",
+      "GR2"
+     ]
+    },
+    {
+     "path": "app/src/modules/veggrade.js",
+     "functions": [
+      "vegGrade",
+      "vgrParams"
+     ]
+    }
+   ],
+   "impl_note": "modules/grass.js, modules/veggrade.js",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": 1,
+   "textures": [
+    {
+     "file": "app/public/data/saltlake/tex/grass_col.jpg + grass_nor.jpg",
+     "slot": "grass",
+     "size": "【待确认】",
+     "bytes": null,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": [
+    55,
+    400
+   ],
+   "dims": {
+    "cut": [
+     0.04,
+     0.07
+    ]
+   },
+   "variants": [
+    "lawn_mix",
+    "maidong"
+   ],
+   "lookdev": {
+    "shots": [
+     "eye_noon (唯一受影响)"
+    ],
+    "latest_run": "【待确认】",
+    "image": "【待确认】"
+   },
+   "research": "ws:work/det-grass-1/RESEARCH.md",
+   "report": "ws:work/grass-2/REPORT.md",
+   "spec": [
+    "work/ref-grass-2/GRASS2.md (D1/13 视高照片 b* +37)"
+   ],
+   "gaps": [
+    "det-grass-1 G1–G11: 1 m 处 3.1 mm/texel + 5 顶点叶片; 7.8 m 环外无草; 城区无草层【推断】",
+    "grass-2 gate 结论 【待确认】"
+   ],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "deaad12 (grass-1 merged, gr2 默认开)",
+     "what": "grass-1: 盐湖草带 GR2 叶片环 + veg-grade 调色 (live main)"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "2b985fa+7eeeaa3+06c76a8",
+     "what": "grass-2: 视高 ≤16 m 黄绿草 (F1–F6: 高光削减, 三频斑驳, 叶片根暗尖亮, 干草场 fBm); 未合并"
+    }
+   ],
+   "next": "grass-2 gate 结论; det-grass R0–R6 待批"
+  },
+  {
+   "id": "ve.lowpoly_far",
+   "zh": "远景低模树",
+   "category": "树木",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/city.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "app/src/city.js streetKit trees (5-sided trunk + 20-face crown)",
+   "tris": {
+    "hi": 30,
+    "lo": null,
+    "other": null
+   },
+   "draws": 2,
+   "textures": [
+    {
+     "file": null,
+     "slot": "vertex colour",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": [
+    55,
+    400
+   ],
+   "dims": {},
+   "variants": [],
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "city-4"
+   ],
+   "gaps": [],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7 (kit-1, spec record)",
+     "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "env.sky",
+   "zh": "天空穹顶/大气",
+   "category": "天空",
+   "version": "v2",
+   "status": "branch_only",
+   "branch": "sky-1e",
+   "commit": "0d400b5",
+   "flag": "?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0)",
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/lighting.js",
+     "functions": [
+      "skyAt",
+      "ATMO",
+      "viewOverride"
+     ]
+    },
+    {
+     "path": "app/src/sun.js",
+     "functions": [
+      "sunPosition",
+      "beijingNow"
+     ]
+    },
+    {
+     "path": "three/addons Sky.js (main 穹顶)",
+     "functions": []
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "(运行时 LUT, RGBA HalfFloat)",
+     "slot": "transmittance/sky-view/AP",
+     "size": "【待确认】",
+     "bytes": null,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [
+     "causeway_noon",
+     "platform_noon",
+     "aerial_noon",
+     "aerial_haze_noon"
+    ],
+    "latest_run": "F1 47654431031 (s2apfix, 待判)",
+    "image": "ws:work/sky-1e/shots/X1/platform_noon.png"
+   },
+   "research": "ws:work/det-sky-1/RESEARCH.md",
+   "report": "ws:work/sky-1e/REPORT.md",
+   "spec": [
+    "Hillaire 2020 LUT 大气 (sky-1)",
+    "Neckel 临边昏暗系数 (det-sky-1)"
+   ],
+   "gaps": [
+    "sky-1e gate FAIL (IMPOSSIBLE #47, 近地 +35–40 级) → s2apfix F1 47654431031 待判",
+    "det-sky-1: Sky.js 日盘 2× 过大+硬边, bloom, aureole 欠采样 (S-G1–G9)"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "【待确认】",
+     "commit": "main",
+     "what": "three Sky.js + lighting.js skyAt (live)"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "fe52f97→b2b7529/35577de/0d400b5",
+     "what": "sky-1 LUT 大气; sky-1e GL 修复 + AOD 上限; sky-1h AP 0.5→1.5 km 渐入 + 镜像不画穹顶"
+    }
+   ],
+   "next": "F1 s2apfix gate"
+  },
+  {
+   "id": "env.clouds",
+   "zh": "积云",
+   "category": "天空",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/vcloud.js",
+     "functions": [
+      "volumetricCumulus",
+      "noise3D"
+     ]
+    },
+    {
+     "path": "app/src/saltlake.js",
+     "functions": [
+      "cumulusAtlas"
+     ]
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "(运行时 canvas 512×256 2×2 atlas)",
+     "slot": "cumulus",
+     "size": [
+      512,
+      256
+     ],
+     "bytes": null,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": "ws:work/det-sky-1/RESEARCH.md (Nubis³ 摘要)",
+   "report": "【待确认】",
+   "spec": [],
+   "gaps": [
+    "det-sky-1 计划 R0–R6 未批准/未做"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "【待确认】",
+     "commit": "main",
+     "what": "体积积云 + 卡片 atlas (live)"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "env.brine",
+   "zh": "盐湖卤水水面",
+   "category": "水",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/saltlake.js",
+     "functions": [
+      "build (---------- brine ---------- 段)",
+      "rippleNormals",
+      "planar mirror pass (Lengyel/clip plane)"
+     ]
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "app/public/data/saltlake/tex/rip_col.jpg + rip_nor.jpg",
+     "slot": "ripple",
+     "size": "【待确认】",
+     "bytes": null,
+     "licence": "【待确认】"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [
+     "causeway_noon",
+     "platform_noon"
+    ],
+    "latest_run": null,
+    "image": null
+   },
+   "research": "ws:work/det-water-1/RESEARCH.md",
+   "report": "ws:work/det-water-1/REPORT.md",
+   "spec": [
+    "屿境 causeway 照片 (r7 #1d6577 青蓝卤水)",
+    "Bruneton 2010 / SoT SIGGRAPH18 (方法)"
+   ],
+   "gaps": [
+    "W1–W12: 1-tap 硬镜像, 无 mips, 无 σ², 固定涟漪滚动, 无岸线分区",
+    "?wat2=1 R0–R7 未批准"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "【待确认】",
+     "commit": "main (r7 色/镜像 MSAA)",
+     "what": "卤水: 平面镜像 + 涟漪法线 + 池塘弱镜像 (live)"
+    }
+   ],
+   "next": "det-water R0–R7 待批"
+  },
+  {
+   "id": "env.mtn",
+   "zh": "中条山远山",
+   "category": "山",
+   "version": "v2",
+   "status": "research",
+   "branch": "terrain-2",
+   "commit": "f75b8ba",
+   "flag": "?tr2=1 (implies ?tr1=1)",
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/saltlake.js",
+     "functions": [
+      "build (far backdrop 段: chunked LOD, face50 GLO-30)"
+     ]
+    },
+    {
+     "path": "app/src/ridge.js",
+     "functions": [
+      "init"
+     ]
+    },
+    {
+     "path": "pipeline/build_saltlake_face.py",
+     "functions": []
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "app/public/data/saltlake/tex/face_col.jpg / face_col50.jpg",
+     "slot": "face bake",
+     "size": "【待确认】",
+     "bytes": null,
+     "licence": "Copernicus GLO-30 / 影像 【待确认】"
+    },
+    {
+     "file": "app/public/data/saltlake/face50.bin, far.bin",
+     "slot": "heights",
+     "size": "50 m / 100–400 m grid",
+     "bytes": null,
+     "licence": "Copernicus GLO-30, AWS terrarium"
+    }
+   ],
+   "lod_m": "32-cell chunks: 50/100 m 山面, 200 m 山麓, 400 m 平原",
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [
+     "causeway_noon",
+     "causeway_lowsun"
+    ],
+    "latest_run": "SP2 47640351396 / SR2 47640356434",
+    "image": "ws:work/terrain-2/cmp_L2_noon.jpg"
+   },
+   "research": "ws:work/det-mtn-1/RESEARCH.md",
+   "report": "ws:work/terrain-2/REPORT.md",
+   "spec": [
+    "Copernicus GLO-30 DEM",
+    "屿境 causeway 照片 (look-4 teal)"
+   ],
+   "gaps": [
+    "terrain-2 FAIL (IMPOSSIBLE #48): SW 山带 ΔE 10.19 vs 8.81; 未合并",
+    "det-mtn-1 M-G1–G7: 15–60 m 亚 DEM 细节, 林冠颗粒, 露头, 天际线"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "【待确认】",
+     "commit": "main",
+     "what": "中条山 GLO-30 face50 + 远景分块 LOD + teal veil (live)"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "da7ae75+f75b8ba",
+     "what": "terrain-2 SVF 环境光 + 去光照 S2 颜色; gate FAIL, 仅分支保留"
+    }
+   ],
+   "next": "det-mtn M0–M5 待批"
+  },
+  {
+   "id": "env.saltflat",
+   "zh": "盐滩/堤坝地面",
+   "category": "地面",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/saltlake.js",
+     "functions": [
+      "build (---------- terrain ---------- 段)",
+      "walls",
+      "ribbon"
+     ]
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "app/public/data/saltlake/tex/crust_*.jpg, mud_*.jpg, dyke_*.jpg",
+     "slot": "crust/mud/dyke",
+     "size": "【待确认】",
+     "bytes": null,
+     "licence": "【待确认】"
+    },
+    {
+     "file": "app/public/data/saltlake/ground.jpg + bake/*.webp",
+     "slot": "bake",
+     "size": "【待确认】",
+     "bytes": null,
+     "licence": "own bake"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "【待确认】",
+   "spec": [],
+   "gaps": [
+    "无独立 lookdev 台"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "【待确认】",
+     "commit": "main",
+     "what": "盐壳/泥/堤坝 地形 (live)"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "mat.asphalt",
+   "zh": "沥青路面材质",
+   "category": "道路",
+   "version": "v3",
+   "status": "branch_only",
+   "branch": "det-road-1",
+   "commit": "6ef2a01",
+   "flag": "?rd4=1 (&rd4r2=0 关 R2)",
+   "live_version": "v2",
+   "sources": [
+    {
+     "path": "app/src/modules/road.js",
+     "functions": [
+      "RD2",
+      "rd2Material",
+      "rd2AggGLSL",
+      "rd2DetailGLSL"
+     ]
+    },
+    {
+     "path": "app/src/modules/roadbake.js",
+     "functions": [
+      "bakeAsphalt"
+     ]
+    },
+    {
+     "path": "app/src/saltlake.js",
+     "functions": [
+      "rd4 hooks"
+     ]
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "app/public/tex/asphalt_02_Diffuse.jpg / _arm / _nor_gl",
+     "slot": "asphalt (rd4 下停用)",
+     "size": "【待确认】",
+     "bytes": 1068740,
+     "licence": "CC0 Poly Haven 【待确认】"
+    },
+    {
+     "file": "(运行时 GPU bake 2 m tile)",
+     "slot": "albedo+height / slope+rough",
+     "size": "1024² 手机 / 2048² 桌面",
+     "bytes": null,
+     "licence": "own-procedural (method after night-street MIT)"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [
+     "lookdev_road_2m_noon",
+     "lookdev_road_10m_noon",
+     "lookdev_road_40m_noon"
+    ],
+    "latest_run": "D2 47657194983 (D1 47657184361, DB 47657164780)",
+    "image": "【待下载】"
+   },
+   "research": "ws:work/det-road-1/RESEARCH.md",
+   "report": "ws:work/det-road-1/REPORT.md",
+   "spec": [
+    "CJJ/T 188",
+    "JC/T 899",
+    "FC4 10 tx/cm (方法)"
+   ],
+   "gaps": [
+    "GLSL 未本地验证 → hosted 运行待看",
+    "lookdev_road 相机 y≈−41.0【估】"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "【待确认】",
+     "commit": "main",
+     "what": "asphalt_02 贴图路面"
+    },
+    {
+     "v": "v2",
+     "date": "【待确认】",
+     "commit": "main (RD2)",
+     "what": "RD2 骨料/细节 shader (live)"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-06",
+     "commit": "6ef2a01",
+     "what": "det-road R1 GPU 烘焙 2 m 程序沥青 + R2 轮迹/曝露/裂缝封条/补丁"
+    }
+   ],
+   "next": "D1/D2 shots → gate"
+  },
+  {
+   "id": "mat.road_marks",
+   "zh": "道路标线",
+   "category": "道路",
+   "version": "v2",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "dc07f67",
+   "flag": "?rd3=1 (默认关)",
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/modules/road.js",
+     "functions": [
+      "M1MARKS",
+      "marksGLSL",
+      "RD3",
+      "rd3MarksGLSL",
+      "rd3Wetness",
+      "rd3SurfaceGLSL"
+     ]
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "(analytic shader)",
+     "slot": "marks",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [
+     "causeway",
+     "platform",
+     "junction",
+     "eye×4"
+    ],
+    "latest_run": "47632074247 (branch) vs 47631724187",
+    "image": "【待确认】"
+   },
+   "research": "ws:work/road-2/repo ENV.md §Road-2",
+   "report": "ws:work/road-2/REPORT.md",
+   "spec": [
+    "GB 5768.3-2009"
+   ],
+   "gaps": [
+    "停止线南向 40 cm【估】",
+    "road 区域 FLIP 混合 → 保持 opt-in"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "【待确认】",
+     "commit": "main",
+     "what": "M1MARKS 盐湖大道标线"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "dc07f67",
+     "what": "road-2: 按等级 GB 5768.3 标线 + 磨损 + 封条/补丁 + 雨天湿润 (合并, 默认关)"
+    }
+   ],
+   "next": "road-3 亮度中性封条"
+  },
+  {
+   "id": "lm.zhonglou",
+   "zh": "钟楼 (程序生成楼阁)",
+   "category": "特色建筑",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/tower.js",
+     "functions": [
+      "buildTower",
+      "eave",
+      "soffit",
+      "hipRidges"
+     ]
+    },
+    {
+     "path": "app/src/landmarks.js",
+     "functions": [
+      "buildLandmarks",
+      "placeGLB",
+      "towerNight"
+     ]
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "【待确认】",
+   "spec": [],
+   "gaps": [
+    "鼓楼 LM02 当前用 ZHONGLOU 缩放占位"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "【待确认】",
+     "commit": "main",
+     "what": "tower.js 程序楼阁 (live)"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "lm.gulou",
+   "zh": "运城鼓楼",
+   "category": "特色建筑",
+   "version": "v0",
+   "status": "research",
+   "branch": "lm-1",
+   "commit": "—",
+   "flag": "—",
+   "live_version": null,
+   "sources": [
+    {
+     "path": "app/public/data/landmarks.json",
+     "functions": [
+      "LM02 (x 320.01, z −67.68, base 14, top 24, rot 0)"
+     ]
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": "ws:work/lm-1/RESEARCH.md §C (gj-kit 11 件)",
+   "report": "ws:work/lm-1/REPORT.md",
+   "spec": [
+    "zh.wikipedia 运城鼓楼",
+    "清式斗口规则 (梁思成 卷二十八 等, 摘要)",
+    "大同鼓楼 (比例参照)"
+   ],
+   "gaps": [
+    "位置 ±5 m【推断】, rot≈0.36【推断】(现 0)",
+    "照片核对未做 → lm-2 构建"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v0",
+     "date": "2026-12-06",
+     "commit": "—",
+     "what": "lm-1 研究+规格 (无代码)"
+    }
+   ],
+   "next": "照片核对 → lm-2 构建"
+  },
+  {
+   "id": "lm.xiezhou",
+   "zh": "解州关帝庙建筑群",
+   "category": "特色建筑",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/src/xiezhou.js",
+     "functions": [
+      "hall",
+      "paifang",
+      "roof",
+      "pent",
+      "cypress"
+     ]
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "【待确认】",
+   "spec": [],
+   "gaps": [
+    "【待确认】"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "【待确认】",
+     "commit": "main",
+     "what": "xiezhou.js 程序建筑群 (live)"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "tex.kit",
+   "zh": "街道材质图集",
+   "category": "纹理图集",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/public/tex/streets/kit_c.webp",
+     "functions": []
+    },
+    {
+     "path": "app/public/tex/streets/kit_n.webp",
+     "functions": []
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+     "slot": "road,paving,granite,tact5,tact3,steel,ac,conc",
+     "size": 1024,
+     "bytes": 302244,
+     "licence": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [],
+   "gaps": [],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7",
+     "what": "kit-1 入档"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "tex.fac",
+   "zh": "立面材质图集",
+   "category": "纹理图集",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/public/tex/streets/fac_c.webp",
+     "functions": []
+    },
+    {
+     "path": "app/public/tex/streets/fac_n.webp",
+     "functions": []
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "app/public/tex/streets/fac_c.webp + fac_n.webp",
+     "slot": "tile_w,tile_l,stucco,steel_c",
+     "size": 1024,
+     "bytes": 204022,
+     "licence": "CC0 luminance+normal only (white-tiles-03, long-tiles-02, stucco-wall-01, corrugated-metal-panel-01)"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [],
+   "gaps": [],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7",
+     "what": "kit-1 入档"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "tex.decals",
+   "zh": "污渍/井盖贴花",
+   "category": "纹理图集",
+   "version": "v1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "f887184",
+   "flag": null,
+   "live_version": "v1",
+   "sources": [
+    {
+     "path": "app/public/tex/aging/decals_cc0.webp",
+     "functions": []
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "app/public/tex/aging/decals_cc0.webp",
+     "slot": "leak1,leak8,manhole,grate",
+     "size": [
+      1024,
+      256
+     ],
+     "bytes": 92708,
+     "licence": "CC0"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [],
+   "gaps": [],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "919c9f7",
+     "what": "kit-1 入档"
+    }
+   ],
+   "next": "—"
+  },
+  {
+   "id": "tex.trim",
+   "zh": "Trim 条带图集",
+   "category": "纹理图集",
+   "version": "v0",
+   "status": "gap",
+   "branch": null,
+   "commit": null,
+   "flag": null,
+   "live_version": null,
+   "sources": [
+    {
+     "path": "tools/kit/trim.py (计划 kit-3)",
+     "functions": []
+    }
+   ],
+   "impl_note": null,
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": null,
+   "textures": [
+    {
+     "file": "app/public/tex/kit/trim_c.ktx2 + trim_n.ktx2",
+     "slot": "coping,slab_band,sill,tile_45x95,tile_45x145,mosaic_25,brick_red,brick_grey,render,corrugated,shutter,sign_band,bars_011,details",
+     "size": 1024,
+     "bytes": null,
+     "licence": "own-procedural"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": null,
+    "image": null
+   },
+   "research": null,
+   "report": "ws:work/kit-1/REPORT.md",
+   "spec": [
+    "Olsen GDC2015 Ultimate Trim: one standardized strip layout + 45° normal-map bevels, every material = trim + tileable",
+    "ModKit (CC0): 1.2 cm bevel, 2 m per UV repeat, uniform texel density"
+   ],
+   "gaps": [
+    "kit-3 未做"
+   ],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v0",
+     "date": "2026-12-06",
+     "commit": "919c9f7",
+     "what": "kit-1 入档"
+    }
+   ],
+   "next": "kit-3 trim.py"
+  }
+ ]
+}
