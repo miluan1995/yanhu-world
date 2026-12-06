@@ -111,7 +111,7 @@ export class TerrainShadow {
     // receiver uniforms (shared by every far-terrain material)
     const [c, f] = this.lv;
     this.U = { uTs0: { value: f.rt[0].texture }, uTs1: { value: c.rt[0].texture }, uTsR0: { value: f.L.clone() }, uTsR1: { value: c.L.clone() },
-      uTsSun: { value: new THREE.Vector4(0, 1, 1, 0) }, uTsK: { value: new THREE.Vector4(+(Q.get('tr1sp') ?? 1), +(Q.get('tr1b') ?? 0.5), 1.5, 0) } };
+      uTsSun: { value: new THREE.Vector4(0, 1, 1, 0) }, uTsK: { value: new THREE.Vector4(+(Q.get('tr1sp') ?? 1), +(Q.get('tr1b') ?? 0.25), 1.5, +(Q.get('tr1sm') ?? 0.25)) } };
     this.last = null; this.builds = 0; this.ms = 0;
   }
   _pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.scene, this.cam); }
@@ -140,9 +140,11 @@ export class TerrainShadow {
 }
 
 // receiver: lit fraction of the direct light at world point wp. Reads the level at 1.5 cells toward the sun (excludes the
-// texel's own ground, like OpenSkyFlight's first march step at 1.5 texels), one-sided edge (lit above the shadow height,
-// spread below it) so flat or sun-facing ground at a grazing sun does not darken itself; bias uTsK.y × cell for the coarser
-// mesh LODs (60–400 m) lying under the DEM on convex ground.
+// texel's own ground, like OpenSkyFlight's first march step at 1.5 texels); edge centred on the shadow height (OpenSkyFlight),
+// spread = max(sun disc × blocker distance, uTsK.w × cell), receiver raised by uTsK.y × cell. Loop 1 used a one-sided edge with
+// spread ≥ 1 cell: vs a brute-force 30 km march on face.bin (tools/jfa_var.py) it lit 18 % of the truly shadowed ground at
+// 3°/10° sun; centred with .25 cell spread/bias agrees on 98.5 / 99.5 / 99.7 % of texels at 3° / 10° / 20° with 5 % of
+// flat lit ground below .9 at 3° (none at ≥ 10°).
 export const TS_PARS = `uniform sampler2D uTs0, uTs1; uniform vec4 uTsR0, uTsR1, uTsSun, uTsK;
 float yhTsLvl( sampler2D t, vec4 R, vec3 wp, out float wIn ) {
   float c = R.w, d0 = uTsK.z * c; vec2 q = wp.xz + uTsSun.xy * d0, uv = ( q - R.xy ) * R.z;
@@ -150,8 +152,8 @@ float yhTsLvl( sampler2D t, vec4 R, vec3 wp, out float wIn ) {
   if ( wIn <= 0.0 ) return 1.0;
   vec2 bd = texture( t, uv ).xy; float D = bd.y * 1000.0;
   float sh = bd.x - uTsSun.z * d0 - ( ( D + d0 ) * ( D + d0 ) - D * D ) / ${(2 * R_EFF).toFixed(1)};
-  float spread = max( ( D + d0 ) * ${SUN_TAN} * uTsK.x, c );
-  return smoothstep( sh - 2.0 * spread, sh, wp.y + uTsK.y * c );
+  float spread = max( ( D + d0 ) * ${SUN_TAN} * uTsK.x, c * uTsK.w );
+  return smoothstep( sh - spread, sh + spread, wp.y + uTsK.y * c );
 }
 float yhTsLit( vec3 wp ) {
   if ( uTsSun.w <= 0.0 ) return 1.0;

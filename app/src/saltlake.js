@@ -532,7 +532,7 @@ async function build(scene, ctx) {
     const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     // terrain-1: world-space normal maps (far 60 m from far.bin; face 20 m from face.bin, set below) + terrain shadow receiver
     const TNF = { map: { value: null }, rect: { value: new THREE.Vector4() }, k: { value: +(Q.get('tr1n') ?? 1) } }, TNC = { map: { value: null }, rect: { value: new THREE.Vector4() } };
-    const TSU = { uTs0: { value: null }, uTs1: { value: null }, uTsR0: { value: new THREE.Vector4() }, uTsR1: { value: new THREE.Vector4() }, uTsSun: { value: new THREE.Vector4(0, 1, 1, 0) }, uTsK: { value: new THREE.Vector4(1, 0.5, 1.5, 0) } };
+    const TSU = { uTs0: { value: null }, uTs1: { value: null }, uTsR0: { value: new THREE.Vector4() }, uTsR1: { value: new THREE.Vector4() }, uTsSun: { value: new THREE.Vector4(0, 1, 1, 0) }, uTsK: { value: new THREE.Vector4(1, 0.25, 1.5, 0.25) } };
     if (TR1) { const t0 = performance.now(), nmF = normalMap(FH, nx, nz, st, far.x0, far.z0, +(Q.get('tr1fart') || 60)); TNF.map.value = nmF.tex; TNF.rect.value.copy(nmF.rect);
       window.__tr1 = Object.assign(window.__tr1 || {}, { farNormal: [nmF.W, nmF.H], farNormalMs: Math.round(performance.now() - t0), hsMean: HSM }); }
     // backdrop aerial perspective: the scene fog uses the day's visibility (15 km clear default), which would erase a
