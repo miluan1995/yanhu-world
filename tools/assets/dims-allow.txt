@@ -1,0 +1,4 @@
+# Registry assets whose numeric `dims` predate the dims-source rule and cite no source. One line: <id> <reason>.
+# A reason is required; registry_check.py fails on stale ids. Prefer adding dims_source / a 【估】 tag and deleting the line.
+# Baseline written by rules-checks-2 (2026-12-07) from origin/rules-audit-1 b65a258: 1 of 66 assets.
+bm.bay_low_brick floors [1,4] is a kit range from archetypes (spec cites only the KIT_PAL colour source); needs a 层数 source or 【估】 tag

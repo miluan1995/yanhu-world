@@ -5,6 +5,9 @@
   python3 tools/assets/registry_check.py --write    # also regenerate assets/registry/README.md + <id>.md cards
   --ws DIR   project workspace root for 'ws:' paths (default $YW_WS, else skipped)
 Exit 1 on schema errors or missing commits/files.
+dims rule (rules-checks-2): an entry whose `dims` holds any number must say where the numbers come from:
+a `dims_source` field, a 【估】/【待确认】/【推断】 tag in dims or spec, or a spec line citing a source
+(standard code, URL, file, report, named document). Grandfathered ids: tools/assets/dims-allow.txt (<id> <reason>).
 """
 import json, os, re, subprocess, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -21,8 +24,39 @@ def ref_of(c):
     c = (c or '').split()[0].split('+')[-1].split('→')[-1]
     return c if re.fullmatch(r'[0-9a-f]{7,40}', c) else None
 
+TAG = re.compile(r'【(估|待确认|推断)')
+SOURCE = re.compile(r'(\b(GB|CJJ|JTG|JGJ|JT/T|DB\d*|SJG|ISO|EN)\b[\s/T]*\d|https?://|\b\S+\.(js|py|md|json|mjs|glb)\b|\bws:|\bwork/|'
+                    r'ccgp|公告|专利|CN\d{6,}|政府令|豆包|measured|实测|\bOSM\b|CC0|Base Mesh|archetypes|\bskill\b|官网|百科|晚报|学报|采购|规划|导则)', re.I)
+
+def _nums(v):
+    if isinstance(v, bool): return False
+    if isinstance(v, (int, float)): return True
+    if isinstance(v, dict): return any(_nums(x) for x in v.values())
+    if isinstance(v, list): return any(_nums(x) for x in v)
+    return False
+
+def dims_allow(root=ROOT):
+    p, out = os.path.join(root, 'tools', 'assets', 'dims-allow.txt'), {}
+    if os.path.exists(p):
+        for line in open(p, encoding='utf-8'):
+            line = line.strip()
+            if line and not line.startswith('#'):
+                i, _, why = line.partition(' '); out[i] = why.strip()
+    return out
+
+def dims_errors(a, allow):
+    """[] if the asset's numeric dims carry a source or an estimate tag (or are grandfathered with a reason)."""
+    i = a.get('id', '?')
+    if not _nums(a.get('dims')): return []
+    if i in allow: return [] if allow[i] else [f'{i}: dims-allow.txt line without a reason']
+    if a.get('dims_source'): return []
+    blob = json.dumps(a.get('dims'), ensure_ascii=False) + ' ' + ' '.join(map(str, a.get('spec') or []))
+    if TAG.search(blob) or any(SOURCE.search(str(s)) for s in a.get('spec') or []): return []
+    return [f'{i}: numeric dims without a source: add dims_source, cite it in spec, or tag the numbers 【估】/【待确认】']
+
 def check(d, ws):
     errs, miss = [], []
+    allow = dims_allow()
     if d.get('schema') != 'yanhu-asset/1': errs.append('schema != yanhu-asset/1')
     ids = set()
     for a in d['assets']:
@@ -32,6 +66,7 @@ def check(d, ws):
         if i in ids: errs.append(f'{i}: duplicate id')
         ids.add(i)
         if a.get('status') not in STAT: errs.append(f'{i}: bad status {a.get("status")}')
+        errs += dims_errors(a, allow)
         h = a.get('history') or []
         if not h or h[-1].get('v') != a.get('version'): errs.append(f'{i}: history last v != version {a.get("version")}')
         if a.get('status') == 'gap': continue
@@ -50,6 +85,8 @@ def check(d, ws):
                 if v.startswith('ws:'):
                     p = v[3:].split()[0]
                     if not os.path.exists(os.path.join(ws, p)): miss.append(f'{i}: {k} {p} missing in workspace')
+    for k in allow:
+        if k not in ids: errs.append(f'dims-allow.txt: {k} is not an asset id (delete the line)')
     return errs, miss
 
 def tris(a):
@@ -67,6 +104,7 @@ def card(a):
          f'| 开关 | {a.get("flag") or "默认"} |', f'| 面数 hi / lo | {tris(a)} |', f'| draws | {a.get("draws") if a.get("draws") is not None else "—"} |',
          f'| LOD 距离 (m) | {a.get("lod_m") if a.get("lod_m") is not None else "—"} |',
          f'| 尺寸 | {json.dumps(a.get("dims"), ensure_ascii=False) if a.get("dims") else "—"} |',
+         *([f'| 尺寸来源 | {a["dims_source"]} |'] if a.get('dims_source') else []),
          f'| 变体 | {", ".join(a.get("variants") or []) or "—"} |',
          f'| 研究 | {a.get("research") or "—"} |', f'| 报告 | {a.get("report") or "—"} |', f'| 下一步 | {a.get("next")} |', '',
          '## 源文件', *([f'- `{s["path"]}` {("— " + ", ".join(s["functions"])) if s["functions"] else ""}' for s in a['sources']] or ['- —']), '',

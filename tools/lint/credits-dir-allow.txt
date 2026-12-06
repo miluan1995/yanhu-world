@@ -1,0 +1,5 @@
+# CREDITS.md directory/glob tokens that may cover every file under them. One line: <token> <reason>.
+# A reason is required; repo_rules.py warns when a token no longer appears in a CREDITS row.
+# Written by rules-checks-2 (2026-12-07).
+data/saltlake/bake/ output directory of our own bakers only (tools/bake/bake_blender.py in Actions, GPU3 lightmaps via tools/bake/lm/pack_lm.py); nothing third-party is written there
+basis/ vendored Basis Universal transcoder (.js/.wasm, Apache-2.0); no rasters live there

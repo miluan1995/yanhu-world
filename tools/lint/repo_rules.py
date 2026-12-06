@@ -14,6 +14,18 @@ Each rule replaces a sentence an agent previously had to remember:
   three-api       app/src: no THREE.Clock / new Clock(, no three/examples/jsm imports   (threejs-realism-webgl rule 11)
   registry        tools/assets/registry_check.py passes AND its --write output equals the
                   committed cards (assets/registry/*.md are generated, never hand-edited)
+  -- rules-checks-2 (2026-12-07), from the ablation-pilot failure modes --
+  win-node        tools/bake/** and node scripts marked `// agent: windows`: dynamic import()/require() of a computed
+                  absolute path not wrapped in pathToFileURL / file:// (breaks on Windows: ERR_UNSUPPORTED_ESM_URL_SCHEME),
+                  hard-coded /tmp, fs.symlinkSync without 'junction'. Warning; FAIL only for a literal absolute path in import()
+  flag-off        a module under app/src added since the base ref (origin/main) that main.js reaches on the default path (static
+                  imports, plus dynamic imports not guarded by an opt-in `=== '1'` on the same line)
+                  while every registry entry naming it is research/branch_only/gap: warning (load it via a flag-gated
+                  dynamic import). Runtime half (default-URL shot == baseline) belongs to the render gate.
+  credits-dirs    a CREDITS.md table row naming a whole directory or a glob that covers app/public (it would admit future
+                  files to the provenance rule unseen): warning, unless listed in tools/lint/credits-dir-allow.txt
+  registry dims   (inside registry_check.py) numeric dims need dims_source / a source in spec / a 【估】【待确认】 tag
+  Dispatch drafts to external agents: tools/lint/draft_check.py (run by Hark before sending, not in CI); see tools/lint/README.md
 Exit 1 if any rule fails. Warnings never fail.
 """
 import argparse, os, re, subprocess, sys, tempfile, shutil
@@ -169,8 +181,162 @@ def r_registry(root, files, warn):
     return bad
 
 
+NODE_EXT = re.compile(r'\.(mjs|cjs|js)$')
+WIN_MARK = re.compile(r'agent:\s*windows', re.I)
+DYN = re.compile(r'(?<![\w.$])(import|require)\s*\(\s*([^()]*(?:\([^()]*\)[^()]*)*)\)')
+SAFE_SPEC = re.compile(r"^\s*(['\"`])(\.{1,2}/|node:|[@a-zA-Z][\w@./-]*\1)")
+ABS_LIT = re.compile(r"^\s*(['\"`])(/|[A-Za-z]:[\\/])")
+TMP_LIT = re.compile(r"['\"`]/tmp\b")
+
+
+def _win_scripts(root, files):
+    out = []
+    for f in files:
+        if not NODE_EXT.search(f) or f.startswith('app/') or 'node_modules/' in f:
+            continue
+        if f.startswith('tools/bake/'):
+            out.append(f)
+            continue
+        p = os.path.join(root, f)
+        if os.path.isfile(p):
+            with open(p, encoding='utf-8', errors='replace') as fh:
+                if WIN_MARK.search(fh.read(400)):
+                    out.append(f)
+    return out
+
+
+def r_win_node(root, files, warn):
+    bad = []
+    for f in _win_scripts(root, files):
+        for n, line in enumerate(open(os.path.join(root, f), encoding='utf-8', errors='replace'), 1):
+            code = '' if line.lstrip().startswith('//') else re.sub(r'\s//\s.*$', '', line)
+            for m in DYN.finditer(code):
+                arg = m.group(2)
+                if ABS_LIT.search(arg):
+                    bad.append(f'{f}:{n}: {m.group(1)}() of a literal absolute path; use a relative specifier or pathToFileURL()')
+                elif not arg.strip() or SAFE_SPEC.search(arg) or 'pathToFileURL' in arg or 'file://' in arg:
+                    continue
+                else:
+                    warn.append(f'win-node: {f}:{n}: {m.group(1)}({arg.strip()[:50]}) is a computed path not wrapped in '
+                                f'pathToFileURL(...).href; fails on Windows (ERR_UNSUPPORTED_ESM_URL_SCHEME)')
+            if TMP_LIT.search(code):
+                warn.append(f'win-node: {f}:{n}: hard-coded /tmp; use os.tmpdir()')
+            if 'symlinkSync(' in code and 'junction' not in code:
+                warn.append(f"win-node: {f}:{n}: fs.symlinkSync without 'junction' needs admin/dev-mode on Windows")
+    return bad
+
+
+STATIC_IMP = re.compile(r"^\s*(?:import\s+(?:[^'\"()]*?\s+from\s+)?|export\s+[^'\"()]*?\s+from\s+)['\"](\.{1,2}/[^'\"]+)['\"]", re.M)
+
+
+DYN_REL = re.compile(r"\bimport\s*\(\s*['\"](\.{1,2}/[^'\"]+)['\"]\s*\)")
+OPT_IN = re.compile(r"===\s*['\"](1|true|on)['\"]|\.has\(")
+
+
+def _static_graph(root, entry='app/src/main.js'):
+    seen, todo = set(), [entry]
+    while todo:
+        f = todo.pop()
+        if f in seen or not os.path.isfile(os.path.join(root, f)):
+            continue
+        seen.add(f)
+        src = open(os.path.join(root, f), encoding='utf-8', errors='replace').read()
+        specs = STATIC_IMP.findall(src)
+        for line in src.splitlines():      # dynamic imports that run by default (no opt-in === '1' guard on the line)
+            if OPT_IN.search(line):
+                continue
+            specs += DYN_REL.findall(line)
+        for spec in specs:
+            todo.append(os.path.normpath(os.path.join(os.path.dirname(f), spec)).replace(os.sep, '/'))
+    return seen
+
+
+def _base_ref(root):
+    for ref in (os.environ.get('REPO_RULES_BASE'), 'origin/main'):
+        if ref and not subprocess.run(['git', '-C', root, 'rev-parse', '-q', '--verify', ref + '^{commit}'],
+                                      capture_output=True).returncode:
+            return ref
+    return None
+
+
+def r_flag_off(root, files, warn):
+    import json
+    reg = os.path.join(root, 'assets', 'registry', 'registry.json')
+    if not os.path.exists(reg) or 'app/src/main.js' not in files:
+        return []
+    base = _base_ref(root)
+    if not base:
+        warn.append('flag-off: no base ref (origin/main or $REPO_RULES_BASE) to tell new modules from old; skipped')
+        return []
+    status = {}
+    for a in json.load(open(reg, encoding='utf-8')).get('assets', []):
+        for s in a.get('sources') or []:
+            status.setdefault(s.get('path'), set()).add(a.get('status'))
+    for f in sorted(_static_graph(root) - {'app/src/main.js'}):
+        st = status.get(f)
+        if not st or 'live_main' in st:
+            continue
+        if subprocess.run(['git', '-C', root, 'cat-file', '-e', f'{base}:{f}'], capture_output=True).returncode == 0:
+            continue    # existed on the base: not a new module
+        warn.append(f'flag-off: {f} is new since {base}, registry status {"/".join(sorted(st))}, yet main.js reaches it '
+                    f'on the default path (static import or an unguarded dynamic import); gate it: if (flag) await import(...)')
+    return []
+
+
+def _credits_allow(root):
+    p = os.path.join(root, 'tools', 'lint', 'credits-dir-allow.txt')
+    out = {}
+    if os.path.exists(p):
+        for line in open(p, encoding='utf-8'):
+            line = line.strip()
+            if line and not line.startswith('#'):
+                t, _, why = line.partition(' ')
+                out[t] = why.strip()
+    return out
+
+
+# a path token ending in '/' (directory) or containing * (glob)
+CRED_TOKEN = re.compile(r'(?<![\w/.:?=&-])((?:[\w.-]+/)+(?:[\w.-]*\*[\w.*-]*)?|(?:[\w.-]+/)*[\w.-]*\*[\w.*-]*)(?![\w/])')
+
+
+def r_credits_dirs(root, files, warn):
+    cp = os.path.join(root, 'CREDITS.md')
+    if not os.path.exists(cp):
+        return []
+    pub = [f[len('app/public/'):] for f in files if f.startswith('app/public/')]
+    pub_dirs = set()
+    for f in pub:
+        parts = f.split('/')[:-1]
+        for i in range(len(parts)):
+            for j in range(i + 1, len(parts) + 1):
+                pub_dirs.add('/'.join(parts[i:j]) + '/')      # any ancestor run, as provenance matches it
+    allow = _credits_allow(root)
+    bad, used = [], set()
+    for n, line in enumerate(open(cp, encoding='utf-8'), 1):
+        if not line.lstrip().startswith('|'):
+            continue
+        for m in CRED_TOKEN.finditer(re.sub(r'https?://\S+', ' ', line)):
+            t = m.group(1)
+            glob = '*' in t
+            rel = t[len('app/public/'):] if t.startswith('app/public/') else t
+            if not (glob or rel in pub_dirs or t == 'app/public/'):
+                continue
+            if t in allow:
+                used.add(t)
+                if not allow[t]:
+                    bad.append(f'credits-dir-allow.txt: {t} without a reason')
+                continue
+            warn.append(f'credits-dirs: CREDITS.md:{n}: `{t}` names a whole {"glob" if glob else "directory"}; any future file '
+                        f'under it passes provenance unseen. Name the files, or allow it in tools/lint/credits-dir-allow.txt')
+    for t in allow:
+        if t not in used:
+            warn.append(f'credits-dirs: allow-list entry {t} no longer appears in a CREDITS row (delete the line)')
+    return bad
+
+
 RULES = {'size': r_size, 'no-reference': r_no_reference, 'provenance': r_provenance, 'third-party': r_third_party,
-         'no-mailboxes': r_no_mailboxes, 'three-api': r_three_api, 'registry': r_registry}
+         'no-mailboxes': r_no_mailboxes, 'three-api': r_three_api, 'registry': r_registry,
+         'win-node': r_win_node, 'flag-off': r_flag_off, 'credits-dirs': r_credits_dirs}
 
 
 def run(root, only=None, skip=()):
