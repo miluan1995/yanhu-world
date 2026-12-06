@@ -168,7 +168,9 @@ float yhTsLit( vec3 wp ) {
 `;
 export const TS_APPLY = `{ vec3 yhTw = cameraPosition + transpose( mat3( viewMatrix ) ) * ( - vViewPosition ); float yhTl = yhTsLit( yhTw );
   reflectedLight.directDiffuse *= yhTl; reflectedLight.directSpecular *= yhTl; }`;
-// normal map (world space, RG = x/z, y rebuilt), replaces the interpolated vertex normal; never on instanced meshes
+// normal map (world space, RG = x/z, y rebuilt), replaces the interpolated vertex normal. USE_INSTANCING is defined for the
+// vertex stage only, so the guard below does not exclude instanced meshes: materials of non-terrain meshes that share the far
+// shader (villages, turbines, district, ridge) set uTnK = 0 themselves (loop 1 lit the village walls like the ground → glare)
 export const TN_PARS = `uniform sampler2D uTnMap; uniform vec4 uTnR; uniform float uTnK;\n`;
 export const TN_APPLY = `#ifndef USE_INSTANCING
 if ( uTnK > 0.0 ) { vec3 yhNw = cameraPosition + transpose( mat3( viewMatrix ) ) * ( - vViewPosition ); vec2 yhTu = ( yhNw.xz - uTnR.xy ) * uTnR.zw;
