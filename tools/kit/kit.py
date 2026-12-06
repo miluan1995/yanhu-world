@@ -125,15 +125,16 @@ def estimate(kit, a, arch=A.ARCH, L=100.0):
     walks = 2 if v.get('walk') else 0
     n = {}
     H = row.get('lamp_h') or v.get('lamp_h') or 10
-    S = 0.85 * 3 * H                               # CJJ 45 截光型 S ≤ 3H, 0.85 margin (archetypes REPORT 【估】)
+    S = row.get('lamp_s') or 0.85 * 3 * H          # CJJ 45 截光型 S ≤ 3H, 0.85 margin (archetypes REPORT 【估】); kit-2: row lamp_s (what the app places)
     rows = _lamp_rows(d['lamp'])
     if row.get('lamp_center') and rows >= 3:       # 双侧对称 + 中心: side rows use 'lamp', centre row 'lamp_center'
         n[row['lamp']] = n.get(row['lamp'], 0) + 2 * L / S
         n[row['lamp_center']] = n.get(row['lamp_center'], 0) + L / S
     elif row.get('lamp'):
         n[row['lamp']] = rows * L / S
-    for t in row.get('trees', [])[:1]:             # first species = default row; others are variants
-        if v.get('tree'): n[t] = walks * L / v['tree']
+    ts = row.get('tree_s', v.get('tree'))           # kit-2: row tree_s / tree_species (what the app places under ?kitv=2)
+    for t in ([row['tree_species']] if row.get('tree_species') else row.get('trees', [])[:1]):   # first species = default row
+        if ts: n[t] = walks * L / ts
     f = set(row.get('furniture', []))
     if 'fu.rail_ped' in f: n['fu.rail_ped'] = walks * (A.PROPS['guardrail_run'] / A.PROPS['guardrail_every']) * L / 2.0
     if 'fu.bollard' in f: n['fu.bollard'] = walks * BOLLARDS_PER_60M * L / 60.0

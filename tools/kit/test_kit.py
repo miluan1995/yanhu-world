@@ -37,9 +37,11 @@ class KitManifest(unittest.TestCase):
 
     def test_lamp_density_is_cjj45(self):
         e = K.estimate(self.kit, 'ART2')
-        self.assertAlmostEqual(e['counts']['fu.lamp_double'], 100 / (0.85 * 3 * 12), places=2)   # one centre row, H 12 m
+        self.assertAlmostEqual(e['counts']['fu.lamp_double'], 100 / round(0.85 * 3 * 12), places=2)   # one centre row, H 12 m (kit-2: S rounded = archetypes.params lamp_s)
+        for a, row in self.kit['archetypes'].items():   # kit-2: the placed spacing stays within CJJ 45 S ≤ 3H
+            self.assertEqual(row['lamp_s'], round(0.85 * 3 * row['lamp_h']), a); self.assertLessEqual(row['lamp_s'], 3 * row['lamp_h'], a)
         e = K.estimate(self.kit, 'ART1')
-        self.assertAlmostEqual(e['counts']['fu.lamp_cobra'], 2 * 100 / (0.85 * 3 * 10), places=2)   # 双侧对称, H 10 m
+        self.assertAlmostEqual(e['counts']['fu.lamp_cobra'], 2 * 100 / round(0.85 * 3 * 10), places=2)   # 双侧对称, H 10 m
 
     def test_budget_findings(self):
         art2 = K.estimate(self.kit, 'ART2')
