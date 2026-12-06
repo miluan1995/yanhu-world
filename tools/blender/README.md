@@ -75,3 +75,12 @@ The first live Blender execution has now completed on Blender 5.3.0 through the 
 **Delivery limitation:** Blender Bridge's project-file retrieval currently returns `file_delivery_unauthorized`. The `.blend`, `.glb` and render were created in the receiving Desktop workspace, but could not yet be retrieved into this repository branch. The first GLB export accidentally included Blender's untouched startup cube; that export was superseded by `B03533_sample_v2.glb`, whose export log confirms only the five generated building meshes. No runtime integration into the web scene or external glTF-validator run has been completed.
 
 The live result remains a procedural geometry sample, not a verified real facade. The existing source/evidence gates above still apply before integrating it into the public city scene.
+
+## Follow-up geometry and runtime audit (2026-12-06 UTC)
+
+- Inspected the live shell and floor-band meshes. The floor bands are 12 independent 4-vertex quads at inferred storey heights; their original 0.04 m outward offset was too small for a robust clearance margin.
+- Updated the reproducible generator so the band normal offset is 0.12 m (3× the previous 0.04 m), without changing floor elevations or topology. This source change is committed on the feature branch.
+- A live Blender preview operation additionally moved the 12 existing band quads outward by 0.08 m. The Bridge structural checker still reports its informational `surface_intersection`; therefore the fix is **not yet accepted**. Its checker may be using coarse bounds, and a face-distance/intersection test plus visual review is still required.
+- The Bridge operation declared v4 output names but `list_project_files` did not show those files, and direct retrieval returned `ENOENT`. Do not treat those declared outputs as saved deliverables. The retrievable model remains `B03533_sample_v3.glb` (434,484 bytes).
+- Repository runtime inspection confirms `app/src/main.js` loads `buildings.json` and builds the city buildings into spatial chunks, with footprint coordinates used directly in Three.js x/z and vertical elevation on y. The B03533 sample shares that coordinate convention. The runtime has not yet been modified: the building loop creates merged chunk geometries and handles collision, facade, roof and door metadata, so a safe replacement needs an ID-aware per-building path rather than adding a duplicate GLB on top of the merged building.
+- Khronos glTF Validator, actual browser import, same-camera comparison, and real-world facade evidence review remain outstanding.
