@@ -104,3 +104,79 @@ def create_shopfront(building_id,edge,along,z,width,height=3.0,
                           t,n,width-0.24,0.06,0.035,"metal"))
     return _assembly(f"{building_id}_shopfront_assembly",boxes,collection,
                      building_id,"shopfront")
+
+def create_balcony(building_id,edge,along,z,width=2.4,depth=0.9,
+                   collection=None,rail_height=1.05):
+    """Create a compact balcony slab, front rail and side returns as one mesh."""
+    center,t,n=_at(edge,along,z,0.12)
+    boxes=[((center[0]+n[0]*depth/2,center[1]+n[1]*depth/2,z-0.06),
+            t,n,width,depth,0.12,"concrete"),
+           ((center[0]+n[0]*depth,center[1]+n[1]*depth,z+rail_height/2),
+            t,n,width,0.055,rail_height,"metal")]
+    post=max(0.055,width/18)
+    for side in (-1,1):
+        boxes.append(((center[0]+t[0]*side*(width/2-post/2)+n[0]*depth/2,
+                       center[1]+t[1]*side*(width/2-post/2)+n[1]*depth/2,
+                       z+rail_height/2),t,n,post,depth,rail_height,"metal"))
+    for i in range(1,6):
+        u=-width/2+width*i/6
+        boxes.append(((center[0]+t[0]*u+n[0]*depth,
+                       center[1]+t[1]*u+n[1]*depth,z+rail_height/2),
+                      t,n,0.035,0.055,rail_height,"metal"))
+    return _assembly(f"{building_id}_balcony",boxes,collection,building_id,"balcony")
+
+def create_ac_unit(building_id,edge,along,z,width=0.9,height=0.55,
+                   collection=None):
+    """Create a wall-mounted condenser with a dark grille and two brackets."""
+    center,t,n=_at(edge,along,z,0.18)
+    boxes=[(center,t,n,width,0.42,height,"wall_pale"),
+           ((center[0],center[1]-n[1]*0.215, z),t,n,width*0.72,0.025,height*0.58,"metal")]
+    for side in (-1,1):
+        boxes.append(((center[0]+t[0]*side*width*0.32,
+                       center[1]+t[1]*side*width*0.32,z-height*0.62),
+                      t,n,0.08,0.34,0.12,"metal"))
+    return _assembly(f"{building_id}_ac_unit",boxes,collection,building_id,"ac_unit")
+
+def create_awning(building_id,edge,along,z,width=3.0,depth=1.0,
+                  collection=None):
+    """Create a simple shop canopy with two thin supports."""
+    center,t,n=_at(edge,along,z,0.14)
+    boxes=[((center[0]+n[0]*depth/2,center[1]+n[1]*depth/2,z),
+            t,n,width,depth,0.10,"metal")]
+    for side in (-1,1):
+        boxes.append(((center[0]+t[0]*side*(width/2-0.08)+n[0]*depth,
+                       center[1]+t[1]*side*(width/2-0.08)+n[1]*depth,z-0.45),
+                      t,n,0.07,0.07,0.9,"metal"))
+    return _assembly(f"{building_id}_awning",boxes,collection,building_id,"awning")
+
+def create_roof_tank(building_id,center_xy,base_z,radius=0.55,height=1.1,
+                     collection=None):
+    """Create a low-poly cylindrical roof tank; dimensions remain estimated."""
+    import bpy
+    from math import cos,sin,pi
+    verts=[]; faces=[]; segments=12
+    for z in (base_z,base_z+height):
+        for i in range(segments):
+            a=2*pi*i/segments
+            verts.append((center_xy[0]+radius*cos(a),center_xy[1]+radius*sin(a),z))
+    faces.append(tuple(range(segments-1,-1,-1)))
+    faces.append(tuple(range(segments,segments*2)))
+    for i in range(segments):
+        j=(i+1)%segments
+        faces.append((i,j,j+segments,i+segments))
+    mesh=bpy.data.meshes.new(f"{building_id}_roof_tank_mesh")
+    mesh.from_pydata(verts,[],faces); mesh.materials.append(get_material("metal")); mesh.update()
+    obj=bpy.data.objects.new(f"{building_id}_roof_tank",mesh)
+    (collection or bpy.context.collection).objects.link(obj)
+    obj["semantic_role"]="roof_equipment"; obj["provenance"]="rule_generated"
+    obj["confidence"]=0.2; obj["building_id"]=building_id
+    return obj
+
+def create_parapet(building_id,edge,z,height=0.55,thickness=0.22,
+                   collection=None):
+    """Create a single parapet segment following any footprint edge."""
+    t,n=_basis(edge); mid=((edge["start"][0]+edge["end"][0])/2,
+                            (edge["start"][1]+edge["end"][1])/2,z+height/2)
+    return _assembly(f"{building_id}_parapet",
+        [(mid,t,n,edge["length"],thickness,height,"concrete")],
+        collection,building_id,"parapet")
