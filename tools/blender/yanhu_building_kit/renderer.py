@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 from mathutils import Vector
 
-def render_review_shots(result, output_dir, engine="BLENDER_EEVEE_NEXT",
+def render_review_shots(result, output_dir, engine="BLENDER_EEVEE",
                         samples=32, resolution=(960,540), shots=("front","corner","street")):
     import bpy
     out=Path(output_dir);out.mkdir(parents=True,exist_ok=True)
@@ -22,7 +22,7 @@ def render_review_shots(result, output_dir, engine="BLENDER_EEVEE_NEXT",
     light_data.energy=span*span*12;light_data.shape="DISK";light_data.size=span
     scene.render.engine=engine;scene.render.resolution_x=resolution[0];scene.render.resolution_y=resolution[1];scene.render.resolution_percentage=100
     if hasattr(scene,"eevee"): pass
-    if engine=="BLENDER_EEVEE_NEXT" and hasattr(scene,"eevee"): scene.eevee.taa_render_samples=samples
+    if engine=="BLENDER_EEVEE" and hasattr(scene,"eevee"): scene.eevee.taa_render_samples=samples
     if engine=="CYCLES": scene.cycles.samples=samples
     angles={"front":0.0,"corner":math.radians(38),"street":math.radians(72),"back":math.pi,"roof":math.radians(35),"detail":0.0}
     manifest=[]
