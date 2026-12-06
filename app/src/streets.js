@@ -15,7 +15,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadKit, kitMaterial, streetDetail, buildSurfaces, buildProps } from './streetkit.js';   // streets-2: CC0 street kit + facade detail (?kit=0 off)
+import { loadKit, kitMaterial, streetDetail, buildSurfaces, buildProps } from './streetkit.js';
+import { KIT2, loadKitManifest, unifyStreetTemplates } from './modules/kitv.js';   // kit-2: ?kitv=2 one canonical 石墩 / 人行护栏 (default off)
+import { ITEMS as FURN_ITEMS } from './modules/furniture.js';   // streets-2: CC0 street kit + facade detail (?kit=0 off)
 
 const Q = new URLSearchParams(location.search);
 export const STREETS = Q.get('streets') === '1';
@@ -133,6 +135,7 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
     try {
       if (KIT && heightAt && (M.kit || []).length) {
         try { st.kitProps = {}; kit = await loadKit(import.meta.env.BASE_URL, st);   // tex/streets/ sits beside data/, not in it
+          if (KIT2) { await loadKitManifest(import.meta.env.BASE_URL); kit.tpl = unifyStreetTemplates(kit.tpl, FURN_ITEMS); }
           kitMat = kitMaterial(kit.kit); streetDetail(mats.wallMat, kit.fac, { glass }); mats.wallMat.needsUpdate = true;
           kitSurf = buildSurfaces(M.kit, heightAt); st.kitSurfTris = kitSurf.index.count / 3;
           const cr = document.getElementById('credit'); if (cr) cr.textContent += ' · 街道 CC0: CGBookcase · ambientCG · The Base Mesh · 3dmodelscc0'; }
