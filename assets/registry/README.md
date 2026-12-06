@@ -26,7 +26,7 @@
 | [建筑 lookdev 台](tool.lookdev.bldg.md) `tool.lookdev.bldg` | 工具 | v1 | 仅分支 | det-bldg-1 / &bcam=2m|15m|80m|night (shots lookdev_bldg_*) | 0 / 0 | — |
 | [板楼标准开间](bm.bay_slab.md) `bm.bay_slab` | 建筑模块 | v2 | 仅分支 | det-bldg-1 / ?bldg2=1 | 0 / 0 | det-bldg-1 R2: 加强 reveal 阴影 |
 | [2000s 白瓷砖住宅](bm.bay_tile_white.md) `bm.bay_tile_white` | 建筑模块 | v2 | 仅分支 | det-bldg-1 / ?bldg2=1 | 0 / 0 | det-bldg-1 R2 (fwidth fade + 防盗网/阳台) |
-| [可复用建筑资产套件 v1](bm.building_kit_v1.md) `bm.building_kit_v1` | 建筑资产 | v1 | 仅分支 | feat/blender-reusable-building-kit-v1 / 默认 | 3736 / 20 | 补齐组件 API 和固定镜头 contact sheet；由仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR |
+| [可复用建筑资产套件 v1](bm.building_kit_v1.md) `bm.building_kit_v1` | 建筑资产 | v1 | 仅分支 | feat/blender-reusable-building-kit-v1 / 默认 | 3736 / 20 | 补齐组件几何差异和固定镜头 contact sheet；在仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v3 | 仅分支 | grass-2 / ?gr3=1 | — | L25 gate: pick gr4lb (2.5 overshoots L* 45 vs 38 → expect 1.8 or lower), R1 curved/clumped blades + GL 0, eye_noon ≤ base+.002 → v4 branch_only |
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v3 | 仅分支 | det-road-1 / ?rd4=1 (&rd4r2=0 关 R2) | — | R3: 单张打包 RGBA8 256² / 1 m tile (r 亮度 g 高度 b 粗糙 a AO) = 349 525 B ✓, 斜率由高度导数求; 删 2048²/1024² 路径; 固定 k=2.197 去 ReadPixels; 空隙密度减半, 石子 16→10–12 mm, 2 m Lsd ≤30; 补 CREDITS night-street MIT; 40 m 重拍 |
