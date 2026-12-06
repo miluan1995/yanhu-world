@@ -1,6 +1,6 @@
 {
  "schema": "yanhu-asset/1",
- "updated": "2026-12-06 22:10 CST",
+ "updated": "2026-12-06 23:28 CST",
  "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
  "refs": {
   "main": "f887184",
@@ -2150,22 +2150,31 @@
    "id": "bm.bay_slab",
    "zh": "板楼标准开间",
    "category": "建筑模块",
-   "version": "v1",
-   "status": "live_main",
-   "branch": "main",
-   "commit": "f887184",
-   "flag": null,
+   "version": "v2",
+   "status": "branch_only",
+   "branch": "det-bldg-1",
+   "commit": "4e51b34",
+   "flag": "?bldg2=1",
    "live_version": "v1",
    "sources": [
     {
      "path": "app/src/bldgkit.js",
-     "functions": []
+     "functions": [
+      "KIT_GLSL2 (window recess, sill)",
+      "ST storey table"
+     ]
+    },
+    {
+     "path": "app/src/facades.js",
+     "functions": [
+      "KIT_PX_GLSL view-ray parallax"
+     ]
     }
    ],
-   "impl_note": "app/src/bldgkit.js slab",
+   "impl_note": "bldg2: glass bottom ≥0.90 m (opening 0.87 m), frame+glass recessed 0.12 m【估】 by analytic view-ray parallax with jamb/soffit/sill-top shading + head shadow; sill 0.06 m lit + 0.05 m shadow (0.04 m projection); residential storey 2.80 m in lookdev (GB 50096-2011 5.5.1).",
    "tris": {
-    "hi": null,
-    "lo": null,
+    "hi": 0,
+    "lo": 0,
     "other": {
      "per_bay": 0
     }
@@ -2192,16 +2201,27 @@
     "mosaic_25"
    ],
    "lookdev": {
-    "shots": [],
-    "latest_run": null,
-    "image": null
+    "shots": [
+     "lookdev_bldg_2m_noon",
+     "lookdev_bldg_15m_noon",
+     "lookdev_bldg_80m_noon",
+     "lookdev_bldg_night_night"
+    ],
+    "latest_run": "B1_after 47661477784 (before 47661467244) — gate L29 R1 PASS 23:25",
+    "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_15m_noon.jpg (+2m/80m/night)"
    },
-   "research": null,
-   "report": "ws:work/kit-1/REPORT.md",
+   "research": "ws:work/det-bldg-1/RESEARCH.md",
+   "report": "ws:work/det-bldg-1/REPORT.md",
    "spec": [
-    "skill realistic-buildings-webgl B5 tile formats"
+    "GB 50096-2011 5.8.1 (窗台 ≥0.90)",
+    "GB 50096-2011 5.5.1 (层高 2.80)",
+    "Olsen GDC2015 trim",
+    "skill realistic-buildings-webgl"
    ],
-   "gaps": [],
+   "gaps": [
+    "窗洞 0.12 m 进深在 2 m 掠射视角不明显 (侧壁/顶壁阴影偏弱)",
+    "进深 0.12 m 无国标出处【估】"
+   ],
    "kit_status": "exists",
    "history": [
     {
@@ -2209,9 +2229,15 @@
      "date": "2026-12-06",
      "commit": "919c9f7 (kit-1, spec record)",
      "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "4e51b34",
+     "what": "det-bldg-1 R1: 窗台 ≥0.90 m + 0.12 m 窗洞视差 + 0.06 m 窗台/阴影; 0 tris 0 B; gate PASS (reveal 偏弱)"
     }
    ],
-   "next": "—"
+   "next": "det-bldg-1 R2: 加强 reveal 阴影"
   },
   {
    "id": "bm.bay_balcony",
@@ -2348,17 +2374,31 @@
    "id": "bm.bay_tile_white",
    "zh": "2000s 白瓷砖住宅",
    "category": "建筑模块",
-   "version": "v1",
-   "status": "live_main",
-   "branch": "main",
-   "commit": "f887184",
-   "flag": null,
+   "version": "v2",
+   "status": "branch_only",
+   "branch": "det-bldg-1",
+   "commit": "4e51b34",
+   "flag": "?bldg2=1",
    "live_version": "v1",
-   "sources": [],
-   "impl_note": "streetkit.streetDetail aDet=1 (street blocks only)",
+   "sources": [
+    {
+     "path": "app/src/bldgkit.js",
+     "functions": [
+      "KIT_GLSL2 (kitFacade tile)",
+      "BLDG2"
+     ]
+    },
+    {
+     "path": "app/src/facades.js",
+     "functions": [
+      "map_fragment prelude (KIT_PX_GLSL)"
+     ]
+    }
+   ],
+   "impl_note": "bldg2: analytic 45×95 mm landscape tile, 5.5 mm light-grey joints, half bond, ±3 % per-tile tone, 20 mm movement joints per bay + per floor (JGJ 126-2015); joint mean kept when faded. Off = KIT_GLSL1 byte-identical (sha1 cf5ab7dc4d9d). Streets path (streetkit aDet tile_w) unchanged.",
    "tris": {
-    "hi": null,
-    "lo": null,
+    "hi": 0,
+    "lo": 0,
     "other": {
      "per_bay": 0
     }
@@ -2366,11 +2406,11 @@
    "draws": 0,
    "textures": [
     {
-     "file": "app/public/tex/streets/fac_c.webp + fac_n.webp",
-     "slot": "tile_w → trim tile rows",
-     "size": 1024,
-     "bytes": null,
-     "licence": "CC0 luminance+normal only (white-tiles-03, long-tiles-02, stucco-wall-01, corrugated-metal-panel-01)"
+     "file": null,
+     "slot": "analytic tile (KIT_GLSL2)",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural"
     }
    ],
    "lod_m": "facade_detail_px",
@@ -2385,17 +2425,24 @@
     "cream"
    ],
    "lookdev": {
-    "shots": [],
-    "latest_run": null,
-    "image": null
+    "shots": [
+     "lookdev_bldg_2m_noon",
+     "lookdev_bldg_15m_noon",
+     "lookdev_bldg_80m_noon",
+     "lookdev_bldg_night_night"
+    ],
+    "latest_run": "B1_after 47661477784 (before B0_before 47661467244) — gate L29 R1 PASS 23:25",
+    "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_2m_noon.jpg (+15m/80m/night; fscore ws:work/det-bldg-1/fscore.txt)"
    },
-   "research": null,
-   "report": "ws:work/kit-1/REPORT.md",
+   "research": "ws:work/det-bldg-1/RESEARCH.md",
+   "report": "ws:work/det-bldg-1/REPORT.md",
    "spec": [
-    "skill B5"
+    "JGJ 126-2015 外墙饰面砖 (缝宽/伸缩缝)",
+    "skill B5 tile formats"
    ],
    "gaps": [
-    "kit-1 标记 partial: 仅部分场景实现"
+    "掠射角瓷砖网格摩尔纹 (需 fwidth 淡出)",
+    "kit-1 标记 partial"
    ],
    "kit_status": "partial",
    "history": [
@@ -2404,9 +2451,15 @@
      "date": "2026-12-06",
      "commit": "919c9f7 (kit-1, spec record)",
      "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-06",
+     "commit": "4e51b34",
+     "what": "det-bldg-1 R1: 200×100 暗缝 → 45×95 浅灰缝 5.5 mm 半砖错缝 + 20 mm 伸缩缝; 0 tris 0 B; gate PASS (80 m 均值 +1…+4 RGB, 不变暗; GL 0)"
     }
    ],
-   "next": "—"
+   "next": "det-bldg-1 R2 (fwidth fade + 防盗网/阳台)"
   },
   {
    "id": "bm.shop_bay",
@@ -2609,7 +2662,7 @@
    "id": "bm.burglar_bar",
    "zh": "防盗窗",
    "category": "建筑模块",
-   "version": "v1",
+   "version": "v1.1",
    "status": "live_main",
    "branch": "main",
    "commit": "f887184",
@@ -2621,19 +2674,19 @@
      "functions": []
     }
    ],
-   "impl_note": "bldgkit.js low paints 6 bars/0.4 bay (wrong spacing)",
+   "impl_note": "bldgkit.js KIT_GLSL: low-rise bars painted in shader only — 6 bars per 0.4 bay (≈0.24 m spacing, spec ≤0.11), fade with distance. NO instanced cage exists in code (grep cage/burglar = 0 hits, det-bldg-1 audit); 板楼 has no bars.",
    "tris": {
-    "hi": null,
-    "lo": null,
+    "hi": 0,
+    "lo": 0,
     "other": {
-     "hi_cage": 300
+     "note": "shader-only bars; no cage instance in code"
     }
    },
-   "draws": 1,
+   "draws": 0,
    "textures": [
     {
      "file": null,
-     "slot": "shader bars + instanced cage near",
+     "slot": "shader bars (KIT_GLSL)",
      "size": null,
      "bytes": 0,
      "licence": "own-procedural"
@@ -2648,8 +2701,7 @@
     ]
    },
    "variants": [
-    "flush_inset",
-    "cage_015"
+    "flush_inset (shader)"
    ],
    "lookdev": {
     "shots": [],
@@ -2663,7 +2715,10 @@
     "运城市政府令第2号(2019) §11(二) 防盗网平镶内嵌或隐形 → main streets flush (inferred)"
    ],
    "gaps": [
-    "kit-1 标记 partial: 仅部分场景实现"
+    "卡片原写 hi_cage 300 tris / 1 draw 有误: 代码无笼子实例",
+    "栏距 0.24 m > 规范 0.11 m",
+    "无投影/立体感",
+    "kit-1 标记 partial"
    ],
    "kit_status": "partial",
    "history": [
@@ -2672,15 +2727,21 @@
      "date": "2026-12-06",
      "commit": "919c9f7 (kit-1, spec record)",
      "what": "kit-1 清单入档: partial; impl = main 现有代码"
+    },
+    {
+     "v": "v1.1",
+     "date": "2026-12-06",
+     "commit": "f887184",
+     "what": "卡片订正: 只有着色器画栏 (0.24 m 间距), 无笼子实例 (原 300 tris/1 draw 删除); 代码未改"
     }
    ],
-   "next": "—"
+   "next": "det-bldg-1 R2: round(W/0.11) 栏 Ø20 + 阴影副本; 背街/老楼 0.15 m 笼 InstancedMesh ≤300 tris/窗, +1 draw"
   },
   {
    "id": "bm.ac_unit",
    "zh": "空调外机",
    "category": "建筑模块",
-   "version": "v1",
+   "version": "v1.1",
    "status": "live_main",
    "branch": "main",
    "commit": "f887184",
@@ -2696,11 +2757,13 @@
      "functions": []
     }
    ],
-   "impl_note": "bldgkit.js kitProps (instanced boxes) + kit_props.glb 'ac' (streets)",
+   "impl_note": "bldgkit.js kitProps: near-camera (≤ KIT_R 220 m, ≤6000) InstancedMesh BoxGeometry 0.82×0.56×0.28 = 12 tris, vertex colour, no bracket/grille; far = shader-painted frame 0.16 cell ≈ 0.54 m wide (≠ 3D box 0.82 m). Streets additionally place kit_props.glb 'ac' (streetkit.js, scale 0.75).",
    "tris": {
-    "hi": 467,
-    "lo": 12,
-    "other": null
+    "hi": 12,
+    "lo": 0,
+    "other": {
+     "streets_glb_ac": "kit_props.glb 'ac' (streetkit, street segments only; tri count = glb template, not re-measured)"
+    }
    },
    "draws": 1,
    "textures": [
@@ -2743,7 +2806,11 @@
     "skill Chinese residential numbers",
     "运城市政府令第2号(2019) §11(三) 空调外机统一样式美化遮挡 → cover_box variant (inferred)"
    ],
-   "gaps": [],
+   "gaps": [
+    "卡片原写 467 tris 有误: bldgkit 近景实例实为 12-tri 盒 (det-bldg-1 审计 2026-12-06)",
+    "着色器框 0.54 m vs 3D 盒 0.82 m 宽度不一",
+    "无 L 托架/格栅/风扇 (det-bldg-1 R3 计划 ≤60 tris/台)"
+   ],
    "kit_status": "exists",
    "history": [
     {
@@ -2751,9 +2818,15 @@
      "date": "2026-12-06",
      "commit": "919c9f7 (kit-1, spec record)",
      "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    },
+    {
+     "v": "v1.1",
+     "date": "2026-12-06",
+     "commit": "f887184",
+     "what": "卡片订正: 代码为 12-tri BoxGeometry 实例 (非 467), 记录画框/实例尺寸不一; 代码未改"
     }
    ],
-   "next": "—"
+   "next": "det-bldg-1 R3: 1P 0.78×0.54×0.26 / 2P 0.90×0.68×0.34 + 2 托架 + 前脸着色, ≤60 tris, draw +0"
   },
   {
    "id": "bm.roof_kit",
@@ -2935,7 +3008,13 @@
    "tris": {
     "hi": 672,
     "lo": null,
-    "other": null
+    "other": {
+     "wood": 376,
+     "leaf": 296,
+     "measured": "hosted console log R3 (= node)",
+     "R2_skeleton_only": 488,
+     "kit_before": 308
+    }
    },
    "draws": 2,
    "textures": [
@@ -2972,13 +3051,13 @@
    ],
    "lookdev": {
     "shots": [
-     "lookdev_tree_2m",
-     "lookdev_tree_15m",
-     "lookdev_tree_80m",
-     "lookdev_tree_back"
+     "lookdev_tree_2m_noon",
+     "lookdev_tree_15m_noon",
+     "lookdev_tree_80m_noon",
+     "lookdev_tree_back_noon"
     ],
-    "latest_run": "R3 47656791415 (before 47656480958, R2 47656625710)",
-    "image": "【待下载】"
+    "latest_run": "R3 47656791415 (before 47656480958, R2 47656625710) — gate L22 23:00: R1 PASS, R2 PASS, R3 FIX",
+    "image": "ws:work/det-tree-1/cmp/sbs_15m.jpg (+ sbs_2m/sbs_80m/sbs_back.jpg; before|R2|R3)"
    },
    "research": "ws:work/det-tree-1/RESEARCH.md",
    "report": "ws:work/det-tree-1/REPORT.md",
@@ -2989,10 +3068,13 @@
     "运城 2024 行道树补栽规格 (胸径 15 cm, 分枝点 2.8 m, 冠幅 3 m)"
    ],
    "gaps": [
-    "kit-1 标记 partial: 仅部分场景实现",
-    "冠幅 ≈4 m > 规格 3 m (卡片外伸 0.5 m), 待 shots 确认",
+    "R3 叶卡矩形未裁切 (暗蓝方块, alphaTest/coverage) — gate FIX",
+    "R3 冠层过稀 leafCov 0.142 (目标 ≥0.35), 15 m 看似落叶",
+    "冠幅 ≈4 m > 规格 3 m (卡片外伸)",
+    "仰视叶片近黑",
     "R4 着色+风 未开始",
-    "lo/impostor LOD 未做"
+    "lo/impostor LOD 未做",
+    "kit-1 标记 partial: 仅部分场景实现"
    ],
    "kit_status": "partial",
    "history": [
@@ -3012,10 +3094,10 @@
      "v": "v3",
      "date": "2026-12-06",
      "commit": "c19f88d+c271da6+f148993",
-     "what": "det-tree R1 lookdev 台 + R2 骨架 376 木 tris + R3 自绘复叶 atlas 256×128 (171 KB w/ mips) 296 叶 tris = 672"
+     "what": "det-tree R1 lookdev 台 + R2 骨架 376 木 tris + R3 自绘复叶 atlas 256×128 (174 763 B w/ mips) 296 叶 tris = 672; gate 23:00 R1/R2 PASS, R3 FIX (卡片未裁切/过稀/冠宽)"
     }
    ],
-   "next": "R1–R3 shots 取回 → R4 着色+风"
+   "next": "R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳"
   },
   {
    "id": "ve.baila",
@@ -4408,6 +4490,66 @@
     }
    ],
    "next": "kit-3 trim.py"
+  },
+  {
+   "id": "tool.lookdev.bldg",
+   "zh": "建筑 lookdev 台",
+   "category": "工具",
+   "version": "v1",
+   "status": "branch_only",
+   "branch": "det-bldg-1",
+   "commit": "4e51b34",
+   "flag": "&bcam=2m|15m|80m|night (shots lookdev_bldg_*)",
+   "live_version": null,
+   "sources": [
+    {
+     "path": "tools/shots/shots.json",
+     "functions": [
+      "lookdev_bldg_2m/15m/80m/night"
+     ]
+    },
+    {
+     "path": "app/src/main.js",
+     "functions": [
+      "&bcam hook"
+     ]
+    }
+   ],
+   "impl_note": "4 fixed cams on the LD1 11 F tiled slab building; fscore.py (ws:work/det-bldg-1/fscore.py) = facade-mask ΔE/L* between two runs.",
+   "tris": {
+    "hi": 0,
+    "lo": 0,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [
+     "lookdev_bldg_2m_noon",
+     "lookdev_bldg_15m_noon",
+     "lookdev_bldg_80m_noon",
+     "lookdev_bldg_night_night"
+    ],
+    "latest_run": "B0_before 47661467244 / B1_after 47661477784",
+    "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_80m_noon.jpg"
+   },
+   "research": "ws:work/det-bldg-1/RESEARCH.md",
+   "report": "ws:work/det-bldg-1/REPORT.md",
+   "spec": [],
+   "gaps": [],
+   "kit_status": null,
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "4e51b34",
+     "what": "det-bldg-1 R0: lookdev_bldg 2m/15m/80m/night + fscore.py; all 4 cams hit target (gate 23:25)"
+    }
+   ],
+   "next": "—"
   }
  ]
 }

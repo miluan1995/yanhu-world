@@ -17,7 +17,7 @@
 | 变体 | young_dbh15, mature |
 | 研究 | ws:work/det-tree-1/RESEARCH.md |
 | 报告 | ws:work/det-tree-1/REPORT.md |
-| 下一步 | R1–R3 shots 取回 → R4 着色+风 |
+| 下一步 | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 
 ## 源文件
 - `app/src/modules/kitv.js` — kitTrees
@@ -31,9 +31,9 @@
 - (运行时 canvas) tree2.js sprigAtlas · slot sprig · [256, 128] · 175104 B · 许可 own-procedural
 
 ## Lookdev
-- 镜头: lookdev_tree_2m, lookdev_tree_15m, lookdev_tree_80m, lookdev_tree_back
-- 最新运行: R3 47656791415 (before 47656480958, R2 47656625710)
-- 图: 【待下载】
+- 镜头: lookdev_tree_2m_noon, lookdev_tree_15m_noon, lookdev_tree_80m_noon, lookdev_tree_back_noon
+- 最新运行: R3 47656791415 (before 47656480958, R2 47656625710) — gate L22 23:00: R1 PASS, R2 PASS, R3 FIX
+- 图: ws:work/det-tree-1/cmp/sbs_15m.jpg (+ sbs_2m/sbs_80m/sbs_back.jpg; before|R2|R3)
 
 ## 真实规格/参照
 - 运城园林绿化服务中心 2024 补栽采购(ccgp 2024-11-27): 国槐 胸径15cm 分枝点2.8m 冠幅3m
@@ -42,14 +42,17 @@
 - 运城 2024 行道树补栽规格 (胸径 15 cm, 分枝点 2.8 m, 冠幅 3 m)
 
 ## 已知缺口
-- kit-1 标记 partial: 仅部分场景实现
-- 冠幅 ≈4 m > 规格 3 m (卡片外伸 0.5 m), 待 shots 确认
+- R3 叶卡矩形未裁切 (暗蓝方块, alphaTest/coverage) — gate FIX
+- R3 冠层过稀 leafCov 0.142 (目标 ≥0.35), 15 m 看似落叶
+- 冠幅 ≈4 m > 规格 3 m (卡片外伸)
+- 仰视叶片近黑
 - R4 着色+风 未开始
 - lo/impostor LOD 未做
+- kit-1 标记 partial: 仅部分场景实现
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: partial; impl = main 现有代码 |
 | v2 | 2026-12-06 | e4fa925 | kit-2: 国槐 运城2024补栽规格 (胸径15cm/分枝点2.8m/冠幅3m, 308 tris) 每 6 m; e4fa925 叶卡 coverage mips 修灰边 |
-| v3 | 2026-12-06 | c19f88d+c271da6+f148993 | det-tree R1 lookdev 台 + R2 骨架 376 木 tris + R3 自绘复叶 atlas 256×128 (171 KB w/ mips) 296 叶 tris = 672 |
+| v3 | 2026-12-06 | c19f88d+c271da6+f148993 | det-tree R1 lookdev 台 + R2 骨架 376 木 tris + R3 自绘复叶 atlas 256×128 (174 763 B w/ mips) 296 叶 tris = 672; gate 23:00 R1/R2 PASS, R3 FIX (卡片未裁切/过稀/冠宽) |
