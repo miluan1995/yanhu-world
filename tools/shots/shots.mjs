@@ -44,7 +44,9 @@ for (const s of list) {
     console.log(JSON.stringify({ id, ok: false, renderer: r.renderer, error: r.error })); res.push(r); fs.writeFileSync(`${out}/timing.json`, JSON.stringify(res, null, 1));
     if (fatal) break; continue; }
   try {
-    const p = await b.newPage(); await p.setViewport({ width: +W, height: +H });
+    const p = await b.newPage(); const vp = (s.vp || '').split('x').map(Number);   // det-veh-1: per-shot phone viewport (s.vp '390x844' → touch + iPhone UA)
+    if (vp.length === 2) { await p.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'); await p.setViewport({ width: vp[0], height: vp[1], isMobile: true, hasTouch: true, deviceScaleFactor: 1 }); }
+    else await p.setViewport({ width: +W, height: +H });
     const logs = []; p.on('console', m => logs.length < 60 && logs.push(m.type() + ': ' + m.text().slice(0, 300))); p.on('pageerror', e => logs.push('ERR ' + e.message));
     // city-11: the runner's open-meteo weather/air-quality fetches sometimes hang (ERR_TIMED_OUT) and held networkidle0
     // past the 300 s navigation timeout. Shots click 晴 anyway → answer them locally with a fixed clear-sky reply
@@ -82,9 +84,25 @@ for (const s of list) {
     { const s0 = Date.now(); while (Date.now() - s0 < 180000 && (await p.evaluate(() => window.__yhCalBusy || 0))) await sleep(1000);
       r.cal_wait_s = T(); await waitF((await p.evaluate(() => window.__frames)) + 2, 600000); }
     const ts = Date.now(); await p.screenshot({ path: `${out}/${id}.png` }); r.screenshot_s = (Date.now() - ts) / 1000;
+    // det-veh-1 I1 (?veh=1): interaction gates after the screenshot — &vehkeys=1 F on/off cycles + key 2 ignored, &vehtouch=1 taps
+    // on #act, &vehrefuse=1 hold W on the bike then F (must be refused above 1.1 m/s). Each step waits for the state (max 60 s).
+    if (/[?&]veh=1/.test(url)) { const vs = () => p.evaluate(() => window.__veh ? window.__veh.state() : null); r.veh0 = await vs();
+      const cyc = async (fn, n) => { const o = []; for (let i = 0; i < n; i++) for (const want of [true, false]) { await fn(); const s0 = Date.now(); let st = null;
+        while (Date.now() - s0 < 60000) { st = await vs(); if (st && !st.busy && (st.riding >= 0) === want) break; await sleep(250); } o.push(st && !st.busy && (st.riding >= 0) === want ? 1 : 0); } return o; };
+      try {
+        if (/[?&]vehkeys=1/.test(url)) { await p.keyboard.press('Digit2'); await sleep(500); r.vehKey2 = (await vs()).mode; r.vehKeys = await cyc(() => p.keyboard.press('KeyF'), 5);
+          r.vehKeysE = await cyc(() => p.keyboard.press('KeyE'), 2); }
+        if (/[?&]vehtouch=1/.test(url)) { r.vehActRect = (await vs()).actRect; r.vehTaps = await cyc(() => p.tap('#act'), 5); }
+        if (/[?&]vehrefuse=1/.test(url)) { await p.keyboard.down('KeyW'); const s0 = Date.now(); while (Date.now() - s0 < 30000 && (await vs()).speed < 3) await sleep(250);
+          const a = await vs(); await p.keyboard.press('KeyF'); await sleep(300); const b2 = await vs(); await p.keyboard.up('KeyW');
+          r.vehRefuse = { speed: a.speed, refused: b2.refused - a.refused, stillRiding: b2.riding >= 0, speedMaxOk: a.speed <= 6.95 };
+          const s1 = Date.now(); while (Date.now() - s1 < 30000 && (await vs()).speed > 0.2) await sleep(250); await p.keyboard.press('KeyF');
+          const s2 = Date.now(); let c = null; while (Date.now() - s2 < 60000) { c = await vs(); if (!c.busy && c.riding < 0) break; await sleep(250); } r.vehRefuse.offAfterStop = c.riding < 0; }
+      } catch (e) { r.vehErr = String(e).slice(0, 300); }
+      r.veh1 = await vs(); }
     const dts = await p.evaluate(() => window.__dts.slice(-30)); r.frame_ms = dts; r.median_frame_ms = [...dts].sort((a, b) => a - b)[dts.length >> 1];
     r.fps_est = r.median_frame_ms ? +(1000 / r.median_frame_ms).toFixed(2) : null;
-    r.draw = await p.evaluate(() => window.__yhDraw || null);   // r5: draw calls of the last frame (shadow+mirror+main+post)
+    r.draw = await p.evaluate(() => window.__yhDraw || null); r.glErrors = logs.filter(l => /GL_INVALID|GL ERROR|WebGL: |CONTEXT_LOST/i.test(l)).length;   // r5: draw calls of the last frame (shadow+mirror+main+post)
     r.hist = await p.evaluate(() => window.__yhHist || null);
     r.city = await p.evaluate(() => window.__cityStats || null); r.streets = await p.evaluate(() => window.__streetsStats || null);   // street pipeline (?streets=1)
     r.diag = await p.evaluate(() => (window.__yhDiag ? window.__yhDiag() : null)).catch((e) => String(e).slice(0, 200));   // city-4: meshes in view / casters per root   // city-1: bytes streamed, tiles per LOD

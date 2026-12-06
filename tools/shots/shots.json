@@ -256,5 +256,8 @@
   {"name": "hdair", "t": "noon", "cam": "960.3,64.3,-776.4,1278.9,4.1,-929.8,55", "x": "&bkit=slice&bslice=红旗|解放|河东"},
   {"name": "hdair0", "t": "noon", "cam": "960.3,64.3,-776.4,1278.9,4.1,-929.8,55", "x": "&bkit=off"},
   {"name": "zlair", "t": "noon", "cam": "0.0,75.0,-40.0,0.0,12.0,0.0,46"},
-  {"name": "zleye", "t": "noon", "cam": "0.0,32.0,-55.0,0.0,15.0,0.0,46"}
+  {"name": "zleye", "t": "noon", "cam": "0.0,32.0,-55.0,0.0,15.0,0.0,46"},
+  {"name": "veh_bike_prompt", "t": "noon", "cam": "", "x": "&veh=1&vehshot=prompt&vehkeys=1"},
+  {"name": "veh_bike_mounted", "t": "noon", "cam": "", "x": "&veh=1&vehmount=1&vehrefuse=1"},
+  {"name": "veh_bike_touch", "t": "noon", "cam": "", "x": "&veh=1&vehshot=prompt&vehtouch=1", "vp": "390x844"}
 ]

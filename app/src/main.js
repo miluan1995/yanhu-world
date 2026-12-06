@@ -384,6 +384,8 @@ const pos = new THREE.Vector3(world.spawn.x, 0, world.spawn.z); pos.y = heightAt
 let vy = 0, heading = Math.PI, onGround = true;
 const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
+// det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
+const VEH = new URLSearchParams(location.search).get('veh') === '1'; let veh = null;
 { const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = heightAt(pos.x, pos.z); } }
 // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
 // module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road|furn (or &shot=lookdev_<name>) = fixed camera of review shot
@@ -408,14 +410,14 @@ window.__frames = 0;
 // done after 209 s in SwiftShader. ?gi=1 still forces it.
 const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || new URLSearchParams(location.search).get('sl') === '1' ? '0' : '1');
 window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the bake no longer blocks; __yhReady = bake finished (or gi=0)
-ctl.onKey = (k) => { if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
+ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '3') veh.modeKey(k === '1' ? 'walk' : 'car'); else veh.key(k); } return; } if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
 
 // ---------- weather / time ----------
 const weather = new Weather(scene, isMobile);
 
 document.getElementById('panel').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.m) setMode(b.dataset.m);
+  if (b.dataset.m) { if (veh) veh.modeKey(b.dataset.m); else if (!VEH) setMode(b.dataset.m); }
   if (b.dataset.w) { weather.setMode(b.dataset.w); document.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x === b)); }
   if (b.dataset.t) { timeMode = b.dataset.t; document.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); }
 });
@@ -577,6 +579,10 @@ window.__walkTest = (kind = 'walk', dist = 200) => {
   setMode(kind); pos.copy(P); vy = 0; ctl.yaw = Math.atan2(-ux, -uz); heading = ctl.yaw + Math.PI; ctl.pitch = 0.25;
   shotCam = null; player.visible = true; window.__snapCam = true; window.__walkRes = res; console.log('walktest', JSON.stringify(res).slice(0, 280)); return res; };
 
+// det-veh-1 I1: the vehicle module (dynamic import → its own chunk, never fetched with veh off). &vehmount=1 = start on bike 0, &vehshot=prompt = stand beside it
+if (VEH) import('./veh/interact.js').then(m => { veh = m.initVeh({ scene, pos, player, avatar, riderBike: ebike, ground: groundAtW, setMode, getMode: () => mode, getHeading: () => heading, setHeading: (h) => { heading = h; }, ctl, isMobile });
+  const q = new URLSearchParams(location.search); if (q.get('vehmount') === '1') veh.mountNow(0); else if (q.get('vehshot') === 'prompt') veh.standBy(0); }).catch(e => console.warn('veh init failed', e));
+
 // ---------- loop ----------
 const timer = new THREE.Timer(); timer.connect(document);   // r183+: Timer replaces Clock (pass 2)
 const sunDir = new THREE.Vector3();
@@ -587,11 +593,12 @@ prog(1, '');
 
 renderer.setAnimationLoop(() => {
   timer.update(); const dt = Math.min(timer.getDelta(), 0.05);
+  if (veh) veh.pre(dt);   // det-veh-1: mount / dismount transition (input ignored while busy)
   const M = MODES[mode];
   // movement
   const { fwd, side, run, jump } = ctl.input();
-  const speed = (run ? M.run : M.v) * (mode === 'walk' ? 1 : 1);
-  if (fwd || side) {
+  let speed = (run ? M.run : M.v) * (mode === 'walk' ? 1 : 1); if (veh && veh.riding) speed = Math.min(speed, veh.vMax);   // det-veh-1: 小蓝 25 km/h cap
+  if ((fwd || side) && !(veh && veh.busy)) {
     const ang = ctl.yaw + Math.atan2(-side, fwd);
     const want = ang + Math.PI;
     heading += Math.atan2(Math.sin(want - heading), Math.cos(want - heading)) * Math.min(1, dt * (mode === 'walk' ? 10 : 4));
@@ -608,9 +615,10 @@ renderer.setAnimationLoop(() => {
   pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y);
   const EX = CITY ? CITY.extent : E; pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
   player.position.copy(pos); player.rotation.y = heading;
+  if (veh) veh.post(dt);
 
   // camera
-  const dist = ctl.dist * (mode === 'car' ? 2.2 : mode === 'ebike' ? 1.4 : 1);
+  const dist = ctl.dist * ((veh && veh.camMul()) || (mode === 'car' ? 2.2 : mode === 'ebike' ? 1.4 : 1));
   const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
   const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
   cp.y = Math.max(cp.y, groundAt(cp.x, cp.z) + 0.5);

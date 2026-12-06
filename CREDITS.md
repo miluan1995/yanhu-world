@@ -175,3 +175,10 @@ Python 移植），均为本仓库自写代码。
 | The Base Mesh concrete_bollard | https://www.thebasemesh.com/asset/concrete-bollard | 石墩 |
 | The Base Mesh cast_iron_tree_grate_01 | https://www.thebasemesh.com/asset/cast-iron-tree-grate-01 | 树池箅子（1.2 m） |
 | 3dmodelscc0 AC_Unit_Outdoor（City Environment Pack） | https://3dmodelscc0.itch.io/city-environment-pack | 空调外机（×0.75） |
+
+## 载具交互（det-veh-1 I1，?veh=1）— 只借方法/数值，未复制代码
+| 来源 | 许可 | 用途 |
+|---|---|---|
+| loopfivem/loop-scoot `shared/config.lua` https://github.com/loopfivem/loop-scoot | MIT | 交互数值：搜索 6 m、提示 2.0 m、上车 <0.55 m/s、下车 <1.1 m/s、350 ms 过渡、提示切换滞回的思路（app/src/veh/presets.js） |
+| swift502/Sketchbook https://github.com/swift502/Sketchbook | MIT | 走到上车点 → 插值入座的方法（app/src/veh/interact.js） |
+| Jared Cone, "It IS Rocket Science!" GDC 2018 | © GDC/Psyonix，仅思路 | 物理预设与网格分离（veh/presets.js） |
