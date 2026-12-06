@@ -25,7 +25,7 @@ export function bikeGeometry() {
   add(new THREE.BoxGeometry(0.26, 0.30, 0.60), BLUE, 0, 0.55, -0.34);                                 // rear body (battery)
   add(new THREE.BoxGeometry(0.30, 0.10, 0.62), WHITE, 0, 0.72, -0.36);                                // white rear cover
   add(new THREE.BoxGeometry(0.24, 0.07, 0.42), DARK, 0, BIKE.seatH - 0.035, -0.18);                   // seat
-  add(new THREE.BoxGeometry(0.16, 0.10, 0.30), WHITE, 0, 0.55, -0.82);                                // rear fender + plate
+  add(new THREE.BoxGeometry(0.16, 0.10, 0.25), WHITE, 0, 0.55, -0.75);                                // rear fender + plate
   add(new THREE.BoxGeometry(0.10, 0.62, 0.10), BLUE, 0, 0.62, 0.38, -0.32, 0, 0);                     // head tube
   add(new THREE.BoxGeometry(0.30, 0.40, 0.08), WHITE, 0, 0.62, 0.42, -0.32, 0, 0);                    // front shield
   add(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 6), GREY, 0, 0.50, h - 0.02, -0.32, 0, 0);         // fork
