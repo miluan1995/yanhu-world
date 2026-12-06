@@ -229,6 +229,8 @@ def build_in_blender(record, out_dir):
         for i,(ax,az) in enumerate(pts):
             bx,bz=pts[(i+1)%len(pts)]; dx,dz=bx-ax,bz-az; L=math.hypot(dx,dz) or 1
             nx,nz=(dz/L,-dx/L) if ccw else (-dz/L,dx/L)
+            # Keep estimated cornice bands clearly outside the shell; 0.12 m offset avoids coincident surfaces.
+            nx *= 3.0; nz *= 3.0
             start=len(band_verts)
             band_verts.extend([(ax+nx*.04,yy-.025,az+nz*.04),(bx+nx*.04,yy-.025,bz+nz*.04),
                                (bx+nx*.04,yy+.025,bz+nz*.04),(ax+nx*.04,yy+.025,az+nz*.04)])
