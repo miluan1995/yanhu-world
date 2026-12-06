@@ -3,8 +3,8 @@ def run_destructive_tests(result, validator_module):
     import bpy
     validate=validator_module.validate_asset
     report=[]
-    def expect_fail(label, mutated):
-        outcome=validate(mutated)
+    def expect_fail(label, mutated, budgets=None):
+        outcome=validate(mutated, budgets=budgets)
         if outcome.passed: raise AssertionError(label+" unexpectedly passed")
         report.append({"test":label,"passed":True,"errors":outcome.errors[:2]})
     # 1: missing LOD1
@@ -21,10 +21,13 @@ def run_destructive_tests(result, validator_module):
     expect_fail("photo_verified_string",result); root["photo_verified"]=original
     # 4: append 21st unique material to a live mesh, then remove it.
     obj=next(o for o in result["lod0"].objects if o.type=="MESH")
-    mat=bpy.data.materials.new("INVALID_21ST_MATERIAL")
-    obj.data.materials.append(mat)
+    added=[]
+    for i in range(21):
+        mat=bpy.data.materials.new("INVALID_EXTRA_MATERIAL_%02d"%i)
+        obj.data.materials.append(mat); added.append(mat)
     expect_fail("21st_material",result)
-    obj.data.materials.pop(index=len(obj.data.materials)-1); bpy.data.materials.remove(mat)
+    for _ in added: obj.data.materials.pop(index=len(obj.data.materials)-1)
+    for mat in added: bpy.data.materials.remove(mat)
     # 5: triangle budget deliberately reduced to 100
-    expect_fail("triangle_budget_100",result)
+    expect_fail("triangle_budget_100",result,{"lod0_triangles":100})
     return report
