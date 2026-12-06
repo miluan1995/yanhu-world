@@ -14,10 +14,12 @@
 //   precinct from the OSM wall (way 520809995). Everything else — bay widths, depths, the axis spacing, gate/tower heights,
 //   colours (green glaze + yellow ridges, vermilion columns/walls, grey brick) — is 【估】.
 import * as THREE from 'three';
+import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
 
 const Q = new URLSearchParams(location.search);
+const xiezhouInitByScene = new WeakMap();
 const lin = (h) => new THREE.Color(h);
 // colours (sRGB numbers, all 【估】)
 // city-12 (v0.24): glaze + timber red re-read from the 豆包 H-group photos of 御书楼 / 春秋楼 (local reference only): weathered
@@ -90,25 +92,37 @@ function cypress(acc, x, y, z, h, r) {   // cone crown on a short trunk 【估�
     acc.tri([x + Math.cos(a0) * r, y + h * 0.25, z + Math.sin(a0) * r], top, [x + Math.cos(a1) * r, y + h * 0.25, z + Math.sin(a1) * r], C.cypress); }
 }
 
-export async function init(scene, { camera, base, renderer }) {
+export function init(scene, context) {
   if (Q.get('xz') === '0') return null;
+  const existing = xiezhouInitByScene.get(scene);
+  if (existing) return existing;
+  const task = initOnce(scene, context);
+  xiezhouInitByScene.set(scene, task);
+  task.catch(() => xiezhouInitByScene.delete(scene));
+  return task;
+}
+
+async function initOnce(scene, { camera, base, renderer }) {
   const B = base + 'xiezhou/';
-  const meta = await (await fetch(B + 'meta.json')).json();
+  const meta = await fetchJSON(B + 'meta.json');
+  if (!meta?.extent || !meta?.terrain?.file || !Number.isInteger(meta.terrain.n) || !Number.isFinite(meta.terrain.step)) throw new Error('Invalid Xiezhou metadata');
   const E = meta.extent, cx = (E.x0 + E.x1) / 2, cz = (E.z0 + E.z1) / 2, R = +(Q.get('xzr') || 7000);
   let done = false;
   const tick = async () => {
     if (done) return; const p = camera.position;
     if (Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
-    done = true; window.__cityBusy = (window.__cityBusy || 0) + 1;
-    try { await build(scene, meta, B, renderer); } catch (e) { console.error('xiezhou', e); } finally { window.__cityBusy--; }
+    window.__cityBusy = (window.__cityBusy || 0) + 1;
+    try { await build(scene, meta, B, renderer); done = true; } catch (e) { console.error('xiezhou', e); } finally { window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1); }
   };
   const iv = setInterval(() => { if (done) clearInterval(iv); else tick(); }, 300);
   return { meta };
 }
 
 async function build(scene, meta, B, renderer) {
-  const [Hb, bj] = await Promise.all([fetch(B + meta.terrain.file).then(r => r.arrayBuffer()), fetch(B + 'buildings.json').then(r => r.json())]);
-  const H = new Float32Array(Hb), n = meta.terrain.n, st = meta.terrain.step, E = meta.extent;
+  const [Hb, bj] = await Promise.all([fetchArrayBuffer(B + meta.terrain.file), fetchJSON(B + 'buildings.json')]);
+  const n = meta.terrain.n, st = meta.terrain.step, E = meta.extent;
+  if (Hb.byteLength !== n * n * Float32Array.BYTES_PER_ELEMENT || !Array.isArray(bj?.b)) throw new Error('Invalid Xiezhou terrain/building payload');
+  const H = new Float32Array(Hb);
   const root = new THREE.Group(); root.name = 'xiezhou';
   // ---- temple frame: OBB of the OSM wall, u = long axis pointing north (−z) ----
   const wall = meta.temple.wall, o = obb(wall);
