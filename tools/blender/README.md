@@ -84,3 +84,27 @@ The live result remains a procedural geometry sample, not a verified real facade
 - The Bridge operation declared v4 output names but `list_project_files` did not show those files, and direct retrieval returned `ENOENT`. Do not treat those declared outputs as saved deliverables. The retrievable model remains `B03533_sample_v3.glb` (434,484 bytes).
 - Repository runtime inspection confirms `app/src/main.js` loads `buildings.json` and builds the city buildings into spatial chunks, with footprint coordinates used directly in Three.js x/z and vertical elevation on y. The B03533 sample shares that coordinate convention. The runtime has not yet been modified: the building loop creates merged chunk geometries and handles collision, facade, roof and door metadata, so a safe replacement needs an ID-aware per-building path rather than adding a duplicate GLB on top of the merged building.
 - Khronos glTF Validator, actual browser import, same-camera comparison, and real-world facade evidence review remain outstanding.
+
+## B03533 GLB validation and ID-level replacement test (2026-12-07)
+
+### Khronos validation
+
+- Added `tools/blender/validate_glb.mjs`, which checks the GLB magic, version 2 header, declared byte length, and then runs the Khronos `gltf-validator` package.
+- CI runs this validator when `app/public/models/f1/B03533_sample_v5.glb` exists. Until the local agent uploads the actual binary, CI emits an explicit notice rather than claiming validation passed.
+- The Blender Bridge export report (434,484 bytes, five mesh objects, metre units, Y-up, no exporter warnings) is not a substitute for Khronos validation.
+
+### Runtime replacement design
+
+- Default behavior is unchanged. The replacement is enabled only with `?f1glb=1` and is hard-scoped to `B03533`.
+- The GLB is loaded before the building loop. If loading fails or bounds are invalid, the original merged building remains visible.
+- When loading succeeds, only B03533's render geometry is omitted from the merged city chunk. Its source footprint collision record and `BLDG_DOOR` entrance metadata are still produced by the original data loop.
+- GLB meshes receive `userData.bldgId = 'B03533'`; `window.__bldgAt` resolves that ID for raycast hits on the replacement meshes.
+- No changes are made to `main` or default public behavior. The model remains a procedural sample; this is a technical substitution test, not real-facade acceptance.
+
+### Remaining runtime acceptance
+
+- Upload the exact v5 binary to `app/public/models/f1/B03533_sample_v5.glb` on this branch and require a clean Khronos report (zero errors; review warnings).
+- Run the app with and without `?f1glb=1`; compare object counts / screenshot at the same camera.
+- Verify exactly one visible B03533 render representation, collision push-out remains active, `BLDG_DOOR` remains populated, and raycast identity returns B03533.
+- Check GLB bounds against the source footprint and elevation before public rollout. The GLB was authored in world coordinates; this still needs a measured runtime bounds comparison.
+- Check shadows, material colour space, mobile performance, and chunk draw-call delta.
