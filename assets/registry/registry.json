@@ -4823,7 +4823,7 @@
       "version": "v1",
       "status": "branch_only",
       "branch": "feat/blender-reusable-building-kit-v1",
-      "commit": "b05b307b195f1adbd68928bcf7cd2e9cd8d13bf8",
+      "commit": "b972e240b0257fcf4402184bdd985c5adba9d86b",
       "flag": null,
       "live_version": null,
       "sources": [
@@ -4871,6 +4871,10 @@
           "functions": [
             "main"
           ]
+        },
+        {
+          "path": "tools/blender/BUILD_STATUS.md",
+          "functions": []
         }
       ],
       "impl_note": "Blender 5.3.0 · polygon-first F1 generator · 8 archetype configs · 9 M1 samples",
@@ -4886,11 +4890,11 @@
       "lod_m": "F1 LOD0/LOD1",
       "lookdev": {
         "shots": [],
-        "latest_run": "Blender 5.3.0 · 9 个 M1 样本生成/预算检查/GLB 往返导入通过",
+        "latest_run": "Blender 5.3.0 · 九样本生成/预算/破坏测试/GLB往返导入通过",
         "image": null
       },
       "research": null,
-      "report": null,
+      "report": "tools/blender/BUILD_STATUS.md",
       "spec": [
         "tools/blender/README.md",
         "B03533 preset dimensions/footprint sourced from buildings.json; facade details 【估】"
@@ -4905,7 +4909,7 @@
         {
           "v": "v1",
           "date": "2026-12-07",
-          "commit": "b05b307b195f1adbd68928bcf7cd2e9cd8d13bf8",
+          "commit": "b972e240b0257fcf4402184bdd985c5adba9d86b",
           "what": "八类原型配置、九个样本在 Blender 5.3.0 生成并通过预算检查；五项破坏测试和九个 GLB 往返导入通过"
         }
       ],
