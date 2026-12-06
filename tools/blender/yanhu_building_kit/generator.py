@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 from .geometry import validate_footprint, longest_edge_index, edge_frame
 from .materials import get_material
-from . import components
+from . import components\nfrom .archetypes import resolve_overrides
 
 def _new_collection(name, parent=None):
     import bpy
@@ -72,7 +72,7 @@ def _metadata(record, root, lod0, lod1, collision, entrance):
 def generate_building(record, collection_name=None):
     """Generate LOD0, LOD1, collision and at least one entrance for one record."""
     import bpy
-    if record.height_m<=0: raise ValueError("height_m must be positive")
+    if record.height_m<=0: raise ValueError("height_m must be positive")\n    # Apply archetype defaults, then let the building preset override them.\n    from dataclasses import replace\n    record=replace(record,overrides=resolve_overrides(record.archetype,record.overrides))
     points=list(record.footprint)
     errors=validate_footprint(points)
     if errors: raise ValueError(record.building_id+": "+"; ".join(errors))
@@ -155,6 +155,39 @@ def generate_building(record, collection_name=None):
     if record.overrides.get("enable_balconies",False) and bays>=3:
         components.create_balcony(record.building_id,edge,edge["length"]*0.25,
             record.base_y_m+ground_h+0.15, min(2.4,bay_w*0.8),0.75,lod0)
+    # Archetype-specific F1 features. All are inferred and carry low confidence.
+    archetype=record.archetype
+    if record.overrides.get("enable_awning",False):
+        components.create_awning(record.building_id,edge,edge["length"]*0.5,
+            record.base_y_m+ground_h-0.25,min(4.0,edge["length"]*0.7),0.9,lod0)
+        components.create_feature_box(record.building_id,edge,edge["length"]*0.5,
+            record.base_y_m+ground_h+0.35,min(4.0,edge["length"]*0.7),0.45,0.12,lod0,
+            "shopfront","blank_shop_signboard")
+    if record.overrides.get("enable_school_canopy",False):
+        components.create_awning(record.building_id,edge,edge["length"]*0.5,
+            record.base_y_m+2.9,min(6.0,edge["length"]*0.55),1.4,lod0)
+    if record.overrides.get("enable_clinic_ramp",False):
+        components.create_feature_box(record.building_id,edge,edge["length"]*0.5,
+            record.base_y_m+0.12,2.2,0.24,1.6,lod0,"concrete","accessible_ramp")
+    if record.overrides.get("enable_loading_door",False):
+        components.create_feature_box(record.building_id,edge,edge["length"]*0.5,
+            record.base_y_m+2.0,min(5.0,edge["length"]*0.35),3.8,0.18,lod0,
+            "metal","loading_door")
+    if record.overrides.get("enable_civic_portico",False):
+        for side in (-1,1):
+            components.create_feature_box(record.building_id,edge,
+                edge["length"]*0.5+side*min(3.0,edge["length"]*0.18),
+                record.base_y_m+1.6,0.42,3.2,0.42,lod0,"concrete","civic_column")
+        components.create_awning(record.building_id,edge,edge["length"]*0.5,
+            record.base_y_m+3.25,min(8.0,edge["length"]*0.6),1.8,lod0)
+    if record.overrides.get("enable_roof_hvac",False):
+        cx=sum(p[0] for p in points)/len(points); cy=sum(p[1] for p in points)/len(points)
+        components.create_roof_tank(record.building_id,(cx,cy),
+            record.base_y_m+record.height_m,0.7,1.0,lod0)
+    if record.overrides.get("enable_roof_vents",False):
+        cx=sum(p[0] for p in points)/len(points); cy=sum(p[1] for p in points)/len(points)
+        components.create_roof_tank(record.building_id,(cx,cy),
+            record.base_y_m+record.height_m,0.35,0.65,lod0)
     if record.overrides.get("enable_roof_tanks",False):
         cx=sum(p[0] for p in points)/len(points); cy=sum(p[1] for p in points)/len(points)
         components.create_roof_tank(record.building_id,(cx,cy),
