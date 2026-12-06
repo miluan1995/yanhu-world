@@ -17,10 +17,12 @@
 //  · G2 cards (tufts, salt-lake halophytes): coverage-preserving mips (coverageTexture) + hash thinning at the far fade (cardFade thin).
 import * as THREE from 'three';
 import { WIND } from '../wind.js';
+import { G3LIB, G3BOUNCE, g3Mat } from './veggrade.js';   // grass-2 (?gr3=1): shared eye-level ground-cover look (noise, dry field, chroma targets)
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
-export const GR2 = Q.get('gr2') !== '0';   // grass-1: default on after GPU gate 12/12 (?gr2=0 = off = pre-grass-1 look)
+export const GR2 = Q.get('gr2') !== '0';
+export const GR3 = GR2 && Q.get('gr3') === '1';   // grass-2: off by default while gated (work/ref-grass-2/GRASS2.md)   // grass-1: default on after GPU gate 12/12 (?gr2=0 = off = pre-grass-1 look)
 const MOB = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');   // phone tier: half the instances, ring 7.5 m
 export const GRP = {
   s: num('gr2s', MOB ? 0.13 : 0.11),      // tuft spacing m (4 blades per tuft → ≈ 330 blades / m² before thinning; loop 1 had 3 @ 13 cm: sparse dark ticks)
@@ -98,10 +100,11 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
   root.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; const m = o.material; if (!m || Array.isArray(m) || !(m.userData.veg in HEIGHT)) return;
     if (!mats.has(m)) mats.set(m, mats.size + 1); ground.push(o); });
   if (!ground.length || mats.size > 15) return null;
-  const pal = new Float32Array(64), pal2 = new Float32Array(64);
+  const pal = new Float32Array(64), pal2 = new Float32Array(64), pal3 = new Float32Array(64), G3 = GR3 && V && V.P.g3;
   for (const [m, i] of mats) { const g = m.userData.veg, c = m.color, mm = m.map ? GRASS_TEX_MEAN : [1, 1, 1];
-    pal.set([c.r * mm[0], c.g * mm[1], c.b * mm[2], HEX_H[c.getHexString()] ?? HEIGHT[g]], i * 4);
-    pal2.set([V && V.on && V.P.g ? GAIN[g] : 1, 0, 0, 0], i * 4); }
+    pal.set([c.r * mm[0], c.g * mm[1], c.b * mm[2], (G3 && m.userData.g3k === 'verge' ? 0.14 : HEX_H[c.getHexString()]) ?? HEIGHT[g]], i * 4);   // grass-2: the dyke verge colour is ÷ texture mean under gr2dt, so its hex no longer matches HEX_H (grass-1 drew it at the lawn's 7 cm)
+    const G = G3 ? g3Mat(m, V) : { T: [1, 1, 1], t: 2, tip: 0, tipb: 0.2 };
+    pal2.set([V && V.on && V.P.g ? GAIN[g] : 1, ...G.T], i * 4); pal3.set([G.t, G.tip, G.tipb, 0], i * 4); }
   // mask: proxies of the ground meshes (shared geometry) drawn top-down into a half-float target: r = world y − ref, g = palette index, b = 1
   const RES = 256, E = GRP.ext, maskScene = new THREE.Scene();
   const rt = new THREE.WebGLRenderTarget(RES, RES, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
@@ -126,12 +129,13 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
   const NI = Math.max(1, Math.round(cells.length * Math.min(1, Math.max(0, GRP.cov)))); geo.instanceCount = 0;   // 0 until the mask exists / while the camera is high (the mirror pass re-shows hidden meshes, so count is the switch)
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
   const U = { uGrMask: { value: rt.texture }, uGrM: { value: new THREE.Vector4(0, 0, E, 0) }, uGrP: { value: new THREE.Vector4(GRP.s, N, GRP.f0, GRP.f1) },
-    uGrB: { value: new THREE.Vector4(GRP.w, GRP.hk, 0, V ? V.P.cs : 1.2) }, uGrB2: { value: new THREE.Vector4(GRP.lift, 0, 0, 0) }, uGrPal: { value: pal }, uGrPal2: { value: pal2 }, uGrCam: { value: new THREE.Vector3() },
-    uGrV: { value: new THREE.Vector4(V ? V.P.s : 1, V ? V.P.r : 1, V ? V.P.c : 0, 0) }, uGrLk: V && V.on ? LK : { value: 0 }, uWind: WIND.uWind };
+    uGrB: { value: new THREE.Vector4(GRP.w, GRP.hk, 0, V ? V.P.cs : 1.2) }, uGrB2: { value: new THREE.Vector4(GRP.lift, WL || 0, 0, 0) }, uGrPal: { value: pal }, uGrPal2: { value: pal2 }, uGrPal3: { value: pal3 }, uGrCam: { value: new THREE.Vector3() },
+    uGrV: { value: new THREE.Vector4(V ? V.P.s : 1, V ? V.P.r : 1, V ? V.P.c : 0, 0) }, uGrLk: V && V.on ? LK : { value: 0 }, uWind: WIND.uWind,
+    uVg3: V ? V.U.uVg3 : { value: new Float32Array(4) }, uVg3b: V ? V.U.uVg3b : { value: new Float32Array(4) }, uVg3c: V ? V.U.uVg3c : { value: new Float32Array(4) } };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
   mat.name = 'sl-grass2'; mat.userData.hooks = ['gr2'];
   mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
-    sh.vertexShader = `uniform sampler2D uGrMask; uniform vec4 uGrM; uniform vec4 uGrP; uniform vec4 uGrB; uniform vec4 uGrB2; uniform vec4 uGrPal[16]; uniform vec4 uGrPal2[16];
+    sh.vertexShader = `uniform sampler2D uGrMask; uniform vec4 uGrM; uniform vec4 uGrP; uniform vec4 uGrB; uniform vec4 uGrB2; uniform vec4 uGrPal[16]; uniform vec4 uGrPal2[16]; uniform vec4 uGrPal3[16]; uniform vec4 uVg3; uniform vec4 uVg3b; uniform vec4 uVg3c;
       uniform vec3 uGrCam; uniform vec4 uGrV; uniform float uGrLk; uniform vec4 uWind; attribute vec2 aCell; varying vec3 vGrCol;
       float grH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
       vec2 grH2( vec2 p ) { p = vec2( dot( p, vec2( 127.1, 311.7 ) ), dot( p, vec2( 269.5, 183.3 ) ) ); return fract( sin( p ) * 43758.5453 ); }
@@ -143,6 +147,7 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
       float grClumpS( vec2 x ) { vec2 c = floor( x ), f = fract( x ); float ws = 0.0, hs = 0.0;
         for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) { vec2 g = vec2( float( i ), float( j ) ), o = grH2( c + g ); vec2 r = g + o - f; float w = exp( -6.0 * dot( r, r ) ); hs += w * fract( o.x * 7.31 + o.y * 3.17 ); ws += w; }
         return clamp( 0.5 + ( hs / ws - 0.5 ) * 1.8, 0.0, 1.0 ); }
+      ${G3 ? G3LIB : ''}
       ` + sh.vertexShader.replace('#include <beginnormal_vertex>', `vec3 grPos; vec3 objectNormal; {
         float S = uGrP.x; vec2 cell = floor( uGrCam.xz / S ) + aCell;
         vec2 bp = ( cell + grH2( cell * 0.7 + 13.1 ) ) * S;
@@ -175,21 +180,36 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
         grPos = mix( p0, B + sv * sd * W * ( 1.0 - 0.85 * t ) * 0.5, ok );
         vec3 n = normalize( cross( dB + vec3( 0.0, 1e-5, 0.0 ), sv ) ); n *= sign( n.y + 1e-4 );
         n = normalize( n + sv * sd * 0.35 );   // rounded across the width (GoT)
-        objectNormal = normalize( mix( n, vec3( 0.0, 1.0, 0.0 ), 0.65 + 0.3 * smoothstep( 2.0, uGrP.w, dist ) ) );   // → up with distance: blades shade like the ground they hand off to
+        objectNormal = normalize( mix( n, vec3( 0.0, 1.0, 0.0 ), ${G3 ? 'mix( 0.25, 0.65, smoothstep( 3.0, uGrP.w, dist ) )   /* grass-2 F3: less up-bent near → blades light as blades */' : '0.65 + 0.3 * smoothstep( 2.0, uGrP.w, dist )'} ) );   // → up with distance: blades shade like the ground they hand off to
         // colour = the ground material × the same veg-grade as veggrade.js (chroma push, red pull, group gain, clump value ±, straw cells) × LK
         vec3 c = pal.rgb; float y0 = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
         vec3 g = max( vec3( y0 ) + ( c - y0 ) * uGrV.x, 0.0 ); g.r *= uGrV.y; g *= gain;
         float cv = grClumpS( bp / uGrB.w );   // = vgClumpS: the ground's soft clump value at the root
         float y2 = dot( g, vec3( 0.2126, 0.7152, 0.0722 ) ); g *= 1.0 + uGrV.z * ( cv * 2.0 - 1.0 );
         g = mix( g, y2 * vec3( 1.35, 1.15, 0.55 ), 0.5 * smoothstep( 0.8, 0.94, cv ) );
+        ${G3 ? `// grass-2: chroma target × the ground's mottle/macro at the root (F2/F4); dry TUFTS picked by the soft dry field + dry tips (F1, GoT/grass-lab)
+        { vec3 gB = max( vec3( y0 ) + ( pal.rgb - y0 ) * uGrV.x, 0.0 ); gB.r *= uGrV.y; gB = dot( gB, vec3( 0.2126, 0.7152, 0.0722 ) ) * gain * uGrPal2[ code ].yzw * g3vary( bp, 0.0, uVg3c.y );   // material colour is its mean → chroma = target
+          vec4 p3 = uGrPal3[ code ]; float s3 = smoothstep( p3.x - 0.5 * uVg3b.z, p3.x + 0.5 * uVg3b.z, g3dry( bp, uVg3b.y ) );
+          float dryT = step( grH( cell * 1.7 + 0.71 ), s3 * 0.9 );
+          gB = mix( gB, dot( gB, vec3( 0.2126, 0.7152, 0.0722 ) ) * 1.15 * G3STRAW, 0.85 * dryT );
+          g = mix( g, gB, 1.0 - smoothstep( uVg3.w, uVg3b.x, abs( uGrCam.y - uGrB2.y ) ) ); }` : ''}
         c = mix( c, g, clamp( uGrLk, 0.0, 1.0 ) );
-        c *= uGrB2.x * ( 0.92 + 0.16 * grH( cell + bi * 3.7 + 0.9 ) ) * mix( 0.82, 1.15, t );   // lift (loop 1 read darker than the grazing-lit ground) · root shade (not near-black) → lighter tip
-        vGrCol = mix( c, c * vec3( 1.06, 1.02, 0.82 ), 0.5 * t );
+        ${G3 ? `{ c *= uGrB2.x * ( 0.92 + 0.16 * grH( cell + bi * 3.7 + 0.9 ) ) * mix( 0.55, 1.35, t );   // grass-2 F3: root ×.55 → tip ×1.35 (≥ 2.5×; was .82 → 1.15)
+          vec4 p3 = uGrPal3[ code ]; float yc = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+          c = mix( c, yc * G3TIP, 0.5 * t * t );   // yellower tip: r/g .9, b/g .22
+          float dtip = step( grH( cell + bi * 5.3 + 0.27 ), p3.y ) * smoothstep( 1.0 - p3.z, 1.0, t );
+          vGrCol = mix( c, yc * 1.1 * G3STRAW, 0.8 * dtip ); }` : `c *= uGrB2.x * ( 0.92 + 0.16 * grH( cell + bi * 3.7 + 0.9 ) ) * mix( 0.82, 1.15, t );   // lift (loop 1 read darker than the grazing-lit ground) · root shade (not near-black) → lighter tip
+        vGrCol = mix( c, c * vec3( 1.06, 1.02, 0.82 ), 0.5 * t );`}
       }`).replace('#include <begin_vertex>', 'vec3 transformed = grPos;');
     sh.fragmentShader = 'varying vec3 vGrCol;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vGrCol;')
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
+    if (G3) {   // grass-2 F4: same lighting as the ground cover (spec cut, canopy bounce); blades only exist at eye level → full weight
+      sh.fragmentShader = 'uniform vec4 uVg3;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + G3BOUNCE)
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= uVg3.x; material.specularColorBlended *= uVg3.x; material.specularF90 *= uVg3.x;')
+        .replace('#include <lights_fragment_end>', 'irradiance += g3bounce( material.diffuseColor, irradiance + iblIrradiance, uVg3.y, uVg3.z, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );\n#include <lights_fragment_end>');
+    }
   };
-  mat.customProgramCacheKey = () => 'gr2';
+  mat.customProgramCacheKey = () => 'gr2' + (G3 ? 'g3' : '');
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'sl-cw';   // 'sl-cw' → bake.js gives the blades the same baked sun-vis / AO as the belt under them
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.noAO = true; mesh.matrixAutoUpdate = false;
   root.add(mesh); if (mirror) mirror.hide.push(mesh);
@@ -208,7 +228,7 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
     renderer.render(maskScene, oc);
     renderer.setRenderTarget(prt); renderer.setClearColor(cc, pa); renderer.autoClear = pac;
     U.uGrM.value.set(mc.x, mc.y, E, mref.value); maskOK = true; nMask++; U.uGrB.value.z = 1; geo.instanceCount = NI;
-    if (typeof window !== 'undefined') window.__gr2 = { instances: NI, ring_m: +(N * GRP.s / 2).toFixed(2), tris: NI * 9 * NB / 3, mats: mats.size, masks: nMask, centre: [+mc.x.toFixed(1), +mc.y.toFixed(1)] };
+    if (typeof window !== 'undefined') window.__gr2 = { gr3: !!G3, instances: NI, ring_m: +(N * GRP.s / 2).toFixed(2), tris: NI * 9 * NB / 3, mats: mats.size, masks: nMask, centre: [+mc.x.toFixed(1), +mc.y.toFixed(1)] };
   };
   const tick = () => { try { update(); } catch (e) { console.error('gr2 update', e); } requestAnimationFrame(tick); };
   requestAnimationFrame(tick);

@@ -1578,6 +1578,7 @@ async function build(scene, ctx) {
       const mats = { road: roadMat, lawn: trackMat, median: new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 }),
         track: new THREE.MeshStandardMaterial({ color: 0x9a4a3c, roughness: 0.85 }), verge: new THREE.MeshStandardMaterial({ color: 0x4f5e34, roughness: 0.95 }) };
       mats.median.userData.veg = 'dyke'; mats.verge.userData.veg = 'dyke';
+      mats.median.userData.g3k = 'median'; mats.verge.userData.g3k = 'verge';   // grass-2 (?gr3=1): per-kind chroma target / dry fraction (modules/veggrade.js G3K)
       // grass-1 (?gr2=1, ?gr2dt=0 off): the 七彩 dyke-road lawn / median / verge were flat colours (eye level: a flat green sheet) → the
       // belts' leafy_grass maps, colour divided by the texture's linear mean (.316/.233/.104) so the average albedo (and every far view) stays put
       if (GR2 && Q.get('gr2dt') !== '0') for (const k of ['lawn', 'median', 'verge']) { const m = mats[k], TM = [0.316, 0.233, 0.104];
