@@ -35,8 +35,19 @@ def validate_asset(result, budgets=None):
     building_id = root.get("building_id")
     if not building_id: errors.append("missing building_id metadata")
     if not root.get("archetype"): errors.append("missing archetype metadata")
+    from .archetypes import ARCHETYPES
+    if root.get("archetype") not in ARCHETYPES: errors.append("unknown archetype: "+str(root.get("archetype")))
     if not isinstance(root.get("seed"), int): errors.append("missing or invalid seed")
     if not isinstance(root.get("photo_verified"), bool): errors.append("photo_verified must be boolean")
+    for key in ("height_m","floors","footprint_area_m2","minimum_edge_m"):
+        value=root.get(key)
+        if not isinstance(value,(int,float)) or not math.isfinite(value):
+            errors.append(key+" must be finite numeric metadata")
+    if float(root.get("height_m",0) or 0)<=0: errors.append("height_m must be positive")
+    if float(root.get("floors",0) or 0)<=0: errors.append("floors must be positive")
+    if int(root.get("footprint_vertex_count",0) or 0)<3: errors.append("footprint needs at least 3 vertices")
+    if float(root.get("footprint_area_m2",0) or 0)<4: errors.append("footprint area must be at least 4 m2")
+    if float(root.get("minimum_edge_m",0) or 0)<0.5: errors.append("minimum footprint edge must be at least 0.5 m")
     for key in ("confidence_dimensions", "confidence_visual"):
         value = root.get(key)
         if not isinstance(value, (int,float)) or not 0 <= value <= 1:
@@ -69,4 +80,6 @@ def validate_asset(result, budgets=None):
                 errors.append("rule-generated object confidence exceeds 0.4: "+obj.name)
     if root.get("synthetic") and not root.get("estimated"):
         errors.append("synthetic asset must be marked estimated")
+    if result.get("glb_bytes") is not None and result["glb_bytes"]>limits["glb_bytes"]:
+        errors.append(f"glb_bytes budget exceeded: {result['glb_bytes']} > {limits['glb_bytes']}")
     return ValidationResult(not errors, errors, warnings, metrics)
