@@ -14,6 +14,7 @@
 //   railing / fence / bollard / sign — generic CN municipal items, placed only where photos / OSM show them.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { KIT2, KIT_DIMS } from './kitv.js';   // kit-2: ?kitv=2 canonical piece dims (off: unused)
 
 const ni = (g) => (g.index ? g.toNonIndexed() : g);
 const merge = (gs) => { const g = mergeGeometries(gs.map(ni)); g.computeVertexNormals(); return g; };
@@ -147,7 +148,8 @@ export class FurnKit {
   constructor({ chunk = 500, name = 'm3', mats = furnMaterials(), shadows = true } = {}) {
     Object.assign(this, { chunk, name, mats, shadows }); this.inst = new Map(); this.geo = new Map(); this.index = new Map(); this.stats = { items: 0, draws: 0, tris: 0 };
   }
-  item(key, opts) { const id = opts ? key + JSON.stringify(opts) : key; if (!this.geo.has(id)) this.geo.set(id, ITEMS[key](opts)); return id; }
+  item(key, opts) { const id = opts ? key + JSON.stringify(opts) : key;
+    if (!this.geo.has(id)) this.geo.set(id, ITEMS[key](opts ?? (KIT2 && key === 'rail' ? KIT_DIMS.rail_ped : undefined))); return id; }   // kit-2: ?kitv=2 → fu.rail_ped kit dims
   // place one instance: position, yaw about +y (radians; local −x → world direction (−cos yaw, 0, sin yaw)), optional scale.z (bay length)
   // Returns the instance's stable id (phase 2, user 12-05 14:57: every object addressable for later behaviour): `uid` if given,
   // else `<kit name>:<item key>:<n>` with n = placement order of that item (deterministic: placement follows the data order).
