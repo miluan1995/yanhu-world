@@ -8,12 +8,6 @@ on:
       - 'app/src/xiezhou.js'
       - 'app/test/**'
       - 'app/package.json'
-  push:
-    branches: [fix/lod1-facade-grid-params]
-    paths:
-      - 'app/test/**'
-      - 'app/package.json'
-      - '.github/workflows/p0-loader-tests.yml'
   workflow_dispatch:
 permissions:
   contents: read
