@@ -46,7 +46,16 @@ export function init(scene, context) {
 async function initOnce(scene, { camera, base }) {
   const B = base + 'ring/';
   const idx = await fetchJSON(B + 'index.json');
-  if (!Array.isArray(idx?.patches)) throw new Error('Invalid ring index: patches must be an array');
+  if (!Array.isArray(idx?.patches)) { const error = new Error('Invalid ring index: patches must be an array'); error.retryable = false; throw error; }
+  for (const [i, p] of idx.patches.entries()) {
+    const E = p?.extent;
+    const validExtent = E && ['x0', 'z0', 'x1', 'z1'].every(k => Number.isFinite(E[k])) && E.x1 > E.x0 && E.z1 > E.z0;
+    const validPatch = typeof p.file === 'string' && p.file.length > 0 && Number.isFinite(p.R) && p.R > 0 &&
+      (p.kind === 'far' || p.kind === 'village') && validExtent;
+    const validTerrain = p.kind !== 'far' || (typeof p.terrain?.file === 'string' && Number.isInteger(p.terrain?.n) && p.terrain.n > 1 &&
+      Number.isFinite(p.terrain?.step) && p.terrain.step > 0);
+    if (!validPatch || !validTerrain) { const error = new Error('Invalid ring index patch at position ' + i); error.retryable = false; throw error; }
+  }
   const K = +(Q.get('ringr') || 1), st = idx.patches.map(p => ({ p, s: 0, attempts: 0, retryAt: 0 }));
   const stats = window.__ringStats = { loaded: [], bytes: 0, buildings: 0 };
   let nF = 0, nV = 0;
