@@ -7,7 +7,7 @@
 //      The baked fixed-light hillshade is taken back out of the face bake / far vertex colours (level kept, variation removed).
 //  P2  heightfield cast shadows by jump flooding along the sun (directed-desert dune-horizon JFA, MIT) with the receiver of
 //      OpenSkyFlight TerrainShadow.js (MIT): shadow height + blocker distance, edge spread over the sun's disc
-//      (tan 0.00465 × distance, ≥ a cell), earth curvature with refraction R' = 6371 km × 7/6. Two levels: 30 m (1024², the
+//      (tan 0.00465 × distance, ≥ a cell), optional earth curvature R' = 6371 km × 7/6 (?tr1curv=1, off). Two levels: 30 m (1024², the
 //      GLO-30 face grid + far grid around it) and 100 m (1024², the whole far grid). The 30 m level reads the 100 m result
 //      beyond its own edge (OpenSkyFlight: a finer map reads the coarser one past its edges). Rebuilt only when the tallest
 //      ridge's (1000 m) shadow edge would move > 15 m (half a cell). Multiplies direct light only, once, after
@@ -19,6 +19,9 @@ import * as THREE from 'three';
 const Q = new URLSearchParams(location.search);
 export const TR1 = Q.get('tr1') === '1';
 export const SUN_TAN = 0.00465, R_EFF = 6371e3 * 7 / 6;
+// earth curvature in the shadow march: off by default — terrain geometry is still flat this round (curvature drop = terrain-3 /
+// P4), and a curved shadow over flat ground would misplace the edges; ?tr1curv=1 turns the R' term on for that round's A/B
+const KCURV = (Q.get('tr1curv') === '1' ? 1 / (2 * R_EFF) : 0).toExponential(6);
 
 // ---------------------------------------------------------------- P1 normal maps
 // H: Float32Array nz×nx heights (row i = z0 + i·step); out texture covers x0…x0+(nx−1)·step × z0…z0+(nz−1)·step
@@ -77,7 +80,7 @@ void main() {
   if ( p.x > 0.5 && p.y > 0.5 && p.x < uN - 0.5 && p.y < uN - 0.5 ) bd = texture( uSrc, p / uN ).xy;
   else if ( uHasC > 0.5 ) { vec2 w = uL.xy + p * uL.w; vec2 q = ( w - uC.xy ) * uC.z; ok = all( greaterThan( q, vec2( 0.0 ) ) ) && all( lessThan( q, vec2( 1.0 ) ) ); bd = texture( uCoarse, q ).xy; }
   else ok = false;
-  if ( ok ) { float D = bd.y * 1000.0, cand = bd.x - uSun.z * dist - ( ( D + dist ) * ( D + dist ) - D * D ) / ${(2 * R_EFF).toFixed(1)};
+  if ( ok ) { float D = bd.y * 1000.0, cand = bd.x - uSun.z * dist - ( ( D + dist ) * ( D + dist ) - D * D ) * ${KCURV};
     if ( cand > cur.x ) cur.xy = vec2( cand, ( D + dist ) / 1000.0 ); }
   oc = cur;
 }`;
@@ -153,7 +156,7 @@ float yhTsLvl( sampler2D t, vec4 R, vec3 wp, out float wIn ) {
   vec2 e = min( uv, 1.0 - uv ); wIn = clamp( min( e.x, e.y ) * 25.0, 0.0, 1.0 );
   if ( wIn <= 0.0 ) return 1.0;
   vec2 bd = texture( t, uv ).xy; float D = bd.y * 1000.0;
-  float sh = bd.x - uTsSun.z * d0 - ( ( D + d0 ) * ( D + d0 ) - D * D ) / ${(2 * R_EFF).toFixed(1)};
+  float sh = bd.x - uTsSun.z * d0 - ( ( D + d0 ) * ( D + d0 ) - D * D ) * ${KCURV};
   float spread = max( ( D + d0 ) * ${SUN_TAN} * uTsK.x, c * uTsK.w );
   return smoothstep( sh - spread, sh + spread, wp.y + uTsK.y * c );
 }
