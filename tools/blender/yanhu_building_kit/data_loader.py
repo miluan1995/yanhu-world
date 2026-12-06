@@ -45,14 +45,17 @@ def load_building_record(building_id, buildings_path, facades_path, floors_path,
     city = facades_doc.get("city")
     if not isinstance(buildings, list) or not isinstance(city, dict):
         raise ValueError("buildings.json must contain b[] and facades.json must contain city{}")
-    names = city.get("n")
+    # Current production schema packs style/shop flags into strings and stores
+    # per-building colors as an array; n is a numeric record count, not an array.
     style_codes = city.get("s")
     colors = city.get("c")
     shops = city.get("shop")
-    if not all(isinstance(x, list) for x in (names, style_codes, colors, shops)):
-        raise ValueError("facades.city n/s/c/shop must be arrays")
-    if any(len(x) != len(buildings) for x in (names, style_codes, colors, shops)):
-        raise ValueError("facades.city n/s/c/shop lengths must match buildings.b")
+    if not isinstance(style_codes, str) or not isinstance(shops, str) or not isinstance(colors, list):
+        raise ValueError("facades.city requires packed string s/shop and color array c")
+    if len(style_codes) != len(buildings) or len(shops) != len(buildings) or len(colors) != len(buildings):
+        raise ValueError("facades.city s/shop/c lengths must match buildings.b")
+    if city.get("n") not in (None, len(buildings)):
+        raise ValueError("facades.city n count must match buildings.b")
     floors_map = floors_doc.get("b", {})
     if not isinstance(floors_map, dict):
         raise ValueError("bldg_floors.json b must be an object")
