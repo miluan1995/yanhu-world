@@ -24,11 +24,12 @@ const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
 export const GR2 = Q.get('gr2') !== '0';
 export const GR3 = GR2 && (Q.get('gr3') === '1' || Q.get('gr4') === '1');
 export const GR4 = GR2 && Q.get('gr4') === '1';   // det-grass-1 (?gr4=1, implies gr3): R0 belt brightness (veggrade.js P.g4)
+export const GR4B = GR4 && Q.get('gr4b') !== '0';   // det-grass-1 R1 (on under gr4; &gr4b=0 = R0 only): 7-vert/5-tri curved blades in outward-leaning clusters
 const glf = (v) => { const t = String(+v); return /[.e]/.test(t) ? t : t + '.0'; };   // grass-2: off by default while gated (work/ref-grass-2/GRASS2.md)   // grass-1: default on after GPU gate 12/12 (?gr2=0 = off = pre-grass-1 look)
 const MOB = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');   // phone tier: half the instances, ring 7.5 m
 export const GRP = {
   s: num('gr2s', MOB ? 0.13 : 0.11),      // tuft spacing m (4 blades per tuft → ≈ 330 blades / m² before thinning; loop 1 had 3 @ 13 cm: sparse dark ticks)
-  n: num('gr2n', MOB ? 101 : 141),       // grid side (cells); ring radius ≈ n·s/2 ≈ 7.8 m (phone 6.6 m)
+  n: num('gr2n', MOB ? 101 : (GR4B ? 138 : 141)),   // R1: 138 keeps 5-tri blades ≤ 300 k tris (ring 7.59 m)       // grid side (cells); ring radius ≈ n·s/2 ≈ 7.8 m (phone 6.6 m)
   f0: num('gr2f0', MOB ? 3.8 : 4.6), f1: num('gr2f1', MOB ? 6.4 : 7.6),   // 3D-distance fade (hash thinning + shrink/widen) m
   w: num('gr2w', 0.014),     // blade width m (fescue 4–10 mm, bluegrass 2–4 mm; a bit wider because the lawn is sparser than real)
   hk: num('gr2h', 1),        // height scale on the per-material cut height
@@ -120,7 +121,10 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
   maskScene.updateMatrixWorld(true);
   // instanced tuft: 3 blades × (2 base + 2 mid + 1 tip) verts; position = (blade index, t along, side)
   const P = [], I = [], NB = 4;
-  for (let b = 0; b < NB; b++) { const o = b * 5; for (const [t, s] of [[0, -1], [0, 1], [0.5, -1], [0.5, 1], [1, 0]]) P.push(b, t, s); I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
+  const BV = GR4B ? 7 : 5;   // det-grass-1 R1: (2 base + 2 @ .4 + 2 @ .75 + tip) → 5 tris, two bends (field-grass / false-earth near LOD); else 5 verts / 3 tris
+  for (let b = 0; b < NB; b++) { const o = b * BV;
+    if (GR4B) { for (const [t, s] of [[0, -1], [0, 1], [0.4, -1], [0.4, 1], [0.75, -1], [0.75, 1], [1, 0]]) P.push(b, t, s); I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4, o + 3, o + 5, o + 4, o + 4, o + 5, o + 6); }
+    else { for (const [t, s] of [[0, -1], [0, 1], [0.5, -1], [0.5, 1], [1, 0]]) P.push(b, t, s); I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); } }
   const N = GRP.n | 0, R = N / 2, cells = [];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i - (N - 1) / 2, z = j - (N - 1) / 2; if (x * x + z * z <= R * R) cells.push([x, z, x * x + z * z]); }
   cells.sort((a, b) => a[2] - b[2]);
@@ -164,12 +168,12 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
         vec3 cl = grClump( bp / uGrB.w );
         float bi = position.x, t = position.y, sd = position.z;
         float hb = grH( cell + bi * 1.37 + 0.11 ), hb2 = grH( cell * 1.3 + bi * 2.11 + 0.5 );
-        float H = pal.w * uGrB.y * ( 0.78 + 0.44 * cl.x ) * ( 0.8 + 0.4 * hb ) * mix( 0.55, 1.0, keep );
-        float W = uGrB.x * ( 0.75 + 0.5 * hb2 ) * mix( 1.8, 1.0, keep );
+        float H = pal.w * uGrB.y * ( 0.78 + 0.44 * cl.x ) * ${GR4B ? '( 0.7 + 0.45 * hb )' : '( 0.8 + 0.4 * hb )'} * mix( 0.55, 1.0, keep );
+        float W = uGrB.x * ${GR4B ? '( 0.82 + 0.42 * hb2 )' : '( 0.75 + 0.5 * hb2 )'} * mix( 1.8, 1.0, keep );
         float ang = cl.x * 3.77 + hb * 3.0 + bi * 2.1; vec2 fd = vec2( cos( ang ), sin( ang ) );
-        float ra = bi * 1.571 + hs * 6.2832; vec2 b0 = bp + vec2( cos( ra ), sin( ra ) ) * ( 0.01 + 0.012 * hb2 );
+        float ra = bi * 1.571 + hs * 6.2832; vec2 b0 = bp + vec2( cos( ra ), sin( ra ) ) * ${GR4B ? '( 0.02 + 0.02 * hb2 )' : '( 0.01 + 0.012 * hb2 )'};
         vec2 aw = -cl.yz; float al = length( aw ); aw = al > 1e-3 ? aw / al : fd;
-        vec2 lean = normalize( mix( fd, aw, 0.5 ) + 1e-4 ) * ( 0.25 + 0.35 * hb2 );   // tip offset / height ≈ 14–31° (grass leaves are erectophile, ~67° mean inclination)
+        vec2 lean = ${GR4B ? 'normalize( vec2( cos( ra ), sin( ra ) ) * 0.6 + aw * 0.25 + fd * 0.15 + 1e-4 ) * ( 0.22 + 0.4 * hb2 )' : 'normalize( mix( fd, aw, 0.5 ) + 1e-4 ) * ( 0.25 + 0.35 * hb2 )'};   // tip offset / height ≈ 14–31° (grass leaves are erectophile, ~67° mean inclination)
         // one wind (wind.js uWind) + the same down-wind gust train as windSway → the lawn ripples with the trees / hedge cards
         vec2 D = uWind.xy; float v = uWind.z, tt = uWind.w, sw = dot( bp, D ) - v * tt;
         float gG = 0.55 + 0.8 * ( 0.5 + 0.5 * sin( 0.105 * sw ) ) * ( 0.5 + 0.5 * sin( 0.042 * sw + 1.3 ) );
@@ -177,9 +181,9 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
         float wb = min( 0.035 * v * gG, 0.6 ) * damp, bob = 0.012 * min( v, 6.0 ) * sin( 2.6 * tt + hs * 6.2832 + 3.0 * cl.x + t ) * damp;
         vec2 tip = lean + D * ( wb + bob ); float bd = min( dot( tip, tip ), 1.0 ), Hc = H * ( 1.0 - 0.2 * bd );
         vec3 p0 = vec3( b0.x, gy, b0.y ), p2 = p0 + vec3( tip.x * H, Hc, tip.y * H ), p1 = p0 + vec3( tip.x * H * 0.18, Hc * 0.56, tip.y * H * 0.18 );
-        vec3 B = mix( mix( p0, p1, t ), mix( p1, p2, t ), t ), dB = 2.0 * ( ( 1.0 - t ) * ( p1 - p0 ) + t * ( p2 - p1 ) );
-        vec3 sv = vec3( -fd.y, 0.0, fd.x );
-        grPos = mix( p0, B + sv * sd * W * ( 1.0 - 0.85 * t ) * 0.5, ok );
+        ${GR4B ? 'vec3 lo = vec3( tip.x * H, 0.0, tip.y * H ); float tl = pow( t, 1.75 ); vec3 B = p0 + lo * tl + vec3( 0.0, Hc * t, 0.0 ), dB = lo * 1.75 * pow( max( t, 1e-4 ), 0.75 ) + vec3( 0.0, Hc, 0.0 );   // R1: outward lean ∝ t^1.75 (field-grass)' : 'vec3 B = mix( mix( p0, p1, t ), mix( p1, p2, t ), t ), dB = 2.0 * ( ( 1.0 - t ) * ( p1 - p0 ) + t * ( p2 - p1 ) );'}
+        ${GR4B ? 'float yw = ( hb - 0.5 ) * 1.1; vec2 ld = normalize( lean ); ld = vec2( ld.x * cos( yw ) - ld.y * sin( yw ), ld.x * sin( yw ) + ld.y * cos( yw ) ); vec3 sv = vec3( -ld.y, 0.0, ld.x );   // R1: blade faces its lean (± .55 rad yaw, field-grass)' : 'vec3 sv = vec3( -fd.y, 0.0, fd.x );'}
+        grPos = mix( p0, B + sv * sd * W * ${GR4B ? 'sqrt( max( 1.0 - 0.94 * t * t, 0.0 ) ) * ( 1.0 - 0.18 * t )' : '( 1.0 - 0.85 * t )'} * 0.5, ok );
         vec3 n = normalize( cross( dB + vec3( 0.0, 1e-5, 0.0 ), sv ) ); n *= sign( n.y + 1e-4 );
         n = normalize( n + sv * sd * 0.35 );   // rounded across the width (GoT)
         objectNormal = normalize( mix( n, vec3( 0.0, 1.0, 0.0 ), ${G3 ? 'mix( 0.25, 0.65, smoothstep( 3.0, uGrP.w, dist ) )   /* grass-2 F3: less up-bent near → blades light as blades */' : '0.65 + 0.3 * smoothstep( 2.0, uGrP.w, dist )'} ) );   // → up with distance: blades shade like the ground they hand off to
@@ -211,7 +215,7 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
         .replace('#include <lights_fragment_end>', 'irradiance += g3bounce( material.diffuseColor, irradiance + iblIrradiance, uVg3.y, uVg3.z, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );\n#include <lights_fragment_end>');
     }
   };
-  mat.customProgramCacheKey = () => 'gr2' + (G3 ? 'g3' : '') + (G3 && GR4 ? 'g4' : '');
+  mat.customProgramCacheKey = () => 'gr2' + (G3 ? 'g3' : '') + (G3 && GR4 ? 'g4' : '') + (GR4B ? 'b' : '');
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'sl-cw';   // 'sl-cw' → bake.js gives the blades the same baked sun-vis / AO as the belt under them
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.noAO = true; mesh.matrixAutoUpdate = false;
   root.add(mesh); if (mirror) mirror.hide.push(mesh);
@@ -230,7 +234,7 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
     renderer.render(maskScene, oc);
     renderer.setRenderTarget(prt); renderer.setClearColor(cc, pa); renderer.autoClear = pac;
     U.uGrM.value.set(mc.x, mc.y, E, mref.value); maskOK = true; nMask++; U.uGrB.value.z = 1; geo.instanceCount = NI;
-    if (typeof window !== 'undefined') window.__gr2 = { gr3: !!G3, gr4: !!(G3 && GR4), instances: NI, ring_m: +(N * GRP.s / 2).toFixed(2), tris: NI * 9 * NB / 3, mats: mats.size, masks: nMask, centre: [+mc.x.toFixed(1), +mc.y.toFixed(1)] };
+    if (typeof window !== 'undefined') window.__gr2 = { gr3: !!G3, gr4: !!(G3 && GR4), instances: NI, ring_m: +(N * GRP.s / 2).toFixed(2), tris: NI * (GR4B ? 15 : 9) * NB / 3, mats: mats.size, masks: nMask, centre: [+mc.x.toFixed(1), +mc.y.toFixed(1)] };
   };
   const tick = () => { try { update(); } catch (e) { console.error('gr2 update', e); } requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
