@@ -122,7 +122,8 @@ def build_in_blender(record, out_dir):
         bx, bz = pts[(i+1) % len(pts)]
         start = len(wall_verts)
         wall_verts.extend([(ax,y0,az),(bx,y0,bz),(bx,y1,bz),(ax,y1,az)])
-        wall_faces.append((start,start+1,start+2,start+3))
+        # Correct the face winding so the wall normals point outwards.
+        wall_faces.append((start,start+3,start+2,start+1) if ccw else (start,start+1,start+2,start+3))
     mesh = bpy.data.meshes.new(record["id"] + "_shell_mesh")
     mesh.from_pydata(wall_verts, [], wall_faces)
     mesh.materials.clear()
@@ -141,7 +142,18 @@ def build_in_blender(record, out_dir):
     # Roof cap: ngon footprint. It is intentionally a simple roof until roof-specific evidence exists.
     rv = [(x,y1,z) for x,z in pts]
     rm = bpy.data.meshes.new(record["id"] + "_roof_mesh")
-    rm.from_pydata(rv, [], [tuple(range(len(rv)))])
+    roof_face = tuple(range(len(rv)-1, -1, -1)) if ccw else tuple(range(len(rv)))
+    rm.from_pydata(rv, [], [roof_face])
+    # Triangulate the footprint cap so concave polygons export consistently to glTF.
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(rm)
+    if bm.faces:
+        bmesh.ops.triangulate(bm, faces=list(bm.faces))
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.to_mesh(rm)
+    bm.free()
+    rm.update()
     roof_mat = bpy.data.materials.new("Roof_neutral_unverified")
     roof_mat.diffuse_color = (0.30,0.31,0.31,1)
     roof_mat["evidence"] = "neutral placeholder; roof form/material not verified"
