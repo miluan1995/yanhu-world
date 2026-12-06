@@ -45,11 +45,13 @@ export const S2K = {   // knobs (all ?s2*): physics + the one camera/calibration
   mist: num('s2mist', 0),                   // 1 = keep the ground-mist sheets (legacy veil)
   cloudH: num('s2ch', 1.8),                 // dome cloud plane height (km) for its haze veil
   amt: QS.get('s2amt') !== null ? +QS.get('s2amt') : null,
+  cl: num('s2cl', 0.22),                   // sky-1c (H3): dome-cloud sunlight factor (≈ ρc/π; .22 = sky-1)
+  camR: num('s2camr', 0),                   // ref-sky-2: 1 = camera response only on the Rayleigh single-scatter share (neutral haze)
 };
 const ATW = 1024, ATH = 300;
 // shared uniforms (materials + dome); values set by Sky2.update()
 export const S2 = { on: SKY2, k: S2K, amt: { value: 0 }, atl: { value: null }, sun: { value: new THREE.Vector3(0, 1, 0) }, E: { value: new THREE.Vector3() },
-  Ec: { value: new THREE.Vector3() }, mistK: { value: 1 }, wl: { value: -44.25 }, kA: { value: S2K.kA }, sunMax: { value: 1e9 } };
+  Ec: { value: new THREE.Vector3() }, cam: { value: new THREE.Vector3(1, 1, 1) }, mistK: { value: 1 }, wl: { value: -44.25 }, kA: { value: S2K.kA }, sunMax: { value: 1e9 } };
 if (typeof window !== 'undefined') window.__yhS2 = S2;
 
 // ---------------------------------------------------------------------------------------------------- GLSL (shared)
@@ -119,13 +121,20 @@ export const S2_POST = '\n#ifdef YH_SKY2\n if ( uS2Amt > 0.0 ) gl_FragColor.rgb 
 const GPASS = /* glsl */`
 precision highp float;
 uniform vec3 uRayS, uMieS, uMieE, uOzA; uniform float uHR, uHM, uG, uAlb;
-uniform sampler2D uTr, uMs;
 ${GCOMMON}
 void s2Med(float h, out vec3 sr, out vec3 sm, out vec3 ext) { float dR = exp(-h / uHR), dM = exp(-h / uHM), dO = max(0.0, 1.0 - abs(h - 25.0) / 15.0);
   sr = uRayS * dR; sm = uMieS * dM; ext = sr + uMieE * dM + uOzA * dO; }
+vec3 gLR;   // ref-sky-2: Rayleigh single-scatter part of the last integ() (camera response / polariser share)
+#ifndef S2_NO_TR
+uniform sampler2D uTr;
 vec3 trL(float r, float mu) { return texture2D(uTr, s2TrUV(r, mu)).rgb; }
+#endif
+#ifndef S2_NO_MS
+uniform sampler2D uMs;
 vec3 msL(float r, float cs) { vec2 uv = clamp(vec2(cs * 0.5 + 0.5, (r - S2RB) / (S2RT - S2RB)), 0.0, 1.0); return texture2D(uMs, (uv + 0.5 / 32.0) * (32.0 / 33.0)).rgb; }
+#endif
 float hgP(float c, float g) { float g2 = g * g; return (1.0 - g2) / (4.0 * S2PI * pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5)); }
+#ifndef S2_NO_TR
 // integrate along V from P0 (planet-centred, z up) — sebh IntegrateScatteredLuminance; mode bits: 1 variable steps, 2 ground, 4 uniform phase, 8 use MS
 void integ(vec3 P0, vec3 V, vec3 Sd, float tMaxMax, int N, int mode, out vec3 L, out vec3 T, out vec3 F) {
   float r0 = length(P0), mu = dot(P0, V) / r0;
@@ -135,7 +144,7 @@ void integ(vec3 P0, vec3 V, vec3 Sd, float tMaxMax, int N, int mode, out vec3 L,
   float c = dot(V, Sd);
   bool uni = (mode / 4) % 2 == 1, var = mode % 2 == 1, useMS = (mode / 8) % 2 == 1, gnd = (mode / 2) % 2 == 1;
   float phM = uni ? 1.0 / (4.0 * S2PI) : hgP(c, uG), phR = uni ? 1.0 / (4.0 * S2PI) : 3.0 / (16.0 * S2PI) * (1.0 + c * c);
-  L = vec3(0.0); T = vec3(1.0); F = vec3(0.0);
+  L = vec3(0.0); T = vec3(1.0); F = vec3(0.0); gLR = vec3(0.0);
   float fN = float(N);
   for (int i = 0; i < 128; i++) { if (i >= N) break;
     float a = float(i) / fN, b = float(i + 1) / fN; if (var) { a *= a; b *= b; }
@@ -148,10 +157,14 @@ void integ(vec3 P0, vec3 V, vec3 Sd, float tMaxMax, int N, int mode, out vec3 L,
     float sh = s2RS(ph, szc, S2RB) >= 0.0 ? 0.0 : 1.0;
     vec3 sc = sr + sm, e = max(ext, vec3(1e-9));
     vec3 Sv = sh * Ts * (sm * phM + sr * phR);
+    vec3 SvR = sh * Ts * sr * phR; gLR += T * (SvR - SvR * sT) / e;
+#ifndef S2_NO_MS
     if (useMS) Sv += msL(ph, szc) * sc;
+#endif
     L += T * (Sv - Sv * sT) / e; F += T * (sc - sc * sT) / e; T *= sT; }
   if (gnd && hitG) { vec3 Pg = P0 + tB * V; float pn = length(Pg); vec3 ug = Pg / pn; float ndl = clamp(dot(ug, Sd), 0.0, 1.0);
     L += trL(pn, ndl) * T * ndl * uAlb / S2PI; } }
+#endif
 // sky-view style inverse mapping: uv (sub-texel) → view zenith angle / light-view cosine for eye radius r
 vec3 s2UVDir(vec2 uv0, float r, vec2 res) { vec2 uv = (uv0 - 0.5 / res) * (res / (res - 1.0));
   float Vh = sqrt(max(r * r - S2RB * S2RB, 0.0)); float beta = acos(clamp(Vh / r, -1.0, 1.0)); float zh = S2PI - beta; float vza;
@@ -159,7 +172,7 @@ vec3 s2UVDir(vec2 uv0, float r, vec2 res) { vec2 uv = (uv0 - 0.5 / res) * (res /
   float cx = uv.x * uv.x, lvc = -(cx * 2.0 - 1.0);
   float sz = sin(vza); return vec3(sz * lvc, sz * sqrt(max(1.0 - lvc * lvc, 0.0)), cos(vza)); }
 `;
-const FS_T = GPASS + /* glsl */`
+const FS_T = '#define S2_NO_TR\n#define S2_NO_MS\n' + GPASS + /* glsl */`
 void main() { vec2 uv = (gl_FragCoord.xy / vec2(256.0, 64.0) - 0.5 / vec2(256.0, 64.0)) * (vec2(256.0, 64.0) / vec2(255.0, 63.0));
   float rho = S2TH * uv.y, r = sqrt(rho * rho + S2RB * S2RB), dmin = S2RT - r, dmax = rho + S2TH, d = dmin + uv.x * (dmax - dmin);
   float mu = d <= 0.0 ? 1.0 : clamp((S2TH * S2TH - rho * rho - d * d) / (2.0 * r * d), -1.0, 1.0);
@@ -167,7 +180,7 @@ void main() { vec2 uv = (gl_FragCoord.xy / vec2(256.0, 64.0) - 0.5 / vec2(256.0,
   for (int i = 0; i < 40; i++) { float t = tT * (float(i) + 0.5) / 40.0; float h = sqrt(r * r + t * t + 2.0 * r * t * mu) - S2RB;
     vec3 sr, sm, ext; s2Med(h, sr, sm, ext); od += ext * (tT / 40.0); }
   gl_FragColor = vec4(exp(-od), 1.0); }`;
-const FS_MS = GPASS + /* glsl */`
+const FS_MS = '#define S2_NO_MS\n' + GPASS + /* glsl */`
 void main() { vec2 uv = (gl_FragCoord.xy / 32.0 - 0.5 / 32.0) * (32.0 / 31.0);
   float cs = uv.x * 2.0 - 1.0, r = S2RB + clamp(uv.y + 0.01 / 100.0, 0.0, 1.0) * (S2RT - S2RB - 0.01);
   vec3 Sd = vec3(0.0, sqrt(max(1.0 - cs * cs, 0.0)), cs), P0 = vec3(0.0, 0.0, r), Ls = vec3(0.0), Fs = vec3(0.0), L, T, F;
@@ -183,7 +196,8 @@ void main() { vec2 p = gl_FragCoord.xy; vec3 Sd = vec3(sqrt(max(1.0 - uSunZ * uS
   if (p.y >= 236.0) { gl_FragColor = vec4(texture2D(uTr, vec2(p.x, p.y - 236.0) / vec2(256.0, 64.0)).rgb, 1.0); return; }   // copy transmittance
   if (p.y >= 128.0) { if (p.x > 192.0) { gl_FragColor = vec4(0.0); return; }
     float r = S2RB + uHC; vec3 V = s2UVDir(vec2(p.x, p.y - 128.0) / vec2(192.0, 108.0), r, vec2(192.0, 108.0));
-    integ(vec3(0.0, 0.0, r), V, Sd, 1e9, 30, 1 + 8, L, T, F); gl_FragColor = vec4(L, 1.0); return; }
+    integ(vec3(0.0, 0.0, r), V, Sd, 1e9, 30, 1 + 8, L, T, F);
+    const vec3 Y = vec3(0.2126, 0.7152, 0.0722); gl_FragColor = vec4(L, clamp(dot(gLR, Y) / max(dot(L, Y), 1e-9), 0.0, 1.0)); return; }
   float sl = floor(p.x / 32.0), band = floor(p.y / 32.0);
   float r = S2RB + (band < 2.0 ? uHC : 0.002);
   vec3 V = s2UVDir(vec2(p.x - sl * 32.0, p.y - band * 32.0) / 32.0, r, vec2(32.0));
@@ -197,7 +211,7 @@ const DOME_VS = /* glsl */`varying vec3 vWorldPosition; void main() { vec4 wp = 
   gl_Position = projectionMatrix * viewMatrix * wp; gl_Position.z = gl_Position.w; }`;
 const DOME_FS = /* glsl */`varying vec3 vWorldPosition;
 ${GATLAS}
-uniform vec3 uS2Ew; uniform float uSunMax; uniform float cloudScale, cloudSpeed, cloudCoverage, cloudDensity, cloudElevation, time, uCH, uDomeCl;
+uniform vec3 uS2Ew, uS2Cam; uniform float uSunMax, uS2CamR, uS2Cl; uniform float cloudScale, cloudSpeed, cloudCoverage, cloudDensity, cloudElevation, time, uCH, uDomeCl;
 vec2 gradient(vec2 i) { vec3 p = fract(i.xyx * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.xx + p.yz) * p.zy) * 2.0 - 1.0; }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   float a = dot(gradient(i), f), b = dot(gradient(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), c = dot(gradient(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), d = dot(gradient(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
@@ -205,8 +219,13 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * f * (f *
 float fbm(vec2 p, float drift) { float r = 0.0, a = 1.0; for (int i = 0; i < 4; i++) { r += a * noise(p); a *= 0.5; p = p * 2.0 + drift; } return r; }
 void main() {
   vec3 d = normalize(vWorldPosition - cameraPosition); bool mir; float r = s2Eye(mir);
-  vec3 sky = s2Sky(r, d) * uS2E;
   float cosT = dot(d, uS2Sun);
+  // ref-sky-2: camera response (polariser/WB fit) on the polarisable Rayleigh single-scatter share only (uS2CamR 1), so the
+  // Mie/multiple-scatter haze stays neutral; uS2CamR 0 = sky-1 behaviour (cam on all skylight). DoP of Rayleigh ∝ sin²θ/(1+cos²θ).
+  vec4 svA = s2At(s2DirUV(r, d, uS2Sun, vec2(192.0, 108.0)) * vec2(192.0, 108.0) + vec2(0.0, 128.0));
+  float pol = svA.a * (1.0 - cosT * cosT) / (1.0 + cosT * cosT);
+  vec3 camK = mix(uS2Cam, mix(vec3(1.0), uS2Cam, clamp(pol * 1.6, 0.0, 1.0)), uS2CamR);   // 1.6 ≈ 1/mean(pol) over the fit sky 【估, refit】
+  vec3 sky = svA.rgb * uS2E * camK;
   // sun disc 0.53°, limb-darkened, clamped like main's skyMax (bloom must not veil the frame)
   float ca = 0.99998930; if (cosT > ca) { float x = clamp(acos(clamp(cosT, -1.0, 1.0)) / 0.0046251, 0.0, 1.0);
     sky += min(uS2Ew * s2TrInf(r, d) / 6.8e-5 * (1.0 - 0.6 * (1.0 - sqrt(1.0 - x * x))), vec3(uSunMax)); }
@@ -219,7 +238,7 @@ void main() {
     float shade = mix(0.45, 1.0, clamp(beer * powder * 2.6, 0.0, 1.0));
     float silver = clamp(0.51 / pow(1.49 - cosT * 1.4, 1.5), 0.0, 3.0), edge = cm * (1.0 - cm) * 4.0;
     float rc = S2RB + uCH; vec3 Tsc = s2Tr(rc, uS2Sun.y);
-    vec3 Lc = uS2Ew * Tsc * 0.22 * (shade + silver * edge * 0.6) + s2Sky(rc, vec3(0.0, 1.0, 0.0)) * uS2E;
+    vec3 Lc = uS2Ew * Tsc * uS2Cl * (shade + silver * edge * 0.6) + s2Sky(rc, vec3(0.0, 1.0, 0.0)) * uS2E;
     float alpha = (1.0 - exp(-depth * cloudDensity * 12.0)) * hf * uDomeCl;
     float dk = (uCH - (r - S2RB)) / max(d.y, 0.02); vec3 Tc = s2TrSeg(r, d, dk), Ti = s2TrInf(r, d);
     vec3 w = clamp((vec3(1.0) - Tc) / max(vec3(1.0) - Ti, vec3(1e-4)), 0.0, 1.0);
@@ -253,11 +272,12 @@ export class Sky2 {
     this.tr = rt(256, 64); this.msRT = rt(32, 32); this.atl = rt(ATW, ATH); S2.atl.value = this.atl.texture;
     const U = this.U = { uRayS: { value: new THREE.Vector3() }, uMieS: { value: new THREE.Vector3() }, uMieE: { value: new THREE.Vector3() }, uOzA: { value: new THREE.Vector3() },
       uHR: { value: 8 }, uHM: { value: 1.2 }, uG: { value: 0.8 }, uAlb: { value: 0.2 }, uTr: { value: this.tr.texture }, uMs: { value: this.msRT.texture }, uHC: { value: 0.05 }, uSunZ: { value: 1 } };
-    const mk = (fs) => new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: fs, depthTest: false, depthWrite: false }));
-    this.qT = mk(FS_T); this.qM = mk(FS_MS); this.qA = mk(FS_ATL);
+    const { uTr, uMs, ...U0 } = U;   // ref-sky-2: T pass gets no sampler, MS pass only uTr, atlas pass both (WebGL feedback-loop rule)
+    const mk = (fs, uu) => new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: uu, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: fs, depthTest: false, depthWrite: false }));
+    this.qT = mk(FS_T, U0); this.qM = mk(FS_MS, { ...U0, uTr }); this.qA = mk(FS_ATL, U);
     // dome over main's Sky.js box (same geometry/position); alpha = zone × daylight weight → at 0 hidden, main's sky untouched
     const su = skyMesh.material.uniforms;
-    this.domeU = { uS2Amt: S2.amt, uS2Atl: S2.atl, uS2Sun: S2.sun, uS2E: S2.Ec, uS2Ew: S2.E, uS2Wl: S2.wl, uS2KA: S2.kA, uSunMax: S2.sunMax,
+    this.domeU = { uS2Amt: S2.amt, uS2Atl: S2.atl, uS2Sun: S2.sun, uS2E: S2.Ec, uS2Ew: S2.E, uS2Wl: S2.wl, uS2KA: S2.kA, uSunMax: S2.sunMax, uS2Cam: S2.cam, uS2CamR: { value: S2K.camR }, uS2Cl: { value: S2K.cl },
       cloudScale: su.cloudScale, cloudSpeed: su.cloudSpeed, cloudCoverage: su.cloudCoverage, cloudDensity: su.cloudDensity, cloudElevation: su.cloudElevation, time: su.time,
       uCH: { value: S2K.cloudH }, uDomeCl: { value: 1 } };
     const dm = new THREE.ShaderMaterial({ uniforms: this.domeU, vertexShader: DOME_VS, fragmentShader: DOME_FS, side: THREE.BackSide, depthWrite: false, transparent: true });
@@ -280,14 +300,17 @@ export class Sky2 {
     const k0 = aod.toFixed(4);
     if (k0 !== this.key0) {   // atmosphere changed → transmittance + multiple scattering
       this.key0 = k0; const p = atmoParams(aod); for (const n in p) { if (this.U[n].value.isVector3) this.U[n].value.copy(p[n]); else this.U[n].value = p[n]; }
-      this._pass(this.qT, this.tr, [0, 0, 256, 64]); this._pass(this.qM, this.msRT, [0, 0, 32, 32]); this.key1 = ''; }
+      this._pass(this.qT, this.tr, [0, 0, 256, 64]); this._pass(this.qM, this.msRT, [0, 0, 32, 32]); this.key1 = '';
+      if (!this.msChecked) { this.msChecked = true; const b = new Uint16Array(4); this.r.readRenderTargetPixels(this.msRT, 31, 0, 1, 1, b);
+        const v = THREE.DataUtils.fromHalfFloat(b[1]); if (!(v > 0)) console.warn('s2diag MS LUT EMPTY (draw dropped?) g=' + v); else if (QS.get('s2diag') === '1') console.log('s2diag MSCHK ok g=' + v.toPrecision(4)); } }
     const hc = Math.max((camera.position.y - S2.wl.value) * 0.001, 0.002);
     const k1 = sunDir.x.toFixed(4) + sunDir.y.toFixed(4) + sunDir.z.toFixed(4) + '|' + (hc * 1000 / 2).toFixed(0);   // sun or eye height (2 m steps); never yaw
     if (k1 !== this.key1) { this.key1 = k1; this.U.uHC.value = hc; this.U.uSunZ.value = sunDir.y; this._pass(this.qA, this.atl, [0, 0, ATW, ATH]); this.builds = (this.builds || 0) + 1;  if (QS.get('s2diag') === '1' && this.builds <= 4) this._diag(aod, hc); }
     S2.sun.value.copy(sunDir);
     const Tr = sunT(K.aodRef, el), lumT = 0.2126 * Tr[0] + 0.7152 * Tr[1] + 0.0722 * Tr[2], Et = sunLum0 / Math.max(lumT, 1e-3);
     S2.E.value.setScalar(Et);                                                     // TOA sun (white) — direct sun / clouds
-    S2.Ec.value.set(Et * K.kV * K.cam[0], Et * K.kV * K.cam[1], Et * K.kV * K.cam[2]);   // skylight in view (gain × camera response)
+    if (K.camR > 0) { S2.Ec.value.setScalar(Et * K.kV); S2.cam.value.set(...K.cam); }   // ref-sky-2: cam applied in the dome on the Rayleigh share
+    else { S2.Ec.value.set(Et * K.kV * K.cam[0], Et * K.kV * K.cam[1], Et * K.kV * K.cam[2]); S2.cam.value.set(1, 1, 1); }   // sky-1: gain × camera response on all skylight
     S2.sunMax.value = skyMax; this.Et = Et;
   }
 }
