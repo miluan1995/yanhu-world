@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "building_semantic_v1.schema.json",
+  "title": "Yanhu World Building Semantic v1",
+  "description": "Semantic metadata for generated and manually refined Yanhu World buildings.",
+  "type": "object",
+  "required": [
+    "schema",
+    "generated_at",
+    "source",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "building_semantic_v1"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "buildings",
+        "facades"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "buildings": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facades": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/building"
+      }
+    }
+  },
+  "$defs": {
+    "provenanceValue": {
+      "enum": [
+        "measured",
+        "official_doc",
+        "public_data",
+        "image_inferred",
+        "rule_generated",
+        "derived"
+      ]
+    },
+    "confidenceValue": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "groundFloorUse": {
+      "enum": [
+        "residential_lobby",
+        "retail",
+        "office",
+        "service",
+        "education",
+        "medical",
+        "storage",
+        "civic",
+        "unknown"
+      ]
+    },
+    "upperFloorUse": {
+      "enum": [
+        "residential",
+        "office",
+        "education",
+        "medical",
+        "storage",
+        "civic",
+        "unknown"
+      ]
+    },
+    "entrance": {
+      "type": "object",
+      "required": [
+        "kind",
+        "edge",
+        "offset_ratio",
+        "width_m",
+        "provenance",
+        "confidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "residential",
+            "retail",
+            "service",
+            "main",
+            "emergency",
+            "unknown"
+          ]
+        },
+        "edge": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "width_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenanceValue"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceValue"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "footprint",
+        "height",
+        "use",
+        "entrance",
+        "floors"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "footprint": {
+          "$ref": "#/$defs/provenanceValue"
+        },
+        "height": {
+          "$ref": "#/$defs/provenanceValue"
+        },
+        "use": {
+          "$ref": "#/$defs/provenanceValue"
+        },
+        "entrance": {
+          "$ref": "#/$defs/provenanceValue"
+        },
+        "floors": {
+          "$ref": "#/$defs/provenanceValue"
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "required": [
+        "footprint",
+        "height",
+        "use",
+        "entrance",
+        "floors"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "footprint": {
+          "$ref": "#/$defs/confidenceValue"
+        },
+        "height": {
+          "$ref": "#/$defs/confidenceValue"
+        },
+        "use": {
+          "$ref": "#/$defs/confidenceValue"
+        },
+        "entrance": {
+          "$ref": "#/$defs/confidenceValue"
+        },
+        "floors": {
+          "$ref": "#/$defs/confidenceValue"
+        }
+      }
+    },
+    "building": {
+      "type": "object",
+      "required": [
+        "id",
+        "schema_version",
+        "source_index",
+        "height_m",
+        "base_y_m",
+        "floors",
+        "floor_height_m",
+        "primary_use",
+        "ground_floor_use",
+        "upper_floor_use",
+        "functional_level",
+        "entrances",
+        "facade_system",
+        "roof_type",
+        "construction_period",
+        "provenance",
+        "confidence",
+        "seed",
+        "overrides"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^B[0-9A-Za-z_-]+$"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "source_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "base_y_m": {
+          "type": "number"
+        },
+        "floors": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 80
+        },
+        "floor_height_m": {
+          "type": "number",
+          "minimum": 2.5,
+          "maximum": 6
+        },
+        "primary_use": {
+          "enum": [
+            "residential",
+            "mixed_use_residential",
+            "retail",
+            "office",
+            "school",
+            "clinic_or_hospital",
+            "warehouse_or_public",
+            "industrial",
+            "civic",
+            "unknown"
+          ]
+        },
+        "ground_floor_use": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/groundFloorUse"
+          },
+          "uniqueItems": true
+        },
+        "upper_floor_use": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/upperFloorUse"
+          },
+          "uniqueItems": true
+        },
+        "functional_level": {
+          "enum": [
+            "F0",
+            "F1",
+            "F2",
+            "F3",
+            "F4"
+          ]
+        },
+        "entrances": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/entrance"
+          }
+        },
+        "facade_system": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roof_type": {
+          "enum": [
+            "flat",
+            "pitched",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "construction_period": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "overrides": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    }
+  }
+}
