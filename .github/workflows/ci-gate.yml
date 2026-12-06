@@ -41,6 +41,9 @@ permissions: { contents: read, actions: read }
 # one gate per ref; a newer push cancels the older run (frees the single GPU runner)
 concurrency: { group: 'gate-${{ github.ref }}', cancel-in-progress: true }
 env:
+  # still renders: cars on 盐湖大道 advance with performance.now() even under the frozen review clock (?cam=),
+  # so the gate (and its baselines) render with &carsmove=0 - ci-gate-enable-4, 2026-12-07
+  GATE_EXTRA: '&carsmove=0'
   GATE_SHOTS: 'causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon,causeway_dusk,temple_noon,street_noon,citywide_noon'
 jobs:
   build:
@@ -109,7 +112,7 @@ jobs:
       - name: render the gate shots (real GPU, SHOT_GPU=1)
         working-directory: tools/shots
         shell: node {0}
-        env: { ONLY: "${{ inputs.only || env.GATE_SHOTS }}", SHOT_GPU: '1' }
+        env: { ONLY: "${{ inputs.only || env.GATE_SHOTS }}", SHOT_GPU: '1', GATE_EXTRA: "${{ env.GATE_EXTRA }}" }
         run: |
           const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
           const root = path.resolve(process.env.GITHUB_WORKSPACE, 'dist'), out = path.join(process.env.GITHUB_WORKSPACE, 'out');
@@ -123,7 +126,7 @@ jobs:
               fs.createReadStream(f).pipe(r); }); });
           srv.listen(4331, '127.0.0.1', () => {
             console.log('runner', os.platform(), 'chrome', process.env.PUPPETEER_EXECUTABLE_PATH || '(puppeteer download)', 'SHOT_GPU', process.env.SHOT_GPU);
-            const c = spawn(process.execPath, ['shots.mjs', 'http://127.0.0.1:4331/', out, '1024', '576', ''], { stdio: 'inherit' });
+            const c = spawn(process.execPath, ['shots.mjs', 'http://127.0.0.1:4331/', out, '1024', '576', process.env.GATE_EXTRA || ''], { stdio: 'inherit' });
             // a cancelled run must free the single self-hosted runner at once: kill shots.mjs and its Chrome tree (shots.yml ci-gpu-1c)
             const kill = (sig) => { console.log('render step got', sig, '- killing shots.mjs + Chrome');
               try { if (os.platform() === 'win32') require('child_process').execSync(`taskkill /pid ${c.pid} /T /F`, { stdio: 'ignore' }); else c.kill('SIGKILL'); } catch (e) {}

@@ -43,13 +43,20 @@ narrower question: *did this change move the picture?*
 composite actions the gate's build job runs. To render baselines on exactly the gate's build +
 renderer, dispatch the shots workflow on main and copy its PNGs:
 
-    shots.yml  ref=main  only=<the 12 GATE_SHOTS>  runner=["self-hosted","windows","gpu2060"]  gpu=1  extra=''
+    shots.yml  ref=main  only=<the 12 GATE_SHOTS>  runner=["self-hosted","windows","gpu2060"]  gpu=1  extra='&carsmove=0'
     -> artifact shots-<run_number>-0: <shot>.png (1024x576) + timing.json -> tools/cine/baselines/<shot>.png
 
 Check `timing.json`: every shot `ok`, renderer = the RTX 2060 (ANGLE/D3D11).
 
-The first baselines (ci-gate-enable-3, 2026-12-07) came from shots run 47683690249 on main 84d74c8
-(wb-2060s, `ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 SUPER ... Direct3D11 ...)`, dist of run 47673075414).
+**Still renders (`&carsmove=0`).** The gate and its baselines render with `&carsmove=0`
+(`GATE_EXTRA` in ci-gate.yml). `?cam=` freezes the review clock (trees, water, clouds), but the
+traffic on 盐湖大道 (`tickCars`, saltlake.js) still advances with `performance.now()`, so without it
+two renders of the same sha differ by dFLIP up to .067 (eye_noon) on the 2060; with it the worst
+self-repeat is ~.013. Freezing the cars in the app itself under the frozen clock is a later round.
+
+The current baselines (ci-gate-enable-4, 2026-12-07) came from shots run 47687547259 on main 84d74c8
+with `extra=&carsmove=0` (wb-2060s, `ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 SUPER ... Direct3D11 ...)`,
+dist of run 47673075414); they replace the moving-car set from run 47683690249.
 ## Installing the workflow
 
 The workflow source is `tools/cine/baselines/ci-gate.yml` (it lives here because writing

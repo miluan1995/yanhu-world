@@ -16,6 +16,8 @@ GATE="causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_ha
 ONLY="${1:-$GATE}"
 OUT="${TMPDIR:-/tmp}/yanhu-baselines"
 PORT=4332
+# same still-render extra as the gate (cars ignore the frozen review clock otherwise)
+EXTRA="&carsmove=0"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 (cd "$ROOT/app" && npm ci --no-audit --no-fund && npx vite build)
@@ -24,7 +26,7 @@ sleep 2
 trap 'kill "$(cat "$OUT/server.pid")" 2>/dev/null || true' EXIT
 
 (cd "$SHOTS" && [ -d node_modules ] || npm install --no-audit --no-fund)
-(cd "$SHOTS" && ONLY="$ONLY" node shots.mjs "http://127.0.0.1:$PORT/" "$OUT/shots" 1024 576 "")
+(cd "$SHOTS" && ONLY="$ONLY" node shots.mjs "http://127.0.0.1:$PORT/" "$OUT/shots" 1024 576 "$EXTRA")
 
 for f in "$OUT"/shots/*.png; do
   [ -e "$f" ] || continue
