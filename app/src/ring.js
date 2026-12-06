@@ -45,7 +45,16 @@ export function init(scene, context) {
 async function initOnce(scene, { camera, base }) {
   const B = base + 'ring/';
   let idx; let indexError; for (let attempt = 0; attempt < 5; attempt++) {
-    try { idx = await fetchJSON(B + 'index.json'); indexError = null; break; }
+    try {
+      const candidate = await fetchJSON(B + 'index.json');
+      if (!Array.isArray(candidate?.patches) || candidate.patches.some(p => !p || typeof p.file !== 'string' ||
+        !p.extent || ![p.extent.x0,p.extent.x1,p.extent.z0,p.extent.z1].every(Number.isFinite) ||
+        !(p.extent.x1 > p.extent.x0 && p.extent.z1 > p.extent.z0) || !Number.isFinite(p.R) || p.R <= 0 ||
+        (p.kind === 'far' && (!p.terrain || !Number.isInteger(p.terrain.n) || p.terrain.n < 2 || !Number.isFinite(p.terrain.step) || p.terrain.step <= 0 || typeof p.terrain.file !== 'string')))) {
+        const invalid = new Error('Invalid village-ring index.json structure'); invalid.retryable = false; throw invalid;
+      }
+      idx = candidate; indexError = null; break;
+    }
     catch (e) { indexError = e; if (e?.retryable === false || attempt === 4) break; await new Promise(resolve => setTimeout(resolve, 750 * (2 ** attempt))); }
   }
   if (!idx) { console.warn('ring: no data after retries', indexError); return null; }
@@ -70,8 +79,10 @@ async function initOnce(scene, { camera, base }) {
     const E = p.extent, root = new THREE.Group(); root.name = 'ring-' + p.i + '-' + p.j;
     let hAt = null;
     if (p.kind === 'far') {
-      const ab = await fetchArrayBuffer(B + p.terrain.file); bytes += ab.byteLength;
-      const H = new Float32Array(ab), n = p.terrain.n, s = p.terrain.step;
+      const ab = await fetchArrayBuffer(B + p.terrain.file); const n = p.terrain.n, s = p.terrain.step;
+      if (ab.byteLength !== n * n * Float32Array.BYTES_PER_ELEMENT) throw new Error('Invalid ring terrain size: ' + p.terrain.file);
+      bytes += ab.byteLength;
+      const H = new Float32Array(ab);
       hAt = (x, z) => { const j = Math.min(Math.max((x - E.x0) / s, 0), n - 1.001), i = Math.min(Math.max((z - E.z0) / s, 0), n - 1.001), j0 = j | 0, i0 = i | 0, a = j - j0, b = i - i0;
         return (H[i0 * n + j0] * (1 - a) + H[i0 * n + j0 + 1] * a) * (1 - b) + (H[(i0 + 1) * n + j0] * (1 - a) + H[(i0 + 1) * n + j0 + 1] * a) * b; };
       root.add(ground(d, H, n, s, E));
