@@ -8,7 +8,7 @@
 | 最新版本 | **v1** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | feat/blender-reusable-building-kit-v1 / b972e240b0257fcf4402184bdd985c5adba9d86b |
+| 分支 / 提交 | feat/blender-reusable-building-kit-v1 / 500b47c0d485f5c911948f17e36f3956cdbdfde5 |
 | 开关 | 默认 |
 | 面数 hi / lo | 3736 / 20 |
 | draws | 60 |
@@ -17,7 +17,7 @@
 | 变体 | — |
 | 研究 | — |
 | 报告 | tools/blender/BUILD_STATUS.md |
-| 下一步 | 补齐组件 API 和固定镜头 contact sheet；由仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR |
+| 下一步 | 补齐组件几何差异和固定镜头 contact sheet；在仓库工作树运行 registry_check.py --write、repo_rules.py、git diff --check 后创建 Draft PR |
 
 ## 源文件
 - `tools/blender/yanhu_building_kit/archetypes.py` — build_archetype, resolve_overrides
