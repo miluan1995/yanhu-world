@@ -14,6 +14,7 @@
 //   precinct from the OSM wall (way 520809995). Everything else — bay widths, depths, the axis spacing, gate/tower heights,
 //   colours (green glaze + yellow ridges, vermilion columns/walls, grey brick) — is 【估】.
 import * as THREE from 'three';
+import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
 
@@ -93,7 +94,7 @@ function cypress(acc, x, y, z, h, r) {   // cone crown on a short trunk 【估�
 export async function init(scene, { camera, base, renderer }) {
   if (Q.get('xz') === '0') return null;
   const B = base + 'xiezhou/';
-  const meta = await (await fetch(B + 'meta.json')).json();
+  const meta = await fetchJSON(B + 'meta.json');
   const E = meta.extent, cx = (E.x0 + E.x1) / 2, cz = (E.z0 + E.z1) / 2, R = +(Q.get('xzr') || 7000);
   let done = false;
   const tick = async () => {
@@ -107,7 +108,9 @@ export async function init(scene, { camera, base, renderer }) {
 }
 
 async function build(scene, meta, B, renderer) {
-  const [Hb, bj] = await Promise.all([fetch(B + meta.terrain.file).then(r => r.arrayBuffer()), fetch(B + 'buildings.json').then(r => r.json())]);
+  const [Hb, bj] = await Promise.all([fetchArrayBuffer(B + meta.terrain.file), fetchJSON(B + 'buildings.json')]);
+  if (Hb.byteLength !== meta.terrain.n * meta.terrain.n * Float32Array.BYTES_PER_ELEMENT) throw new Error('Xiezhou terrain.bin size does not match meta.json');
+  if (!Array.isArray(bj?.b)) throw new Error('Xiezhou buildings.json is missing its b array');
   const H = new Float32Array(Hb), n = meta.terrain.n, st = meta.terrain.step, E = meta.extent;
   const root = new THREE.Group(); root.name = 'xiezhou';
   // ---- temple frame: OBB of the OSM wall, u = long axis pointing north (−z) ----
