@@ -9,7 +9,7 @@ def main():
     import bpy
     argv=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
     p=argparse.ArgumentParser();p.add_argument("--blend",required=True);p.add_argument("--out-dir",required=True)
-    p.add_argument("--engine",default="BLENDER_EEVEE_NEXT");p.add_argument("--samples",type=int,default=32)
+    p.add_argument("--engine",default="BLENDER_EEVEE");p.add_argument("--samples",type=int,default=32)
     p.add_argument("--resolution",default="960x540");p.add_argument("--shots",default="front,corner,street")
     a=p.parse_args(argv);bpy.ops.wm.open_mainfile(filepath=a.blend)
     bid=Path(a.blend).stem;root=bpy.data.collections.get("YH_"+bid)
