@@ -168,3 +168,11 @@ Python 移植），均为本仓库自写代码。
 | Copernicus GLO-30（已有 face.bin）/ AWS terrarium（已有 far.bin） | 法线图与阴影高度纹理均在加载时由已有高度网格生成，仓库不增加数据文件 | 同上文原有署名 |
 
 MIT License (OpenSkyFlight, directed-desert): Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## terrain-2（`?tr2=1`）：中条山天空可视因子（SVF）→ 环境光 + 去光照 Sentinel-2 地表色
+| 来源 | 用途 | 许可 |
+|---|---|---|
+| Sentinel-2 L2A（Earth Search v1 STAC `sentinel-2-l2a`，AWS 开放数据 sentinel-cogs，瓦片 49SDU/49SEU，2023-06-09、06-14、07-04、07-09，2024-08-12，2025-08-12） | `tex/face_s2.webp`：B4/B3/B2 + SCL 掩膜，逐景按残余地形明暗去光照（除以实测残余明暗），逐像素中位数，作中条山色板的颜色调制（`pipeline/fetch_s2_face.py`、`pipeline/build_terrain2.py`） | Copernicus 免费、完整、开放数据政策。**Contains modified Copernicus Sentinel data 2023–2025.** |
+| Copernicus GLO-30（已有 face.bin）/ AWS terrarium（已有 far.bin） | `tex/face_svf.png`、`tex/far_svf.png`：16 方位地平线角 → 倾斜面天空可视因子 / 仅自身平面时的可视因子（地形天空遮蔽） | 同上文原有署名（produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved） |
+| ChristianSteger/HORAYZON `topo_param.pyx`（sky_view_factor） | 倾斜面 SVF 公式 Δaz/2π·Σ[(n·a)(π/2−h−sin2h/2)+n_y cos²h]（仅公式，numpy 重写） | MIT |
+| Timonen & Westerholm 2010《Scalable Height Field Self-Shadowing》；Soenen et al. 2005 SCS+C | 地平线角方法 / 去地形光照方法（仅方法） | 论文 |

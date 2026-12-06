@@ -17,7 +17,10 @@
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(location.search);
-export const TR1 = Q.get('tr1') === '1';
+// terrain-2 (?tr2=1, implies tr1): sky-view factor into the ambient term + de-lit Sentinel-2 colour modulation of the face
+// bake (pipeline/build_terrain2.py; TERRAIN.md §2 P3 + P5)
+export const TR2 = Q.get('tr2') === '1';
+export const TR1 = Q.get('tr1') === '1' || TR2;
 export const SUN_TAN = 0.00465, R_EFF = 6371e3 * 7 / 6;
 // earth curvature in the shadow march: off by default — terrain geometry is still flat this round (curvature drop = terrain-3 /
 // P4), and a curved shadow over flat ground would misplace the edges; ?tr1curv=1 turns the R' term on for that round's A/B
@@ -179,3 +182,17 @@ if ( uTnK > 0.0 ) { vec3 yhNw = cameraPosition + transpose( mat3( viewMatrix ) )
     normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( nW, 0.0 ) ).xyz ), uTnK ) ); } }
 #endif
 `;
+
+// terrain-2 P3: terrain sky occlusion (face_svf.png 30 m / far_svf.png 100 m, offline: 16 azimuth horizons, tilted-surface SVF
+// over the plane-only SVF) multiplies the indirect (sky / IBL) light only — the sun is the JFA shadow's job (GoT: sky light ×
+// precomputed sky visibility; Patry: Rayleigh × AO, Mie × shadow). uSvK.x = strength (?tr2svf=, 1), .y = gamma (1).
+export const SV_PARS = `uniform sampler2D uSvF, uSvC; uniform vec4 uSvRF, uSvRC; uniform vec2 uSvK;
+float yhSvf( vec3 wp ) {
+  vec2 u = ( wp.xz - uSvRF.xy ) * uSvRF.zw; float s;
+  if ( all( greaterThan( u, vec2( 0.0 ) ) ) && all( lessThan( u, vec2( 1.0 ) ) ) ) s = texture2D( uSvF, u ).r;
+  else { vec2 v = ( wp.xz - uSvRC.xy ) * uSvRC.zw; s = ( all( greaterThan( v, vec2( 0.0 ) ) ) && all( lessThan( v, vec2( 1.0 ) ) ) ) ? texture2D( uSvC, v ).r : 1.0; }
+  return mix( 1.0, pow( s, uSvK.y ), uSvK.x );
+}
+`;
+export const SV_APPLY = `{ vec3 yhSw = cameraPosition + transpose( mat3( viewMatrix ) ) * ( - vViewPosition ); float yhSo = yhSvf( yhSw );
+  reflectedLight.indirectDiffuse *= yhSo; reflectedLight.indirectSpecular *= yhSo; }`;

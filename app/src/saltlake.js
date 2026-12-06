@@ -19,7 +19,7 @@ import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2Deta
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
 import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
-import { TR1, normalMap, hillshadeFactor, TerrainShadow, TS_PARS, TS_APPLY, TN_PARS, TN_APPLY } from './terrain1.js';   // terrain-1: DEM normal maps + live sun + JFA terrain shadows (?tr1=1)
+import { TR1, TR2, normalMap, hillshadeFactor, TerrainShadow, TS_PARS, TS_APPLY, TN_PARS, TN_APPLY, SV_PARS, SV_APPLY } from './terrain1.js';   // terrain-1: DEM normal maps + live sun + JFA terrain shadows (?tr1=1)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
 const Q = new URLSearchParams(location.search);
@@ -460,7 +460,8 @@ async function build(scene, ctx) {
     const CURV = +(Q.get('curv') ?? 1), cRidge = lin('#a9b3a2'), cGully = lin('#1f3c3a');
     const cFarm = lin('#4a5838'), cFoot = lin('#4f6449'), cSlope = lin('#3f5c4e'), cRock = lin('#8a978c'), cTop = lin('#55695d');
     const s2c = [0, 0, 0];
-    window.__slPal = { cFarm, cFoot, cSlope, cRock, cTop, cRidge, cGully, HILL, HL, CURV, WL };   // city-10: ridge.js colours the 30 m west face with the same palette
+    const GK = TR2 ? +(Q.get('tr2gk') ?? 0.5) : 1;   // terrain-2: painted curvature gully darkening halved (the SVF now darkens the gullies' sky light; TERRAIN.md P3 'then')
+    window.__slPal = { cFarm, cFoot, cSlope, cRock, cTop, cRidge, cGully, HILL, HL, CURV, WL, GK };   // city-10: ridge.js colours the 30 m west face with the same palette
     let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     // terrain-1: the baked SW light is taken out of the vertex colours — hs replaced by its curvature-weighted mean over the
     // range (level kept, direction removed); the live sun + normal map + JFA shadows shade the range instead (ridge.js too)
@@ -478,7 +479,7 @@ async function build(scene, ctx) {
         const r1 = (Hf(i, j + 1) + Hf(i, j - 1) + Hf(i + 1, j) + Hf(i - 1, j)) / 4, r2 = (Hf(i, j + 2) + Hf(i, j - 2) + Hf(i + 2, j) + Hf(i - 2, j) + Hf(i + 2, j + 2) + Hf(i - 2, j - 2) + Hf(i + 2, j - 2) + Hf(i - 2, j + 2)) / 8;
         const cv = (h - r1) * 0.6 + (h - r2) * 0.4, w = Math.min((e - 120) / 200, 1) * CURV;
         if (cv > 0) cc.lerp(cRidge, Math.min(cv / 12, 1) * 0.85 * w);
-        else { cc.lerp(cGully, Math.min(-cv / 12, 1) * 0.8 * w); cc.multiplyScalar(1 - Math.min(-cv / 18, 1) * 0.5 * w); }
+        else { cc.lerp(cGully, Math.min(-cv / 12, 1) * 0.8 * w * GK); cc.multiplyScalar(1 - Math.min(-cv / 18, 1) * 0.5 * w * GK); }
         // baked hillshade (DEM normals, key from the SW, 45° up): the camera sees the N face, which the real sun leaves in
         // flat shade; the summer stills read the spurs by their W-lit facets 【估】 (?hill=, 0 off)
         const hs0 = Math.max(0, nrm[k * 3] * HL[0] + nrm[k * 3 + 1] * HL[1] + nrm[k * 3 + 2] * HL[2]), hs = HSM === null ? hs0 : HSM + TR1HK * (hs0 - HSM);   // ?tr1hk= share of the baked light kept (0)
@@ -533,6 +534,12 @@ async function build(scene, ctx) {
     // terrain-1: world-space normal maps (far 60 m from far.bin; face 20 m from face.bin, set below) + terrain shadow receiver
     const TNF = { map: { value: null }, rect: { value: new THREE.Vector4() }, k: { value: +(Q.get('tr1n') ?? 1) } }, TNC = { map: { value: null }, rect: { value: new THREE.Vector4() } };
     const TSU = { uTs0: { value: null }, uTs1: { value: null }, uTsR0: { value: new THREE.Vector4() }, uTsR1: { value: new THREE.Vector4() }, uTsSun: { value: new THREE.Vector4(0, 1, 1, 0) }, uTsK: { value: new THREE.Vector4(1, 0.25, 1.5, 0.25) } };
+    // terrain-2 P3: sky occlusion textures (node grids → texel centre = node; flipY off so row 0 = z0)
+    const SVU = { uSvF: { value: null }, uSvC: { value: null }, uSvRF: { value: new THREE.Vector4() }, uSvRC: { value: new THREE.Vector4() }, uSvK: { value: new THREE.Vector2(+(Q.get('tr2svf') ?? 1), +(Q.get('tr2svg') ?? 1)) } };
+    if (TR2) try { const ld = async (f, g) => { const t = await loader.loadAsync(TEXB + f); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
+      SVU.uSvC.value = await ld('far_svf.png'); SVU.uSvRC.value.set(far.x0 - st / 2, far.z0 - st / 2, 1 / (nx * st), 1 / (nz * st));
+      if (face) { SVU.uSvF.value = await ld('face_svf.png'); SVU.uSvRF.value.set(face.x0 - face.step / 2, face.z0 - face.step / 2, 1 / (face.nx * face.step), 1 / (face.nz * face.step)); } else SVU.uSvF.value = SVU.uSvC.value;
+      window.__tr2 = Object.assign(window.__tr2 || {}, { svf: true }); } catch (e) { console.warn('terrain-2 svf', e); SVU.uSvK.value.x = 0; SVU.uSvF.value = SVU.uSvC.value = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); SVU.uSvF.value.needsUpdate = true; }
     if (TR1) { const t0 = performance.now(), nmF = normalMap(FH, nx, nz, st, far.x0, far.z0, +(Q.get('tr1fart') || 60)); TNF.map.value = nmF.tex; TNF.rect.value.copy(nmF.rect);
       window.__tr1 = Object.assign(window.__tr1 || {}, { farNormal: [nmF.W, nmF.H], farNormalMs: Math.round(performance.now() - t0), hsMean: HSM }); }
     // backdrop aerial perspective: the scene fog uses the day's visibility (15 km clear default), which would erase a
@@ -563,8 +570,9 @@ async function build(scene, ctx) {
       sh.vertexShader = 'varying vec2 vHoleXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vHoleXZ = ( modelMatrix * hw ).xz; }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 32; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n for ( int k = 0; k < 2; k++ ) { vec4 r = uRidge[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 16; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
       if (TR1) { Object.assign(sh.uniforms, TSU, { uTnMap: TNF.map, uTnR: TNF.rect, uTnK: TNF.k });
-        sh.fragmentShader = TS_PARS + TN_PARS + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + TN_APPLY)
-          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + TS_APPLY); }
+        if (TR2) Object.assign(sh.uniforms, SVU);
+        sh.fragmentShader = TS_PARS + TN_PARS + (TR2 ? SV_PARS : '') + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + TN_APPLY)
+          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + TS_APPLY + (TR2 ? '\n' + SV_APPLY : '')); }
       sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n#endif'); };
     fm.userData.hooks = ['slfar'];
     window.__slFarMat = fm; window.__slFarOBC = fm.onBeforeCompile;   // city-10: ridge.js draws the 30 m west face with the backdrop material (fog, teal veil)
@@ -596,6 +604,14 @@ async function build(scene, ctx) {
           for (let k = 0; k < tw * th; k++) { const f = Math.pow(F[k] / med, HK), q = k * 4; if (Math.abs(f - 1) < 1e-3) continue;
             for (let c = 0; c < 3; c++) d[q + c] = ENC[Math.min(4096, Math.round(DEC[d[q + c]] / f / 1.25 * 4096))]; }
           nb = 1; window.__tr1 = Object.assign(window.__tr1 || {}, { deshadeMed: +med.toFixed(3), deshadeMs: Math.round(performance.now() - t0) }); }
+        // terrain-2 P5: de-lit Sentinel-2 colour modulation (tex/face_s2.webp, 20 m, pipeline/build_terrain2.py) replaces the
+        // range's painted texels with weight w = the bake's own range weight clip((e − 120)/200) × ?s2mtn= (1); lowland S2 stays below
+        const S2M = +(Q.get('s2mtn') ?? 1);
+        if (TR2 && S2M > 0) try { const t0 = performance.now(), bm = await createImageBitmap(await (await fetch(TEXB + 'face_s2.webp')).blob()), cs = document.createElement('canvas'); cs.width = tw; cs.height = th;
+          const cx2 = cs.getContext('2d', { willReadFrequently: true }); cx2.imageSmoothingQuality = 'high'; cx2.drawImage(bm, 0, 0, tw, th); const sd = cx2.getImageData(0, 0, tw, th).data; let ns = 0;
+          for (let i = 0; i < th; i++) for (let j = 0; j < tw; j++) { const x = face.x0 + (j + 0.5) / tw * (face.x1 - face.x0), z = face.z0 + (i + 0.5) / th * (face.z1 - face.z0), e = Hg0(x, z) - WL;
+            const ww = Math.min(Math.max((e - 120) / 200, 0), 1) * S2M; if (ww <= 0) continue; const k = (i * tw + j) * 4; for (let c = 0; c < 3; c++) d[k + c] = d[k + c] + (sd[k + c] - d[k + c]) * Math.min(ww, 1); ns++; }
+          nb += ns; window.__tr2 = Object.assign(window.__tr2 || {}, { s2px: ns, s2ms: Math.round(performance.now() - t0) }); } catch (e) { console.warn('terrain-2 s2', e); }
         if (S2G) for (let i = 0; i < th; i++) for (let j = 0; j < tw; j++) { const x = face.x0 + (j + 0.5) / tw * (face.x1 - face.x0), z = face.z0 + (i + 0.5) / th * (face.z1 - face.z0), ww = S2G.w(x, z, Hg0(x, z));
           if (ww <= 0) continue; S2G.at(x, z, o); const k = (i * tw + j) * 4; for (let c = 0; c < 3; c++) d[k + c] = d[k + c] + (enc(o[c]) - d[k + c]) * ww; nb++; }
         if (nb) { c2.putImageData(id, 0, 0); ftex.image = cv; ftex.needsUpdate = true; } console.log('s2 ground: face bake px', nb, 'of', tw * th); }

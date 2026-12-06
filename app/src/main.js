@@ -430,6 +430,7 @@ function simDate() {
   const d = beijingNow();
   if (SL_DATE && timeMode !== 'auto') { d.setUTCMonth(SL_DATE[0] - 1, SL_DATE[1]); if (timeMode === 'dusk') { d.setUTCHours(19, 40, 0); return d; } }
   if (timeMode === 'noon') d.setUTCHours(12, 30, 0); // 12:30 北京
+  if (timeMode === 'lowsun') d.setUTCHours(7, 0, 0); // terrain-2: 07:00 北京 (summer date → sun ≈17° from the ENE, side-lit 中条山 like the 清晨 reference still; zts_lowsun gate shot)
   if (timeMode === 'dusk') d.setUTCHours(17, 20, 0); // 17:20 北京
   if (timeMode === 'night') d.setUTCHours(21, 30, 0); // 21:30 北京
   return d;

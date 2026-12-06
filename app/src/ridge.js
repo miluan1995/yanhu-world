@@ -35,7 +35,7 @@ export async function init(scene, { base }) {
             r2 = (Hc(i, j + k2) + Hc(i, j - k2) + Hc(i + k2, j) + Hc(i - k2, j) + Hc(i + k2, j + k2) + Hc(i - k2, j - k2) + Hc(i + k2, j - k2) + Hc(i - k2, j + k2)) / 8;
           const cv = (h - r1) * 0.6 + (h - r2) * 0.4, w = Math.min((e - 120) / 200, 1) * P.CURV;
           if (cv > 0) cc.lerp(P.cRidge, Math.min(cv / 12, 1) * 0.85 * w);
-          else { cc.lerp(P.cGully, Math.min(-cv / 12, 1) * 0.8 * w); cc.multiplyScalar(1 - Math.min(-cv / 18, 1) * 0.5 * w); }
+          else { const gk = P.GK ?? 1; cc.lerp(P.cGully, Math.min(-cv / 12, 1) * 0.8 * w * gk); cc.multiplyScalar(1 - Math.min(-cv / 18, 1) * 0.5 * w * gk); }
           const hs0 = Math.max(0, n0 * P.HL[0] + n1 * P.HL[1] + n2 * P.HL[2]), hs = P.HSM == null ? hs0 : P.HSM + (P.HK || 0) * (hs0 - P.HSM); /* terrain-1: baked light removed (mean kept) when saltlake.js set P.HSM */ cc.multiplyScalar(1 + P.HILL * w * (hs * 1.5 - 0.95)); }
         if (G) { const ww = G.w(x, z, h); if (ww > 0) { G.at(x, z, sc); cc.r += (sc[0] - cc.r) * ww; cc.g += (sc[1] - cc.g) * ww; cc.b += (sc[2] - cc.b) * ww; } }
         col[k * 3] = cc.r; col[k * 3 + 1] = cc.g; col[k * 3 + 2] = cc.b; }
