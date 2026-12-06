@@ -76,12 +76,12 @@ async function initOnce(scene, { camera, base }) {
 
   async function load(p) {
     const txt = await fetchText(B + p.file); const d = JSON.parse(txt); let bytes = new TextEncoder().encode(txt).byteLength;
-    if (!Array.isArray(d?.b) || !Array.isArray(d?.roads)) throw new Error('Invalid ring patch payload: ' + p.file);
+    if (!Array.isArray(d?.b) || !Array.isArray(d?.roads)) { const error = new Error('Invalid ring patch payload: ' + p.file); error.retryable = false; throw error; }
     const E = p.extent, root = new THREE.Group(); root.name = 'ring-' + p.i + '-' + p.j;
     let hAt = null;
     if (p.kind === 'far') {
       const ab = await fetchArrayBuffer(B + p.terrain.file); bytes += ab.byteLength;
-      if (ab.byteLength !== p.terrain.n * p.terrain.n * Float32Array.BYTES_PER_ELEMENT) throw new Error('Invalid ring terrain byte length: ' + p.terrain.file);
+      if (ab.byteLength !== p.terrain.n * p.terrain.n * Float32Array.BYTES_PER_ELEMENT) { const error = new Error('Invalid ring terrain byte length: ' + p.terrain.file); error.retryable = false; throw error; }
       const H = new Float32Array(ab), n = p.terrain.n, s = p.terrain.step;
       hAt = (x, z) => { const j = Math.min(Math.max((x - E.x0) / s, 0), n - 1.001), i = Math.min(Math.max((z - E.z0) / s, 0), n - 1.001), j0 = j | 0, i0 = i | 0, a = j - j0, b = i - i0;
         return (H[i0 * n + j0] * (1 - a) + H[i0 * n + j0 + 1] * a) * (1 - b) + (H[(i0 + 1) * n + j0] * (1 - a) + H[(i0 + 1) * n + j0 + 1] * a) * b; };
