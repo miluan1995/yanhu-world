@@ -219,7 +219,7 @@
   {"name": "lookdev_road", "t": "noon", "cam": "1069.3,-39.5,3048.2,1067.6,-40.8,3054.5,55"},
   {"name": "lookdev_road_2m", "t": "noon", "cam": "1068.0,-39.8,3046.0,1068.3,-41.0,3048.0,50", "x": "&cars=0"},
   {"name": "lookdev_road_10m", "t": "noon", "cam": "1067.0,-39.4,3040.0,1068.3,-41.0,3050.0,50", "x": "&cars=0"},
-  {"name": "lookdev_road_40m", "t": "noon", "cam": "1070.0,-39.4,3010.0,1070.8,-41.0,3050.0,50", "x": "&cars=0"},
+  {"name": "lookdev_road_40m", "t": "noon", "cam": "1067.0,-29.0,3014.0,1067.5,-41.0,3050.0,50", "x": "&cars=0"},
   {"name": "lookdev_furn", "t": "noon", "cam": "1103.4,3.5,3356.3,1098.0,-20.4,3259.4,45.9"},
   {"name": "lookdev_furnkit", "t": "noon", "cam": "1098.0,-39.2,3310.3,1088.3,-38.6,3279.7,55", "x": "&m3board=1"},
   {"name": "lookdev_bldg", "t": "noon", "cam": "", "x": "&shot=lookdev_bldg&bkit=all"},
