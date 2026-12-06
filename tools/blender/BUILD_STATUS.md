@@ -8,6 +8,7 @@ Branch: `feat/blender-reusable-building-kit-v1`
 
 - Nine assets: B03533 plus eight synthetic archetype samples.
 - Real B03533 dimensions/footprint/floor/style fields were loaded from the existing public JSON sources.
+- B03533 footprint metadata: 6 vertices, area 616.14 m², minimum edge 4.25 m; source coordinates converted to Blender XY ground plane.
 - Synthetic dimensions are test fixtures and are marked `synthetic=true`, `estimated=true`.
 - Facade details remain procedural estimates; B03533 is not photo-verified.
 
@@ -61,7 +62,7 @@ All are below the 3 MB GLB budget. Binary outputs are local workspace artifacts 
 
 ## Remaining gates
 
-- Complete all named component APIs in the handoff specification; some archetype details are still simplified proxies.
+- Named facade/door/shop/roof/public-building component entry points have been added; several are still simplified procedural proxies rather than fully differentiated geometry.
 - Produce fixed front/corner/street review renders and a contact sheet.
 - Run `tools/assets/registry_check.py --write`, `tools/lint/repo_rules.py`, and `git diff --check` in a repository working tree.
 - Review visual accuracy against real facade evidence before treating any facade detail as measured.
