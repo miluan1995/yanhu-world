@@ -394,7 +394,7 @@ const LOOKDEV = { veg: '1080.2,-39.2,3064.9,1074.3,-37.9,3065.7,62', road: '1069
   furnkit: '1098.0,-39.2,3310.3,1088.3,-38.6,3279.7,55',
   marks: '1085.0,-34.0,3138.9,1079.1,-41.0,3117.7,55' };   // marks (module-m3b M1 r1): 7 m over the northbound lanes at st 1134 looking north over the diamonds (st 1120) and arrows (st 1099)   // furnkit: eye level on the west walk (st 1304) looking along the opt-in M3 kit board (signs, guardrails, railings)
 let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev') || (sp.get('shot') || '').replace(/^lookdev_/, '')];
-  if (SHOTQ === 'lookdev_bldg' && LDB.length) { const c = KIT_LOOKDEV.cam, g = heightAt(c[0], c[2]);   // module-m4 M4 lookdev camera (world metres)
+  if (SHOTQ === 'lookdev_bldg' && LDB.length) { const bc = sp.get('bcam'), c = (bc && KIT_LOOKDEV.near[bc]) || KIT_LOOKDEV.cam, g = heightAt(c[0], c[2]);   // module-m4 M4 lookdev camera (world metres); det-bldg-1 R0: &bcam=2|15|80 = 2 / 15 / 80 m from the LD1 slab facade
     document.body.classList.add('shot'); return { p: new THREE.Vector3(c[0], g + c[1], c[2]), t: new THREE.Vector3(c[3], g + c[4], c[5]), fov: c[6] }; }
   if (!q) return null;
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
