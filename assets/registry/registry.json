@@ -4823,7 +4823,7 @@
       "version": "v1",
       "status": "branch_only",
       "branch": "feat/blender-reusable-building-kit-v1",
-      "commit": "829bb6546eeccb3aba5a269c3a40dd30f7e60436",
+      "commit": "b05b307b195f1adbd68928bcf7cd2e9cd8d13bf8",
       "flag": null,
       "live_version": null,
       "sources": [
@@ -4909,7 +4909,7 @@
         {
           "v": "v1",
           "date": "2026-12-07",
-          "commit": "829bb6546eeccb3aba5a269c3a40dd30f7e60436",
+          "commit": "b05b307b195f1adbd68928bcf7cd2e9cd8d13bf8",
           "what": "建立八类建筑原型、九样本配置、生成器/验证器/GLB导出与CLI；Blender九样本预算检查通过"
         }
       ],
