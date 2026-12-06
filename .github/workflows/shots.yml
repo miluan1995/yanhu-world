@@ -40,7 +40,11 @@ jobs:
       - uses: ./.github/actions/city-tiles   # city-2: city tiles are built here (never committed)
       - uses: ./.github/actions/ring-data   # city-8: 解州 patch + village ring / G521 corridor (never committed)
       - uses: ./.github/actions/streets   # street pipeline blocks for ?streets=1 (Blender 4.3 headless; never committed)
+      - run: npm test
+        working-directory: app
       - run: npx vite build
+        working-directory: app
+      - run: npm run validate:data -- dist/data
         working-directory: app
       - run: du -sh app/dist
       - uses: actions/upload-artifact@v4
