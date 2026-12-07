@@ -77,6 +77,9 @@ python3 tools/cine/qa/palette_attrib.py --render out/causeway_noon.png --matid o
 python3 tools/cine/qa/palette_attrib.py --selftest        # dE00 against Sharma's test data
 ```
 
+For the FLIP side of the same decomposition - which surface costs how much FLIP, and what the
+shot's FLIP would be without it - see **FLIP attribution** below.
+
 Two rules keep the attribution honest. Transparent overlays (mist, glass, water sheets) are skipped in the id pass
 by default, because they would swallow the surface behind them and the error would be charged to the haze
 (`?matidT=1` includes them when the overlay itself is what you are tuning). And the target colours are the
