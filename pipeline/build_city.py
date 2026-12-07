@@ -127,7 +127,7 @@ print('photo facades', PHOTO_STATS, 'classes', sorted(PHOTO_CLS))
 # city-zone-1 Z0 + Z2 (CITY_ZONE=1 only): zones per building (computed once, reused for zones.json), then active-area buildings
 # are cut back off the carriageway + clearance or dropped (tools/city/zones.py z2), then turned onto their zone axis (z3).
 # Unset → nothing here runs, B as main.
-Z2S = Z3S = None
+Z2S = Z3S = G1S = None; G1P = []
 if os.environ.get('CITY_ZONE') == '1':
     _zs0 = importlib.util.spec_from_file_location('zones', os.path.join(HERE, '..', 'tools', 'city', 'zones.py'))
     _ZM0 = importlib.util.module_from_spec(_zs0); _zs0.loader.exec_module(_ZM0)
@@ -136,7 +136,9 @@ if os.environ.get('CITY_ZONE') == '1':
     B, Z2S = _ZM0.z2(B, _osm0['roads'], _Z['by_id'])
     print('zone Z2', Z2S)
     B, Z3S = _ZM0.z3(B, _osm0['roads'], _Z['by_id'], _Z['blocks'])   # Z3: turn onto the zone axis (≤ 15°, active area only)
-    print('zone Z3', Z3S); del _osm0
+    print('zone Z3', Z3S)
+    G1P, G1S = _ZM0.g1(B, _osm0, _Z['by_id'])   # G1: per-block ground plan by zone (active area only)
+    print('zone G1', G1S); del _osm0
 by_tile = {}
 for b in B:
     tc = int((b['x'] - X0) // TS); tr = int((b['z'] - Z0) // TS)
@@ -246,6 +248,18 @@ for f in osm['landuse']:
     t = f['t']; k = t.get('natural') or t.get('leisure') or t.get('landuse') or t.get('amenity')
     col = LC.get(k)
     if col and len(f['p']) >= 3: dr.polygon([tp(*c) for c in f['p']], fill=col)
+# city-zone-1 G1 (CITY_ZONE=1, active area only): the block ground plan is painted into the ground texture too (LOD1/LOD2 and
+# the green parts read from the terrain; LOD0 gets the hard parts as paving sheets + the 小区 walls in street_build)
+G1_PAINT = dict(res_green=(92, 116, 70), park_green=(90, 116, 66), farm_green=(98, 114, 62), res_road=(98, 98, 98), res_parking=(116, 116, 118),
+                res_apron=(150, 146, 138), com_paving=(150, 143, 130), civ_paving=(146, 140, 130), civ_track=(140, 70, 56), ind_cement=(150, 150, 146),
+                vil_lane=(138, 126, 108))
+G1_KINDS = ('res_green', 'park_green', 'farm_green', 'vil_lane', 'ind_cement', 'com_paving', 'civ_paving', 'res_apron', 'res_parking', 'res_road', 'civ_track')
+txz = lambda x, z: ((x - X0) * SC, (z - Z0) * SC)
+for _kd in G1_KINDS:
+    for _p in G1P:
+        _g = _p['parts'].get(_kd)
+        for _q in getattr(_g, 'geoms', [_g]) if _g is not None else []:
+            if _q.geom_type == 'Polygon' and _q.area > 4: dr.polygon([txz(*c) for c in _q.exterior.coords], fill=G1_PAINT[_kd])
 for f in osm['water']:
     if len(f['p']) >= 3 and f['p'][0] == f['p'][-1]: dr.polygon([tp(*c) for c in f['p']], fill=LC['water'])
     elif f['t'].get('waterway'): dr.line([tp(*c) for c in f['p']], fill=LC['water'], width=max(1, int(6 * SC)))
@@ -898,6 +912,49 @@ def poly_tiles(poly, mesh_d, y_mode, col, uvworld=True, dy=0.08):
                     cr = (bx - ax) * (cz2 - az) - (bz - az) * (cx2 - ax)
                     m.I += [base + a_, base + c_, base + b_] if cr > 0 else [base + a_, base + b_, base + c_]
 
+# city-zone-1 G1 (CITY_ZONE=1): hard ground parts → paving sheets in city_walk (vertex colour × paver joints; 0 extra draws),
+# cut on a 40 m grid so each sheet drapes at its own terrain median; 小区 walls (fu.fence_xiaoqu stand-in: 0.5 m plaster base,
+# 0.3 m post cards every 6 m to 1.9 m, iron top rail 1.6–1.75 m, two-sided) only along the street-facing compound edge. Green parts are
+# ground paint only. Colours / heights 【估】.
+G1_MESH = dict(res_road=(0.40, 0.40, 0.40), res_parking=(0.47, 0.47, 0.48), res_apron=(0.62, 0.60, 0.56), com_paving=(0.60, 0.57, 0.52),
+               civ_paving=(0.58, 0.56, 0.52), civ_track=(0.55, 0.27, 0.22), ind_cement=(0.60, 0.60, 0.58))   # vil_lane (土/硬化巷道): paint only — paver joints would read wrong on dirt
+G1_STATS = {}
+def _wall(m, a, b, y0a, y0b, h0, h1, col):
+    (ax, az), (bx, bz) = a, b; L = math.hypot(bx - ax, bz - az)
+    if L < 0.05: return
+    n = ((bz - az) / L, 0, -(bx - ax) / L)
+    for sgn in (1, -1):
+        nn = (n[0] * sgn, 0, n[2] * sgn)
+        m.quad((ax, y0a + h0, az), (bx, y0b + h0, bz), (bx, y0b + h1, bz), (ax, y0a + h1, az), nn, [(0, 0), (L, 0), (L, h1 - h0), (0, h1 - h0)], col, (0, 0))
+def g1_fence(line):
+    L = line.length; k = max(1, int(round(L / 3.0))); pts = [line.interpolate(L * i / k) for i in range(k + 1)]
+    base, iron = (0.66, 0.63, 0.58), (0.24, 0.25, 0.26)
+    for i in range(k):
+        (ax, az), (bx, bz) = (pts[i].x, pts[i].y), (pts[i + 1].x, pts[i + 1].y)
+        tk = tile_of((ax + bx) / 2, (az + bz) / 2)
+        if tk not in ACTIVE or in_holes(ax, az): continue
+        m = _M(ST_WALK, tk); ya, yb = _hy(ax, az), _hy(bx, bz)
+        _wall(m, (ax, az), (bx, bz), ya, yb, 0.0, 0.5, base); _wall(m, (ax, az), (bx, bz), ya, yb, 1.6, 1.75, iron)
+        dx, dz = (bx - ax) / max(1e-6, math.hypot(bx - ax, bz - az)) * 0.15, (bz - az) / max(1e-6, math.hypot(bx - ax, bz - az)) * 0.15
+        if i % 2 == 0:   # post every 6 m: one two-sided 0.3 m card across the fence line (8 verts)
+            _wall(m, (ax - dz, az + dx), (ax + dz, az - dx), ya, ya, 0.0, 1.9, base); G1_STATS['posts'] = G1_STATS.get('posts', 0) + 1
+    G1_STATS['fence_m'] = G1_STATS.get('fence_m', 0) + round(L)
+def g1_build():
+    for p in G1P:
+        for kd, col in G1_MESH.items():
+            g = p['parts'].get(kd)
+            if g is None or g.is_empty: continue
+            x0_, z0_, x1_, z1_ = g.bounds
+            for gx in range(int(x0_ // 40), int(x1_ // 40) + 1):
+                for gz in range(int(z0_ // 40), int(z1_ // 40) + 1):
+                    q = g.intersection(sbox(gx * 40, gz * 40, gx * 40 + 40, gz * 40 + 40))
+                    if q.is_empty or q.area < 2: continue
+                    try: poly_tiles(q, ST_WALK, 'median', col, dy=0.10)
+                    except Exception: G1_STATS['skip'] = G1_STATS.get('skip', 0) + 1
+                    G1_STATS[kd + '_m2'] = G1_STATS.get(kd + '_m2', 0) + round(q.area)
+        for f in p['fence']: g1_fence(f)
+    print('zone G1 mesh', G1_STATS)
+
 TREE_SP = dict(forest=7.0, wood=7.0, park=10.0, garden=9.0, grass=18.0, cemetery=12.0, orchard=5.0, village_green=12.0, recreation_ground=14.0)
 def street_build():
     ways, node_n, node_w = street_prep()
@@ -917,6 +974,7 @@ def street_build():
         if k and len(f['p']) >= 4:
             try: poly_tiles(Polygon([xzll(*q) for q in f['p']]), ST_WALK, 'median', (0.46, 0.45, 0.43) if k == 'parking' else (0.6, 0.57, 0.52))
             except Exception: pass
+    if G1P: g1_build()
     # water
     for f in osm['water']:
         t = f['t']; ww = WATERW.get(t.get('waterway'))

@@ -349,8 +349,26 @@ def z3_targets(B, roads, by_id, blocks, ZW=None, G=None):
         if t is not None: out[b['i']] = t
     return out
 
+Z3_GROUP_M = 2.0   # Z3b: buildings closer than this (共墙 / 贴邻) turn together as one group about the group centroid 【估】
+
+def z3_groups(B, idx, near, PT, polys, members):
+    """Z3b: connected components (gap < Z3_GROUP_M) over the near-area buildings; → list of index lists (k into B)."""
+    par = {k: k for k in near}
+    def f(k):
+        while par[k] != k: par[k] = par[par[k]]; k = par[k]
+        return k
+    for k in near:
+        for j in PT.query(polys[k].buffer(Z3_GROUP_M)):
+            m = near[j]
+            if m != k and polys[k].distance(polys[m]) < Z3_GROUP_M: par[f(k)] = f(m)
+    g = defaultdict(list)
+    for k in near: g[f(k)].append(k)
+    return list(g.values())
+
 def z3(B, roads, by_id, blocks, ZW=None, G=None):
-    """turn active-area buildings onto their zone axis (≤ snap_max_deg). → (new B list, stats)."""
+    """turn active-area buildings onto their zone axis (≤ snap_max_deg). Z3b: touching / < 2 m neighbours turn as one group
+    (one angle about the group centroid, relative positions kept); a group with any member outside the active area, any
+    z2_keep member or no target stays. → (new B list, stats)."""
     G = AREA if G is None else G; ZW = dual_widths(roads, pairs(roads), G) if ZW is None else ZW
     SB = {k: (v.get('setback_m') or [0])[0] for k, v in RULES['zones'].items()}
     SM = {k: v.get('snap_max_deg', 15) for k, v in RULES['zones'].items()}
@@ -359,27 +377,40 @@ def z3(B, roads, by_id, blocks, ZW=None, G=None):
     idx = {b['i']: k for k, b in enumerate(B)}; NB = list(B)
     near = [k for k, b in enumerate(B) if G.buffer(80).contains(Point(b['x'], b['z']))]
     PT = STRtree([Polygon(B[k]['p']).buffer(0) for k in near]); polys = {k: Polygon(B[k]['p']).buffer(0) for k in near}
-    st, zc, src = Counter(), Counter(), Counter()
-    for i, (t, how) in tg.items():
-        k = idx[i]; b = B[k]; zn = (by_id.get(i) or ('RES', -1))[0]; st['in_area'] += 1
-        if b.get('z2') == 'keep': st['keep'] += 1; continue
-        a, _ = obb_angle(b['p'])
+    tgk = {idx[i]: v for i, v in tg.items()}
+    groups = z3_groups(B, idx, near, PT, polys, tgk)
+    st, zc, src = Counter(), Counter(), Counter(); gs = Counter()
+    for grp in groups:
+        if not any(k in tgk for k in grp): continue
+        st['in_area'] += sum(k in tgk for k in grp); multi = len(grp) > 1; gs['groups_multi' if multi else 'singles'] += 1
+        if multi: gs['grouped_bldgs'] += len(grp)
+        if any(k not in tgk for k in grp): st['group_edge'] += len(grp); continue   # straddles the area edge → stay
+        if any(B[k].get('z2') == 'keep' for k in grp): st['keep'] += len(grp); continue
+        lead = max(grp, key=lambda k: polys[k].area); t, how = tgk[lead]; zn = (by_id.get(B[lead]['i']) or ('RES', -1))[0]
+        a, _ = obb_angle(B[lead]['p']) if not multi else obb_angle([list(c) for c in unary_union([polys[k] for k in grp]).convex_hull.exterior.coords][:-1])
         if a is None: continue
         d = -_d90(a, t)
-        if abs(d) <= 0.5: st['already'] += 1; continue
-        if abs(d) > SM.get(zn, 15): st['too_far'] += 1; zc['far_' + zn] += 1; continue
-        P0 = polys[k]; c = P0.centroid; q = _rot(b['p'], c.x, c.y, d); P1 = Polygon(q).buffer(0)
-        bad = any(L.buffer(hw + max(sw, SB.get(zn, 0) or 0), cap_style=2, join_style=2).intersection(P1).area > 0.5
-                  for _, L, hw, sw in (segs[j] for j in T.query(P1.buffer(20))))
-        if bad: st['undo_road'] += 1; continue
-        ov0 = ov1 = 0.0
-        for j in PT.query(P1.buffer(1)):
-            m = near[j]
-            if m == k: continue
-            Q = polys[m]; ov0 += Q.intersection(P0).area; ov1 += Q.intersection(P1).area
-        if ov1 > ov0 + 1.0: st['undo_overlap'] += 1; continue
-        polys[k] = P1; NB[k] = dict(b, p=q, z3=round(d, 1)); st['turned'] += 1; zc['turn_' + zn] += 1; src[how] += 1
-    return NB, dict(st, by_zone=dict(zc), target_src=dict(src))
+        if abs(d) <= 0.5: st['already'] += len(grp); continue
+        if abs(d) > SM.get(zn, 15): st['too_far'] += len(grp); zc['far_' + zn] += len(grp); continue
+        U = unary_union([polys[k] for k in grp]); c = U.centroid
+        new = {k: _rot(B[k]['p'], c.x, c.y, d) for k in grp}; NP = {k: Polygon(q).buffer(0) for k, q in new.items()}
+        bad = False
+        for k in grp:
+            zk = (by_id.get(B[k]['i']) or ('RES', -1))[0]
+            if any(L.buffer(hw + max(sw, SB.get(zk, 0) or 0), cap_style=2, join_style=2).intersection(NP[k]).area > 0.5
+                   for _, L, hw, sw in (segs[j] for j in T.query(NP[k].buffer(20)))): bad = True; break
+        if bad: st['undo_road'] += len(grp); continue
+        G0 = set(grp); ov0 = ov1 = 0.0
+        for k in grp:
+            for j in PT.query(NP[k].buffer(1)):
+                m = near[j]
+                if m in G0: continue
+                Q = polys[m]; ov0 += Q.intersection(polys[k]).area; ov1 += Q.intersection(NP[k]).area
+        if ov1 > ov0 + 1.0: st['undo_overlap'] += len(grp); continue
+        for k in grp:
+            polys[k] = NP[k]; NB[k] = dict(B[k], p=new[k], z3=round(d, 1), z3g=len(grp)); st['turned'] += 1
+            zc['turn_' + (by_id.get(B[k]['i']) or ('RES', -1))[0]] += 1; src[how] += 1
+    return NB, dict(st, by_zone=dict(zc), target_src=dict(src), groups=dict(gs), group_m=Z3_GROUP_M)
 
 def z3_share(B, roads, by_id, blocks, tol=10.0, ZW=None, G=None, tg=None):
     """% of area buildings within ±tol° (mod 90) of (a) their zone axis (Z3 targets) and (b) the nearest carriageway ≤ 60 m."""
@@ -405,3 +436,101 @@ if __name__ == '__main__':
     if OUT:
         json.dump(dict(stats=Z['stats'], blocks=Z['blocks'], b={str(k): v for k, v in Z['by_id'].items()},
                        dual={str(k): v for k, v in dw.items()}), open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+
+# ------------------------------------------------------------------------------------------------------------- G1 ground
+# G1 (active area only, CITY_ZONE=1): every street block (carriageway centrelines polygonized) inside the area gets a ground
+# plan by its zone (majority of its buildings' zones; no buildings + OSM park/grass → PARK; else OPEN, left as terrain).
+# inner = block ∩ area − (carriageway + sidewalk bands). Per zone (all widths 【估】, no survey):
+#   RES  围墙 on the inner edge (fence ring) · 环形内部路 5 m just inside it · 停车带 2.5 m inside that · 楼前硬化 3 m round each
+#        footprint · the rest 宅间绿地 (ground paint green)
+#   COM / OLD  临街硬化铺装 over the whole inner (to the building line)
+#   CIV  硬化 + one 200 m 跑道 (stadium 2×r=18.5 m ends, 46 m straights) where an open 100×50 m patch fits — else paving only
+#   IND  水泥场地 over the whole inner · VIL 土/硬化巷道 over the whole inner · SLE / OPEN untouched · PARK green + nothing else
+G1_FENCE_IN, G1_RING_W, G1_PARK_W, G1_APRON = 0.6, 5.0, 2.5, 3.0
+G1_VIL_FP, G1_FARM_COV, G1_TALL_H, G1_TALL_SHARE = 300.0, 0.06, 15.0, 0.3   # 【估】 from the Esri sample of 13 P1 blocks
+def g1(B, osm, by_id, G=None, ZW=None):
+    """→ (plan list of dict(zone, k, inner, parts={kind: geometry}, fence=[LineString]), stats)."""
+    G = AREA if G is None else G; ZW = dual_widths(osm['roads'], pairs(osm['roads']), G) if ZW is None else ZW
+    car = [LineString([xz(*q) for q in r['p']]) for r in osm['roads'] if r['t'].get('highway') in CAR and len(r['p']) >= 2]
+    near = [L for L in car if L.distance(G) < 400]
+    blocks0 = [g for g in polygonize(unary_union(near + [G.boundary])) if g.representative_point().within(G) and g.area >= 400]   # P1 edge closes open blocks
+    CM = RULES['classify']['cell_m']; FPc = STRtree([Point(b['x'], b['z']) for b in B])
+    blocks = []
+    for g in blocks0:   # mixed-zone big blocks (open to the area edge / unsurveyed interiors): split on the 200 m cell grid 【估】
+        zs = {(by_id.get(B[j]['i']) or ('RES', -1))[0] for j in FPc.query(g, predicate='contains')}
+        if g.area <= 80000 or len(zs) <= 1: blocks.append(g); continue
+        x0, z0, x1, z1 = g.bounds
+        for gx in range(int(x0 // CM), int(x1 // CM) + 1):
+            for gz in range(int(z0 // CM), int(z1 // CM) + 1):
+                q = g.intersection(_box(gx * CM, gz * CM, (gx + 1) * CM, (gz + 1) * CM))
+                for h in getattr(q, 'geoms', [q]):
+                    if h.geom_type == 'Polygon' and h.area >= 400: blocks.append(h)
+    segs = _segs(osm['roads'], G.buffer(300), ZW)
+    band = unary_union([L.buffer(hw + sw, cap_style=2, join_style=2) for _, L, hw, sw in segs])
+    LG, LK = _lu(osm); green = unary_union([g for g, k in zip(LG, LK) if k in ('park', 'grass', 'garden', 'village_green')]) if LG else Polygon()
+    inA = [b for b in B if G.buffer(50).contains(Point(b['x'], b['z']))]
+    FP = [Polygon(b['p']).buffer(0) for b in inA]; FT = STRtree(FP)
+    plan, st = [], Counter(); area = Counter()
+    for k, blk in enumerate(blocks):
+        inner = blk.intersection(G).difference(band).buffer(0)
+        if inner.is_empty or inner.area < 200: st['tiny'] += 1; continue
+        fj = [j for j in FT.query(inner) if inner.contains(FP[j].centroid)]; fps = [FP[j] for j in fj]
+        tall = sum(FP[j].area for j in fj if (inA[j].get('h') or 0) >= G1_TALL_H) / max(1.0, sum(FP[j].area for j in fj))
+        zs = Counter((by_id.get(inA[j]['i']) or ('RES', -1))[0] for j in FT.query(inner) if inner.contains(FP[j].centroid))
+        zn = zs.most_common(1)[0][0] if zs else ('PARK' if inner.intersection(green).area > 0.5 * inner.area else 'OPEN')
+        fpu = unary_union(fps) if fps else Polygon(); free = inner.difference(fpu).buffer(0)
+        # map check (Esri z17, REPORT §G1): many 'RES' / 'OLD' blocks in P1 are 城中村 (dense 1–3 storey, steel roofs, hard lanes,
+        # no green) and the open blocks are 农田. Ground follows the morphology: dense small footprints → VIL ground; almost empty → FARM.
+        cov = fpu.area / inner.area; mfp = float(np.median([f.area for f in fps])) if fps else 0.0
+        if zn in ('RES', 'OLD', 'COM') and tall < G1_TALL_SHARE and mfp < G1_VIL_FP: zn = 'VIL'; st['to_vil'] += 1
+        elif zn in ('RES', 'VIL', 'SLE', 'OPEN') and cov < G1_FARM_COV: zn = 'FARM'; st['to_farm'] += 1
+        parts, fence = {}, []
+        if zn == 'RES':
+            ins = inner.buffer(-G1_FENCE_IN, join_style=2)
+            near_rd = band.buffer(G1_FENCE_IN + 1.5)   # wall only where the compound faces a street (not on area / cell cut lines)
+            for g in getattr(ins, 'geoms', [ins]):
+                if g.geom_type == 'Polygon' and g.area > 200:
+                    f = g.exterior.intersection(near_rd)
+                    for h in getattr(f, 'geoms', [f]):
+                        if h.geom_type == 'LineString' and h.length > 4: fence.append(h)
+            ring = ins.intersection(band.buffer(G1_FENCE_IN + 1.5 + G1_RING_W))   # inner road + parking only along the street side
+            park = ins.intersection(band.buffer(G1_FENCE_IN + 1.5 + G1_RING_W + G1_PARK_W)).difference(ring)
+            apron = fpu.buffer(G1_APRON, join_style=2).intersection(ins)
+            parts['res_road'] = ring.difference(fpu.buffer(0.5)); parts['res_parking'] = park.difference(fpu.buffer(G1_APRON))
+            parts['res_apron'] = apron.difference(fpu).difference(ring).difference(park)
+            parts['res_green'] = free.difference(ring).difference(park).difference(apron)
+        elif zn in ('COM', 'OLD'): parts['com_paving'] = free
+        elif zn == 'CIV':
+            tr = _track(free, fpu, inner)
+            if tr is not None: parts['civ_track'] = tr; free = free.difference(tr)
+            parts['civ_paving'] = free
+        elif zn == 'IND': parts['ind_cement'] = free
+        elif zn == 'VIL': parts['vil_lane'] = free
+        elif zn == 'PARK': parts['park_green'] = free
+        elif zn == 'FARM': parts['farm_green'] = free
+        parts = {a: g.buffer(0) for a, g in parts.items() if not g.is_empty and g.area > 1}
+        st[zn] += 1; area['inner_' + zn] += inner.area
+        for a, g in parts.items(): area[a] += g.area
+        plan.append(dict(zone=zn, k=k, tall=round(tall, 2), cov=round(cov, 2), mfp=round(mfp), inner=inner, parts=parts, fence=fence, c=[round(inner.centroid.x, 1), round(inner.centroid.y, 1)], n=len(fps)))
+    tot = sum(v for a, v in area.items() if a.startswith('inner_'))
+    cov = sum(v for a, v in area.items() if not a.startswith('inner_'))
+    stats = dict(blocks=len(plan), by_zone=dict(st), area_m2={a: round(v) for a, v in sorted(area.items())},
+                 fence_m=round(sum(f.length for p in plan for f in p['fence'])), inner_m2=round(tot),
+                 covered_pct=round(100.0 * cov / max(1.0, tot - sum(a.area for p in plan for a in [p['inner']] if False)), 1))
+    return plan, stats
+
+def _track(free, fpu, inner):
+    """200 m running track (stadium 46 m straights + 2 × r 18.5 m outer, 6 m wide lanes band 【估】) on the open patch, axis = patch OBB."""
+    if free.area < 6000: return None
+    core = free.buffer(-3).buffer(0)
+    if core.is_empty: return None
+    big = max(getattr(core, 'geoms', [core]), key=lambda g: g.area)
+    R = big.minimum_rotated_rectangle; c = big.centroid
+    xs = list(R.exterior.coords); a = math.atan2(xs[1][1] - xs[0][1], xs[1][0] - xs[0][0])
+    if math.dist(xs[1], xs[2]) > math.dist(xs[0], xs[1]): a = math.atan2(xs[2][1] - xs[1][1], xs[2][0] - xs[1][0])
+    outer = LineString([(-23, 0), (23, 0)]).buffer(18.5); hole = LineString([(-23, 0), (23, 0)]).buffer(12.5)
+    ca, sa = math.cos(a), math.sin(a)
+    tf = lambda g: shapely.transform(g, lambda P: np.c_[c.x + P[:, 0] * ca - P[:, 1] * sa, c.y + P[:, 0] * sa + P[:, 1] * ca])
+    o = tf(outer)
+    if not big.contains(o): return None
+    return tf(outer.difference(hole))
