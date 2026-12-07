@@ -1,6 +1,6 @@
 {
  "schema": "yanhu-asset/1",
- "updated": "2026-12-06 23:58 CST",
+ "updated": "2026-12-08 05:00 CST",
  "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
  "refs": {
   "main": "f887184",
@@ -833,12 +833,12 @@
    "id": "fu.lamp_cobra",
    "zh": "单挑路灯",
    "category": "小摆件",
-   "version": "v3",
-   "status": "branch_only",
+   "version": "v4",
+   "status": "live_main",
    "branch": "det-prop-1",
-   "commit": "300014c",
-   "flag": "?propd=1 (+?kitv=2 for kit 布置)",
-   "live_version": "v1",
+   "commit": "66ad4da",
+   "flag": "?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置)",
+   "live_version": "v4",
    "sources": [
     {
      "path": "app/src/modules/furniture.js",
@@ -861,9 +861,9 @@
    ],
    "impl_note": "modules/furniture.js cobraLamp({ h, arm }) (kit-2 h parameter; default 10.7 = detail-1)",
    "tris": {
-    "hi": 832,
+    "hi": 880,
     "lo": 40,
-    "other": null
+    "other": "double h12 1304"
    },
    "draws": 2,
    "textures": [
@@ -900,8 +900,8 @@
      "lookdev_furnkit_noon",
      "f1eye_dusk"
     ],
-    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559 — gate L24 23:56: FIX (R1_before/R1_after hung, cancelled; R1b_before 47667702070 / R1b_after 47667712971 pending)",
-    "image": "ws:work/det-prop-1/cmp/zoom_R2_2m_base.png (+ shots/R2_after/*.png, cmp/zoom_R2_night_head.png)"
+    "latest_run": "R3 pair hosted SwiftShader R3_off 47840319513 (&pd3=0) / R3_on 47840340501 (&propd=1&r3=1) @c440d9b; gate 47840312364 ✓; 目检 PASS 2026-12-08 00:40 (ws:work/det-prop-1/REPORT.md §R3 目检)",
+    "image": "ws:work/det-prop-1/cmp/sbs_lookdev_furn{2m_noon,10m_noon,10m_night,kit_noon}.jpg"
    },
    "research": "ws:work/det-prop-1/RESEARCH.md",
    "report": "ws:work/det-prop-1/REPORT.md",
@@ -909,10 +909,8 @@
     "CJJ 45-2015 §5.1 布置; S ≤ 3H 截光型"
    ],
    "gaps": [
-    "832 tris 超 kit 预算 (lamp hi 532 记录)",
-    "ART2 draws 15 > 12/chunk 预算",
-    "plinth 与铺装共面 z-fight (L24 gate)",
-    "底部污渍带太弱"
+    "880 tris 超 kit 原 532 预算 (kit.json 已同步 880)",
+    "ART2 draws 15 > 12/chunk 预算"
    ],
    "kit_status": "exists",
    "history": [
@@ -925,34 +923,40 @@
     {
      "v": "v2",
      "date": "2026-12-06",
-     "commit": "76432bf",
+     "commit": "118ba18 (rebased from 76432bf)",
      "what": "kit-2: cobraLamp({h,arm}) 参数化, 按原型 lamp_s = round(0.85·3·h) 布灯 (CJJ 45 S≤3H)"
     },
     {
      "v": "v3",
      "date": "2026-12-06",
-     "commit": "2b6f9fb+300014c",
+     "commit": "1abb111 (rebased from 2b6f9fb)+8bb95ff (rebased from 300014c)",
      "what": "det-prop R1 磨损shader(propwear.js) + R2 CJJ 45/厂家尺寸: Ø190→80 锥杆, 350×350×18 底板 + 4×M24, 0.6 m 套筒, 532→832 tris, 仅灯罩夜间发光"
     },
     {
      "v": "v3",
      "date": "2026-12-06",
-     "commit": "300014c",
+     "commit": "8bb95ff (rebased from 300014c)",
      "what": "gate L24 23:56 FIX: 0 GL errors (5 shots), pole/sleeve/plate/4 nuts read ✓, night lens-only glow ✓; Ø0.6 plinth z-fights paving (锯齿浅色边) + 太亮, 底部污渍带 2 m 几乎不可见"
+    },
+    {
+     "v": "v4",
+     "date": "2026-12-07",
+     "commit": "66ad4da (rebased from 0958d0a)",
+     "what": "det-prop R3: plinth 顶面 +8 mm (消 z-fight), 24 段, 混凝土灰 sRGB≈0.40/粗糙 .9/无金属 (propwear 物体 y<8.5 mm 遮罩); 污渍带 0.25 m 满强度→0.4 m 消; 832→880 tris; kit.json 532→880; rebased on main ff0b7ff"
     }
    ],
-   "next": "R3: plinth 顶面抬高 5–10 mm 或 polygonOffset, 颜色→混凝土灰 0.35–0.45, ≥24 段; 加强 0.25–0.4 m 污渍带; 取回 R1b before/after 量 draws/tris 差; kit.json tris 532→832"
+   "next": "已合 main (?propd=1 默认关); 闪烁需动图确认; 默认开待用户裁定"
   },
   {
    "id": "fu.lamp_double",
    "zh": "双挑路灯(中央分隔带)",
    "category": "小摆件",
    "version": "v2",
-   "status": "branch_only",
+   "status": "live_main",
    "branch": "kit-2",
-   "commit": "e4fa925",
-   "flag": "?kitv=2",
-   "live_version": "v1",
+   "commit": "d3fac3d",
+   "flag": "?kitv=2 (默认关; merge-train-8)",
+   "live_version": "v2",
    "sources": [
     {
      "path": "app/src/modules/furniture.js",
@@ -1020,7 +1024,7 @@
     {
      "v": "v2",
      "date": "2026-12-06",
-     "commit": "76432bf",
+     "commit": "118ba18 (rebased from 76432bf)",
      "what": "kit-2: 双挑 (镜像臂+灯头) 中央分隔带 h12 每 31 m (F1 129 盏)"
     }
    ],
@@ -1565,12 +1569,12 @@
    "id": "fu.rail_ped",
    "zh": "人行道护栏",
    "category": "小摆件",
-   "version": "v3",
-   "status": "branch_only",
+   "version": "v4",
+   "status": "live_main",
    "branch": "det-prop-1",
-   "commit": "300014c",
-   "flag": "?propd=1 (+?kitv=2 for kit 布置)",
-   "live_version": "v1",
+   "commit": "66ad4da",
+   "flag": "?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置)",
+   "live_version": "v4",
    "sources": [
     {
      "path": "app/src/modules/furniture.js",
@@ -1609,7 +1613,7 @@
    "dims": {
     "panel": 2.0,
     "h": 1.05,
-    "bar": 0.16
+    "bar": 0.13
    },
    "variants": [
     "galvanized"
@@ -1622,7 +1626,7 @@
      "lookdev_furnkit_noon",
      "f1eye_dusk"
     ],
-    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559 — gate L24 23:56: FIX (R1_before/R1_after hung, cancelled; R1b_before 47667702070 / R1b_after 47667712971 pending)",
+    "latest_run": "R3 pair hosted SwiftShader R3_off 47840319513 (&pd3=0) / R3_on 47840340501 (&propd=1&r3=1) @c440d9b; gate 47840312364 ✓; 目检 PASS 2026-12-08 00:40 (ws:work/det-prop-1/REPORT.md §R3 目检)",
     "image": "ws:work/det-prop-1/shots/R2_after/lookdev_furnkit_noon.png"
    },
    "research": "ws:work/det-prop-1/RESEARCH.md",
@@ -1633,7 +1637,7 @@
     "北京 DB11/T 500-2024 §5.1.1.4 (h≥0.9, 净距≤110 mm)"
    ],
    "gaps": [
-    "kit.json bar 0.16【估】未同步为 0.13"
+    "110 mm 净距近景未验 (lookdev 镜头未正对护栏)"
    ],
    "kit_status": "exists",
    "history": [
@@ -1646,23 +1650,29 @@
     {
      "v": "v2",
      "date": "2026-12-06",
-     "commit": "9a2a4d2",
+     "commit": "bd6f184 (rebased from 9a2a4d2)",
      "what": "kit-2: railBay kit 尺寸 h1.05 / 2 m / bar .16【估】→ 180 tris, streetkit(189)+FurnKit(228) 统一"
     },
     {
      "v": "v3",
      "date": "2026-12-06",
-     "commit": "300014c",
+     "commit": "8bb95ff (rebased from 300014c)",
      "what": "det-prop: 栏杆间距 .16→.13 m (净距 110 mm), 180→216 tris, 磨损 shader"
     },
     {
      "v": "v3",
      "date": "2026-12-06",
-     "commit": "300014c",
+     "commit": "8bb95ff (rebased from 300014c)",
      "what": "gate L24 23:56 FIX (轮次): 0 GL 错误; furnkit 远景护栏正常, 110 mm 净距近景未验"
+    },
+    {
+     "v": "v4",
+     "date": "2026-12-07",
+     "commit": "66ad4da (rebased from 0958d0a)",
+     "what": "det-prop R3: kit.json bar 0.16→0.13 / hi 180→216 同步 + kitv.js KIT_DIMS 默认 0.13 (?kitv=2 不开 propd 也为 110 mm 净距); 污渍带形状同 propwear R3"
     }
    ],
-   "next": "近景验 0.13 m 栏距/磨损; kit.json bar 0.16→0.13 同步; 随 det-prop-1 R3 重拍"
+   "next": "已合 main (?kitv=2 下 bar 0.13; ?propd=1 默认关); 110 mm 净距近景待验"
   },
   {
    "id": "fu.wbeam",
@@ -1736,12 +1746,12 @@
    "id": "fu.bollard",
    "zh": "石墩/阻车桩",
    "category": "小摆件",
-   "version": "v3",
-   "status": "branch_only",
+   "version": "v4",
+   "status": "live_main",
    "branch": "det-prop-1",
-   "commit": "300014c",
-   "flag": "?propd=1 (+?kitv=2 for kit 布置)",
-   "live_version": "v1",
+   "commit": "66ad4da",
+   "flag": "?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置)",
+   "live_version": "v4",
    "sources": [
     {
      "path": "app/src/modules/furniture.js",
@@ -1792,7 +1802,7 @@
      "lookdev_furnkit_noon",
      "f1eye_dusk"
     ],
-    "latest_run": "R2_after 47656992726 / R2_kitv 47657003559 — gate L24 23:56: FIX (R1_before/R1_after hung, cancelled; R1b_before 47667702070 / R1b_after 47667712971 pending)",
+    "latest_run": "R3 pair hosted SwiftShader R3_off 47840319513 (&pd3=0) / R3_on 47840340501 (&propd=1&r3=1) @c440d9b; gate 47840312364 ✓; 目检 PASS 2026-12-08 00:40 (ws:work/det-prop-1/REPORT.md §R3 目检)",
     "image": "ws:work/det-prop-1/cmp/zoom_R2_2m_base.png (+ shots/R2_after/*.png, cmp/zoom_R2_night_head.png)"
    },
    "research": "ws:work/det-prop-1/RESEARCH.md",
@@ -1816,23 +1826,114 @@
     {
      "v": "v2",
      "date": "2026-12-06",
-     "commit": "9a2a4d2",
+     "commit": "bd6f184 (rebased from 9a2a4d2)",
      "what": "kit-2: 统一为 furniture.js bollard (150 tris) 替换 kit_props.glb 262-tri 方块 (?kitv=2)"
     },
     {
      "v": "v3",
      "date": "2026-12-06",
-     "commit": "300014c",
+     "commit": "8bb95ff (rebased from 300014c)",
      "what": "det-prop: 光滑法线, 0.1 m 反光带(中上部) + 夜间微自发光, 磨损带; tris 不变 150/16"
     },
     {
      "v": "v3",
      "date": "2026-12-06",
-     "commit": "300014c",
+     "commit": "8bb95ff (rebased from 300014c)",
      "what": "gate L24 23:56 FIX (轮次): 着色器编译 0 错误; 石墩未进任何 lookdev 画面 → 反光带未验"
+    },
+    {
+     "v": "v4",
+     "date": "2026-12-07",
+     "commit": "66ad4da (rebased from 0958d0a)",
+     "what": "det-prop R3: 仅 propwear 污渍带形状 (0.62·h 满强度→h 消, 混合 .6–1.0); 几何不变 150/16"
     }
    ],
-   "next": "加石墩近景 lookdev (2 m 白天+夜) 验 0.1 m 反光带 h−0.22; 随 det-prop-1 R3 重拍"
+   "next": "已合 main (?propd=1 默认关); 夜景反光带待入镜验证"
+  },
+  {
+   "id": "mat.propwear",
+   "zh": "街具磨损材质(着色器)",
+   "category": "小摆件",
+   "version": "v2",
+   "status": "live_main",
+   "branch": "det-prop-1",
+   "commit": "66ad4da",
+   "flag": "?propd=1 (默认关; merge-train-8)",
+   "live_version": "v2",
+   "sources": [
+    {
+     "path": "app/src/modules/propwear.js",
+     "functions": [
+      "PROPD",
+      "propWear",
+      "smoothAz"
+     ]
+    },
+    {
+     "path": "app/src/modules/furniture.js",
+     "functions": [
+      "FurnKit.build (propWear per material key)"
+     ]
+    }
+   ],
+   "impl_note": "onBeforeCompile: 底部污渍/锈带 (物体 y, 0.62·h 满→h 消, 值噪声锯齿), 粗糙度 ±0.09 世界噪声, 平滑/面法线差磨边, ≤3 焊点高度, 灯罩仅下向发光遮罩, R3 混凝土基座遮罩 (uPwConc)",
+   "tris": {
+    "hi": 0,
+    "lo": 0,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": null,
+     "slot": "procedural",
+     "size": null,
+     "bytes": 0,
+     "licence": "own-procedural (MIT repo)"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [
+     "lookdev_furn2m_noon",
+     "lookdev_furn10m_noon",
+     "lookdev_furn10m_night",
+     "lookdev_furnkit_noon"
+    ],
+    "latest_run": "R3 pair hosted SwiftShader R3_off 47840319513 (&pd3=0) / R3_on 47840340501 (&propd=1&r3=1) @c440d9b; gate 47840312364 ✓; 目检 PASS 2026-12-08 00:40 (ws:work/det-prop-1/REPORT.md §R3 目检)",
+    "image": "ws:work/det-prop-1/cmp/zoom_R2_2m_base.png"
+   },
+   "research": "ws:work/det-prop-1/RESEARCH.md",
+   "report": "ws:work/det-prop-1/REPORT.md",
+   "spec": [
+    "J. Maj, Witcher 3 B&W realtime smart materials (方法)",
+    "Naughty Dog U4 SIGGRAPH 2016 (方法)",
+    "Frostbite PBR v3.2 §4.8 emissive (方法)",
+    "颜色【估】"
+   ],
+   "gaps": [
+    "每个打补丁材质 +1 program 变体",
+    "仅静帧验证 (无时间稳定性检查)",
+    "无贴图微细节"
+   ],
+   "kit_status": "exists",
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-06",
+     "commit": "1abb111 (rebased from 2b6f9fb)+8bb95ff (rebased from 300014c)",
+     "what": "det-prop R1 磨损 shader + R2 灯罩仅下向发光遮罩 (REPORT ASSET CARD, 未入档)"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-07",
+     "commit": "66ad4da (rebased from 0958d0a)",
+     "what": "R3 入档: 污渍带 0.25 m 满强度→0.4 m, 混凝土基座遮罩 uPwConc (灰 sRGB≈0.40, 粗糙 .9, 无金属)"
+    }
+   ],
+   "next": "已合 main (?propd=1 默认关); 时间稳定性(动图)待验"
   },
   {
    "id": "fu.fence_xiaoqu",

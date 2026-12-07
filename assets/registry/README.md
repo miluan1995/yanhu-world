@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-06 23:58 CST · 共 66 个资产 · main f887184
+更新: 2026-12-08 05:00 CST · 共 67 个资产 · main f887184
 
-按类别: 小摆件 18 · 道路断面 12 · 建筑模块 11 · 树木 6 · 纹理图集 4 · 特色建筑 3 · 公共载具 3 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 地面 1 · 工具 1
+按类别: 小摆件 19 · 道路断面 12 · 建筑模块 11 · 树木 6 · 纹理图集 4 · 特色建筑 3 · 公共载具 3 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 地面 1 · 工具 1
 
-按状态: main 已上线 43 · 缺口 13 · 仅分支 6 · 研究/未过 4
+按状态: main 已上线 48 · 缺口 13 · 研究/未过 4 · 仅分支 2
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -20,10 +20,6 @@
 | 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |
 |---|---|---|---|---|---|---|
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | 仅分支 | sky-1e / ?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0) | — | F1 s2apfix gate |
-| [石墩/阻车桩](fu.bollard.md) `fu.bollard` | 小摆件 | v3 | 仅分支 | det-prop-1 / ?propd=1 (+?kitv=2 for kit 布置) | 150 / 16 | 加石墩近景 lookdev (2 m 白天+夜) 验 0.1 m 反光带 h−0.22; 随 det-prop-1 R3 重拍 |
-| [单挑路灯](fu.lamp_cobra.md) `fu.lamp_cobra` | 小摆件 | v3 | 仅分支 | det-prop-1 / ?propd=1 (+?kitv=2 for kit 布置) | 832 / 40 | R3: plinth 顶面抬高 5–10 mm 或 polygonOffset, 颜色→混凝土灰 0.35–0.45, ≥24 段; 加强 0.25–0.4 m 污渍带; 取回 R1b before/after 量 draws/tris 差; kit.json tris 532→832 |
-| [双挑路灯(中央分隔带)](fu.lamp_double.md) `fu.lamp_double` | 小摆件 | v2 | 仅分支 | kit-2 / ?kitv=2 | 892 / 52 | — |
-| [人行道护栏](fu.rail_ped.md) `fu.rail_ped` | 小摆件 | v3 | 仅分支 | det-prop-1 / ?propd=1 (+?kitv=2 for kit 布置) | 216 / 24 | 近景验 0.13 m 栏距/磨损; kit.json bar 0.16→0.13 同步; 随 det-prop-1 R3 重拍 |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 12000 / ? | I6 坐公交; 建模 |
 | [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 10000 / ? | I4 打车; I5 开出租; 建模 |
@@ -32,15 +28,20 @@
 | [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v1 | main 已上线 | main / ?veh=1 (默认关) | 668 / ? | I2 骑行/解锁 (解锁卡、头盔、P点还车); v2 真实小蓝网格 (保留 presets.js 尺寸 + seat_/entry_ empties) |
 | [盐滩/堤坝地面](env.saltflat.md) `env.saltflat` | 地面 | v1 | main 已上线 | main / 默认 | — | — |
 | [积云](env.clouds.md) `env.clouds` | 天空 | v1 | main 已上线 | main / 默认 | — | — |
+| [石墩/阻车桩](fu.bollard.md) `fu.bollard` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 150 / 16 | 已合 main (?propd=1 默认关); 夜景反光带待入镜验证 |
 | [小区围墙栅栏](fu.fence_xiaoqu.md) `fu.fence_xiaoqu` | 小摆件 | v1 | main 已上线 | main / 默认 | 348 / 24 | — |
+| [单挑路灯](fu.lamp_cobra.md) `fu.lamp_cobra` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 880 / 40 | 已合 main (?propd=1 默认关); 闪烁需动图确认; 默认开待用户裁定 |
+| [双挑路灯(中央分隔带)](fu.lamp_double.md) `fu.lamp_double` | 小摆件 | v2 | main 已上线 | kit-2 / ?kitv=2 (默认关; merge-train-8) | 892 / 52 | — |
 | [宫灯杆](fu.lamp_lantern.md) `fu.lamp_lantern` | 小摆件 | v1 | main 已上线 | main / 默认 | 508 / 60 | — |
 | [井盖/雨水箅](fu.manhole.md) `fu.manhole` | 小摆件 | v1 | main 已上线 | main / 默认 | 2 / 2 | — |
 | [花箱](fu.planter.md) `fu.planter` | 小摆件 | v1 | main 已上线 | main / 默认 | 60 / 12 | — |
 | [市政隔离护栏](fu.rail_median.md) `fu.rail_median` | 小摆件 | v1 | main 已上线 | main / 默认 | 584 / 36 | det-prop R3 减面 |
+| [人行道护栏](fu.rail_ped.md) `fu.rail_ped` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 216 / 24 | 已合 main (?kitv=2 下 bar 0.13; ?propd=1 默认关); 110 mm 净距近景待验 |
 | [悬臂指路标志](fu.sign_F.md) `fu.sign_F` | 小摆件 | v1 | main 已上线 | main / 默认 | 140 / 26 | — |
 | [单柱标志](fu.sign_post.md) `fu.sign_post` | 小摆件 | v1 | main 已上线 | main / 默认 | 136 / 40 | — |
 | [悬臂信号灯](fu.signal_cantilever.md) `fu.signal_cantilever` | 小摆件 | v1 | main 已上线 | main / 默认 | 100 / 24 | — |
 | [波形梁护栏](fu.wbeam.md) `fu.wbeam` | 小摆件 | v1 | main 已上线 | main / 默认 | 152 / 24 | — |
+| [街具磨损材质(着色器)](mat.propwear.md) `mat.propwear` | 小摆件 | v2 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) | 0 / 0 | 已合 main (?propd=1 默认关); 时间稳定性(动图)待验 |
 | [建筑 lookdev 台](tool.lookdev.bldg.md) `tool.lookdev.bldg` | 工具 | v1 | main 已上线 | det-bldg-1 / &bcam=2m|15m|80m|night (shots lookdev_bldg_*) | 0 / 0 | — |
 | [空调外机](bm.ac_unit.md) `bm.ac_unit` | 建筑模块 | v1.1 | main 已上线 | main / 默认 | 12 / 0 | det-bldg-1 R3: 1P 0.78×0.54×0.26 / 2P 0.90×0.68×0.34 + 2 托架 + 前脸着色, ≤60 tris, draw +0 |
 | [封闭阳台开间](bm.bay_balcony.md) `bm.bay_balcony` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
