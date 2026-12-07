@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import unary_union
+from shapely.ops import polygonize, unary_union
 
 ORIGIN_LON, ORIGIN_LAT = 110.99099, 35.01529
 MX = math.cos(math.radians(ORIGIN_LAT)) * 111320.0
@@ -120,19 +120,39 @@ def element_geometry(element):
             return polygon if polygon.is_valid else polygon.buffer(0)
         return LineString(coords)
     if kind == "relation":
-        parts = []
+        outer_lines, inner_rings = [], []
         for member in element.get("members", []):
             if member.get("type") != "way":
                 continue
             coords = [lonlat_to_xz(p) for p in member.get("geometry", [])]
-            if len(coords) < 2:
+            if len(coords) < 4 or coords[0] != coords[-1]:
                 continue
-            if member.get("role") == "inner" or (len(coords) >= 4 and coords[0] == coords[-1]):
-                if len(coords) >= 4 and coords[0] == coords[-1]:
-                    parts.append(Polygon(coords))
+            ring = Polygon(coords)
+            if not ring.is_valid:
+                ring = ring.buffer(0)
+            if ring.is_empty or ring.area <= 0:
+                continue
+            if member.get("role") == "inner":
+                inner_rings.append(ring)
             else:
-                parts.append(LineString(coords))
-        return unary_union(parts) if parts else None
+                outer_lines.append(LineString(coords))
+        if not outer_lines:
+            return None
+        outer_polygons = list(polygonize(unary_union(outer_lines)))
+        if not outer_polygons:
+            return None
+        assembled = []
+        for outer in outer_polygons:
+            holes = [
+                list(inner.exterior.coords) for inner in inner_rings
+                if outer.contains(inner.representative_point()) and outer.covers(inner)
+            ]
+            polygon = Polygon(outer.exterior.coords, holes)
+            if not polygon.is_valid:
+                polygon = polygon.buffer(0)
+            if not polygon.is_empty and polygon.area > 0:
+                assembled.append(polygon)
+        return unary_union(assembled) if assembled else None
     return None
 
 
