@@ -1,6 +1,6 @@
 {
  "schema": "yanhu-asset/1",
- "updated": "2026-12-08 05:00 CST",
+ "updated": "2026-12-08 05:50 CST",
  "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
  "refs": {
   "main": "f887184",
@@ -2271,10 +2271,10 @@
    "id": "bm.bay_slab",
    "zh": "板楼标准开间",
    "category": "建筑模块",
-   "version": "v6",
+   "version": "v7",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "2fda05b",
+   "commit": "cf0bb7e",
    "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3)",
    "live_version": "v5",
    "sources": [
@@ -2336,10 +2336,11 @@
      "lookdev_bldg_noon",
      "lookdev_bldg_lo_noon",
      "streetk_noon",
-     "lookdev_bldg_night_night"
+     "lookdev_bldg_night_night",
+     "lookdev_bldg_15o_noon"
     ],
-    "latest_run": "R5: B5_off / B5_on — run ids in REPORT §R5",
-    "image": "ws:work/det-bldg-1/cmp/r5/"
+    "latest_run": "R5c: B5c_off / B5c_on — run ids in REPORT §R5c",
+    "image": "ws:work/det-bldg-1/cmp/r5c/"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
    "report": "ws:work/det-bldg-1/REPORT.md",
@@ -2394,11 +2395,17 @@
     {
      "v": "v6",
      "date": "2026-12-08",
-     "commit": "2fda05b (R5 ebc0d4f + R5b)",
+     "commit": "2f7693d (R5 1ba0ed6 + R5b)",
      "what": "det-bldg-1 R5 (&bage=3): 面砖墙按砖墙做旧(×.65)：逐块色差/掉砖露水泥、灰缝脏、窗下烟熏、雨水竖痕、墙根污带+盐霜、补丁; R4 色族只换色相(不拉亮度)，老楼 L* 目标 −3…−8; off/bage=2 sha1 不变"
+    },
+    {
+     "v": "v7",
+     "date": "2026-12-08",
+     "commit": "cf0bb7e",
+     "what": "R5c: same base-band softening (bage=3); aging.js non-kit atlas facades (bage=3): tile-joint grime, dirty band, dirt/rust run-off under sills; LD1 confirmed 'renovated' hash"
     }
    ],
-   "next": "R5 lookdev 目检 → 用户裁定"
+   "next": "R5c lookdev 目检 → 用户裁定"
   },
   {
    "id": "bm.bay_balcony",
@@ -2467,10 +2474,10 @@
    "id": "bm.bay_low_brick",
    "zh": "老式红砖/青砖低层",
    "category": "建筑模块",
-   "version": "v2",
+   "version": "v3",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "2fda05b",
+   "commit": "cf0bb7e",
    "flag": "?bldg2=1&bage=3 (默认关)",
    "live_version": "v1",
    "sources": [
@@ -2520,10 +2527,11 @@
      "lookdev_bldg_noon",
      "lookdev_bldg_lo_noon",
      "streetk_noon",
-     "lookdev_bldg_night_night"
+     "lookdev_bldg_night_night",
+     "lookdev_bldg_15o_noon"
     ],
-    "latest_run": "R5: B5_off / B5_on — run ids in REPORT §R5",
-    "image": "ws:work/det-bldg-1/cmp/r5/"
+    "latest_run": "R5c: B5c_off / B5c_on — run ids in REPORT §R5c",
+    "image": "ws:work/det-bldg-1/cmp/r5c/"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
    "report": "ws:work/det-bldg-1/REPORT.md",
@@ -2548,20 +2556,26 @@
     {
      "v": "v2",
      "date": "2026-12-08",
-     "commit": "2fda05b (R5 ebc0d4f + R5b)",
+     "commit": "2f7693d (R5 1ba0ed6 + R5b)",
      "what": "det-bldg-1 R5 (&bage=3): 砖逐行/逐块色差+过火/浅色/剥落砖、灰缝变黑+侵蚀阴影、窗下烟熏/窗头炉烟、雨水竖向冲刷、墙根 0.8–1.2 m 污带、泛碱盐霜、水泥补丁、剥落、旧白灰残迹(标语 R5b 去掉); 0 tex B 0 draw; off/bage=2 sha1 不变"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-08",
+     "commit": "cf0bb7e",
+     "what": "R5c: base 0–1 m camo fixed (grime band .80→.45 soft top, efflorescence α .32→.20 gradient, spalling .80–.95 / 0.18 m / ×.85, R4 salt-crust line off, tide ×.6, splash noise lower-freq) — bage=3 only"
     }
    ],
-   "next": "R5 lookdev 目检 → 用户裁定"
+   "next": "R5c lookdev 目检 → 用户裁定"
   },
   {
    "id": "bm.bay_tile_white",
    "zh": "2000s 白瓷砖住宅",
    "category": "建筑模块",
-   "version": "v6",
+   "version": "v7",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "2fda05b",
+   "commit": "cf0bb7e",
    "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3)",
    "live_version": "v5",
    "sources": [
@@ -2616,10 +2630,11 @@
      "lookdev_bldg_noon",
      "lookdev_bldg_lo_noon",
      "streetk_noon",
-     "lookdev_bldg_night_night"
+     "lookdev_bldg_night_night",
+     "lookdev_bldg_15o_noon"
     ],
-    "latest_run": "R5: B5_off / B5_on — run ids in REPORT §R5",
-    "image": "ws:work/det-bldg-1/cmp/r5/"
+    "latest_run": "R5c: B5c_off / B5c_on — run ids in REPORT §R5c",
+    "image": "ws:work/det-bldg-1/cmp/r5c/"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
    "report": "ws:work/det-bldg-1/REPORT.md",
@@ -2667,11 +2682,17 @@
     {
      "v": "v6",
      "date": "2026-12-08",
-     "commit": "2fda05b (R5 ebc0d4f + R5b)",
+     "commit": "2f7693d (R5 1ba0ed6 + R5b)",
      "what": "det-bldg-1 R5 (&bage=3): 面砖墙按砖墙做旧(×.65)：逐块色差/掉砖露水泥、灰缝脏、窗下烟熏、雨水竖痕、墙根污带+盐霜、补丁; R4 色族只换色相(不拉亮度)，老楼 L* 目标 −3…−8; off/bage=2 sha1 不变"
+    },
+    {
+     "v": "v7",
+     "date": "2026-12-08",
+     "commit": "cf0bb7e",
+     "what": "R5c: same base-band softening (bage=3); non-kit white-tile atlas styles (school 9 / hospital 10 / civic 12 …): joint grime + ±5 % tile tone + dirty terracotta band + sill run-off (dirt 70 % / rust 30 %), base band .70→.35"
     }
    ],
-   "next": "R5 lookdev 目检 → 用户裁定"
+   "next": "R5c lookdev 目检 → 用户裁定"
   },
   {
    "id": "bm.shop_bay",
@@ -4764,11 +4785,11 @@
    "id": "tool.lookdev.bldg",
    "zh": "建筑 lookdev 台",
    "category": "工具",
-   "version": "v2",
+   "version": "v3",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "2fda05b",
-   "flag": "&bcam=2|15|80|lo (shots lookdev_bldg_*)",
+   "commit": "cf0bb7e",
+   "flag": "&bcam=2|15|15o|80|lo (shots lookdev_bldg_*)",
    "live_version": "v1",
    "sources": [
     {
@@ -4797,13 +4818,17 @@
    "variants": null,
    "lookdev": {
     "shots": [
-     "lookdev_bldg_2m_noon",
      "lookdev_bldg_15m_noon",
+     "lookdev_bldg_15o_noon",
+     "lookdev_bldg_2m_noon",
      "lookdev_bldg_80m_noon",
-     "lookdev_bldg_night_night"
+     "lookdev_bldg_lo_noon",
+     "lookdev_bldg_night_night",
+     "lookdev_bldg_noon",
+     "streetk_noon"
     ],
-    "latest_run": "B0_before 47661467244 / B1_after 47661477784",
-    "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_80m_noon.jpg"
+    "latest_run": "R5c: B5c_off / B5c_on — run ids in REPORT §R5c",
+    "image": "ws:work/det-bldg-1/cmp/r5c/"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
    "report": "ws:work/det-bldg-1/REPORT.md",
@@ -4820,11 +4845,17 @@
     {
      "v": "v2",
      "date": "2026-12-08",
-     "commit": "2fda05b (R5 ebc0d4f + R5b)",
+     "commit": "2f7693d (R5 1ba0ed6 + R5b)",
      "what": "R5: + lookdev_bldg_lo (&bcam=lo, 12 m eye level, low row LD5–LD7); lreg.py region/changed-pixel L*"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-08",
+     "commit": "cf0bb7e",
+     "what": "R5c: + lookdev_bldg_15o (&bcam=15o, 15 m framing on LD2 6 F 1990s tile walk-up; LD1 is in the 22 % renovated group)"
     }
    ],
-   "next": "—"
+   "next": "R5c lookdev 目检 → 用户裁定"
   },
   {
    "status": "research",

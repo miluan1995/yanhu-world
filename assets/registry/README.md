@@ -1,6 +1,6 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-08 05:00 CST · 共 67 个资产 · main f887184
+更新: 2026-12-08 05:50 CST · 共 67 个资产 · main f887184
 
 按类别: 小摆件 19 · 道路断面 12 · 建筑模块 11 · 树木 6 · 纹理图集 4 · 特色建筑 3 · 公共载具 3 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 地面 1 · 工具 1
 
@@ -20,10 +20,10 @@
 | 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |
 |---|---|---|---|---|---|---|
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | 仅分支 | sky-1e / ?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0) | — | F1 s2apfix gate |
-| [建筑 lookdev 台](tool.lookdev.bldg.md) `tool.lookdev.bldg` | 工具 | v2 | 仅分支 | det-bldg-5 / &bcam=2|15|80|lo (shots lookdev_bldg_*) | 0 / 0 | — |
-| [老式红砖/青砖低层](bm.bay_low_brick.md) `bm.bay_low_brick` | 建筑模块 | v2 | 仅分支 | det-bldg-5 / ?bldg2=1&bage=3 (默认关) | per_bay 0 | R5 lookdev 目检 → 用户裁定 |
-| [板楼标准开间](bm.bay_slab.md) `bm.bay_slab` | 建筑模块 | v6 | 仅分支 | det-bldg-5 / ?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3) | 0 / 0 | R5 lookdev 目检 → 用户裁定 |
-| [2000s 白瓷砖住宅](bm.bay_tile_white.md) `bm.bay_tile_white` | 建筑模块 | v6 | 仅分支 | det-bldg-5 / ?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3) | 0 / 0 | R5 lookdev 目检 → 用户裁定 |
+| [建筑 lookdev 台](tool.lookdev.bldg.md) `tool.lookdev.bldg` | 工具 | v3 | 仅分支 | det-bldg-5 / &bcam=2|15|15o|80|lo (shots lookdev_bldg_*) | 0 / 0 | R5c lookdev 目检 → 用户裁定 |
+| [老式红砖/青砖低层](bm.bay_low_brick.md) `bm.bay_low_brick` | 建筑模块 | v3 | 仅分支 | det-bldg-5 / ?bldg2=1&bage=3 (默认关) | per_bay 0 | R5c lookdev 目检 → 用户裁定 |
+| [板楼标准开间](bm.bay_slab.md) `bm.bay_slab` | 建筑模块 | v7 | 仅分支 | det-bldg-5 / ?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3) | 0 / 0 | R5c lookdev 目检 → 用户裁定 |
+| [2000s 白瓷砖住宅](bm.bay_tile_white.md) `bm.bay_tile_white` | 建筑模块 | v7 | 仅分支 | det-bldg-5 / ?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3) | 0 / 0 | R5c lookdev 目检 → 用户裁定 |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 12000 / ? | I6 坐公交; 建模 |
 | [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 10000 / ? | I4 打车; I5 开出租; 建模 |
