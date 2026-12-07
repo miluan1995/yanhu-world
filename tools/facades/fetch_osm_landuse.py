@@ -119,7 +119,7 @@ out body geom;
     skipped = []
     for element in data.get("elements", []):
         tags = element.get("tags") or {}
-        if not (tags.get("landuse") or tags.get("amenity")):
+        if not any(tags.get(key) for key in ("landuse", "amenity", "building", "industrial", "healthcare")):
             continue
         rings = []
         if element.get("type") == "way":
