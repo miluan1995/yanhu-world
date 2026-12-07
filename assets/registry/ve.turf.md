@@ -5,19 +5,19 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 草 |
-| 最新版本 | **v3** |
-| 状态 | 仅分支 (`branch_only`) |
+| 最新版本 | **v4** |
+| 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v2 |
-| 分支 / 提交 | grass-2 / 06c76a8 |
-| 开关 | ?gr3=1 |
-| 面数 hi / lo | — |
+| 分支 / 提交 | main / 83e6a62 |
+| 开关 | ?gr4=1&gr4b=1 (默认关; ?gr4=1 = R0 带亮度, ?gr3=1 = grass-2; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl) |
+| 面数 hi / lo | 299280 / ? |
 | draws | 1 |
 | LOD 距离 (m) | [55, 400] |
 | 尺寸 | {"cut": [0.04, 0.07]} |
 | 变体 | lawn_mix, maidong |
 | 研究 | ws:work/det-grass-1/RESEARCH.md |
-| 报告 | ws:work/grass-2/REPORT.md |
-| 下一步 | L25 gate: pick gr4lb (2.5 overshoots L* 45 vs 38 → expect 1.8 or lower), R1 curved/clumped blades + GL 0, eye_noon ≤ base+.002 → v4 branch_only |
+| 报告 | ws:work/det-grass-1/REPORT.md |
+| 下一步 | 默认开 gr4b 需单独决定 + flag-on vs main 全镜头评审; 干草丛概率 under gr4b |
 
 ## 源文件
 - `app/src/modules/grass.js` — grassField, coverageTexture, salineCanvas, GR2
@@ -27,15 +27,16 @@
 - app/public/data/saltlake/tex/grass_col.jpg + grass_nor.jpg · slot grass · 【待确认】 · ? B · 许可 【待确认】
 
 ## Lookdev
-- 镜头: eye_noon (唯一受影响)
-- 最新运行: det-grass-1 R0 9daf07a / R1 5fcbd5e ?gr4=1: R0_lb25 47661539685 done (belt L* 45.3 = overshoot, GL 0, 1 m cam above turf); R0_before 47661516237 / R0_after 47661528424 / R1_after 47661718219 pending
-- 图: ws:work/det-grass-1/shots/R0_lb25/lookdev_grass_noon.png (lb 2.5 only)
+- 镜头: lookdev_g1m_noon, lookdev_g5m_noon, lookdev_g30m_noon, lookdev_grass_noon, eye_noon
+- 最新运行: det-grass-1 R1b d902991→83e6a62: R1b 47702452469 (&gr4=1&gr4b=1; belt L* 38.2, GL 0, tris 299,280) / R1b_R0ref 47702449321 (L* 39.98) / R1b_bl8 47702465061 (L* 38.58); no-break flag-off byte-identical shaders, push gate 47702437322 green
+- 图: ws:work/det-grass-1/shots/R1b/lookdev_g1m_noon.png (+ g5m/g30m/grass/eye in same dir; run 47702452469)
 
 ## 真实规格/参照
 - work/ref-grass-2/GRASS2.md (D1/13 视高照片 b* +37)
 
 ## 已知缺口
-- det-grass-1 G1–G11: 1 m 处 3.1 mm/texel + 5 顶点叶片; 7.8 m 环外无草; 城区无草层【推断】
+- det-grass-1 G1–G11 余项: 7.8 m 环外无草; 城区无草层【推断】
+- R1b 干草丛 (dryT .85 straw) 未调; gr4b 尚未默认开
 - grass-2 gate 结论 【待确认】
 
 ## 历史
@@ -44,3 +45,4 @@
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: exists; impl = main 现有代码 |
 | v2 | 2026-12-06 | deaad12 (grass-1 merged, gr2 默认开) | grass-1: 盐湖草带 GR2 叶片环 + veg-grade 调色 (live main) |
 | v3 | 2026-12-06 | 2b985fa+7eeeaa3+06c76a8 | grass-2: 视高 ≤16 m 黄绿草 (F1–F6: 高光削减, 三频斑驳, 叶片根暗尖亮, 干草场 fBm); 未合并 |
+| v4 | 2026-12-07 | 436b20f+9a69f5e+83e6a62 | det-grass-1 R0 带亮度 (?gr4=1) + R1b 成簇草丛 opt-in &gr4b=1 (0.24 m 簇, 有空隙, 根 .38→尖 1.05); 合并默认关 (含 grass-2 ?gr3=1 代码) |
