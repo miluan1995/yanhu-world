@@ -411,6 +411,11 @@ window.__frames = 0;
 const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || new URLSearchParams(location.search).get('sl') === '1' ? '0' : '1');
 window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the bake no longer blocks; __yhReady = bake finished (or gi=0)
 ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '3') veh.modeKey(k === '1' ? 'walk' : 'car'); else veh.key(k); } return; } if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
+// map-1 (?map=1, default off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
+let MAPUI = null;
+if (new URLSearchParams(location.search).get('map') === '1') import('./map/minimap.js').then(m => m.initMap({ base: BASE, landmarks, isMobile,
+  getPos: () => (shotCam ? shotCam.p : pos), getBearing: () => (shotCam ? Math.atan2(shotCam.t.x - shotCam.p.x, shotCam.p.z - shotCam.t.z) : Math.PI - heading) }))
+  .then(u => { MAPUI = u; u.onToggle = (on) => { if (on) ctl.keys.clear(); }; }).catch(e => console.warn('map init failed', e));
 
 // ---------- weather / time ----------
 const weather = new Weather(scene, isMobile);
@@ -596,7 +601,7 @@ renderer.setAnimationLoop(() => {
   if (veh) veh.pre(dt);   // det-veh-1: mount / dismount transition (input ignored while busy)
   const M = MODES[mode];
   // movement
-  const { fwd, side, run, jump } = ctl.input();
+  const { fwd, side, run, jump } = MAPUI && MAPUI.open ? { fwd: 0, side: 0, run: false, jump: false } : ctl.input();   // map-1: full map open = game input paused
   let speed = (run ? M.run : M.v) * (mode === 'walk' ? 1 : 1); if (veh && veh.riding) speed = Math.min(speed, veh.vMax);   // det-veh-1: 小蓝 25 km/h cap
   if ((fwd || side) && !(veh && veh.busy)) {
     const ang = ctl.yaw + Math.atan2(-side, fwd);
@@ -678,6 +683,7 @@ renderer.setAnimationLoop(() => {
   clockT -= dt; if (clockT < 0) { clockT = 1; const h = d.getUTCHours(), mi = d.getUTCMinutes();
     document.getElementById('clock').textContent = '北京 ' + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
     document.getElementById('wx').textContent = weather.label(); }
+  if (MAPUI) MAPUI.frame();   // map-1 (?map=1): minimap / full map redraw (cached tiles + arrow)
 });
 
 function nearPlace(p) {
