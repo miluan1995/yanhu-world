@@ -254,19 +254,30 @@ for f in osm['landuse']:
     if col and len(f['p']) >= 3: dr.polygon([tp(*c) for c in f['p']], fill=col)
 # city-zone-1 G1 (CITY_ZONE=1, active area only): the block ground plan is painted into the ground texture too (LOD1/LOD2 and
 # the green parts read from the terrain; LOD0 gets the hard parts as paving sheets + the 小区 walls in street_build)
-G1_PAINT = dict(farm_a=(66, 94, 46), farm_b=(94, 118, 60), farm_c=(120, 126, 72), farm_d=(138, 120, 92), farm_bund=(156, 142, 112),
+# G3: field tones from Esri z17 P1 samples (dark wheat green / mid green / yellow-green / bare tilled soil) 【估】
+G1_PAINT = dict(farm_a=(46, 70, 36), farm_b=(78, 104, 50), farm_c=(112, 122, 66), farm_d=(132, 112, 84), farm_bund=(168, 152, 118),
                 farm_track=(150, 134, 106), park_green=(70, 98, 52), res_green=(78, 104, 56), vil_yard=(152, 138, 116),
                 com_paving=(166, 163, 156), civ_paving=(164, 161, 154), ind_cement=(160, 160, 156), res_apron=(170, 168, 162),
                 res_parking=(104, 105, 107), int_road=(86, 87, 90), lane_conc=(172, 168, 158), civ_track=(150, 70, 56))
-G1_KINDS = tuple(G1_PAINT)   # city-zone-1 G2: paint order (fields / green first, hard surfaces, then roads / lanes on top)
+# G3 paint order: parts with footprint / green holes first (PIL fills the exterior only, so G2's order painted 宅间绿地 over),
+# then the hole-free green / fields / bunds / tracks on top
+G1_KINDS = ('com_paving', 'civ_paving', 'ind_cement', 'vil_yard', 'res_apron', 'res_parking', 'int_road', 'lane_conc', 'civ_track',
+            'park_green', 'res_green', 'farm_a', 'farm_b', 'farm_c', 'farm_d', 'farm_bund', 'farm_track')
 txz = lambda x, z: ((x - X0) * SC, (z - Z0) * SC)
-def g2_paint(dr_, tf_):
+G3_UNDER = dict(int_road='res_apron', res_parking='res_apron')   # G3 LOD0: asphalt is a vector sheet → paint the texture under it
+                                                               # in the paving tone (no dark blur halo where mips bleed out)
+def g2_paint(dr_, tf_, lod0=False, lw=1):
     for _kd in G1_KINDS:
+        col0 = G1_PAINT[G3_UNDER.get(_kd, _kd)] if lod0 else G1_PAINT[_kd]
         for _p in G1P:
+            _t = int(((_p['k'] * 2654435761) % 13) - 6) if _kd in ('com_paving', 'res_apron', 'vil_yard', 'civ_paving') else 0   # per-block tone ±6 【估】
+            col_ = tuple(max(0, min(255, v + _t)) for v in col0)
             _g = _p['parts'].get(_kd)
             for _q in getattr(_g, 'geoms', [_g]) if _g is not None else []:
                 if _q.geom_type == 'Polygon' and _q.area > 1:
-                    dr_.polygon([tf_(*c) for c in _q.exterior.coords], fill=G1_PAINT[_kd])
+                    dr_.polygon([tf_(*c) for c in _q.exterior.coords], fill=col_)
+    for _p in G1P:   # G3: 小区 walls as a thin dark line (LOD1+ only show this; LOD0 has the 3D strip near the camera)
+        for _f in _p['fence']: dr_.line([tf_(*c) for c in _f.coords], fill=(74, 70, 66), width=lw)
 g2_paint(dr, txz)
 for f in osm['water']:
     if len(f['p']) >= 3 and f['p'][0] == f['p'][-1]: dr.polygon([tp(*c) for c in f['p']], fill=LC['water'])
@@ -323,7 +334,7 @@ if os.environ.get('CITY_SEAM', '1') == '1':
         print('seam blend: %d x %d px, mean shift %s' % (j1 - j0, i1 - i0, np.round(((nlow - low) * wgt).reshape(-1, 3).mean(0), 1).tolist()))
 GBLUR = np.asarray(Image.fromarray(ground).filter(ImageFilter.BoxBlur(3))).astype(np.float32) / 255.0
 if G1P and G2AREA is not None:   # city-zone-1 G2: LOD2 (50 m vertex colour) reads the block ground as its 50 m mean inside the active area
-    _gb = np.asarray(Image.fromarray(ground).filter(ImageFilter.BoxBlur(8))).astype(np.float32) / 255.0
+    _gb = np.asarray(Image.fromarray(ground).filter(ImageFilter.BoxBlur(3))).astype(np.float32) / 255.0   # G3: ~10 m (was 25 m: the strip fields averaged away)
     _ax0, _az0, _ax1, _az1 = G2AREA.bounds
     _jj = slice(max(0, int((_ax0 - 60 - X0) * SC)), min(PX, int((_ax1 + 60 - X0) * SC) + 1)); _ii = slice(max(0, int((_az0 - 60 - Z0) * SC)), min(PZ, int((_az1 + 60 - Z0) * SC) + 1))
     GBLUR = GBLUR.copy(); GBLUR[_ii, _jj] = _gb[_ii, _jj]; del _gb
@@ -925,18 +936,22 @@ def poly_tiles(poly, mesh_d, y_mode, col, uvworld=True, dy=0.08):
                     cr = (bx - ax) * (cz2 - az) - (bz - az) * (cx2 - ax)
                     m.I += [base + a_, base + c_, base + b_] if cr > 0 else [base + a_, base + b_, base + c_]
 
-# city-zone-1 G2 (CITY_ZONE=1): hard ground parts → sheets in city_walk (0 extra draws), cut on the 12.5 m terrain grid and its
-# diagonal so every piece lies on one terrain triangle and its vertices take that triangle's plane + 0.06 m (no float / sink);
-# TEXCOORD_0.x carries a surface kind (+ 1e5 × kind) that city.js ?zone=1 reads: 0 paving (0.5 m joints, as main), 1 asphalt
-# (int roads / parking, no joints), 2 concrete lanes (4 × 3 m slab joints), 3 wall (no joints). Fields / green / village yards
-# are ground texture only (the active-area tiles get a 2048 px LOD0 ground, 0.78 m/px, painted from the same polygons).
-# 小区 walls: solid 1.8 m wall (0.5 m grey-brick base, plaster above, 0.24 m coping top) on the street-facing compound edge —
-# the dims of registry fu.fence_xiaoqu (h 1.8 / base 0.5 / bay 3 m) as plain city_walk geometry (its 348-tri instanced bays
-# would need new app instancing + draws; 6 tris per 3 m here). Colours / heights 【估】.
+# city-zone-1 G3 (CITY_ZONE=1): hard ground parts → crisp vector sheets in city_walk (0 extra draws). G2 cut every part on the
+# 12.5 m terrain grid + diagonal (100 k tris in (7,2), stair-stepped edges from the air); G3 cuts on a 50 m cell and only falls
+# back to the 12.5 m triangles where the terrain inside that cell is not one plane (> G3_FLAT m off), simplifies outlines 0.5 m
+# and lifts the sheets 0.15 m (gltfpack quantizes positions to ~0.1 m on a 1.6 km tile). Vector = asphalt (int roads / parking,
+# kind 1), concrete lanes (kind 2) and the 小区 楼前铺装 (kind 0); COM/OLD/CIV/IND paving, fields, green, village yards are ground
+# texture only (budget: (7,2) LOD0 ≤ main + 0.3 MB shipped).
+# TEXCOORD_0.x carries the kind (+ 1e5 × kind), read by city.js ?zone=1: 0 paving (0.5 m joints, as main), 1 asphalt (no joints),
+# 2 concrete lanes (4 × 3 m slab joints), 3 wall (no joints; drawn only < G3 wall distance, beyond it the 1 px line in the texture).
+# 小区 walls: one continuous strip per compound edge (vertices shared along the edge, mitred corners, a station every ≤ 12.5 m on
+# the terrain) — 1.8 m, 0.5 m grey-brick base, plaster above, 0.24 m coping (fu.fence_xiaoqu dims). Colours / heights 【估】.
 G1_MESH = dict(com_paving=((0.42, 0.41, 0.38), 0), civ_paving=((0.41, 0.40, 0.37), 0), ind_cement=((0.39, 0.39, 0.37), 0),
                res_apron=((0.45, 0.44, 0.41), 0), res_parking=((0.14, 0.14, 0.15), 1), int_road=((0.095, 0.096, 0.10), 1),
-               lane_conc=((0.43, 0.41, 0.37), 2), civ_track=((0.30, 0.07, 0.05), 1))   # linear = the G1_PAINT sRGB ÷ the walk shader's mean (≈0.9 paving)
+               lane_conc=((0.43, 0.41, 0.37), 2), civ_track=((0.30, 0.07, 0.05), 1))
+G3_VEC = tuple(k for k in os.environ.get('CITY_G3_VEC', 'int_road,res_parking,lane_conc,civ_track,res_apron').split(',') if k in G1_MESH)
 G2_KIND_U = 1e5
+G3_CELL, G3_FLAT, G3_DY, G3_SIMPL = 50.0, 0.10, 0.15, 0.5
 G1_STATS = {}
 def _htri(x, z):   # the LOD0 terrain mesh surface (12.5 m grid, quads split p0-rr-q / q-rr-t as terrain_mesh)
     fj = (x - X0) / STEP; fi = (z - Z0) / STEP; j0 = min(max(int(math.floor(fj)), 0), NGX - 2); i0 = min(max(int(math.floor(fi)), 0), NGZ - 2)
@@ -944,78 +959,123 @@ def _htri(x, z):   # the LOD0 terrain mesh surface (12.5 m grid, quads split p0-
     h00, h01, h10, h11 = float(H[i0, j0]), float(H[i0, j0 + 1]), float(H[i0 + 1, j0]), float(H[i0 + 1, j0 + 1])
     if tx + tz <= 1.0: return h00 + (h01 - h00) * tx + (h10 - h00) * tz
     return h11 + (h10 - h11) * (1 - tx) + (h01 - h11) * (1 - tz)
-def g2_sheet(poly, col, kind, dy=0.06):
+_G3_FLATC = {}
+def _cell_flat(ci, cj):   # 50 m cell: every 12.5 m terrain node within G3_FLAT of the plane through the cell's corner nodes
+    if (ci, cj) in _G3_FLATC: return _G3_FLATC[(ci, cj)]
+    s = int(G3_CELL / STEP); i0, j0 = ci * s, cj * s
+    if i0 < 0 or j0 < 0 or i0 + s >= NGZ or j0 + s >= NGX: _G3_FLATC[(ci, cj)] = False; return False
+    blk = H[i0:i0 + s + 1, j0:j0 + s + 1].astype(np.float64); a = np.linspace(0, 1, s + 1)
+    tz, tx = np.meshgrid(a, a, indexing='ij')
+    bil = blk[0, 0] * (1 - tx) * (1 - tz) + blk[0, -1] * tx * (1 - tz) + blk[-1, 0] * (1 - tx) * tz + blk[-1, -1] * tx * tz
+    ok = bool(np.abs(blk - bil).max() < G3_FLAT and abs(blk[0, 0] + blk[-1, -1] - blk[0, -1] - blk[-1, 0]) < G3_FLAT)
+    _G3_FLATC[(ci, cj)] = ok; G1_STATS['cells_flat' if ok else 'cells_fine'] = G1_STATS.get('cells_flat' if ok else 'cells_fine', 0) + 1
+    return ok
+def _g3_piece(g, tk, col, kind, dy, hf):
+    if g.is_empty or g.geom_type != 'Polygon' or g.area < 0.3: return
+    ext = np.array(g.exterior.coords)[:-1]; rings = [ext] + [np.array(h.coords)[:-1] for h in g.interiors if len(h.coords) > 3]
+    allp = np.concatenate(rings); m = _M(ST_WALK, tk); base = m.n; ox, oz = X0 + tk[1] * TS, Z0 + tk[0] * TS
+    for x, z in allp: m.v((x, hf(x, z) + dy, z), (0, 1, 0), (x - ox + G2_KIND_U * kind, z - oz), col)
+    ends = np.cumsum([len(rg) for rg in rings]).astype(np.uint32)
+    idx = mapbox_earcut.triangulate_float64(allp.astype(np.float64), ends)
+    for k in range(0, len(idx), 3):
+        a_, b_, c_ = idx[k], idx[k + 1], idx[k + 2]
+        (ax, az), (bx, bz), (cx2, cz2) = allp[a_], allp[b_], allp[c_]
+        cr = (bx - ax) * (cz2 - az) - (bz - az) * (cx2 - ax)
+        m.I += [base + a_, base + c_, base + b_] if cr > 0 else [base + a_, base + b_, base + c_]
+    G1_STATS['sheet_tris'] = G1_STATS.get('sheet_tris', 0) + len(idx) // 3
+def g2_sheet(poly, col, kind, dy=G3_DY):
+    if poly.is_empty: return
+    poly = poly.simplify(G3_SIMPL, preserve_topology=True).buffer(0)
     if poly.is_empty: return
     x0_, z0_, x1_, z1_ = poly.bounds
-    for j in range(int((x0_ - X0) // STEP), int((x1_ - X0) // STEP) + 1):
-        for i in range(int((z0_ - Z0) // STEP), int((z1_ - Z0) // STEP) + 1):
-            cx0, cz0 = X0 + j * STEP, Z0 + i * STEP
-            tk = tile_of(cx0 + STEP / 2, cz0 + STEP / 2)
-            if tk not in ACTIVE or in_holes(cx0 + STEP / 2, cz0 + STEP / 2): continue
-            i0_, j0_ = min(max(i, 0), NGZ - 2), min(max(j, 0), NGX - 2)
-            flat = abs(float(H[i0_, j0_] + H[i0_ + 1, j0_ + 1] - H[i0_, j0_ + 1] - H[i0_ + 1, j0_])) < 0.04   # both terrain triangles ~one plane → one piece
-            for tri in ((sbox(cx0, cz0, cx0 + STEP, cz0 + STEP),) if flat else (Polygon([(cx0, cz0), (cx0, cz0 + STEP), (cx0 + STEP, cz0)]), Polygon([(cx0 + STEP, cz0), (cx0, cz0 + STEP), (cx0 + STEP, cz0 + STEP)]))):
-                try: q = poly.intersection(tri)
-                except Exception: G1_STATS['skip'] = G1_STATS.get('skip', 0) + 1; continue
-                for g in getattr(q, 'geoms', [q]):
-                    if g.is_empty or g.geom_type != 'Polygon' or g.area < 0.05: continue
-                    ext = np.array(g.exterior.coords)[:-1]; rings = [ext] + [np.array(h.coords)[:-1] for h in g.interiors]
-                    allp = np.concatenate(rings); m = _M(ST_WALK, tk); base = m.n; ox, oz = X0 + tk[1] * TS, Z0 + tk[0] * TS
-                    for x, z in allp: m.v((x, _htri(x, z) + dy, z), (0, 1, 0), (x - ox + G2_KIND_U * kind, z - oz), col)
-                    ends = np.cumsum([len(rg) for rg in rings]).astype(np.uint32)
-                    idx = mapbox_earcut.triangulate_float64(allp.astype(np.float64), ends)
-                    for k in range(0, len(idx), 3):
-                        a_, b_, c_ = idx[k], idx[k + 1], idx[k + 2]
-                        (ax, az), (bx, bz), (cx2, cz2) = allp[a_], allp[b_], allp[c_]
-                        cr = (bx - ax) * (cz2 - az) - (bz - az) * (cx2 - ax)
-                        m.I += [base + a_, base + c_, base + b_] if cr > 0 else [base + a_, base + b_, base + c_]
-                    G1_STATS['sheet_tris'] = G1_STATS.get('sheet_tris', 0) + len(idx) // 3
-def _wq(m, a, b, ya, yb, h0, h1, n, col):   # one wall face quad (kind 3 in uv.x)
-    (ax, az), (bx, bz) = a, b; L = math.hypot(bx - ax, bz - az); u = G2_KIND_U * 3
-    m.quad((ax, ya + h0, az), (bx, yb + h0, bz), (bx, yb + h1, bz), (ax, ya + h1, az), n, [(u, 0), (u + L, 0), (u + L, h1 - h0), (u, h1 - h0)], col, (0, 0))
+    for cj in range(int((x0_ - X0) // G3_CELL), int((x1_ - X0) // G3_CELL) + 1):
+        for ci in range(int((z0_ - Z0) // G3_CELL), int((z1_ - Z0) // G3_CELL) + 1):
+            cx0, cz0 = X0 + cj * G3_CELL, Z0 + ci * G3_CELL
+            cb = sbox(cx0, cz0, cx0 + G3_CELL, cz0 + G3_CELL)
+            if not poly.intersects(cb): continue
+            tk = tile_of(cx0 + G3_CELL / 2, cz0 + G3_CELL / 2)
+            if tk not in ACTIVE or in_holes(cx0 + G3_CELL / 2, cz0 + G3_CELL / 2): continue
+            try: q = poly.intersection(cb)
+            except Exception: G1_STATS['skip'] = G1_STATS.get('skip', 0) + 1; continue
+            if q.is_empty: continue
+            if _cell_flat(ci, cj):
+                h00 = float(H[ci * 4, cj * 4]); h01 = float(H[ci * 4, cj * 4 + 4]); h10 = float(H[ci * 4 + 4, cj * 4]); h11 = float(H[ci * 4 + 4, cj * 4 + 4])
+                hf = lambda x, z, a=cx0, b=cz0: (lambda tx, tz: h00 * (1 - tx) * (1 - tz) + h01 * tx * (1 - tz) + h10 * (1 - tx) * tz + h11 * tx * tz)(min(max((x - a) / G3_CELL, 0), 1), min(max((z - b) / G3_CELL, 0), 1))
+                for g in getattr(q, 'geoms', [q]): _g3_piece(g, tk, col, kind, dy, hf)
+                continue
+            for j in range(int((cx0 - X0) // STEP), int((cx0 + G3_CELL - X0) // STEP)):   # not one plane: G2's per terrain triangle cut
+                for i in range(int((cz0 - Z0) // STEP), int((cz0 + G3_CELL - Z0) // STEP)):
+                    tx0_, tz0_ = X0 + j * STEP, Z0 + i * STEP
+                    for tri in (Polygon([(tx0_, tz0_), (tx0_, tz0_ + STEP), (tx0_ + STEP, tz0_)]), Polygon([(tx0_ + STEP, tz0_), (tx0_, tz0_ + STEP), (tx0_ + STEP, tz0_ + STEP)])):
+                        try: r_ = q.intersection(tri)
+                        except Exception: continue
+                        for g in getattr(r_, 'geoms', [r_]): _g3_piece(g, tk, col, kind, dy, _htri)
 def g2_wall(line, H1=1.8, T=0.24):
-    L = line.length; k = max(1, int(math.ceil(L / 3.0))); pts = [line.interpolate(L * i / k) for i in range(k + 1)]
+    line = line.simplify(0.5)
+    if line.length < 3: return
+    c = list(line.coords); pts = [c[0]]
+    for a, b in zip(c[:-1], c[1:]):
+        L = math.dist(a, b); k = max(1, int(math.ceil(L / STEP)))
+        pts += [(a[0] + (b[0] - a[0]) * t / k, a[1] + (b[1] - a[1]) * t / k) for t in range(1, k + 1)]
+    pts = [p for i, p in enumerate(pts) if i == 0 or math.dist(p, pts[i - 1]) > 0.05]
+    if len(pts) < 2: return
+    tk = tile_of(*np.mean(pts, 0))
+    if tk not in ACTIVE or in_holes(*pts[0]): return
+    m = _M(ST_WALK, tk); ox, oz = X0 + tk[1] * TS, Z0 + tk[0] * TS; u = G2_KIND_U * 3
     brick, plaster, cap = (0.36, 0.34, 0.32), (0.66, 0.63, 0.58), (0.52, 0.50, 0.47)
-    for i in range(k):
-        (ax, az), (bx, bz) = (pts[i].x, pts[i].y), (pts[i + 1].x, pts[i + 1].y); Ls = math.hypot(bx - ax, bz - az)
-        if Ls < 0.05: continue
-        tk = tile_of((ax + bx) / 2, (az + bz) / 2)
-        if tk not in ACTIVE or in_holes(ax, az): continue
-        m = _M(ST_WALK, tk); ya, yb = _htri(ax, az), _htri(bx, bz)
-        nx, nz = (bz - az) / Ls, -(bx - ax) / Ls; ox, oz = nx * T / 2, nz * T / 2
+    segn = []
+    for a, b in zip(pts[:-1], pts[1:]):
+        L = math.dist(a, b); segn.append(((b[1] - a[1]) / L, -(b[0] - a[0]) / L))
+    rows = []   # per station: (+side 4 rows, −side 4 rows, cap 2)
+    s_ = 0.0
+    for i, p in enumerate(pts):
+        if i: s_ += math.dist(p, pts[i - 1])
+        na = segn[max(0, i - 1)]; nb = segn[min(i, len(segn) - 1)]; nx, nz = na[0] + nb[0], na[1] + nb[1]; nl = math.hypot(nx, nz) or 1.0
+        nx, nz = nx / nl, nz / nl; mit = 1.0 / max(0.5, nx * nb[0] + nz * nb[1])   # mitre, capped at 2×
+        y = _htri(*p); r_ = []
         for sg in (1, -1):
-            a2, b2 = (ax + ox * sg, az + oz * sg), (bx + ox * sg, bz + oz * sg)
-            _wq(m, a2, b2, ya, yb, -0.3, 0.5, (nx * sg, 0, nz * sg), brick); _wq(m, a2, b2, ya, yb, 0.5, H1, (nx * sg, 0, nz * sg), plaster)
-        u = G2_KIND_U * 3
-        m.quad((ax + ox, ya + H1, az + oz), (bx + ox, yb + H1, bz + oz), (bx - ox, yb + H1, bz - oz), (ax - ox, ya + H1, az - oz), (0, 1, 0), [(u, 0), (u + Ls, 0), (u + Ls, T), (u, T)], cap, (0, 0))
-        G1_STATS['wall_tris'] = G1_STATS.get('wall_tris', 0) + 10
-    G1_STATS['wall_m'] = G1_STATS.get('wall_m', 0) + round(L)
-def g2_trees(poly, sp_, seed, fp_tree):
+            px, pz = p[0] + nx * T / 2 * mit * sg, p[1] + nz * T / 2 * mit * sg; n3 = (nx * sg, 0, nz * sg)
+            for h, col in ((-0.3, brick), (0.5, brick), (0.5, plaster), (H1, plaster)): r_.append(m.v((px, y + h, pz), n3, (u + s_, h), col))
+        for sg in (1, -1): r_.append(m.v((p[0] + nx * T / 2 * mit * sg, y + H1, p[1] + nz * T / 2 * mit * sg), (0, 1, 0), (u + s_, 0), cap))
+        rows.append(r_)
+    for a, b in zip(rows[:-1], rows[1:]):
+        for o in (0, 2, 4, 6): m.I += [a[o], b[o], b[o + 1], a[o], b[o + 1], a[o + 1]]   # bands (winding fixed by glb())
+        m.I += [a[8], b[8], b[9], a[8], b[9], a[9]]
+    G1_STATS['wall_tris'] = G1_STATS.get('wall_tris', 0) + 10 * (len(rows) - 1)
+    G1_STATS['wall_m'] = G1_STATS.get('wall_m', 0) + round(line.length)
+G3_CLUMP = dict(res_green=(26.0, 5, 10), park_green=(22.0, 6, 12), vil_yard=(48.0, 4, 8), farm_bund=(70.0, 4, 7))   # spacing m, trees per clump 【估】
+def g2_trees(poly, kd, seed, fp_tree):   # G3: trees as clumps (Esri: dark tree clumps in 小区 green / village yards / field edges)
     if poly.is_empty or poly.area < 60: return
-    x0_, z0_, x1_, z1_ = poly.bounds
+    sp_, n0, n1 = G3_CLUMP[kd]; x0_, z0_, x1_, z1_ = poly.bounds
     gx_, gz_ = np.meshgrid(np.arange(x0_ + sp_ / 2, x1_, sp_), np.arange(z0_ + sp_ / 2, z1_, sp_)); gx_ = gx_.ravel(); gz_ = gz_.ravel()
     if not len(gx_): return
-    rng = np.random.default_rng(seed); jx_ = gx_ + (rng.random(len(gx_)) - 0.5) * sp_ * 0.8; jz_ = gz_ + (rng.random(len(gz_)) - 0.5) * sp_ * 0.8
-    ok = shapely.contains_xy(poly.buffer(-1.5), jx_, jz_)
+    rng = np.random.default_rng(seed); cx_ = gx_ + (rng.random(len(gx_)) - 0.5) * sp_ * 0.7; cz_ = gz_ + (rng.random(len(gz_)) - 0.5) * sp_ * 0.7
+    inner = poly.buffer(-1.0) if kd != 'farm_bund' else poly.buffer(2.0)
+    ok = shapely.contains_xy(inner, cx_, cz_)
     if not ok.any(): return
-    jx_, jz_ = jx_[ok], jz_[ok]; hit = fp_tree.query(shapely.points(jx_, jz_).tolist(), predicate='dwithin', distance=2.5); bad = set(hit[0].tolist())
-    for q, (jx, jz) in enumerate(zip(jx_, jz_)):
+    xs, zs = [], []
+    for cx, cz in zip(cx_[ok], cz_[ok]):
+        n = int(rng.integers(n0, n1 + 1)); a = rng.random(n) * 6.283; r = np.sqrt(rng.random(n)) * (3.0 + 0.5 * n)
+        xs += (cx + r * np.cos(a)).tolist(); zs += (cz + r * np.sin(a)).tolist()
+    xs, zs = np.array(xs), np.array(zs)
+    hit = fp_tree.query(shapely.points(xs, zs).tolist(), predicate='dwithin', distance=2.5); bad = set(hit[0].tolist())
+    for q, (jx, jz) in enumerate(zip(xs, zs)):
         tk = tile_of(jx, jz)
         if q in bad or tk not in ACTIVE or in_holes(jx, jz): continue
-        _M(ST_TREES, tk).v((jx, _hy(jx, jz), jz), (0, 1, 0), (0, 0), (0.8 + 0.5 * hsh(int(jx * 3), int(jz)), hsh(int(jz * 3), int(jx) + 3), 0))
+        _M(ST_TREES, tk).v((jx, _hy(jx, jz), jz), (0, 1, 0), (0, 0), (0.85 + 0.55 * hsh(int(jx * 3), int(jz)), hsh(int(jz * 3), int(jx) + 3), 1.0 if kd != 'vil_yard' else 0))
         G1_STATS['trees'] = G1_STATS.get('trees', 0) + 1
 def g1_build():
     fp_tree = STRtree([Polygon(b['p']).buffer(0) for b in B if G2AREA is None or G2AREA.buffer(60).contains(SPoint(b['x'], b['z']))])
     for p in G1P:
-        for kd, (col, kind) in G1_MESH.items():
-            g = p['parts'].get(kd)
+        for kd in G3_VEC:
+            col, kind = G1_MESH[kd]; g = p['parts'].get(kd)
             if g is None or g.is_empty: continue
             g2_sheet(g, col, kind); G1_STATS[kd + '_m2'] = G1_STATS.get(kd + '_m2', 0) + round(g.area)
         for f in p['fence']: g2_wall(f)
-        for kd, sp_ in (('res_green', 9.0), ('park_green', 8.0)):
+        for kd in G3_CLUMP:
             g = p['parts'].get(kd)
-            if g is not None and not g.is_empty: g2_trees(g, sp_, 1000 + p['k'], fp_tree)
-    print('zone G2 mesh', G1_STATS)
+            if g is not None and not g.is_empty: g2_trees(g, kd, 1000 + p['k'] * 7 + len(kd), fp_tree)
+    print('zone G3 mesh', G1_STATS)
 
 TREE_SP = dict(forest=7.0, wood=7.0, park=10.0, garden=9.0, grass=18.0, cemetery=12.0, orchard=5.0, village_green=12.0, recreation_ground=14.0)
 def street_build():
@@ -1145,20 +1205,20 @@ def glb(path, meshes, origin, images=None, nodes_in=None):
 import io
 def jpg(arr, size, q):
     im = Image.fromarray(arr).resize((size, size), Image.LANCZOS); bio = io.BytesIO(); im.save(bio, 'JPEG', quality=q, optimize=True); return bio.getvalue()
-G2_HI = 2048   # city-zone-1 G2: active-area LOD0 ground texture (0.78 m/px; main 512 = 3.1 m/px): the tile ground upscaled, then the
-               # block plan polygons painted again at this size (hard edges, strip fields, lanes) + ±4 per-pixel grain
+G2_HI = 1024   # city-zone-1 G3: active-area LOD0 ground texture 1024 px (1.56 m/px; G2 2048 = +570 KB shipped; main 512 = 3.1 m/px):
+               # the tile ground upscaled, then the block plan painted again at this size with hard edges (strip fields, yards,
+               # green, 1 px wall line) and asphalt under its vector sheets in the paving tone; roads painted 1 m narrower than
+               # their LOD0 ribbons (no dark halo). No grain / shading baked in.
 def g2_hires(gsub, tx0, tz0):
     im = Image.fromarray(gsub).resize((G2_HI, G2_HI), Image.BICUBIC); d_ = ImageDraw.Draw(im); k_ = G2_HI / TS
-    g2_paint(d_, lambda x, z: ((x - tx0) * k_, (z - tz0) * k_))
-    # the roads again at this size (the 3.1 m/px ones upscaled are stair-stepped; the LOD0 ribbons cover most of them)
+    g2_paint(d_, lambda x, z: ((x - tx0) * k_, (z - tz0) * k_), lod0=True)
     hp = lambda q: ((q[0] / SC + X0 - tx0) * k_, (q[1] / SC + Z0 - tz0) * k_)
     near_ = [(w, c, p) for w, c, p in roads if any(-200 <= q[0] / SC + X0 - tx0 <= TS + 200 and -200 <= q[1] / SC + Z0 - tz0 <= TS + 200 for q in p)]
     for w, c, p in near_:
-        if c not in SOFT and c != 'rail': d_.line([hp(q) for q in p], fill=(158, 154, 146), width=max(1, int((w + 6) * k_)), joint='curve')
+        if c not in SOFT and c != 'rail': d_.line([hp(q) for q in p], fill=(150, 146, 138), width=max(1, int((w + 4) * k_)), joint='curve')
     for w, c, p in near_:
-        d_.line([hp(q) for q in p], fill=(150, 144, 132) if c in SOFT else (96, 90, 84) if c == 'rail' else (52, 54, 56), width=max(1, int(w * k_)), joint='curve')
-    a_ = np.asarray(im).astype(np.int16) + np.random.default_rng(int(abs(tx0 * 7 + tz0))).integers(-4, 5, (G2_HI, G2_HI, 1)).astype(np.int16)
-    bio = io.BytesIO(); Image.fromarray(np.clip(a_, 0, 255).astype(np.uint8)).save(bio, 'JPEG', quality=82, optimize=True); return bio.getvalue()
+        d_.line([hp(q) for q in p], fill=(150, 144, 132) if c in SOFT else (96, 90, 84) if c == 'rail' else (70, 71, 73), width=max(1, int((w - 1) * k_)), joint='curve')
+    bio = io.BytesIO(); im.save(bio, 'JPEG', quality=int(os.environ.get('CITY_G3_Q', '60')), optimize=True); return bio.getvalue()
 
 manifest = dict(version=2, frame=world['frame'], origin=world['origin'], x0=X0, z0=Z0, x1=X1, z1=Z1, tile=TS, n=NT, rows=NR,
                 far_hole=dict(rows=list(CROWS), cols=list(CCOLS)), face_hole=[[r - 8, c + FC_OFF] for r, c in TILES if r >= 8],
@@ -1201,7 +1261,7 @@ for r, c in TILES:
         for b, base, f in zip(bl, bases, facs):
             if b['a'] >= 60: building(mb if f['cls'] in ('ind', 'shed') else mbw, mb, b, base, 1, b['i'], f)
         t1 = terrain_mesh(r, c, 25.0)
-        f1 = 't_%d_%d_l1.glb' % (r, c); glb(os.path.join(OUT, f1), [(t1, 'city_ground', 0), (mb, 'city_vc', None)] + ([(mbw, 'city_vcw', None)] if mbw.n else []), org, [jpg(gsub, 512 if g2t else 128, 78)])
+        f1 = 't_%d_%d_l1.glb' % (r, c); glb(os.path.join(OUT, f1), [(t1, 'city_ground', 0), (mb, 'city_vc', None)] + ([(mbw, 'city_vcw', None)] if mbw.n else []), org, [jpg(gsub, 256 if g2t else 128, 78)])
         # LOD2: 50 m terrain (vertex colour) + big/tall buildings as boxes → part of the shared lod2 file
         m2 = terrain_mesh(r, c, 50.0, with_col=True)
         for b, base, f in zip(bl, bases, facs):

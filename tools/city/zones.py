@@ -671,10 +671,18 @@ def g2_slit_pairs(B, G=None, r=G2_SEAL_R):
 #   FARM strip fields along the block's long axis (12–30 m strips, 4 crop tones, 1 m 田埂) · PARK green (+ trees)
 G2_SNAP, G2_STREET_CUT, G2_BIG_FP, G2_FARM_COV, G2_GREEN_IN, G2_REACH = 6.0, 60.0, 350.0, 0.08, 4.0, 150.0
 G2_SPLIT_M2, G2_NB_R, G2_EMPTY_R, G2_EMPTY_M2 = 20000.0, 60.0, 35.0, 6000.0
+G3_LANE_SIMPL, G3_LANE_WMAX = 2.0, 6.0
 
 def load_lanes(path=os.path.join(HERE, 'p1_lanes.json')):
     if not os.path.exists(path): return []
-    return [dict(l, ls=LineString(l['p'])) for l in json.load(open(path))['lanes'] if len(l['p']) >= 2]
+    # G3: the traces are 1 m raster steps (zigzag → stair-stepped block edges / walls from the air): simplify 2 m, clamp 6 m 【估】
+    out = []
+    for l in json.load(open(path))['lanes']:
+        if len(l['p']) < 2: continue
+        ls = LineString(l['p']).simplify(G3_LANE_SIMPL)
+        if ls.length < 1.0: continue
+        out.append(dict(l, ls=ls, w=min(float(l['w']), G3_LANE_WMAX)))
+    return out
 
 def g2_ground(B, osm, by_id, G=None, ZW=None, lanes=None):
     """→ (plan list of dict(zone, k, inner, parts={kind: geometry}, fence=[LineString], axis), stats)."""

@@ -351,8 +351,9 @@ function streetKit(Q) {
         else if (k < 2.5) { vec2 g = abs(fract(p / vec2(4.0, 3.0)) - 0.5); float fw = max(fwidth(p.x / 4.0), 1e-3);
           j = smoothstep(0.5 - fw * 1.5, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.1, 0.4, fw * 8.0));
           float n = stN(p * 0.6) * 0.6 + stH(floor(p / vec2(4.0, 3.0))) * 0.4; diffuseColor.rgb *= (0.88 + 0.22 * n) * (1.0 - 0.22 * j); }
-        else { float n = stN(vec2(p.x + p.y, vStW.y) * 1.3); diffuseColor.rgb *= 0.9 + 0.18 * n; } }`); };
-  if (ZONE) walk.customProgramCacheKey = () => 'city-walk-zone-g2';
+        else { if (length(vViewPosition) > 260.0) discard;   // G3: 0.24 m walls alias into a zipper from the air → beyond 260 m only the texture line
+          float n = stN(vec2(p.x + p.y, vStW.y) * 1.3); diffuseColor.rgb *= 0.9 + 0.18 * n; } }`); };
+  if (ZONE) walk.customProgramCacheKey = () => 'city-walk-zone-g3';
   const water = new THREE.MeshStandardMaterial({ color: 0x2f4a4c, roughness: 0.1, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   water.userData.cityKind = 'city_water';
   // trees: one low-poly broadleaf (5-sided trunk + 20-face crown), flat shaded, vertex colours; instance scale / tint from COLOR_0
