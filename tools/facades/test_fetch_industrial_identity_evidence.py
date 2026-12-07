@@ -89,6 +89,22 @@ class IndustrialIdentityGeometryTests(unittest.TestCase):
         self.assertEqual(geom.geom_type, "MultiPolygon")
         self.assertAlmostEqual(geom.area, 8.0, places=1)
 
+    def test_relation_stitches_split_outer_and_inner_members(self):
+        from tools.facades.fetch_industrial_identity_evidence import ORIGIN_LON, ORIGIN_LAT, MX, MY
+        from shapely.geometry import Point
+        def ll(x, z):
+            return {"lon": ORIGIN_LON + x / MX, "lat": ORIGIN_LAT - z / MY}
+        outer = [(0, 0), (20, 0), (20, 20), (0, 20), (0, 0)]
+        inner = [(5, 5), (15, 5), (15, 15), (5, 15), (5, 5)]
+        members = []
+        for role, ring in (("outer", outer), ("inner", inner)):
+            for i in range(4):
+                members.append({"type": "way", "role": role,
+                                "geometry": [ll(*ring[i]), ll(*ring[i + 1])]})
+        geom = element_geometry({"type": "relation", "id": 7, "members": members})
+        self.assertAlmostEqual(geom.area, 300.0, places=1)
+        self.assertFalse(geom.contains(Point(10, 10)))
+
 
 if __name__ == "__main__":
     unittest.main()
