@@ -56,3 +56,15 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
   - https://www.yuncheng.gov.cn/doc/2026/11/02/642980.shtml
   - https://www.dt.gov.cn/dtszf/sxyw/202605/b0ff30000328483db373d0bb497e289b.shtml
 - Decision: maintain separate evidence states in the asset ledger: existing/retained, documented adaptive reuse, under-construction at dated observation, concept-plan only, and unknown. Do not bake concept-plan assets into the present-day base scene without dated photographic or completion evidence.
+
+## Dated visual evidence — former Salt Chemical No. 4 Plant, 2026-08
+
+- Yuncheng Daily's 2026-08-22 photo report documents the former plant's industrial-heritage event setting. The published photographs visibly show a cluster of retained industrial structures: a tall cylindrical tower with a lit sign, elevated steel process/conveyor structures, multi-level process equipment, long low workshop buildings and the event platform in front of them.
+- The article text independently states that the desulfurization tower and old production equipment were retained; the freight platform and old workshops were reinforced/repaired; low-efficiency idle buildings were being removed; and the 52.7-mu core plant parcel plus a 30-mu railway-siding corridor were being remediated. The event ran from 2026-07-17 to 2026-08-17. This is dated evidence for the site condition and reuse at that observation period, not a complete as-built plan.
+- Photo sources (Yuncheng Daily, 2026-08-22):
+  - https://www.yunchengdaily.cn/pic/2026-08/22/99ff3d6e-7439-4996-aade-4bd916f88177_wm.jpg
+  - https://www.yunchengdaily.cn/pic/2026-08/22/b2643637-b349-4779-9106-d5828cd7466e_wm.png
+  - Article: https://www.yunchengdaily.cn/content/2026-08/22/content_27114944.html
+- This strengthens the industrial-site context for B02293, but the photos do not publish georeferenced camera positions, a building-number schedule or a parcel/footprint overlay. They therefore cannot identify B02293 as the tower, workshop, process building or freight platform.
+- Temporal rule: represent only the specifically documented retained/reused structures as existing at the 2026-08 observation date. Do not reconstruct removed low-efficiency buildings or assume every structure shown in a concept plan survived. The later 2026-09-24 municipal notice still constrains the broader east-section infrastructure project to preliminary-stage status.
+- Decision: upgrade the evidence quality for the former plant's surviving industrial features at site level; keep B02293 at “industrial-heritage site candidate / exact building identity unknown”.
