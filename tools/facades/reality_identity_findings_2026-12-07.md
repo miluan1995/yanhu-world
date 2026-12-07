@@ -211,3 +211,12 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
   - https://www.czhaobiao.com/history_2026-06-14_3_14_1.html
   - https://www.czhaobiao.com/history_2026-07-11_1_14_1.html
 - Decision: this is a stronger procurement trail, not a building-identity resolution. Do not use the contract split or amounts to infer which section contains B05534. Keep its class and footprint unchanged until a scope plan, bill of quantities with location references, dated orthophoto, or as-built drawing can be matched to the target footprint.
+
+
+## B02293 — additional public reporting on Salt Chemical No. 4 Plant adaptive reuse (2026-12-08)
+
+- A Shanxi People's Daily report dated 2025-05-17 describes the former Salt Chemical No. 4 Plant chimney as having been transformed into a “Salt Dream Corridor” cultural landmark, and old factory buildings as being converted into the Hedong Memory creative/cultural park: https://sx.people.com.cn/n2/2025/0517/c189130-41230249.html
+- A 2026 report on the Salt Dream Corridor describes the Hedong Memory theme area as based on the former Salt Chemical No. 4 Plant industrial site and outlines four planned components: “鹾风市集”, “盐韵拾光” (reuse of the old salt-chemical railway platform), “那年运城” and “河东CYBER”. It reports a 426-mu planning area and projected investment/visitor targets. These are planning/program statements, not a surveyed as-built asset inventory: https://m.jiemian.com/article/13661049.html
+- This adds a dated public statement that at least one chimney at the former plant had been repurposed as a cultural landmark by the 2025 report date. It still does not establish that the chimney is the structure represented by B02293: the article provides no building ID, georeferenced camera position, surveyed chimney coordinates, or footprint overlay.
+- Temporal/evidence distinction: the 2025 report is a site-level adaptive-reuse statement; the 2026 program description is a plan/program source; the 2026-08 photo report is dated visual evidence of multiple retained industrial structures; the 2026-09-24 project-stage adjustment remains the controlling later status for the east-section infrastructure project. Do not treat all planned theme-area components as built.
+- Decision unchanged: B02293 remains a former Salt Chemical No. 4 Plant industrial-heritage-site candidate with exact building identity unknown. No classification, footprint, facade, material, or GLB change is authorized by these sources.
