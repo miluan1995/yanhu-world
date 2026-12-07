@@ -16,7 +16,9 @@ import json
 import math
 from collections import defaultdict
 from pathlib import Path
+from numbers import Integral
 
+from shapely.ops import unary_union
 from shapely.geometry import Polygon, box
 from shapely.strtree import STRtree
 
@@ -113,56 +115,62 @@ def load_buildings(path, selected):
 def audit(buildings, landuse):
     geoms = [f["geometry"] for f in landuse]
     tree = STRtree(geoms) if geoms else None
-    # Shapely 1.x returns geometry objects; Shapely 2.x returns integer indices.
     identity = {id(g): i for i, g in enumerate(geoms)}
     rows = []
     for bid, b in buildings.items():
         footprint = b["geometry"]
-        candidates = []
-        if tree is not None:
-            for hit in tree.query(footprint):
-                if isinstance(hit, int) or hasattr(hit, "__index__"):
-                    f = landuse[int(hit)]
-                else:
-                    f = landuse[identity[id(hit)]]
-                if footprint.intersects(f["geometry"]):
-                    inter = footprint.intersection(f["geometry"])
-                    if inter.area > 0.01:
-                        candidates.append((f, inter.area))
-        totals = defaultdict(float)
-        best_by_class = {}
-        for f, area in candidates:
-            totals[f["category"]] += area
-            prev = best_by_class.get(f["category"])
-            if prev is None or area > prev[1]:
-                best_by_class[f["category"]] = (f, area)
-        ordered = sorted(best_by_class.items(), key=lambda kv: kv[1][1], reverse=True)
-        total_intersection = sum(area for _, area in candidates)
-        primary_class, primary = ordered[0] if ordered else (None, None)
-        primary_area = primary[1] if primary else 0.0
-        second_area = ordered[1][1][1] if len(ordered) > 1 else 0.0
-        coverage = primary_area / footprint.area if footprint.area else 0.0
-        class_totals = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+        by_class = defaultdict(list)
+        representative = {}
+        for hit in (tree.query(footprint) if tree is not None else []):
+            if isinstance(hit, Integral) or hasattr(hit, "__index__"):
+                f = landuse[int(hit)]
+            else:
+                f = landuse[identity[id(hit)]]
+            if not footprint.intersects(f["geometry"]):
+                continue
+            inter = footprint.intersection(f["geometry"])
+            if inter.area <= 0.01:
+                continue
+            by_class[f["category"]].append(inter)
+            previous = representative.get(f["category"])
+            if previous is None or inter.area > previous[1]:
+                representative[f["category"]] = (f, inter.area)
+
+        # Union same-class intersections to avoid double-counting overlapping OSM polygons.
+        class_intersections = {
+            category: unary_union(parts)
+            for category, parts in by_class.items()
+        }
+        class_areas = {
+            category: geom.area for category, geom in class_intersections.items()
+        }
+        ordered = sorted(class_areas.items(), key=lambda item: item[1], reverse=True)
+        primary_class, primary_area = ordered[0] if ordered else (None, 0.0)
+        second_class, second_area = ordered[1] if len(ordered) > 1 else ("", 0.0)
+        primary_feature = representative[primary_class][0] if primary_class else None
+        all_union = unary_union(list(class_intersections.values())) if class_intersections else None
+        building_area = footprint.area
+        coverage = primary_area / building_area if building_area else 0.0
         rows.append({
             "id": bid,
             "building_index": b["index"],
             "height_m": b["height_m"],
-            "building_area_m2": round(footprint.area, 2),
+            "building_area_m2": round(building_area, 2),
             "primary_landuse_class": primary_class or "",
-            "primary_landuse_name": primary[0]["name"] if primary else "",
-            "primary_landuse_tag": primary[0]["raw_tag"] if primary else "",
+            "primary_landuse_name": primary_feature["name"] if primary_feature else "",
+            "primary_landuse_tag": primary_feature["raw_tag"] if primary_feature else "",
             "primary_overlap_m2": round(primary_area, 2),
             "primary_building_coverage_pct": round(coverage * 100, 2),
             "primary_landuse_coverage_pct": round(
-                primary_area / primary[0]["geometry"].area * 100, 2
-            ) if primary else 0.0,
+                primary_area / primary_feature["geometry"].area * 100, 2
+            ) if primary_feature and primary_feature["geometry"].area else 0.0,
             "all_intersections_building_coverage_pct": round(
-                min(total_intersection / footprint.area, 1.0) * 100, 2
-            ) if footprint.area else 0.0,
-            "second_class": ordered[1][0] if len(ordered) > 1 else "",
+                min(all_union.area / building_area, 1.0) * 100, 2
+            ) if all_union is not None and building_area else 0.0,
+            "second_class": second_class,
             "second_class_overlap_m2": round(second_area, 2),
             "class_area_breakdown": ";".join(
-                f"{category}:{area:.2f}" for category, area in class_totals
+                f"{category}:{area:.2f}" for category, area in ordered
             ),
             "candidate": CLASS_BUILDING_TAG.get(primary_class, "") if primary_class else "",
             "review_flag": (
