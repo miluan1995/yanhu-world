@@ -8,6 +8,8 @@ from tools.facades.fetch_wayback_evidence import (
     tilemap_url,
     xyz_for_lonlat,
     summarize_metadata,
+    tiles_for_bbox,
+    lonlat_for_tile_center,
 )
 
 
@@ -169,6 +171,46 @@ class WaybackEvidenceTests(unittest.TestCase):
             tilemap_url(item, 18, 123, 456),
             "https://wayback.example/MapServer/tilemap/1234/18/456/123/1/1",
         )
+
+
+    def test_bbox_enumerates_all_intersecting_tiles(self):
+        zoom = 3
+        n = 2 ** zoom
+        west = (1 / n) * 360.0 - 180.0 - 0.01
+        east = (1 / n) * 360.0 - 180.0 + 0.01
+        tiles = tiles_for_bbox(west, -0.01, east, 0.01, zoom)
+        self.assertEqual(len(tiles), 4)
+        self.assertEqual(tiles, sorted(tiles, key=lambda p: (p[1], p[0])))
+
+    def test_bbox_rejects_invalid_bounds_and_tile_explosion(self):
+        with self.assertRaises(ValueError):
+            tiles_for_bbox(2, 0, 1, 1, 5)
+        with self.assertRaises(ValueError):
+            tiles_for_bbox(-180, -85, 180, 85, 5, max_tiles=4)
+
+    def test_tile_center_round_trip(self):
+        x, y = xyz_for_lonlat(110.981356, 35.016314, 18)
+        lon, lat = lonlat_for_tile_center(x, y, 18)
+        self.assertEqual(xyz_for_lonlat(lon, lat, 18), (x, y))
+
+    @patch("tools.facades.fetch_wayback_evidence.request_bytes")
+    @patch("tools.facades.fetch_wayback_evidence.request_json")
+    def test_changed_releases_hash_each_tile_independently(self, mock_json, mock_bytes):
+        from tools.facades.fetch_wayback_evidence import changed_releases_for_tiles
+        mock_json.return_value = {"valid": True, "size": [100]}
+        mock_bytes.side_effect = [b"a1", b"b1", b"a2", b"b1"]
+        catalog = [
+            {"release_date": "2024-01-01", "releaseNum": 1,
+             "itemURL": "https://example.test/MapServer/tile/1/{level}/{row}/{col}",
+             "tile_base": "https://example.test/MapServer"},
+            {"release_date": "2024-02-01", "releaseNum": 2,
+             "itemURL": "https://example.test/MapServer/tile/2/{level}/{row}/{col}",
+             "tile_base": "https://example.test/MapServer"},
+        ]
+        changed = changed_releases_for_tiles(catalog, 18, [(10, 20), (11, 20)])
+        self.assertEqual([(v["tile_x"], v["tile_y"]) for v in changed],
+                         [(10, 20), (11, 20), (10, 20)])
+        self.assertEqual(changed[-1]["release_date"], "2024-02-01")
 
 
 if __name__ == "__main__":
