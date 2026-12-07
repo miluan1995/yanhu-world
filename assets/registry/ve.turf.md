@@ -5,11 +5,11 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 草 |
-| 最新版本 | **v4** |
+| 最新版本 | **v5** |
 | 状态 | main 已上线 (`live_main`) |
-| main 上版本 | v2 |
-| 分支 / 提交 | main / 83e6a62 |
-| 开关 | ?gr4=1&gr4b=1 (默认关; ?gr4=1 = R0 带亮度, ?gr3=1 = grass-2; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl) |
+| main 上版本 | v5 |
+| 分支 / 提交 | main / b5918ab |
+| 开关 | 默认开 (defaults-on-1: R0 带亮度 + R1b 成簇草丛, 含 grass-2 视高草); 关闭 &gr4b=0 (或 ?gr4=0 / ?gr2=0) = 旧默认; ?gr4=1&gr4b=0 = 仅 R0; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl |
 | 面数 hi / lo | 299280 / ? |
 | draws | 1 |
 | LOD 距离 (m) | [55, 400] |
@@ -17,7 +17,7 @@
 | 变体 | lawn_mix, maidong |
 | 研究 | ws:work/det-grass-1/RESEARCH.md |
 | 报告 | ws:work/det-grass-1/REPORT.md |
-| 下一步 | 默认开 gr4b 需单独决定 + flag-on vs main 全镜头评审; 干草丛概率 under gr4b |
+| 下一步 | 干草丛概率 under gr4b; 7.8 m 环外无草 |
 
 ## 源文件
 - `app/src/modules/grass.js` — grassField, coverageTexture, salineCanvas, GR2
@@ -36,8 +36,8 @@
 
 ## 已知缺口
 - det-grass-1 G1–G11 余项: 7.8 m 环外无草; 城区无草层【推断】
-- R1b 干草丛 (dryT .85 straw) 未调; gr4b 尚未默认开
 - grass-2 gate 结论 【待确认】
+- R1b 干草丛 (dryT .85 straw) 概率未调
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
@@ -46,3 +46,4 @@
 | v2 | 2026-12-06 | deaad12 (grass-1 merged, gr2 默认开) | grass-1: 盐湖草带 GR2 叶片环 + veg-grade 调色 (live main) |
 | v3 | 2026-12-06 | 2b985fa+7eeeaa3+06c76a8 | grass-2: 视高 ≤16 m 黄绿草 (F1–F6: 高光削减, 三频斑驳, 叶片根暗尖亮, 干草场 fBm); 未合并 |
 | v4 | 2026-12-07 | 436b20f+9a69f5e+83e6a62 | det-grass-1 R0 带亮度 (?gr4=1) + R1b 成簇草丛 opt-in &gr4b=1 (0.24 m 簇, 有空隙, 根 .38→尖 1.05); 合并默认关 (含 grass-2 ?gr3=1 代码) |
+| v5 | 2026-12-07 | b5918ab | gr4+gr4b 默认开 (用户 12-07 18:29 批准, on/off 对比后); &gr4b=0 恢复旧默认 |

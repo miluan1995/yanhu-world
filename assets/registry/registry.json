@@ -3388,12 +3388,12 @@
    "id": "ve.turf",
    "zh": "草坪/麦冬",
    "category": "草",
-   "version": "v4",
+   "version": "v5",
    "status": "live_main",
    "branch": "main",
-   "commit": "83e6a62",
-   "flag": "?gr4=1&gr4b=1 (默认关; ?gr4=1 = R0 带亮度, ?gr3=1 = grass-2; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl)",
-   "live_version": "v2",
+   "commit": "b5918ab",
+   "flag": "默认开 (defaults-on-1: R0 带亮度 + R1b 成簇草丛, 含 grass-2 视高草); 关闭 &gr4b=0 (或 ?gr4=0 / ?gr2=0) = 旧默认; ?gr4=1&gr4b=0 = 仅 R0; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl",
+   "live_version": "v5",
    "sources": [
     {
      "path": "app/src/modules/grass.js",
@@ -3460,8 +3460,8 @@
    ],
    "gaps": [
     "det-grass-1 G1–G11 余项: 7.8 m 环外无草; 城区无草层【推断】",
-    "R1b 干草丛 (dryT .85 straw) 未调; gr4b 尚未默认开",
-    "grass-2 gate 结论 【待确认】"
+    "grass-2 gate 结论 【待确认】",
+    "R1b 干草丛 (dryT .85 straw) 概率未调"
    ],
    "kit_status": "exists",
    "history": [
@@ -3488,9 +3488,15 @@
      "date": "2026-12-07",
      "commit": "436b20f+9a69f5e+83e6a62",
      "what": "det-grass-1 R0 带亮度 (?gr4=1) + R1b 成簇草丛 opt-in &gr4b=1 (0.24 m 簇, 有空隙, 根 .38→尖 1.05); 合并默认关 (含 grass-2 ?gr3=1 代码)"
+    },
+    {
+     "v": "v5",
+     "date": "2026-12-07",
+     "commit": "b5918ab",
+     "what": "gr4+gr4b 默认开 (用户 12-07 18:29 批准, on/off 对比后); &gr4b=0 恢复旧默认"
     }
    ],
-   "next": "默认开 gr4b 需单独决定 + flag-on vs main 全镜头评审; 干草丛概率 under gr4b"
+   "next": "干草丛概率 under gr4b; 7.8 m 环外无草"
   },
   {
    "id": "ve.lowpoly_far",
@@ -3712,12 +3718,12 @@
    "id": "env.brine",
    "zh": "盐湖卤水水面",
    "category": "水",
-   "version": "v2",
+   "version": "v3",
    "status": "live_main",
    "branch": "main",
-   "commit": "96f7ac9",
-   "flag": "?wat2=1 (默认关; &swl= 岸线水位偏移)",
-   "live_version": "v1",
+   "commit": "b5918ab",
+   "flag": "默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移",
+   "live_version": "v3",
    "sources": [
     {
      "path": "app/src/saltlake.js",
@@ -3787,6 +3793,12 @@
      "date": "2026-12-07",
      "commit": "96f7ac9",
      "what": "det-water-1 R0+R1: lookdev 4 镜头 + 岸线四区 shoreWet (湿带 0.18–0.62 m / 2–6 cm 水膜 / 硝花线), ?wat2=1 合并默认关"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-07",
+     "commit": "b5918ab",
+     "what": "wat2 岸线四区默认开 (用户 12-07 18:29 批准, on/off 对比后); ?wat2=0 恢复旧外观"
     }
    ],
    "next": "det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面"
