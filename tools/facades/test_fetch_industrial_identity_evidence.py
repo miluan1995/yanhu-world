@@ -59,6 +59,36 @@ class IndustrialIdentityGeometryTests(unittest.TestCase):
         self.assertIsNotNone(geom)
         self.assertGreater(geom.area, 0)
 
+    def test_relation_inner_ring_remains_a_hole(self):
+        from tools.facades.fetch_industrial_identity_evidence import ORIGIN_LON, ORIGIN_LAT, MX, MY
+        from shapely.geometry import Point
+        def ll(x, z):
+            return {"lon": ORIGIN_LON + x / MX, "lat": ORIGIN_LAT - z / MY}
+        outer = [ll(0, 0), ll(20, 0), ll(20, 20), ll(0, 20), ll(0, 0)]
+        inner = [ll(5, 5), ll(15, 5), ll(15, 15), ll(5, 15), ll(5, 5)]
+        element = {"type": "relation", "id": 5, "members": [
+            {"type": "way", "role": "outer", "geometry": outer},
+            {"type": "way", "role": "inner", "geometry": inner},
+        ]}
+        geom = element_geometry(element)
+        self.assertAlmostEqual(geom.area, 300.0, places=1)
+        self.assertFalse(geom.contains(Point(10, 10)))
+
+    def test_relation_keeps_disjoint_outer_polygons(self):
+        from tools.facades.fetch_industrial_identity_evidence import ORIGIN_LON, ORIGIN_LAT, MX, MY
+        def ll(x, z):
+            return {"lon": ORIGIN_LON + x / MX, "lat": ORIGIN_LAT - z / MY}
+        rings = [
+            [ll(0, 0), ll(2, 0), ll(2, 2), ll(0, 2), ll(0, 0)],
+            [ll(10, 0), ll(12, 0), ll(12, 2), ll(10, 2), ll(10, 0)],
+        ]
+        element = {"type": "relation", "id": 6, "members": [
+            {"type": "way", "role": "outer", "geometry": ring} for ring in rings
+        ]}
+        geom = element_geometry(element)
+        self.assertEqual(geom.geom_type, "MultiPolygon")
+        self.assertAlmostEqual(geom.area, 8.0, places=1)
+
 
 if __name__ == "__main__":
     unittest.main()
