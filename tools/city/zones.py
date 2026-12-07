@@ -36,7 +36,10 @@ CAR = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', '
 GRADE = {'motorway': 'EXP', 'trunk': 'ART', 'primary': 'ART', 'secondary': 'COL', 'tertiary': 'LOC', 'unclassified': 'LOC',
          'residential': 'LOC', 'living_street': 'LOC', 'service': 'LOC'}   # links never pair (they are one-way ramps)
 SEARCH = {'EXP': 40.0, 'ART': 30.0, 'COL': 25.0, 'LOC': 20.0}       # Blosm way_cluster_params searchDist (streets-arch-1 §4.2)
-ARCH2 = RULES['dual']                                                 # per grade: lanes_dir, lane_w, median_min, walk (CJJ 37)
+ARCH2 = RULES['dual']
+from shapely.geometry import box as _box
+AREA = unary_union([_box(*a['bbox']) for a in RULES['areas'] if a['id'] in RULES['active']])   # Z1+ only inside (area by area)
+ll = lambda x, z: (LON0 + x / MX, LAT0 - z / MY)                                                 # per grade: lanes_dir, lane_w, median_min, walk (CJJ 37)
 
 def _num(v):
     try: return float(str(v).split(';')[0].split()[0])
@@ -88,10 +91,20 @@ def _rec(L, a, b, dd):
     side = 1 if (-tz) * (q.x - m.x) + tx * (q.y - m.y) > 0 else -1
     return (b, float(np.percentile(dd, 10)), float(np.median(dd)), side)
 
-def dual_widths(roads, pr):
+def pieces(p_lonlat, G=None):
+    """split a way (lon/lat list) at the active-area boundary → [(lon/lat list, inside bool)]; cut points become new vertices."""
+    G = AREA if G is None else G; L = LineString([xz(*q) for q in p_lonlat]); out = []
+    for geom, ins in ((L.intersection(G), True), (L.difference(G), False)):
+        for g in getattr(geom, 'geoms', [geom]):
+            if g.is_empty or g.geom_type != 'LineString' or g.length < 0.5: continue
+            out.append(([ll(x, z) for x, z in g.coords], ins))
+    return out
+
+def dual_widths(roads, pr, G=None):
     """{road index: dict(w carriageway m, sws {+1: m, -1: m}, D10, arch)} for paired ways (Z1)."""
-    out = {}
+    out = {}; G = AREA if G is None else G
     for a, (b, d10, dmed, side) in pr.items():
+        if not any(LineString([xz(*q) for q in roads[k]['p']]).intersects(G) for k in (a, b)): continue
         t = roads[a]['t']; g = GRADE[t['highway']]; A = ARCH2[g]
         ld = _num(t.get('lanes')) or A['lanes_dir']; ld = max(1, ld)
         cw = ld * A['lane_w'] + 0.5
