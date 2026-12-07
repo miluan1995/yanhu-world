@@ -330,3 +330,9 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - The capture job runs only on a push whose commit message contains `wayback-evidence-capture`; ordinary pushes do not repeatedly download historical imagery.
 - GitHub connector-created commits did not produce a workflow run in the observed run lookup, so no capture has been executed from this chat. To trigger it, push an empty commit from a normal Git client on this branch with message `wayback-evidence-capture`.
 - This note does not assert that any imagery has been acquired. The capture job result and artifact must be inspected before using imagery as identity evidence.
+
+## Capture trigger commit (2026-12-08)
+
+- Trigger requested through the repository integration using the explicit commit-message token `wayback-evidence-capture`.
+- Expected job: `wayback-b06475-capture`; expected artifact: `wayback-b06475-evidence`.
+- Evidence status remains pending until the workflow completes and its artifact is inspected.
