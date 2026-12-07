@@ -19,6 +19,12 @@
   (walls bisected at +0.6 m), ray-occlusion crevice darkening, drip shadow under overhangs → COLOR_0 **alpha** (1 = neutral;
   rgb stays the paint colour). streets.js `vcwPatch` applies it on the street wall / roof materials (`?vcw=0` off); `STREETS_VCW=0` skips the bake.
 
+- `prototypes.py` — street archetypes from the data (class/width/name + the frontage buildings) and the
+  block definitions that follow: `python3 tools/streets/prototypes.py` (table + coverage), `--json`,
+  `--emit-blocks DIR` (writes a `<BLOCK>.json` per street: ids + centreline, the same contract gen_block.py
+  reads), `--check F1` (overlap with the hand-written block). The archetype table and the measured numbers
+  are in docs/street-prototypes.md.
+
 Built in Actions only (`.github/workflows/streets.yml` artifact; `.github/actions/streets` for shots / pages); generated
 files and reference photos are never committed. Every estimated value is flagged 【估】 in the node extras and block JSON.
 
