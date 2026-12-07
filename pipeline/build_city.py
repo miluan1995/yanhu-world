@@ -125,15 +125,18 @@ if os.environ.get('CITY_PHOTOFAC', '1') == '1' and os.path.exists(_pf):
 else: PHOTO_CLS = {}
 print('photo facades', PHOTO_STATS, 'classes', sorted(PHOTO_CLS))
 # city-zone-1 Z0 + Z2 (CITY_ZONE=1 only): zones per building (computed once, reused for zones.json), then active-area buildings
-# are cut back off the carriageway + clearance or dropped (tools/city/zones.py z2). Unset → nothing here runs, B as main.
-Z2S = None
+# are cut back off the carriageway + clearance or dropped (tools/city/zones.py z2), then turned onto their zone axis (z3).
+# Unset → nothing here runs, B as main.
+Z2S = Z3S = None
 if os.environ.get('CITY_ZONE') == '1':
     _zs0 = importlib.util.spec_from_file_location('zones', os.path.join(HERE, '..', 'tools', 'city', 'zones.py'))
     _ZM0 = importlib.util.module_from_spec(_zs0); _zs0.loader.exec_module(_ZM0)
     _osm0 = json.load(open(os.path.join(SRC, 'osm_city.json')))
     _Z = _ZM0.zones(B, _osm0)
     B, Z2S = _ZM0.z2(B, _osm0['roads'], _Z['by_id'])
-    print('zone Z2', Z2S); del _osm0
+    print('zone Z2', Z2S)
+    B, Z3S = _ZM0.z3(B, _osm0['roads'], _Z['by_id'], _Z['blocks'])   # Z3: turn onto the zone axis (≤ 15°, active area only)
+    print('zone Z3', Z3S); del _osm0
 by_tile = {}
 for b in B:
     tc = int((b['x'] - X0) // TS); tr = int((b['z'] - Z0) // TS)
@@ -1090,7 +1093,7 @@ if lod2_parts:
 fstats.update({k: v for k, v in TOWER_STATS.items() if ROWS is None or ROWS[0] == 0})   # counted once (row group 0)
 manifest['facade_stats'] = dict(fstats); manifest['photo_facades'] = PHOTO_STATS
 if ZONE:   # city-zone-1 Z0: zone per building (+ block axis) → zones.json beside the tiles (row group 0 writes it)
-    manifest['zone'] = dict(_Z['stats'], dual_ways=len(ZW), active=ZM.RULES['active'], rules='tools/city/zone_rules.json', z2=Z2S)
+    manifest['zone'] = dict(_Z['stats'], dual_ways=len(ZW), active=ZM.RULES['active'], rules='tools/city/zone_rules.json', z2=Z2S, z3=Z3S)
     if ROWS is None or ROWS[0] == 0:
         json.dump(dict(blocks=_Z['blocks'], b={str(k): v for k, v in _Z['by_id'].items()}), open(os.path.join(OUT, 'zones.json'), 'w'), separators=(',', ':'))
 json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))

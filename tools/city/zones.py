@@ -296,6 +296,107 @@ def axis_share(B, by_id, blocks, tol=10.0, G=None):
         d = abs((a - ax[bk] + 45) % 90 - 45); n += 1; k += d <= tol
     return dict(in_blocks=n, within_tol=k, pct=round(100.0 * k / max(1, n), 1), not_in_block=cell, tol_deg=tol)
 
+# ------------------------------------------------------------------------------------------------------------- Z3 alignment
+# Z3 (active area only, after Z2): each building turns about its centroid onto its zone's alignment axis (zone_rules.json
+# 'align'): street = direction of the nearest carriageway within Z3_STREET_M of the footprint (else the block / cell axis);
+# block_axis = its street block's axis (else cell axis); cell_axis = area-weighted axis of its 200 m cell. Only when the residual
+# is ≤ snap_max_deg (15°, 【估】) — real buildings further off stay as they are and are counted. A turn is undone when the turned
+# footprint would reach the Z2 clearance band (> 0.5 m²) or add > 1 m² of overlap with a neighbour. z2_keep buildings never turn.
+Z3_STREET_M = 60.0
+
+def _segs(roads, G, ZW):
+    out = []
+    for i, r in enumerate(roads):
+        w = _w_main(r)
+        if not w or len(r['p']) < 2 or LineString([xz(*q) for q in r['p']]).distance(G) > 60: continue
+        c = r['t'].get('highway')
+        for p, ins in (pieces(r['p'], G) if i in ZW else [(r['p'], True)]):
+            dual = i in ZW and ins
+            out.append((i, LineString([xz(*q) for q in p]), (ZW[i]['w'] if dual else w) / 2, max(ZW[i]['sws'].values()) if dual else Z2_WALK.get(c, 0.0)))
+    return out
+
+def _tangent(L, P):
+    d = L.project(P.centroid); a = L.interpolate(max(0.0, d - 2.0)); b = L.interpolate(min(L.length, d + 2.0))
+    return math.degrees(math.atan2(b.y - a.y, b.x - a.x)) % 180.0
+
+def _d90(a, t): return (a - t + 45.0) % 90.0 - 45.0
+
+def _rot(p, cx, cz, deg):
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return [[round(cx + (x - cx) * c - (z - cz) * s, 2), round(cz + (x - cx) * s + (z - cz) * c, 2)] for x, z in p]
+
+def z3_targets(B, roads, by_id, blocks, ZW=None, G=None):
+    """→ {building i: (target axis deg mod 90, source)} for area buildings (street / block / cell)."""
+    G = AREA if G is None else G; ZW = dual_widths(roads, pairs(roads), G) if ZW is None else ZW
+    segs = _segs(roads, G, ZW); T = STRtree([s[1] for s in segs]); bax = {bl['k']: bl['axis'] for bl in blocks}
+    AL = {k: v.get('align', 'street') for k, v in RULES['zones'].items()}; CM = RULES['classify']['cell_m']
+    inA = [b for b in B if G.contains(Point(b['x'], b['z']))]
+    cells = defaultdict(list)
+    for b in inA: cells[(int(b['x'] // CM), int(b['z'] // CM))].append(b)
+    cax = {k: axis(v)[0] for k, v in cells.items()}
+    out = {}
+    for b in inA:
+        zn, bk = by_id.get(b['i']) or ('RES', -1); al = AL.get(zn, 'street'); P = Polygon(b['p'])
+        ca = cax.get((int(b['x'] // CM), int(b['z'] // CM))); ba = bax.get(bk) if bk >= 0 else None
+        t = None
+        if al == 'street':
+            hits = [segs[j] for j in T.query(P.buffer(Z3_STREET_M))]
+            if hits:
+                i, L, hw, sw = min(hits, key=lambda s: s[1].distance(P))
+                if L.distance(P) <= Z3_STREET_M: t = (_tangent(L, P) % 90.0, 'street')
+        if t is None and al in ('street', 'block_axis') and ba is not None: t = (ba, 'block')
+        if t is None and ca is not None: t = (ca, 'cell')
+        if t is not None: out[b['i']] = t
+    return out
+
+def z3(B, roads, by_id, blocks, ZW=None, G=None):
+    """turn active-area buildings onto their zone axis (≤ snap_max_deg). → (new B list, stats)."""
+    G = AREA if G is None else G; ZW = dual_widths(roads, pairs(roads), G) if ZW is None else ZW
+    SB = {k: (v.get('setback_m') or [0])[0] for k, v in RULES['zones'].items()}
+    SM = {k: v.get('snap_max_deg', 15) for k, v in RULES['zones'].items()}
+    tg = z3_targets(B, roads, by_id, blocks, ZW, G)
+    segs = _segs(roads, G, ZW); T = STRtree([s[1] for s in segs])
+    idx = {b['i']: k for k, b in enumerate(B)}; NB = list(B)
+    near = [k for k, b in enumerate(B) if G.buffer(80).contains(Point(b['x'], b['z']))]
+    PT = STRtree([Polygon(B[k]['p']).buffer(0) for k in near]); polys = {k: Polygon(B[k]['p']).buffer(0) for k in near}
+    st, zc, src = Counter(), Counter(), Counter()
+    for i, (t, how) in tg.items():
+        k = idx[i]; b = B[k]; zn = (by_id.get(i) or ('RES', -1))[0]; st['in_area'] += 1
+        if b.get('z2') == 'keep': st['keep'] += 1; continue
+        a, _ = obb_angle(b['p'])
+        if a is None: continue
+        d = -_d90(a, t)
+        if abs(d) <= 0.5: st['already'] += 1; continue
+        if abs(d) > SM.get(zn, 15): st['too_far'] += 1; zc['far_' + zn] += 1; continue
+        P0 = polys[k]; c = P0.centroid; q = _rot(b['p'], c.x, c.y, d); P1 = Polygon(q).buffer(0)
+        bad = any(L.buffer(hw + max(sw, SB.get(zn, 0) or 0), cap_style=2, join_style=2).intersection(P1).area > 0.5
+                  for _, L, hw, sw in (segs[j] for j in T.query(P1.buffer(20))))
+        if bad: st['undo_road'] += 1; continue
+        ov0 = ov1 = 0.0
+        for j in PT.query(P1.buffer(1)):
+            m = near[j]
+            if m == k: continue
+            Q = polys[m]; ov0 += Q.intersection(P0).area; ov1 += Q.intersection(P1).area
+        if ov1 > ov0 + 1.0: st['undo_overlap'] += 1; continue
+        polys[k] = P1; NB[k] = dict(b, p=q, z3=round(d, 1)); st['turned'] += 1; zc['turn_' + zn] += 1; src[how] += 1
+    return NB, dict(st, by_zone=dict(zc), target_src=dict(src))
+
+def z3_share(B, roads, by_id, blocks, tol=10.0, ZW=None, G=None, tg=None):
+    """% of area buildings within ±tol° (mod 90) of (a) their zone axis (Z3 targets) and (b) the nearest carriageway ≤ 60 m."""
+    G = AREA if G is None else G; ZW = dual_widths(roads, pairs(roads), G) if ZW is None else ZW
+    tg = z3_targets(B, roads, by_id, blocks, ZW, G) if tg is None else tg
+    segs = _segs(roads, G, ZW); T = STRtree([s[1] for s in segs]); n = k = nr = kr = 0
+    for b in B:
+        if b['i'] not in tg: continue
+        a, _ = obb_angle(b['p'])
+        if a is None: continue
+        n += 1; k += abs(_d90(a, tg[b['i']][0])) <= tol
+        P = Polygon(b['p']); hits = [segs[j] for j in T.query(P.buffer(Z3_STREET_M))]
+        if hits:
+            L = min(hits, key=lambda s: s[1].distance(P))[1]
+            if L.distance(P) <= Z3_STREET_M: nr += 1; kr += abs(_d90(a, _tangent(L, P) % 90.0)) <= tol
+    return dict(n=n, zone_axis_pct=round(100.0 * k / max(1, n), 1), near_road_n=nr, near_road_pct=round(100.0 * kr / max(1, nr), 1), tol_deg=tol)
+
 if __name__ == '__main__':
     SRC = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else None
     osm = json.load(open(os.path.join(SRC, 'osm_city.json'))); B = json.load(open(os.path.join(SRC, 'buildings_city.json')))
