@@ -119,8 +119,13 @@ vec3 yhS2(vec3 col, vec3 off) {
 // sky-1h: weight of the AP over the legacy fog by distance (?s2apfix=1: 0 below 0.5 km → 1 beyond 1.5 km; else 1)
 float yhS2W(vec3 off) { return uS2Fix > 0.5 ? smoothstep(500.0, 1500.0, length(off)) : 1.0; }
 // sky-farap-1: ?s2farcap=c → AP colour scaled down to ≤ c × the legacy fog result's luminance (hue kept); off when c ≤ 0
+// sky-farcap-clamp: P2 (farcap only) showed a clipped bloom core at the platform horizon while P1/S5 were clean → guard the
+// cap path: non-finite / >65000 (fp16 overflow) inputs fall back (ap → legacy colour, leg → 0), both clamped to [0, 64] scene
+// units, ratio denominator ≥ 1e-4 and the scale clamped to [0, 1] (a negative/≈0 legacy luminance could flip/blow the ratio).
+bool yhS2Bad(vec3 v) { return any(notEqual(v, v)) || any(greaterThan(abs(v), vec3(65000.0))); }
 vec3 yhS2Cap(vec3 leg, vec3 ap) { if (uS2Cap <= 0.0) return ap; const vec3 S2LY = vec3(0.2126, 0.7152, 0.0722);
-  float la = dot(ap, S2LY), lc = uS2Cap * dot(leg, S2LY); return la > lc ? ap * (lc / max(la, 1e-6)) : ap; }
+  leg = yhS2Bad(leg) ? vec3(0.0) : clamp(leg, 0.0, 64.0); ap = yhS2Bad(ap) ? leg : clamp(ap, 0.0, 64.0);
+  float la = max(dot(ap, S2LY), 1e-4), lc = max(uS2Cap * dot(leg, S2LY), 0.0); return ap * clamp(lc / la, 0.0, 1.0); }
 `;
 export const S2_GLSL = GATLAS;   // for ShaderMaterials (vclouds.js layer): same lookups, uniforms via s2Uniforms
 // sky-1e: only programs whose material got s2Uniforms() declare the atlas sampler (YH_S2U). A sampler2D with no uniform binding
