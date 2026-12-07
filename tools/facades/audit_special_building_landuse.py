@@ -180,7 +180,7 @@ def audit(buildings, landuse):
             "candidate": CLASS_BUILDING_TAG.get(primary_class, "") if primary_class else "",
             "review_flag": (
                 "no_landuse_overlap" if not ordered else
-                "mixed_landuse" if len(ordered) > 1 and second_area >= primary_area * 0.5 else
+                "mixed_landuse" if len(ordered) > 1 and second_area >= primary_area * 0.25 else
                 "weak_overlap" if coverage < 0.25 else
                 "review" if coverage < 0.60 else
                 "strong_overlap"
