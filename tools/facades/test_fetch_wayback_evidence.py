@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from tools.facades.fetch_wayback_evidence import (
     normalize_catalog,
@@ -49,6 +50,49 @@ class WaybackEvidenceTests(unittest.TestCase):
         }
         records = normalize_catalog(payload)
         self.assertEqual([r["release_date"] for r in records], ["2023-12-07", "2024-01-15"])
+
+    @patch("tools.facades.fetch_wayback_evidence.request_bytes")
+    @patch("tools.facades.fetch_wayback_evidence.request_json")
+    def test_same_size_different_tile_content_is_kept(self, mock_json, mock_bytes):
+        from tools.facades.fetch_wayback_evidence import changed_releases
+
+        mock_json.return_value = {"valid": True, "size": [1200]}
+        mock_bytes.side_effect = [b"first-image", b"second-img"]
+        catalog = [
+            {"release_date": "2024-01-01", "releaseNum": 1,
+             "itemURL": "https://example.test/MapServer/tile/1/{level}/{row}/{col}",
+             "tile_base": "https://example.test/MapServer"},
+            {"release_date": "2024-02-01", "releaseNum": 2,
+             "itemURL": "https://example.test/MapServer/tile/2/{level}/{row}/{col}",
+             "tile_base": "https://example.test/MapServer"},
+        ]
+        changed = changed_releases(catalog, 18, 1, 2)
+        self.assertEqual(len(changed), 2)
+        self.assertNotEqual(changed[0]["tile_sha256"], changed[1]["tile_sha256"])
+        self.assertEqual(changed[0]["_tile_data"], b"first-image")
+        self.assertEqual(changed[1]["_tile_data"], b"second-img")
+
+    @patch("tools.facades.fetch_wayback_evidence.request_bytes")
+    @patch("tools.facades.fetch_wayback_evidence.request_json")
+    def test_identical_tile_content_is_deduplicated_even_if_size_differs(self, mock_json, mock_bytes):
+        from tools.facades.fetch_wayback_evidence import changed_releases
+
+        mock_json.side_effect = [
+            {"valid": True, "size": [1200]},
+            {"valid": True, "size": [1300]},
+        ]
+        mock_bytes.side_effect = [b"same-image", b"same-image"]
+        catalog = [
+            {"release_date": "2024-01-01", "releaseNum": 1,
+             "itemURL": "https://example.test/MapServer/tile/1/{level}/{row}/{col}",
+             "tile_base": "https://example.test/MapServer"},
+            {"release_date": "2024-02-01", "releaseNum": 2,
+             "itemURL": "https://example.test/MapServer/tile/2/{level}/{row}/{col}",
+             "tile_base": "https://example.test/MapServer"},
+        ]
+        changed = changed_releases(catalog, 18, 1, 2)
+        self.assertEqual(len(changed), 1)
+        self.assertEqual(changed[0]["tile_sha256"], __import__("hashlib").sha256(b"same-image").hexdigest())
 
     def test_urls_are_derived_from_item_template(self):
         item = {

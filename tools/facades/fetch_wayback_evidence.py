@@ -7,6 +7,7 @@ per-location source metadata; it never edits building classifications.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -98,16 +99,29 @@ def tile_url(item: dict, zoom: int, x: int, y: int) -> str:
 
 
 def changed_releases(catalog: list[dict], zoom: int, x: int, y: int, pause: float = 0.0) -> list[dict]:
-    changed, previous_size = [], None
+    """Return releases with distinct tile content, not merely distinct byte sizes.
+
+    Esri's size-only filter is faster but can exclude unique same-size tiles.
+    Fetching and hashing the center tile mirrors the full-content comparison
+    mode and retains same-size imagery updates.
+    """
+    changed, previous_digest = [], None
     for item in catalog:
         payload = request_json(tilemap_url(item, zoom, x, y))
         sizes = payload.get("size") or []
         size = sizes[0] if sizes else None
         if not payload.get("valid", False) or size is None:
             continue
-        if size != previous_size:
-            changed.append({**item, "tile_size": size})
-            previous_size = size
+        tile = request_bytes(tile_url(item, zoom, x, y))
+        digest = hashlib.sha256(tile).hexdigest()
+        if digest != previous_digest:
+            changed.append({
+                **item,
+                "tile_size": size,
+                "tile_sha256": digest,
+                "_tile_data": tile,
+            })
+            previous_digest = digest
         if pause:
             time.sleep(pause)
     return changed
@@ -141,7 +155,7 @@ def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0
     changed = changed_releases(catalog, zoom, x, y, pause)
     records = []
     for item in changed:
-        tile = request_bytes(tile_url(item, zoom, x, y))
+        tile = item.pop("_tile_data")
         stem = f'{item["release_date"]}_r{item.get("releaseNum", "unknown")}'
         image_path = out_dir / f"{stem}.jpg"
         image_path.write_bytes(tile)
