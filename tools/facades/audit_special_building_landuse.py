@@ -116,6 +116,11 @@ def audit(buildings, landuse):
     geoms = [f["geometry"] for f in landuse]
     tree = STRtree(geoms) if geoms else None
     identity = {id(g): i for i, g in enumerate(geoms)}
+    landuse_area_by_class = {}
+    for category in {f["category"] for f in landuse}:
+        landuse_area_by_class[category] = unary_union(
+            [f["geometry"] for f in landuse if f["category"] == category]
+        ).area
     rows = []
     for bid, b in buildings.items():
         footprint = b["geometry"]
@@ -162,8 +167,8 @@ def audit(buildings, landuse):
             "primary_overlap_m2": round(primary_area, 2),
             "primary_building_coverage_pct": round(coverage * 100, 2),
             "primary_landuse_coverage_pct": round(
-                primary_area / primary_feature["geometry"].area * 100, 2
-            ) if primary_feature and primary_feature["geometry"].area else 0.0,
+                primary_area / landuse_area_by_class[primary_class] * 100, 4
+            ) if primary_class and landuse_area_by_class.get(primary_class, 0) else 0.0,
             "all_intersections_building_coverage_pct": round(
                 min(all_union.area / building_area, 1.0) * 100, 2
             ) if all_union is not None and building_area else 0.0,
