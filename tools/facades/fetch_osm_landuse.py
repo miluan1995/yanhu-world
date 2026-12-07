@@ -18,9 +18,12 @@ from shapely.geometry import LineString, Polygon
 from shapely.ops import polygonize, unary_union
 
 BBOX = (35.000, 110.982, 35.036, 111.018)  # south, west, north, east
+# Public global instances; queried sequentially for this one-off city audit.
 OVERPASS = (
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://ovp.dresel.systems/api-as/interpreter",
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
 )
 
 def request_overpass(endpoint: str, query: str, timeout: int):
@@ -86,17 +89,23 @@ out body geom;
 """
     data = None
     errors = []
+    # Try each global instance once per round, then back off. A failed mirror
+    # must never be interpreted as an empty OSM result.
     for attempt in range(args.retries + 1):
         for endpoint in OVERPASS:
             try:
-                data = request_overpass(endpoint, query, args.timeout)
+                candidate = request_overpass(endpoint, query, args.timeout)
+                if not isinstance(candidate, dict) or not isinstance(candidate.get("elements"), list):
+                    raise ValueError("Overpass response is not a JSON elements document")
+                data = candidate
                 break
             except Exception as exc:
-                errors.append(f"{endpoint}: {exc}")
+                errors.append(f"attempt {attempt + 1} {endpoint}: {exc}")
+                time.sleep(1)
         if data is not None:
             break
         if attempt < args.retries:
-            time.sleep(3 * (attempt + 1))
+            time.sleep(8 * (attempt + 1))
     if data is None:
         raise SystemExit("Overpass request failed:\n" + "\n".join(errors))
 
