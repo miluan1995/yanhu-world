@@ -5,11 +5,11 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 建筑模块 |
-| 最新版本 | **v4** |
+| 最新版本 | **v5** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | det-bldg-1 / 13038e0 |
-| 开关 | ?bldg2=1 (R3 weathering: &bage=1) |
+| 分支 / 提交 | det-bldg-1 / 99841be |
+| 开关 | ?bldg2=1 (R3: &bage=1, R4: &bage=2) |
 | 面数 hi / lo | 0 / 0 |
 | draws | 0 |
 | LOD 距离 (m) | facade_detail_px |
@@ -29,7 +29,7 @@
 
 ## Lookdev
 - 镜头: lookdev_bldg_2m_noon, lookdev_bldg_15m_noon, lookdev_bldg_80m_noon, lookdev_bldg_night_night
-- 最新运行: R3: B3_off (&bldg2=1) / B3_on (&bldg2=1&bage=1) dispatched 2026-12-07 (run ids in REPORT §R3) — unscored; R2 B2_on 47841511501 eye PASS
+- 最新运行: R4: B4_off (main facade &bldg2=0) / B4_on (&bldg2=1&bage=2) — run ids in REPORT §R4
 - 图: ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_15m_noon.jpg (+2m/80m/night)
 
 ## 真实规格/参照
@@ -46,6 +46,7 @@
 - R3 做旧待 lookdev 目检 (15 m 窗台两端流痕/基座溅污, L* ≤1)
 - 锈色 #7a5a44 与流痕长度【估】, 未对照本地照片
 - atlas 样式 1/3 画的空调下无锈痕 (仅 kit 外机)
+- R4 杂物为着色器平面贴花(防盗笼/晾衣/管线无几何), 2 m 近看无体积; 夜间亮窗不被防盗笼/衣物遮挡 (windows.js 未改)
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
@@ -54,3 +55,4 @@
 | v2 | 2026-12-06 | 504596e (rebased from 4e51b34) | det-bldg-1 R1: 窗台 ≥0.90 m + 0.12 m 窗洞视差 + 0.06 m 窗台/阴影; 0 tris 0 B; gate PASS (reveal 偏弱) |
 | v3 | 2026-12-07 | b8de79e | det-bldg-1 R2: 窗洞侧壁/顶壁按视线出射深度着色 + 头部阴影 0.18 m + 接触 AO, 仅近景 (80 m 同 R1); 0 tris 0 B; off sha1 cf5ab7dc4d9d 不变 |
 | v4 | 2026-12-07 | 13038e0 | det-bldg-1 R3 (&bage=1): M5 做旧 — 窗台两端流痕/浅色窗台白痕/空调托架锈痕/楼层带飞溅/基座饱和暗/world grime/逐楼楼龄; 0 tris 0 B 0 draw; off + bldg2 sha1 不变 |
+| v5 | 2026-12-08 | 99841be | det-bldg-1 R4 (&bage=2): 明显做旧(不保均值) + 逐楼色调 + 檐下冲刷带/墙根泛碱泛黄/补刷色块 + 防盗笼/晾衣/管线/加空调; 0 tex B 0 draw; off/bldg2/bage=1 sha1 不变 |

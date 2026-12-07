@@ -5,11 +5,11 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 建筑模块 |
-| 最新版本 | **v4** |
+| 最新版本 | **v5** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | det-bldg-1 / 13038e0 |
-| 开关 | ?bldg2=1 (R3 weathering: &bage=1) |
+| 分支 / 提交 | det-bldg-1 / 99841be |
+| 开关 | ?bldg2=1 (R3: &bage=1, R4: &bage=2) |
 | 面数 hi / lo | 0 / 0 |
 | draws | 0 |
 | LOD 距离 (m) | facade_detail_px |
@@ -28,7 +28,7 @@
 
 ## Lookdev
 - 镜头: lookdev_bldg_2m_noon, lookdev_bldg_15m_noon, lookdev_bldg_80m_noon, lookdev_bldg_night_night
-- 最新运行: R3: B3_off (&bldg2=1) / B3_on (&bldg2=1&bage=1) dispatched 2026-12-07 (run ids in REPORT §R3) — unscored; R2 B2_on 47841511501 eye PASS
+- 最新运行: R4: B4_off (main facade &bldg2=0) / B4_on (&bldg2=1&bage=2) — run ids in REPORT §R4
 - 图: ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_2m_noon.jpg (+15m/80m/night; fscore ws:work/det-bldg-1/fscore.txt)
 
 ## 真实规格/参照
@@ -38,6 +38,7 @@
 ## 已知缺口
 - R2 摩尔纹修复待 lookdev 目检 (15 m 掠射 / 80 m)
 - kit-1 标记 partial
+- R4 杂物为着色器平面贴花(防盗笼/晾衣/管线无几何), 2 m 近看无体积; 夜间亮窗不被防盗笼/衣物遮挡 (windows.js 未改)
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
@@ -46,3 +47,4 @@
 | v2 | 2026-12-06 | 504596e (rebased from 4e51b34) | det-bldg-1 R1: 200×100 暗缝 → 45×95 浅灰缝 5.5 mm 半砖错缝 + 20 mm 伸缩缝; 0 tris 0 B; gate PASS (80 m 均值 +1…+4 RGB, 不变暗; GL 0) |
 | v3 | 2026-12-07 | b8de79e | det-bldg-1 R2: 砖缝按轴盒滤波 + 各自 fwidth 淡出到均值 (竖缝/砖色差随行高淡出), 消掠射摩尔纹; 0 tris 0 B |
 | v4 | 2026-12-07 | 13038e0 | det-bldg-1 R3 (&bage=1): 面砖墙流痕短而成条 (按砖缝断开), 涂料墙长而散; 0 tris 0 B |
+| v5 | 2026-12-08 | 99841be | det-bldg-1 R4 (&bage=2): 明显做旧(不保均值) + 逐楼色调 + 檐下冲刷带/墙根泛碱泛黄/补刷色块 + 防盗笼/晾衣/管线/加空调; 0 tex B 0 draw; off/bldg2/bage=1 sha1 不变 |
