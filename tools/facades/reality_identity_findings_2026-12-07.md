@@ -98,3 +98,15 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - Mapcarta's reference coordinate for OSM way/473467133 “公园道壹号” is 110.98104E, 35.01747N. The B06475 footprint centroid (110.981356E, 35.016314N) is approximately 131.7 m from that reference point. The reference point is not the residential polygon boundary or a surveyed entrance, so this distance cannot establish parcel membership.
 - The derived B06475 footprint envelope extends from about 50 m south of the Mapcarta reference latitude to about 50 m north of it; the residential polygon's actual boundary must be inspected before concluding whether the footprint lies inside, outside, or straddles the parcel. Existing exact overlay results (48.1914% intersection with residential polygon; 10.6843% with computer-city polygon) remain the controlling geometry evidence pending independent validation.
 - Decision: no classification, footprint, or GLB changes. The coordinate check narrows the issue to a boundary-level comparison and reinforces that centroid-to-centroid distance is not a valid parcel-membership test.
+
+
+## B06475 — address-level cross-check for computer-city POIs (2026-12-08)
+
+- Multiple independent commercial/service listings place the Yuncheng “西郊电脑城 / 红旗西街电脑城” cluster at 红旗西街448号. Examples include ZOL's Lenovo dealer listings, City8's mapped listing for the Lenovo commercial store, and a Dell China service-location PDF listing a repair point inside “电脑城C区西一楼2-3号”. Sources:
+  - https://www.zol.com/shop/yuncheng_s57.html
+  - https://ditu.city8.com/yuncheng/shopping/82lbj67d0g7hb91cdb
+  - https://i.dell.com/sites/doccontent/app-merchandizing/esupport/flatcontent/consumer/zh/Documents/China_Dell_CIS_FY16_20150203_1.pdf#page=41
+- Amap's POI listing for an ASUS store at the computer-city entrance gives 35.014554N, 110.987941E and the address “红旗西街电脑城门口1-2号”: https://www.amap.com/place/B0JGS7G7O2. This is a shop/entrance POI, not the computer-city parcel centroid or footprint. Its coordinate reference is not documented in the listing; do not directly compare it with the project's WGS84-derived B06475 coordinates without datum normalization.
+- The above address-level records corroborate that a computer-city commercial cluster exists at 红旗西街448号, but they do not establish that OSM way/376498939 is correctly located, nor that B06475 is part of that complex. The POI coordinate is also not a substitute for the polygon boundary.
+- The property listing for 公园道一号 still provides site-level residential evidence (small high-rise residential buildings, 河东西街 area, 2015 completion), but no exact building number or parcel geometry.
+- Decision: keep both OSM overlap conflicts open. Do not classify B06475 as computer-city or residential based on address strings, POI proximity, or current OSM polygons alone. Next evidence required: datum-normalized geocoded entrances plus dated aerial/street-level imagery or a cadastral/building-number plan that visibly matches the target footprint.
