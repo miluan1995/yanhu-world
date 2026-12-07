@@ -59,7 +59,7 @@ export function installMatId(renderer, scene, camera) {
       if (id === undefined) { id = keys.length; seen.set(k, id); keys.push(k); }
       targets.push([o, id]);
     });
-    return { keys, targets };
+    return { keys, targets, transparent };
   };
 
   const idMat = (id) => new THREE.ShaderMaterial({
@@ -71,7 +71,7 @@ export function installMatId(renderer, scene, camera) {
 
   const capture = () => {
     if (!on) return null;
-    const { keys, targets } = build();
+    const { keys, targets, transparent } = build();
     if (!targets.length) return null;
     const w = Math.min(1024, renderer.domElement.width) || 1024;
     const h = Math.round(w * (renderer.domElement.height / renderer.domElement.width)) || 576;
