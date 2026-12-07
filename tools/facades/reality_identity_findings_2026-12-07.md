@@ -127,3 +127,15 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
   5. Georeference/align the image to stable road intersections, then overlay the B06475 project footprint and both OSM polygons. Record residual alignment error; do not interpret sub-error boundary slivers as real overlap.
   6. Save original tiles, metadata JSON, release catalog snapshot, coordinate transform, overlay output and a contact sheet under a dedicated evidence artifact directory before changing any building class.
 - Decision: Wayback is the selected next imagery source, but B06475 remains industrial/unverified until actual image tiles and per-location capture metadata are obtained and inspected.
+
+
+## Wayback acquisition implementation (2026-12-08)
+
+- Added `tools/facades/fetch_wayback_evidence.py` as a network-enabled, evidence-only acquisition utility. It reads the live Esri Wayback catalog, parses release dates from catalog labels (never sorts by release number), derives tile service base URLs from each `itemURL`, calculates XYZ tile coordinates, checks the local tilemap resource, downloads only releases whose center-tile byte size changes, retrieves the matching metadata `identify` response, and writes original JPEG tiles plus catalog/metadata JSON and a manifest.
+- Default target is B06475 WGS84 center 110.981356E, 35.016314N at zoom 18. Run from repository root:
+  `python tools/facades/fetch_wayback_evidence.py --out artifacts/wayback/B06475`
+- Added `tools/facades/test_fetch_wayback_evidence.py` for XYZ coordinate math, polar clamping/validation, catalog date parsing, chronological sorting independent of release number, and tile/tilemap URL construction.
+- Evidence caveat: local-change filtering currently uses the tilemap byte-size signal. Equal-sized imagery updates can theoretically be missed; for high-confidence final review, compare candidate tile hashes against adjacent releases or inspect all release tiles if the center-tile size remains unchanged across a suspected change window.
+- Metadata is saved verbatim. Adjudication must extract the actual source acquisition date from `SRC_DATE`/`SRC_DATE2` and record provider/sensor/resolution fields; the Wayback release date is not a substitute.
+- Network acquisition has not yet been executed in this environment: the Esri S3 catalog and tile endpoints were not reachable through the available retrieval channel. The script is committed for execution in the repository's normal Python/network environment; no image or capture date is claimed as acquired.
+- No classification, footprint, or GLB changes were made.
