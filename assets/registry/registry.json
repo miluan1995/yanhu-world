@@ -2170,10 +2170,10 @@
    "id": "bm.bay_slab",
    "zh": "板楼标准开间",
    "category": "建筑模块",
-   "version": "v2",
+   "version": "v3",
    "status": "branch_only",
    "branch": "det-bldg-1",
-   "commit": "4e51b34",
+   "commit": "b8de79e",
    "flag": "?bldg2=1",
    "live_version": "v1",
    "sources": [
@@ -2191,7 +2191,7 @@
      ]
     }
    ],
-   "impl_note": "bldg2: glass bottom ≥0.90 m (opening 0.87 m), frame+glass recessed 0.12 m【估】 by analytic view-ray parallax with jamb/soffit/sill-top shading + head shadow; sill 0.06 m lit + 0.05 m shadow (0.04 m projection); residential storey 2.80 m in lookdev (GB 50096-2011 5.5.1).",
+   "impl_note": "bldg2: glass bottom ≥0.90 m (opening 0.87 m), frame+glass recessed 0.12 m【估】 by analytic view-ray parallax; R2: reveal face picked by the ray's exit depth (soffit .40 / sill top 1.06 / jambs .66, AO ×.70 toward the frame), head shadow 0.18 m ×.50, 6 cm contact AO, sill 0.06 m lit + 0.05 m shadow ×.50 — R2 shading near only (fades to R1 by ~34 px/bay, 80 m look unchanged); residential storey 2.80 m in lookdev (GB 50096-2011 5.5.1).",
    "tris": {
     "hi": 0,
     "lo": 0,
@@ -2227,7 +2227,7 @@
      "lookdev_bldg_80m_noon",
      "lookdev_bldg_night_night"
     ],
-    "latest_run": "B1_after 47661477784 (before 47661467244) — gate L29 R1 PASS 23:25",
+    "latest_run": "R2: B2_off / B2_on dispatched 2026-12-07 (run ids in REPORT §R2) — unscored; R1 B1_after 47661477784 PASS",
     "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_15m_noon.jpg (+2m/80m/night)"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
@@ -2239,8 +2239,9 @@
     "skill realistic-buildings-webgl"
    ],
    "gaps": [
-    "窗洞 0.12 m 进深在 2 m 掠射视角不明显 (侧壁/顶壁阴影偏弱)",
-    "进深 0.12 m 无国标出处【估】"
+    "R2 reveal 加强待 lookdev 目检 (2 m / 15 m)",
+    "进深 0.12 m 无国标出处【估】",
+    "阴影方向固定为'太阳在上' (非真实太阳方向)"
    ],
    "kit_status": "exists",
    "history": [
@@ -2253,11 +2254,17 @@
     {
      "v": "v2",
      "date": "2026-12-06",
-     "commit": "4e51b34",
+     "commit": "504596e (rebased from 4e51b34)",
      "what": "det-bldg-1 R1: 窗台 ≥0.90 m + 0.12 m 窗洞视差 + 0.06 m 窗台/阴影; 0 tris 0 B; gate PASS (reveal 偏弱)"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-07",
+     "commit": "b8de79e",
+     "what": "det-bldg-1 R2: 窗洞侧壁/顶壁按视线出射深度着色 + 头部阴影 0.18 m + 接触 AO, 仅近景 (80 m 同 R1); 0 tris 0 B; off sha1 cf5ab7dc4d9d 不变"
     }
    ],
-   "next": "det-bldg-1 R2: 加强 reveal 阴影"
+   "next": "R2 lookdev 目检 → 合 main (?bldg2=1 默认关); 之后 R3 阳台/防盗网"
   },
   {
    "id": "bm.bay_balcony",
@@ -2394,10 +2401,10 @@
    "id": "bm.bay_tile_white",
    "zh": "2000s 白瓷砖住宅",
    "category": "建筑模块",
-   "version": "v2",
+   "version": "v3",
    "status": "branch_only",
    "branch": "det-bldg-1",
-   "commit": "4e51b34",
+   "commit": "b8de79e",
    "flag": "?bldg2=1",
    "live_version": "v1",
    "sources": [
@@ -2415,7 +2422,7 @@
      ]
     }
    ],
-   "impl_note": "bldg2: analytic 45×95 mm landscape tile, 5.5 mm light-grey joints, half bond, ±3 % per-tile tone, 20 mm movement joints per bay + per floor (JGJ 126-2015); joint mean kept when faded. Off = KIT_GLSL1 byte-identical (sha1 cf5ab7dc4d9d). Streets path (streetkit aDet tile_w) unchanged.",
+   "impl_note": "bldg2: analytic 45×95 mm landscape tile, 5.5 mm light-grey joints, half bond, ±3 % per-tile tone, 20 mm movement joints per bay + per floor (JGJ 126-2015); joint mean kept when faded. Off = KIT_GLSL1 byte-identical (sha1 cf5ab7dc4d9d). Streets path (streetkit aDet tile_w) unchanged. R2: joints box-filtered per axis (exact pixel coverage) and faded to their mean by their own fwidth; vertical joints + per-tile tone also fade with the row footprint (half-bond offset) → no grazing moiré.",
    "tris": {
     "hi": 0,
     "lo": 0,
@@ -2451,7 +2458,7 @@
      "lookdev_bldg_80m_noon",
      "lookdev_bldg_night_night"
     ],
-    "latest_run": "B1_after 47661477784 (before B0_before 47661467244) — gate L29 R1 PASS 23:25",
+    "latest_run": "R2: B2_off / B2_on dispatched 2026-12-07 (run ids in REPORT §R2) — unscored; R1 B1_after 47661477784 PASS",
     "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_2m_noon.jpg (+15m/80m/night; fscore ws:work/det-bldg-1/fscore.txt)"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
@@ -2461,7 +2468,7 @@
     "skill B5 tile formats"
    ],
    "gaps": [
-    "掠射角瓷砖网格摩尔纹 (需 fwidth 淡出)",
+    "R2 摩尔纹修复待 lookdev 目检 (15 m 掠射 / 80 m)",
     "kit-1 标记 partial"
    ],
    "kit_status": "partial",
@@ -2475,11 +2482,17 @@
     {
      "v": "v2",
      "date": "2026-12-06",
-     "commit": "4e51b34",
+     "commit": "504596e (rebased from 4e51b34)",
      "what": "det-bldg-1 R1: 200×100 暗缝 → 45×95 浅灰缝 5.5 mm 半砖错缝 + 20 mm 伸缩缝; 0 tris 0 B; gate PASS (80 m 均值 +1…+4 RGB, 不变暗; GL 0)"
+    },
+    {
+     "v": "v3",
+     "date": "2026-12-07",
+     "commit": "b8de79e",
+     "what": "det-bldg-1 R2: 砖缝按轴盒滤波 + 各自 fwidth 淡出到均值 (竖缝/砖色差随行高淡出), 消掠射摩尔纹; 0 tris 0 B"
     }
    ],
-   "next": "det-bldg-1 R2 (fwidth fade + 防盗网/阳台)"
+   "next": "R2 lookdev 目检 → 合 main"
   },
   {
    "id": "bm.shop_bay",
@@ -4563,7 +4576,7 @@
    "version": "v1",
    "status": "branch_only",
    "branch": "det-bldg-1",
-   "commit": "4e51b34",
+   "commit": "504596e",
    "flag": "&bcam=2m|15m|80m|night (shots lookdev_bldg_*)",
    "live_version": null,
    "sources": [
@@ -4610,7 +4623,7 @@
     {
      "v": "v1",
      "date": "2026-12-06",
-     "commit": "4e51b34",
+     "commit": "504596e (rebased from 4e51b34)",
      "what": "det-bldg-1 R0: lookdev_bldg 2m/15m/80m/night + fscore.py; all 4 cams hit target (gate 23:25)"
     }
    ],
