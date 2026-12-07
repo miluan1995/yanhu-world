@@ -18,11 +18,11 @@ Scope: B02293, B05534, B06475. This is an evidence ledger, not an authorization 
 - Model center: x=582.37 m, z=-1456.67 m; converted WGS84: 110.997378, 35.028420.
 - The 69-building landuse audit reports no qualifying landuse/amenity overlap for B05534 (building area 5,227.44 m²; review_flag=no_landuse_overlap).
 - A separate nearby-feature audit reports an intersection with OSM way/255803272 named “南风广场”. This is not the same dataset or test as the landuse audit: it is a general OSM feature geometry intersection, not proof that the building is part of the square.
-- Amap lists South Wind Square at 35.027005, 111.003221 (人民北路147号). The model center is approximately 0.56 km away in straight-line distance. Amap/other public descriptions place the square around 河东街、人民路 and 禹都大道 and describe an area of about 200 mu.
+- Amap lists South Wind Square at 35.027005, 111.003221 (人民北路147号), but that coordinate is GCJ-02 while the project center above is WGS84. A direct distance comparison between them is invalid until the coordinate datum is normalized. Public descriptions place the square around 河东街、人民路 and 禹都大道 and describe an area of about 200 mu.
 - Sources:
   - https://www.amap.com/place/B01670025Y
   - https://you.ctrip.com/sight/yuncheng397/135141.html
-- Decision: retain current class as unverified. Inspect OSM way/255803272 boundary geometry and B05534 footprint together; likely investigate boundary overshoot, stale/misaligned polygon, or footprint association before any semantic decision.
+- Decision: retain current class as unverified. The OSM polygon intersection is a real same-dataset geometric warning, but it is not enough to conclude the square is misaligned. Inspect OSM way/255803272 boundary geometry and B05534 footprint together; normalize all external map coordinates to one datum before any distance comparison.
 
 ## B06475 — computer-city / residential overlap; weak evidence only
 
