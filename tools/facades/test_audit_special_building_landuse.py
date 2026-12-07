@@ -1,9 +1,12 @@
 """Regression tests for special-building land-use overlap auditing."""
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from shapely.geometry import Polygon
 
-from tools.facades.audit_special_building_landuse import audit
+from tools.facades.audit_special_building_landuse import audit, load_buildings
 
 
 def feature(category, polygon, name):
@@ -47,6 +50,22 @@ class LanduseOverlapAuditTests(unittest.TestCase):
         self.assertEqual(rows[0]["review_flag"], "no_landuse_overlap")
         self.assertEqual(rows[0]["primary_landuse_class"], "")
 
+
+    def test_repeated_building_id_unions_all_polygon_parts(self):
+        payload = {
+            "b": [
+                {"id": "B00069", "h": 12.0, "p": [[0, 0], [10, 0], [10, 10], [0, 10]]},
+                {"id": "B00069", "h": 12.0, "p": [[20, 0], [30, 0], [30, 10], [20, 10]]},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "buildings.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            buildings, missing = load_buildings(path, {"B00069"})
+        self.assertEqual(missing, [])
+        self.assertEqual(buildings["B00069"]["part_count"], 2)
+        self.assertEqual(buildings["B00069"]["indices"], [0, 1])
+        self.assertAlmostEqual(buildings["B00069"]["geometry"].area, 200.0)
 
 if __name__ == "__main__":
     unittest.main()
