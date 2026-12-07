@@ -61,6 +61,57 @@ FLIP: the pip package `flip-evaluator` (BSD-3) compiles C++ and has no aarch64 w
 Reference stills stay in `<project>/assets/reference/...` and outputs that contain their pixels (triptychs) go to
 `<project>/work/cine/`, outside the repo; `still_metrics.py` refuses an `--out` inside the repo.
 
+## Palette attribution (which surface costs how much)
+A shot's palette error is usually one number, and the fix is usually guessed. `app/src/matid.js` (`?matid=1`)
+renders one extra pass into its own render target and returns a label map (the R byte is the surface id) plus a
+legend, so every pixel can be charged to the surface it belongs to - in the app's own vocabulary
+(`sl-cw`, `sl-water`, `sl-dyke`, `sl-trees`, `kit-ac`, `city-l0`, `decals`, `SkyShader`, ...).
+`tools/cine/qa/palette_attrib.py` then reports, per surface, its pixel share, mean sRGB/Lab, luma p1/p50/p99,
+saturation and spread; with a target colour per surface it also reports CIEDE2000 and ranks the worklist by
+contribution = share x dE00, i.e. the next surface to fix, biggest first.
+
+```
+node tools/shots/matid_shot.mjs http://127.0.0.1:4317/ out 640 360 "" causeway_noon   # frame + mask + legend
+python3 tools/cine/qa/palette_attrib.py --render out/causeway_noon.png --matid out/causeway_noon_matid.png \
+    --legend out/causeway_noon_legend.json --target tools/cine/qa/palette_targets.json --out out/attrib
+python3 tools/cine/qa/palette_attrib.py --selftest        # dE00 against Sharma's test data
+```
+
+For the FLIP side of the same decomposition - which surface costs how much FLIP, and what the
+shot's FLIP would be without it - see **FLIP attribution** below.
+
+Two rules keep the attribution honest. Transparent overlays (mist, glass, water sheets) are skipped in the id pass
+by default, because they would swallow the surface behind them and the error would be charged to the haze
+(`?matidT=1` includes them when the overlay itself is what you are tuning). And the target colours are the
+*photo* colours: the shipped `palette_targets.json` only holds the app's own albedo constants, marked provisional,
+so the ranking is meaningless until they are replaced with samples from the reference corpus. That corpus stays
+local - reference pixels never enter this repository.
+
+## FLIP attribution (which surface costs how much FLIP)
+
+FLIP is the north-star metric - every gate shot has to reach <= 0.30 against the real photo - but it
+arrives as one number per shot. `tools/cine/qa/flip_attrib.py` decomposes it. The vendored FLIP
+returns a per-pixel error map and the metric is its mean, and a mean decomposes exactly over a
+partition of the pixels:
+
+    mean(FLIP) = sum_i  share_i * mean_error_i
+
+so "surface i made perfect" predicts `mean(FLIP) - share_i * mean_error_i`. The report ranks the
+surfaces by contribution (= share x mean error) and prints, per surface, what fraction of the shot's
+FLIP it holds and what the shot's FLIP would be without it. That is an upper bound - a surface can
+never be worse than the reference itself - and it is the number to plan against.
+
+```
+node tools/shots/matid_shot.mjs http://127.0.0.1:4317/ out 640 360 "" causeway_noon   # frame + mask + legend
+python3 tools/cine/qa/flip_attrib.py --reference <local photo>.png --render out/causeway_noon.png \
+    --matid out/causeway_noon_matid.png --legend out/causeway_noon_legend.json --out out/flip
+python3 tools/cine/qa/flip_attrib.py --selftest      # the decomposition adds up; the perturbed band ranks first
+```
+
+The reference photo stays local (same rule as the palette targets). The render is resized with LANCZOS
+to the reference's size and the mask with NEAREST - the same convention as `still_metrics.py`, so the
+numbers line up with the FLIP column of the metrics table.
+
 ## Credits
 - **scenario-labs/skills** (MIT, © 2026 Scenario Inc., commit 0a105d2): `qa/delivery_check.py` and `qa/audit.py`
   copied; `render.mjs`/`lib/cine.mjs` adapt `scenario-kinetic-music-video/scripts/render.mjs` + `render_lib.mjs`
