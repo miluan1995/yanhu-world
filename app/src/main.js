@@ -40,6 +40,13 @@ const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 60
 const Q = new URLSearchParams(location.search).get('q') || 'high';
 const lighting = new Lighting(renderer, scene, camera, { mobile: isMobile, quality: Q });
 window.__yhRegister = (root) => lighting.register(root);
+// material-id mask pass (?matid=1): every pixel of a frame is attributed to the surface it belongs
+// to, so a shot's palette error can be split per surface instead of judged as one number
+// (tools/cine/qa/palette_attrib.py). Opt-in + dynamic import: the default bundle, the default
+// render path and the gate shots stay exactly as they were.
+if (new URLSearchParams(location.search).get('matid') === '1') {
+  const _matid = await import('./matid.js'); _matid.installMatId(renderer, scene, camera);
+}
 // r5: per-frame draw-call accounting (renderer.info over the whole frame: shadow maps + mirror + main + post), exposed
 // as window.__yhDraw for the CI shots (tools/shots) — exclusive counts per render() call, labelled by camera
 renderer.info.autoReset = false;
@@ -49,7 +56,7 @@ renderer.info.autoReset = false;
     _render(s, c);
     const inner = stack.pop(), dc = I.calls - c0 - inner; if (stack.length) stack[stack.length - 1] += I.calls - c0;
     window.__yhPass.push([c === camera ? 'main' : c.isOrthographicCamera ? 'post' : (c.name || c.type), dc]);
-    if (c === camera && stack.length === 0 && window.__yhHist === undefined && window.__frames > 5) {   // one-off: what the main pass draws
+    if (c === camera && stack.length === 0 && !window.__yhMatIdPass && window.__yhHist === undefined && window.__frames > 5) {   // one-off: what the main pass draws
       const L = renderer.renderLists.get(s, 0), h = {};
       for (const it of [...L.opaque, ...L.transmissive, ...L.transparent]) { let o = it.object, k = null; while (o && !k) { k = o.name || null; o = o.parent; }
         k = k || ((it.object.isInstancedMesh ? 'I:' : '') + it.material.type.replace('Material', '') + ':' + it.geometry.type.replace('Geometry', ''));
@@ -674,6 +681,9 @@ renderer.setAnimationLoop(() => {
   window.__yhCull && window.__yhCull.apply(camera);
   renderer.info.reset(); window.__yhPass = [];
   lighting.render(); window.__frames++;
+  // offline capture: hand the just-drawn frame to the tool as a PNG (the compositor screenshot
+  // times out on the heavy views). Opt-in flag, one property check per frame.
+  if (window.__yhGrabCanvas) { window.__yhCanvasData = renderer.domElement.toDataURL('image/png'); window.__yhGrabCanvas = false; }
   { const agg = {}; for (const [k, n] of window.__yhPass) agg[k] = (agg[k] || 0) + n;
     window.__yhDraw = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, passes: agg, culled: window.__yhCull?.hidden, cullN: window.__yhCull?.n, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries }; }
 
