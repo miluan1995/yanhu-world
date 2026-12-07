@@ -2170,18 +2170,19 @@
    "id": "bm.bay_slab",
    "zh": "板楼标准开间",
    "category": "建筑模块",
-   "version": "v3",
+   "version": "v4",
    "status": "branch_only",
    "branch": "det-bldg-1",
-   "commit": "b8de79e",
-   "flag": "?bldg2=1",
+   "commit": "13038e0",
+   "flag": "?bldg2=1 (R3 weathering: &bage=1)",
    "live_version": "v1",
    "sources": [
     {
      "path": "app/src/bldgkit.js",
      "functions": [
       "KIT_GLSL2 (window recess, sill)",
-      "ST storey table"
+      "ST storey table",
+      "KIT_GLSL3 kitAge (M5 weathering)"
      ]
     },
     {
@@ -2189,9 +2190,15 @@
      "functions": [
       "KIT_PX_GLSL view-ray parallax"
      ]
+    },
+    {
+     "path": "app/src/aging.js",
+     "functions": [
+      "ageFacade steps 3+5 skipped on kit pixels under BAGE"
+     ]
     }
    ],
-   "impl_note": "bldg2: glass bottom ≥0.90 m (opening 0.87 m), frame+glass recessed 0.12 m【估】 by analytic view-ray parallax; R2: reveal face picked by the ray's exit depth (soffit .40 / sill top 1.06 / jambs .66, AO ×.70 toward the frame), head shadow 0.18 m ×.50, 6 cm contact AO, sill 0.06 m lit + 0.05 m shadow ×.50 — R2 shading near only (fades to R1 by ~34 px/bay, 80 m look unchanged); residential storey 2.80 m in lookdev (GB 50096-2011 5.5.1).",
+   "impl_note": "bldg2: glass bottom ≥0.90 m (opening 0.87 m), frame+glass recessed 0.12 m【估】 by analytic view-ray parallax; R2: reveal face picked by the ray's exit depth (soffit .40 / sill top 1.06 / jambs .66, AO ×.70 toward the frame), head shadow 0.18 m ×.50, 6 cm contact AO, sill 0.06 m lit + 0.05 m shadow ×.50 — R2 shading near only (fades to R1 by ~34 px/bay, 80 m look unchanged); residential storey 2.80 m in lookdev (GB 50096-2011 5.5.1). R3 (&bage=1): Dorsey 1996 analytic weathering on the kit cell — streaks from both sill ends (this floor + floor above), pale streaks under light sills of old blocks, rust #7a5a44【估】 under AC bracket legs + condensate trail, splash grime 0.2–0.3 m above floor bands, base splash 0–0.3 m + saturated band 0.3–~1.4 m, world-space low-freq grime, per-building age by style/hash; each mask → its cell mean under ~1 px and divided out (mean L* kept).",
    "tris": {
     "hi": 0,
     "lo": 0,
@@ -2227,7 +2234,7 @@
      "lookdev_bldg_80m_noon",
      "lookdev_bldg_night_night"
     ],
-    "latest_run": "R2: B2_off / B2_on dispatched 2026-12-07 (run ids in REPORT §R2) — unscored; R1 B1_after 47661477784 PASS",
+    "latest_run": "R3: B3_off (&bldg2=1) / B3_on (&bldg2=1&bage=1) dispatched 2026-12-07 (run ids in REPORT §R3) — unscored; R2 B2_on 47841511501 eye PASS",
     "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_15m_noon.jpg (+2m/80m/night)"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
@@ -2236,12 +2243,16 @@
     "GB 50096-2011 5.8.1 (窗台 ≥0.90)",
     "GB 50096-2011 5.5.1 (层高 2.80)",
     "Olsen GDC2015 trim",
-    "skill realistic-buildings-webgl"
+    "skill realistic-buildings-webgl",
+    "Dorsey/Pedersen/Hanrahan SIGGRAPH 1996 Flow and Changes in Appearance (method only)",
+    "Spider-Man GDC19 / DF 2023 world-space grime, 50 years of rain (method only)"
    ],
    "gaps": [
-    "R2 reveal 加强待 lookdev 目检 (2 m / 15 m)",
     "进深 0.12 m 无国标出处【估】",
-    "阴影方向固定为'太阳在上' (非真实太阳方向)"
+    "阴影方向固定为'太阳在上' (非真实太阳方向)",
+    "R3 做旧待 lookdev 目检 (15 m 窗台两端流痕/基座溅污, L* ≤1)",
+    "锈色 #7a5a44 与流痕长度【估】, 未对照本地照片",
+    "atlas 样式 1/3 画的空调下无锈痕 (仅 kit 外机)"
    ],
    "kit_status": "exists",
    "history": [
@@ -2262,9 +2273,15 @@
      "date": "2026-12-07",
      "commit": "b8de79e",
      "what": "det-bldg-1 R2: 窗洞侧壁/顶壁按视线出射深度着色 + 头部阴影 0.18 m + 接触 AO, 仅近景 (80 m 同 R1); 0 tris 0 B; off sha1 cf5ab7dc4d9d 不变"
+    },
+    {
+     "v": "v4",
+     "date": "2026-12-07",
+     "commit": "13038e0",
+     "what": "det-bldg-1 R3 (&bage=1): M5 做旧 — 窗台两端流痕/浅色窗台白痕/空调托架锈痕/楼层带飞溅/基座饱和暗/world grime/逐楼楼龄; 0 tris 0 B 0 draw; off + bldg2 sha1 不变"
     }
    ],
-   "next": "R2 lookdev 目检 → 合 main (?bldg2=1 默认关); 之后 R3 阳台/防盗网"
+   "next": "R3 lookdev 目检 → 与 R2 一起合 main (默认关); 之后阳台/防盗网"
   },
   {
    "id": "bm.bay_balcony",
@@ -2401,11 +2418,11 @@
    "id": "bm.bay_tile_white",
    "zh": "2000s 白瓷砖住宅",
    "category": "建筑模块",
-   "version": "v3",
+   "version": "v4",
    "status": "branch_only",
    "branch": "det-bldg-1",
-   "commit": "b8de79e",
-   "flag": "?bldg2=1",
+   "commit": "13038e0",
+   "flag": "?bldg2=1 (R3 weathering: &bage=1)",
    "live_version": "v1",
    "sources": [
     {
@@ -2422,7 +2439,7 @@
      ]
     }
    ],
-   "impl_note": "bldg2: analytic 45×95 mm landscape tile, 5.5 mm light-grey joints, half bond, ±3 % per-tile tone, 20 mm movement joints per bay + per floor (JGJ 126-2015); joint mean kept when faded. Off = KIT_GLSL1 byte-identical (sha1 cf5ab7dc4d9d). Streets path (streetkit aDet tile_w) unchanged. R2: joints box-filtered per axis (exact pixel coverage) and faded to their mean by their own fwidth; vertical joints + per-tile tone also fade with the row footprint (half-bond offset) → no grazing moiré.",
+   "impl_note": "bldg2: analytic 45×95 mm landscape tile, 5.5 mm light-grey joints, half bond, ±3 % per-tile tone, 20 mm movement joints per bay + per floor (JGJ 126-2015); joint mean kept when faded. Off = KIT_GLSL1 byte-identical (sha1 cf5ab7dc4d9d). Streets path (streetkit aDet tile_w) unchanged. R2: joints box-filtered per axis (exact pixel coverage) and faded to their mean by their own fwidth; vertical joints + per-tile tone also fade with the row footprint (half-bond offset) → no grazing moiré. R3 (&bage=1): tile walls get short sharp sill-end streaks (0.45 m, 3 cm, broken by the 50 mm courses); paint walls long diffuse ones (1.6 m, widening).",
    "tris": {
     "hi": 0,
     "lo": 0,
@@ -2458,7 +2475,7 @@
      "lookdev_bldg_80m_noon",
      "lookdev_bldg_night_night"
     ],
-    "latest_run": "R2: B2_off / B2_on dispatched 2026-12-07 (run ids in REPORT §R2) — unscored; R1 B1_after 47661477784 PASS",
+    "latest_run": "R3: B3_off (&bldg2=1) / B3_on (&bldg2=1&bage=1) dispatched 2026-12-07 (run ids in REPORT §R3) — unscored; R2 B2_on 47841511501 eye PASS",
     "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_2m_noon.jpg (+15m/80m/night; fscore ws:work/det-bldg-1/fscore.txt)"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
@@ -2490,6 +2507,12 @@
      "date": "2026-12-07",
      "commit": "b8de79e",
      "what": "det-bldg-1 R2: 砖缝按轴盒滤波 + 各自 fwidth 淡出到均值 (竖缝/砖色差随行高淡出), 消掠射摩尔纹; 0 tris 0 B"
+    },
+    {
+     "v": "v4",
+     "date": "2026-12-07",
+     "commit": "13038e0",
+     "what": "det-bldg-1 R3 (&bage=1): 面砖墙流痕短而成条 (按砖缝断开), 涂料墙长而散; 0 tris 0 B"
     }
    ],
    "next": "R2 lookdev 目检 → 合 main"

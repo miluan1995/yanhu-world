@@ -5,11 +5,11 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 建筑模块 |
-| 最新版本 | **v3** |
+| 最新版本 | **v4** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | det-bldg-1 / b8de79e |
-| 开关 | ?bldg2=1 |
+| 分支 / 提交 | det-bldg-1 / 13038e0 |
+| 开关 | ?bldg2=1 (R3 weathering: &bage=1) |
 | 面数 hi / lo | 0 / 0 |
 | draws | 0 |
 | LOD 距离 (m) | facade_detail_px |
@@ -28,7 +28,7 @@
 
 ## Lookdev
 - 镜头: lookdev_bldg_2m_noon, lookdev_bldg_15m_noon, lookdev_bldg_80m_noon, lookdev_bldg_night_night
-- 最新运行: R2: B2_off / B2_on dispatched 2026-12-07 (run ids in REPORT §R2) — unscored; R1 B1_after 47661477784 PASS
+- 最新运行: R3: B3_off (&bldg2=1) / B3_on (&bldg2=1&bage=1) dispatched 2026-12-07 (run ids in REPORT §R3) — unscored; R2 B2_on 47841511501 eye PASS
 - 图: ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_2m_noon.jpg (+15m/80m/night; fscore ws:work/det-bldg-1/fscore.txt)
 
 ## 真实规格/参照
@@ -45,3 +45,4 @@
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: partial; impl = main 现有代码 |
 | v2 | 2026-12-06 | 504596e (rebased from 4e51b34) | det-bldg-1 R1: 200×100 暗缝 → 45×95 浅灰缝 5.5 mm 半砖错缝 + 20 mm 伸缩缝; 0 tris 0 B; gate PASS (80 m 均值 +1…+4 RGB, 不变暗; GL 0) |
 | v3 | 2026-12-07 | b8de79e | det-bldg-1 R2: 砖缝按轴盒滤波 + 各自 fwidth 淡出到均值 (竖缝/砖色差随行高淡出), 消掠射摩尔纹; 0 tris 0 B |
+| v4 | 2026-12-07 | 13038e0 | det-bldg-1 R3 (&bage=1): 面砖墙流痕短而成条 (按砖缝断开), 涂料墙长而散; 0 tris 0 B |
