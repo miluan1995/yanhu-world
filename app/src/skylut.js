@@ -218,7 +218,7 @@ void main() { vec2 p = gl_FragCoord.xy; vec3 Sd = vec3(sqrt(max(1.0 - uSunZ * uS
   if (p.y >= 128.0) { if (p.x > 192.0) { gl_FragColor = vec4(0.0); return; }
     float r = S2RB + uHC; vec3 V = s2UVDir(vec2(p.x, p.y - 128.0) / vec2(192.0, 108.0), r, vec2(192.0, 108.0));
     integ(vec3(0.0, 0.0, r), V, Sd, 1e9, 30, 1 + 8, L, T, F);
-    const vec3 S2LY = vec3(0.2126, 0.7152, 0.0722); gl_FragColor = vec4(L, clamp(dot(gLR, Y) / max(dot(L, Y), 1e-9), 0.0, 1.0)); return; }
+    const vec3 S2LY = vec3(0.2126, 0.7152, 0.0722); gl_FragColor = vec4(L, clamp(dot(gLR, S2LY) / max(dot(L, S2LY), 1e-9), 0.0, 1.0)); return; }
   float sl = floor(p.x / 32.0), band = floor(p.y / 32.0);
   float r = S2RB + (band < 2.0 ? uHC : 0.002);
   vec3 V = s2UVDir(vec2(p.x - sl * 32.0, p.y - band * 32.0) / 32.0, r, vec2(32.0));
