@@ -359,7 +359,8 @@ def is_untagged_shed_candidate(b):
     """Heuristic candidate only; never treat this as confirmed industrial identity."""
     return ((b.get('fn') or '') in ('', 'yes', 'roof')
             and b.get('a', 0) >= 2000 and b.get('h', 999) <= 13)
-    return None
+
+
 # class → facade style (facades.js STYLES 8..12, atlas columns 8..12): (name, bay m, floor m, palette, roof) — all 【估】
 # (no street photos of these classes yet): proportions from common PRC practice (6 m portal-frame bays, 3.6 m school /
 # 3.9 m hospital storeys, 5 m mall storeys), colours = typical cladding / tile / stone tones
