@@ -233,7 +233,9 @@ def main():
         "second_class", "second_class_overlap_m2", "class_area_breakdown",
         "candidate", "review_flag",
     ]
-    with open(args.out, "w", newline="", encoding="utf-8-sig") as stream:
+    output_path = Path(args.out)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
