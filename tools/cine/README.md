@@ -84,6 +84,31 @@ by default, because they would swallow the surface behind them and the error wou
 so the ranking is meaningless until they are replaced with samples from the reference corpus. That corpus stays
 local - reference pixels never enter this repository.
 
+## FLIP attribution (which surface costs how much FLIP)
+
+FLIP is the north-star metric - every gate shot has to reach <= 0.30 against the real photo - but it
+arrives as one number per shot. `tools/cine/qa/flip_attrib.py` decomposes it. The vendored FLIP
+returns a per-pixel error map and the metric is its mean, and a mean decomposes exactly over a
+partition of the pixels:
+
+    mean(FLIP) = sum_i  share_i * mean_error_i
+
+so "surface i made perfect" predicts `mean(FLIP) - share_i * mean_error_i`. The report ranks the
+surfaces by contribution (= share x mean error) and prints, per surface, what fraction of the shot's
+FLIP it holds and what the shot's FLIP would be without it. That is an upper bound - a surface can
+never be worse than the reference itself - and it is the number to plan against.
+
+```
+node tools/shots/matid_shot.mjs http://127.0.0.1:4317/ out 640 360 "" causeway_noon   # frame + mask + legend
+python3 tools/cine/qa/flip_attrib.py --reference <local photo>.png --render out/causeway_noon.png \
+    --matid out/causeway_noon_matid.png --legend out/causeway_noon_legend.json --out out/flip
+python3 tools/cine/qa/flip_attrib.py --selftest      # the decomposition adds up; the perturbed band ranks first
+```
+
+The reference photo stays local (same rule as the palette targets). The render is resized with LANCZOS
+to the reference's size and the mask with NEAREST - the same convention as `still_metrics.py`, so the
+numbers line up with the FLIP column of the metrics table.
+
 ## Credits
 - **scenario-labs/skills** (MIT, © 2026 Scenario Inc., commit 0a105d2): `qa/delivery_check.py` and `qa/audit.py`
   copied; `render.mjs`/`lib/cine.mjs` adapt `scenario-kinetic-music-video/scripts/render.mjs` + `render_lib.mjs`
