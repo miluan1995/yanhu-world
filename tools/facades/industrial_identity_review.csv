@@ -1,0 +1,25 @@
+﻿building_id,current_class,audit_landuse_class,audit_overlap_pct,evidence_count,nearest_distance_m,nearest_osm_feature,nearest_osm_id,nearest_intersects,notable_evidence,review_decision,confidence,classification_change
+B02160,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B02293,industrial,,0.0,1,8.5,四厂,node/13476366218,false,四厂 (8.5m),保留工业候选；优先核实“四厂”铁路场站与建筑是否存在功能关联,low,no
+B05309,industrial,,0.0,7,58.4,潞村街,way/483894466,false,潞村街 (58.4m) ; 解放路 (141.8m) ; 解放路 (153.8m),暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B05378,industrial,,0.0,9,17.9,解放路,way/804016835,false,解放路 (17.9m) ; 解放路 (30.6m) ; 禹都东街 (130.4m),暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B05433,industrial,,0.0,6,24.7,北阜巷,way/376237282,false,北阜巷 (24.7m) ; 康杰中学老校区 (34.9m) ; 河东东街 (38.6m),暂不改类；邻近康杰中学老校区约34.9米，需确认目标是否校内附属建筑,low,no
+B05491,industrial,,0.0,5,47.8,康杰中学老校区,way/376237289,false,康杰中学老校区 (47.8m) ; 河东东街 (54.3m) ; 河东东街 (62.9m),暂不改类；邻近学校与南风广场，缺乏工业身份直接证据,low,no
+B05534,industrial,,0.0,8,0.0,南风广场,way/255803272,true,南风广场 (0.0m) ; 人民南路辅路 (56.7m) ; 人民南路 (63.2m),暂不改类；南风广场边界与建筑footprint相交，需人工核对边界及建筑用途,low,no
+B05640,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B05862,industrial,,0.0,1,168.6,人民南路,way/206318417,false,人民南路 (168.6m),暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B06047,industrial,,0.0,2,118.7,运城站,way/1469462733,false,运城站 (118.7m) ; 南同蒲线 (129.6m),暂不改类；附近铁路/运城站仅为邻近线索，非建筑身份证明,low,no
+B06053,industrial,,0.0,2,41.7,运城站,way/1469462733,false,运城站 (41.7m) ; 南同蒲线 (52.0m),暂不改类；附近铁路/运城站仅为邻近线索，非建筑身份证明,low,no
+B06314,industrial,,0.0,1,171.8,运城站,way/1469462733,false,运城站 (171.8m),暂不改类；附近铁路/运城站仅为邻近线索，非建筑身份证明,low,no
+B06475,industrial,commercial,10.68,5,0.0,电脑城,way/376498939,true,电脑城 (0.0m) ; 公园道壹号 (0.0m) ; 运城市人民公园 (60.5m),高优先级复核；电脑城商业地块与住宅地块均相交，不能单凭交叠定类,low,no
+B06984,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B07028,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B07059,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B07090,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B07103,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B07254,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B07338,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B07568,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+B07575,industrial,,0.0,0,,,,,,暂不改类；当前OSM证据不足，需补充街景/影像/现实名称核验,low,no
+G01229,industrial,,0.0,7,0.0,河东西街,way/295324741,true,河东西街 (0.0m) ; 河东西街 (7.6m) ; 凤凰路 (22.8m),暂不改类；道路几何与footprint相交，可能是OSM道路边界/建筑几何误差，需现场核验,low,no
+G01881,industrial,,0.0,2,148.5,运城站,way/1469462733,false,运城站 (148.5m) ; 南同蒲线 (154.5m),暂不改类；附近铁路/运城站仅为邻近线索，非建筑身份证明,low,no
