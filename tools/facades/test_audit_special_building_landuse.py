@@ -51,6 +51,23 @@ class LanduseOverlapAuditTests(unittest.TestCase):
         self.assertEqual(rows[0]["primary_landuse_class"], "")
 
 
+    def test_load_landuse_preserves_inner_ring_holes(self):
+        payload = {
+            "landuse": [{
+                "id": "relation/1",
+                "p": [[110.99, 35.01], [111.00, 35.01], [111.00, 35.02], [110.99, 35.02], [110.99, 35.01]],
+                "h": [[[110.994, 35.014], [110.996, 35.014], [110.996, 35.016], [110.994, 35.016], [110.994, 35.014]]],
+                "t": {"landuse": "industrial"},
+            }]
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "osm.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            landuse = __import__("tools.facades.audit_special_building_landuse", fromlist=["load_landuse"]).load_landuse(path)
+        geom = landuse[0]["geometry"]
+        self.assertEqual(len(geom.interiors), 1)
+        self.assertGreater(geom.area, 0)
+
     def test_repeated_building_id_unions_all_polygon_parts(self):
         payload = {
             "b": [
