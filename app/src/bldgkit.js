@@ -253,7 +253,10 @@ uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
 // Every mask hangs on the kit cell (same sill / AC rect the kit paints), each fades to its analytic cell mean below ~1 px and
 // the cell is divided by that mean → a distribution change, facade mean L* kept (far = unchanged).
 // 0 texture bytes, 0 draws, 0 tris. aging.js skips its own (misaligned) sill drips + ground splash on kit pixels (gKitAg).
-export const BAGE = BLDG2 && Q.get('bage') === '1' && Q.get('age') !== '0';
+export const BAGE = BLDG2 && (Q.get('bage') === '1' || Q.get('bage') === '2') && Q.get('age') !== '0';
+// det-bldg-1 R4 (?bldg2=1&bage=2, default off; user 12-08 00:33「太干净，两版没啥差别」): visibly 20–30-year-old 运城 blocks at 15 m.
+// The mean-preserving rule of R3 is dropped (facade allowed a few L* darker / yellow-greyer). bage=1 stays R3 byte for byte.
+export const BAGE2 = BAGE && Q.get('bage') === '2';
 const KIT_GLSL3 = KIT_GLSL2.replace(`vec3 gKitPx = vec3(0.0);`, `vec3 gKitPx = vec3(0.0);
 #define KIT_AG 1
 float gKitAg = 0.0;                 // R3: 1 on pixels the kit drew (aging.js then skips its sill drips + ground splash)
@@ -356,7 +359,136 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {`).r
 `, `  col = mix(col, avg, far); glass *= 1.0 - far;
   gKitAg = 1.0; col = kitAge(col, fu, dfu, A, st, nF, low, glass);                    // R3 M5 weathering
 `);
-export const KIT_GLSL = BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1);
+
+// R4 GLSL = R3 with: streak / rust / splash / world-grime gains ×2–3 and longer paint streaks, no mean compensation, plus kitAge2:
+// per-building colour family + fade (米黄涂料 / 白面砖 / 灰面砖 / 浅粉 / 旧水泥灰, ~22 % renovated & fresh), eave run-off band 1–3 m,
+// 1 m yellow tide + salt crust at the base, repainted patches, and shader-drawn clutter: protruding burglar cages (Ø18 mm bars
+// at 0.11 m, stainless or rusty, with cast shadow), clothes racks with hanging clothes, drain pipes, extra AC units (3D boxes
+// added at the same cells in kitProps). Every element is exact box-filtered in metres (kSg), so sub-pixel parts average out
+// instead of aliasing (no moiré at 80 m / night). 0 texture bytes, 0 draws; extra 3D AC instances = the same 12-tri InstancedMesh.
+const KIT_GLSL4 = KIT_GLSL3.replace(`float gAgAC = 0.0, gAgT = 0.0, gAgB = 0.0;`, `float gAgAC = 0.0, gAgT = 0.0, gAgB = 0.0, gAgP = 0.0, gAgBal = 0.0;   // R4: + podium / balcony cell`)
+  .replace(`float ys = gAgS.z * hm, I = 0.30 * age`, `float ys = gAgS.z * hm, I = 0.62 * age`)
+  .replace(`Ls = mix(1.6, 0.45, tl)`, `Ls = mix(2.8, 0.8, tl)`)
+  .replace(`Ir = 0.55 * age`, `Ir = 0.80 * age`)
+  .replace(`Is = 0.16 * age`, `Is = 0.30 * age`)
+  .replace(`float gwm = 1.0 + 0.10 * age * (gw - 0.5);`, `float gwm = 1.0 + 0.30 * age * (gw - 0.5);`)
+  .replace(`  c /= clamp(comp, 0.5, 1.5);
+`, `  // R4: no mean compensation (the facade is allowed to get darker)
+`)
+  .replace(`  if (pod) {                                                          // ---- shop podium ----`, `  gAgP = pod ? 1.0 : 0.0;
+  if (pod) {                                                          // ---- shop podium ----`)
+  .replace(`    if (bal) {                                                         // enclosed balcony: parapet + glazed band`, `    gAgBal = bal ? 1.0 : 0.0;
+    if (bal) {                                                         // enclosed balcony: parapet + glazed band`)
+  .replace(`vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   // sp:`, `float kSg(float x, float a, float b, float pw) { pw = max(pw, 1e-4); return (clamp(x + 0.5 * pw, a, b) - clamp(x - 0.5 * pw, a, b)) / pw; }   // exact box-filtered [a,b]
+float kBx(vec2 m, vec4 r, vec2 pw) { return kSg(m.x, r.x, r.z, pw.x) * kSg(m.y, r.y, r.w, pw.y); }
+float kAgeOf(float seed, float st, bool low) { float s0 = kR(0.0, 0.0, seed, 40.0);
+  float age = st < 0.5 ? mix(0.4, 0.8, s0) : (st < 1.5 ? mix(0.7, 1.0, s0) : (st < 2.5 ? mix(0.3, 0.55, s0) : (st < 3.5 ? mix(0.55, 0.85, s0) : (st < 4.5 ? mix(0.15, 0.45, s0) : mix(0.8, 1.0, s0)))));
+  if (low) age = max(age, mix(0.75, 1.0, s0));
+  return mix(age, 0.10, step(kR(0.0, 0.0, seed, 60.0), 0.22) * step(st, 4.5)); }   // ~22 % renovated / repainted: fresh
+vec3 kitAge2(vec3 col, vec2 fu, vec2 dfu, vec3 A, float st, float nF, bool low, inout float gl) {
+  float hm = max(A.x, 2.5), seed = A.z;
+  vec2 cell = floor(fu), f = fract(fu), m = vec2(f.x * 3.4, f.y * hm), pw = vec2(dfu.x * 3.4, dfu.y * hm) + 1e-4;
+  vec3 wp = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition; float wh = wp.x + wp.z, hM = fu.y * hm;
+  float age = kAgeOf(seed, st, low), ren = step(age, 0.11), wall = 1.0 - gl, pod = gAgP;
+  // 1 per-building colour family (linear of sRGB #d4c39e 米黄 / #dcdad3 白面砖 / #a8a6a0 灰面砖 / #d4b3a6 浅粉 / #96928a 旧水泥) + fade
+  float fh = kR(0.0, 0.0, seed, 61.0);
+  vec3 fam = fh < 0.30 ? vec3(0.66, 0.54, 0.34) : (fh < 0.50 ? vec3(0.72, 0.70, 0.65) : (fh < 0.66 ? vec3(0.39, 0.38, 0.35) : (fh < 0.80 ? vec3(0.66, 0.45, 0.38) : vec3(0.30, 0.29, 0.25))));
+  vec3 lw = vec3(0.2126, 0.7152, 0.0722); float lc = dot(col, lw), lf = dot(fam, lw);
+  vec3 rc = fam * (mix(lc, lc * lf / 0.45, 0.45) / lf);                              // family hue, luminance pulled 45 % toward the family
+  float kf = 0.70 * wall * (1.0 - pod);
+  vec3 c = mix(col, rc, kf);
+  float bF = mix(0.84, 1.06, kR(0.0, 0.0, seed, 62.0)) * mix(1.04, 0.86, age);       // per-building brightness, old darker
+  float lc2 = dot(c, lw);
+  c = mix(c, mix(vec3(lc2), c, mix(1.15, 0.55, age)) * bF, wall * (1.0 - 0.5 * pod)); // faded (desat) old / fresh renovated
+  c = mix(c, c * vec3(1.03, 1.0, 0.90), 0.6 * age * wall);                           // yellow-grey dust cast
+  if (pod < 0.5) {
+    // 2a eave / parapet run-off: dark band 1–3 m under the roof line, streaky (column noise), stronger on old blocks
+    float tM = (nF - fu.y) * hm;
+    float Lb = mix(1.0, 3.0, kVN(vec2(wh * 0.35, seed))) * mix(0.6, 1.25, kVN(vec2(wh * 2.4, 7.0)));
+    float sk = mix(mix(0.45, 1.0, kVN(vec2(wh * 4.0, tM * 0.35))), 0.72, smoothstep(0.04, 0.12, pw.x));
+    float ev = step(-0.05, tM) * (1.0 - smoothstep(0.25 * Lb, Lb, tM)) * sk;
+    c *= 1.0 - 0.50 * age * ev * vec3(1.0, 1.02, 1.06);
+    // 2b base: yellow tide 0–~1 m (泛黄) + pale salt crust (泛碱) along its noisy top
+    float top = 0.75 + 0.45 * kVN(vec2(wh / 1.7, seed + 3.0));
+    float tide = 1.0 - smoothstep(top - 0.15, top + 0.03, hM);
+    c *= mix(vec3(1.0), vec3(0.80, 0.74, 0.58), tide * mix(0.5, 1.0, age) * wall);
+    float crust = kSg(hM, top - 0.05, top + 0.04, pw.y) * smoothstep(0.35, 0.7, kVN(vec2(wh * 3.0, 1.0)));
+    c = mix(c, vec3(0.62, 0.60, 0.54), crust * 0.55 * age * wall);
+    // 2c repainted patches (paint walls) / replaced-tile patches (tile walls): facade-metre blocks 1.2–3.5 m, ~30 % active
+    vec2 pm = vec2(fu.x * 3.4, hM), pc = floor(pm / vec2(2.3, 1.7));
+    float pa = step(kR(pc.x, pc.y, seed, 66.0), 0.30 * smoothstep(0.3, 0.6, age));
+    vec2 pl = pm - pc * vec2(2.3, 1.7);
+    vec4 pr = vec4(0.2 + 0.6 * kR(pc.x, pc.y, seed, 67.0), 0.2 + 0.4 * kR(pc.x, pc.y, seed, 68.0), 1.5 + 0.8 * kR(pc.x, pc.y, seed, 69.0), 1.0 + 0.7 * kR(pc.x, pc.y, seed, 70.0));
+    float pb = pa * kBx(pl, pr, pw) * wall;
+    c *= mix(vec3(1.0), mix(vec3(1.10, 1.08, 1.04), vec3(0.86, 0.85, 0.82), step(0.5, kR(pc.x, pc.y, seed, 71.0))), pb * mix(0.55, 1.0, 1.0 - gAgT * 0.4));
+  }
+  // 3 clutter on window cells (gAgS = this cell's sill; slab w = 1, low w = 0)
+  bool win = gAgS.y > gAgS.x && pod < 0.5;
+  float x0 = gAgS.x * 3.4, x1 = gAgS.y * 3.4, ys = gAgS.z * hm, yt = (gAgS.w > 0.5 ? 0.86 : 0.80) * hm;
+  // 3a drain pipe at the left edge of every 2nd/3rd bay (grey PVC or old cast iron), collars every floor, damp stain beside it
+  float Pp = kR(0.0, 0.0, seed, 72.0) < 0.5 ? 2.0 : 3.0;
+  if (pod < 0.5 && mod(cell.x + floor(kR(0.0, 0.0, seed, 73.0) * 3.0), Pp) < 0.5 && age > 0.25 && fu.y < nF - 0.02) {
+    vec3 pcol = kR(0.0, 0.0, seed, 74.0) < 0.6 ? vec3(0.50, 0.50, 0.47) : vec3(0.13, 0.12, 0.11);
+    float pp = kSg(m.x, 0.06, 0.17, pw.x), col_ = kSg(m.x, 0.045, 0.185, pw.x) * kSg(m.y, 0.0, 0.06, pw.y);
+    c *= 1.0 - 0.30 * kSg(m.x, 0.17, 0.21, pw.x) * wall;                              // shadow right of the pipe
+    c *= 1.0 - 0.25 * age * kSg(m.x, 0.0, 0.30, pw.x) * (1.0 - pp) * wall;             // damp stain beside it
+    c = mix(c, pcol * (0.9 + 0.2 * kSg(m.x, 0.08, 0.11, pw.x)), max(pp, col_));
+  }
+  if (win) {
+    // 3b extra AC units (left of the window; 3D boxes at the same cells in kitProps), yellowed plastic, louvres, shadow + rust
+    float h2 = kR(cell.x, cell.y, seed, 65.0);
+    float ac2 = (gAgS.w > 0.5 && cell.y > 0.5 && h2 < 0.10 + 0.40 * age) ? 1.0 : 0.0;
+    if (ac2 > 0.5) {
+      vec4 ar = vec4(0.02 * 3.4, 0.06 * hm, 0.18 * 3.4, 0.25 * hm);
+      float ab = kBx(m, ar, pw);
+      vec3 acl = vec3(0.66, 0.64, 0.57) * mix(0.8, 1.0, kR(cell.x, cell.y, seed, 75.0)) * (1.0 - 0.3 * kFP(m.x / 0.025, 0.0, 0.4, pw.x / 0.025) * kBx(m, ar + vec4(0.06, 0.08, -0.25, -0.06), pw));
+      c *= 1.0 - 0.45 * kBx(m, vec4(ar.x, ar.y - 0.12, ar.z, ar.y), pw);              // shadow under it
+      float rs = max(kStk(abs(m.x - ar.x - 0.08), ar.y - m.y, 0.025, 0.7, 0.4), kStk(abs(m.x - ar.z + 0.08), ar.y - m.y, 0.025, 0.6, 0.4));
+      c = mix(c, vec3(0.195, 0.102, 0.058) * 1.4, 0.6 * age * rs * mix(1.0, 0.3, smoothstep(0.02, 0.05, pw.x)));
+      c = mix(c, acl, ab);
+    }
+    // 3c protruding burglar cage (防盗窗): old blocks, low floors almost always, upper floors by age
+    float cg = kR(cell.x, cell.y, seed, 63.0);
+    float cage = (age > 0.35 && (cell.y < 3.5 || gAgS.w < 0.5 ? cg < 0.85 : cg < 0.55 * age)) ? 1.0 : 0.0;
+    if (cage > 0.5) {
+      bool rusty = kR(cell.x, cell.y, seed, 76.0) < age - 0.35;
+      vec3 bc = rusty ? vec3(0.14, 0.085, 0.06) : vec3(0.60, 0.61, 0.61);
+      vec4 R = vec4(x0 - 0.05, ys - 0.03, x1 + 0.05, yt + 0.02);
+      float inR = kBx(m, R, pw);
+      float bars = kFP(m.x / 0.11, 0.0, 0.018 / 0.11, pw.x / 0.11);                    // Ø18 mm uprights at 0.11 m (GB 50096 5.6.2)
+      float rails = max(max(kSg(m.y, R.y, R.y + 0.03, pw.y), kSg(m.y, R.w - 0.03, R.w, pw.y)), kSg(m.y, 0.5 * (R.y + R.w) - 0.015, 0.5 * (R.y + R.w) + 0.015, pw.y));
+      float edge = max(kSg(m.x, R.x, R.x + 0.03, pw.x), kSg(m.x, R.z - 0.03, R.z, pw.x));
+      float bk = clamp(max(max(bars, rails), edge), 0.0, 1.0) * inR;
+      vec2 so = vec2(-0.05, 0.10);                                                      // cast shadow on the wall / glass behind (sun up-right)
+      float sb = clamp(max(kFP((m.x + so.x) / 0.11, 0.0, 0.018 / 0.11, pw.x / 0.11), kSg(m.y + so.y, R.y, R.y + 0.03, pw.y)), 0.0, 1.0) * kBx(m + so, R, pw);
+      c *= 1.0 - 0.35 * sb * (1.0 - bk);
+      c *= 1.0 - 0.35 * kBx(m, vec4(R.x, R.y - 0.12, R.z, R.y), pw);                   // cage floor shadow on the wall below
+      c = mix(c, bc, bk);
+      gl *= 1.0 - bk;
+    }
+    // 3d clothes rack under the window head with a few hanging clothes (old blocks)
+    if (age > 0.4 && kR(cell.x, cell.y, seed, 64.0) < 0.35 * age) {
+      float yr = yt - 0.06, rod = kSg(m.y, yr - 0.012, yr + 0.012, pw.y) * kSg(m.x, x0 - 0.1, x1 + 0.1, pw.x);
+      float k = floor((m.x - x0) / 0.36), lx = m.x - x0 - k * 0.36;
+      float on = step(0.0, k) * step(k, (x1 - x0) / 0.36 - 1.0) * step(kR(cell.x * 8.0 + k, cell.y, seed, 77.0), 0.65);
+      float Lc = mix(0.35, 0.75, kR(cell.x * 8.0 + k, cell.y, seed, 78.0));
+      float cl = on * kSg(lx, 0.05, 0.31, pw.x) * kSg(m.y, yr - Lc, yr, pw.y);
+      float ci = kR(cell.x * 8.0 + k, cell.y, seed, 79.0);
+      vec3 cc = ci < 0.25 ? vec3(0.45, 0.06, 0.05) : (ci < 0.5 ? vec3(0.06, 0.12, 0.30) : (ci < 0.75 ? vec3(0.62, 0.62, 0.60) : (ci < 0.88 ? vec3(0.05, 0.05, 0.05) : vec3(0.40, 0.30, 0.12))));
+      c *= 1.0 - 0.30 * on * kSg(lx + 0.05, 0.05, 0.31, pw.x) * kSg(m.y + 0.08, yr - Lc, yr, pw.y) * (1.0 - cl);
+      c = mix(c, cc * (0.85 + 0.3 * smoothstep(yr - Lc, yr, m.y)), cl);
+      c = mix(c, vec3(0.45, 0.46, 0.46), rod);
+      gl *= 1.0 - max(cl, rod);
+    }
+  }
+  return c;
+}
+vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   // sp:`)
+  .replace(`  gKitAg = 1.0; col = kitAge(col, fu, dfu, A, st, nF, low, glass);                    // R3 M5 weathering
+`, `  gKitAg = 1.0; col = kitAge(col, fu, dfu, A, st, nF, low, glass);                    // R3 M5 weathering
+  col = kitAge2(col, fu, dfu, A, st, nF, low, glass);                                 // R4 visible age + clutter
+`);
+export const KIT_GLSL = BAGE2 ? KIT_GLSL4 : (BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1));
 // facades.js map_fragment prelude under BLDG2: view ray → facade (u, v) shift per metre of recess depth (uniform flow, before kitFacade)
 export const KIT_PX_GLSL = `{ vec3 kq = -vViewPosition, kp1 = dFdx(kq), kp2 = dFdy(kq); vec2 kd1 = dFdx(fu), kd2 = dFdy(fu);
   float kdet = kd1.x * kd2.y - kd2.x * kd1.y; vec3 kN = normalize(cross(kp1, kp2)), kV = normalize(vViewPosition);
@@ -378,6 +510,10 @@ export function kR(i, j, s, k) {
   return (kH(a) >>> 8) / 16777216;
 }
 
+// R4: JS mirror of GLSL kAgeOf for slab walls (low = false: kitProps only places slab units)
+function kAgeJ(seed, st) { const s0 = kR(0, 0, seed, 40), m = (a, b) => a + (b - a) * s0;
+  const age = st < 0.5 ? m(0.4, 0.8) : st < 1.5 ? m(0.7, 1.0) : st < 2.5 ? m(0.3, 0.55) : st < 3.5 ? m(0.55, 0.85) : st < 4.5 ? m(0.15, 0.45) : m(0.8, 1.0);
+  return kR(0, 0, seed, 60) <= 0.22 && st <= 4.5 ? 0.10 : age; }
 // ---------- near-camera 3D AC units (north world walls) ----------
 // walls: [{id, ax, az, bx, bz, nx, nz, y0, bays, fl, gH (0 = no shop row), nF, seed, st, shop}]
 export function kitProps(scene, walls, camera) {
@@ -405,8 +541,12 @@ export function kitProps(scene, walls, camera) {
         const u = (ci + 0.89) / w.bays, x = w.ax + (w.bx - w.ax) * u, z = w.az + (w.bz - w.az) * u;
         for (let cj = 1; cj <= nTop; cj++) {
           if (P_ > 0 && ((ci + off) % P_) === 0) continue;                       // balcony cell
-          if (kR(ci, cj, w.seed, 13) >= 0.45) continue;
           const y = w.y0 + (w.gH > 0 ? w.gH + (cj - 1 + 0.155) * w.fl : (cj + 0.155) * w.fl);
+          if (BAGE2 && kR(ci, cj, w.seed, 65) < 0.10 + 0.40 * kAgeJ(w.seed, w.st) && n < MAX) {   // R4: extra AC left of the window (shader kitAge2 3b)
+            const u2 = (ci + 0.10) / w.bays, x2 = w.ax + (w.bx - w.ax) * u2, z2 = w.az + (w.bz - w.az) * u2;
+            v.set(x2 + w.nx * 0.15, y, z2 + w.nz * 0.15); M.compose(v, q, sc); bid[n] = w.id; im.setMatrixAt(n++, M);
+          }
+          if (kR(ci, cj, w.seed, 13) >= 0.45) continue;
           v.set(x + w.nx * 0.15, y, z + w.nz * 0.15); M.compose(v, q, sc); bid[n] = w.id; im.setMatrixAt(n++, M);
           if (n >= MAX) break;
         }
