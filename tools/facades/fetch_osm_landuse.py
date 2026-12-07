@@ -80,10 +80,16 @@ def main():
     query = f"""
 [out:json][timeout:{args.timeout}];
 (
-  way["landuse"~"^(industrial|commercial|retail)$"]({south},{west},{north},{east});
+  way["landuse"~"^(industrial|commercial|retail|education|healthcare)$"]({south},{west},{north},{east});
   way["amenity"~"^(school|university|college|hospital)$"]({south},{west},{north},{east});
-  relation["landuse"~"^(industrial|commercial|retail)$"]({south},{west},{north},{east});
+  way["building"~"^(industrial|commercial|retail|school|university|college|hospital)$"]({south},{west},{north},{east});
+  way["industrial"]({south},{west},{north},{east});
+  way["healthcare"]({south},{west},{north},{east});
+  relation["landuse"~"^(industrial|commercial|retail|education|healthcare)$"]({south},{west},{north},{east});
   relation["amenity"~"^(school|university|college|hospital)$"]({south},{west},{north},{east});
+  relation["building"~"^(industrial|commercial|retail|school|university|college|hospital)$"]({south},{west},{north},{east});
+  relation["industrial"]({south},{west},{north},{east});
+  relation["healthcare"]({south},{west},{north},{east});
 );
 out body geom;
 """
