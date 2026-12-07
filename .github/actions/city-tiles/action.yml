@@ -27,5 +27,29 @@ runs:
         pip install -q numpy pillow shapely mapbox-earcut
         nproc; free -m
         time bash pipeline/city/build.sh ~/city-src
+    # city-zone-1: the ?zone=1 tile set (CITY_ZONE=1: map zones + dual-carriageway widths) → app/public/data/city_z, own cache
+    - id: ztiles
+      uses: actions/cache@v4
+      with:
+        path: app/public/data/city_z
+        key: city-ztiles-v1-${{ hashFiles('pipeline/build_city.py', 'pipeline/city/**', 'tools/city/**', 'tools/facades/gen_facades.py', 'app/public/data/world.json', 'app/public/data/ground.jpg', 'app/public/data/terrain.bin', 'app/public/data/saltlake/far.*', 'app/public/data/saltlake/face.*', 'app/public/data/saltlake/meta.json', 'app/public/data/saltlake/terrain.bin') }}
+    - if: steps.ztiles.outputs.cache-hit != 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/city-src
+        key: city-src-${{ hashFiles('pipeline/city/source.env') }}
+    - if: steps.ztiles.outputs.cache-hit != 'true'
+      uses: actions/setup-python@v5
+      with: { python-version: '3.12' }
+    - if: steps.ztiles.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        source pipeline/city/source.env
+        mkdir -p ~/city-src
+        [ -f ~/city-src/$CITY_SRC_FILE ] || curl -sfL --retry 3 -o ~/city-src/$CITY_SRC_FILE "$CITY_SRC_URL"
+        (cd ~/city-src && echo "$CITY_SRC_SHA256  $CITY_SRC_FILE" | sha256sum -c - && { [ -f osm_city.json ] || tar xzf $CITY_SRC_FILE; })
+        pip install -q numpy pillow shapely mapbox-earcut
+        time CITY_ZONE=1 CITY_OUT=$PWD/app/public/data/city_z bash pipeline/city/build.sh ~/city-src
     - shell: bash
       run: ls -la app/public/data/city | sed -n 1,5p; du -sh app/public/data/city   # gate-1: `| head` + pipefail failed the job on SIGPIPE (ls: write error: Broken pipe, run 47249499758)

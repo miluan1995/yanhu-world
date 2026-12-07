@@ -216,6 +216,15 @@ noise = np.random.default_rng(7).normal(0, 5, (PZ, PX, 1)).astype(np.int16)
 img = Image.fromarray(np.clip(np.asarray(img).astype(np.int16) + noise, 0, 255).astype(np.uint8))
 dr = ImageDraw.Draw(img)
 osm = json.load(open(os.path.join(SRC, 'osm_city.json')))
+# city-zone-1 (CITY_ZONE=1 → app ?zone=1, tiles in data/city_z/): Z0 zones per building + Z1 dual-carriageway widths
+# (tools/city/zones.py). Unset → ZW = {} and every line below behaves exactly as main.
+ZONE = os.environ.get('CITY_ZONE') == '1'
+ZW, ZONES = {}, None
+if ZONE:
+    _zs = importlib.util.spec_from_file_location('zones', os.path.join(HERE, '..', 'tools', 'city', 'zones.py'))
+    ZM = importlib.util.module_from_spec(_zs); _zs.loader.exec_module(ZM)
+    ZW = ZM.dual_widths(osm['roads'], ZM.pairs(osm['roads']))
+    print('zone: dual carriageway ways', len(ZW))
 tp = lambda lon, lat: (((lon - LON0) * MX - X0) * SC, (-(lat - LAT0) * MY - Z0) * SC)
 LC = {'water': (70, 98, 108), 'grass': (96, 120, 70), 'park': (90, 116, 66), 'pitch': (120, 110, 90), 'playground': (130, 120, 100),
       'forest': (70, 92, 56), 'wood': (70, 92, 56), 'farmland': (112, 116, 74), 'orchard': (96, 112, 66), 'garden': (92, 116, 70),
@@ -230,13 +239,14 @@ for f in osm['water']:
 WIDTH = dict(motorway=26, trunk=24, primary=20, secondary=16, tertiary=12, primary_link=8, secondary_link=8, trunk_link=8, motorway_link=8,
              tertiary_link=7, residential=7, unclassified=7, living_street=6, service=5, pedestrian=10, footway=3, path=2.5, steps=3, cycleway=3, track=4)
 roads = []
-for r in osm['roads']:
+for ri, r in enumerate(osm['roads']):
     t = r['t']; c = t.get('highway'); w = WIDTH.get(c)
     if t.get('railway') in ('rail',): c, w = 'rail', 5
     if not w: continue
     if t.get('lanes') and c in ('primary', 'secondary', 'tertiary', 'trunk'):
         try: w = max(w * 0.5, int(t['lanes']) * 3.5 * (1 if t.get('oneway') == 'yes' else 2) + 2)
         except ValueError: pass
+    if ri in ZW: w = ZW[ri]['w']   # city-zone-1 Z1: one-way width per carriageway
     roads.append((w, c, [tp(*q) for q in r['p']]))
 roads.sort(key=lambda r: r[0])
 SOFT = {'footway', 'path', 'steps', 'pedestrian', 'track', 'cycleway'}
@@ -713,7 +723,7 @@ ACTIVE = {(r, c) for r, c in TILES if (ROWS is None or r in ROWS) and (not ONLY 
 def street_prep():
     node_n, node_w = {}, {}
     ways = []
-    for r in osm['roads']:
+    for ri, r in enumerate(osm['roads']):
         t = r['t']; c = t.get('highway')
         if c is None or c in ('track', 'construction', 'proposed', 'platform', 'abandoned', 'disused', 'razed', 'bus_stop'): continue
         car = c not in WALKW
@@ -730,11 +740,14 @@ def street_prep():
         except ValueError: pass
         ow = 1 if t.get('oneway') == 'yes' or c in ('motorway',) or c.endswith('_link') else 0
         if ow and not t.get('lanes'): lanes = max(1, lanes // 2)
+        zw = ZW.get(ri)   # city-zone-1 Z1: paired one-way carriageway → one-way width, walk on the outer side only
+        if zw: w = zw['w']
         keys = [(round(lo, 7), round(la, 7)) for lo, la in r['p']]
-        for k in set(keys): node_n[k] = node_n.get(k, 0) + 1; node_w[k] = max(node_w.get(k, 0), w + 2 * SIDEWALK.get(c, 0) if car else w)
+        for k in set(keys): node_n[k] = node_n.get(k, 0) + 1; node_w[k] = max(node_w.get(k, 0), (w + sum(zw['sws'].values()) if zw else w + 2 * SIDEWALK.get(c, 0)) if car else w)
         closed = keys[0] == keys[-1] and len(keys) > 3
         ways.append(dict(c=c, car=car, w=w, sw=SIDEWALK.get(c, 0.0) if car else 0.0, lanes=lanes, ow=ow, keys=keys, closed=closed,
                          pts=[xzll(lo, la) for lo, la in r['p']], area=t.get('area') == 'yes'))
+        if zw: ways[-1].update(sws=zw['sws'], sw=max(zw['sws'].values()))
     return ways, node_n, node_w
 
 def ribbon_way(wy, node_n, node_w):
@@ -804,7 +817,11 @@ def emit_run(wy, P, S, nrm, jd, a, b, tk, w, sw, hw, rk):
     # sidewalks + kerbs (cut within junctions: jd < 0), street trees
     wk = _M(ST_WALK, tk); ox, oz = X0 + tk[1] * TS, Z0 + tk[0] * TS
     KERB, PAVE = (0.58, 0.57, 0.55), (0.50, 0.47, 0.43)
+    sws = wy.get('sws')   # city-zone-1: per-side walk (paired carriageway: 0 on the median side)
     for side in (1, -1):
+        if sws is not None:
+            sw = sws[side]
+            if sw <= 0: continue
         prev = None
         for q, i in enumerate(idxs):
             ok = jd[i] > 0
@@ -1056,5 +1073,10 @@ if lod2_parts:
     manifest['lod2'] = ['lod2%s.glb' % tag]
 fstats.update({k: v for k, v in TOWER_STATS.items() if ROWS is None or ROWS[0] == 0})   # counted once (row group 0)
 manifest['facade_stats'] = dict(fstats); manifest['photo_facades'] = PHOTO_STATS
+if ZONE:   # city-zone-1 Z0: zone per building (+ block axis) → zones.json beside the tiles (row group 0 writes it)
+    _Z = ZM.zones(B, osm)
+    manifest['zone'] = dict(_Z['stats'], dual_ways=len(ZW), rules='tools/city/zone_rules.json')
+    if ROWS is None or ROWS[0] == 0:
+        json.dump(dict(blocks=_Z['blocks'], b={str(k): v for k, v in _Z['by_id'].items()}), open(os.path.join(OUT, 'zones.json'), 'w'), separators=(',', ':'))
 json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('buildings', sum(t['nb'] for t in manifest['tiles']), dict(fstats))
