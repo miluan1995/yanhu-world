@@ -414,7 +414,8 @@ ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '3') veh.modeK
 // map-1 (?map=1, default off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
 let MAPUI = null;
 if (new URLSearchParams(location.search).get('map') === '1') import('./map/minimap.js').then(m => m.initMap({ base: BASE, landmarks, isMobile,
-  getPos: () => (shotCam ? shotCam.p : pos), getBearing: () => (shotCam ? Math.atan2(shotCam.t.x - shotCam.p.x, shotCam.p.z - shotCam.t.z) : Math.PI - heading) }))
+  getPos: () => (shotCam ? shotCam.t : pos),   // shot cameras: centre on the look-at point (aerial cams sit 300+ m back)
+  getBearing: () => (shotCam ? Math.atan2(shotCam.t.x - shotCam.p.x, shotCam.p.z - shotCam.t.z) : Math.PI - heading) }))
   .then(u => { MAPUI = u; u.onToggle = (on) => { if (on) ctl.keys.clear(); }; }).catch(e => console.warn('map init failed', e));
 
 // ---------- weather / time ----------

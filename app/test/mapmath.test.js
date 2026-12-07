@@ -63,3 +63,21 @@ test('tile pyramid: level pick and coverage', () => {
     assert.ok(t.some(k => p.x >= k.x0 && p.x < k.x0 + TILE_M[1] && p.z >= k.z0 && p.z < k.z0 + TILE_M[1]), `corner ${u},${w} covered`);
   }
 });
+
+test('minimap placement avoids HUD buttons (desktop, portrait + landscape touch, shot mode)', async () => {
+  const { placeMinimap, MIN_MINI } = await import('../src/map/mapmath.js');
+  const ok = (r, H, side) => { assert.ok(r, 'placed'); if (side) assert.equal(r.side, side);
+    assert.ok(r.size >= MIN_MINI);
+    if (r.side === 'right') assert.ok(r.top + r.size <= H - 182, 'clear of #act (bottom 130 + 52) and #jump');
+    else assert.ok(r.top + r.size <= H - 164, 'clear of #joy (bottom 34 + 130)'); };
+  // desktop 1280×720, panel 3 rows → bottom ≈ 112
+  let r = placeMinimap({ W: 1280, H: 720, coarse: false, want: 180, panelBottom: 112, hudBottom: 96 }); ok(r, 720, 'right'); assert.equal(r.size, 180); assert.equal(r.top, 122);
+  // portrait phone 390×844, panel wraps to 5 rows (≈ 190)
+  r = placeMinimap({ W: 390, H: 844, coarse: true, want: 116, panelBottom: 190, hudBottom: 96 }); ok(r, 844, 'right'); assert.equal(r.size, 116);
+  // landscape phone 844×390: no room under the panel → left column under #hud, shrunk above #joy
+  r = placeMinimap({ W: 844, H: 390, coarse: true, want: 116, panelBottom: 150, hudBottom: 96 }); ok(r, 390, 'left'); assert.ok(r.size < 116);
+  // tiny window: nothing fits → hidden
+  assert.equal(placeMinimap({ W: 300, H: 260, coarse: true, want: 116, panelBottom: 200, hudBottom: 120 }), null);
+  // shot mode: HUD hidden (rects 0) → top-right at 10 px
+  r = placeMinimap({ W: 1024, H: 576, coarse: false, want: 180 }); assert.deepEqual(r, { side: 'right', top: 10, size: 180 });
+});

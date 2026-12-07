@@ -59,3 +59,21 @@ export function tilesFor(v, W, H, i) {
   for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) out.push({ i, tx: k, tz: j, x0: k * T, z0: j * T, size: T });
   return out;
 }
+
+// map-1b: minimap placement that never overlaps the HUD (index.html + veh/interact.js CSS). Two columns:
+// right = under #panel (buttons), bottom of the column reserved for #act (bottom 130 + 52 px) / #jump (bottom 44 + 70 px);
+// left = under #hud (text), bottom reserved for #joy (touch: bottom 34 + 130 px) or #help (desktop, one line).
+// Picks the column that fits the largest circle (≤ want px, ≥ MIN_MINI px); null = no room (minimap hidden, M still opens the map).
+export const MIN_MINI = 72;
+export function placeMinimap({ W, H, coarse, want, panelBottom = 0, hudBottom = 0, gap = 10 }) {
+  const cols = [
+    { side: 'right', top: panelBottom + gap, reserve: 130 + 52 + gap },
+    { side: 'left', top: hudBottom + gap, reserve: coarse ? 34 + 130 + gap : 44 },
+  ];
+  let best = null;
+  for (const c of cols) {
+    const size = Math.floor(Math.min(want, H - c.reserve - c.top, (W - 3 * gap) / 2));
+    if (size >= MIN_MINI && (!best || size > best.size)) best = { side: c.side, top: c.top, size };
+  }
+  return best;
+}
