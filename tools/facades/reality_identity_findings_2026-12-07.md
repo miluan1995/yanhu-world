@@ -110,3 +110,20 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - The above address-level records corroborate that a computer-city commercial cluster exists at 红旗西街448号, but they do not establish that OSM way/376498939 is correctly located, nor that B06475 is part of that complex. The POI coordinate is also not a substitute for the polygon boundary.
 - The property listing for 公园道一号 still provides site-level residential evidence (small high-rise residential buildings, 河东西街 area, 2015 completion), but no exact building number or parcel geometry.
 - Decision: keep both OSM overlap conflicts open. Do not classify B06475 as computer-city or residential based on address strings, POI proximity, or current OSM polygons alone. Next evidence required: datum-normalized geocoded entrances plus dated aerial/street-level imagery or a cadastral/building-number plan that visibly matches the target footprint.
+
+
+## B06475 — historical imagery acquisition route verified (2026-12-08)
+
+- Esri's World Imagery Wayback archive is a technically suitable public source for time-series comparison. Esri describes Wayback as archived releases of World Imagery published as tile layers, useful for examining development/change over time: https://www.esri.com/arcgis-blog/products/arcgis-living-atlas/mapping/use-world-imagery-wayback
+- The Esri `wayback-core` project documents the archive catalog fields needed to resolve a dated release: item ID, tile URL template, metadata-layer URL, release identifier and release date. It also exposes local-change filtering by longitude/latitude: https://github.com/Esri/wayback-core
+- Important date rule: a Wayback release label is the publication date of a mosaic version, not necessarily the capture date of the imagery at B06475. The imagery acquisition date must be read from the corresponding imagery metadata layer at the target location. Do not describe a release date as a photo date.
+- A public third-party Wayback viewer describes an archive timeline from 2014-02-20 to 2026-08-05, but its page could not be opened through the current retrieval channel; treat this as a discovery lead, not as verified local coverage: https://gisdata.cn/hist-imagery
+- Current retrieval limitation: this research pass verified the archive architecture and metadata workflow, but did not retrieve an actual B06475 image tile, local-change response, or capture-date metadata. No visual claim about B06475's roof, footprint, or development history is made.
+- Required acquisition procedure before identity adjudication:
+  1. Query the Wayback catalog for releases and local tile changes around the WGS84 target center (110.981356E, 35.016314N), at a zoom level that resolves individual roofs.
+  2. Keep only releases where the local tile changes; obtain the matching tile image for each candidate release.
+  3. Query that release's metadata layer at the target point and record source capture date, provider, sensor/source, native resolution and positional accuracy where available.
+  4. Compare at least one pre-2015/earliest available image, a post-2015 image, and the latest useful high-resolution image. The 2015 completion year of 公园道一号 is a contextual checkpoint, not a guaranteed imagery date.
+  5. Georeference/align the image to stable road intersections, then overlay the B06475 project footprint and both OSM polygons. Record residual alignment error; do not interpret sub-error boundary slivers as real overlap.
+  6. Save original tiles, metadata JSON, release catalog snapshot, coordinate transform, overlay output and a contact sheet under a dedicated evidence artifact directory before changing any building class.
+- Decision: Wayback is the selected next imagery source, but B06475 remains industrial/unverified until actual image tiles and per-location capture metadata are obtained and inspected.
