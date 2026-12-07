@@ -114,3 +114,27 @@ jobs:
         run: python -m pip install "shapely>=2,<3"
       - name: Special-building geometry audit tests
         run: python -m unittest tools.facades.test_audit_special_building_landuse tools.facades.test_fetch_osm_landuse tools.facades.test_fetch_industrial_identity_evidence tools.facades.test_audit_building_osm_geometry_conflicts tools.facades.test_fetch_wayback_evidence -v
+
+  wayback-b06475-capture:
+    if: contains(github.event.head_commit.message, 'wayback-evidence-capture')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Acquire B06475 footprint-wide Wayback imagery and metadata
+        run: |
+          mkdir -p artifacts/wayback/B06475
+          python tools/facades/fetch_wayback_evidence.py \
+            --out artifacts/wayback/B06475 \
+            --pause 0.15
+      - name: Upload Wayback evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wayback-b06475-evidence
+          path: artifacts/wayback/B06475/
+          if-no-files-found: ignore
+          retention-days: 14
