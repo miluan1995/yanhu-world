@@ -120,31 +120,30 @@ def element_geometry(element):
             return polygon if polygon.is_valid else polygon.buffer(0)
         return LineString(coords)
     if kind == "relation":
-        outer_lines, inner_rings = [], []
+        outer_lines, inner_lines = [], []
         for member in element.get("members", []):
             if member.get("type") != "way":
                 continue
             coords = [lonlat_to_xz(p) for p in member.get("geometry", [])]
-            if len(coords) < 4 or coords[0] != coords[-1]:
+            if len(coords) < 2:
                 continue
-            ring = Polygon(coords)
-            if not ring.is_valid:
-                ring = ring.buffer(0)
-            if ring.is_empty or ring.area <= 0:
+            line = LineString(coords)
+            if line.is_empty or line.length <= 0:
                 continue
             if member.get("role") == "inner":
-                inner_rings.append(ring)
+                inner_lines.append(line)
             else:
-                outer_lines.append(LineString(coords))
+                outer_lines.append(line)
         if not outer_lines:
             return None
         outer_polygons = list(polygonize(unary_union(outer_lines)))
+        inner_polygons = list(polygonize(unary_union(inner_lines))) if inner_lines else []
         if not outer_polygons:
             return None
         assembled = []
         for outer in outer_polygons:
             holes = [
-                list(inner.exterior.coords) for inner in inner_rings
+                list(inner.exterior.coords) for inner in inner_polygons
                 if outer.contains(inner.representative_point()) and outer.covers(inner)
             ]
             polygon = Polygon(outer.exterior.coords, holes)
