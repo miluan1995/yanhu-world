@@ -111,7 +111,7 @@ function cobraLamp({ h = 10.7, arm = 1, double = false } = {}) {
 // with hex nuts, 0.6 m base sleeve, same arm / head / concrete plinth; arm reach unchanged (2.45 m ≤ H/4).
 function cobraLampPD({ h, arm, double, Y, X }) {
   const top = Y(10.7), pole = new THREE.LatheGeometry([[0, 0.018], [0.112, 0.018], [0.112, 0.08], [0.099, 0.09], [0.095, 0.62], [0.04, top - 0.05], [0.0, top]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
-  const plate = box(0.35, 0.018, 0.35, 0, 0.009, 0), plinth = cyl(0.3, 0.32, 0.12, 12, 0, -0.06, 0), doorG = box(0.02, 0.4, 0.12, 0.097, 1.0, 0);
+  const plate = box(0.35, 0.018, 0.35, 0, 0.009, 0), plinth = cyl(0.3, 0.32, 0.12, 24, 0, -0.052, 0), doorG = box(0.02, 0.4, 0.12, 0.097, 1.0, 0);   // R3: plinth top +8 mm above the paving (was coplanar → z-fight), 24 seg (was 12-gon); concrete grey via propwear (y < 9 mm)
   const nuts = []; for (const [x, z] of [[0.135, 0.135], [-0.135, 0.135], [0.135, -0.135], [-0.135, -0.135]]) nuts.push(smoothAz(cyl(0.012, 0.012, 0.07, 6, x, 0.035, z), x, z), cyl(0.024, 0.024, 0.024, 6, x, 0.03, z));   // stud (round) + hex nut (flat)
   const poleG = mergeN([smoothAz(pole), smoothAz(plinth), merge([plate, doorG, ...nuts.filter((_, i) => i % 2)]), ...nuts.filter((_, i) => i % 2 === 0)]);
   const cur = new THREE.CubicBezierCurve3(new THREE.Vector3(0, Y(10.1), 0), new THREE.Vector3(0, Y(10.75), 0), new THREE.Vector3(X(-0.7), Y(10.95), 0), new THREE.Vector3(X(-2.15), Y(11.0), 0));
