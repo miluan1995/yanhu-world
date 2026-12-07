@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Fetch named/tagged OSM features around the 24 industrial prototype buildings.
+"""Fetch OSM identity evidence near the 24 industrial prototype building footprints.
 
-The local X/Z centroids come from special_buildings_69.csv and are converted
-with the exact projection constants used by audit_special_building_landuse.py.
-This is an identity-evidence extract only; it never changes building classes.
+Nearby features are evidence leads only; this script never changes classification.
 """
 from __future__ import annotations
 
@@ -16,6 +14,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
+
 ORIGIN_LON, ORIGIN_LAT = 110.99099, 35.01529
 MX = math.cos(math.radians(ORIGIN_LAT)) * 111320.0
 MY = 110574.0 + (111694.0 - 110574.0) * math.sin(math.radians(ORIGIN_LAT)) ** 2
@@ -27,21 +28,40 @@ ENDPOINTS = (
 )
 
 
-def load_targets(path):
-    with open(path, newline="", encoding="utf-8-sig") as stream:
+def lonlat_to_xz(point):
+    return ((float(point["lon"]) - ORIGIN_LON) * MX,
+            -(float(point["lat"]) - ORIGIN_LAT) * MY)
+
+
+def load_targets(ids_path, buildings_path):
+    with open(ids_path, newline="", encoding="utf-8-sig") as stream:
         rows = list(csv.DictReader(stream))
-    targets = []
+    data = json.loads(Path(buildings_path).read_text(encoding="utf-8"))
+    by_id = {}
     for row in rows:
         if row.get("current_class") != "industrial":
             continue
-        x, z = float(row["centroid_x_m"]), float(row["centroid_z_m"])
+        bid = row["id"]
+        index = int(row["building_index"])
+        item = data["b"][index]
+        footprint = Polygon(item.get("p", []))
+        if not footprint.is_valid:
+            footprint = footprint.buffer(0)
+        if footprint.is_empty:
+            continue
+        by_id.setdefault(bid, []).append(footprint)
+    targets = []
+    for row in rows:
+        bid = row.get("id")
+        if row.get("current_class") != "industrial" or bid not in by_id:
+            continue
+        footprint = unary_union(by_id[bid])
         targets.append({
-            "id": row["id"],
-            "x_m": x,
-            "z_m": z,
-            "lon": ORIGIN_LON + x / MX,
-            "lat": ORIGIN_LAT - z / MY,
-            "area_m2": float(row["footprint_area_m2"]),
+            "id": bid,
+            "footprint": footprint,
+            "centroid_x_m": footprint.centroid.x,
+            "centroid_z_m": footprint.centroid.y,
+            "area_m2": round(footprint.area, 2),
             "height_m": float(row["height_m"]),
         })
     return targets
@@ -50,7 +70,9 @@ def load_targets(path):
 def build_query(targets, radius):
     clauses = []
     for target in targets:
-        around = f'(around:{radius},{target["lat"]:.7f},{target["lon"]:.7f})'
+        x, z = target["centroid_x_m"], target["centroid_z_m"]
+        lon, lat = ORIGIN_LON + x / MX, ORIGIN_LAT - z / MY
+        around = f"(around:{radius},{lat:.7f},{lon:.7f})"
         clauses.extend([
             f'nwr{around}["name"];',
             f'nwr{around}["industrial"];',
@@ -59,7 +81,8 @@ def build_query(targets, radius):
             f'nwr{around}["craft"];',
             f'nwr{around}["man_made"~"^(works|warehouse|silo)$"];',
         ])
-    return "[out:json][timeout:180];\n(\n" + "\n".join(clauses) + "\n);\nout center tags;"
+    return "[out:json][timeout:180];\n(\n" + "\n".join(clauses) + "\n);\nout geom tags;"
+
 
 def fetch(query, timeout):
     errors = []
@@ -68,7 +91,7 @@ def fetch(query, timeout):
             try:
                 body = urllib.parse.urlencode({"data": query}).encode()
                 req = urllib.request.Request(endpoint, data=body, headers={
-                    "User-Agent": "yanhu-world-industrial-identity-audit/1.0",
+                    "User-Agent": "yanhu-world-industrial-identity-audit/1.1",
                     "Content-Type": "application/x-www-form-urlencoded",
                 })
                 with urllib.request.urlopen(req, timeout=timeout) as response:
@@ -83,51 +106,90 @@ def fetch(query, timeout):
     raise RuntimeError("All Overpass endpoints failed: " + " | ".join(errors))
 
 
+def element_geometry(element):
+    """Build a local-metre geometry from Overpass out-geom way/relation data."""
+    kind = element.get("type")
+    if kind == "node" and element.get("lat") is not None and element.get("lon") is not None:
+        return Point(lonlat_to_xz({"lat": element["lat"], "lon": element["lon"]}))
+    if kind == "way":
+        coords = [lonlat_to_xz(p) for p in element.get("geometry", [])]
+        if len(coords) < 2:
+            return None
+        if len(coords) >= 4 and coords[0] == coords[-1]:
+            polygon = Polygon(coords)
+            return polygon if polygon.is_valid else polygon.buffer(0)
+        return LineString(coords)
+    if kind == "relation":
+        parts = []
+        for member in element.get("members", []):
+            if member.get("type") != "way":
+                continue
+            coords = [lonlat_to_xz(p) for p in member.get("geometry", [])]
+            if len(coords) < 2:
+                continue
+            if member.get("role") == "inner" or (len(coords) >= 4 and coords[0] == coords[-1]):
+                if len(coords) >= 4 and coords[0] == coords[-1]:
+                    parts.append(Polygon(coords))
+            else:
+                parts.append(LineString(coords))
+        return unary_union(parts) if parts else None
+    return None
+
+
+def match_evidence(targets, elements, radius):
+    matched = []
+    for element in elements:
+        tags = element.get("tags") or {}
+        geometry = element_geometry(element)
+        if geometry is None or geometry.is_empty:
+            continue
+        nearby = []
+        for target in targets:
+            distance = target["footprint"].distance(geometry)
+            if distance <= radius:
+                nearby.append({
+                    "building_id": target["id"],
+                    "distance_m": round(distance, 1),
+                    "intersects_footprint": distance <= 0.01,
+                })
+        if nearby:
+            matched.append({
+                "osm_id": f'{element.get("type")}/{element.get("id")}',
+                "tags": tags,
+                "geometry_type": geometry.geom_type,
+                "nearby_targets": sorted(nearby, key=lambda item: item["distance_m"]),
+            })
+    return matched
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ids", default="tools/facades/special_buildings_69.csv")
+    parser.add_argument("--buildings", default="app/public/data/buildings.json")
     parser.add_argument("--radius", type=int, default=180)
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--out", default="artifacts/industrial_identity_evidence.json")
     args = parser.parse_args()
 
-    targets = load_targets(args.ids)
+    targets = load_targets(args.ids, args.buildings)
     data = fetch(build_query(targets, args.radius), args.timeout)
-    elements = []
-    for element in data["elements"]:
-        tags = element.get("tags") or {}
-        center = element.get("center") or {}
-        if "lat" not in center or "lon" not in center:
-            # Nodes have their own coordinates; ways/relations normally have center.
-            center = {"lat": element.get("lat"), "lon": element.get("lon")}
-        if center.get("lat") is None or center.get("lon") is None:
-            continue
-        matched = []
-        for target in targets:
-            dx = (center["lon"] - target["lon"]) * MX
-            dz = -(center["lat"] - target["lat"]) * MY
-            distance = math.hypot(dx, dz)
-            if distance <= args.radius:
-                matched.append({"building_id": target["id"], "distance_m": round(distance, 1)})
-        if matched:
-            elements.append({
-                "osm_id": f'{element.get("type")}/{element.get("id")}',
-                "tags": tags,
-                "center": center,
-                "nearby_targets": sorted(matched, key=lambda item: item["distance_m"]),
-            })
-
+    evidence = match_evidence(targets, data["elements"], args.radius)
     result = {
         "meta": {
             "source": "OpenStreetMap Overpass API",
             "radius_m": args.radius,
             "target_count": len(targets),
             "element_count": len(data["elements"]),
-            "matched_evidence_count": len(elements),
+            "matched_evidence_count": len(evidence),
+            "distance_method": "minimum planar distance between full OSM geometry and building footprint",
             "warning": "Nearby features are identity clues, not proof of building identity or classification.",
         },
-        "targets": targets,
-        "evidence": elements,
+        "targets": [{
+            "id": t["id"], "centroid_x_m": round(t["centroid_x_m"], 2),
+            "centroid_z_m": round(t["centroid_z_m"], 2),
+            "area_m2": t["area_m2"], "height_m": t["height_m"],
+        } for t in targets],
+        "evidence": evidence,
     }
     output = Path(args.out)
     output.parent.mkdir(parents=True, exist_ok=True)
