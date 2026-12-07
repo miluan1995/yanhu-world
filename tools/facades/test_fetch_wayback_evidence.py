@@ -111,6 +111,28 @@ class WaybackEvidenceTests(unittest.TestCase):
         self.assertEqual(summary["selected"][0]["src_date"], "2023-06-01")
         self.assertEqual(summary["selected"][0]["layer_id"], 1)
 
+
+    def test_metadata_matching_layer_without_capture_date_is_not_date_confirmed(self):
+        payload = {"results": [{
+            "layerId": 7, "layerName": "detail",
+            "attributes": {"MinMapLevel": 16, "MaxMapLevel": 22, "SRC_RES": 0.3},
+        }]}
+        summary = summarize_metadata(payload, 18)
+        self.assertEqual(summary["selection_status"], "matched")
+        self.assertEqual(summary["selected_count"], 1)
+        self.assertEqual(summary["capture_date_status"], "missing")
+        self.assertEqual(summary["selected"][0]["capture_date_status"], "missing")
+
+    def test_metadata_capture_date_can_be_confirmed_by_src_date2(self):
+        payload = {"results": [{
+            "layerId": 8, "attributes": {
+                "MinMapLevel": "16", "MaxMapLevel": "22", "SRC_DATE2": "2021-09-12",
+            },
+        }]}
+        summary = summarize_metadata(payload, 18)
+        self.assertEqual(summary["capture_date_status"], "confirmed")
+        self.assertEqual(summary["selected"][0]["capture_date_status"], "confirmed")
+
     def test_metadata_empty_results_are_explicit(self):
         summary = summarize_metadata({"results": []}, 18)
         self.assertEqual(summary["selection_status"], "no_matching_layer")
