@@ -336,3 +336,30 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - Trigger requested through the repository integration using the explicit commit-message token `wayback-evidence-capture`.
 - Expected job: `wayback-b06475-capture`; expected artifact: `wayback-b06475-evidence`.
 - Evidence status remains pending until the workflow completes and its artifact is inspected.
+
+## Red Flag Street urban-renewal lead for B06475 (2026-12-08)
+
+### Newly verified public records
+
+- A project-approval listing dated 2026-05-26 identifies **红旗街历史街区城市有机更新项目**, project code `2605-140800-89-05-367829`, owner 运城市城市管理局, total investment RMB 24.9428m, planned period 2026-08 to 2027-03.
+- The published scope description states a 12.7 km Red Flag Street segment, west starting at the 红旗西街与圣惠南路 intersection and extending east to the 运三高速东口收费站. Listed works include shop-signage renewal, facade finish systems/coatings, roof renewal, facade lighting, limited building demolition, steps, exposed-pipe treatment, electrical cabinets, landscape objects, benches, map signs, and fitness equipment. The public summary is partially redacted and is not a parcel/building schedule.
+- A 2026-12-02 re-tender notice names 运城市城市管理局 as owner and sets a 2026-12-22 bid opening. A 2026-12-04 clarification says the bill of quantities was replaced and bidders must download the revised tender documents. The public attachment link redirects to a membership login; no BOQ rows, drawings, building IDs, or coordinates were obtained.
+- A 2026-12-01 withdrawal notice for the prior tender says the process and construction contents were adjusted slightly. This means the revised BOQ is the controlling document to seek; the withdrawn version should not be used as final scope.
+
+### Relevance and limits for B06475
+
+- This is a high-value lead because its scope explicitly includes facade/roof/building-level work, unlike general street-renewal announcements.
+- The stated project corridor begins at the 红旗西街与圣惠南路 intersection and runs east. B06475's derived WGS84 footprint center is approximately 110.981356E, 35.016314N. No authoritative coordinate for the project start/intersection or georeferenced project boundary has yet been tied to this point. Therefore inclusion/exclusion of B06475 remains **unresolved**.
+- The 12.7 km corridor description is not proof that every building along the road is in scope; nor does the presence of facade-renewal quantities prove B06475 itself is one of the treated buildings.
+- Next decisive records: revised 2026-12-04 BOQ, tender drawings/site plan, building/facade schedule, and the July 2026 design-service deliverable. Compare each listed chainage/building number to the B06475 footprint before changing its class or facade model.
+- Sources:
+  - Project approval summary (2026-05-26): https://www.ixbang.com/bid/detail/0127EF5BE419F7C3087DC617434DA217.html
+  - Re-tender notice (2026-12-02): https://www.yfbzb.com/inviteBid/detail/20261202_653095137.html
+  - Revised BOQ clarification (2026-12-04): https://www.yfbzb.com/inviteBid/detail/20261204_654121523.html
+  - Prior tender withdrawal (2026-12-01): https://shanxi.jianyu360.cn/jybx/20261202_261201109846626.html
+  - Official city-management field visit (2026-12-02), separately documents the completed rainwater culvert project at the 红旗西街/河东西街 intersection; this is adjacent infrastructure context, not proof of B06475 inclusion: https://www.yuncheng.gov.cn/doc/2026/12/02/648306.shtml
+
+### Decision
+
+- Add this project to the B06475 evidence queue, not to the confirmed identity list.
+- Keep B06475 classification, footprint, and GLB unchanged pending a georeferenced boundary or explicit building/chainage entry.
