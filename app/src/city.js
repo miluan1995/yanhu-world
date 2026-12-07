@@ -36,17 +36,21 @@ async function build(scene, { camera, base, mats }) {
   // city-6 (v0.19): LOD1 walls were flat vertex colour → the 0.9–2.4 km ring read as blank grey boxes. Window grid from world
   // position (3.4 m bays along the wall, 3 m storeys), mean-preserving (pier ×1.21, glass ×0.45 over 28 % of the wall), fading
   // to the flat mean once a cell is < ~2.5 px (no shimmer); no new vertex data. ?cwin=0 off
+  const LBF = Q.get('lbf') !== '0';
   const vcwMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   if (Q.get('cwin') !== '0') { vcwMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCwP = (modelMatrix * vec4(transformed, 1.0)).xyz; vCwN = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;')
+    // lod1-bay-1 (from fix/lod1-facade-grid-params, miluan1995): per-building bay / floor from TEXCOORD_2 (uv2 → aBayFloor);
+    // ?lbf=0 = exactly the old fixed 3.4 m / 3.0 m grid (old shader text + cache key, uv2 dropped)
+    const BF = LBF ? ' attribute vec2 aBayFloor; varying vec2 vCwBayFloor;' : '';
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;' + BF)
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCwP = (modelMatrix * vec4(transformed, 1.0)).xyz; vCwN = normalize(mat3(modelMatrix) * objectNormal);' + (LBF ? ' vCwBayFloor = max(aBayFloor, vec2(0.1));' : ''));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;' + (LBF ? ' varying vec2 vCwBayFloor;' : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 t = normalize(vec2(-vCwN.z, vCwN.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / 3.4, vCwP.y / 3.0);
+      { vec2 t = normalize(vec2(-vCwN.z, vCwN.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / ${LBF ? 'vCwBayFloor.x' : '3.4'}, vCwP.y / ${LBF ? 'vCwBayFloor.y' : '3.0'});
         vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(vCwN.y), 0.5);
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
         diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
-    vcwMat.customProgramCacheKey = () => 'city-vcw-c6'; }
+    vcwMat.customProgramCacheKey = () => LBF ? 'city-vcw-c8-bay-floor' : 'city-vcw-c6'; }
   // city-7 (v0.20) coarse band: tiles on LOD2 inside the view wedge within ?cband= m (air, default 3.6 km) / ?cbandg= m (camera
   // < 120 m up, 2.6 km) also show their band file (build_city.py band_box: every building LOD2 leaves out as an oriented box,
   // position + colour only, ~46 B/building) — the 2.2–3.6 km mid-ground no longer drops to the sparse LOD2 boxes. Flat
@@ -115,7 +119,11 @@ async function build(scene, { camera, base, mats }) {
         const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false; if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace; }
         if (gDetail) { m.onBeforeCompile = gDetail; m.userData.hookKey = 'city-ground-c5'; m.customProgramCacheKey = () => 'city-ground-c5'; }
         groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;
-      } else if (name === 'city_vcw') {   // city-6: LOD1 walls (all but industrial cladding) with the window grid
+      } else if (name === 'city_vcw') {   // city-6/c8: LOD1 window grid uses per-building bay/floor in TEXCOORD_2
+        const bf = g.attributes.uv2;
+        if (!LBF) { if (bf) g.deleteAttribute('uv2'); }
+        else if (bf) { g.setAttribute('aBayFloor', bf); g.deleteAttribute('uv2'); }
+        else { const fallback = new Float32Array(g.attributes.position.count * 2); for (let i = 0; i < fallback.length; i += 2) { fallback[i] = 3.4; fallback[i + 1] = 3.0; } g.setAttribute('aBayFloor', new THREE.BufferAttribute(fallback, 2)); }
         o.material.dispose?.(); o.material = vcwMat; o.receiveShadow = true; o.castShadow = false; o.userData.cityWalls = true;
       } else { o.material.dispose?.(); o.material = vcMat; o.receiveShadow = lod < 2; o.castShadow = false; o.userData.cityWalls = lod === 1; }
       o.name = 'city-l' + lod;

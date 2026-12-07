@@ -595,7 +595,7 @@ def building(mw, mr, b, base, lod, seed, fac):
             rc = tuple(c * 0.86 for c in RC['tile']); top = base + h + min(2.6, o['hv'] * 0.5) * 0.5
         elif kind in ('k', 's'): rc = tuple(c * 0.9 for c in steel_col(b['i']))
         else: rc = tuple(a * b2 for a, b2 in zip(tcol, ROOFMUL))
-        walls(mw, p, y0, top, wl, (0, 0), bay=0); mr.poly(p, top, rc, (0, 0)); return
+        walls(mw, p, y0, top, wl, (0, 0), bay=0, fac2=(fac['bay'], fl)); mr.poly(p, top, rc, (0, 0)); return
     split = (base + fac['gH'], fac['gH']) if fac['shop'] and s != 6 else None
     if kind in ('g', 'x') and o:
         walls(mw, p, y0, top, wcol, age, fac['bay'], fl, fac2, split)
@@ -963,6 +963,8 @@ def glb(path, meshes, origin, images=None, nodes_in=None):
           if mat in ('city_wall', 'city_roof'):
               attrs['TEXCOORD_1'] = add_acc(np.array(m.A, np.float32), 'VEC2'); attrs['TEXCOORD_2'] = add_acc(np.array(m.F, np.float32), 'VEC2')
               if mat == 'city_roof': attrs['TEXCOORD_3'] = add_acc(np.array(m.R, np.float32), 'VEC2')
+          if mat == 'city_vcw':   # LOD1 per-building bay / floor for city.js window grid
+              attrs['TEXCOORD_2'] = add_acc(np.array(m.F, np.float32), 'VEC2')
           idx = np.array(m.I, np.uint32)
           if mat in ('city_road', 'city_walk', 'city_water') and len(idx):   # city-4: wind every triangle to face its vertex normal
               T3 = idx.reshape(-1, 3); PP = np.array(m.P, np.float64); NN = np.array(m.N, np.float64)
