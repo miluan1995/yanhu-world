@@ -244,7 +244,119 @@ uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
       c = mix(c, wall * 1.12, kB(f, vec4(0.18, y0 - 0.06 / hm, 0.82, y0), w));            // G1 sill 0.06 m, projects 0.04 m: lit top
       c *= 1.0 - (0.35 + 0.15 * nk) * kB(f, vec4(0.185, y0 - 0.11 / hm, 0.815, y0 - 0.06 / hm), w);    // and its 0.05 m shadow (R2: ×.50 near)
 `);
-export const KIT_GLSL = BLDG2 ? KIT_GLSL2 : KIT_GLSL1;
+// det-bldg-1 R3 = M5 weathering (?bldg2=1&bage=1, default off; needs ?bldg2=1 — ?bage=1 alone does nothing; ?age=0 also turns it off).
+// Dorsey/Pedersen/Hanrahan SIGGRAPH 1996 "Flow and Changes in Appearance" (method only, written as analytic masks, no particles):
+// water off a sill runs down from its two ENDS (not a sheet under the middle); pale "spilled milk" streaks under light sills
+// of old blocks; rust under the AC brackets (#7a5a44 【估】); splash-back grime 0.2–0.3 m above each floor band; saturated
+// darkening of the base 0.3–1.4 m; streaks on tile are short + sharp, on paint long + diffuse. Spider-Man (GDC19 / DF 2023
+// "50 years of rain"): world-space low-frequency grime breaks the tiling; one age knob per building (old heavy, new light).
+// Every mask hangs on the kit cell (same sill / AC rect the kit paints), each fades to its analytic cell mean below ~1 px and
+// the cell is divided by that mean → a distribution change, facade mean L* kept (far = unchanged).
+// 0 texture bytes, 0 draws, 0 tris. aging.js skips its own (misaligned) sill drips + ground splash on kit pixels (gKitAg).
+export const BAGE = BLDG2 && Q.get('bage') === '1' && Q.get('age') !== '0';
+const KIT_GLSL3 = KIT_GLSL2.replace(`vec3 gKitPx = vec3(0.0);`, `vec3 gKitPx = vec3(0.0);
+#define KIT_AG 1
+float gKitAg = 0.0;                 // R3: 1 on pixels the kit drew (aging.js then skips its sill drips + ground splash)
+vec4 gAgS = vec4(0.0);              // R3: this cell's sill: x0, x1 (cell u), underside (cell v), light sill (1)
+float gAgAC = 0.0, gAgT = 0.0, gAgB = 0.0;   // AC unit in this cell, tile wall (1) / brick (.5) / paint (0), floor band below
+`).replace(`vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {`, `float kVN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
+  return mix(mix(kR(i.x, i.y, 0.0, 41.0), kR(i.x + 1.0, i.y, 0.0, 41.0), u.x), mix(kR(i.x, i.y + 1.0, 0.0, 41.0), kR(i.x + 1.0, i.y + 1.0, 0.0, 41.0), u.x), u.y); }
+// one vertical streak from a point source: dx across (m), dy below the source (m), half-width sw, length L, spread (paint widens)
+float kStk(float dx, float dy, float sw, float L, float spread) {
+  float wd = sw * (1.0 + spread * clamp(dy / L, 0.0, 1.0));
+  return (1.0 - smoothstep(0.35 * wd, wd, dx)) * smoothstep(0.0, 0.03, dy) * (1.0 - smoothstep(0.35 * L, L, dy)); }
+vec3 kitAge(vec3 col, vec2 fu, vec2 dfu, vec3 A, float st, float nF, bool low, float gl) {
+  float hm = max(A.x, 2.5), seed = A.z, s0 = kR(0.0, 0.0, seed, 40.0);
+  vec2 cell = floor(fu), f = fract(fu), m = vec2(f.x * 3.4, f.y * hm);                // metres inside the kit cell
+  // per-building age (hash by archetype/era): 1990s tile .7–1, renovated grey .3–.55, pink tile .55–.85, new high-rise .15–.45,
+  // old shophouse / lane .8–1, generic .4–.8; low (1–4 F, older) ≥ .75
+  float age = st < 0.5 ? mix(0.4, 0.8, s0) : (st < 1.5 ? mix(0.7, 1.0, s0) : (st < 2.5 ? mix(0.3, 0.55, s0) : (st < 3.5 ? mix(0.55, 0.85, s0) : (st < 4.5 ? mix(0.15, 0.45, s0) : mix(0.8, 1.0, s0)))));
+  if (low) age = max(age, mix(0.75, 1.0, s0));
+  float pxm = max(dfu.x * 3.4, dfu.y * hm) + 1e-4;                                     // metres per pixel
+  vec3 wp = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition;             // world position (no new varying)
+  vec2 wq = vec2((wp.x + wp.z) / 9.0, wp.y / 6.0);
+  float gw = kVN(wq) * 0.65 + kVN(wq * 2.7 + 5.3) * 0.35;                             // world-space low-freq grime 0..1, mean ~.5
+  float tl = gAgT, sw = mix(0.10, 0.03, tl), Ls = mix(1.6, 0.45, tl), spr = mix(1.2, 0.15, tl);
+  float wall = 1.0 - gl;
+  float D = 0.0, Dm = 0.0, W = 0.0, Wm = 0.0, R = 0.0, Rm = 0.0;                     // dark / white / rust and their cell means
+  float area = 3.4 * hm;
+  if (gAgS.y > gAgS.x) {
+    float ys = gAgS.z * hm, I = 0.30 * age * (0.6 + 0.8 * gw);
+    float fs = smoothstep(0.6, 1.6, pxm / sw);                                         // streak under ~1 px → its mean
+    for (int e = 0; e < 2; e++) {
+      float xe = e == 0 ? gAgS.x * 3.4 + 0.02 : gAgS.y * 3.4 - 0.02;                   // just inside each sill end
+      float dx = abs(m.x - xe);
+      float L0 = Ls * mix(0.6, 1.3, kR(cell.x * 2.0 + float(e), cell.y, seed, 42.0));
+      float L1 = Ls * mix(0.6, 1.3, kR(cell.x * 2.0 + float(e), cell.y + 1.0, seed, 42.0));
+      float st0 = kStk(dx, ys - m.y, sw, L0, spr);                                     // this floor's sill
+      float st1 = (cell.y + 1.0 < nF - 0.5) ? kStk(dx, ys + hm - m.y, sw, L1, spr) : 0.0;   // the floor above's sill (long paint streaks)
+      float bnd = mix(1.0, 0.75 + 0.25 * step(0.5, fract(m.y / 0.05)), tl * (1.0 - fs));     // tile: streak broken by the joints
+      float sm = I * 1.3 * sw * (1.0 + 0.5 * spr) * 0.65 * L0 / area;                  // analytic cell mean of one streak
+      D += mix(max(st0, st1) * I * bnd, sm, fs); Dm += sm;
+    }
+    // pale "spilled milk" streaks under a light sill of an old block (lime/cement washed out of the sill)
+    if (gAgS.w > 0.5 && age > 0.55 && kR(cell.x, cell.y, seed, 43.0) < 0.6) {
+      float n = 6.0, xs = (f.x - gAgS.x) / (gAgS.y - gAgS.x) * n, dxw = abs(fract(xs) - 0.5) * (gAgS.y - gAgS.x) * 3.4 / n;
+      float Lw = mix(0.12, 0.35, kR(floor(xs), cell.y, seed, 44.0)) * mix(1.0, 0.6, tl);
+      float on = step(0.0, xs) * step(xs, n) * step(0.45, kR(floor(xs), cell.y, seed, 45.0));
+      float fw = smoothstep(0.6, 1.6, pxm / 0.02), Iw = 0.14 * age;
+      float wm = Iw * 0.55 * 1.3 * 0.02 * 1.15 * 0.65 * 0.23 * n / area;
+      W = mix(on * kStk(dxw, ys - m.y, 0.02, Lw, 0.3) * Iw, wm, fw); Wm = wm;
+    }
+  }
+  // rust under the two AC bracket legs (kit AC rect u .81–.97, v .06–.25) + a dark condensate trail from the drain
+  float acA = (cell.y + 1.0 < nF - 0.3) ? step(kR(cell.x, cell.y + 1.0, seed, 13.0), 0.45) * gAgS.w : 0.0;   // AC of the floor above
+  if (gAgAC + acA > 0.0) {
+    float ya = 0.06 * hm, Ir = 0.55 * age, fr = smoothstep(0.6, 1.6, pxm / 0.025);
+    for (int e = 0; e < 2; e++) {
+      float xl = (e == 0 ? 0.84 : 0.94) * 3.4, dx = abs(m.x - xl);
+      float Lr = mix(0.35, 0.9, kR(cell.x * 2.0 + float(e), cell.y, seed, 46.0));
+      float r = max(gAgAC * kStk(dx, ya - m.y, 0.025, Lr, 0.4), acA * kStk(dx, ya + hm - m.y, 0.025, Lr, 0.4));
+      float rm = Ir * 1.3 * 0.025 * 1.2 * 0.65 * Lr / area * max(gAgAC, acA);
+      R += mix(r * Ir, rm, fr); Rm += rm;
+    }
+    float xd = 0.89 * 3.4, Ld = mix(0.5, 1.3, kR(cell.x, cell.y, seed, 47.0)), fd = smoothstep(0.6, 1.6, pxm / 0.04);
+    float dr = max(gAgAC * kStk(abs(m.x - xd), ya - m.y, 0.04, Ld, 0.8), acA * kStk(abs(m.x - xd), ya + hm - m.y, 0.04, Ld, 0.8));
+    float dm = 0.16 * age * 1.3 * 0.04 * 1.4 * 0.65 * Ld / area * max(gAgAC, acA);
+    D += mix(dr * 0.16 * age, dm, fd); Dm += dm;
+  }
+  // splash-back grime 0.2–0.3 m above the floor band (slab window cells)
+  if (gAgB > 0.5) {
+    float b0 = 0.035 * hm, hb = mix(0.2, 0.3, kR(cell.x, cell.y, seed, 48.0)), y = m.y - b0;
+    float sp = step(0.0, y) * (1.0 - smoothstep(0.0, hb, y)) * smoothstep(0.45, 0.75, kVN(m * vec2(16.0, 22.0) + seed));
+    float fsp = smoothstep(0.6, 1.6, pxm / 0.04), Is = 0.16 * age, smn = Is * 0.5 * 0.3 * hb / hm;
+    D += mix(sp * Is, smn, fsp); Dm += smn;
+  }
+  float gwm = 1.0 + 0.10 * age * (gw - 0.5);                                          // world grime, zero mean, breaks tiling
+  float comp = (1.0 - Dm - 0.5 * Rm + Wm);                                            // cell mean of (dark, rust ≈ −50 %, white)
+  vec3 c = col * (1.0 - D * wall) * gwm;
+  c = mix(c, vec3(0.195, 0.102, 0.058) * 1.4, clamp(R, 0.0, 0.6) * wall);             // #7a5a44 rust (linear) 【估】
+  c = mix(c, max(c, vec3(0.62, 0.61, 0.58)) * 1.03, W * wall);                       // pale wash toward a light cement grey
+  c /= clamp(comp, 0.5, 1.5);
+  // base: splash grime 0–0.3 m + saturated (wet-dark) band 0.3–~1.4 m with a noisy top. Replaces aging.js step 3 on kit pixels
+  // with about the same integral darkening (~0.18 m·(1−L) at age .65), so the facade mean holds.
+  float hM = fu.y * hm, top = 1.25 + 0.3 * kVN(vec2((wp.x + wp.z) / 1.3, 3.0)) - 0.15;
+  float sat = smoothstep(0.25, 0.35, hM) * (1.0 - smoothstep(top - 0.12, top + 0.04, hM));
+  float spl = 1.0 - smoothstep(0.22, 0.34, hM);
+  float ka = mix(0.7, 1.3, age);
+  c *= mix(vec3(1.0), vec3(0.86, 0.845, 0.82), sat * ka);
+  c *= mix(vec3(1.0), vec3(0.70, 0.66, 0.60), spl * 0.75 * ka * (0.7 + 0.6 * kVN(vec2((wp.x + wp.z) * 3.0, hM * 9.0))));
+  return c;
+}
+vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {`).replace(`    glass = door ? 0.0 : wi;
+`, `    glass = door ? 0.0 : wi;
+    gAgS = door ? vec4(0.0) : vec4(0.265, 0.735, 0.27, 0.0); gAgT = 0.5 * brick;   // R3: low block opening (frame outer) as the sill
+`).replace(`    float tile = (st > 0.5 && st < 1.5) || (st > 2.5 && st < 3.5) || b5 < 0.4 ? 1.0 : 0.0;
+`, `    float tile = (st > 0.5 && st < 1.5) || (st > 2.5 && st < 3.5) || b5 < 0.4 ? 1.0 : 0.0;
+    gAgT = tile;
+`).replace(`      float ac = step(h, 0.45) * step(0.5, cj);
+`, `      float ac = step(h, 0.45) * step(0.5, cj);
+      gAgAC = ac; gAgB = step(0.5, cj); gAgS = vec4(0.18, 0.82, y0 - 0.06 / hm, 1.0);   // R3: same sill / AC rect as painted here
+`).replace(`  col = mix(col, avg, far); glass *= 1.0 - far;
+`, `  col = mix(col, avg, far); glass *= 1.0 - far;
+  gKitAg = 1.0; col = kitAge(col, fu, dfu, A, st, nF, low, glass);                    // R3 M5 weathering
+`);
+export const KIT_GLSL = BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1);
 // facades.js map_fragment prelude under BLDG2: view ray → facade (u, v) shift per metre of recess depth (uniform flow, before kitFacade)
 export const KIT_PX_GLSL = `{ vec3 kq = -vViewPosition, kp1 = dFdx(kq), kp2 = dFdy(kq); vec2 kd1 = dFdx(fu), kd2 = dFdy(fu);
   float kdet = kd1.x * kd2.y - kd2.x * kd1.y; vec3 kN = normalize(cross(kp1, kp2)), kV = normalize(vViewPosition);
