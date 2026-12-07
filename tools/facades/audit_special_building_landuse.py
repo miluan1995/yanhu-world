@@ -19,7 +19,7 @@ from pathlib import Path
 from numbers import Integral
 
 from shapely.ops import unary_union
-from shapely.geometry import Polygon, box
+from shapely.geometry import Polygon
 from shapely.strtree import STRtree
 
 ORIGIN_LON, ORIGIN_LAT = 110.99099, 35.01529
@@ -100,14 +100,33 @@ def load_landuse(path):
 
 def load_buildings(path, selected):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    found = {}
+    parts = defaultdict(list)
+    heights = {}
+    indices = defaultdict(list)
     for index, item in enumerate(data.get("b", [])):
         bid = item.get("id")
         if bid not in selected:
             continue
         geom = polygon_from_local(item.get("p", []))
         if geom is not None:
-            found[bid] = {"index": index, "geometry": geom, "height_m": item.get("h")}
+            parts[bid].append(geom)
+            indices[bid].append(index)
+            if item.get("h") is not None:
+                heights.setdefault(bid, item.get("h"))
+
+    # build_world.py emits one record per polygon part. A MultiPolygon can
+    # therefore produce repeated IDs; audit the complete footprint, not just
+    # whichever part happened to occur last in buildings.json.
+    found = {
+        bid: {
+            "index": indices[bid][0],
+            "indices": indices[bid],
+            "part_count": len(parts[bid]),
+            "geometry": unary_union(parts[bid]),
+            "height_m": heights.get(bid),
+        }
+        for bid in parts
+    }
     missing = sorted(selected - set(found))
     return found, missing
 
@@ -159,6 +178,8 @@ def audit(buildings, landuse):
         rows.append({
             "id": bid,
             "building_index": b["index"],
+            "building_indices": ";".join(map(str, b.get("indices", [b["index"]]))),
+            "building_part_count": b.get("part_count", 1),
             "height_m": b["height_m"],
             "building_area_m2": round(building_area, 2),
             "primary_landuse_class": primary_class or "",
@@ -202,7 +223,7 @@ def main():
     landuse = load_landuse(args.osm)
     rows = audit(buildings, landuse)
     fields = list(rows[0]) if rows else [
-        "id", "building_index", "height_m", "building_area_m2",
+        "id", "building_index", "building_indices", "building_part_count", "height_m", "building_area_m2",
         "primary_landuse_class", "primary_landuse_name", "primary_landuse_tag",
         "primary_overlap_m2", "primary_building_coverage_pct",
         "primary_landuse_coverage_pct", "all_intersections_building_coverage_pct",
