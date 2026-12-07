@@ -534,3 +534,298 @@ def _track(free, fpu, inner):
     o = tf(outer)
     if not big.contains(o): return None
     return tf(outer.difference(hole))
+
+# ------------------------------------------------------------------------------------------------------------- G2 buildings
+# G2 street-view sky slits (REPORT §G2). Two causes, both fixed here (CITY_ZONE=1 only):
+#  (a) micro edges: CMAB footprints carry chamfered corners of 0.02–0.04 m edges and build_city walls() skips every edge
+#      < 0.05 m, so each such corner is an open wall slit (≤ 5 cm; walls are one-sided, so through it the far walls are back
+#      faces and the sky shows; zp1street G1on: a corner of #46374). g2_clean() drops the vertices that make an edge
+#      < G2_MIN_EDGE — whole zone tile set (CMAB footprints), shape change ≤ 0.06 m / area ≤ max(1.5 m², 2 %).
+#  (b) neighbours < 2 m apart (Z3b turned groups, Z2 cuts, source gaps): g2_seal() closes the gap — the lower building is
+#      extended over the gap (shapely closing, radius G2_SEAL_R → gaps < 2.1 m) and G2_OVERLAP m into the taller one, so its
+#      wall reaches inside the taller shell; pairs within G2_MERGE_DH in height become one shell (no coplanar roofs).
+#      Not where the growth would reach into a third building no taller than it or into the Z2 carriageway clearance. Active area only.
+G2_MIN_EDGE, G2_SEAL_R, G2_OVERLAP, G2_MERGE_DH = 0.06, 1.05, 0.45, 1.5
+
+def _clean_ring(p, e=G2_MIN_EDGE):
+    q = [list(p[0])]
+    for v in p[1:]:
+        if math.hypot(v[0] - q[-1][0], v[1] - q[-1][1]) >= e: q.append(list(v))
+    while len(q) > 3 and math.hypot(q[0][0] - q[-1][0], q[0][1] - q[-1][1]) < e: q.pop()
+    return q
+
+def _main_poly(g, ref):
+    gs = [h for h in getattr(g, 'geoms', [g]) if h.geom_type == 'Polygon']
+    if not gs: return None
+    h = max(gs, key=lambda h: h.intersection(ref).area)
+    return Polygon(h.exterior)
+
+def _ring_of(P):
+    """polygon → clean rounded ring (no edge < G2_MIN_EDGE, valid) or None."""
+    for _ in range(3):
+        if P is None or P.is_empty: return None
+        P = P.simplify(0.03, preserve_topology=True)
+        q = _clean_ring([[round(x, 2), round(z, 2)] for x, z in list(P.exterior.coords)[:-1]])
+        if len(q) >= 3 and Polygon(q).is_valid: return q
+        P = _main_poly(Polygon(q).buffer(0), P) if len(q) >= 3 else None
+    return None
+
+def g2_clean(B):
+    """drop footprint vertices that make an edge < G2_MIN_EDGE (walls() would leave it open). → (new B, stats)."""
+    NB, st = [], Counter()
+    for b in B:
+        p = b['p']; n = len(p)
+        short = sum(1 for k in range(n) if math.hypot(p[(k + 1) % n][0] - p[k][0], p[(k + 1) % n][1] - p[k][1]) < 0.05)
+        if not short: NB.append(b); continue
+        q = _clean_ring(p)
+        if len(q) < 3 or not Polygon(q).is_valid:
+            P0 = Polygon(p).buffer(0); q = _ring_of(_main_poly(P0, P0)) if not P0.is_empty else None
+        if q is None or abs(Polygon(q).area - Polygon(p).buffer(0).area) > max(1.5, 0.02 * Polygon(p).buffer(0).area):
+            st['kept_bad'] += 1; NB.append(b); continue
+        st['bldgs'] += 1; st['short_edges'] += short; st['verts_dropped'] += n - len(q)
+        NB.append(dict(b, p=q))
+    return NB, dict(st)
+
+def g2_seal(B, roads, by_id, G=None, ZW=None, passes=8):
+    """close < 2 m gaps between active-area neighbours (see above). → (new B, stats)."""
+    G = AREA if G is None else G; ZW = dual_widths(roads, pairs(roads), G) if ZW is None else ZW
+    SB = {k: (v.get('setback_m') or [0])[0] for k, v in RULES['zones'].items()}
+    segs = _segs(roads, G, ZW); TS_ = STRtree([s[1] for s in segs])
+    NB = list(B); act = [k for k, b in enumerate(B) if G.contains(Point(b['x'], b['z']))]
+    polys = {k: Polygon(B[k]['p']).buffer(0) for k in act}
+    st = Counter(); dead = set()
+    def clr(k, P):
+        zk = (by_id.get(NB[k]['i']) or ('RES', -1))[0]
+        return any(L.buffer(hw + max(sw, SB.get(zk, 0) or 0), cap_style=2, join_style=2).intersection(P).area > 0.5
+                   for _, L, hw, sw in (segs[j] for j in TS_.query(P.buffer(20))))
+    for ps in range(passes):
+        T = STRtree([polys[k] for k in act]); pairs_ = set()
+        for k in act:
+            if k in dead: continue
+            for j in T.query(polys[k].buffer(2.0)):
+                m = act[j]
+                if m > k and m not in dead and polys[k].distance(polys[m]) < 2.0: pairs_.add((k, m))
+        if ps == 0: st['pairs'] = len(pairs_)
+        st['passes'] = ps + 1; n0 = st['extended'] + st['merged']
+        for k, m in sorted(pairs_, key=lambda km: polys[km[0]].distance(polys[km[1]])):
+            if k in dead or m in dead: st['skip_merged'] += 1; continue
+            A, Bq = polys[k], polys[m]; d = A.distance(Bq)
+            C = unary_union([A, Bq]).buffer(G2_SEAL_R, join_style=2, mitre_limit=2.0).buffer(-G2_SEAL_R, join_style=2, mitre_limit=2.0)
+            gap = C.difference(A).difference(Bq).intersection(A.buffer(d + 0.6)).intersection(Bq.buffer(d + 0.6)).buffer(0)
+            if gap.area < 0.05: st['no_gap'] += 1; continue
+            ha, hb = NB[k].get('h') or 0, NB[m].get('h') or 0
+            lo, hi = (k, m) if ha <= hb else (m, k)
+            merge = abs(ha - hb) < G2_MERGE_DH
+            gp = gap.buffer(0.04, join_style=2)   # bridge the float sliver between the gap and the footprints
+            if merge: new = _main_poly(unary_union([A, Bq, gp]).buffer(0), polys[hi])
+            else: new = _main_poly(unary_union([polys[lo], gp, gap.buffer(G2_OVERLAP, join_style=2).intersection(polys[hi])]).buffer(0), polys[lo])
+            if new is not None and new.intersection(gap).area < 0.8 * gap.area: st['skip_disjoint'] += 1; continue
+            if new is None or not new.is_valid: st['skip_geom'] += 1; continue
+            grow = new.difference(polys[lo] if not merge else unary_union([A, Bq]))
+            third = [act[j] for j in T.query(grow.buffer(0.2)) if act[j] not in (k, m) and act[j] not in dead]
+            hcap = max(ha, hb) if merge else min(ha, hb)   # growth inside a taller third building is hidden by it
+            if any(polys[t].intersection(grow).area > 0.2 and (NB[t].get('h') or 0) <= hcap + 0.5 for t in third): st['skip_third'] += 1; continue
+            if clr(lo if not merge else hi, grow): st['skip_clear'] += 1; continue
+            q = _ring_of(new)
+            if q is None: st['skip_geom'] += 1; continue
+            tgt = hi if merge else lo
+            NB[tgt] = dict(NB[tgt], p=q, a=round(Polygon(q).area, 1), g2s=('merge' if merge else 'ext'))
+            polys[tgt] = Polygon(q)
+            if merge: dead.add(lo); st['merged'] += 1
+            else: st['extended'] += 1
+            st['gap_m2'] += gap.area
+        if st['extended'] + st['merged'] == n0: break
+    st['gap_m2'] = round(st['gap_m2'], 1)
+    return [b for k, b in enumerate(NB) if k not in dead], dict(st)
+
+def g2_slit_pairs(B, G=None, r=G2_SEAL_R):
+    """residual slit pairs: active-area neighbours < 2 m apart whose closing gap (radius r) is still > 0.05 m²; + short edges."""
+    G = AREA if G is None else G
+    act = [b for b in B if G.contains(Point(b['x'], b['z']))]; P = [Polygon(b['p']).buffer(0) for b in act]; T = STRtree(P)
+    n = k = 0; short = 0
+    for b in act:
+        p = b['p']; short += sum(1 for i in range(len(p)) if math.hypot(p[(i + 1) % len(p)][0] - p[i][0], p[(i + 1) % len(p)][1] - p[i][1]) < 0.05)
+    for i, A in enumerate(P):
+        for j in T.query(A.buffer(2.0)):
+            if j <= i or A.distance(P[j]) >= 2.0: continue
+            n += 1; d = A.distance(P[j])
+            C = unary_union([A, P[j]]).buffer(r, join_style=2, mitre_limit=2.0).buffer(-r, join_style=2, mitre_limit=2.0)
+            gap = C.difference(A).difference(P[j]).intersection(A.buffer(d + 0.6)).intersection(P[j].buffer(d + 0.6))
+            k += gap.area > 0.05
+    return dict(pairs_lt2m=n, open_pairs=k, short_edges=short, n=len(act))
+
+# ------------------------------------------------------------------------------------------------------------- G2 ground
+# G2 (CITY_ZONE=1, active area only) replaces G1's block cut + ground plan. Blocks: carriageway centrelines + the inner streets
+# of p1_lanes.json (traced from Esri z17 on the 钟楼 grid by tools/city/g2_lanes.py; each extended up to G2_REACH m until it
+# meets a carriageway / earlier street / area edge) polygonized; road blocks > G2_SPLIT_M2 are split along the real building
+# layout (_morph_split: per-building 60 m morphology class, Voronoi cells merged per class, ground > 35 m from any building
+# its own part) — no 200 m grid. Zone of a block = majority of its buildings' zones, then morphology (Esri check, REPORT
+# §G1/§G2): dense small footprints → VIL, almost empty → FARM (now also SLE blocks: the 盐湖北岸 south is fields + villages),
+# big slab / tall footprints → RES. Parts (all widths / colours 【估】): inner streets + footprint-gap lanes ∩ block →
+# 'int_road' (RES/COM/OLD/CIV/IND, dark grey) / 'lane_conc' (VIL, PARK concrete) / 'farm_track' (FARM packed earth).
+#   RES  围墙 on the compound edge facing a road / street (gates where a street enters) · ring road 5 m inside it ·
+#        parking 2.5 m · 楼前铺装 3 m round each footprint + every open strip narrower than ~6 m · 宅间绿地 only in the
+#        middle of wider gaps (+ trees)
+#   COM/OLD paving to the building line · CIV paving (+ 200 m track if it fits) · IND cement
+#   VIL  concrete lanes, the rest of the open ground packed earth ('vil_yard')
+#   FARM strip fields along the block's long axis (12–30 m strips, 4 crop tones, 1 m 田埂) · PARK green (+ trees)
+G2_SNAP, G2_STREET_CUT, G2_BIG_FP, G2_FARM_COV, G2_GREEN_IN, G2_REACH = 6.0, 60.0, 350.0, 0.08, 4.0, 150.0
+G2_SPLIT_M2, G2_NB_R, G2_EMPTY_R, G2_EMPTY_M2 = 20000.0, 60.0, 35.0, 6000.0
+
+def load_lanes(path=os.path.join(HERE, 'p1_lanes.json')):
+    if not os.path.exists(path): return []
+    return [dict(l, ls=LineString(l['p'])) for l in json.load(open(path))['lanes'] if len(l['p']) >= 2]
+
+def g2_ground(B, osm, by_id, G=None, ZW=None, lanes=None):
+    """→ (plan list of dict(zone, k, inner, parts={kind: geometry}, fence=[LineString], axis), stats)."""
+    st = Counter()
+    G = AREA if G is None else G; ZW = dual_widths(osm['roads'], pairs(osm['roads']), G) if ZW is None else ZW
+    lanes = load_lanes() if lanes is None else lanes
+    car = [LineString([xz(*q) for q in r['p']]) for r in osm['roads'] if r['t'].get('highway') in CAR and len(r['p']) >= 2]
+    near = [L for L in car if L.distance(G) < 400]
+    base_ = unary_union(near + [G.boundary]); cut = []
+    for l in sorted([l for l in lanes if l.get('k') == 'street' and l['len'] >= G2_STREET_CUT], key=lambda l: -l['len']):
+        c = list(l['ls'].coords); ends = []
+        for p, q in ((c[0], c[1]), (c[-1], c[-2])):
+            L = math.dist(p, q) or 1.0; u = ((p[0] - q[0]) / L, (p[1] - q[1]) / L)
+            ray = LineString([p, (p[0] + u[0] * G2_REACH, p[1] + u[1] * G2_REACH)])
+            hit = ray.intersection(unary_union([base_] + cut[-400:])) if cut else ray.intersection(base_)
+            pts = [g for g in getattr(hit, 'geoms', [hit]) if not g.is_empty]
+            dd = min((Point(p).distance(g) for g in pts), default=None)
+            ends.append((p[0] + u[0] * ((dd + 0.5) if dd is not None else G2_SNAP), p[1] + u[1] * ((dd + 0.5) if dd is not None else G2_SNAP)))
+        cut.append(LineString([ends[0]] + c[1:-1] + [ends[1]]) if len(c) > 2 else LineString([ends[0], ends[1]]))
+    blocks0 = [g for g in polygonize(unary_union(near + cut + [G.boundary])) if g.representative_point().within(G) and g.area >= 300]
+    blocks = []
+    for g in blocks0:   # big blocks: split along the real building layout (no 200 m grid) — see _morph_split
+        if g.area <= G2_SPLIT_M2: blocks.append(g); continue
+        parts_ = _morph_split(g.intersection(G), B, by_id)
+        st['morph_split'] += len(parts_) > 1; blocks += parts_
+    segs = _segs(osm['roads'], G.buffer(300), ZW)
+    band = unary_union([L.buffer(hw + sw, cap_style=2, join_style=2) for _, L, hw, sw in segs])
+    sband = unary_union([l['ls'].buffer(l['w'] / 2, cap_style=2, join_style=2) for l in lanes if l.get('k') == 'street']) if lanes else Polygon()
+    lband = unary_union([l['ls'].buffer(l['w'] / 2, cap_style=1) for l in lanes if l.get('k') != 'street']) if lanes else Polygon()
+    LG, LK = _lu(osm); green = unary_union([g for g, k in zip(LG, LK) if k in ('park', 'grass', 'garden', 'village_green')]) if LG else Polygon()
+    inA = [b for b in B if G.buffer(50).contains(Point(b['x'], b['z']))]
+    FP = [Polygon(b['p']).buffer(0) for b in inA]; FT = STRtree(FP)
+    plan, area = [], Counter()
+    for k, blk in enumerate(blocks):
+        inner = blk.intersection(G).difference(band).buffer(0)
+        if inner.is_empty or inner.area < 200: st['tiny'] += 1; continue
+        fj = [j for j in FT.query(inner) if inner.contains(FP[j].centroid)]; fps = [FP[j] for j in fj]
+        fa = sum(f.area for f in fps)
+        tall = sum(FP[j].area for j in fj if (inA[j].get('h') or 0) >= G1_TALL_H) / max(1.0, fa)
+        big = sum(f.area for f in fps if f.area >= G2_BIG_FP) / max(1.0, fa)
+        zs = Counter((by_id.get(inA[j]['i']) or ('RES', -1))[0] for j in fj)
+        zn = zs.most_common(1)[0][0] if zs else ('PARK' if inner.intersection(green).area > 0.5 * inner.area else 'OPEN')
+        fpu = unary_union(fps) if fps else Polygon(); free = inner.difference(fpu).buffer(0)
+        cov = fpu.area / inner.area; mfp = float(np.median([f.area for f in fps])) if fps else 0.0
+        if inner.intersection(green).area > 0.5 * inner.area and cov < 0.1: zn = 'PARK'
+        elif zn in ('RES', 'VIL', 'SLE', 'OPEN', 'OLD') and cov < G2_FARM_COV: zn = 'FARM'; st['to_farm'] += 1
+        elif zn in ('RES', 'OLD', 'COM', 'SLE') and tall < G1_TALL_SHARE and big < 0.5 and mfp < G1_VIL_FP: zn = 'VIL'; st['to_vil'] += 1
+        elif zn in ('VIL', 'SLE') and (big >= 0.5 or tall >= G1_TALL_SHARE): zn = 'RES'; st['to_res'] += 1
+        elif zn == 'SLE': zn = 'VIL'; st['sle_vil'] += 1
+        R = inner.minimum_rotated_rectangle; xs = list(R.exterior.coords)
+        e1, e2 = (xs[0], xs[1]), (xs[1], xs[2])
+        lg = e1 if math.dist(*e1) >= math.dist(*e2) else e2; ax = math.atan2(lg[1][1] - lg[0][1], lg[1][0] - lg[0][0])
+        st_in = sband.intersection(inner).difference(fpu).buffer(0) if not sband.is_empty else Polygon()
+        ln_in = lband.intersection(inner).difference(fpu).difference(st_in).buffer(0) if not lband.is_empty else Polygon()
+        free2 = free.difference(st_in).difference(ln_in).buffer(0)
+        parts, fence = {}, []
+        if zn == 'RES':
+            ins = inner.buffer(-G1_FENCE_IN, join_style=2)
+            face = band.union(sband).buffer(G1_FENCE_IN + 2.5) if not sband.is_empty else band.buffer(G1_FENCE_IN + 2.5)
+            gate = sband.buffer(1.0) if not sband.is_empty else Polygon()
+            for g in getattr(ins, 'geoms', [ins]):
+                if g.geom_type == 'Polygon' and g.area > 200:
+                    f = g.exterior.intersection(face).difference(gate).difference(fpu.buffer(0.3))
+                    for h in getattr(f, 'geoms', [f]):
+                        if h.geom_type == 'LineString' and h.length > 3: fence.append(h)
+            ring = ins.intersection(face.buffer(G1_RING_W)).difference(fpu.buffer(0.5))
+            park = ins.intersection(face.buffer(G1_RING_W + G1_PARK_W)).difference(ring).difference(fpu.buffer(G1_APRON))
+            apron = fpu.buffer(G1_APRON, join_style=2).intersection(ins).difference(fpu)
+            parts['int_road'] = unary_union([ring, st_in, ln_in]).intersection(ins.buffer(G1_FENCE_IN)).difference(fpu)
+            parts['res_parking'] = park.difference(parts['int_road'])
+            rest = free2.difference(ring).difference(park).difference(apron)
+            rest = rest.buffer(0)
+            try: core = rest.buffer(-G2_GREEN_IN, join_style=2).buffer(G2_GREEN_IN * 0.6, join_style=2).buffer(0).intersection(rest)   # 宅间绿地 = the middle of wide gaps
+            except Exception: core = rest.buffer(-G2_GREEN_IN).buffer(G2_GREEN_IN * 0.6).buffer(0); st['geos_retry'] += 1
+            parts['res_apron'] = apron.union(rest.difference(core)).difference(parts['int_road']).difference(park)
+            parts['res_green'] = core
+        elif zn in ('COM', 'OLD'): parts['int_road'] = unary_union([st_in, ln_in]); parts['com_paving'] = free2
+        elif zn == 'CIV':
+            parts['int_road'] = unary_union([st_in, ln_in])
+            tr = _track(free2, fpu, inner)
+            if tr is not None: parts['civ_track'] = tr; free2 = free2.difference(tr)
+            parts['civ_paving'] = free2
+        elif zn == 'IND': parts['int_road'] = unary_union([st_in, ln_in]); parts['ind_cement'] = free2
+        elif zn == 'VIL': parts['lane_conc'] = unary_union([st_in, ln_in]); parts['vil_yard'] = free2
+        elif zn == 'PARK': parts['lane_conc'] = st_in; parts['park_green'] = free2.union(ln_in)
+        elif zn == 'FARM':
+            parts['farm_track'] = unary_union([st_in, ln_in])
+            for kd, g in _strips(free2, ax, k).items(): parts[kd] = g
+        parts = {a: g.buffer(0) for a, g in parts.items() if g is not None and not g.is_empty and g.area > 1}
+        st[zn] += 1; area['inner_' + zn] += inner.area
+        for a, g in parts.items(): area[a] += g.area
+        plan.append(dict(zone=zn, k=k, tall=round(tall, 2), big=round(big, 2), cov=round(cov, 2), mfp=round(mfp), inner=inner, parts=parts, fence=fence,
+                         c=[round(inner.centroid.x, 1), round(inner.centroid.y, 1)], n=len(fps), axis=round(math.degrees(ax), 1), area=round(inner.area)))
+    tot = sum(v for a, v in area.items() if a.startswith('inner_'))
+    cov = sum(v for a, v in area.items() if not a.startswith('inner_'))
+    stats = dict(blocks=len(plan), cut_streets=len(cut), by_zone={z: st[z] for z in ('RES', 'VIL', 'FARM', 'OLD', 'COM', 'CIV', 'IND', 'PARK', 'OPEN') if st[z]},
+                 rules={k: st[k] for k in ('to_farm', 'to_vil', 'to_res', 'sle_vil', 'morph_split', 'tiny') if st[k]},
+                 area_m2={a: round(v) for a, v in sorted(area.items())}, fence_m=round(sum(f.length for p in plan for f in p['fence'])),
+                 inner_m2=round(tot), covered_pct=round(100.0 * cov / max(1.0, tot), 1),
+                 block_m2_p50=round(float(np.median([p['area'] for p in plan]))) if plan else 0)
+    return plan, stats
+
+
+def _strips(free, ax, seed):
+    """strip fields across the block: 12–30 m strips along the long axis (ax rad), 4 crop tones by hash, 1 m 田埂 between 【估】."""
+    if free.is_empty: return {}
+    c = free.centroid; ca, sa = math.cos(ax), math.sin(ax)
+    x0, z0, x1, z1 = free.bounds; R = math.hypot(x1 - x0, z1 - z0) / 2 + 5
+    out = {'farm_a': [], 'farm_b': [], 'farm_c': [], 'farm_d': [], 'farm_bund': []}
+    v = -R; i = 0
+    while v < R:
+        w = 12 + 18 * ((seed * 7919 + i * 104729) % 1000) / 1000.0
+        q = Polygon([(-R, v), (R, v), (R, v + w - 1.0), (-R, v + w - 1.0)]); b = Polygon([(-R, v + w - 1.0), (R, v + w - 1.0), (R, v + w), (-R, v + w)])
+        tf = lambda g: shapely.transform(g, lambda P: np.c_[c.x + P[:, 0] * ca - P[:, 1] * sa, c.y + P[:, 0] * sa + P[:, 1] * ca])
+        kd = 'farm_' + 'abcd'[(seed * 31 + i * 17) % 4]
+        out[kd].append(tf(q)); out['farm_bund'].append(tf(b)); v += w; i += 1
+    return {k: unary_union(v_).intersection(free) for k, v_ in out.items() if v_}
+
+def _morph_split(g, B, by_id):
+    """split a big road block along its real building layout instead of a grid: every building gets a local ground class from
+    its own 60 m neighbourhood (dense small footprints → v, big slabs / tall → r, else its zone), smoothed by its 4 nearest
+    neighbours; each building owns its Voronoi cell (clipped to the block); cells of one class are merged into one sub-block.
+    Ground > G2_EMPTY_R m from any building becomes its own sub-block (fields / open land). Classes 【估】."""
+    from shapely.ops import voronoi_diagram
+    from shapely.geometry import MultiPoint
+    ins = [b for b in B if g.contains(Point(b['x'], b['z']))]
+    if len(ins) < 4: return [g]
+    P = [Polygon(b['p']).buffer(0) for b in ins]; C = np.array([[b['x'], b['z']] for b in ins])
+    cls = []
+    for k, b in enumerate(ins):
+        d = np.hypot(*(C - C[k]).T); nb = np.nonzero(d <= G2_NB_R)[0]
+        fa = sum(P[j].area for j in nb); big = sum(P[j].area for j in nb if P[j].area >= G2_BIG_FP) / max(1.0, fa)
+        tall = sum(P[j].area for j in nb if (ins[j].get('h') or 0) >= G1_TALL_H) / max(1.0, fa)
+        mfp = float(np.median([P[j].area for j in nb]))
+        cls.append('r' if (big >= 0.5 or tall >= G1_TALL_SHARE) else 'v' if mfp < G1_VIL_FP else (by_id.get(b['i']) or ('RES', -1))[0])
+    sm = []
+    for k in range(len(ins)):
+        d = np.hypot(*(C - C[k]).T); nn = np.argsort(d)[:5]; sm.append(Counter(cls[j] for j in nn).most_common(1)[0][0])
+    vd = voronoi_diagram(MultiPoint([tuple(c) for c in C]), envelope=g.buffer(50))
+    cells = {}
+    for cell in vd.geoms:
+        k = int(np.argmin(np.hypot(*(C - np.array(cell.representative_point().coords[0])).T)))
+        # the generating point is inside its own cell
+        for j in np.argsort(np.hypot(*(C - np.array(cell.centroid.coords[0])).T))[:6]:
+            if cell.contains(Point(*C[j])): k = int(j); break
+        cells.setdefault(sm[k], []).append(cell)
+    fpu = unary_union(P); empty = g.difference(fpu.buffer(G2_EMPTY_R, join_style=2)).buffer(-1, join_style=2).buffer(1, join_style=2)
+    empty = unary_union([h for h in getattr(empty, 'geoms', [empty]) if h.geom_type == 'Polygon' and h.area >= G2_EMPTY_M2]) if not empty.is_empty else empty
+    out = []
+    for c_, cs in cells.items():
+        r = unary_union(cs).intersection(g).difference(empty).buffer(0)
+        out += [h for h in getattr(r, 'geoms', [r]) if h.geom_type == 'Polygon' and h.area >= 300]
+    out += [h for h in getattr(empty, 'geoms', [empty]) if h.geom_type == 'Polygon' and h.area >= 300]
+    return out or [g]

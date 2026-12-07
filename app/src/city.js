@@ -336,6 +336,23 @@ function streetKit(Q) {
           j = smoothstep(0.5 - fw, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.3, 0.9, fw * 4.0)); h = stH(floor(p * vec2(2.0, 4.0))); }
         float n = stN(p * 0.5) * 0.5 + h * 0.5; diffuseColor.rgb *= (0.86 + 0.24 * n) * (1.0 - 0.28 * j); }`); };
   walk.userData.cityKind = 'city_walk';
+  // city-zone-1 G2 (?zone=1 only; main shader untouched): the zone tiles' walk sheets carry a surface kind in TEXCOORD_0.x
+  // (+1e5 × kind, build_city g2_sheet / g2_wall): 1 asphalt (小区 roads, parking: no paver joints), 2 concrete lanes (4 × 3 m
+  // slab joints), 3 walls (no joints). Kind 0 = main paving exactly as above.
+  const ZONE = Q.get('zone') === '1';
+  if (ZONE) walk.onBeforeCompile = (sh) => { worldPos(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aWk; varying float vWk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWk = aWk;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWk;').replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 p = vStW.xz; float j = 0.0, h = 0.5, k = floor(vWk + 0.5);
+        if (k < 0.5) { if (length(vViewPosition) < ${WDD.toFixed(1)}) { vec2 g = abs(fract(p * vec2(2.0, 4.0)) - 0.5); float fw = max(fwidth(p.x * 4.0), 1e-3);
+            j = smoothstep(0.5 - fw, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.3, 0.9, fw * 4.0)); h = stH(floor(p * vec2(2.0, 4.0))); }
+          float n = stN(p * 0.5) * 0.5 + h * 0.5; diffuseColor.rgb *= (0.86 + 0.24 * n) * (1.0 - 0.28 * j); }
+        else if (k < 1.5) { float n = stN(p * 0.35) * 0.6 + stN(p * 2.1) * 0.4; diffuseColor.rgb *= 0.84 + 0.32 * n; }
+        else if (k < 2.5) { vec2 g = abs(fract(p / vec2(4.0, 3.0)) - 0.5); float fw = max(fwidth(p.x / 4.0), 1e-3);
+          j = smoothstep(0.5 - fw * 1.5, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.1, 0.4, fw * 8.0));
+          float n = stN(p * 0.6) * 0.6 + stH(floor(p / vec2(4.0, 3.0))) * 0.4; diffuseColor.rgb *= (0.88 + 0.22 * n) * (1.0 - 0.22 * j); }
+        else { float n = stN(vec2(p.x + p.y, vStW.y) * 1.3); diffuseColor.rgb *= 0.9 + 0.18 * n; } }`); };
+  if (ZONE) walk.customProgramCacheKey = () => 'city-walk-zone-g2';
   const water = new THREE.MeshStandardMaterial({ color: 0x2f4a4c, roughness: 0.1, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   water.userData.cityKind = 'city_water';
   // trees: one low-poly broadleaf (5-sided trunk + 20-face crown), flat shaded, vertex colours; instance scale / tint from COLOR_0
@@ -354,7 +371,10 @@ function streetKit(Q) {
         if (u && a && b) { g.setAttribute('aRdU', cp(u)); g.setAttribute('aRdA', cp(a)); g.setAttribute('aRdB', cp(b)); }
         for (const k of ['uv', 'uv1', 'uv2']) if (g.attributes[k]) g.deleteAttribute(k);
         o.material.dispose?.(); o.material = road; o.receiveShadow = true; o.castShadow = false; return true; }
-      if (nm === 'city_walk') { o.material.dispose?.(); o.material = walk; o.receiveShadow = true; o.castShadow = false; if (g.attributes.uv) g.deleteAttribute('uv'); return true; }
+      if (nm === 'city_walk') { o.material.dispose?.(); o.material = walk; o.receiveShadow = true; o.castShadow = false;
+        if (ZONE) { const u = g.attributes.uv, n = g.attributes.position.count, k = new Float32Array(n);   // city-zone-1 G2 surface kind
+          if (u) for (let i = 0; i < n; i++) k[i] = Math.floor(u.getX(i) / 1e5 + 1e-3); g.setAttribute('aWk', new THREE.BufferAttribute(k, 1)); }
+        if (g.attributes.uv) g.deleteAttribute('uv'); return true; }
       if (nm === 'city_water') { o.material.dispose?.(); o.material = water; o.receiveShadow = true; o.castShadow = false; return true; }
       return false; },
     trees(pts, lod) { if (off || Q.get('ctrees') === '0') return null;
