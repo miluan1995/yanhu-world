@@ -45,3 +45,14 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 1. Obtain an orthophoto or reliable site plan for the former Salt Chemical No. 4 Plant and locate B02293 within its retained industrial structures.
 2. Resolve the B05534 and B06475 conflicts against orthophoto/street-level imagery and authoritative parcel/site plans; the exact audit has already exported areas, bounds, validity and intersection ratios. Inspect whether OSM parcel boundaries are stale, generalized or misaligned with the building footprints.
 3. Only promote a building to a real-world identity when its own footprint, address, imagery or site plan provides direct matching evidence. Do not infer identity from nearby POIs or a polygon overlap alone. Keep all three current classifications unchanged pending that evidence.
+
+
+## Project-status constraint — Salt Dream Corridor (east section)
+
+- The Yuncheng Municipal Government's 2026 key-project adjustment notice (Yun Zheng Ban Han [2026] No. 32; document dated 2026-09-24 and published on the municipal portal) explicitly changes the Salt Dream Corridor (east section) infrastructure project from an annual construction project to a preliminary-stage project.
+- This is a critical temporal constraint for reconstruction: concept-plan renderings and early project descriptions must not be treated as proof that all proposed infrastructure, public-space works or landscape elements were built. Model the independently evidenced surviving/reused plant features separately from proposed future works, and label uncertain interventions as planned/proposed rather than existing.
+- The government-hosted report reproduced by Datong Municipal Government says the concept plan defines four themes — Hedong Memory, Southern Shanxi Farm, City Balcony and Creative Space — and reports factory-building reinforcement/removal and platform works as progressing at the time of that report. The later municipal project-status adjustment takes precedence for the infrastructure project's subsequent stage; it does not invalidate independently confirmed on-site adaptive-reuse features.
+- Sources:
+  - https://www.yuncheng.gov.cn/doc/2026/11/02/642980.shtml
+  - https://www.dt.gov.cn/dtszf/sxyw/202605/b0ff30000328483db373d0bb497e289b.shtml
+- Decision: maintain separate evidence states in the asset ledger: existing/retained, documented adaptive reuse, under-construction at dated observation, concept-plan only, and unknown. Do not bake concept-plan assets into the present-day base scene without dated photographic or completion evidence.
