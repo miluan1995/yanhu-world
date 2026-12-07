@@ -11,6 +11,9 @@
 // clump-scale colour field (jittered 3×3 Voronoi cells ?vgrcs m, value ±?vgrc, ~12 % straw cells for summer heat stress 【推断】;
 // not per-blade noise). Ground then skips the distance darkening (it is already at the turf value); the canopy groups (crowns,
 // hedges, cards, bank shrubs) keep it. Optional camera-height ramp ?vgrh0/?vgrh1 (m above the brine; distance darkening only from a raised camera).
+// defaults-on-1 (2026-12-07): det-grass-1 R0+R1b default ON (implies gr3). Kill switch &gr4b=0 (or ?gr4=0 / ?gr2=0) = old default;
+// ?gr4=1&gr4b=0 = R0 only, as before.
+export const gr4On = (Q) => Q.get('gr4') === '1' || (Q.get('gr2') !== '0' && Q.get('gr4') !== '0' && Q.get('gr4b') !== '0');
 export function vgrParams(Q) {
   const n = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
   const on = Q.get('vgr') !== '0';   // veg-grade-1: default on after gate 12/12 (?vgr=0 = off = pre-veg-grade look)
@@ -20,7 +23,7 @@ export function vgrParams(Q) {
   // grass-2 (?gr3=1): eye-level ground-cover look — work/ref-grass-2/GRASS2.md §1 F1–F4/F6 (see G3 below)
   // det-grass-1 (?gr4=1, implies gr3): R0 belt brightness — SB2 belt L* 22.7 vs D1/13 photo 38 (work/det-grass-1/REPORT.md). Ground under the
   // blade ring no longer darkened (gr3near .7 → 1; SV1 probe +2.5 L*) and belt-kind turf (ground + blades) × ?gr4lb; blade root ×.55 → ?gr4root.
-  P.g4 = Q.get('gr4') === '1'; P.g4p = { lb: n('gr4lb', 1.8), root: n('gr4root', 0.8) };
+  P.g4 = gr4On(Q); P.g4p = { lb: n('gr4lb', 1.8), root: n('gr4root', 0.8) };
   P.g3 = Q.get('gr3') === '1' || P.g4;
   P.g3p = { spec: n('gr3spec', 0.25), bsky: n('gr3bsky', 0.45), bsun: n('gr3bsun', 0.10), h0: n('gr3h0', 16), h1: n('gr3h1', 28),
     dryw: n('gr3dryw', 9), dryb: n('gr3dryb', 0.36), bump: n('gr3bump', 1), near: n('gr3near', P.g4 ? 1.0 : 0.7), chr: n('gr3chr', 1), mac: n('gr3mac', 0.09), k: {} };

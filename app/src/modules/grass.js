@@ -17,14 +17,14 @@
 //  · G2 cards (tufts, salt-lake halophytes): coverage-preserving mips (coverageTexture) + hash thinning at the far fade (cardFade thin).
 import * as THREE from 'three';
 import { WIND } from '../wind.js';
-import { G3LIB, G3BOUNCE, g3Mat } from './veggrade.js';   // grass-2 (?gr3=1): shared eye-level ground-cover look (noise, dry field, chroma targets)
+import { G3LIB, G3BOUNCE, g3Mat, gr4On } from './veggrade.js';   // grass-2 (?gr3=1): shared eye-level ground-cover look (noise, dry field, chroma targets)
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
 export const GR2 = Q.get('gr2') !== '0';
-export const GR3 = GR2 && (Q.get('gr3') === '1' || Q.get('gr4') === '1');
-export const GR4 = GR2 && Q.get('gr4') === '1';   // det-grass-1 (?gr4=1, implies gr3): R0 belt brightness (veggrade.js P.g4)
-export const GR4B = GR4 && Q.get('gr4b') === '1';   // det-grass-1 R1b (&gr4b=1 on top of ?gr4=1; off by default → ?gr4=1 = R0 only): 7-vert/5-tri curved blades bunched into clumped tufts
+export const GR3 = GR2 && (Q.get('gr3') === '1' || gr4On(Q));
+export const GR4 = GR2 && gr4On(Q);   // det-grass-1 (default ON since defaults-on-1; implies gr3; &gr4b=0 / ?gr4=0 = off): R0 belt brightness (veggrade.js P.g4)
+export const GR4B = GR4 && Q.get('gr4b') !== '0';   // det-grass-1 R1b (default ON since defaults-on-1; ?gr4=1&gr4b=0 = R0 only): 7-vert/5-tri curved blades bunched into clumped tufts
 // R1b knobs (work/det-grass-1/RESEARCH.md; values marked 【估】 are estimates): tuft cell .24 m 【估】(Pesce tuft mottle .22 m), root pull .55 【估】,
 // blade root ×gr4br .38 → tip 1.05 (≥ 2.5×, skill F3) + root AO .62 to t .26 (field-grass), blades take √(belt lift) not the full lift (R1 read pale).
 const R1B = { ts: num('gr4ts', 0.24), pull: num('gr4tp', 0.55), root: num('gr4br', 0.38), tip: num('gr4bt', 1.05), bl: num('gr4bl', 0.5) };

@@ -39,9 +39,9 @@ const MIRP = { value: 0 }, MFSAT = +(Q.get('mfsat') ?? 1), MFAG = +(Q.get('mfag'
 const FARFOG_Q = Q.get('farfog'), FARTINT_Q = Q.get('fartint');
 const M3 = Q.get('m3') !== '0';   // module-m3: street furniture from the kit (宫灯 masts, junction signals; ?m3=0 = detail-1 lamps, ?m3lamp=cobra = detail-1 lamp through the kit)
 const DET2 = DET && Q.get('det2') !== '0';
-// det-water-1 R1 (?wat2=1, default off): shoreline zones (U4 SIGGRAPH16 wetness A–D, Lagarde porosity, 运城 硝花 line) on the
+// det-water-1 R1 (default ON since defaults-on-1 2026-12-07; ?wat2=0 = old look): shoreline zones (U4 SIGGRAPH16 wetness A–D, Lagarde porosity, 运城 硝花 line) on the
 // faces that meet the brine: dyke sides (mud), causeway wall (concrete), riprap (rock). Off → this block adds nothing.
-const WAT2 = Q.get('wat2') === '1';
+const WAT2 = Q.get('wat2') !== '0';
 function shoreWet(mat, wl, poro, salt) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uSwWL = { value: wl };
