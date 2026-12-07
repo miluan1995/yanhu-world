@@ -7,6 +7,7 @@ from tools.facades.fetch_wayback_evidence import (
     tile_url,
     tilemap_url,
     xyz_for_lonlat,
+    summarize_metadata,
 )
 
 
@@ -93,6 +94,45 @@ class WaybackEvidenceTests(unittest.TestCase):
         changed = changed_releases(catalog, 18, 1, 2)
         self.assertEqual(len(changed), 1)
         self.assertEqual(changed[0]["tile_sha256"], __import__("hashlib").sha256(b"same-image").hexdigest())
+
+
+    def test_metadata_selects_only_layer_matching_requested_zoom(self):
+        payload = {"results": [
+            {"layerId": 0, "layerName": "coarse", "attributes": {
+                "MinMapLevel": 0, "MaxMapLevel": 15, "SRC_DATE": "2020-01-01"}},
+            {"layerId": 1, "layerName": "detail", "attributes": {
+                "MinMapLevel": 16, "MaxMapLevel": 22, "SRC_DATE": "2023-06-01",
+                "SRC_DATE2": "2023-06-02", "SRC_RES": 0.3, "SAMP_RES": 0.5,
+                "SRC_DESC": "Provider A"}},
+        ]}
+        summary = summarize_metadata(payload, 18)
+        self.assertEqual(summary["selection_status"], "matched")
+        self.assertEqual(summary["selected_count"], 1)
+        self.assertEqual(summary["selected"][0]["src_date"], "2023-06-01")
+        self.assertEqual(summary["selected"][0]["layer_id"], 1)
+
+    def test_metadata_empty_results_are_explicit(self):
+        summary = summarize_metadata({"results": []}, 18)
+        self.assertEqual(summary["selection_status"], "no_matching_layer")
+        self.assertEqual(summary["selected"], [])
+
+    def test_metadata_missing_zoom_bounds_are_not_selected(self):
+        payload = {"results": [{"layerId": 4, "attributes": {"SRC_DATE": "2022-01-01"}}]}
+        summary = summarize_metadata(payload, 18)
+        self.assertEqual(summary["selection_status"], "unresolved_no_zoom_range")
+        self.assertEqual(summary["selected_count"], 0)
+        self.assertEqual(summary["unresolved_candidates"][0]["src_date"], "2022-01-01")
+
+    def test_metadata_duplicate_source_records_are_deduplicated(self):
+        attrs = {"MinMapLevel": 16, "MaxMapLevel": 22, "SRC_DATE": "2024-01-01",
+                 "SRC_RES": 0.3, "SRC_DESC": "Provider A"}
+        payload = {"results": [
+            {"layerId": 1, "attributes": dict(attrs)},
+            {"layerId": 2, "attributes": dict(attrs)},
+        ]}
+        summary = summarize_metadata(payload, 18)
+        self.assertEqual(summary["result_count"], 2)
+        self.assertEqual(summary["selected_count"], 1)
 
     def test_urls_are_derived_from_item_template(self):
         item = {

@@ -142,6 +142,70 @@ def metadata_url(item: dict, lon: float, lat: float, zoom: int) -> str:
     return item["metadataLayerUrl"].rstrip("/") + "/identify?" + urllib.parse.urlencode(params)
 
 
+
+def _as_zoom(value):
+    """Parse ArcGIS MinMapLevel/MaxMapLevel values without guessing."""
+    if value is None or value == "":
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return int(number) if number.is_integer() else number
+
+
+def summarize_metadata(payload: dict, zoom: int) -> dict:
+    """Select identify records whose declared scale range includes the zoom."""
+    results = payload.get("results") or []
+    matched, unresolved = [], []
+    for result in results:
+        if not isinstance(result, dict):
+            continue
+        attrs = result.get("attributes") or {}
+        folded = {str(key).upper(): value for key, value in attrs.items()}
+        min_level = _as_zoom(folded.get("MINMAPLEVEL"))
+        max_level = _as_zoom(folded.get("MAXMAPLEVEL"))
+        entry = {
+            "layer_id": result.get("layerId"),
+            "layer_name": result.get("layerName"),
+            "min_map_level": min_level,
+            "max_map_level": max_level,
+            "src_date": folded.get("SRC_DATE"),
+            "src_date2": folded.get("SRC_DATE2"),
+            "src_res": folded.get("SRC_RES"),
+            "samp_res": folded.get("SAMP_RES"),
+            "src_desc": folded.get("SRC_DESC"),
+            "nice_desc": folded.get("NICE_DESC"),
+            "nice_name": folded.get("NICE_NAME"),
+        }
+        if min_level is None or max_level is None:
+            unresolved.append(entry)
+        elif min_level <= zoom <= max_level:
+            matched.append(entry)
+
+    unique, seen = [], set()
+    for entry in matched:
+        key = tuple(entry.get(k) for k in (
+            "src_date", "src_date2", "src_res", "samp_res",
+            "src_desc", "nice_desc", "nice_name",
+        ))
+        if key not in seen:
+            seen.add(key)
+            unique.append(entry)
+    return {
+        "requested_zoom": zoom,
+        "selection_status": (
+            "matched" if unique else
+            "unresolved_no_zoom_range" if unresolved else
+            "no_matching_layer"
+        ),
+        "selected_count": len(unique),
+        "selected": unique,
+        "unresolved_candidates": unresolved,
+        "result_count": len(results),
+        "error": payload.get("error"),
+    }
+
 def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0):
     out_dir.mkdir(parents=True, exist_ok=True)
     x, y = xyz_for_lonlat(lon, lat, zoom)
@@ -162,6 +226,11 @@ def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0
         metadata = request_json(metadata_url(item, lon, lat, zoom))
         metadata_path = out_dir / f"{stem}.metadata.json"
         metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+        metadata_summary = summarize_metadata(metadata, zoom)
+        metadata_summary_path = out_dir / f"{stem}.metadata_summary.json"
+        metadata_summary_path.write_text(
+            json.dumps(metadata_summary, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
         records.append({
             "release_date": item["release_date"],
             "release_num": item.get("releaseNum"),
@@ -170,7 +239,10 @@ def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0
             "tile_path": image_path.name,
             "tile_bytes": len(tile),
             "metadata_path": metadata_path.name,
-            "metadata_result_count": len(metadata.get("results", [])),
+            "metadata_summary_path": metadata_summary_path.name,
+            "metadata_result_count": metadata_summary["result_count"],
+            "metadata_selected_count": metadata_summary["selected_count"],
+            "metadata_selection_status": metadata_summary["selection_status"],
             "metadata_error": metadata.get("error"),
         })
         if pause:
