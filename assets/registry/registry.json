@@ -2274,7 +2274,7 @@
    "version": "v6",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "ebc0d4f",
+   "commit": "2fda05b",
    "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3)",
    "live_version": "v5",
    "sources": [
@@ -2394,7 +2394,7 @@
     {
      "v": "v6",
      "date": "2026-12-08",
-     "commit": "ebc0d4f",
+     "commit": "2fda05b (R5 ebc0d4f + R5b)",
      "what": "det-bldg-1 R5 (&bage=3): 面砖墙按砖墙做旧(×.65)：逐块色差/掉砖露水泥、灰缝脏、窗下烟熏、雨水竖痕、墙根污带+盐霜、补丁; R4 色族只换色相(不拉亮度)，老楼 L* 目标 −3…−8; off/bage=2 sha1 不变"
     }
    ],
@@ -2470,7 +2470,7 @@
    "version": "v2",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "ebc0d4f",
+   "commit": "2fda05b",
    "flag": "?bldg2=1&bage=3 (默认关)",
    "live_version": "v1",
    "sources": [
@@ -2482,7 +2482,7 @@
      ]
     }
    ],
-   "impl_note": "bldgkit.js low (1–4 F): grey / red-brown / tan brick (240×53 @ 0.24×0.065 m, half bond) or render. R5 (&bage=3): kitAge3 — per course ±5 % / per brick ±13 %, ~8 % over-fired dark, ~7 % pale, 5 %×age spalled bricks; soot clusters 0.4–2 m; mortar soot + eroded bed-joint shadow (box-filtered kFP); soot under windows 0.6–1.6 m + stove smudge above heads (35 %×age); rain-wash streaks (70 % dark / 30 % washed-clean); base grime band 0.8–1.2 m; efflorescence (salt bloom) 0.45–1.1 m strongest in joints; cement patches (24 %×age of 2×1.5 m cells); face-lost spall blobs; faded whitewash + slogan remnants on 45 % of old low blocks; brick keeps its own colour (no R4 family recolour); grime film 10 %×age.",
+   "impl_note": "bldgkit.js low (1–4 F): grey / red-brown / tan brick (240×53 @ 0.24×0.065 m, half bond) or render. R5 (&bage=3): kitAge3 — per course ±5 % / per brick ±13 %, ~8 % over-fired dark, ~7 % pale, 5 %×age spalled bricks; soot clusters 0.4–2 m; mortar soot + eroded bed-joint shadow (box-filtered kFP); soot under windows 0.6–1.6 m + stove smudge above heads (35 %×age); rain-wash streaks (70 % dark / 30 % washed-clean); base grime band 0.8–1.2 m; efflorescence (salt bloom) 0.25–0.7 m fine mottling α .32, joints first; cement patches (24 %×age of 2×1.5 m cells); face-lost spall blobs; faded whitewash (α .22, finely peeled, below ~2 m) on 45 % of old low blocks (slogans dropped in R5b); brick keeps its own colour (no R4 family recolour); grime film 18 %×age (tile/paint 12 %).",
    "tris": {
     "hi": null,
     "lo": null,
@@ -2534,8 +2534,8 @@
    ],
    "gaps": [
     "砖色/盐霜/补丁比例【估】，未与本地照片逐项比色",
-    "标语为抽象笔画（无文字），夜间不受影响",
-    "per-brick 细节 >1 px/砖 时才见（约 ≤8 m）；15 m 靠成团污渍/流痕/基座带读出"
+    "per-brick 细节 >1 px/砖 时才见（约 ≤8 m）；15 m 靠成团污渍/流痕/基座带读出",
+    "标语残迹未做（R5 抽象笔画读成红色方块，R5b 去掉）"
    ],
    "kit_status": "exists",
    "history": [
@@ -2548,8 +2548,8 @@
     {
      "v": "v2",
      "date": "2026-12-08",
-     "commit": "ebc0d4f",
-     "what": "det-bldg-1 R5 (&bage=3): 砖逐行/逐块色差+过火/浅色/剥落砖、灰缝变黑+侵蚀阴影、窗下烟熏/窗头炉烟、雨水竖向冲刷、墙根 0.8–1.2 m 污带、泛碱盐霜、水泥补丁、剥落、旧白灰+标语残迹; 0 tex B 0 draw; off/bage=2 sha1 不变"
+     "commit": "2fda05b (R5 ebc0d4f + R5b)",
+     "what": "det-bldg-1 R5 (&bage=3): 砖逐行/逐块色差+过火/浅色/剥落砖、灰缝变黑+侵蚀阴影、窗下烟熏/窗头炉烟、雨水竖向冲刷、墙根 0.8–1.2 m 污带、泛碱盐霜、水泥补丁、剥落、旧白灰残迹(标语 R5b 去掉); 0 tex B 0 draw; off/bage=2 sha1 不变"
     }
    ],
    "next": "R5 lookdev 目检 → 用户裁定"
@@ -2561,7 +2561,7 @@
    "version": "v6",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "ebc0d4f",
+   "commit": "2fda05b",
    "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3)",
    "live_version": "v5",
    "sources": [
@@ -2667,7 +2667,7 @@
     {
      "v": "v6",
      "date": "2026-12-08",
-     "commit": "ebc0d4f",
+     "commit": "2fda05b (R5 ebc0d4f + R5b)",
      "what": "det-bldg-1 R5 (&bage=3): 面砖墙按砖墙做旧(×.65)：逐块色差/掉砖露水泥、灰缝脏、窗下烟熏、雨水竖痕、墙根污带+盐霜、补丁; R4 色族只换色相(不拉亮度)，老楼 L* 目标 −3…−8; off/bage=2 sha1 不变"
     }
    ],
@@ -4767,7 +4767,7 @@
    "version": "v2",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "ebc0d4f",
+   "commit": "2fda05b",
    "flag": "&bcam=2|15|80|lo (shots lookdev_bldg_*)",
    "live_version": "v1",
    "sources": [
@@ -4820,7 +4820,7 @@
     {
      "v": "v2",
      "date": "2026-12-08",
-     "commit": "ebc0d4f",
+     "commit": "2fda05b (R5 ebc0d4f + R5b)",
      "what": "R5: + lookdev_bldg_lo (&bcam=lo, 12 m eye level, low row LD5–LD7); lreg.py region/changed-pixel L*"
     }
    ],
