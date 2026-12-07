@@ -63,7 +63,7 @@ def _polygonize_member_rings(members):
         geom = Polygon(outer.exterior.coords, holes)
         if not geom.is_empty and geom.area > 0:
             result.append(geom)
-    return [[list(coord[:2]) for coord in polygon.exterior.coords] for polygon in result]
+    return result
 
 
 def main():
@@ -117,9 +117,18 @@ out body geom;
             skipped.append(f'{element.get("type")}/{element.get("id")}')
             continue
         for part, ring in enumerate(rings):
+            if isinstance(ring, Polygon):
+                shell = [list(coord[:2]) for coord in ring.exterior.coords]
+                holes = [
+                    [list(coord[:2]) for coord in interior.coords]
+                    for interior in ring.interiors
+                ]
+            else:
+                shell, holes = ring, []
             features.append({
                 "id": f'{element.get("type")}/{element.get("id")}' + (f':{part}' if len(rings) > 1 else ''),
-                "p": ring,
+                "p": shell,
+                "h": holes,
                 "t": tags,
             })
 
