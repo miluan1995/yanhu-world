@@ -61,13 +61,14 @@ def read_ids(path):
     text = Path(path).read_text(encoding="utf-8-sig")
     if not text.strip():
         return set()
-    first = text.splitlines()[0]
-    if "," in first:
-        rows = csv.DictReader(text.splitlines())
+    lines = [line for line in text.splitlines()
+             if line.strip() and not line.lstrip().startswith("#")]
+    first = lines[0].strip().lstrip("\\ufeff")
+    if first == "id" or "id" in next(csv.reader([first])):
+        rows = csv.DictReader(lines)
         if rows.fieldnames and "id" in rows.fieldnames:
             return {r["id"].strip() for r in rows if r.get("id", "").strip()}
-    return {line.strip().split(",")[0] for line in text.splitlines()
-            if line.strip() and not line.lstrip().startswith("#")}
+    return {line.strip().split(",")[0] for line in lines}
 
 
 def load_landuse(path):
