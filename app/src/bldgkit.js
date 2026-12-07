@@ -553,12 +553,15 @@ const KIT_GLSL5 = KIT_GLSL4
   c *= kR(ri, 3.0, seed, 91.0) < 0.3 ? 1.0 + 0.10 * age * rk * wall : 1.0 - 0.26 * dk * age * rk * wall;   // R5b: 30 % of columns, −26 % (R5 50 % / −34 % read as barcode)
   // E base grime / splash band, top 0.8–1.2 m (noisy), then F efflorescence (white salt bloom) over it, strongest in joints
   float gT = mix(0.8, 1.2, kVN(vec2(xm / 2.0, seed + 4.0)));
-  float gb = (1.0 - smoothstep(gT - 0.22, gT + 0.03, hM)) * (0.7 + 0.6 * kVN(vec2(xm * 4.0, hM * 6.0)));
-  c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), gb * 0.80 * dk * age * wall);
+  // R5c: soft damp/dirt — wide soft top (gT −0.5 … +0.1 m), low-freq noise only, .80 → .45 (R5b band + spall + bloom + R4 crust
+  // stacked into a hard-edged "camo" strip 0–1 m)
+  float gb = (1.0 - smoothstep(gT - 0.5, gT + 0.1, hM)) * (0.8 + 0.4 * kVN(vec2(xm * 0.8, hM * 1.5 + seed)));
+  c *= mix(vec3(1.0), vec3(0.74, 0.71, 0.66), gb * 0.45 * dk * age * wall);
   // R5b: finer + lower + fainter (R5 0.45–1.1 m / α .55 blobs read as snow): 0.25–0.7 m, 0.2 × 0.12 m mottling, α .32, joints first
   float eT = mix(0.25, 0.7, kVN(vec2(xm / 1.4, seed + 9.0)));
-  float ez = (1.0 - smoothstep(eT - 0.18, eT, hM)) * smoothstep(0.5, 0.8, kVN(vec2(xm / 0.2, hM / 0.12) + seed * 2.0));
-  c = mix(c, vec3(0.74, 0.73, 0.69), 0.32 * ez * mix(0.35, 1.0, jt) * age * wall * mix(0.6, 1.0, brk));
+  // R5c: α .32 → .20, a soft vertical gradient from the ground (no edge) × low-contrast 0.5 × 0.3 m mottle
+  float ez = (1.0 - smoothstep(0.0, eT + 0.2, hM)) * mix(0.55, 1.0, smoothstep(0.3, 0.8, kVN(vec2(xm / 0.5, hM / 0.3) + seed * 2.0)));
+  c = mix(c, vec3(0.74, 0.73, 0.69), 0.20 * ez * mix(0.5, 1.0, jt) * age * wall * mix(0.6, 1.0, brk));
   // G cement patch repairs (plain grey render over brick / tile), 2.0 × 1.5 m cells, ragged edge; kept off the openings
   vec2 pm = vec2(xm, hM), pc = floor(pm / vec2(2.0, 1.5)), pl = pm - pc * vec2(2.0, 1.5);
   float pa = step(kR(pc.x, pc.y, seed, 92.0), 0.24 * age) * bw;
@@ -568,8 +571,9 @@ const KIT_GLSL5 = KIT_GLSL4
   float pb2 = pa * kBx(pl + pe, pr, pw) * (gAgS.y > gAgS.x ? 1.0 - kBx(m, vec4(x0 - 0.05, ys - 0.03, x1 + 0.05, yt + 0.04), pw) : 1.0);
   c = mix(c, vec3(0.30, 0.295, 0.28) * mix(0.8, 1.05, kR(pc.x, pc.y, seed, 97.0)) * (1.0 - 0.15 * gb), pb2);
   // H spalling / fallen tiles: noise blobs where the face is gone (moist zones: base + under sills), darker + redder
-  float sz = smoothstep(0.70, 0.80, kVN(pm / 0.35 + seed * 3.1)) * (0.4 + 0.6 * (1.0 - smoothstep(0.5, 2.0, hM)));
-  c = mix(c, brk > 0.5 ? c * vec3(0.70, 0.60, 0.56) : vec3(0.36, 0.355, 0.34), sz * bw * age * (1.0 - pb2));
+  // R5c: rarer + smaller + lighter (thr .70–.80 → .80–.95, 0.35 → 0.18 m, ×.70 → ×.85), no pile-up at the base, gone under ~1 px
+  float sz = smoothstep(0.80, 0.95, kVN(pm / 0.18 + seed * 3.1)) * (0.75 + 0.25 * (1.0 - smoothstep(0.5, 2.0, hM))) * (1.0 - smoothstep(0.03, 0.09, pxm));
+  c = mix(c, brk > 0.5 ? c * vec3(0.85, 0.80, 0.78) : mix(c, vec3(0.42, 0.415, 0.40), 0.6), sz * bw * age * (1.0 - pb2));
   // I faded whitewash remnant on some old low blocks (lower ~2 m): thin chalky layer, finely peeled (R5b: no slogans — the
   // abstract red strokes read as glitch squares; whitewash α .45 blobs → α .22, 0.3 × 0.2 m peel)
   if (low && age > 0.6 && kR(0.0, 0.0, seed, 98.0) < 0.45) {
@@ -583,7 +587,14 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
   .replace(`  col = kitAge2(col, fu, dfu, A, st, nF, low, glass);                                 // R4 visible age + clutter
 `, `  col = kitAge2(col, fu, dfu, A, st, nF, low, glass);                                 // R4 visible age + clutter
   col = kitAge3(col, fu, dfu, A, st, nF, low, glass);                                 // R5 brick / tile weathering
-`);
+`)
+  // R5c (bage=3 only): the R4 base — salt-crust line off, yellow tide softer (top edge 0.18 → 0.55 m wide, strength ×.6) — and the
+  // R3 splash band's 0.3 m × 0.1 m noise → 0.8 m × 0.25 m, so the 0–1 m zone reads as one soft damp/dirt gradient
+  .replace(`    float tide = 1.0 - smoothstep(top - 0.15, top + 0.03, hM);
+    c *= mix(vec3(1.0), vec3(0.80, 0.74, 0.58), tide * mix(0.5, 1.0, age) * wall);`, `    float tide = 1.0 - smoothstep(top - 0.45, top + 0.10, hM);
+    c *= mix(vec3(1.0), vec3(0.80, 0.74, 0.58), tide * 0.6 * mix(0.5, 1.0, age) * wall);`)
+  .replace(`    c = mix(c, vec3(0.62, 0.60, 0.54), crust * 0.55 * age * wall);`, `    // R5c: R4 salt-crust line off under bage=3`)
+  .replace(`(0.7 + 0.6 * kVN(vec2((wp.x + wp.z) * 3.0, hM * 9.0)))`, `(0.85 + 0.3 * kVN(vec2((wp.x + wp.z) * 1.2, hM * 4.0)))`);
 export const KIT_GLSL = BAGE3 ? KIT_GLSL5 : BAGE2 ? KIT_GLSL4 : (BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1));
 // facades.js map_fragment prelude under BLDG2: view ray → facade (u, v) shift per metre of recess depth (uniform flow, before kitFacade)
 export const KIT_PX_GLSL = `{ vec3 kq = -vViewPosition, kp1 = dFdx(kq), kp2 = dFdy(kq); vec2 kd1 = dFdx(fu), kd2 = dFdy(fu);
@@ -666,7 +677,10 @@ export const LOOKDEV = { x0: 2207, zf: 690, cam: [2272, 1.7, 758, 2272, 15.0, 68
   // 80: 78 m out square-on (whole slab). y is metres above the ground at the camera.
   near: { 2: [2245.0, 9.6, 692.0, 2241.6, 9.0, 690.0, 60], 15: [2236.0, 1.7, 703.0, 2246.0, 13.0, 690.0, 60], 80: [2242.5, 1.7, 768.0, 2242.5, 17.0, 690.0, 50],
   // R5: lo = eye level 12 m in front of the low row LD5–LD7 (2–4 F old blocks, x 2302.5–2337.5), oblique toward LD6
-  lo: [2309.0, 1.7, 702.0, 2322.0, 4.5, 690.0, 60] } };
+  lo: [2309.0, 1.7, 702.0, 2322.0, 4.5, 690.0, 60],
+  // R5c: 15o = the 15 m framing (eye level, ~13 m out, 30° oblique) on LD2 (6 F 1990s tile walk-up, age ~.9). LD1 (bcam=15) hashes
+  // into the ~22 % 'renovated' group (kR(0,0,917,60) = .043 < .22 → age .10), so it stays clean under any bage by design.
+  '15o': [2262.5, 1.7, 703.0, 2268.5, 9.0, 690.0, 60] } };
 export function lookdevBuildings(heightAt) {
   // [width m, depth m, floors, style, shop, wall colour (sRGB, palette.json crop-board walls ×1.2*)]
   const L = [[22, 14, 18, 4, 0, '#cdc1b3'], [24, 13, 11, 3, 1, '#c09c8e'], [18, 12, 6, 1, 1, '#d9d8d6'],
