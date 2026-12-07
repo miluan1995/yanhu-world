@@ -196,3 +196,18 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - No class, footprint geometry, material, facade, or GLB was changed.
 - B06475 remains industrial/unverified; B05534 remains class-unverified with a severe OSM geometry conflict; B02293 remains a site-level industrial-heritage candidate with unresolved building-level identity.
 - Next evidence priority: obtain original project tender attachments/as-built drawings for 南风广场; obtain the original 盐化资产移交 annex/site inventory and georeferenced 盐梦长廊 site plan; continue the Wayback tile acquisition attempt without treating release dates as image capture dates.
+
+
+## B05534 — South Wind Square contract attachments located, scope still inaccessible (2026-12-08)
+
+- The procurement index links two separate contract-result notices dated 2026-07-29:
+  - First section: https://www.bidcenter.com.cn/news-433237567-4.html
+  - Second section: https://www.bidcenter.com.cn/news-433237572-4.html
+- The first-section notice reports a contract amount displayed as approximately RMB 13.7 million and links a 12.57 MB PDF contract announcement. Its document preview exposes only two pages and the downloadable file is gated by the mirror site. The notice text confirms the purchaser is 运城市城市管理局, procurement method is open tender, and contract signing/announcement date is 2026-07-29. The second-section notice reports approximately RMB 1.47 million and links its contract PDF; its preview/download is likewise gated.
+- The two displayed award amounts total approximately RMB 15.17 million. This is not the same as the earlier RMB 19.429 million procurement-intention estimate; the estimate and contract awards are different procurement stages/amount types and should not be conflated.
+- The contract-result pages do not expose the technical scope, bill of quantities, construction drawings, site division map, or as-built survey. The attachment names and file sizes establish that contract documents exist, but their inaccessible contents cannot be treated as evidence of the exact work area.
+- Additional discovery: the public procurement record lists a 2026-06-26 supervision procurement notice and a 2026-06-14 clarification/addendum for the main project. A 2026-07-11 historical tender index lists a “南风广场基础设施维修改造项目招标控制价文件”. These are promising document leads, but no downloadable drawing or georeferenced scope plan has yet been retrieved:
+  - https://www.bidcenter.com.cn/zhaobiao/agencies_1158_140109_1/
+  - https://www.czhaobiao.com/history_2026-06-14_3_14_1.html
+  - https://www.czhaobiao.com/history_2026-07-11_1_14_1.html
+- Decision: this is a stronger procurement trail, not a building-identity resolution. Do not use the contract split or amounts to infer which section contains B05534. Keep its class and footprint unchanged until a scope plan, bill of quantities with location references, dated orthophoto, or as-built drawing can be matched to the target footprint.
