@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Audit selected building footprints against OSM landuse/amenity polygons.
+
+Inputs:
+  --buildings app/public/data/buildings.json (local metre XZ footprints)
+  --osm assets/osm/osm_city.json (WGS84 OSM extract with a "landuse" array)
+  --ids CSV/text file containing building IDs (CSV must have an "id" column)
+
+No classification is changed. The CSV is evidence for a later, reviewed correction.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+
+from shapely.geometry import Polygon, box
+from shapely.strtree import STRtree
+
+ORIGIN_LON, ORIGIN_LAT = 110.99099, 35.01529
+MX = math.cos(math.radians(ORIGIN_LAT)) * 111320.0
+MY = 110574.0 + (111694.0 - 110574.0) * math.sin(math.radians(ORIGIN_LAT)) ** 2
+
+LANDUSE_CLASS = {
+    "industrial": "industrial",
+    "school": "school",
+    "university": "school",
+    "college": "school",
+    "hospital": "hospital",
+    "commercial": "commercial",
+    "retail": "commercial",
+}
+CLASS_BUILDING_TAG = {
+    "industrial": "industrial",
+    "school": "school",
+    "hospital": "hospital",
+    "commercial": "mall",
+}
+
+
+def lonlat_to_xz(point):
+    lon, lat = point[:2]
+    return ((lon - ORIGIN_LON) * MX, -(lat - ORIGIN_LAT) * MY)
+
+
+def polygon_from_local(points):
+    if len(points) < 3:
+        return None
+    geom = Polygon(points)
+    if not geom.is_valid:
+        geom = geom.buffer(0)
+    if geom.is_empty or geom.area <= 0:
+        return None
+    return geom
+
+
+def read_ids(path):
+    text = Path(path).read_text(encoding="utf-8-sig")
+    if not text.strip():
+        return set()
+    first = text.splitlines()[0]
+    if "," in first:
+        rows = csv.DictReader(text.splitlines())
+        if rows.fieldnames and "id" in rows.fieldnames:
+            return {r["id"].strip() for r in rows if r.get("id", "").strip()}
+    return {line.strip().split(",")[0] for line in text.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")}
+
+
+def load_landuse(path):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    features = []
+    for index, item in enumerate(data.get("landuse", [])):
+        tags = item.get("t") or {}
+        raw_class = tags.get("landuse") or tags.get("amenity")
+        category = LANDUSE_CLASS.get(raw_class)
+        points = item.get("p") or []
+        if not category or len(points) < 4:
+            continue
+        geom = Polygon([lonlat_to_xz(p) for p in points])
+        if not geom.is_valid:
+            geom = geom.buffer(0)
+        if geom.is_empty or geom.area <= 0:
+            continue
+        features.append({
+            "index": index,
+            "category": category,
+            "raw_tag": raw_class,
+            "name": tags.get("name", ""),
+            "geometry": geom,
+        })
+    return features
+
+
+def load_buildings(path, selected):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    found = {}
+    for index, item in enumerate(data.get("b", [])):
+        bid = item.get("id")
+        if bid not in selected:
+            continue
+        geom = polygon_from_local(item.get("p", []))
+        if geom is not None:
+            found[bid] = {"index": index, "geometry": geom, "height_m": item.get("h")}
+    missing = sorted(selected - set(found))
+    return found, missing
+
+
+def audit(buildings, landuse):
+    geoms = [f["geometry"] for f in landuse]
+    tree = STRtree(geoms) if geoms else None
+    # Shapely 1.x returns geometry objects; Shapely 2.x returns integer indices.
+    identity = {id(g): i for i, g in enumerate(geoms)}
+    rows = []
+    for bid, b in buildings.items():
+        footprint = b["geometry"]
+        candidates = []
+        if tree is not None:
+            for hit in tree.query(footprint):
+                if isinstance(hit, int) or hasattr(hit, "__index__"):
+                    f = landuse[int(hit)]
+                else:
+                    f = landuse[identity[id(hit)]]
+                if footprint.intersects(f["geometry"]):
+                    inter = footprint.intersection(f["geometry"])
+                    if inter.area > 0.01:
+                        candidates.append((f, inter.area))
+        totals = defaultdict(float)
+        best_by_class = {}
+        for f, area in candidates:
+            totals[f["category"]] += area
+            prev = best_by_class.get(f["category"])
+            if prev is None or area > prev[1]:
+                best_by_class[f["category"]] = (f, area)
+        ordered = sorted(best_by_class.items(), key=lambda kv: kv[1][1], reverse=True)
+        total_intersection = sum(area for _, area in candidates)
+        primary_class, primary = ordered[0] if ordered else (None, None)
+        primary_area = primary[1] if primary else 0.0
+        second_area = ordered[1][1][1] if len(ordered) > 1 else 0.0
+        coverage = primary_area / footprint.area if footprint.area else 0.0
+        class_totals = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+        rows.append({
+            "id": bid,
+            "building_index": b["index"],
+            "height_m": b["height_m"],
+            "building_area_m2": round(footprint.area, 2),
+            "primary_landuse_class": primary_class or "",
+            "primary_landuse_name": primary[0]["name"] if primary else "",
+            "primary_landuse_tag": primary[0]["raw_tag"] if primary else "",
+            "primary_overlap_m2": round(primary_area, 2),
+            "primary_building_coverage_pct": round(coverage * 100, 2),
+            "primary_landuse_coverage_pct": round(
+                primary_area / primary[0]["geometry"].area * 100, 2
+            ) if primary else 0.0,
+            "all_intersections_building_coverage_pct": round(
+                min(total_intersection / footprint.area, 1.0) * 100, 2
+            ) if footprint.area else 0.0,
+            "second_class": ordered[1][0] if len(ordered) > 1 else "",
+            "second_class_overlap_m2": round(second_area, 2),
+            "class_area_breakdown": ";".join(
+                f"{category}:{area:.2f}" for category, area in class_totals
+            ),
+            "candidate": CLASS_BUILDING_TAG.get(primary_class, "") if primary_class else "",
+            "review_flag": (
+                "no_landuse_overlap" if not ordered else
+                "mixed_landuse" if len(ordered) > 1 and second_area >= primary_area * 0.5 else
+                "weak_overlap" if coverage < 0.25 else
+                "review" if coverage < 0.60 else
+                "strong_overlap"
+            ),
+        })
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--buildings", required=True)
+    parser.add_argument("--osm", required=True, help="OSM JSON containing a landuse array")
+    parser.add_argument("--ids", required=True, help="CSV with id column, or one ID per line")
+    parser.add_argument("--out", required=True)
+    args = parser.parse_args()
+
+    selected = read_ids(args.ids)
+    buildings, missing = load_buildings(args.buildings, selected)
+    landuse = load_landuse(args.osm)
+    rows = audit(buildings, landuse)
+    fields = list(rows[0]) if rows else [
+        "id", "building_index", "height_m", "building_area_m2",
+        "primary_landuse_class", "primary_landuse_name", "primary_landuse_tag",
+        "primary_overlap_m2", "primary_building_coverage_pct",
+        "primary_landuse_coverage_pct", "all_intersections_building_coverage_pct",
+        "second_class", "second_class_overlap_m2", "class_area_breakdown",
+        "candidate", "review_flag",
+    ]
+    with open(args.out, "w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    print(json.dumps({
+        "requested_ids": len(selected),
+        "matched_buildings": len(buildings),
+        "missing_ids": missing,
+        "landuse_polygons": len(landuse),
+        "rows_written": len(rows),
+        "output": args.out,
+    }, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
