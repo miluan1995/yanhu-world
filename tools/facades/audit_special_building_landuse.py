@@ -83,7 +83,10 @@ def load_landuse(path):
         points = item.get("p") or []
         if not category or len(points) < 4:
             continue
-        geom = Polygon([lonlat_to_xz(p) for p in points])
+        geom = Polygon(
+            [lonlat_to_xz(p) for p in points],
+            [[lonlat_to_xz(p) for p in ring] for ring in item.get("h", [])],
+        )
         if not geom.is_valid:
             geom = geom.buffer(0)
         if geom.is_empty or geom.area <= 0:
