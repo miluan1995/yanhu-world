@@ -212,6 +212,18 @@ def _w_main(r):
         except ValueError: pass
     return w
 
+KEEP = set((RULES.get('z2_keep') or {}).get('ids', {}))
+
+def _nudge(b, P, hits, cap=4.0):
+    """move a kept footprint along the nearest road's normal until it clears that road's bare carriageway (+0.3 m); ≤ cap m, else as is."""
+    i, L, hw, sw = min(hits, key=lambda s: s[1].distance(P)); d = L.distance(P)
+    if d >= hw: return b
+    c = P.centroid; q = L.interpolate(L.project(c)); vx, vz = c.x - q.x, c.y - q.y; n = (vx * vx + vz * vz) ** 0.5
+    s = hw + 0.3 - d
+    if n < 1e-6 or s > cap: return b
+    dx, dz = vx / n * s, vz / n * s
+    return dict(b, p=[[round(x + dx, 2), round(z + dz, 2)] for x, z in b['p']], x=round(b['x'] + dx, 1), z=round(b['z'] + dz, 1), z2='keep')
+
 def z2(B, roads, by_id, ZW=None, G=None):
     """cut / drop active-area buildings that reach into the carriageway + clearance. → (new B list, stats). by_id = zones()['by_id']."""
     G = AREA if G is None else G; ZW = dual_widths(roads, pairs(roads), G) if ZW is None else ZW
@@ -237,6 +249,8 @@ def z2(B, roads, by_id, ZW=None, G=None):
             band = L.buffer(hw + max(sw, SB.get(zn, 0) or 0), cap_style=2, join_style=2)
             if band.intersection(P).area > 0.5: cut.append(band); rds.add(roads[i]['t'].get('name') or roads[i]['t'].get('highway'))
         if not cut: out.append(b); continue
+        if str(b['i']) in KEEP:                                   # z2_keep: real building, footprint misregistered into a lane → nudge, never cut/drop
+            out.append(_nudge(b, P, [segs[j] for j in T.query(P.buffer(20))])); st['kept'] += 1; continue
         rest = P.difference(unary_union(cut)); parts = [] if rest.is_empty else sorted(getattr(rest, 'geoms', [rest]), key=lambda g: -g.area)
         parts = [g for g in parts if g.geom_type == 'Polygon']
         for n in rds: per[n] += 1
@@ -267,7 +281,7 @@ def z2_check(B, roads, by_id, ZW=None, G=None):
         n += 1; P = Polygon(b['p']).buffer(0); zn = (by_id.get(b['i']) or ('RES', -1))[0]
         hits = [segs[j] for j in T.query(P.buffer(20))]
         if any(L.buffer(hw, cap_style=2, join_style=2).intersection(P).area > 1.0 for L, hw, sw in hits): on += 1
-        if any(L.buffer(hw + max(sw, SB.get(zn, 0) or 0), cap_style=2, join_style=2).intersection(P).area > 0.5 for L, hw, sw in hits): clr += 1
+        if str(b['i']) not in KEEP and any(L.buffer(hw + max(sw, SB.get(zn, 0) or 0), cap_style=2, join_style=2).intersection(P).area > 0.5 for L, hw, sw in hits): clr += 1
     return dict(buildings=n, on_carriageway=on, in_clearance=clr)
 
 def axis_share(B, by_id, blocks, tol=10.0, G=None):

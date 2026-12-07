@@ -225,5 +225,11 @@
    "km2": 1.89,
    "why": "nearest city-tile ground to the origin/spawn (the 钟楼 rect itself is the hand-built north world); 盐湖景区边缘 (SLE 252) + OLD/RES street blocks (1,465 buildings); two dual carriageways (红旗西街 primary D 10.5 m, 圣惠南路 trunk D 7–10 m) = the Z1 case; visible from cityshore / seamW shots"
   }
- ]
+ ],
+ "z2_keep": {
+  "note": "Z2 exemptions: real buildings checked on Esri World Imagery z18 whose GloBFP footprint sits a few m into a lane (misregistration). Not cut/dropped by the setback; nudged along the road normal just off the bare carriageway (≤ 4 m), else left as main.",
+  "ids": {
+   "1231": "GloBFP x −1057 z 859, 472 m², ~45 m RES slab, southernmost of a 5–6-storey row beside a ~6 m lane (unnamed residential way); Esri z18 check merge-train-2 2026-12-07"
+  }
+ }
 }
