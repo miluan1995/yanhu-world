@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-06 23:58 CST · 共 66 个资产 · main f887184
+更新: 2026-12-06 23:58 CST · 共 67 个资产 · main f887184
 
-按类别: 小摆件 18 · 道路断面 12 · 建筑模块 11 · 树木 6 · 纹理图集 4 · 特色建筑 3 · 公共载具 3 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 地面 1 · 工具 1
+按类别: 小摆件 19 · 道路断面 12 · 建筑模块 11 · 树木 6 · 纹理图集 4 · 特色建筑 3 · 公共载具 3 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 地面 1 · 工具 1
 
-按状态: main 已上线 40 · 缺口 13 · 仅分支 9 · 研究/未过 4
+按状态: main 已上线 40 · 缺口 13 · 仅分支 10 · 研究/未过 4
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -20,10 +20,11 @@
 | 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |
 |---|---|---|---|---|---|---|
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | 仅分支 | sky-1e / ?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0) | — | F1 s2apfix gate |
-| [石墩/阻车桩](fu.bollard.md) `fu.bollard` | 小摆件 | v3 | 仅分支 | det-prop-1 / ?propd=1 (+?kitv=2 for kit 布置) | 150 / 16 | 加石墩近景 lookdev (2 m 白天+夜) 验 0.1 m 反光带 h−0.22; 随 det-prop-1 R3 重拍 |
-| [单挑路灯](fu.lamp_cobra.md) `fu.lamp_cobra` | 小摆件 | v3 | 仅分支 | det-prop-1 / ?propd=1 (+?kitv=2 for kit 布置) | 832 / 40 | R3: plinth 顶面抬高 5–10 mm 或 polygonOffset, 颜色→混凝土灰 0.35–0.45, ≥24 段; 加强 0.25–0.4 m 污渍带; 取回 R1b before/after 量 draws/tris 差; kit.json tris 532→832 |
+| [石墩/阻车桩](fu.bollard.md) `fu.bollard` | 小摆件 | v4 | 仅分支 | det-prop-1 / ?propd=1 (+?kitv=2 for kit 布置) | 150 / 16 | R3 lookdev 夜景验 0.1 m 反光带 (石墩若入镜); 随 det-prop-1 合 main |
+| [单挑路灯](fu.lamp_cobra.md) `fu.lamp_cobra` | 小摆件 | v4 | 仅分支 | det-prop-1 / ?propd=1 (+?kitv=2 for kit 布置) | 880 / 40 | R3 lookdev 目检 (2 m 污渍带/焊点/圆杆, 10 m 无闪烁, 夜间仅灯罩发光) → 过则随 det-prop-1 合 main (?propd=1 默认关) |
 | [双挑路灯(中央分隔带)](fu.lamp_double.md) `fu.lamp_double` | 小摆件 | v2 | 仅分支 | kit-2 / ?kitv=2 | 892 / 52 | — |
-| [人行道护栏](fu.rail_ped.md) `fu.rail_ped` | 小摆件 | v3 | 仅分支 | det-prop-1 / ?propd=1 (+?kitv=2 for kit 布置) | 216 / 24 | 近景验 0.13 m 栏距/磨损; kit.json bar 0.16→0.13 同步; 随 det-prop-1 R3 重拍 |
+| [人行道护栏](fu.rail_ped.md) `fu.rail_ped` | 小摆件 | v4 | 仅分支 | det-prop-1 / ?propd=1 (+?kitv=2 for kit 布置) | 216 / 24 | R3 lookdev 目检 → 随 det-prop-1 合 main |
+| [街具磨损材质(着色器)](mat.propwear.md) `mat.propwear` | 小摆件 | v2 | 仅分支 | det-prop-1 / ?propd=1 (默认关) | 0 / 0 | R3 目检 → 随 det-prop-1 合 main |
 | [建筑 lookdev 台](tool.lookdev.bldg.md) `tool.lookdev.bldg` | 工具 | v1 | 仅分支 | det-bldg-1 / &bcam=2m|15m|80m|night (shots lookdev_bldg_*) | 0 / 0 | — |
 | [板楼标准开间](bm.bay_slab.md) `bm.bay_slab` | 建筑模块 | v2 | 仅分支 | det-bldg-1 / ?bldg2=1 | 0 / 0 | det-bldg-1 R2: 加强 reveal 阴影 |
 | [2000s 白瓷砖住宅](bm.bay_tile_white.md) `bm.bay_tile_white` | 建筑模块 | v2 | 仅分支 | det-bldg-1 / ?bldg2=1 | 0 / 0 | det-bldg-1 R2 (fwidth fade + 防盗网/阳台) |
