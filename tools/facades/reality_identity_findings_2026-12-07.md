@@ -327,6 +327,6 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 
 - The Wayback collector's unit tests are included in the `special-building-classification` CI command and passed in the workflow associated with commit `804236f`.
 - Added an opt-in GitHub Actions job, `wayback-b06475-capture`, to acquire the four-tile footprint extent and upload the raw tiles, identify responses, summaries, and manifest as a 14-day artifact.
-- The capture job can be triggered manually from the Actions UI by selecting `capture_wayback=true`, or by a push commit message containing `wayback-evidence-capture`; ordinary pushes do not repeatedly download historical imagery.
-- GitHub connector-created commits did not produce a workflow run in the observed run lookup, so no capture has been executed from this chat. Use Actions → P0 loader tests → Run workflow, select this branch, and set `capture_wayback=true`.
+- The capture job runs only on a push whose commit message contains `wayback-evidence-capture`; ordinary pushes do not repeatedly download historical imagery.
+- GitHub connector-created commits did not produce a workflow run in the observed run lookup, so no capture has been executed from this chat. To trigger it, push an empty commit from a normal Git client on this branch with message `wayback-evidence-capture`.
 - This note does not assert that any imagery has been acquired. The capture job result and artifact must be inspected before using imagery as identity evidence.
