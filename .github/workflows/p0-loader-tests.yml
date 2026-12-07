@@ -1,7 +1,7 @@
 name: P0 loader tests
 on:
   push:
-    branches: [fix/lod1-facade-grid-params]
+    branches: [fix/lod1-facade-grid-params, fix/special-building-classification-evidence]
   pull_request:
     branches: [main]
     paths:
