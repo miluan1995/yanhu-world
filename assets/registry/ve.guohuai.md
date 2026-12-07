@@ -5,10 +5,10 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 树木 |
-| 最新版本 | **v3** |
+| 最新版本 | **v4** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | det-tree-1 / f148993 |
+| 分支 / 提交 | det-tree-1 / 0102066 |
 | 开关 | ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) |
 | 面数 hi / lo | 672 / ? |
 | draws | 2 |
@@ -17,22 +17,21 @@
 | 变体 | young_dbh15, mature |
 | 研究 | ws:work/det-tree-1/RESEARCH.md |
 | 报告 | ws:work/det-tree-1/REPORT.md |
-| 下一步 | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
+| 下一步 | 目检 R3b 4 镜头 (off vs tree2): 无暗矩形、15 m 不再像落叶、冠宽≈3 m、仰视不黑 → PASS 后 R4 透光+风 |
 
 ## 源文件
-- `app/src/modules/kitv.js` — kitTrees
-- `app/src/modules/vegetation.js` — treeTrunk, leafCrownLobed
+- `app/src/modules/vegetation.js` — treeTrunk, leafCrownLobed, barkDetail
 - `app/src/modules/grass.js` — coverageTexture
-- `app/src/modules/tree2.js` — tree2Skeleton, sprigAtlas, sprigCrown
-- `app/src/modules/treelook.js` — lookdev rig
+- `app/src/modules/tree2.js` — tree2Skeleton, sprigAtlas, sprigCrown, leafMaterial, tree2Row
+- `app/src/modules/treelook.js` — buildTreeLookdev, kitRow (kit-2 reference)
 
 ## 纹理
-- — · slot M2 crown cards + bark · — · 0 B · 许可 【待确认】
-- (运行时 canvas) tree2.js sprigAtlas · slot sprig · [256, 128] · 175104 B · 许可 own-procedural
+- — · slot bark (procedural shader) · — · 0 B · 许可 own-procedural
+- (运行时 canvas) tree2.js sprigAtlas · slot sprig · [256, 128] · 174763 B · 许可 own-procedural
 
 ## Lookdev
 - 镜头: lookdev_tree_2m_noon, lookdev_tree_15m_noon, lookdev_tree_80m_noon, lookdev_tree_back_noon
-- 最新运行: R3 47656791415 (before 47656480958, R2 47656625710) — gate L22 23:00: R1 PASS, R2 PASS, R3 FIX
+- 最新运行: R3b pending (see REPORT §R3b); R3 47656791415 (before 47656480958, R2 47656625710) — gate L22: R1 PASS, R2 PASS, R3 FIX
 - 图: ws:work/det-tree-1/cmp/sbs_15m.jpg (+ sbs_2m/sbs_80m/sbs_back.jpg; before|R2|R3)
 
 ## 真实规格/参照
@@ -42,12 +41,10 @@
 - 运城 2024 行道树补栽规格 (胸径 15 cm, 分枝点 2.8 m, 冠幅 3 m)
 
 ## 已知缺口
-- R3 叶卡矩形未裁切 (暗蓝方块, alphaTest/coverage) — gate FIX
-- R3 冠层过稀 leafCov 0.142 (目标 ≥0.35), 15 m 看似落叶
-- 冠幅 ≈4 m > 规格 3 m (卡片外伸)
-- 仰视叶片近黑
-- R4 着色+风 未开始
+- R3b 未目检 (lookdev 一对已派)
+- R4 着色(透光)+风 未开始
 - lo/impostor LOD 未做
+- 未接入街道布置 (kit-2 kitv.js 仍只在分支)
 - kit-1 标记 partial: 仅部分场景实现
 
 ## 历史
@@ -56,3 +53,4 @@
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: partial; impl = main 现有代码 |
 | v2 | 2026-12-06 | e4fa925 | kit-2: 国槐 运城2024补栽规格 (胸径15cm/分枝点2.8m/冠幅3m, 308 tris) 每 6 m; e4fa925 叶卡 coverage mips 修灰边 |
 | v3 | 2026-12-06 | c19f88d+c271da6+f148993 | det-tree R1 lookdev 台 + R2 骨架 376 木 tris + R3 自绘复叶 atlas 256×128 (174 763 B w/ mips) 296 叶 tris = 672; gate 23:00 R1/R2 PASS, R3 FIX (卡片未裁切/过稀/冠宽) |
+| v4 | 2026-12-07 | 0102066 (rebased onto ff0b7ff; R1 857d48f, R2 29a936e, R3 542662d; old f148993 kept as tag keep/det-tree-1-f148993) | R3b: 叶冠退出 GTAO 预通道 (暗蓝矩形根因) + atlas 覆盖 .142→.379 + 冠幅 bbox 4.0→3.0 m + 法线外弯/背面不翻转; 672 tris, 2 draws, 174 763 B |

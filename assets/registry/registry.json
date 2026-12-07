@@ -1,6 +1,6 @@
 {
  "schema": "yanhu-asset/1",
- "updated": "2026-12-06 23:58 CST",
+ "updated": "2026-12-07 22:55 CST",
  "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
  "refs": {
   "main": "f887184",
@@ -2983,24 +2983,19 @@
    "id": "ve.guohuai",
    "zh": "国槐(行道树)",
    "category": "树木",
-   "version": "v3",
+   "version": "v4",
    "status": "branch_only",
    "branch": "det-tree-1",
-   "commit": "f148993",
+   "commit": "0102066",
    "flag": "?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back)",
    "live_version": "v1",
    "sources": [
     {
-     "path": "app/src/modules/kitv.js",
-     "functions": [
-      "kitTrees"
-     ]
-    },
-    {
      "path": "app/src/modules/vegetation.js",
      "functions": [
       "treeTrunk",
-      "leafCrownLobed"
+      "leafCrownLobed",
+      "barkDetail"
      ]
     },
     {
@@ -3014,24 +3009,27 @@
      "functions": [
       "tree2Skeleton",
       "sprigAtlas",
-      "sprigCrown"
+      "sprigCrown",
+      "leafMaterial",
+      "tree2Row"
      ]
     },
     {
      "path": "app/src/modules/treelook.js",
      "functions": [
-      "lookdev rig"
+      "buildTreeLookdev",
+      "kitRow (kit-2 reference)"
      ]
     }
    ],
-   "impl_note": "modules/kitv.js kitTrees under ?kitv=2 (vegetation.js treeTrunk + leafCrownLobed with the 2024 spec; own leaf card)",
+   "impl_note": "tree2.js under ?tree2=1 (lookdev row only, not placed in the street yet): R2 swept-tube skeleton + R3b sprig crown; kit-2 reference (kitv.js kitTrees, branch kit-2) inlined in treelook.js as the off view",
    "tris": {
     "hi": 672,
     "lo": null,
     "other": {
      "wood": 376,
      "leaf": 296,
-     "measured": "hosted console log R3 (= node)",
+     "measured": "node (tree2.js + canvas shim; R3 shim cov .142 = hosted log)",
      "R2_skeleton_only": 488,
      "kit_before": 308
     }
@@ -3040,10 +3038,10 @@
    "textures": [
     {
      "file": null,
-     "slot": "M2 crown cards + bark",
+     "slot": "bark (procedural shader)",
      "size": null,
      "bytes": 0,
-     "licence": "【待确认】"
+     "licence": "own-procedural"
     },
     {
      "file": "(运行时 canvas) tree2.js sprigAtlas",
@@ -3052,7 +3050,7 @@
       256,
       128
      ],
-     "bytes": 175104,
+     "bytes": 174763,
      "licence": "own-procedural"
     }
    ],
@@ -3076,7 +3074,7 @@
      "lookdev_tree_80m_noon",
      "lookdev_tree_back_noon"
     ],
-    "latest_run": "R3 47656791415 (before 47656480958, R2 47656625710) — gate L22 23:00: R1 PASS, R2 PASS, R3 FIX",
+    "latest_run": "R3b pending (see REPORT §R3b); R3 47656791415 (before 47656480958, R2 47656625710) — gate L22: R1 PASS, R2 PASS, R3 FIX",
     "image": "ws:work/det-tree-1/cmp/sbs_15m.jpg (+ sbs_2m/sbs_80m/sbs_back.jpg; before|R2|R3)"
    },
    "research": "ws:work/det-tree-1/RESEARCH.md",
@@ -3088,12 +3086,10 @@
     "运城 2024 行道树补栽规格 (胸径 15 cm, 分枝点 2.8 m, 冠幅 3 m)"
    ],
    "gaps": [
-    "R3 叶卡矩形未裁切 (暗蓝方块, alphaTest/coverage) — gate FIX",
-    "R3 冠层过稀 leafCov 0.142 (目标 ≥0.35), 15 m 看似落叶",
-    "冠幅 ≈4 m > 规格 3 m (卡片外伸)",
-    "仰视叶片近黑",
-    "R4 着色+风 未开始",
+    "R3b 未目检 (lookdev 一对已派)",
+    "R4 着色(透光)+风 未开始",
     "lo/impostor LOD 未做",
+    "未接入街道布置 (kit-2 kitv.js 仍只在分支)",
     "kit-1 标记 partial: 仅部分场景实现"
    ],
    "kit_status": "partial",
@@ -3115,9 +3111,15 @@
      "date": "2026-12-06",
      "commit": "c19f88d+c271da6+f148993",
      "what": "det-tree R1 lookdev 台 + R2 骨架 376 木 tris + R3 自绘复叶 atlas 256×128 (174 763 B w/ mips) 296 叶 tris = 672; gate 23:00 R1/R2 PASS, R3 FIX (卡片未裁切/过稀/冠宽)"
+    },
+    {
+     "v": "v4",
+     "date": "2026-12-07",
+     "commit": "0102066 (rebased onto ff0b7ff; R1 857d48f, R2 29a936e, R3 542662d; old f148993 kept as tag keep/det-tree-1-f148993)",
+     "what": "R3b: 叶冠退出 GTAO 预通道 (暗蓝矩形根因) + atlas 覆盖 .142→.379 + 冠幅 bbox 4.0→3.0 m + 法线外弯/背面不翻转; 672 tris, 2 draws, 174 763 B"
     }
    ],
-   "next": "R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳"
+   "next": "目检 R3b 4 镜头 (off vs tree2): 无暗矩形、15 m 不再像落叶、冠宽≈3 m、仰视不黑 → PASS 后 R4 透光+风"
   },
   {
    "id": "ve.baila",
