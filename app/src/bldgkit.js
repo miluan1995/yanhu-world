@@ -187,9 +187,13 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
   return vec4(col, glass);
 }
 `;
-// det-bldg-1 (?bldg2=1, default off; off = KIT_GLSL1 byte for byte): R1 = G10 sill height, G4 45×95 tile, G1 window recess + sill
+// det-bldg-1 (?bldg2=1, default off; off = KIT_GLSL1 byte for byte): R1 = G10 sill height, G4 45×95 tile, G1 window recess + sill;
+// R2 = reveal faces by ray exit depth + head shadow + contact AO (near only), tile joints box-filtered + per-axis fwidth fade
 export const BLDG2 = Q.get('bldg2') === '1';
 const KIT_GLSL2 = KIT_GLSL1.replace(`uniform vec3 uKitAcc[8];`, `vec3 gKitPx = vec3(0.0);   // det-bldg-1: set per pixel before kitFacade (facades.js)
+// R2: box-filtered periodic pulse [a, b] over a footprint fw (periods) — exact pixel-area coverage, no grazing moiré
+float kPI(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x), a, b) - a; }
+float kFP(float x, float a, float b, float fw) { fw = max(fw, 1e-4); return (kPI(x + 0.5 * fw, a, b) - kPI(x - 0.5 * fw, a, b)) / fw; }
 uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
     tw = max(tw, dfu.y * hm / 0.1);
     wall *= 1.0 - 0.07 * tile * (1.0 - smoothstep(0.2, 0.6, tw)) * max(kL(fract(fu.x * 3.4 / 0.2), 0.0, 0.08, tw * 0.5), kL(fract(fu.y * hm / 0.1), 0.0, 0.08, tw * 0.5));
@@ -197,9 +201,14 @@ uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
     // 20 mm movement joints at every bay (≤ 3.4 m < 6 m) and every floor; joints' mean kept when the grid fades out
     vec2 tq = vec2(fu.x * 3.4 / 0.1, fu.y * hm / 0.05); tq.x += 0.5 * mod(floor(tq.y), 2.0);
     float tw = max(dfu.x * 3.4 / 0.1, dfu.y * hm / 0.05) + 1e-4, tfade = tile * (1.0 - smoothstep(0.2, 0.6, tw));
-    float jn = max(kL(fract(tq.x), 0.0, 0.055, tw * 0.5), kL(fract(tq.y), 0.0, 0.11, tw * 0.5));
+    // R2: per-axis footprint (tiles/px); each joint family is box-filtered and fades to its mean coverage as it nears 1 px;
+    // vertical joints and tile tone also fade with the row footprint (half-bond row offset aliases first at grazing angles)
+    vec2 dtq = vec2(dfu.x * 3.4 / 0.1, dfu.y * hm / 0.05) + 1e-4;
+    float fx = 1.0 - smoothstep(0.12, 0.45, max(dtq.x, 0.5 * dtq.y)), fy = 1.0 - smoothstep(0.12, 0.45, dtq.y);
+    float jv = mix(0.055, kFP(tq.x, 0.0, 0.055, dtq.x), fx), jh = mix(0.11, kFP(tq.y, 0.0, 0.11, dtq.y), fy);
+    float jn = jv + jh - jv * jh;
     float mj = max(kT(f.x, 0.0, 0.02 / 3.4, w.x), kT(f.y, 0.0, 0.02 / hm, w.y));
-    vec3 jc = mix(wall, vec3(0.50, 0.50, 0.48), 0.55), tv = wall * (1.0 + 0.06 * (kR(floor(tq.x), floor(tq.y), seed, 31.0) - 0.5));
+    vec3 jc = mix(wall, vec3(0.50, 0.50, 0.48), 0.55), tv = wall * (1.0 + 0.06 * min(fx, fy) * (kR(floor(tq.x), floor(tq.y), seed, 31.0) - 0.5));
     wall = mix(wall, mix(wall, jc, 0.16), tile);
     wall = mix(wall, mix(tv, jc, jn), tfade);
     wall = mix(wall, jc * 0.9, mj * tile * (1.0 - far));
@@ -216,12 +225,24 @@ uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
       float inO = kB(f, O, w), qin = kB(q, O, w), wi = kB(q, vec4(0.23, y0 + fy, 0.77, 0.81), w);
       vec3 g = kGlass(q, y0 + fy, 0.81, h);
       g = mix(g, fr, max(kT(q.x, 0.485, 0.515, w.x), kT(q.y, 0.62, 0.65, w.y) * step(b3, 0.65)) * (1.0 - far));
-      vec3 rv = wall * (q.y > O.w ? 0.55 : (q.y < O.y ? 1.04 : 0.80));                    // reveal: soffit / sill top / jamb
-      float lsh = 1.0 - 0.35 * smoothstep(O.w - 0.16 / hm, O.w, q.y);                     // head shadow on the recessed frame
+      // R2: reveal faces found by where the view ray leaves the opening (td = depth 0 wall face … 1 frame plane):
+      // soffit (faces down) .40, sill top (faces up) 1.06, jambs .66, all darkening toward the frame (AO ×.70 at full depth);
+      // head shadow 0.18 m (0.12 m × tan ~56° sun) ×.50 and 6 cm contact AO round the frame. nk fades R2 to R1 shading from
+      // ~60 → ~34 px per bay so the 80 m frame keeps the R1 look.
+      float nk = 1.0 - smoothstep(0.012, 0.022, max(w.x, w.y));
+      vec2 dq = q - f;
+      float tX = q.x < O.x ? (f.x - O.x) / max(-dq.x, 1e-5) : (q.x > O.z ? (O.z - f.x) / max(dq.x, 1e-5) : 2.0);
+      float tY = q.y < O.y ? (f.y - O.y) / max(-dq.y, 1e-5) : (q.y > O.w ? (O.w - f.y) / max(dq.y, 1e-5) : 2.0);
+      float td = clamp(min(tX, tY), 0.0, 1.0);
+      float rk1 = q.y > O.w ? 0.55 : (q.y < O.y ? 1.04 : 0.80), rk2 = (tY < tX ? (q.y > O.w ? 0.40 : 1.06) : 0.66) * mix(1.0, 0.70, td);
+      vec3 rv = wall * mix(rk1, rk2, nk);                                                 // reveal: soffit / sill top / jamb
+      float lsh = 1.0 - mix(0.35 * smoothstep(O.w - 0.16 / hm, O.w, q.y), 0.50 * smoothstep(O.w - 0.18 / hm, O.w - 0.03 / hm, q.y), nk);   // head shadow
+      float ed = min(min(q.x - O.x, O.z - q.x) * 3.4, min(q.y - O.y, O.w - q.y) * hm);   // metres to the opening edge on the frame plane
+      lsh *= 1.0 - 0.25 * nk * (1.0 - smoothstep(0.0, 0.06, ed));                          // contact AO
       c = mix(wall, mix(rv, mix(fr, g, wi) * lsh, qin), inO);
       wi *= qin * inO;
       c = mix(c, wall * 1.12, kB(f, vec4(0.18, y0 - 0.06 / hm, 0.82, y0), w));            // G1 sill 0.06 m, projects 0.04 m: lit top
-      c *= 1.0 - 0.35 * kB(f, vec4(0.185, y0 - 0.11 / hm, 0.815, y0 - 0.06 / hm), w);    // and its 0.05 m shadow
+      c *= 1.0 - (0.35 + 0.15 * nk) * kB(f, vec4(0.185, y0 - 0.11 / hm, 0.815, y0 - 0.06 / hm), w);    // and its 0.05 m shadow (R2: ×.50 near)
 `);
 export const KIT_GLSL = BLDG2 ? KIT_GLSL2 : KIT_GLSL1;
 // facades.js map_fragment prelude under BLDG2: view ray → facade (u, v) shift per metre of recess depth (uniform flow, before kitFacade)
