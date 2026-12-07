@@ -1803,7 +1803,13 @@ async function build(scene, ctx) {
   // Instanced cylindrical billboards (yaw toward the camera only, so the planar-mirror camera — same x/z — sees the same
   // cloud flipped, as a real reflection), 2×2 procedural atlas, 36 clouds on a 7–28 km ring, bases 1.4–2.1 km above the lake
   // 【估 cover/sizes】; fogged by the shared height haze (clear air at cloud height). ?cu=0 off, ?cun= count, ?cubk= brightness.
-  if (Q.get('cu') !== '0') try {
+  // cloud-deck-1 (user 12-07 22:50「体积云…太突兀」): the cumulus towers (volumetric vcloud.js AND the r9 sprites) are OFF by
+  // default. ?cuq=1|2|3 = volumetric tier, ?cuq=0 = r9 billboard sprites, ?cu=1 = the old default tier (mobile/q=low 1,
+  // desktop 2). Off → no cumulus mesh, no cloud-shadow map (CUSH.sh.x stays 0 → yhCloudSh() returns 1; a 1×1 black map is
+  // bound so the YH_CUSH sampler is never null). The flat deck (?slc) is unchanged.
+  const CU_ON = Q.get('cu') !== '0' && (Q.get('cuq') !== null || Q.get('cu') === '1');
+  if (!CU_ON) { const z = new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat, THREE.UnsignedByteType); z.needsUpdate = true; CUSH.map.value = z; CUSH.sh.value.x = 0; }
+  if (CU_ON) try {
     const n = +(Q.get('cun') || 80), CUW = +(Q.get('cuw') || 0.55),   // r8 c3: 36 × 1 → 80 × .55 (target: many small cumulus over the ridge; FLIP neutral)
       atlasF = () => cumulusAtlas();   // r8: ?cuw= cloud size ×   // r10: built only for the sprite path
     const pg = new THREE.PlaneGeometry(1, 0.5); pg.translate(0, 0.25, 0);
