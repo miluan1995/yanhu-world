@@ -17,7 +17,7 @@ Scope: B02293, B05534, B06475. This is an evidence ledger, not an authorization 
 
 - Model center: x=582.37 m, z=-1456.67 m; converted WGS84: 110.997378, 35.028420.
 - The 69-building landuse audit reports no qualifying landuse/amenity overlap for B05534 (building area 5,227.44 m²; review_flag=no_landuse_overlap).
-- A separate nearby-feature audit reports an intersection with OSM way/255803272 named “南风广场”. This is not the same dataset or test as the landuse audit: it is a general OSM feature geometry intersection, not proof that the building is part of the square.
+- The exact geometry audit confirms B05534 (5,227.44 m²) is fully covered by OSM way/255803272 “南风广场” (intersection 5,227.44 m²; 100.00% of the building footprint; 4.7391% of the OSM polygon). Both geometries are valid polygons. This is a severe geometry conflict, not proof that the building is part of the square. The landuse audit's no-overlap result is not contradictory: it evaluates a different subset of landuse/amenity categories.
 - Amap lists South Wind Square at 35.027005, 111.003221 (人民北路147号), but that coordinate is GCJ-02 while the project center above is WGS84. A direct distance comparison between them is invalid until the coordinate datum is normalized. Public descriptions place the square around 河东街、人民路 and 禹都大道 and describe an area of about 200 mu.
 - Sources:
   - https://www.amap.com/place/B01670025Y
@@ -28,7 +28,7 @@ Scope: B02293, B05534, B06475. This is an evidence ledger, not an authorization 
 
 - Model center: x=-878.34 m, z=-113.55 m; converted WGS84: 110.981356, 35.016314.
 - Landuse audit: building area 3,683.68 m²; overlap with commercial polygon “电脑城” is 393.58 m² (10.68% of the building footprint); review_flag=weak_overlap. No automatic class change.
-- General OSM feature audit reports intersections with both “电脑城” (way/376498939) and “公园道壹号” (way/473467133). The presence of both polygons makes the current overlap ambiguous; neither polygon intersection proves the building's own identity.
+- Exact geometry audit: the valid “电脑城” polygon overlaps 393.58 m² (10.6843% of B06475; 2.9945% of the OSM polygon). The valid “公园道壹号” residential polygon overlaps 1,775.21 m² (48.1914% of B06475; 4.7399% of that OSM polygon). Both intersections are real in the current coordinate dataset. The simultaneous overlap with commercial and residential parcels is a stronger geometry/data-alignment conflict, not a basis to choose either identity.
 - Public listings locate computer-city shops at 红旗西街448号, including individual shops inside the computer city. These establish the commercial site in the wider area, not that B06475 itself is the computer-city building.
 - Sources:
   - https://www.zol.com/shop/yuncheng_s57.html
@@ -43,5 +43,5 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 ## Next verification tasks
 
 1. Obtain an orthophoto or reliable site plan for the former Salt Chemical No. 4 Plant and locate B02293 within its retained industrial structures.
-2. Export the exact geometries for B05534, way/255803272, B06475, way/376498939 and way/473467133 into a compact GeoJSON comparison, including bounds, validity, area and intersection ratios.
-3. Only promote a building to a real-world identity when its own footprint, address, imagery or site plan provides direct matching evidence. Do not infer identity from nearby POIs or a polygon overlap alone.
+2. Resolve the B05534 and B06475 conflicts against orthophoto/street-level imagery and authoritative parcel/site plans; the exact audit has already exported areas, bounds, validity and intersection ratios. Inspect whether OSM parcel boundaries are stale, generalized or misaligned with the building footprints.
+3. Only promote a building to a real-world identity when its own footprint, address, imagery or site plan provides direct matching evidence. Do not infer identity from nearby POIs or a polygon overlap alone. Keep all three current classifications unchanged pending that evidence.
