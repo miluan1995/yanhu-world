@@ -4,7 +4,7 @@
 // ?kitv=2 (first kit step): one canonical piece per duplicated item —
 //   fu.bollard  石墩   furniture.js bollard (150 tris) replaces the 262-tri kit_props.glb 'bollard' in the ?streets=1 street kit
 //   fu.rail_ped 人行护栏 furniture.js railBay with the kit dims (h 1.05 m = the glb panel height, 2.0 m panel, bars every
-//                      0.16 m 【估】 → 180 tris) replaces both the 189-tri glb 'guardrail' and the 228-tri railBay default
+//                      0.13 m (clear gap 110 mm, det-prop-1 R3; was 0.16 【估】/180) → 216 tris) replaces both the 189-tri glb 'guardrail' and the 228-tri railBay default
 // Both consumers (streetkit merged mesh, FurnKit instanced board) then build from the same generator. Draw calls do not change
 // (streetkit props stay in its one merged mesh; FurnKit keeps its 'rail' / 'stone' / 'white' materials).
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ export const KITV = (() => { try { return Number(new URLSearchParams(location.se
 export const KIT2 = KITV >= 2;
 
 // fallback dims = tools/kit/kit.json values at kit-2 (used if public/data/kit.json fails to load under ?kitv=2)
-export const KIT_DIMS = { rail_ped: { h: 1.05, len: 2.0, bar: 0.16, post: 0.08, rail: 0.05 }, bollard: { h: 0.9, r: 0.1 } };
+export const KIT_DIMS = { rail_ped: { h: 1.05, len: 2.0, bar: 0.13, post: 0.08, rail: 0.05 }, bollard: { h: 0.9, r: 0.1 } };
 let manifest = null;
 export async function loadKitManifest(base = './') {
   if (!KIT2) return null; if (manifest) return manifest;
