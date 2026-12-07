@@ -75,3 +75,7 @@ jobs:
           python-version: '3.11'
       - name: Classification regression tests
         run: python -m unittest pipeline.test_special_building_classification -v
+      - name: Install geometry test dependency
+        run: python -m pip install "shapely>=2,<3"
+      - name: Special-building landuse audit tests
+        run: python -m unittest tools.facades.test_audit_special_building_landuse tools.facades.test_fetch_osm_landuse -v
