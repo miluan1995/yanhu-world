@@ -153,3 +153,20 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - Industrial identity fetch returned 46 OSM elements and 32 matched evidence records across 24 target buildings. For B06475, both “电脑城” and “公园道壹号” polygons intersect the footprint; for B05534, “南风广场” intersects it. These remain geometry conflicts and do not establish real-world building identity.
 - CI state at review: P0 loader tests passed, including data-loader tests, all app tests, production build, classification regression tests, and special-building geometry audit tests. Repo rules passed. Render gate's build job passed; its separate render job was still queued, so the complete render gate was not yet green at this checkpoint.
 - Decision: no classification, footprint, or GLB changes. Preserve the three identity disputes as unresolved until direct imagery/site-plan evidence can adjudicate them.
+
+## B06475 — address-level commercial cluster corroboration (2026-12-08)
+
+- City8's map entry for 联想商用专卖店(红旗西街电脑城店) explicitly places the shop at 红旗西街448号 and describes the site as having satellite, 3D and street-view map modes: https://ditu.city8.com/yuncheng/shopping/82lbj67d0g7hb91cdb
+- Dell's published authorized-retailer list independently places 运城戴尔旗舰店 at 红旗西街448号电脑城内中厅一楼南排78号, and another entry at 电脑城西楼前排2-3号: https://www.delltechnologies.com/asset/zh-cn/solutions/business-solutions/briefs-summaries/retail-store-list-for-dell-com-q2.pdf
+- Dell's older China service-center list records a Yuncheng service point at 红旗西街448号电脑城C区西一楼2-3号: https://i.dell.com/sites/doccontent/app-merchandizing/esupport/flatcontent/consumer/zh/Documents/China_Dell_CIS_v20160712.pdf
+- These sources strengthen the existence and internal subdivision of the computer-city commercial cluster. They do not provide a georeferenced footprint, establish the target building number, or resolve the 10.68% overlap with the computer-city polygon. They therefore do not justify changing B06475's industrial class.
+- Mapcarta's OSM-derived entry places 公园道壹号 at 110.98104E, 35.01747N and identifies it as landuse=residential, but this is a reference point rather than a surveyed parcel boundary: https://mapcarta.com/W473467133
+- Decision unchanged: B06475 remains industrial/unverified. The next decisive evidence remains actual dated aerial imagery with acquisition metadata, a georeferenced site plan, or a building-number/entrance plan tied to the footprint.
+
+## Render Gate refresh — run 47915350526 (2026-12-08)
+
+- Build, GPU render and compare jobs all completed successfully.
+- The render artifact contains all 12 expected views: aerial_noon, aerial_haze_noon, causeway_noon, causeway_dusk, citywide_noon, junction_noon, junction_haze_noon, eye_noon, platform_noon, platform_haze_noon, street_noon and temple_noon.
+- Comparison report: 12/12 PASS, 0 failed, 0 missing. Every per-view dFLIP delta is within the configured 0.015 band; luma and saturation deltas are also within their configured bands.
+- Artifacts: gate-renders-47915350526 (ID 16103618181), gate-report-47915350526 (ID 16102827777), dist-gate-47915350526 (ID 16102556600).
+- Visual review of the contact sheet confirms the expected viewpoints are present. It is a regression/render consistency gate, not a real-world facade-accuracy certification. The simplified street facade treatment and stylized clouds remain visible and should be addressed in their respective quality workstreams.
