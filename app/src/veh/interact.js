@@ -128,7 +128,8 @@ export function initVeh(o) {
       o.setMode(m); },
     camMul() { return trans || riding >= 0 ? 1 + (I.camMul - 1) * camK : null; },
     pre(dt) {   // before main.js movement: run the transition (main skips input while busy)
-      if (!trans) return; trans.t = Math.min(1, Math.max(trans.t, (performance.now() - trans.t0) / I.transMs));   // wall clock: same 350 ms at 60 fps or 0.06 fps const e = ease(trans.t);
+      if (!trans) return; trans.t = Math.min(1, Math.max(trans.t, (performance.now() - trans.t0) / I.transMs));
+      const e = ease(trans.t);   // wall clock: same 350 ms at 60 fps or 0.06 fps
       o.pos.x = trans.fx + (trans.tx - trans.fx) * e; o.pos.z = trans.fz + (trans.tz - trans.fz) * e;
       o.setHeading(lerpAng(trans.fh, trans.th, e));
       o.avatar.position.y = BIKE.riderLift * (trans.kind === 'on' ? e : 1 - e);

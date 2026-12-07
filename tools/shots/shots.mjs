@@ -47,7 +47,7 @@ for (const s of list) {
     const p = await b.newPage(); const vp = (s.vp || '').split('x').map(Number);   // det-veh-1: per-shot phone viewport (s.vp '390x844' → touch + iPhone UA)
     if (vp.length === 2) { await p.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'); await p.setViewport({ width: vp[0], height: vp[1], isMobile: true, hasTouch: true, deviceScaleFactor: 1 }); }
     else await p.setViewport({ width: +W, height: +H });
-    const logs = []; p.on('console', m => logs.length < 60 && logs.push(m.type() + ': ' + m.text().slice(0, 300))); p.on('pageerror', e => logs.push('ERR ' + e.message));
+    const logs = []; p.on('console', m => logs.length < 60 && logs.push(m.type() + ': ' + m.text().slice(0, 300))); p.on('pageerror', e => { const m = 'ERR ' + e.message; if (logs.length < 120 && !logs.includes(m)) logs.push(m); });
     // city-11: the runner's open-meteo weather/air-quality fetches sometimes hang (ERR_TIMED_OUT) and held networkidle0
     // past the 300 s navigation timeout. Shots click 晴 anyway → answer them locally with a fixed clear-sky reply
     // (EXTRA &wxnet=1 lets the real request through)
