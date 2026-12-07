@@ -5,11 +5,11 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 工具 |
-| 最新版本 | **v1** |
-| 状态 | main 已上线 (`live_main`) |
-| main 上版本 | — |
-| 分支 / 提交 | det-bldg-1 / 642c6c2 |
-| 开关 | &bcam=2m|15m|80m|night (shots lookdev_bldg_*) |
+| 最新版本 | **v2** |
+| 状态 | 仅分支 (`branch_only`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | det-bldg-5 / ebc0d4f |
+| 开关 | &bcam=2|15|80|lo (shots lookdev_bldg_*) |
 | 面数 hi / lo | 0 / 0 |
 | draws | 0 |
 | LOD 距离 (m) | — |
@@ -41,3 +41,4 @@
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-06 | 642c6c2 (rebased from 4e51b34) | det-bldg-1 R0: lookdev_bldg 2m/15m/80m/night + fscore.py; all 4 cams hit target (gate 23:25) |
+| v2 | 2026-12-08 | ebc0d4f | R5: + lookdev_bldg_lo (&bcam=lo, 12 m eye level, low row LD5–LD7); lreg.py region/changed-pixel L* |

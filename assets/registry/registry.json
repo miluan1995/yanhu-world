@@ -1,6 +1,6 @@
 {
  "schema": "yanhu-asset/1",
- "updated": "2026-12-06 23:58 CST",
+ "updated": "2026-12-08 03:20 CST",
  "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
  "refs": {
   "main": "f887184",
@@ -2170,12 +2170,12 @@
    "id": "bm.bay_slab",
    "zh": "板楼标准开间",
    "category": "建筑模块",
-   "version": "v5",
-   "status": "live_main",
-   "branch": "det-bldg-1",
-   "commit": "520c202",
-   "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2; merge-train-7)",
-   "live_version": "v1",
+   "version": "v6",
+   "status": "branch_only",
+   "branch": "det-bldg-5",
+   "commit": "ebc0d4f",
+   "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3)",
+   "live_version": "v5",
    "sources": [
     {
      "path": "app/src/bldgkit.js",
@@ -2232,10 +2232,13 @@
      "lookdev_bldg_2m_noon",
      "lookdev_bldg_15m_noon",
      "lookdev_bldg_80m_noon",
+     "lookdev_bldg_noon",
+     "lookdev_bldg_lo_noon",
+     "streetk_noon",
      "lookdev_bldg_night_night"
     ],
-    "latest_run": "R4: B4_off (main facade &bldg2=0) / B4_on (&bldg2=1&bage=2) — run ids in REPORT §R4",
-    "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_15m_noon.jpg (+2m/80m/night)"
+    "latest_run": "R5: B5_off / B5_on — run ids in REPORT §R5",
+    "image": "ws:work/det-bldg-1/cmp/r5/"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
    "report": "ws:work/det-bldg-1/REPORT.md",
@@ -2286,9 +2289,15 @@
      "date": "2026-12-08",
      "commit": "520c202",
      "what": "det-bldg-1 R4 (&bage=2): 明显做旧(不保均值) + 逐楼色调 + 檐下冲刷带/墙根泛碱泛黄/补刷色块 + 防盗笼/晾衣/管线/加空调; 0 tex B 0 draw; off/bldg2/bage=1 sha1 不变"
+    },
+    {
+     "v": "v6",
+     "date": "2026-12-08",
+     "commit": "ebc0d4f",
+     "what": "det-bldg-1 R5 (&bage=3): 面砖墙按砖墙做旧(×.65)：逐块色差/掉砖露水泥、灰缝脏、窗下烟熏、雨水竖痕、墙根污带+盐霜、补丁; R4 色族只换色相(不拉亮度)，老楼 L* 目标 −3…−8; off/bage=2 sha1 不变"
     }
    ],
-   "next": "R3 lookdev 目检 → 与 R2 一起合 main (默认关); 之后阳台/防盗网"
+   "next": "R5 lookdev 目检 → 用户裁定"
   },
   {
    "id": "bm.bay_balcony",
@@ -2357,19 +2366,22 @@
    "id": "bm.bay_low_brick",
    "zh": "老式红砖/青砖低层",
    "category": "建筑模块",
-   "version": "v1",
-   "status": "live_main",
-   "branch": "main",
-   "commit": "f887184",
-   "flag": null,
+   "version": "v2",
+   "status": "branch_only",
+   "branch": "det-bldg-5",
+   "commit": "ebc0d4f",
+   "flag": "?bldg2=1&bage=3 (默认关)",
    "live_version": "v1",
    "sources": [
     {
      "path": "app/src/bldgkit.js",
-     "functions": []
+     "functions": [
+      "KIT_GLSL1 low branch (brick grid)",
+      "KIT_GLSL5 kitAge3 (R5 brick weathering)"
+     ]
     }
    ],
-   "impl_note": "bldgkit.js low",
+   "impl_note": "bldgkit.js low (1–4 F): grey / red-brown / tan brick (240×53 @ 0.24×0.065 m, half bond) or render. R5 (&bage=3): kitAge3 — per course ±5 % / per brick ±13 %, ~8 % over-fired dark, ~7 % pale, 5 %×age spalled bricks; soot clusters 0.4–2 m; mortar soot + eroded bed-joint shadow (box-filtered kFP); soot under windows 0.6–1.6 m + stove smudge above heads (35 %×age); rain-wash streaks (70 % dark / 30 % washed-clean); base grime band 0.8–1.2 m; efflorescence (salt bloom) 0.45–1.1 m strongest in joints; cement patches (24 %×age of 2×1.5 m cells); face-lost spall blobs; faded whitewash + slogan remnants on 45 % of old low blocks; brick keeps its own colour (no R4 family recolour); grime film 10 %×age.",
    "tris": {
     "hi": null,
     "lo": null,
@@ -2400,16 +2412,30 @@
     "render"
    ],
    "lookdev": {
-    "shots": [],
-    "latest_run": null,
-    "image": null
+    "shots": [
+     "lookdev_bldg_2m_noon",
+     "lookdev_bldg_15m_noon",
+     "lookdev_bldg_80m_noon",
+     "lookdev_bldg_noon",
+     "lookdev_bldg_lo_noon",
+     "streetk_noon",
+     "lookdev_bldg_night_night"
+    ],
+    "latest_run": "R5: B5_off / B5_on — run ids in REPORT §R5",
+    "image": "ws:work/det-bldg-1/cmp/r5/"
    },
-   "research": null,
-   "report": "ws:work/kit-1/REPORT.md",
+   "research": "ws:work/det-bldg-1/RESEARCH.md",
+   "report": "ws:work/det-bldg-1/REPORT.md",
    "spec": [
-    "KIT_PAL.low (k-means of local photos)"
+    "KIT_PAL.low (k-means of local photos)",
+    "Dorsey/Pedersen/Hanrahan SIGGRAPH 1996 (flow streaks, method only)",
+    "GB/T 5101 烧结普通砖 240×115×53 mm"
    ],
-   "gaps": [],
+   "gaps": [
+    "砖色/盐霜/补丁比例【估】，未与本地照片逐项比色",
+    "标语为抽象笔画（无文字），夜间不受影响",
+    "per-brick 细节 >1 px/砖 时才见（约 ≤8 m）；15 m 靠成团污渍/流痕/基座带读出"
+   ],
    "kit_status": "exists",
    "history": [
     {
@@ -2417,20 +2443,26 @@
      "date": "2026-12-06",
      "commit": "919c9f7 (kit-1, spec record)",
      "what": "kit-1 清单入档: exists; impl = main 现有代码"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-08",
+     "commit": "ebc0d4f",
+     "what": "det-bldg-1 R5 (&bage=3): 砖逐行/逐块色差+过火/浅色/剥落砖、灰缝变黑+侵蚀阴影、窗下烟熏/窗头炉烟、雨水竖向冲刷、墙根 0.8–1.2 m 污带、泛碱盐霜、水泥补丁、剥落、旧白灰+标语残迹; 0 tex B 0 draw; off/bage=2 sha1 不变"
     }
    ],
-   "next": "—"
+   "next": "R5 lookdev 目检 → 用户裁定"
   },
   {
    "id": "bm.bay_tile_white",
    "zh": "2000s 白瓷砖住宅",
    "category": "建筑模块",
-   "version": "v5",
-   "status": "live_main",
-   "branch": "det-bldg-1",
-   "commit": "520c202",
-   "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2; merge-train-7)",
-   "live_version": "v1",
+   "version": "v6",
+   "status": "branch_only",
+   "branch": "det-bldg-5",
+   "commit": "ebc0d4f",
+   "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3)",
+   "live_version": "v5",
    "sources": [
     {
      "path": "app/src/bldgkit.js",
@@ -2480,10 +2512,13 @@
      "lookdev_bldg_2m_noon",
      "lookdev_bldg_15m_noon",
      "lookdev_bldg_80m_noon",
+     "lookdev_bldg_noon",
+     "lookdev_bldg_lo_noon",
+     "streetk_noon",
      "lookdev_bldg_night_night"
     ],
-    "latest_run": "R4: B4_off (main facade &bldg2=0) / B4_on (&bldg2=1&bage=2) — run ids in REPORT §R4",
-    "image": "ws:work/det-bldg-1/cmp/sbs_lookdev_bldg_2m_noon.jpg (+15m/80m/night; fscore ws:work/det-bldg-1/fscore.txt)"
+    "latest_run": "R5: B5_off / B5_on — run ids in REPORT §R5",
+    "image": "ws:work/det-bldg-1/cmp/r5/"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
    "report": "ws:work/det-bldg-1/REPORT.md",
@@ -2527,9 +2562,15 @@
      "date": "2026-12-08",
      "commit": "520c202",
      "what": "det-bldg-1 R4 (&bage=2): 明显做旧(不保均值) + 逐楼色调 + 檐下冲刷带/墙根泛碱泛黄/补刷色块 + 防盗笼/晾衣/管线/加空调; 0 tex B 0 draw; off/bldg2/bage=1 sha1 不变"
+    },
+    {
+     "v": "v6",
+     "date": "2026-12-08",
+     "commit": "ebc0d4f",
+     "what": "det-bldg-1 R5 (&bage=3): 面砖墙按砖墙做旧(×.65)：逐块色差/掉砖露水泥、灰缝脏、窗下烟熏、雨水竖痕、墙根污带+盐霜、补丁; R4 色族只换色相(不拉亮度)，老楼 L* 目标 −3…−8; off/bage=2 sha1 不变"
     }
    ],
-   "next": "R2 lookdev 目检 → 合 main"
+   "next": "R5 lookdev 目检 → 用户裁定"
   },
   {
    "id": "bm.shop_bay",
@@ -4622,12 +4663,12 @@
    "id": "tool.lookdev.bldg",
    "zh": "建筑 lookdev 台",
    "category": "工具",
-   "version": "v1",
-   "status": "live_main",
-   "branch": "det-bldg-1",
-   "commit": "642c6c2",
-   "flag": "&bcam=2m|15m|80m|night (shots lookdev_bldg_*)",
-   "live_version": null,
+   "version": "v2",
+   "status": "branch_only",
+   "branch": "det-bldg-5",
+   "commit": "ebc0d4f",
+   "flag": "&bcam=2|15|80|lo (shots lookdev_bldg_*)",
+   "live_version": "v1",
    "sources": [
     {
      "path": "tools/shots/shots.json",
@@ -4674,6 +4715,12 @@
      "date": "2026-12-06",
      "commit": "642c6c2 (rebased from 4e51b34)",
      "what": "det-bldg-1 R0: lookdev_bldg 2m/15m/80m/night + fscore.py; all 4 cams hit target (gate 23:25)"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-08",
+     "commit": "ebc0d4f",
+     "what": "R5: + lookdev_bldg_lo (&bcam=lo, 12 m eye level, low row LD5–LD7); lreg.py region/changed-pixel L*"
     }
    ],
    "next": "—"
