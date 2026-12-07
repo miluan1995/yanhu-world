@@ -13,11 +13,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from shapely.geometry import Polygon, mapping
+from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 ORIGIN_LON, ORIGIN_LAT = 110.99099, 35.01529
-MX = 0.0
 import math
 MX = math.cos(math.radians(ORIGIN_LAT)) * 111320.0
 MY = 110574.0 + (111694.0 - 110574.0) * math.sin(math.radians(ORIGIN_LAT)) ** 2
