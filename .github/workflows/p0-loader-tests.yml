@@ -113,4 +113,4 @@ jobs:
       - name: Install geometry test dependency
         run: python -m pip install "shapely>=2,<3"
       - name: Special-building geometry audit tests
-        run: python -m unittest tools.facades.test_audit_special_building_landuse tools.facades.test_fetch_osm_landuse tools.facades.test_fetch_industrial_identity_evidence tools.facades.test_audit_building_osm_geometry_conflicts -v
+        run: python -m unittest tools.facades.test_audit_special_building_landuse tools.facades.test_fetch_osm_landuse tools.facades.test_fetch_industrial_identity_evidence tools.facades.test_audit_building_osm_geometry_conflicts tools.facades.test_fetch_wayback_evidence -v
