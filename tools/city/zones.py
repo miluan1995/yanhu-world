@@ -195,6 +195,93 @@ def zones(B, osm):
               zone_counts=dict(zc), blocks=len(blocks), blocks_polygonized=len(polys))
     return dict(by_id=by_id, blocks=blocks, stats=st)
 
+# ------------------------------------------------------------------------------------------------------------- Z2 setbacks
+# Z2 (active area only): no building on a carriageway. Clearance from the carriageway centreline = half carriageway width
+# (main widths below = pipeline/build_city.py WIDTH + lanes rule, L239–247, keep in sync; Z1 one-way width on paired ways)
+# + max(sidewalk on that road class, zone setback_m[0]) 【估】. A footprint that touches the clearance band (> 0.5 m²) is cut
+# back to its largest remaining piece; if that piece is < max(20 m², 40 % of the footprint) the building is dropped (it sat
+# in the road: mostly GloBFP sheds / misregistered footprints). Buildings whose centroid is outside the area are untouched.
+Z2_WIDTH = dict(motorway=26, trunk=24, primary=20, secondary=16, tertiary=12, primary_link=8, secondary_link=8, trunk_link=8, motorway_link=8,
+                tertiary_link=7, residential=7, unclassified=7, living_street=6, service=5)
+Z2_WALK = dict(trunk=3.5, primary=4.5, secondary=4.0, tertiary=3.5, residential=2.5, unclassified=2.0, living_street=1.5)   # build_city SIDEWALK
+
+def _w_main(r):
+    t = r['t']; c = t.get('highway'); w = Z2_WIDTH.get(c)
+    if w and t.get('lanes') and c in ('primary', 'secondary', 'tertiary', 'trunk'):
+        try: w = max(w * 0.5, int(t['lanes']) * 3.5 * (1 if t.get('oneway') == 'yes' else 2) + 2)
+        except ValueError: pass
+    return w
+
+def z2(B, roads, by_id, ZW=None, G=None):
+    """cut / drop active-area buildings that reach into the carriageway + clearance. → (new B list, stats). by_id = zones()['by_id']."""
+    G = AREA if G is None else G; ZW = dual_widths(roads, pairs(roads), G) if ZW is None else ZW
+    SB = {k: (v.get('setback_m') or [0])[0] for k, v in RULES['zones'].items()}
+    segs = []
+    for i, r in enumerate(roads):
+        w = _w_main(r)
+        if not w or len(r['p']) < 2 or LineString([xz(*q) for q in r['p']]).distance(G) > 60: continue
+        c = r['t'].get('highway')
+        for p, ins in (pieces(r['p'], G) if i in ZW else [(r['p'], True)]):
+            dual = i in ZW and ins
+            segs.append((i, LineString([xz(*q) for q in p]), (ZW[i]['w'] if dual else w) / 2, max(ZW[i]['sws'].values()) if dual else Z2_WALK.get(c, 0.0)))
+    T = STRtree([s[1] for s in segs])
+    out, st, per, zc = [], Counter(), Counter(), Counter()
+    for b in B:
+        if not G.contains(Point(b['x'], b['z'])): out.append(b); continue
+        st['in_area'] += 1
+        try: P = Polygon(b['p']).buffer(0)
+        except Exception: out.append(b); continue
+        zn = (by_id.get(b['i']) or ('RES', -1))[0]; cut = []; rds = set()
+        for j in T.query(P.buffer(20)):
+            i, L, hw, sw = segs[j]
+            band = L.buffer(hw + max(sw, SB.get(zn, 0) or 0), cap_style=2, join_style=2)
+            if band.intersection(P).area > 0.5: cut.append(band); rds.add(roads[i]['t'].get('name') or roads[i]['t'].get('highway'))
+        if not cut: out.append(b); continue
+        rest = P.difference(unary_union(cut)); parts = [] if rest.is_empty else sorted(getattr(rest, 'geoms', [rest]), key=lambda g: -g.area)
+        parts = [g for g in parts if g.geom_type == 'Polygon']
+        for n in rds: per[n] += 1
+        if not parts or parts[0].area < max(20.0, 0.4 * P.area):
+            st['dropped'] += 1; zc['drop_' + zn] += 1; continue
+        g = parts[0].simplify(0.05)
+        q = [[round(x, 2), round(z, 2)] for x, z in list(g.exterior.coords)[:-1]]
+        if len(q) < 3: st['dropped'] += 1; zc['drop_' + zn] += 1; continue
+        b = dict(b, p=q, x=round(g.centroid.x, 1), z=round(g.centroid.y, 1), a=round(g.area, 1), z2='clip')
+        st['clipped'] += 1; zc['clip_' + zn] += 1; out.append(b)
+    return out, dict(st, by_zone=dict(zc), per_road=dict(per.most_common()))
+
+def z2_check(B, roads, by_id, ZW=None, G=None):
+    """→ dict(on_carriageway (> 1 m² in the bare carriageway band), in_clearance (> 0.5 m²)) over buildings in the area."""
+    G = AREA if G is None else G; ZW = dual_widths(roads, pairs(roads), G) if ZW is None else ZW
+    SB = {k: (v.get('setback_m') or [0])[0] for k, v in RULES['zones'].items()}
+    segs = []
+    for i, r in enumerate(roads):
+        w = _w_main(r)
+        if not w or len(r['p']) < 2 or LineString([xz(*q) for q in r['p']]).distance(G) > 60: continue
+        c = r['t'].get('highway')
+        for p, ins in (pieces(r['p'], G) if i in ZW else [(r['p'], True)]):
+            dual = i in ZW and ins
+            segs.append((LineString([xz(*q) for q in p]), (ZW[i]['w'] if dual else w) / 2, max(ZW[i]['sws'].values()) if dual else Z2_WALK.get(c, 0.0)))
+    T = STRtree([s[0] for s in segs]); on = clr = n = 0
+    for b in B:
+        if not G.contains(Point(b['x'], b['z'])): continue
+        n += 1; P = Polygon(b['p']).buffer(0); zn = (by_id.get(b['i']) or ('RES', -1))[0]
+        hits = [segs[j] for j in T.query(P.buffer(20))]
+        if any(L.buffer(hw, cap_style=2, join_style=2).intersection(P).area > 1.0 for L, hw, sw in hits): on += 1
+        if any(L.buffer(hw + max(sw, SB.get(zn, 0) or 0), cap_style=2, join_style=2).intersection(P).area > 0.5 for L, hw, sw in hits): clr += 1
+    return dict(buildings=n, on_carriageway=on, in_clearance=clr)
+
+def axis_share(B, by_id, blocks, tol=10.0, G=None):
+    """% of area buildings in a street block whose OBB long axis is within ±tol° (mod 90) of the block axis."""
+    G = AREA if G is None else G; ax = {bl['k']: bl['axis'] for bl in blocks}; n = k = cell = 0
+    for b in B:
+        if not G.contains(Point(b['x'], b['z'])): continue
+        z, bk = by_id.get(b['i']) or (None, -1)
+        if bk < 0 or ax.get(bk) is None: cell += 1; continue
+        a, _ = obb_angle(b['p'])
+        if a is None: continue
+        d = abs((a - ax[bk] + 45) % 90 - 45); n += 1; k += d <= tol
+    return dict(in_blocks=n, within_tol=k, pct=round(100.0 * k / max(1, n), 1), not_in_block=cell, tol_deg=tol)
+
 if __name__ == '__main__':
     SRC = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else None
     osm = json.load(open(os.path.join(SRC, 'osm_city.json'))); B = json.load(open(os.path.join(SRC, 'buildings_city.json')))
