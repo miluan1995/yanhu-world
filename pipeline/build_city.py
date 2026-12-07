@@ -246,7 +246,9 @@ for ri, r in enumerate(osm['roads']):
     if t.get('lanes') and c in ('primary', 'secondary', 'tertiary', 'trunk'):
         try: w = max(w * 0.5, int(t['lanes']) * 3.5 * (1 if t.get('oneway') == 'yes' else 2) + 2)
         except ValueError: pass
-    if ri in ZW: w = ZW[ri]['w']   # city-zone-1 Z1: one-way width per carriageway
+    if ri in ZW:   # city-zone-1 Z1: one-way width per carriageway, inside the active area only (zone_rules.json 'active')
+        for q_, ins in ZM.pieces(r['p']): roads.append((ZW[ri]['w'] if ins else w, c, [tp(*q) for q in q_]))
+        continue
     roads.append((w, c, [tp(*q) for q in r['p']]))
 roads.sort(key=lambda r: r[0])
 SOFT = {'footway', 'path', 'steps', 'pedestrian', 'track', 'cycleway'}
@@ -740,14 +742,16 @@ def street_prep():
         except ValueError: pass
         ow = 1 if t.get('oneway') == 'yes' or c in ('motorway',) or c.endswith('_link') else 0
         if ow and not t.get('lanes'): lanes = max(1, lanes // 2)
-        zw = ZW.get(ri)   # city-zone-1 Z1: paired one-way carriageway → one-way width, walk on the outer side only
-        if zw: w = zw['w']
-        keys = [(round(lo, 7), round(la, 7)) for lo, la in r['p']]
-        for k in set(keys): node_n[k] = node_n.get(k, 0) + 1; node_w[k] = max(node_w.get(k, 0), (w + sum(zw['sws'].values()) if zw else w + 2 * SIDEWALK.get(c, 0)) if car else w)
-        closed = keys[0] == keys[-1] and len(keys) > 3
-        ways.append(dict(c=c, car=car, w=w, sw=SIDEWALK.get(c, 0.0) if car else 0.0, lanes=lanes, ow=ow, keys=keys, closed=closed,
-                         pts=[xzll(lo, la) for lo, la in r['p']], area=t.get('area') == 'yes'))
-        if zw: ways[-1].update(sws=zw['sws'], sw=max(zw['sws'].values()))
+        zw0 = ZW.get(ri)   # city-zone-1 Z1: paired one-way carriageway → one-way width, walk on the outer side only (active area only)
+        w0 = w
+        for rp, ins in (ZM.pieces(r['p']) if zw0 else [(r['p'], False)]):
+            zw = zw0 if ins else None; w = zw['w'] if zw else w0
+            keys = [(round(lo, 7), round(la, 7)) for lo, la in rp]
+            for k in set(keys): node_n[k] = node_n.get(k, 0) + 1; node_w[k] = max(node_w.get(k, 0), (w + sum(zw['sws'].values()) if zw else w + 2 * SIDEWALK.get(c, 0)) if car else w)
+            closed = keys[0] == keys[-1] and len(keys) > 3
+            ways.append(dict(c=c, car=car, w=w, sw=SIDEWALK.get(c, 0.0) if car else 0.0, lanes=lanes, ow=ow, keys=keys, closed=closed,
+                             pts=[xzll(lo, la) for lo, la in rp], area=t.get('area') == 'yes'))
+            if zw: ways[-1].update(sws=zw['sws'], sw=max(zw['sws'].values()))
     return ways, node_n, node_w
 
 def ribbon_way(wy, node_n, node_w):
@@ -1077,7 +1081,7 @@ fstats.update({k: v for k, v in TOWER_STATS.items() if ROWS is None or ROWS[0] =
 manifest['facade_stats'] = dict(fstats); manifest['photo_facades'] = PHOTO_STATS
 if ZONE:   # city-zone-1 Z0: zone per building (+ block axis) → zones.json beside the tiles (row group 0 writes it)
     _Z = ZM.zones(B, osm)
-    manifest['zone'] = dict(_Z['stats'], dual_ways=len(ZW), rules='tools/city/zone_rules.json')
+    manifest['zone'] = dict(_Z['stats'], dual_ways=len(ZW), active=ZM.RULES['active'], rules='tools/city/zone_rules.json')
     if ROWS is None or ROWS[0] == 0:
         json.dump(dict(blocks=_Z['blocks'], b={str(k): v for k, v in _Z['by_id'].items()}), open(os.path.join(OUT, 'zones.json'), 'w'), separators=(',', ':'))
 json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))

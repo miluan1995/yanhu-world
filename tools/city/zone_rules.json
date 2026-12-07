@@ -1,33 +1,229 @@
 {
-  "schema": "yanhu-zone/1",
-  "about": "city-zone-1 zone rules (Z0) + dual-carriageway widths (Z1). Read by tools/city/zones.py when CITY_ZONE=1. Thresholds marked 【估】 are our estimates (PLAN work/city-zone-1/PLAN.md §2); piece ids refer to tools/kit/kit.json (kit-1, not on main yet) / assets/registry.",
-  "classify": {
-    "note": "【估】 all thresholds; rule order OLD/COM/RES/IND/CIV/VIL/SLE as PLAN §2",
-    "block_min_m2": 400, "block_min_b": 3, "block_max_m2": 600000, "cell_m": 200,
-    "sle_z": 1100, "sle_n": 60, "ind_fp": 1200, "ind_h": 16, "old_r": 1300, "old_h": 12,
-    "com_bus": 0.3, "res_h": 15, "vil_h": 9, "vil_fp": 300, "vil_r": 1800
+ "schema": "yanhu-zone/1",
+ "about": "city-zone-1 zone rules (Z0) + dual-carriageway widths (Z1). Read by tools/city/zones.py when CITY_ZONE=1. Thresholds marked 【估】 are our estimates (PLAN work/city-zone-1/PLAN.md §2); piece ids refer to tools/kit/kit.json (kit-1, not on main yet) / assets/registry.",
+ "classify": {
+  "note": "【估】 all thresholds; rule order OLD/COM/RES/IND/CIV/VIL/SLE as PLAN §2",
+  "block_min_m2": 400,
+  "block_min_b": 3,
+  "block_max_m2": 600000,
+  "cell_m": 200,
+  "sle_z": 1100,
+  "sle_n": 60,
+  "ind_fp": 1200,
+  "ind_h": 16,
+  "old_r": 1300,
+  "old_h": 12,
+  "com_bus": 0.3,
+  "res_h": 15,
+  "vil_h": 9,
+  "vil_fp": 300,
+  "vil_r": 1800
+ },
+ "dual": {
+  "src": "CJJ 37-2012 表5.3.2 lane 3.5 (≤60 km/h) / 3.75 (>60); 表5.3.5 中间带 min 2.0 (<60) / 2.5 (≥60), 路缘带 0.25; 表5.3.4 walk 3.0–5.0; CJJ 193 §5.2.1 两幅 ≥2 lanes/dir; defaults = streets-arch-1 ARCH (EXP / ART2 / COL2 / LOC)",
+  "EXP": {
+   "lanes_dir": 3,
+   "lane_w": 3.75,
+   "median_min": 2.5,
+   "walk": 0.0
   },
-  "dual": {
-    "src": "CJJ 37-2012 表5.3.2 lane 3.5 (≤60 km/h) / 3.75 (>60); 表5.3.5 中间带 min 2.0 (<60) / 2.5 (≥60), 路缘带 0.25; 表5.3.4 walk 3.0–5.0; CJJ 193 §5.2.1 两幅 ≥2 lanes/dir; defaults = streets-arch-1 ARCH (EXP / ART2 / COL2 / LOC)",
-    "EXP": {"lanes_dir": 3, "lane_w": 3.75, "median_min": 2.5, "walk": 0.0},
-    "ART": {"lanes_dir": 3, "lane_w": 3.5, "median_min": 2.0, "walk": 4.0},
-    "COL": {"lanes_dir": 2, "lane_w": 3.5, "median_min": 2.0, "walk": 3.5},
-    "LOC": {"lanes_dir": 1, "lane_w": 3.25, "median_min": 0.3, "walk": 2.0}
+  "ART": {
+   "lanes_dir": 3,
+   "lane_w": 3.5,
+   "median_min": 2.0,
+   "walk": 4.0
   },
-  "zones": {
-    "OLD": {"zh": "老城/商业街", "setback_m": [0, 3], "align": "street", "snap_max_deg": 15, "xsec": ["ART2", "COL1", "LOC", "PED"],
-            "pieces": ["bm.shop_bay", "bm.bay_low_brick", "bm.clutter", "bm.burglar_bar", "bm.ac_unit", "bm.roof_kit", "fu.lamp_lantern", "fu.lamp_cobra", "fu.rail_ped", "fu.planter", "ve.fatong", "ve.guohuai", "xs.walk", "xs.kerb", "xs.forecourt", "xs.tactile", "xs.paving_ped"], "est": true},
-    "COM": {"zh": "沿街商业", "setback_m": [5, 10], "align": "street", "snap_max_deg": 15, "xsec": ["ART4", "ART2", "COL2"],
-            "pieces": ["bm.shop_bay", "bm.bay_slab", "bm.clutter", "fu.sign_post", "fu.bus_stop"], "est": true},
-    "RES": {"zh": "住宅小区", "setback_m": [5, 10], "align": "block_axis", "snap_max_deg": 15, "xsec": ["COL1", "LOC"],
-            "pieces": ["bm.bay_slab", "bm.bay_balcony", "bm.bay_tile_white", "bm.floor_band", "bm.ac_unit", "bm.roof_kit", "fu.fence_xiaoqu", "ve.hedge", "ve.turf"], "est": true},
-    "IND": {"zh": "工业/仓储", "setback_m": [10, 20], "align": "street", "snap_max_deg": 15, "xsec": ["COL1", "LOC"],
-            "pieces": ["city class 8 facade", "steel_roof", "sawtooth", "fu.wbeam", "fu.fence_xiaoqu"], "est": true},
-    "CIV": {"zh": "学校/医院/公园", "setback_m": [10, 20], "align": "street", "snap_max_deg": 15, "xsec": ["COL1", "LOC"],
-            "pieces": ["city class 9/10/12 facade", "ve.turf", "ve.fatong"], "est": true},
-    "VIL": {"zh": "村镇/城中村", "setback_m": [0, 2], "align": "cell_axis", "snap_max_deg": 15, "xsec": ["LOC"],
-            "pieces": ["bm.bay_low_brick", "bm.roof_kit", "bm.burglar_bar", "ve.lowpoly_far"], "est": true},
-    "SLE": {"zh": "盐湖景区边缘", "setback_m": null, "align": "street", "snap_max_deg": 15, "xsec": ["EXP", "ART1"],
-            "pieces": ["env.saltflat", "ve.hedge", "ve.turf", "fu.lamp_lantern", "fu.wbeam"], "est": true}
+  "COL": {
+   "lanes_dir": 2,
+   "lane_w": 3.5,
+   "median_min": 2.0,
+   "walk": 3.5
+  },
+  "LOC": {
+   "lanes_dir": 1,
+   "lane_w": 3.25,
+   "median_min": 0.3,
+   "walk": 2.0
   }
+ },
+ "zones": {
+  "OLD": {
+   "zh": "老城/商业街",
+   "setback_m": [
+    0,
+    3
+   ],
+   "align": "street",
+   "snap_max_deg": 15,
+   "xsec": [
+    "ART2",
+    "COL1",
+    "LOC",
+    "PED"
+   ],
+   "pieces": [
+    "bm.shop_bay",
+    "bm.bay_low_brick",
+    "bm.clutter",
+    "bm.burglar_bar",
+    "bm.ac_unit",
+    "bm.roof_kit",
+    "fu.lamp_lantern",
+    "fu.lamp_cobra",
+    "fu.rail_ped",
+    "fu.planter",
+    "ve.fatong",
+    "ve.guohuai",
+    "xs.walk",
+    "xs.kerb",
+    "xs.forecourt",
+    "xs.tactile",
+    "xs.paving_ped"
+   ],
+   "est": true
+  },
+  "COM": {
+   "zh": "沿街商业",
+   "setback_m": [
+    5,
+    10
+   ],
+   "align": "street",
+   "snap_max_deg": 15,
+   "xsec": [
+    "ART4",
+    "ART2",
+    "COL2"
+   ],
+   "pieces": [
+    "bm.shop_bay",
+    "bm.bay_slab",
+    "bm.clutter",
+    "fu.sign_post",
+    "fu.bus_stop"
+   ],
+   "est": true
+  },
+  "RES": {
+   "zh": "住宅小区",
+   "setback_m": [
+    5,
+    10
+   ],
+   "align": "block_axis",
+   "snap_max_deg": 15,
+   "xsec": [
+    "COL1",
+    "LOC"
+   ],
+   "pieces": [
+    "bm.bay_slab",
+    "bm.bay_balcony",
+    "bm.bay_tile_white",
+    "bm.floor_band",
+    "bm.ac_unit",
+    "bm.roof_kit",
+    "fu.fence_xiaoqu",
+    "ve.hedge",
+    "ve.turf"
+   ],
+   "est": true
+  },
+  "IND": {
+   "zh": "工业/仓储",
+   "setback_m": [
+    10,
+    20
+   ],
+   "align": "street",
+   "snap_max_deg": 15,
+   "xsec": [
+    "COL1",
+    "LOC"
+   ],
+   "pieces": [
+    "city class 8 facade",
+    "steel_roof",
+    "sawtooth",
+    "fu.wbeam",
+    "fu.fence_xiaoqu"
+   ],
+   "est": true
+  },
+  "CIV": {
+   "zh": "学校/医院/公园",
+   "setback_m": [
+    10,
+    20
+   ],
+   "align": "street",
+   "snap_max_deg": 15,
+   "xsec": [
+    "COL1",
+    "LOC"
+   ],
+   "pieces": [
+    "city class 9/10/12 facade",
+    "ve.turf",
+    "ve.fatong"
+   ],
+   "est": true
+  },
+  "VIL": {
+   "zh": "村镇/城中村",
+   "setback_m": [
+    0,
+    2
+   ],
+   "align": "cell_axis",
+   "snap_max_deg": 15,
+   "xsec": [
+    "LOC"
+   ],
+   "pieces": [
+    "bm.bay_low_brick",
+    "bm.roof_kit",
+    "bm.burglar_bar",
+    "ve.lowpoly_far"
+   ],
+   "est": true
+  },
+  "SLE": {
+   "zh": "盐湖景区边缘",
+   "setback_m": null,
+   "align": "street",
+   "snap_max_deg": 15,
+   "xsec": [
+    "EXP",
+    "ART1"
+   ],
+   "pieces": [
+    "env.saltflat",
+    "ve.hedge",
+    "ve.turf",
+    "fu.lamp_lantern",
+    "fu.wbeam"
+   ],
+   "est": true
+  }
+ },
+ "areas_note": "User 2026-12-07 18:26 「按地图挨个做感觉会好点不乱」: Z0 zones stay citywide; Z1+ (road widths, later setbacks / orientation / style) are applied area by area, one pilot finished end to end before the next. 'active' = areas the CITY_ZONE=1 build applies Z1+ to. Cells = 200 m map grid (gx = floor(x/200), gz = floor(z/200), 钟楼 origin, x east, z south). Order and reasons: PLAN §8.",
+ "active": [
+  "P1"
+ ],
+ "areas": [
+  {
+   "id": "P1",
+   "zh": "西缝·红旗西街–圣惠南路–盐湖北岸",
+   "cells": "gx −10…−5 × gz 0…7 (48 cells)",
+   "bbox": [
+    -2000,
+    0,
+    -820,
+    1600
+   ],
+   "km2": 1.89,
+   "why": "nearest city-tile ground to the origin/spawn (the 钟楼 rect itself is the hand-built north world); 盐湖景区边缘 (SLE 252) + OLD/RES street blocks (1,465 buildings); two dual carriageways (红旗西街 primary D 10.5 m, 圣惠南路 trunk D 7–10 m) = the Z1 case; visible from cityshore / seamW shots"
+  }
+ ]
 }
