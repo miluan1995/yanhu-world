@@ -11,6 +11,12 @@ on:
       - 'app/test/**'
       - 'app/package.json'
   workflow_dispatch:
+    inputs:
+      capture_wayback:
+        description: 'Acquire B06475 Wayback tiles and metadata'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -116,7 +122,7 @@ jobs:
         run: python -m unittest tools.facades.test_audit_special_building_landuse tools.facades.test_fetch_osm_landuse tools.facades.test_fetch_industrial_identity_evidence tools.facades.test_audit_building_osm_geometry_conflicts tools.facades.test_fetch_wayback_evidence -v
 
   wayback-b06475-capture:
-    if: contains(github.event.head_commit.message, 'wayback-evidence-capture')
+    if: (github.event_name == 'workflow_dispatch' && inputs.capture_wayback) || (github.event_name == 'push' && contains(github.event.head_commit.message, 'wayback-evidence-capture'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
