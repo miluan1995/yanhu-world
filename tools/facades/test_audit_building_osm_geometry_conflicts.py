@@ -47,5 +47,5 @@ class BuildingOsmGeometryConflictTests(unittest.TestCase):
         self.assertTrue(all(row["status"] == "missing_geometry" for row in rows))
 
 
-if __tests__:
+if __name__ == "__main__":
     unittest.main()
