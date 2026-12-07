@@ -14,7 +14,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from shapely.geometry import LineString
+from shapely.geometry import LineString, Polygon
 from shapely.ops import polygonize, unary_union
 
 BBOX = (35.000, 110.982, 35.036, 111.018)  # south, west, north, east
@@ -22,11 +22,6 @@ OVERPASS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
 )
-TAG_FILTER = (
-    '["landuse"~"^(industrial|commercial|retail)$"]'
-    ';["amenity"~"^(school|university|college|hospital)$"]'
-)
-
 
 def request_overpass(endpoint: str, query: str, timeout: int):
     payload = urllib.parse.urlencode({"data": query}).encode()
@@ -36,6 +31,39 @@ def request_overpass(endpoint: str, query: str, timeout: int):
     )
     with urllib.request.urlopen(req, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
+
+
+
+def _polygonize_member_rings(members):
+    """Build outer polygons while preserving relation inner rings as holes."""
+    grouped = {"outer": [], "inner": []}
+    for member in members:
+        role = member.get("role")
+        if member.get("type") != "way" or role not in grouped:
+            continue
+        coords = [(p["lon"], p["lat"]) for p in member.get("geometry", [])]
+        if len(coords) >= 2:
+            grouped[role].append(LineString(coords))
+
+    def polygons(lines):
+        if not lines:
+            return []
+        return [p for p in polygonize(unary_union(lines))
+                if not p.is_empty and p.area > 0]
+
+    outer_polygons = polygons(grouped["outer"])
+    inner_polygons = polygons(grouped["inner"])
+    result = []
+    for outer in outer_polygons:
+        holes = [
+            list(inner.exterior.coords)
+            for inner in inner_polygons
+            if outer.contains(inner.representative_point()) and outer.covers(inner)
+        ]
+        geom = Polygon(outer.exterior.coords, holes)
+        if not geom.is_empty and geom.area > 0:
+            result.append(geom)
+    return [[list(coord[:2]) for coord in polygon.exterior.coords] for polygon in result]
 
 
 def main():
@@ -84,20 +112,7 @@ out body geom;
             if len(coords) >= 4 and coords[0] == coords[-1]:
                 rings = [coords]
         elif element.get("type") == "relation":
-            segments = []
-            for member in element.get("members", []):
-                if member.get("type") != "way" or member.get("role") != "outer":
-                    continue
-                coords = [(p["lon"], p["lat"]) for p in member.get("geometry", [])]
-                if len(coords) >= 2:
-                    segments.append(LineString(coords))
-            if segments:
-                merged = unary_union(segments)
-                rings = [
-                    [list(coord[:2]) for coord in poly.exterior.coords]
-                    for poly in polygonize(merged)
-                    if not poly.is_empty and poly.area > 0
-                ]
+            rings = _polygonize_member_rings(element.get("members", []))
         if not rings:
             skipped.append(f'{element.get("type")}/{element.get("id")}')
             continue
