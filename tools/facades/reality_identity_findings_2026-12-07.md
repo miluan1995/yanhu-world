@@ -131,7 +131,7 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 
 ## Wayback acquisition implementation (2026-12-08)
 
-- Added `tools/facades/fetch_wayback_evidence.py` as a network-enabled, evidence-only acquisition utility. It reads the live Esri Wayback catalog, parses release dates from catalog labels (never sorts by release number), derives tile service base URLs from each `itemURL`, calculates XYZ tile coordinates, checks the local tilemap resource, downloads only releases whose center-tile byte size changes, retrieves the matching metadata `identify` response, and writes original JPEG tiles plus catalog/metadata JSON and a manifest.
+- Added `tools/facades/fetch_wayback_evidence.py` as a network-enabled, evidence-only acquisition utility. It reads the live Esri Wayback catalog, parses release dates from catalog labels (never sorts by release number), derives tile service base URLs from each `itemURL`, calculates XYZ tile coordinates, checks the local tilemap resource, downloads valid center tiles and keeps releases with distinct SHA-256 content hashes, retrieves the matching metadata `identify` response, and writes original JPEG tiles plus catalog/metadata JSON and a manifest.
 - Default target is B06475 WGS84 center 110.981356E, 35.016314N at zoom 18. Run from repository root:
   `python tools/facades/fetch_wayback_evidence.py --out artifacts/wayback/B06475`
 - Added `tools/facades/test_fetch_wayback_evidence.py` for XYZ coordinate math, polar clamping/validation, catalog date parsing, chronological sorting independent of release number, and tile/tilemap URL construction.
@@ -170,3 +170,29 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - Comparison report: 12/12 PASS, 0 failed, 0 missing. Every per-view dFLIP delta is within the configured 0.015 band; luma and saturation deltas are also within their configured bands.
 - Artifacts: gate-renders-47915350526 (ID 16103618181), gate-report-47915350526 (ID 16102827777), dist-gate-47915350526 (ID 16102556600).
 - Visual review of the contact sheet confirms the expected viewpoints are present. It is a regression/render consistency gate, not a real-world facade-accuracy certification. The simplified street facade treatment and stylized clouds remain visible and should be addressed in their respective quality workstreams.
+
+
+## Evidence refresh — B05534 and B02293 public records (2026-12-08)
+
+### B05534 / 南风广场
+
+- A 2026-05 government procurement-intention index records the project “运城市南风广场基础设施维修改造项目”, unified investment code 2509-140800-89-01-616866, project type municipal building works, construction procurement, estimated total investment RMB 19.429 million: https://www.bidcenter.com.cn/zhaobiao/agencies_1194_140800_2/
+- A 2026-07-29 contract-result index lists separate first- and second-section contracts for the project, with 运城市城市管理局 as purchaser: https://www.bidcenter.com.cn/zhaobiao/agencies_1158_140802_0/
+- The earlier official city-management article (2026-11-09) documents actual upgrade activities: sports courts, fitness-area surfacing, public restroom renovation, paving, public-building repairs, landscaping and amenities. It does not include a survey plan or identify the B05534 footprint as a specific building.
+- These procurement records establish that the square underwent a substantial, multi-section public-space improvement project. They do not prove that the entire OSM leisure=park polygon is a surveyed cadastral boundary, nor do they prove the B05534 footprint is a building within the square.
+- Decision unchanged: keep B05534's class and footprint untouched. Preserve the 100% overlap with OSM way/255803272 as a severe geometry conflict pending a georeferenced construction drawing, as-built plan, or dated high-resolution image with stable control points.
+
+### B02293 / 原盐化四厂片区
+
+- The 2026-04-20 indexed text of 运政办函〔2026〕4号, “关于完善‘退盐还湖’后续工作实施方案的通知”, lists the salt-chemical assets to be transferred. The 运发投集团 transfer scope includes the 盐梦长廊-related factory compounds: 盐化四厂、五厂厂部、七工段、九工段、十工段、八工段家属院, plus the salt-chemical railway. The notice distinguishes these from other plants/workshops transferred to 运城水投: https://m12333.cn/policy/spede.html
+- This materially strengthens the administrative/site-level link between the former 盐化四厂 complex and the 盐梦长廊 program. It still does not provide a parcel map, individual building numbers, or a surveyed overlay for B02293.
+- The 2026-09-24 official adjustment notice moved 盐梦长廊（东段）基础设施项目 from an annual construction project to a preliminary-stage project: https://www.yuncheng.gov.cn/doc/2026/11/02/643002.shtml
+- The 2026-08-22 Yuncheng Daily report documents retention/repair of old workshops and freight platforms, removal of low-efficiency idle structures, and site improvements over a 52.7-mu core area plus a 30-mu railway corridor. These are site-level facts, not proof that B02293 is one of the retained structures: https://www.yunchengdaily.cn/content/2026-08/22/content_27114944.html
+- Decision unchanged: describe B02293 as an industrial-heritage-site candidate with exact building identity unresolved. Do not label it as a workshop, tower, loading platform, or retained structure without a building-number/site-plan match.
+
+### Cross-target decision
+
+- No new source in this refresh supplies a georeferenced building footprint plan for any of the three disputed targets.
+- No class, footprint geometry, material, facade, or GLB was changed.
+- B06475 remains industrial/unverified; B05534 remains class-unverified with a severe OSM geometry conflict; B02293 remains a site-level industrial-heritage candidate with unresolved building-level identity.
+- Next evidence priority: obtain original project tender attachments/as-built drawings for 南风广场; obtain the original 盐化资产移交 annex/site inventory and georeferenced 盐梦长廊 site plan; continue the Wayback tile acquisition attempt without treating release dates as image capture dates.
