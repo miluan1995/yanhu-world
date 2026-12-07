@@ -220,3 +220,18 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - This adds a dated public statement that at least one chimney at the former plant had been repurposed as a cultural landmark by the 2025 report date. It still does not establish that the chimney is the structure represented by B02293: the article provides no building ID, georeferenced camera position, surveyed chimney coordinates, or footprint overlay.
 - Temporal/evidence distinction: the 2025 report is a site-level adaptive-reuse statement; the 2026 program description is a plan/program source; the 2026-08 photo report is dated visual evidence of multiple retained industrial structures; the 2026-09-24 project-stage adjustment remains the controlling later status for the east-section infrastructure project. Do not treat all planned theme-area components as built.
 - Decision unchanged: B02293 remains a former Salt Chemical No. 4 Plant industrial-heritage-site candidate with exact building identity unknown. No classification, footprint, facade, material, or GLB change is authorized by these sources.
+
+
+## B05534 — tender clarification and adjacent north-side drainage project leads (2026-12-08)
+
+- Opened the 2026-06-14 procurement-calendar entry for “运城市南风广场基础设施维修改造项目澄清答疑”. The calendar confirms that a formal clarification/addendum existed, but its link redirects to an inaccessible upkeep/login route; no clarification text or attachment was retrieved. Source index: https://www.czhaobiao.com/history_2026-06-14_3_14_1.html
+- Opened both 2026-07-29 contract-result pages:
+  - First section: https://www.bidcenter.com.cn/news-433237567-4.html. The page exposes a 1.37-thousand-wan award band, a 12.57 MB contract-announcement PDF link and a separate “合同主要页.pdf” attachment. Its public text redacts the exact contract amount and supplier identity; the preview is gated.
+  - Second section: https://www.bidcenter.com.cn/news-433237572-4.html. The page exposes a 1.47-million-yuan award band and a PDF attachment named 20260727224414585(1).pdf; public text redacts exact amount and supplier identity; preview/download is gated.
+- Therefore the previously recorded approximate award amounts (about RMB 13.7m and RMB 1.47m) remain index-level display bands, not verified exact contract sums. Do not add them as exact accounting values.
+- New adjacent project lead: the Yuncheng City Management Bureau's procurement index lists “运城市南风广场北侧雨水调蓄工程社会稳定风险评估项目” on 2026-08-13 and a separate “运城市南风广场北侧雨水调蓄工程可行性研究报告编制” notice on 2026-07-30. These are distinct from the square's infrastructure-maintenance contract and may describe a drainage project immediately north of the square. Sources:
+  - https://www.bidcenter.com.cn/zhaobiao/agencies_1158_140802_0/
+  - https://www.ixbang.com/hot/recommend/140802-1002458/
+- This adjacent north-side drainage project is potentially relevant to the spatial discrepancy around B05534, but its existence alone does not show that B05534 belongs to that project or that the building footprint is mislocated. No georeferenced engineering extent has been found.
+- The 2026-07-11 procurement calendar also indexes a “运城市南风广场基础设施维修改造项目招标控制价” notice, but the calendar page only exposes the title, not the attachment or its contents: https://www.czhaobiao.com/history_2026-07-11_1_14_1.html
+- Decision: B05534 remains unresolved. The next high-value task is to obtain original procurement attachments from the official Shanxi procurement / Yuncheng public-resource portal or project owner, especially the clarification, control-price bill and plan drawings. Keep class, footprint and GLB unchanged.
