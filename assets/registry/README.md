@@ -4,7 +4,7 @@
 
 按类别: 小摆件 18 · 道路断面 12 · 建筑模块 11 · 树木 6 · 纹理图集 4 · 特色建筑 3 · 公共载具 3 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 地面 1 · 工具 1
 
-按状态: main 已上线 38 · 缺口 13 · 仅分支 10 · 研究/未过 5
+按状态: main 已上线 39 · 缺口 13 · 仅分支 10 · 研究/未过 4
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -30,10 +30,10 @@
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v3 | 仅分支 | det-road-1 / ?rd4=1 (&rd4r2=0 关 R2) | — | R3: 单张打包 RGBA8 256² / 1 m tile (r 亮度 g 高度 b 粗糙 a AO) = 349 525 B ✓, 斜率由高度导数求; 删 2048²/1024² 路径; 固定 k=2.197 去 ReadPixels; 空隙密度减半, 石子 16→10–12 mm, 2 m Lsd ≤30; 补 CREDITS night-street MIT; 40 m 重拍 |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 12000 / ? | I6 坐公交; 建模 |
-| [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 3000 / ? | I1 gate (det-veh-1 gate.py: F/E/tap 10/10, refuse at speed, GL 0, veh-off Δ≤.005) → v1 placeholder if PASS → I2 骑行/解锁 |
 | [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 10000 / ? | I4 打车; I5 开出租; 建模 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
 | [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v0 | 研究/未过 | lm-1 / — | — | 照片核对 → lm-2 构建 |
+| [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v1 | main 已上线 | main / ?veh=1 (默认关) | 668 / ? | I2 骑行/解锁 (解锁卡、头盔、P点还车); v2 真实小蓝网格 (保留 presets.js 尺寸 + seat_/entry_ empties) |
 | [盐滩/堤坝地面](env.saltflat.md) `env.saltflat` | 地面 | v1 | main 已上线 | main / 默认 | — | — |
 | [积云](env.clouds.md) `env.clouds` | 天空 | v1 | main 已上线 | main / 默认 | — | — |
 | [小区围墙栅栏](fu.fence_xiaoqu.md) `fu.fence_xiaoqu` | 小摆件 | v1 | main 已上线 | main / 默认 | 348 / 24 | — |

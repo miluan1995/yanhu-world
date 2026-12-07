@@ -4781,33 +4781,63 @@
    "next": "I4 打车; I5 开出租; 建模"
   },
   {
-   "status": "research",
-   "branch": "det-veh-1",
-   "commit": "—",
-   "flag": "?veh=1",
+   "status": "live_main",
+   "branch": "main",
+   "commit": "a594766",
+   "flag": "?veh=1 (默认关)",
    "live_version": null,
-   "sources": [],
-   "impl_note": "未实现；占位形状由 I1 (det-veh-i1) 提供",
-   "draws": 0,
+   "sources": [
+    {
+     "path": "app/src/veh/interact.js",
+     "functions": [
+      "bikeGeometry",
+      "initVeh",
+      "riderPose",
+      "buildRider"
+     ]
+    },
+    {
+     "path": "app/src/veh/pick.js",
+     "functions": [
+      "pick"
+     ]
+    },
+    {
+     "path": "app/src/veh/presets.js",
+     "functions": [
+      "BIKE",
+      "INTERACT",
+      "SPOTS",
+      "RIDER"
+     ]
+    }
+   ],
+   "impl_note": "v1 占位: 盒/圆柱/圆环顶点色 (蓝 0x1d6fd8/白/深灰), 1 InstancedMesh ×5 (出生点 3 + 鼓楼 2, 位置【估】); 坐姿骑手 2 骨 IK (RIDER 【估】); F/E/#act 上下车, 350 ms 过渡; 骑行复用 ebike 模式 ≤6.94 m/s",
+   "draws": 1,
    "textures": [],
    "lookdev": {
-    "shots": [],
-    "latest_run": "I1 cbea5be ?veh=1: V1b 47664954146 / V2b 47664964984 (gate pending 00:00 2026-12-07, SwiftShader still rendering); main baseline B 47664897754 done",
-    "image": null
+    "shots": [
+     "veh_bike_prompt_noon",
+     "veh_bike_touch_noon",
+     "veh_bike_mounted_noon",
+     "veh_ride_2m_noon",
+     "veh_ride_6m_noon",
+     "veh_ride_15m_noon"
+    ],
+    "latest_run": "det-veh-1 I1-fix 3686f16 (rebased a594766): G2 47774002365 (wb-2060s) F 10/10, E 4/4, tap 10/10, #act 96×52, key2 ignored, refuse at speed PASS (6.78 m/s), seated True, GL 0; H4 47774044127 (hosted) ride 2/6/15 m PASS; push gate 47773953750 green",
+    "image": "ws:work/det-veh-1/shots/G2/veh_bike_mounted_noon.png (+ prompt/touch/ride_2m/6m/15m 同目录; run 47774002365)"
    },
    "research": "ws:work/det-veh-1/INTERACT2.md",
-   "report": "ws:work/det-veh-1/REF.md",
+   "report": "ws:work/det-veh-1/REPORT.md",
    "kit_status": "research",
-   "version": "v0",
+   "version": "v1",
    "id": "veh.ebike",
    "zh": "共享电动车 小蓝 (小彬/唐·大唐)",
    "category": "公共载具",
    "tris": {
-    "hi": 3000,
+    "hi": 668,
     "lo": null,
-    "other": {
-     "bones_budget": 400
-    }
+    "other": "bike 668 tris/实例; 骑手 rig 另计【待确认】; bones_budget 400 (v2 目标 ≤3000)"
    },
    "lod_m": null,
    "dims": {
@@ -4830,7 +4860,8 @@
    "gaps": [
     "型号/CCC未查到",
     "实拍无开放许可",
-    "模型未做(占位 I1)"
+    "v1 为盒式占位, 真实模型未做",
+    "停放点 SPOTS 未实测【估】"
    ],
    "history": [
     {
@@ -4838,9 +4869,15 @@
      "date": "2026-12-06",
      "commit": "— (research)",
      "what": "研究入档: 专利/部件/限速/交互/价格"
+    },
+    {
+     "v": "v1",
+     "date": "2026-12-07",
+     "commit": "dae2e43+864d775+6d88a57+a594766",
+     "what": "det-veh-1 I1: ?veh=1 上下小蓝 占位 (5 辆 InstancedMesh, F/E/点按上下车, 坐姿骑手 rig); 合并默认关"
     }
    ],
-   "next": "I1 gate (det-veh-1 gate.py: F/E/tap 10/10, refuse at speed, GL 0, veh-off Δ≤.005) → v1 placeholder if PASS → I2 骑行/解锁"
+   "next": "I2 骑行/解锁 (解锁卡、头盔、P点还车); v2 真实小蓝网格 (保留 presets.js 尺寸 + seat_/entry_ empties)"
   }
  ]
 }
