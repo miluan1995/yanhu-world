@@ -38,3 +38,29 @@ jobs:
       - name: Production build
         run: npm run build
         working-directory: app
+
+  identity-source-export:
+    if: contains(github.event.head_commit.message, 'identity-audit-source-pack')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch pinned city source pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://raw.githubusercontent.com/miluan1995/yanhu-world/a10f1f79d61b0bcc60fe65f510b407ead87ffde1/city-src-v2.tar.gz"
+          curl -fL --retry 3 "$url" -o city-src-v2.tar.gz
+          echo "f20b8b50b1f38dec960a94d5d77442a2d335a8c5f909e74c46cde7741bb3b5c9  city-src-v2.tar.gz" | sha256sum -c -
+          mkdir source
+          tar -xzf city-src-v2.tar.gz -C source osm_city.json buildings_city.json README.txt
+          test -s source/osm_city.json
+          test -s source/buildings_city.json
+      - name: Upload identity audit inputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-audit-source-pack
+          path: |
+            source/osm_city.json
+            source/buildings_city.json
+            source/README.txt
+          retention-days: 3
