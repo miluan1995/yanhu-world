@@ -347,7 +347,18 @@ def bclass(b):
             if _lu_g[j].contains(pt): return _lu_c[j]
     if b.get('fn') in ('Business',) and b['a'] >= 3000 and b['h'] < 30: return 'mall'
     if b.get('fn') in ('Public service', 'Office') and b['a'] >= 1500: return 'gov'
-    if (b.get('fn') or '') in ('', 'yes', 'roof') and b['a'] >= 2000 and b['h'] <= 13: return 'shed'   # 【估】 untagged large low span → factory / warehouse / market hall
+    # Untagged large, low buildings are ambiguous: factories, market halls, depots and
+    # commercial halls can share this footprint/height profile. Keep them out of the
+    # industrial facade class until an explicit building tag, name or industrial
+    # landuse association supplies evidence. The geometry heuristic remains available
+    # as a candidate flag for audits, but must not determine the rendered class.
+    return None
+
+
+def is_untagged_shed_candidate(b):
+    """Heuristic candidate only; never treat this as confirmed industrial identity."""
+    return ((b.get('fn') or '') in ('', 'yes', 'roof')
+            and b.get('a', 0) >= 2000 and b.get('h', 999) <= 13)
     return None
 # class → facade style (facades.js STYLES 8..12, atlas columns 8..12): (name, bay m, floor m, palette, roof) — all 【估】
 # (no street photos of these classes yet): proportions from common PRC practice (6 m portal-frame bays, 3.6 m school /
