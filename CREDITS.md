@@ -22,6 +22,7 @@
 | 近景材质（r11）：人行道灰色透水砖、绿篱叶团噪声、路缘石花岗岩斑点、驿站门面、沿湖建筑立面窗格 | `app/src/saltlake.js` `paverTexture()` / `worldDetail()`、`app/src/materials.js` `facadeTexture()`（自写程序纹理；颜色取自离线参考照片的数值，不含照片像素） | 本仓库 MIT |
 | 体积积云方法参考：three.js `examples/webgl_volume_cloud.html`（盒体光线步进结构）、takram-design-engineering/three-geospatial `packages/clouds`（双瓣 HG 相函数、Oz 多次散射倍频、Frostbite 能量守恒积分） | `app/src/vcloud.js`（自写实现，未拷贝代码，r10） | MIT / MIT |
 | 近景草叶 / 地被方法参考（grass-1）：Ghost of Tsushima GDC 2021（顶点着色器网格草叶、贝塞尔叶片、风场）、Outerra 草地渲染、Horizon Zero Dawn GDC 2018（保覆盖率 mip）、kitchenbeats / boona13 草地示例（MIT）、three-stylized（MIT） | `app/src/modules/grass.js`、`app/src/modules/veggrade.js`、`app/src/saltlake.js`（自写实现，未拷贝代码；仅借鉴方法） | MIT / MIT / MIT |
+| 沥青无格纹平铺（det-road-1b，`?rd5=1` 默认关）：Morten S. Mikkelsen hex-tiling（JCGT 11(3) 2022，mmikk/hextile-demo `hextiling.h` 的 TriangleGrid / MakeCenST / LoadRot2x2 / 亮度加权混合移植为 GLSL ES 3.0，© 2022 mmikk）；手机档 2 采样随机混合仅借鉴 Inigo Quilez《Texture repetition》方法 3（自写，未拷贝代码）；沥青 1 m 烘焙图块方法参考 StarKnightt/night-street `surfaces.ts`（自写，未拷贝代码）；补丁间距规则参考 Santiago GDC 2024 | `app/src/modules/roadtile.js` | MIT / 仅方法 / MIT / 仅方法 |
 
 Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 
