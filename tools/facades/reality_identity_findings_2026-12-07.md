@@ -68,3 +68,19 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - This strengthens the industrial-site context for B02293, but the photos do not publish georeferenced camera positions, a building-number schedule or a parcel/footprint overlay. They therefore cannot identify B02293 as the tower, workshop, process building or freight platform.
 - Temporal rule: represent only the specifically documented retained/reused structures as existing at the 2026-08 observation date. Do not reconstruct removed low-efficiency buildings or assume every structure shown in a concept plan survived. The later 2026-09-24 municipal notice still constrains the broader east-section infrastructure project to preliminary-stage status.
 - Decision: upgrade the evidence quality for the former plant's surviving industrial features at site level; keep B02293 at “industrial-heritage site candidate / exact building identity unknown”.
+
+## Official South Wind Square condition evidence — 2026-11
+
+- Yuncheng Municipal Government / City Management Bureau published a dated report on 2026-11-09 describing the South Wind Square upgrade. It states that work began on 2026-07-31; the east side gained four table-tennis tables and badminton courts; the fitness-area surface was replaced with colored asphalt; the public restroom was renovated; and the overall infrastructure upgrade was still progressing at the report date. The scope also included paving, public-building repairs, sports facilities, landscaping and public amenities.
+- Official source: https://www.yuncheng.gov.cn/doc/2026/11/09/644296.shtml
+- This provides a reliable, dated description of current square facilities and confirms the square is an actively maintained public-space asset. It does not publish a cadastral boundary, surveyed coordinate plan or a map locating each upgraded feature relative to B05534.
+- Therefore, the 100% footprint overlap with OSM way/255803272 remains a geometry conflict to resolve, not evidence that B05534 is itself a plaza building or part of the plaza. The official report does not justify changing B05534's class or footprint.
+- Additional public-source limitation: the municipal portal's public “竣工施工信息” and “重大设计变更信息” indexes currently expose no South Wind Square as-built drawing or survey plan. The municipal “招标投标信息” index is the next route for obtaining the underlying project procurement documents; no plan attachment has yet been verified.
+- Decision: keep B05534 unverified. Use the 2026-11 report only to model independently visible/confirmed square facilities when their locations can be georeferenced; do not place these assets from text descriptions alone.
+
+## Evidence acquisition status and next actions
+
+- Former Salt Chemical No. 4 Plant: site-level industrial-heritage context is now supported by dated 2026-08 visual reporting and reuse descriptions, but no georeferenced plant plan or footprint-to-structure schedule has been located. B02293 remains exact-identity unknown.
+- South Wind Square: official 2026-11 public-space upgrade description located; no surveyed boundary or georeferenced asset plan located. B05534 remains unresolved.
+- B06475: current OSM parcel intersections remain a data-quality conflict. Shop listings at 448 Hongqi West Street locate the computer-city commercial cluster but do not prove the target footprint's use. A parcel plan, dated aerial image or street-level image matched to the exact footprint is still required.
+- OSM historical API endpoints for ways 255803272, 376498939 and 473467133 could not be retrieved through the current public web retrieval channel. Do not infer edit history or dates from current geometry alone; obtain the version history from an Overpass/OSM API-capable data retrieval environment before making a historical-boundary claim.
