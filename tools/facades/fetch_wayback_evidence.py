@@ -172,6 +172,12 @@ def summarize_metadata(payload: dict, zoom: int) -> dict:
             "max_map_level": max_level,
             "src_date": folded.get("SRC_DATE"),
             "src_date2": folded.get("SRC_DATE2"),
+            "capture_date_status": (
+                "confirmed" if any(
+                    value is not None and str(value).strip()
+                    for value in (folded.get("SRC_DATE"), folded.get("SRC_DATE2"))
+                ) else "missing"
+            ),
             "src_res": folded.get("SRC_RES"),
             "samp_res": folded.get("SAMP_RES"),
             "src_desc": folded.get("SRC_DESC"),
@@ -200,6 +206,10 @@ def summarize_metadata(payload: dict, zoom: int) -> dict:
             "no_matching_layer"
         ),
         "selected_count": len(unique),
+        "capture_date_status": (
+            "confirmed" if any(entry["capture_date_status"] == "confirmed" for entry in unique)
+            else "missing" if unique else "unavailable"
+        ),
         "selected": unique,
         "unresolved_candidates": unresolved,
         "result_count": len(results),
@@ -243,6 +253,7 @@ def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0
             "metadata_result_count": metadata_summary["result_count"],
             "metadata_selected_count": metadata_summary["selected_count"],
             "metadata_selection_status": metadata_summary["selection_status"],
+            "metadata_capture_date_status": metadata_summary["capture_date_status"],
             "metadata_error": metadata.get("error"),
         })
         if pause:
