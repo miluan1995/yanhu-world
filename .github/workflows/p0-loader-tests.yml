@@ -1,5 +1,7 @@
 name: P0 loader tests
 on:
+  push:
+    branches: [fix/lod1-facade-grid-params]
   pull_request:
     branches: [main]
     paths:
@@ -29,6 +31,9 @@ jobs:
         working-directory: app
       - name: Data loader unit tests
         run: npm run test:data-loader
+        working-directory: app
+      - name: All app tests
+        run: npm test
         working-directory: app
       - name: Production build
         run: npm run build
