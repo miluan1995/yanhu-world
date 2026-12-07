@@ -6,7 +6,7 @@
 //               stains, run-off streaks below the parapet, edge wear on the 城台 corners, dust in paving joints.
 // Strengths are uniforms in AGE (tuned against the cmp/ photos with measure.py; ?age=0 turns everything off).
 import * as THREE from 'three';
-import { BAGE } from './bldgkit.js';   // det-bldg-1 R3 (?bldg2=1&bage=1): kit pixels get the kit-aligned M5 weathering instead of steps 3 + 5
+import { BAGE, BAGE3 } from './bldgkit.js';   // det-bldg-1 R3 (?bldg2=1&bage=1): kit pixels get the kit-aligned M5 weathering instead of steps 3 + 5
 
 const Q = new URLSearchParams(location.search);
 export const AGE = { k: Q.get('age') === '0' ? 0 : +(Q.get('age') || 1) };
@@ -76,7 +76,15 @@ ${BAGE ? `        #ifdef KIT_AG
         dr *= 1.0 - gKitAg;  // R3: grid [1,1] sill line 0.22 ≠ kit sill (0.27–0.31 / low 0.27) → kit draws sill-end streaks itself
         #endif
 ` : ''}        col *= 1.0 - 0.28 * dr * k * step(1.2, hM);
-        diffuseColor.rgb = col;
+${BAGE3 ? `        #ifdef KIT_AG
+        {   // det-bldg-1 R5 (&bage=3): old non-kit facades (atlas styles 7–12 on the kit material) — grime film, base band, run-off
+          float ga = (1.0 - gKitAg) * step(0.35, agH(vec2(seed, 5.3)));
+          col *= 1.0 - 0.10 * ga * k;
+          col *= mix(vec3(1.0), vec3(0.74, 0.71, 0.66), (1.0 - smoothstep(0.7, 1.15 + 0.2 * agN(vec2(m.x * 0.8, seed)), hM)) * 0.7 * ga * k);
+          col *= 1.0 - 0.22 * rs * ga * k;
+        }
+        #endif
+` : ''}        diffuseColor.rgb = col;
       }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(1.0, roughnessFactor + 0.05 * uAge);');
   });
