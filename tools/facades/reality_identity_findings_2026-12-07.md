@@ -139,3 +139,17 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 - Metadata is saved verbatim. Adjudication must extract the actual source acquisition date from `SRC_DATE`/`SRC_DATE2` and record provider/sensor/resolution fields; the Wayback release date is not a substitute.
 - Network acquisition has not yet been executed in this environment: the Esri S3 catalog and tile endpoints were not reachable through the available retrieval channel. The script is committed for execution in the repository's normal Python/network environment; no image or capture date is claimed as acquired.
 - No classification, footprint, or GLB changes were made.
+
+
+## Latest automated evidence refresh — P0 run 47872183468 (2026-12-07)
+
+- The full `special-building-landuse-audit` job completed successfully on HEAD `2416906471acb6da825a5adf778598891974e36f`. It refreshed the Yuncheng OSM landuse extract, fetched nearby industrial identity evidence, ran the selected building/OSM geometry conflict audit, audited all 69 special buildings and uploaded the resulting artifact.
+- Artifact: `special-building-landuse-audit` (Actions artifact ID `16083386289`; generated 2026-12-07 16:55 UTC). It contains `special_buildings_69_landuse_audit.csv`, `building_osm_geometry_conflicts.json`, `industrial_identity_evidence.json` and the OSM extract.
+- 69-building landuse review flags: 41 `strong_overlap`, 27 `no_landuse_overlap`, 1 `weak_overlap`. These are spatial-review flags, not verified building identity or automatic class changes. The audit's output columns are intentionally empty where no qualifying landuse polygon overlaps the footprint.
+- Target rows reconfirm:
+  - B02293: no qualifying landuse overlap; the separate industrial-identity evidence still finds OSM node/13476366218 “四厂” (railway yard) 8.5 m away, without footprint intersection.
+  - B05534: no qualifying landuse overlap in the landuse-category audit; the separate broad OSM geometry audit still finds 100% footprint intersection with leisure=park way/255803272 “南风广场”. This distinction is expected because the two audits evaluate different tag subsets.
+  - B06475: weak overlap with commercial polygon “电脑城”, 393.58 m² / 10.68% of footprint; the separate geometry audit still finds 48.19% overlap with residential way/473467133 “公园道壹号”. Both are review clues only.
+- Industrial identity fetch returned 46 OSM elements and 32 matched evidence records across 24 target buildings. For B06475, both “电脑城” and “公园道壹号” polygons intersect the footprint; for B05534, “南风广场” intersects it. These remain geometry conflicts and do not establish real-world building identity.
+- CI state at review: P0 loader tests passed, including data-loader tests, all app tests, production build, classification regression tests, and special-building geometry audit tests. Repo rules passed. Render gate's build job passed; its separate render job was still queued, so the complete render gate was not yet green at this checkpoint.
+- Decision: no classification, footprint, or GLB changes. Preserve the three identity disputes as unresolved until direct imagery/site-plan evidence can adjudicate them.
