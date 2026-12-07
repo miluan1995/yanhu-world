@@ -11,7 +11,8 @@ import { Controls } from './controls.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildRoads } from './roads.js';
 import { pbr, setAniso, facadeTexture, facadeEmissive, zl13Facade } from './materials.js';
-import { interiorWindows } from './windows.js';
+import { interiorWindows, WP, WP_U } from './windows.js';
+import { winLitShare, simHour } from './modules/winlight.js';   // wp-1
 import { createProbeBaker } from './gi.js';
 import { ageFacade, ageMasonry } from './aging.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
@@ -640,6 +641,9 @@ renderer.setAnimationLoop(() => {
   lighting.update(sunDir, s.alt, wx, wx.vis || 15000, pos);
   const lk = lighting.lampK || 1;
   wallMat.emissiveIntensity = (1 - day) * 0.9 * lk; zlMat.emissiveIntensity = (1 - day) * 0.9 * lk; if (stWallMat) stWallMat.emissiveIntensity = wallMat.emissiveIntensity;
+  if (WP) {   // wp-1: lit share follows the hour (residential curve); LOD1 city walls share the wall ramp
+    const share = winLitShare(simHour(d)); WP_U.uWpLit.value = share; WP_U.uWpNight.value = wallMat.emissiveIntensity;
+    for (const m of [wallMat, zlMat, stWallMat]) if (m && m.userData.win) m.userData.win.uWinLit.value = share; }
   props.update(day, lk, camera, dt);
   const lights = THREE.MathUtils.smoothstep(-s.alt, -0.05, 0.08); // on from ~3° above the horizon
   for (const l of landmarks) l.setNight && l.setNight(lights, lk);

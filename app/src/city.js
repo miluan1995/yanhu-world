@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { WP, wpCityWindows } from './windows.js';   // wp-1 (?wp=1): LOD1 per-pane night windows
 import { windSway } from './modules/vegetation.js';   // cloud-1
 
 export async function init(scene, ctx) {
@@ -66,6 +67,7 @@ async function build(scene, { camera, base, mats }) {
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
         diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
     bandMat.customProgramCacheKey = () => 'city-band-c7'; }
+  if (WP) { wpCityWindows(vcwMat, 'vcw'); wpCityWindows(bandMat, 'band'); }   // wp-1: shader-only, same meshes
   // city-5 seam: the north world's ground detail (CC0 plaster, 1 tile = 3 m, mean-preserving ×(d / 0.62) at 0.75, main.js) on
   // the city ground too, so the two grounds read the same up close where they meet; ?cseam=0 off
   let gDetail = null;
