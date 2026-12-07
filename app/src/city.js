@@ -26,7 +26,8 @@ export async function init(scene, ctx) {
 
 async function build(scene, { camera, base, mats }) {
   const Q = new URLSearchParams(location.search);
-  const B = base + 'city/';
+  // city-zone-1: ?zone=1 → tiles built with CITY_ZONE=1 (map zones + dual-carriageway widths, data/city_z/); default off = main tiles
+  const B = base + (Q.get('zone') === '1' ? 'city_z/' : 'city/');
   const man = await (await fetch(B + 'manifest.json')).json();
   const root = new THREE.Group(); root.name = 'city'; scene.add(root);
   camera.far = Math.max(camera.far, 24000); camera.updateProjectionMatrix();
