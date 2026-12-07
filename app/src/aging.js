@@ -6,6 +6,7 @@
 //               stains, run-off streaks below the parapet, edge wear on the 城台 corners, dust in paving joints.
 // Strengths are uniforms in AGE (tuned against the cmp/ photos with measure.py; ?age=0 turns everything off).
 import * as THREE from 'three';
+import { BAGE } from './bldgkit.js';   // det-bldg-1 R3 (?bldg2=1&bage=1): kit pixels get the kit-aligned M5 weathering instead of steps 3 + 5
 
 const Q = new URLSearchParams(location.search);
 export const AGE = { k: Q.get('age') === '0' ? 0 : +(Q.get('age') || 1) };
@@ -57,7 +58,10 @@ export function ageFacade(mat, grid = [1, 1], { zl = false } = {}) {
         col *= mix(1.0, mix(0.9, 1.05, p), k);
         // 3 ground splash / dust: first ~1.4 m, noisy top edge
         float g = 1.0 - smoothstep(0.0, 1.0 + 0.8 * agN(m * vec2(1.3, 0.0) + seed), hM);
-        col *= mix(vec3(1.0), vec3(0.72, 0.68, 0.62), g * 0.8 * k);
+${BAGE ? `        #ifdef KIT_AG
+        g *= 1.0 - gKitAg;   // R3: the kit draws its own base splash + saturated band (same integral)
+        #endif
+` : ''}        col *= mix(vec3(1.0), vec3(0.72, 0.68, 0.62), g * 0.8 * k);
         // 4 run-off from the roof line / parapet: streaks fading over ~5 m
         float rs = agStreak(vec2(m.x * 2.2 + seed * 31.0, m.y), 0.45) * (1.0 - smoothstep(0.0, 4.0 + 3.0 * agH(vec2(floor(m.x * 2.2), seed)), topM)) * step(0.0, topM);
         col *= 1.0 - 0.32 * rs * k;
@@ -68,7 +72,10 @@ export function ageFacade(mat, grid = [1, 1], { zl = false } = {}) {
         float inWin = smoothstep(0.2, 0.26, f.x) * smoothstep(0.8, 0.74, f.x);
         float dr = agStreak(vec2(f.x * 9.0 + hw * 50.0, f.y * 3.0), 0.5) * inWin * smoothstep(0.0, 0.02, below) * (1.0 - smoothstep(0.04, 0.2 + 0.25 * hw, below));
         ${zl ? "float ac = step(0.55, agH(cell + vec2(0.0, 1.0) + 3.3)) * smoothstep(0.76, 0.79, f.x) * smoothstep(0.92, 0.89, f.x) * smoothstep(0.5, 0.95, f.y) * agN(vec2(f.x * 60.0, f.y * 4.0)); dr = max(dr, ac * 0.8);  // drip from the AC unit of the floor above" : ''}
-        col *= 1.0 - 0.28 * dr * k * step(1.2, hM);
+${BAGE ? `        #ifdef KIT_AG
+        dr *= 1.0 - gKitAg;  // R3: grid [1,1] sill line 0.22 ≠ kit sill (0.27–0.31 / low 0.27) → kit draws sill-end streaks itself
+        #endif
+` : ''}        col *= 1.0 - 0.28 * dr * k * step(1.2, hM);
         diffuseColor.rgb = col;
       }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(1.0, roughnessFactor + 0.05 * uAge);');
