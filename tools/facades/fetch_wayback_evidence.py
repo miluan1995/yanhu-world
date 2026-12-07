@@ -216,9 +216,66 @@ def summarize_metadata(payload: dict, zoom: int) -> dict:
         "error": payload.get("error"),
     }
 
-def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0):
+def lonlat_for_tile_center(x: int, y: int, zoom: int) -> tuple[float, float]:
+    """Return WGS84 longitude/latitude for the center of an XYZ tile."""
+    n = 2 ** zoom
+    lon = (x + 0.5) / n * 360.0 - 180.0
+    mercator_y = math.pi * (1.0 - 2.0 * (y + 0.5) / n)
+    lat = math.degrees(math.atan(math.sinh(mercator_y)))
+    return lon, lat
+
+
+def tiles_for_bbox(west: float, south: float, east: float, north: float,
+                   zoom: int, max_tiles: int = 64) -> list[tuple[int, int]]:
+    """Enumerate XYZ tiles intersecting a WGS84 bbox, inclusive of edge tiles."""
+    if west > east or south > north:
+        raise ValueError("bbox must satisfy west <= east and south <= north")
+    if not (-180 <= west <= 180 and -180 <= east <= 180):
+        raise ValueError("longitude outside WGS84 range")
+    if not (-85.05112878 <= south <= 85.05112878 and
+            -85.05112878 <= north <= 85.05112878):
+        raise ValueError("latitude outside Web Mercator limits")
+    x_w, y_n = xyz_for_lonlat(west, north, zoom)
+    x_e, y_s = xyz_for_lonlat(east, south, zoom)
+    tiles = [(x, y) for y in range(y_n, y_s + 1) for x in range(x_w, x_e + 1)]
+    if len(tiles) > max_tiles:
+        raise ValueError(f"bbox spans {len(tiles)} tiles; limit is {max_tiles}")
+    return tiles
+
+
+def changed_releases_for_tiles(catalog: list[dict], zoom: int,
+                               tiles: list[tuple[int, int]],
+                               pause: float = 0.0) -> list[dict]:
+    """Return changed tile payloads per (release, x, y), using SHA-256."""
+    changed = []
+    previous_digest: dict[tuple[int, int], str] = {}
+    for item in catalog:
+        for x, y in tiles:
+            payload = request_json(tilemap_url(item, zoom, x, y))
+            sizes = payload.get("size") or []
+            size = sizes[0] if sizes else None
+            if not payload.get("valid", False) or size is None:
+                continue
+            tile = request_bytes(tile_url(item, zoom, x, y))
+            digest = hashlib.sha256(tile).hexdigest()
+            key = (x, y)
+            if digest != previous_digest.get(key):
+                changed.append({
+                    **item, "tile_x": x, "tile_y": y, "tile_size": size,
+                    "tile_sha256": digest, "_tile_data": tile,
+                })
+                previous_digest[key] = digest
+            if pause:
+                time.sleep(pause)
+    return changed
+
+
+def acquire_extent(west: float, south: float, east: float, north: float,
+                   zoom: int, out_dir: Path, pause: float = 0.15,
+                   max_tiles: int = 64):
+    """Acquire every changed Wayback tile intersecting a footprint bbox."""
+    tiles = tiles_for_bbox(west, south, east, north, zoom, max_tiles)
     out_dir.mkdir(parents=True, exist_ok=True)
-    x, y = xyz_for_lonlat(lon, lat, zoom)
     catalog_payload = request_json(CONFIG_URL)
     catalog = normalize_catalog(catalog_payload)
     if not catalog:
@@ -226,14 +283,16 @@ def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0
     (out_dir / "catalog_snapshot.json").write_text(
         json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    changed = changed_releases(catalog, zoom, x, y, pause)
+    changed = changed_releases_for_tiles(catalog, zoom, tiles, pause)
     records = []
     for item in changed:
         tile = item.pop("_tile_data")
-        stem = f'{item["release_date"]}_r{item.get("releaseNum", "unknown")}'
+        x, y = item["tile_x"], item["tile_y"]
+        stem = f'{item["release_date"]}_r{item.get("releaseNum", "unknown")}_x{x}_y{y}'
         image_path = out_dir / f"{stem}.jpg"
         image_path.write_bytes(tile)
-        metadata = request_json(metadata_url(item, lon, lat, zoom))
+        tile_lon, tile_lat = lonlat_for_tile_center(x, y, zoom)
+        metadata = request_json(metadata_url(item, tile_lon, tile_lat, zoom))
         metadata_path = out_dir / f"{stem}.metadata.json"
         metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
         metadata_summary = summarize_metadata(metadata, zoom)
@@ -242,14 +301,11 @@ def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0
             json.dumps(metadata_summary, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         records.append({
-            "release_date": item["release_date"],
-            "release_num": item.get("releaseNum"),
-            "item_title": item.get("itemTitle"),
-            "tile_size": item.get("tile_size"),
-            "tile_path": image_path.name,
-            "tile_bytes": len(tile),
-            "metadata_path": metadata_path.name,
-            "metadata_summary_path": metadata_summary_path.name,
+            "release_date": item["release_date"], "release_num": item.get("releaseNum"),
+            "item_title": item.get("itemTitle"), "tile_x": x, "tile_y": y,
+            "tile_sha256": item["tile_sha256"], "tile_size": item.get("tile_size"),
+            "tile_path": image_path.name, "tile_bytes": len(tile),
+            "metadata_path": metadata_path.name, "metadata_summary_path": metadata_summary_path.name,
             "metadata_result_count": metadata_summary["result_count"],
             "metadata_selected_count": metadata_summary["selected_count"],
             "metadata_selection_status": metadata_summary["selection_status"],
@@ -260,27 +316,43 @@ def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0
             time.sleep(pause)
     manifest = {
         "source": "Esri World Imagery Wayback",
-        "coordinate_wgs84": {"longitude": lon, "latitude": lat},
-        "tile_xyz": {"zoom": zoom, "x": x, "y": y},
-        "catalog_count": len(catalog),
-        "changed_release_count": len(changed),
+        "extent_wgs84": {"west": west, "south": south, "east": east, "north": north},
+        "zoom": zoom, "tile_count": len(tiles),
+        "tiles_xyz": [{"x": x, "y": y} for x, y in tiles],
+        "catalog_count": len(catalog), "changed_tile_release_count": len(changed),
         "records": records,
-        "warning": "Wayback release date is not imagery capture date. Read SRC_DATE/SRC_DATE2 from metadata identify results.",
+        "warning": "Wayback release date is not imagery capture date. Read SRC_DATE/SRC_DATE2 from each tile's metadata identify results.",
     }
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_dir / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     return manifest
+
+
+def acquire(lon: float, lat: float, zoom: int, out_dir: Path, pause: float = 0.0):
+    """Backward-compatible single-center-tile acquisition."""
+    return acquire_extent(lon, lat, lon, lat, zoom, out_dir, pause, max_tiles=1)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lon", type=float, default=DEFAULT_LON)
     parser.add_argument("--lat", type=float, default=DEFAULT_LAT)
+    parser.add_argument("--west", type=float, default=110.9805036569)
+    parser.add_argument("--south", type=float, default=35.0157737630)
+    parser.add_argument("--east", type=float, default=110.9820623769)
+    parser.add_argument("--north", type=float, default=35.0170151240)
     parser.add_argument("--zoom", type=int, default=DEFAULT_ZOOM)
+    parser.add_argument("--max-tiles", type=int, default=64)
     parser.add_argument("--out", default="artifacts/wayback/B06475")
     parser.add_argument("--pause", type=float, default=0.15)
     args = parser.parse_args()
-    result = acquire(args.lon, args.lat, args.zoom, Path(args.out), args.pause)
-    print(json.dumps({k: v for k, v in result.items() if k != "records"}, ensure_ascii=False, indent=2))
+    result = acquire_extent(
+        args.west, args.south, args.east, args.north, args.zoom,
+        Path(args.out), args.pause, args.max_tiles,
+    )
+    print(json.dumps({k: v for k, v in result.items() if k != "records"},
+                     ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
