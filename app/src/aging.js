@@ -81,6 +81,7 @@ ${BAGE3 ? `        #ifdef KIT_AG
             // terracotta band in streetk) — grime film, soft base band, run-off; R5c adds proportionate tile ageing from the atlas
             // geometry of each style (facades.js STYLES): grime in the tile joints, dirt / rust streaks under the window sills
             // (frame / grille anchors), a dirtier band. No white blobs. Joints + streaks box-filtered / → mean under ~1 px.
+            // R5d: sill run-off 55 % of 24 cm columns, 1–3 m, −40 % (rust .70); band ×.76 (was .84) — the school read as clean in R5c.
           float ga = (1.0 - gKitAg) * step(0.35, agH(vec2(seed, 5.3)));
           float aA = ga * k * mix(0.6, 1.0, agH(vec2(seed, 6.7)));
           col *= 1.0 - 0.10 * ga * k;
@@ -107,7 +108,7 @@ ${BAGE3 ? `        #ifdef KIT_AG
             }
             // b dirty band: terracotta / coloured spandrel desaturated + darker (dust sticks to it), dirt heavier along its top edge
             float red = smoothstep(0.10, 0.25, col.r - max(col.g, col.b));
-            col = mix(col, mix(vec3(lw), col, 0.72) * 0.84, red * wl * aA);
+            col = mix(col, mix(vec3(lw), col, 0.72) * 0.76, red * wl * aA);   // R5d band ~10 % darker (.84 → .76)
             // c run-off under each sill: this floor's sill and the floor above's; dirt (70 %) or rust (30 %, grille / AC bracket anchors)
             float bw = 3.4, xm = fq.x * bw, pxm = dU.x * bw, fh = max(vAge.x, 2.5);
             float ci = floor(xm / 0.24), xc = (ci + 0.5) * 0.24 + 0.08 * (agH(vec2(ci + cq.x * 13.0, seed + 2.0)) - 0.5);
@@ -115,13 +116,13 @@ ${BAGE3 ? `        #ifdef KIT_AG
             for (int e = 0; e < 2; e++) {
               float cy = cq.y + float(e), hs = agH(vec2(ci + cq.x * 13.0, cy * 7.0 + seed));
               float dy = (1.0 - W.z / 256.0 + float(e) - fq.y) * fh;
-              float sw = mix(0.025, 0.07, fract(hs * 7.31)), L = mix(0.5, 2.4, fract(hs * 3.17)) * mix(0.7, 1.0, aA);
+              float sw = mix(0.025, 0.07, fract(hs * 7.31)), L = mix(1.0, 3.0, fract(hs * 3.17)) * mix(0.7, 1.0, aA);   // R5d 0.5–2.4 → 1–3 m
               float wd = sw * (1.0 + 0.8 * clamp(dy / L, 0.0, 1.0));
-              float st = step(0.62, hs) * inW * (1.0 - smoothstep(0.35 * wd, wd, abs(xm - xc))) * smoothstep(0.0, 0.03, dy) * (1.0 - smoothstep(0.3 * L, L, dy))
+              float st = step(0.45, hs) * inW * (1.0 - smoothstep(0.35 * wd, wd, abs(xm - xc))) * smoothstep(0.0, 0.03, dy) * (1.0 - smoothstep(0.3 * L, L, dy))
                 * (0.6 + 0.4 * agN(vec2(xm * 25.0, dy * 2.0)));
-              st = mix(st, 0.035 * step(0.0, dy) * (1.0 - smoothstep(0.3, 2.4, dy)) * inW, smoothstep(0.6, 1.6, pxm / sw));
-              col *= fract(hs * 11.7) < 0.3 ? mix(vec3(1.0), vec3(0.86, 0.70, 0.52), st * 0.55 * wl * aA)
-                                            : vec3(1.0 - 0.30 * st * wl * aA);
+              st = mix(st, 0.05 * step(0.0, dy) * (1.0 - smoothstep(0.3, 3.0, dy)) * inW, smoothstep(0.6, 1.6, pxm / sw));   // R5d mean: 55 % columns, 1–3 m
+              col *= fract(hs * 11.7) < 0.3 ? mix(vec3(1.0), vec3(0.86, 0.70, 0.52), st * 0.70 * wl * aA)
+                                            : vec3(1.0 - 0.40 * st * wl * aA);   // R5d −30 → −40 %, rust .55 → .70
             }
           }
         }

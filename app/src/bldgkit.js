@@ -537,7 +537,8 @@ const KIT_GLSL5 = KIT_GLSL4
   if (gAgS.y > gAgS.x) {
     float Lw = mix(0.6, 1.6, kR(cell.x, cell.y, seed, 84.0)), dy = ys - m.y;
     float clz = mix(mix(0.35, 1.0, kVN(vec2(m.x * 9.0 + cell.x * 31.0, dy * 1.5))), 0.68, smoothstep(0.03, 0.10, pw.x));
-    float sw = kSg(m.x, x0 + 0.04, x1 - 0.04, pw.x) * smoothstep(0.0, 0.05, dy) * (1.0 - smoothstep(0.2 * Lw, Lw, dy)) * clz;
+    float sw = kSg(m.x, x0 + 0.10, x1 - 0.10, pw.x + 0.28) * smoothstep(0.0, 0.05, dy)   // R5d: soft sides (was hard x0+.04…x1−.04)
+      * (1.0 - smoothstep(0.2 * Lw, Lw, dy)) * clz;
     c *= 1.0 - mix(0.20, 0.36, brk) * age * sw * wall;
     if (kR(cell.x, cell.y, seed, 85.0) < 0.35 * age) {                               // stove vent smudge rising 0.3–0.9 m
       float Ls = mix(0.3, 0.9, kR(cell.x, cell.y, seed, 86.0)), uy = m.y - yt, cx = mix(x0, x1, mix(0.2, 0.8, kR(cell.x, cell.y, seed, 87.0)));
@@ -546,11 +547,12 @@ const KIT_GLSL5 = KIT_GLSL4
     }
   }
   // D rain-wash vertical streaks over the wall height (from the coping down): dark dirt runs + washed-clean light runs
-  float rc = xm * 2.5, ri = floor(rc), rw = abs(fract(rc) - 0.5) / 2.5;
+  // R5d: streaks meander ±6 cm, soft profile (no hard edge), broken along their length, −26 → −18 % (R5c right block read as barcode)
+  float rc = xm * 2.5 + 0.30 * (kVN(vec2(xm * 0.6, hM * 0.35 + seed)) - 0.5), ri = floor(rc), rw = abs(fract(rc) - 0.5) / 2.5;
   float sW = mix(0.04, 0.12, kR(ri, 1.0, seed, 88.0)), Lr = mix(2.0, 9.0, kR(ri, 2.0, seed, 89.0));
-  float rk = step(0.7, kR(ri, 0.0, seed, 90.0)) * (1.0 - smoothstep(0.3 * sW, sW, rw)) * (0.6 + 0.4 * kVN(vec2(rc * 3.0, hM * 0.8)));
+  float rk = step(0.7, kR(ri, 0.0, seed, 90.0)) * (1.0 - smoothstep(0.0, 1.3 * sW, rw)) * smoothstep(0.15, 0.85, kVN(vec2(ri * 3.7, hM * 0.9 + seed)));
   rk = mix(rk, 0.3 * 0.65 * 0.08 * 2.5 * 2.0, smoothstep(0.6, 1.6, pw.x / sW)) * step(-0.05, tM) * (1.0 - smoothstep(0.3 * Lr, Lr, tM));
-  c *= kR(ri, 3.0, seed, 91.0) < 0.3 ? 1.0 + 0.10 * age * rk * wall : 1.0 - 0.26 * dk * age * rk * wall;   // R5b: 30 % of columns, −26 % (R5 50 % / −34 % read as barcode)
+  c *= kR(ri, 3.0, seed, 91.0) < 0.3 ? 1.0 + 0.08 * age * rk * wall : 1.0 - 0.18 * dk * age * rk * wall;   // R5b: 30 % of columns, −26 % (R5 50 % / −34 % read as barcode)
   // E base grime / splash band, top 0.8–1.2 m (noisy), then F efflorescence (white salt bloom) over it, strongest in joints
   float gT = mix(0.8, 1.2, kVN(vec2(xm / 2.0, seed + 4.0)));
   // R5c: soft damp/dirt — wide soft top (gT −0.5 … +0.1 m), low-freq noise only, .80 → .45 (R5b band + spall + bloom + R4 crust
@@ -578,8 +580,11 @@ const KIT_GLSL5 = KIT_GLSL4
   // abstract red strokes read as glitch squares; whitewash α .45 blobs → α .22, 0.3 × 0.2 m peel)
   if (low && age > 0.6 && kR(0.0, 0.0, seed, 98.0) < 0.45) {
     float wT = 1.8 + 0.4 * kVN(vec2(xm / 1.5, seed + 6.0));
-    float ww = (1.0 - smoothstep(wT - 0.15, wT, hM)) * smoothstep(0.42, 0.62, kVN(pm / vec2(0.3, 0.2) + seed * 5.0));
-    c = mix(c, vec3(0.66, 0.65, 0.61), 0.22 * ww * wall);
+    // R5d: THIS was the base "camo" (bdbg renders D5d_1–3: off → camo gone; B soot clusters off → no change): the 0.3 × 0.2 m
+    // noise cut by smoothstep(.42, .62) gave hard-edged 0.3–0.8 m pale blobs up to ~2 m. Now a soft ground-rising gradient
+    // (strongest at the foot, 0.5 m soft top), low-contrast 1.6 × 0.9 m tone variation (no threshold), α .22 → .12
+    float ww = (1.0 - smoothstep(wT - 0.5, wT, hM)) * mix(1.0, 0.55, clamp(hM / wT, 0.0, 1.0)) * mix(0.7, 1.0, kVN(pm / vec2(1.6, 0.9) + seed * 5.0));
+    c = mix(c, vec3(0.66, 0.65, 0.61), 0.12 * ww * wall);
   }
   return c;
 }
@@ -594,14 +599,13 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
     c *= mix(vec3(1.0), vec3(0.80, 0.74, 0.58), tide * mix(0.5, 1.0, age) * wall);`, `    float tide = 1.0 - smoothstep(top - 0.45, top + 0.10, hM);
     c *= mix(vec3(1.0), vec3(0.80, 0.74, 0.58), tide * 0.6 * mix(0.5, 1.0, age) * wall);`)
   .replace(`    c = mix(c, vec3(0.62, 0.60, 0.54), crust * 0.55 * age * wall);`, `    // R5c: R4 salt-crust line off under bage=3`)
-  .replace(`(0.7 + 0.6 * kVN(vec2((wp.x + wp.z) * 3.0, hM * 9.0)))`, `(0.85 + 0.3 * kVN(vec2((wp.x + wp.z) * 1.2, hM * 4.0)))`);
-// R5d TEMP debug (bage=3 only, &bdbg=bitmask; removed in the fix commit): 1 = I whitewash off, 2 = B soot clusters off, 4 = kitAge3 off
-const BDBG = BAGE3 ? (parseInt(Q.get('bdbg') || '0', 10) || 0) : 0;
-const KIT_GLSL5D = !BDBG ? KIT_GLSL5 : KIT_GLSL5
-  .replace(`if (low && age > 0.6 && kR(0.0, 0.0, seed, 98.0) < 0.45) {`, (BDBG & 1) ? `if (false) {` : `if (low && age > 0.6 && kR(0.0, 0.0, seed, 98.0) < 0.45) {`)
-  .replace(`  c *= 1.0 - 0.24 * bw * age * smoothstep(0.42, 0.78, bl);`, (BDBG & 2) ? `` : `  c *= 1.0 - 0.24 * bw * age * smoothstep(0.42, 0.78, bl);`)
-  .replace(`  if (gAgP > 0.5) return c;                                                           // shop podium: untouched`, (BDBG & 4) ? `  return c;` : `  if (gAgP > 0.5) return c;                                                           // shop podium: untouched`);
-export const KIT_GLSL = BAGE3 ? KIT_GLSL5D : BAGE2 ? KIT_GLSL4 : (BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1));
+  .replace(`(0.7 + 0.6 * kVN(vec2((wp.x + wp.z) * 3.0, hM * 9.0)))`, `(0.85 + 0.3 * kVN(vec2((wp.x + wp.z) * 1.2, hM * 4.0)))`)
+  // R5d (bage=3 only): soften the barcode-like vertical soot — R3/R4 sill-end streaks: soft lateral profile (same integral) + .62 → .42;
+  // R4 eave run-off: column noise 0.25 m → 0.6 m period, less contrast
+  .replace(`  return (1.0 - smoothstep(0.35 * wd, wd, dx)) * smoothstep(0.0, 0.03, dy)`, `  return (1.0 - smoothstep(0.0, 1.4 * wd, dx)) * smoothstep(0.0, 0.03, dy)`)
+  .replace(`float ys = gAgS.z * hm, I = 0.62 * age`, `float ys = gAgS.z * hm, I = 0.42 * age`)
+  .replace(`float sk = mix(mix(0.45, 1.0, kVN(vec2(wh * 4.0, tM * 0.35))), 0.72,`, `float sk = mix(mix(0.62, 1.0, kVN(vec2(wh * 1.6, tM * 0.6))), 0.80,`);
+export const KIT_GLSL = BAGE3 ? KIT_GLSL5 : BAGE2 ? KIT_GLSL4 : (BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1));
 // facades.js map_fragment prelude under BLDG2: view ray → facade (u, v) shift per metre of recess depth (uniform flow, before kitFacade)
 export const KIT_PX_GLSL = `{ vec3 kq = -vViewPosition, kp1 = dFdx(kq), kp2 = dFdy(kq); vec2 kd1 = dFdx(fu), kd2 = dFdy(fu);
   float kdet = kd1.x * kd2.y - kd2.x * kd1.y; vec3 kN = normalize(cross(kp1, kp2)), kV = normalize(vViewPosition);
