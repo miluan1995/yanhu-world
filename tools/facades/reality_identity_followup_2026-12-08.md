@@ -39,3 +39,13 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 1. Obtain a georeferenced former Salt Chemical No. 4 Plant plan or orthophoto and match B02293's full polygon to the retained industrial structures.
 2. Resolve B05534's 100% footprint / 4.7391% parcel-area intersection against a surveyed South Wind Square boundary or dated orthophoto.
 3. Preserve current model classes until direct footprint-level evidence supports a change.
+
+## 2026-12-08 supplementary source check
+
+- A local Yuncheng Daily report dated 2026-08-22 describes the Salt Chemical No. 4 Plant heritage activation area as a 52.7-mu core parcel plus a 30-mu railway spur corridor. It specifically mentions retained/repaired freight platforms and old factory buildings, alongside removal of low-efficiency idle structures. This strengthens the site-level industrial-heritage context for B02293, but the report provides no georeferenced building schedule or polygon-to-structure crosswalk; it does not resolve the target's exact structure identity.
+  - Source: https://www.yunchengdaily.cn/content/2026-08/22/content_27114944.html
+- The corresponding municipal implementation notice lists Salt Chemical No. 4 Plant and Salt Chemical Railway among assets transferred for the Salt Dream Corridor development. This confirms the asset/site context, not the identity of any individual modeled building.
+  - Source: https://m12333.cn/policy/spede.html
+- A search for public South Wind Square aerial footage found a 2022 drone-video listing, but no georeferenced orthophoto, surveyed park boundary, or dated plan that can be registered to B05534's exact 5,227.44 m² footprint. The footage listing is not suitable as footprint-level classification evidence.
+  - Source: https://www.vjshi.com/watch/7554404.html
+- Decision unchanged: B02293 remains an industrial-heritage site candidate with unknown exact structure identity; B05534 remains an unresolved OSM park-boundary conflict. No class, footprint, facade, or GLB changes are justified by these sources.
