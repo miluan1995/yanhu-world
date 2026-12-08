@@ -7,6 +7,63 @@ import { ageMasonry } from './aging.js';
 
 const SIDEWALK = { trunk: 4, primary: 4, secondary: 3.5, tertiary: 3, residential: 2, unclassified: 2, living_street: 1.5 };
 const LIFT = { gujie: 0.09, footway: 0.06, path: 0.06, steps: 0.06, pedestrian: 0.07, service: 0.05 };
+// street-tex-1 ST1 (?st=1, default off; off = byte-identical code path):
+//  (a) oneway carriageway pairs (two same-name oneway ways, antiparallel, centrelines closer than hw + hw + walk: 解放路 N0
+//      w 20 each but only ~10.7 m apart) drew each other's inner walk + kerb over the partner's asphalt → pair layout: carriageway
+//      clamped to the gap (sep/2 − 0.3), no inner walk, inner kerb + a kerb-top median strip between the two (plan data untouched);
+//  (b) N0 asphalt: neutral grey, linear albedo ≈ .12 (aged AC, ≤ .16), photo tile kept at 45 % contrast + desaturated,
+//      world-space macro variation (≈ 25–90 m, ±7 %) against the 4 m tile repeat. No new texture.
+export const ST1 = new URLSearchParams(location.search).get('st') === '1';
+const ST_ALB = 0.12;
+function stPairs(roads) {   // id → { side: ±1 (partner side), sep: m }
+  const out = new Map(), ow = roads.filter(r => r.oneway && r.n && SIDEWALK[r.c] && r.c !== 'residential');
+  for (const a of ow) {
+    const pa = resample(a.p, 8);
+    for (const b of ow) {
+      if (b === a || b.n !== a.n) continue;
+      const seps = []; let dirDot = 0, sideSum = 0;
+      for (let i = 1; i < pa.length; i++) {
+        const [x, z] = pa[i], tx0 = pa[i][0] - pa[i - 1][0], tz0 = pa[i][1] - pa[i - 1][1], tl = Math.hypot(tx0, tz0) || 1, tx = tx0 / tl, tz = tz0 / tl;
+        let best = 1e9, bd = null, bp = null;
+        for (let k = 1; k < b.p.length; k++) {
+          const [ax, az] = b.p[k - 1], [bx, bz] = b.p[k], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), px = ax + t * dx, pz = az + t * dz, d = Math.hypot(px - x, pz - z);
+          if (d < best) { best = d; bd = [dx, dz]; bp = [px, pz]; }
+        }
+        if (best > 1 && best < (a.w + b.w) / 2 + 8) { seps.push(best); dirDot += (bd[0] * tx + bd[1] * tz) / (Math.hypot(bd[0], bd[1]) || 1); sideSum += Math.sign(-tz * (bp[0] - x) + tx * (bp[1] - z)); }
+      }
+      if (seps.length >= Math.max(3, pa.length * 0.4) && dirDot < 0) {
+        seps.sort((u, v) => u - v); const sep = seps[seps.length >> 1];
+        if (!out.has(a.id) || out.get(a.id).sep > sep) out.set(a.id, { side: sideSum >= 0 ? 1 : -1, sep });
+      }
+    }
+  }
+  return out;
+}
+function stAsphalt(m) {
+  m.color.setRGB(1, 1, 1);
+  m.customProgramCacheKey = () => 'st1-asphalt';
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uStAlb = { value: ST_ALB };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vStW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvStW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vStW; uniform float uStAlb;
+float stH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float stN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(stH(i), stH(i + vec2(1, 0)), f.x), mix(stH(i + vec2(0, 1)), stH(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `#ifdef USE_MAP
+  { vec3 t = texture2D(map, vMapUv).rgb, tm = texture2D(map, vMapUv, 12.0).rgb;   // tile colour + its (top-mip) mean
+    float l = dot(t, vec3(0.2126, 0.7152, 0.0722)), lm = max(dot(tm, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
+    float v = 1.0 + 0.45 * (l / lm - 1.0);                                          // photo tile at 45 % contrast, grey
+    vec2 w = vStW.xz;
+    float mac = stN(w / 90.0) * 0.55 + stN(w / 37.0 + 5.3) * 0.3 + stN(w / 23.0 + 11.7) * 0.15;   // 23–90 m blotches
+    v *= 0.93 + 0.14 * mac;
+    diffuseColor.rgb *= uStAlb * v * vec3(1.02, 1.0, 0.975); }                     // neutral, a hair warm (pano a*/b* ≈ +3 / +3)
+#endif`);
+  };
+  return m;
+}
 
 // resample a polyline every `step` metres so the ribbon follows the terrain
 function resample(p, step) {
@@ -97,6 +154,8 @@ function kerbV(pts, o, lift0, lift1, heightAt) {
 
 export function buildRoads(scene, roads, heightAt, lay = null) {
   const asphalt = [], walk = [], stone = [], kerbs = [], dash = [], dbl = [], median = [];
+  const PAIR = ST1 ? stPairs(roads) : null;
+  if (ST1) window.__st1 = { pairs: PAIR.size, ids: [...PAIR.entries()].map(([k, v]) => k + ':' + v.side + ':' + v.sep.toFixed(1)) };
   for (const r of roads) {
     // city-plan-m1 (?plan=1, main.js): r.pw / r.sw / r.ws = plan carriageway, walk width, walk side (2 both, ±1 one side, 0 none);
     // absent (default) = roads.json w + the SIDEWALK table below, exactly as before
@@ -118,12 +177,18 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
     if (r.c === 'gujie') { stone.push(ribbon(pts, -hw, hw, LIFT.gujie, heightAt)); continue; }
     if (['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track'].includes(r.c)) { walk.push(ribbon(pts, -hw, hw, LIFT[r.c] ?? 0.06, heightAt)); continue; }
     const lift = 0.04 + (r.w / 1000);
-    asphalt.push(ribbon(pts, -hw, hw, lift, heightAt));
+    const P = PAIR && PAIR.get(r.id), hwE = P ? Math.min(hw, P.sep / 2 - 0.3) : hw;
+    asphalt.push(ribbon(pts, -hwE, hwE, lift, heightAt));
+    if (P) {   // ST1 (a): pair layout — carriageway clamped to the gap (解放路 S measured 10.0 m / direction), inner kerb + half median strip, no inner walk
+      kerbs.push(kerb(pts, P.side * hwE, lift, lift + 0.15, heightAt));
+      median.push(P.side > 0 ? ribbon(pts, hwE, P.sep / 2, lift + 0.15, heightAt) : ribbon(pts, -P.sep / 2, -hwE, lift + 0.15, heightAt));
+    }
     const sw = r.sw ?? SIDEWALK[r.c];
     if (sw) for (const s of [1, -1]) {
       if (r.ws !== undefined && r.ws !== 2 && r.ws !== s) continue;
-      walk.push(ribbon(pts, s > 0 ? hw : -hw - sw, s > 0 ? hw + sw : -hw, lift + 0.15, heightAt));
-      kerbs.push(kerb(pts, s * hw, lift, lift + 0.15, heightAt));
+      if (P && s === P.side) continue;
+      walk.push(ribbon(pts, s > 0 ? hwE : -hwE - sw, s > 0 ? hwE + sw : -hwE, lift + 0.15, heightAt));
+      kerbs.push(kerb(pts, s * hwE, lift, lift + 0.15, heightAt));
     }
     if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
       if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true));
@@ -132,7 +197,7 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
   }
   const add = (list, mat, order) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeometries(list), mat); m.receiveShadow = true; m.renderOrder = order; scene.add(m); };
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
-  add(asphalt, po(pbr('asphalt_02', 4, { color: 0xd0d0d0 }), -1), 1);
+  add(asphalt, po(ST1 ? stAsphalt(pbr('asphalt_02', 4, { color: 0xd0d0d0 })) : pbr('asphalt_02', 4, { color: 0xd0d0d0 }), -1), 1);
   add(walk, ageMasonry(po(pbr('pavement_04', 2.5), -2), { kind: 'paving' }), 2);
   // pass 2: 盬街 stone read brown (albedo view #666055 vs photo paving 正南 #7f838a / 北 #d1cfc9) → cool, lighter tint
   const stoneM = pbr('large_grey_tiles', 2); stoneM.color.setRGB(0.74, 0.86, 1.07);
