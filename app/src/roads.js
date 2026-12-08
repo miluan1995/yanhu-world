@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr, markingTexture } from './materials.js';
 import { ageMasonry } from './aging.js';
+import { buildMarkings } from './stmark.js';
 
 const SIDEWALK = { trunk: 4, primary: 4, secondary: 3.5, tertiary: 3, residential: 2, unclassified: 2, living_street: 1.5 };
 const LIFT = { gujie: 0.09, footway: 0.06, path: 0.06, steps: 0.06, pedestrian: 0.07, service: 0.05 };
@@ -13,7 +14,10 @@ const LIFT = { gujie: 0.09, footway: 0.06, path: 0.06, steps: 0.06, pedestrian: 
 //      clamped to the gap (sep/2 − 0.3), no inner walk, inner kerb + a kerb-top median strip between the two (plan data untouched);
 //  (b) N0 asphalt: neutral grey, linear albedo ≈ .12 (aged AC, ≤ .16), photo tile kept at 45 % contrast + desaturated,
 //      world-space macro variation (≈ 25–90 m, ±7 %) against the 4 m tile repeat. No new texture.
-export const ST1 = new URLSearchParams(location.search).get('st') === '1';
+// street-tex-3 ST3 (?st=3 = ST1 + GB 51038 markings as one vertex-coloured mesh, stmark.js; replaces the dash/double texture ribbons)
+const ST_Q = new URLSearchParams(location.search).get('st');
+export const ST1 = ST_Q === '1' || ST_Q === '3';
+export const ST3 = ST_Q === '3';
 const ST_ALB = 0.12;
 function stPairs(roads) {   // id → { side: ±1 (partner side), sep: m }
   const out = new Map(), ow = roads.filter(r => r.oneway && r.n && SIDEWALK[r.c] && r.c !== 'residential');
@@ -170,7 +174,8 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
         const m = ribbonV(pts, lo, hi, lift + 0.15, heightAt, Array.from(p, v => v < 0)); if (m) median.push(m);
       }
       if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
-        if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true)); else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true));
+        const g = r.oneway ? ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true) : ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true);
+        if (ST3) g.userData.kit = true; (r.oneway ? dash : dbl).push(g);
       }
       continue;
     }
@@ -208,5 +213,7 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
   for (const g of dash) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / 0.16); }
   for (const g of dbl) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / 0.4); }
   const fixU = (m) => { m.map.repeat.x = 1; return m; };
+  if (ST3) { window.__st3 = buildMarkings(scene, roads.filter(r => !(lay && lay.get(r.id) && lay.get(r.id).L)), heightAt, (r) => { const hw = (r.pw ?? r.w) / 2, P = PAIR && PAIR.get(r.id); return P ? Math.min(hw, P.sep / 2 - 0.3) : hw; }); }
+  if (ST3) { const lk = (g) => g.userData.kit; dash.splice(0, dash.length, ...dash.filter(lk)); dbl.splice(0, dbl.length, ...dbl.filter(lk)); }   // kit-layout streets keep their old lines
   add(dash, fixU(mk('dash')), 3); add(dbl, fixU(mk('double')), 3);
 }
