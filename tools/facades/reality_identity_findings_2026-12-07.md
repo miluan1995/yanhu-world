@@ -363,3 +363,12 @@ The landuse audit intentionally maps only selected landuse/amenity categories (i
 
 - Add this project to the B06475 evidence queue, not to the confirmed identity list.
 - Keep B06475 classification, footprint, and GLB unchanged pending a georeferenced boundary or explicit building/chainage entry.
+
+## B06475 — Wayback timeout regression fixed; render gate passed (2026-12-08)
+
+- The Wayback metadata identify request previously raised a read timeout after the imagery tile had been downloaded. The collector now treats identify metadata as supplemental: a metadata request failure is recorded in the per-tile manifest and metadata summary, while the already-downloaded tile is retained and the extent acquisition continues. The failed metadata state is explicit (`metadata_status=failed`, `selection_status=request_failed`, capture date unavailable); it is not silently treated as valid metadata.
+- Regression test `test_metadata_timeout_keeps_tile_and_writes_manifest` now passes. It verifies that a simulated identify timeout does not discard the tile and that the manifest records the metadata failure. The fixture was corrected to return a valid metadata-layer endpoint before simulating the identify timeout.
+- P0 loader workflow for commit `876fe1ea1fb40dec6c1c40aed044ae46f71bca85` completed successfully: special-building landuse audit, classification regression tests, geometry/Wayback collector tests, data-loader tests, all app tests and production build passed. Repo rules also passed.
+- Render gate run `47958562381` is now fully complete: build job, real-GPU render job and baseline comparison job all completed with success. This confirms the render gate for this commit; it does not by itself establish any new B06475 identity evidence.
+- Historical imagery capture has not yet been executed for this commit. No new B06475 tile or capture-date metadata is claimed here. The next action is to trigger the opt-in `wayback-b06475-capture` job using the required commit-message token and inspect its uploaded artifact before making any visual or classification decision.
+- Decision unchanged: B06475 remains industrial/unverified in the project data. No classification, footprint, facade or GLB changes.
