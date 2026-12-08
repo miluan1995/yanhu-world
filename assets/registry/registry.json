@@ -2271,10 +2271,10 @@
    "id": "bm.bay_slab",
    "zh": "板楼标准开间",
    "category": "建筑模块",
-   "version": "v7",
+   "version": "v8",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "cf0bb7e",
+   "commit": "47be710",
    "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3)",
    "live_version": "v5",
    "sources": [
@@ -2339,8 +2339,8 @@
      "lookdev_bldg_night_night",
      "lookdev_bldg_15o_noon"
     ],
-    "latest_run": "R5c: B5c_off / B5c_on — run ids in REPORT §R5c",
-    "image": "ws:work/det-bldg-1/cmp/r5c/"
+    "latest_run": "R5d: B5d_off / B5d_on — run ids in REPORT §R5d",
+    "image": "ws:work/det-bldg-1/cmp/r5d/"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
    "report": "ws:work/det-bldg-1/REPORT.md",
@@ -2403,9 +2403,15 @@
      "date": "2026-12-08",
      "commit": "cf0bb7e",
      "what": "R5c: same base-band softening (bage=3); aging.js non-kit atlas facades (bage=3): tile-joint grime, dirty band, dirt/rust run-off under sills; LD1 confirmed 'renovated' hash"
+    },
+    {
+     "v": "v8",
+     "date": "2026-12-08",
+     "commit": "47be710",
+     "what": "R5d: base camo source located (bdbg lo renders: kitAge3 I whitewash = hard 0.3×0.2 m noise-cut blobs ≤2 m) → soft ground-rising gradient, 0.5 m soft top, α .22→.12, no threshold; barcode soot softened (rain-wash meander + soft profile −18 %, window soot soft sides, R3/R4 sill-end streaks soft profile + .62→.42, R4 eave noise 0.6 m period); atlas white-tile school sill run-off 55 % / 1–3 m / −40 %, band ×.76 — bage=3 only"
     }
    ],
-   "next": "R5c lookdev 目检 → 用户裁定"
+   "next": "R5d lookdev 目检 → 用户裁定"
   },
   {
    "id": "bm.bay_balcony",
@@ -2474,10 +2480,10 @@
    "id": "bm.bay_low_brick",
    "zh": "老式红砖/青砖低层",
    "category": "建筑模块",
-   "version": "v3",
+   "version": "v4",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "cf0bb7e",
+   "commit": "47be710",
    "flag": "?bldg2=1&bage=3 (默认关)",
    "live_version": "v1",
    "sources": [
@@ -2489,7 +2495,7 @@
      ]
     }
    ],
-   "impl_note": "bldgkit.js low (1–4 F): grey / red-brown / tan brick (240×53 @ 0.24×0.065 m, half bond) or render. R5 (&bage=3): kitAge3 — per course ±5 % / per brick ±13 %, ~8 % over-fired dark, ~7 % pale, 5 %×age spalled bricks; soot clusters 0.4–2 m; mortar soot + eroded bed-joint shadow (box-filtered kFP); soot under windows 0.6–1.6 m + stove smudge above heads (35 %×age); rain-wash streaks (70 % dark / 30 % washed-clean); base grime band 0.8–1.2 m; efflorescence (salt bloom) 0.25–0.7 m fine mottling α .32, joints first; cement patches (24 %×age of 2×1.5 m cells); face-lost spall blobs; faded whitewash (α .22, finely peeled, below ~2 m) on 45 % of old low blocks (slogans dropped in R5b); brick keeps its own colour (no R4 family recolour); grime film 18 %×age (tile/paint 12 %).",
+   "impl_note": "bldgkit.js low (1–4 F): grey / red-brown / tan brick (240×53 @ 0.24×0.065 m, half bond) or render. R5 (&bage=3): kitAge3 — per course ±5 % / per brick ±13 %, ~8 % over-fired dark, ~7 % pale, 5 %×age spalled bricks; soot clusters 0.4–2 m; mortar soot + eroded bed-joint shadow (box-filtered kFP); soot under windows 0.6–1.6 m + stove smudge above heads (35 %×age); rain-wash streaks (70 % dark / 30 % washed-clean); base grime band 0.8–1.2 m; efflorescence (salt bloom) 0.25–0.7 m fine mottling α .32, joints first; cement patches (24 %×age of 2×1.5 m cells); face-lost spall blobs; faded whitewash (R5d: soft ground-rising gradient below ~2 m, α .12, no noise cut) on 45 % of old low blocks (slogans dropped in R5b); brick keeps its own colour (no R4 family recolour); grime film 18 %×age (tile/paint 12 %).",
    "tris": {
     "hi": null,
     "lo": null,
@@ -2530,8 +2536,8 @@
      "lookdev_bldg_night_night",
      "lookdev_bldg_15o_noon"
     ],
-    "latest_run": "R5c: B5c_off / B5c_on — run ids in REPORT §R5c",
-    "image": "ws:work/det-bldg-1/cmp/r5c/"
+    "latest_run": "R5d: B5d_off / B5d_on — run ids in REPORT §R5d",
+    "image": "ws:work/det-bldg-1/cmp/r5d/"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
    "report": "ws:work/det-bldg-1/REPORT.md",
@@ -2564,18 +2570,24 @@
      "date": "2026-12-08",
      "commit": "cf0bb7e",
      "what": "R5c: base 0–1 m camo fixed (grime band .80→.45 soft top, efflorescence α .32→.20 gradient, spalling .80–.95 / 0.18 m / ×.85, R4 salt-crust line off, tide ×.6, splash noise lower-freq) — bage=3 only"
+    },
+    {
+     "v": "v4",
+     "date": "2026-12-08",
+     "commit": "47be710",
+     "what": "R5d: base camo source located (bdbg lo renders: kitAge3 I whitewash = hard 0.3×0.2 m noise-cut blobs ≤2 m) → soft ground-rising gradient, 0.5 m soft top, α .22→.12, no threshold; barcode soot softened (rain-wash meander + soft profile −18 %, window soot soft sides, R3/R4 sill-end streaks soft profile + .62→.42, R4 eave noise 0.6 m period); atlas white-tile school sill run-off 55 % / 1–3 m / −40 %, band ×.76 — bage=3 only"
     }
    ],
-   "next": "R5c lookdev 目检 → 用户裁定"
+   "next": "R5d lookdev 目检 → 用户裁定"
   },
   {
    "id": "bm.bay_tile_white",
    "zh": "2000s 白瓷砖住宅",
    "category": "建筑模块",
-   "version": "v7",
+   "version": "v8",
    "status": "branch_only",
    "branch": "det-bldg-5",
-   "commit": "cf0bb7e",
+   "commit": "47be710",
    "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3)",
    "live_version": "v5",
    "sources": [
@@ -2633,8 +2645,8 @@
      "lookdev_bldg_night_night",
      "lookdev_bldg_15o_noon"
     ],
-    "latest_run": "R5c: B5c_off / B5c_on — run ids in REPORT §R5c",
-    "image": "ws:work/det-bldg-1/cmp/r5c/"
+    "latest_run": "R5d: B5d_off / B5d_on — run ids in REPORT §R5d",
+    "image": "ws:work/det-bldg-1/cmp/r5d/"
    },
    "research": "ws:work/det-bldg-1/RESEARCH.md",
    "report": "ws:work/det-bldg-1/REPORT.md",
@@ -2690,9 +2702,15 @@
      "date": "2026-12-08",
      "commit": "cf0bb7e",
      "what": "R5c: same base-band softening (bage=3); non-kit white-tile atlas styles (school 9 / hospital 10 / civic 12 …): joint grime + ±5 % tile tone + dirty terracotta band + sill run-off (dirt 70 % / rust 30 %), base band .70→.35"
+    },
+    {
+     "v": "v8",
+     "date": "2026-12-08",
+     "commit": "47be710",
+     "what": "R5d: base camo source located (bdbg lo renders: kitAge3 I whitewash = hard 0.3×0.2 m noise-cut blobs ≤2 m) → soft ground-rising gradient, 0.5 m soft top, α .22→.12, no threshold; barcode soot softened (rain-wash meander + soft profile −18 %, window soot soft sides, R3/R4 sill-end streaks soft profile + .62→.42, R4 eave noise 0.6 m period); atlas white-tile school sill run-off 55 % / 1–3 m / −40 %, band ×.76 — bage=3 only"
     }
    ],
-   "next": "R5c lookdev 目检 → 用户裁定"
+   "next": "R5d lookdev 目检 → 用户裁定"
   },
   {
    "id": "bm.shop_bay",
