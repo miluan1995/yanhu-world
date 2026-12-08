@@ -545,3 +545,14 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - Important scope caution: the 2019 appraisal and 2021 issuer response cover the Yuanmingfen Branch asset transaction, not an individually georeferenced schedule for every building in the No.4 Plant north/south parcels. The 12/21 certificate counts cannot be mapped to B02293, B05534 or B06475.
 - Next evidence target: the annex to the 2020-03-30 handover confirmation, the detailed land/house certificate list and asset inventory schedule, plus the site plan / parcel crosswalk attached to the 退盐还湖 transfer scheme. Those are the most promising documents for linking asset IDs to physical locations.
 - No building identity assignment or classification, footprint, facade, or GLB change.
+
+
+## 2026-12-08 follow-up — a later asset-transfer legal-opinion procurement exposes a potentially important inventory attachment
+
+- A 2026-11-20 procurement notice by Shanxi Coking Coal Yuncheng Salt Chemical Group is titled “山焦盐化退盐还湖资产转让移交项目法律意见书项目” (project no. XECG202611200005001; response deadline 2026-11-24). The notice lists an attachment named “资产情况表.doc” alongside the procurement PDF. This is a new lead for the asset-transfer scope and may contain an asset inventory, but the attachment's contents have not been inspected and no assumption is made about whether it contains building names, parcel identifiers, coordinates, or plans.
+  - Public notice mirror: https://www.yfbzb.com/inviteBid/detail/20261120_649584426.html (attachment listing visible in page text; attachment click redirects to enterprise-member login)
+  - Cross-check mirror: https://www.arrbid.com/biddetail/2026-05D171E8295842DAB51E20410751A157.html (project number, purchaser, and deadline)
+- The accessible notice text redacts the project-concept/scope fields and does not expose the DOC attachment. The attachment link is gated by the mirror's enterprise membership login; it was not downloaded. The notice is a secondary-source mirror, not a substitute for the original Shanxi Coking Coal e-procurement platform record.
+- This procurement concerns the wider “退盐还湖资产转让移交” legal-opinion task; it is not established that the attached inventory is specifically the 2020 Yuanmingfen Branch / No.4 Plant handover schedule. It may concern a later, broader transfer stage. Do not conflate it with the 2020-03-30 Yuanmingfen asset handover confirmation.
+- Priority next step: obtain the “资产情况表.doc” through the original Shanxi Coking Coal e-procurement platform or an authorized copy, then inspect whether it lists No.4 Plant / 元明粉分公司 assets and whether it includes certificate numbers, asset IDs, addresses, parcel maps, or building schedules. If it contains only high-level asset categories, it will not resolve any model building identity.
+- No building identity assignment or classification, footprint, facade, or GLB change.
