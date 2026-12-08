@@ -1943,6 +1943,16 @@ async function build(scene, ctx) {
     mirror.hide.push(...chips);
     window.__chips = chips.map(c => ({ ndc: c.userData.ndc, d: c.userData.d, kind: c.material.type + (c.material.fog ? '' : ':nofog') }));
   }
+  const inPoly = (px, pz, poly) => { let inside = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > pz) !== (zj > pz) && px < (xj - xi) * (pz - zi) / ((zj - zi) || 1e-9) + xi) inside = !inside; } return inside; };
+  const nearLineY = (px, pz, pts, ys, maxD) => { let bd2 = maxD * maxD, out = null; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1; const t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / l2)); const dx = px - (ax + ex * t), dz = pz - (az + ez * t), d2 = dx * dx + dz * dz; if (d2 <= bd2) { bd2 = d2; out = typeof ys === 'number' ? ys : ys[i] + (ys[i + 1] - ys[i]) * t; } } return out; };
+  window.__slHeightAt = (x, z) => {
+    let h = null;
+    if (feats.platform?.p && inPoly(x, z, feats.platform.p)) h = Math.max(h ?? -1e9, feats.platform.y + 0.35);
+    if (feats.island?.p && inPoly(x, z, feats.island.p)) h = Math.max(h ?? -1e9, feats.island.y);
+    if (feats.dykeroad?.p) { const dh = nearLineY(x, z, feats.dykeroad.p, feats.dykeroad.y, 26); if (dh !== null) h = Math.max(h ?? -1e9, dh); }
+    if (cl?.length) { const ch = nearLineY(x, z, cl, cy, (cw.width || 40) * 0.5 + 2); if (ch !== null) h = Math.max(h ?? -1e9, ch); }
+    return h;
+  };
   window.__sl = { root, mirror, meta, U };
   return root;
 }

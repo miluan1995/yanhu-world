@@ -25,13 +25,14 @@
   #toast{position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(15,22,32,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f8fafc;border:1px solid rgba(216,195,154,.45);border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.45;z-index:9;opacity:0;pointer-events:none;transition:opacity .3s;text-align:center;max-width:86vw}
   #toast.show{opacity:1}
   #photoexit{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;background:rgba(15,22,32,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;z-index:12}
-  body.photo #hud,body.photo #topbar,body.photo #panel,body.photo #tpmenu,body.photo #help,body.photo #credit,body.photo #joy,body.photo #jump,body.photo #toast{display:none!important}
+  body.photo #hud,body.photo #topbar,body.photo #panel,body.photo #tpmenu,body.photo #help,body.photo #credit,body.photo #joy,body.photo #jump,body.photo #toast,body.photo #yhMini,body.photo #yhMap{display:none!important}
   body.photo #photoexit{display:block}
   #help{position:fixed;left:12px;bottom:12px;color:#f8fafc;background:rgba(15,22,32,.52);border-radius:8px;padding:4px 9px;font-size:12px;text-shadow:0 1px 2px #000a;z-index:5;pointer-events:none}
   #credit{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:11px;color:#f1f5f9;background:rgba(15,22,32,.52);border-radius:6px;padding:2px 7px;text-shadow:0 1px 2px #000;z-index:5}
   #joy{position:fixed;left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(36px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border-radius:50%;background:#0003;border:1px solid #fff4;display:none;z-index:7}
   #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fff8}
   #jump{position:fixed;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(46px + env(safe-area-inset-bottom,0px));width:70px;height:70px;border-radius:50%;background:#0004;border:1px solid #fff5;color:#fff;display:none;z-index:7;font-size:14px}
+  @media (max-width:1080px){#help{bottom:30px;max-width:calc(100vw - 24px)}}
   @media (pointer:coarse){#joy,#jump{display:block}#help{display:none}#hud{font-size:12px;padding:6px 9px}}
 </style>
 </head>

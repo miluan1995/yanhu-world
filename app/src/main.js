@@ -472,12 +472,12 @@ const weather = new Weather(scene, isMobile);
     if (e.key === 'p' || e.key === 'P') togglePhoto();
     else if (e.key === 'Escape' && document.body.classList.contains('photo')) togglePhoto(false);
   });
-  // Verified Zhonglou-local coordinates from tools/shots/shots.json
+  // Verified coordinates: world.json / saltlake/features.json / tools/shots/shots.json
   const SPOTS = {
     zhonglou: { name: '运城钟楼广场', desc: '老城中轴原点 · 步行可达鼓楼与盬街', spawn: true, needSl: false },
-    platform: { name: '盐湖大道 · 圆形观景台', desc: '七彩盐池与天空之镜黄金观景点', lx: 1086, lz: 2890, yaw: 3.1, needSl: true },
-    rainbow:  { name: '盐湖彩虹门 · 七彩路', desc: '跨度 52.5 m 彩虹拱门与 50 m 跨湖堤路', lx: 1016, lz: 2980, yaw: 2.9, needSl: true },
-    temple:   { name: '池神庙（三大殿）', desc: '盐湖北岸全国重点文物保护单位', lx: 495, lz: 1055, yaw: 0.3, needSl: true },
+    platform: { name: '盐湖大道 · 圆形观景台', desc: '七彩盐池与天空之镜黄金观景点', wx: 1953.2, wz: 2561.2, yaw: 2.35, needSl: true },
+    rainbow:  { name: '盐湖彩虹门 · 七彩路', desc: '跨度 52.5 m 彩虹拱门与 50 m 跨湖堤路', wx: 2050.5, wz: 2504.2, yaw: -1.18, needSl: true },
+    temple:   { name: '池神庙（三大殿）', desc: '盐湖北岸全国重点文物保护单位', wx: 769.5, wz: 824.0, yaw: 0, needSl: true },
     hongqi:   { name: '红旗街商业核心', desc: '1:1 实景配色商业街区与行道树带', lx: 700, lz: -355, yaw: -1.5, needSl: false },
     guandi:   { name: '解州关帝庙', desc: '武庙之祖 · 御书楼与春秋楼中轴线', lx: -16550, lz: 6355, yaw: 0.5, needSl: true }
   };
@@ -496,6 +496,7 @@ const weather = new Weather(scene, isMobile);
     }
     let wx, wz;
     if (sp.spawn) { wx = world.spawn.x; wz = world.spawn.z; ctl.yaw = world.spawn.yaw ?? 0; }
+    else if (sp.wx !== undefined) { wx = sp.wx; wz = sp.wz; ctl.yaw = sp.yaw ?? 0; }
     else { [wx, wz] = toWorld(sp.lx, sp.lz); ctl.yaw = sp.yaw ?? 0; }
     pos.set(wx, groundAtW(wx, wz) + 0.1, wz); heading = ctl.yaw + Math.PI;
     player.position.copy(pos); window.__snapCam = true;
@@ -639,7 +640,7 @@ function buildFarLOD() {
 // are resident): the player physics below (same speed, radius, gravity, ground and wall push-out as the frame loop) is stepped
 // at a fixed 50 ms for `dist` m along the shot camera's heading on the city tiles; every 10 m the collision ground is checked
 // against the rendered surface (downward ray onto the city meshes). Then the player is left at the end with the chase camera.
-const groundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; return (CITY && !inN ? CITY.heightAt(x, z) : null) ?? heightAt(x, z); };
+const groundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; const baseH = (CITY && !inN ? CITY.heightAt(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
 window.__walkTest = (kind = 'walk', dist = 200) => {
   if (!shotCam) return { err: 'no shot camera' }; if (!MODES[kind]) kind = 'walk';
   const Mo = MODES[kind], dx = shotCam.t.x - shotCam.p.x, dz = shotCam.t.z - shotCam.p.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
@@ -699,7 +700,7 @@ renderer.setAnimationLoop(() => {
     const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag;
   } else { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
   const E = world.extent, inN = (x, z) => x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1;
-  const groundAt = (x, z) => (CITY && !inN(x, z) ? CITY.heightAt(x, z) : null) ?? heightAt(x, z);
+  const groundAt = (x, z) => { const baseH = (CITY && !inN(x, z) ? CITY.heightAt(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
   const ground = groundAt(pos.x, pos.z);
   if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
   vy -= 9.8 * dt; pos.y += vy * dt;
