@@ -44,6 +44,23 @@ BIKE = dict(ART4=3.5, ART2=2.5, ART1=2.5, COL2=2.0, COL1=2.0, LOC=1.5)
 MEDIAN = dict(EXP=3.0, ART4=2.0, ART2=2.0, COL2=2.0)   # divided two-way on ONE OSM way (paired ways: median lies between them)
 SHOULDER = dict(EXP=3.0)
 PED_W = 8.0
+# plan-width-1 calibration (2026-12-08, Esri/Google z19 0.244 m/px measurements + 运城 bid/news red-line notices; table in
+# rules.json `xsec_calib`): a 三/四幅路 (ART4) carries its non-motorised lane BEHIND a 机非隔离带, not on the motor
+# carriageway (机场大道 2026-11 notice「机非隔离带及相邻两条机动车道、非机动车道」; 中银路 2021「机动车道和非机动车道中间的花带石」),
+# measured motor carriageways = lanes × 3.5 + marginal strips (机场大道 4 lanes 14–14.5 m per direction). So for ART4:
+#   w_cw   = lanes × 3.5 + 2 × 0.25 (路缘带) [+ 0.5 double yellow on an undivided single two-way way]
+#   w_sep  = 机非隔离带 2.0 【估】 (measured 1.5–3), w_bike = 3.5 【估】 — data for M3 sections; build_city has only cw + walk,
+#            so until M3 the side strip + bike lane are drawn as part of the walk band: w_walk = walk + w_sep + w_bike,
+#            w_walk_ped keeps the pedestrian part (4.0).
+#   frontage road mapped (OSM '<name>辅路' within 45 m along ≥ half the way): the 辅路 IS the non-motorised / side road → no bike, w_walk = w_sep
+#            (the tree strip between main carriageway and 辅路; 中银南路 / 机场大道 measured 1.5–3.5 m).
+#   single two-way ART4 way without a lanes tag: 2 lanes per direction (中银南路 north measured 4 lanes / 14.5 m; a divided
+#            6-lane road is mapped as a pair in OSM), median = 0.5 painted (中银南路: centre line, no island).
+# An arterial (ART*) bridge / underpass main line (grade BRG / UND): no bike lane on the carriageway (工农街 / 栖凤桥 decks are
+# motor-only, bikes use the at-grade 辅路; 工农街 deck measured 15.5 m for 2 × 2 lanes). Collector / local
+# bridges and railway underpasses keep their bike lane (no parallel at-grade route; 栖凤桥 deck ≈ 25 m read at z18, not changed).
+ART4_SEP, ART4_EDGE, UNDIV_MEDIAN = 2.0, 0.25, 0.5
+FRONTAGE = {}      # way id -> True when a '<name>辅路' way runs within 45 m (filled below)
 CLS = dict(EXP='EXP', ART4='ART', ART2='ART', ART1='ART', COL2='COL', COL1='COL', LOC='LOC', PED='PED')
 
 r6 = lambda v: round(v, 6)
@@ -85,23 +102,48 @@ def xsec(p, tags_w):
     ln = to_int(p.get('lanes'))
     if ln is not None: ln = max(1, min(ln, 4 if (ow or link) else 8))
     minor = hw in ('residential', 'unclassified', 'living_street', 'service')   # e.g. 禹都东街辅路: frontage road classed with its arterial
-    if ln is None: ln = (1 if (link or minor) else LANES_DIR[arch]) * (1 if (ow or link) else 2)
+    a4 = arch == 'ART4' and not link and not minor; fr = a4 and FRONTAGE.get(p['id'], False)
+    if ln is None: ln = (1 if (link or minor) else (2 if (a4 and not ow) else LANES_DIR[arch])) * (1 if (ow or link) else 2)
     w = ln * (3.5 if link else LANE_W['LOC'] if minor else LANE_W[arch])
     sides = 1 if ow else 2
+    nobike = p.get('grade') in ('BRG', 'UND') and arch in ('ART4', 'ART2', 'ART1')   # arterial 跨线桥 / 下穿 main line
+    extra = {}
     if not link and not minor:
-        if arch != 'LOC' or hw == 'tertiary': w += BIKE.get(arch, 0.0) * (1 if ow else 2)
-        if not ow: w += MEDIAN.get(arch, 0.0)
+        if a4:                                          # plan-width-1: bike behind the 机非隔离带, not on the carriageway
+            w += 2 * ART4_EDGE + (0.0 if ow else UNDIV_MEDIAN)
+            if not nobike and not fr: extra = dict(w_sep=ART4_SEP, w_bike=BIKE['ART4'])
+            elif fr: extra = dict(w_sep=ART4_SEP, w_bike=0.0, frontage=1)
+        else:
+            if (arch != 'LOC' or hw == 'tertiary') and not nobike: w += BIKE.get(arch, 0.0) * (1 if ow else 2)
+            if not ow: w += MEDIAN.get(arch, 0.0)
         w += SHOULDER.get(arch, 0.0) * sides + (0.75 if (ow and arch == 'EXP') else 0.0)   # EXP one-way: + left strip
     else: w += 2.5                                      # ramp: 1.25 m marginal strips each side 【估】
     if tags_w and arch != 'EXP': w = max(2.0, min(60.0, tags_w))
     walk = 0.0 if (link or arch == 'EXP') else float(rules['roads'][arch]['walk'])
+    if extra and walk > 0:
+        extra['w_walk_ped'] = 0.0 if fr else walk
+        walk = extra['w_sep'] if fr else walk + extra['w_sep'] + extra['w_bike']
     ws = 2 if walk > 0 else 0
     if walk > 0 and ow and p.get('pair'):
         g = roads_by_id.get('w' + str(p['pair']).split('/')[-1])
         if g is not None:
             s = side_of_partner(roads_by_id[p['id']], g)
             if s: ws = -s                                 # walk on the side away from the partner
-    return dict(lanes_n=ln, w_cw=round(w, 2), w_walk=walk, walk_side=ws)
+    return dict(lanes_n=ln, w_cw=round(w, 2), w_walk=walk, walk_side=ws, **extra)
+
+# frontage roads (辅路): a way named '<name>辅路' within 45 m of an ART4 way (local metres)
+from shapely.geometry import LineString as _LS
+_fl = {}
+for f in plan['features']:
+    q = f['properties']
+    if q['layer'] == 'road' and (q.get('name') or '').endswith('辅路'):
+        _fl.setdefault(q['name'][:-2], []).append(_LS([xz(*c) for c in f['geometry']['coordinates']]))
+for f in plan['features']:
+    q = f['properties']
+    if q['layer'] == 'road' and q['arch'] == 'ART4' and q.get('name') in _fl:
+        g = _LS([xz(*c) for c in f['geometry']['coordinates']])
+        n = max(2, int(g.length // 10)); pts = [g.interpolate(g.length * i / (n - 1)) for i in range(n)]
+        FRONTAGE[q['id']] = sum(1 for pt in pts if any(h.distance(pt) < 45 for h in _fl[q['name']])) >= 0.5 * n   # 辅路 alongside ≥ half the way
 
 # OSM width tags + parcel sub-type from the pinned source pack (optional)
 osm_w, lu_src = {}, []
@@ -130,7 +172,7 @@ for f in plan['features']:
         p['cls'] = 'RMP' if p['hw'].endswith('_link') and p['arch'] != 'EXP' else CLS[p['arch']]
         p['xs'] = p['arch'] + ('+' + p['grade'] if p.get('grade') else '')
         tw = osm_w.get(p['id']); stat['osm_width'] += tw is not None and p['arch'] != 'EXP'
-        p.update(xsec(p, tw)); stat['exp'] += p['arch'] == 'EXP'; stat['paired_outer'] += p['walk_side'] in (1, -1)
+        p.update(xsec(p, tw)); stat['frontage'] = stat.get('frontage', 0) + bool(p.get('frontage')); stat['exp'] += p['arch'] == 'EXP'; stat['paired_outer'] += p['walk_side'] in (1, -1)
     if L == 'parcel' and lu_src:
         from shapely.geometry import shape
         g = shape(f['geometry']).buffer(0); best = (0, None)
@@ -171,12 +213,18 @@ for f in out_f:
         stat['zprof_sorted'] = stat.get('zprof_sorted', 0) + 1
 src_sha = {k: hashlib.sha256(open(os.path.join(DRAFT, k), 'rb').read()).hexdigest()[:12] for k in ('plan.geojson', 'rules.json', 'interchanges.geojson')}
 head = {k: v for k, v in plan.items() if k not in ('features', 'schema', 'type', 'name')}
-P = dict(type='FeatureCollection', name='yanhu-plan', schema='yanhu-plan/1', version='m0-2026-12-08', draft_sha256_12=src_sha,
-         xsec_est='lane_w ' + json.dumps(LANE_W) + ', lanes/dir ' + json.dumps(LANES_DIR) + ', bike ' + json.dumps(BIKE) + ', median ' + json.dumps(MEDIAN) + ', shoulder ' + json.dumps(SHOULDER) + ' — all 【估】',
+P = dict(type='FeatureCollection', name='yanhu-plan', schema='yanhu-plan/1', version='m0b-plan-width-1-2026-12-08', draft_sha256_12=src_sha,
+         xsec_est='lane_w ' + json.dumps(LANE_W) + ', lanes/dir ' + json.dumps(LANES_DIR) + ', bike ' + json.dumps(BIKE) + ', median ' + json.dumps(MEDIAN) + ', shoulder ' + json.dumps(SHOULDER) + ' — all 【估】; plan-width-1: ART4 w_cw = lanes×3.5 + 2×0.25 (+0.5 undivided), bike + 机非隔离带 2.0 moved to w_sep/w_bike (drawn in the walk band until M3), 辅路-mapped ART4 → walk = sep only, BRG/UND no bike — calibrated on 8 measured sections (rules.json xsec_calib)',
          licence='© OpenStreetMap contributors (ODbL 1.0); GloBFP / CMAB / ESA WorldCover CC BY 4.0; classification and estimates = this repo',
          **head, features=out_f)
 json.dump(P, open(os.path.join(OUT, 'plan.geojson'), 'w'), ensure_ascii=False, separators=(',', ':'))
 rules['schema'] = 'yanhu-plan-rules/1'
+CAL = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xsec_calib.json')))
+rules['xsec_calib'] = CAL
+_meas = {q['way']: q['measured']['cw_m'] for q in CAL['sites']}
+for f in out_f:
+    q = f['properties']
+    if q['layer'] == 'road' and q['id'] in _meas: q['w_meas'] = _meas[q['id']]   # measured kerb-to-kerb (per carriageway / direction), rules.json xsec_calib
 json.dump(rules, open(os.path.join(OUT, 'rules.json'), 'w'), ensure_ascii=False, indent=1)
 icj_f = [dict(type='Feature', properties=f['properties'], geometry=rgeom(f['geometry'])) for f in icj['features']]
 json.dump(dict({k: v for k, v in icj.items() if k != 'features'}, schema='yanhu-plan/1 · interchanges', features=icj_f),
