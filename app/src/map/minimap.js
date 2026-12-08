@@ -178,6 +178,7 @@ export async function initMap({ base, getPos, getBearing, landmarks, isMobile })
   api.frame = () => { const t0 = performance.now(); try { if (api.open) drawFull(); else drawMini(); } catch (e) { if (!api.err) console.warn('map', e); api.err = String(e); }
     api.ms = api.ms * 0.95 + (performance.now() - t0) * 0.05; };
   api.show = show;
+  api.el = mini;
   window.__yhMap = api;
   return api;
 }
