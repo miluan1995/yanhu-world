@@ -24,6 +24,7 @@ import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './mo
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
 const Q = new URLSearchParams(location.search);
+const SLV1 = Q.get('slv1') === '1';
 const DET = Q.get('det') !== '0';
 // look-4 C2: the 中条山 teal look (veil .3, teal tint 1, albedo ×.45 → #2f7486) is a noon salt-lake look — the C2 gate saw dusk lose
 // its warm haze (causeway_dusk .118) and the city view change (citywide .029). Like AtmoGrade it follows the camera into the salt-lake
@@ -849,9 +850,16 @@ async function build(scene, ctx) {
           float nr = 1.0 - smoothstep(26.0, 70.0, dc);
           vec3 n4 = texture2D(tN, p / mix(1.3, 3.6, uCwSc) + vec2(uTime * 0.03, -uTime * 0.021)).xyz * 2.0 - 1.0;
           vec3 n5 = texture2D(tN, p / mix(6.0, 9.0, uCwSc) + vec2(-uTime * 0.011, uTime * 0.017)).xyz * 2.0 - 1.0;
-          float ph = dc * mix(3.93, 1.75, uCwSc) - uTime * mix(2.2, 1.4, uCwSc) + n5.x * 2.5;   // detail-1 ≈ 1.6 m wavelets → detail-2 ≈ 3.6 m (resolved from the 87 m causeway camera)
+          ${SLV1 ? `vec3 n6 = texture2D(tN, vec2(p.x * 0.7 - p.y * 0.7, p.x * 0.7 + p.y * 0.7) / 7.3 + vec2(uTime * 0.013, -uTime * 0.009)).xyz * 2.0 - 1.0;
+          float ph = dc * mix(2.8, 1.45, uCwSc) - uTime * mix(2.2, 1.4, uCwSc) + n5.x * 5.2 + n6.y * 2.6;
+          float cr = sin(ph) * 0.65 + sin(dc * 0.87 + n6.x * 4.1) * 0.35;
+          d += (gd * cr * (0.45 + 0.35 * n5.y) * 0.42 + (n4.xy * 0.55 + n6.xy * 0.45) * 0.65) * uCwN * nr;` : `float ph = dc * mix(3.93, 1.75, uCwSc) - uTime * mix(2.2, 1.4, uCwSc) + n5.x * 2.5;   // detail-1 ≈ 1.6 m wavelets → detail-2 ≈ 3.6 m (resolved from the 87 m causeway camera)
           float cr = sin(ph); cr = mix(cr, sign(cr) * pow(abs(cr), 0.6), uCwSc);   // detail-2: sharper crests = more normal contrast
-          d += (gd * cr * (0.55 + 0.45 * n5.y) * 0.7 + n4.xy * 0.6) * uCwN * nr; }` : ''}
+          d += (gd * cr * (0.55 + 0.45 * n5.y) * 0.7 + n4.xy * 0.6) * uCwN * nr;`} }` : ''}
+        ${SLV1 ? `float isQcN = step(0.4, vMir) * step(vMir, 0.5);
+        vec2 qN1 = texture2D(tN, p / 19.0 + vec2(uTime * 0.003, -uTime * 0.002)).xy * 2.0 - 1.0;
+        vec2 qN2 = texture2D(tN, p / 5.7 - vec2(uTime * 0.006, uTime * 0.004)).xy * 2.0 - 1.0;
+        d += isQcN * (qN1 * 0.6 + qN2 * 0.4) * 0.055;` : ''}
         wN = normalize(vec3(d.x, 1.0, d.y));
         normal = normalize((viewMatrix * vec4(wN, 0.0)).xyz);
       }`)
@@ -898,6 +906,14 @@ async function build(scene, ctx) {
         float ob = mix(1.0, uOB, step(0.995, vMir));
         vec3 bodyL = outgoingLight; bodyL = mix(bodyL, vec3(dot(bodyL, vec3(0.2126, 0.7152, 0.0722))), uObD * step(0.995, vMir));
         bodyL *= mix(vec3(1.0), uQK, uQH * step(0.4, vMir) * step(vMir, 0.5) * (1.0 - smoothstep(uQH0, uQH1, cameraPosition.y - (${WL.toFixed(3)}))));
+        ${SLV1 ? `{ float isQcC = step(0.4, vMir) * step(vMir, 0.5);
+          if (isQcC > 0.5) {
+            float m79 = texture2D(tN, vWP.xz / 79.0).r, m27 = texture2D(tN, vWP.xz / 27.0 + vec2(0.37, 0.61)).g;
+            float blotch = (m79 * 0.65 + m27 * 0.35 - 0.5) * 0.22;
+            bodyL *= vec3(1.0 + blotch * 0.85, 1.0 + blotch, 1.0 + blotch * 1.15);
+            F = max(F, 0.03 + 0.16 * pow(1.0 - cosT, 4.0));
+          }
+        }` : ''}
         outgoingLight = mix(outgoingLight, bodyL * uBody * ob * (1.0 - F) + R * F, uMir);
         // r5 debug ?wdbg=1: water class (red = mirror 1 open/basin, green = 0.6 pond, blue = qicai 0.45) at a fixed
         // display level; ?wdbg=2: depth of this water sheet below WL (open −0.3 / far −0.6 / ponds 0) in the green channel
@@ -907,6 +923,7 @@ async function build(scene, ctx) {
       #include <opaque_fragment>`);
   };
   wmat.userData.hooks = ['slwater'];
+  if (SLV1) wmat.customProgramCacheKey = () => 'slwater-v1';
   const wmesh = new THREE.Mesh(mergeGeometries(wg), wmat); wmesh.receiveShadow = true; wmesh.name = 'sl-water';
   // r6: with the clip-plane mirror the update must not run nested inside the main render (three's global clipping state is set
   // per render() call, a nested render leaves its plane active for the rest of the outer pass) → run it just before the first
@@ -1458,7 +1475,26 @@ async function build(scene, ctx) {
       pave = new THREE.MeshStandardMaterial({ map: pt, color: 0xd4d2cc, roughness: 0.85 });
     } else pave = pbr('large_grey_tiles', 1.2, { color: 0xc9c5bd });
     const m = new THREE.Mesh(top, pave); m.receiveShadow = true; root.add(m);
-    const wl = new THREE.Mesh(walls(P.p, meta.water_level - 1.2, y + 0.35), new THREE.MeshStandardMaterial({ color: 0xbdb7ac, roughness: 0.85, side: THREE.DoubleSide }));
+    const wlMat = SLV1
+      ? new THREE.MeshStandardMaterial({ color: 0xa8a296, roughness: 0.92, side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ color: 0xbdb7ac, roughness: 0.85, side: THREE.DoubleSide });
+    if (SLV1) {
+      wlMat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWlP;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWlP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWlP;')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+          {
+            float hw = vWlP.y - (${WL.toFixed(3)});
+            float damp = 1.0 - 0.24 * (1.0 - smoothstep(0.0, 1.25, hw));
+            float saltLine = exp(-pow((hw - 0.14) / 0.11, 2.0)) * 0.14;
+            float seam = 1.0 - 0.16 * smoothstep(0.94, 1.0, abs(cos((vWlP.x + vWlP.z) * 1.5708)));
+            diffuseColor.rgb = diffuseColor.rgb * damp * seam + vec3(saltLine);
+          }`);
+      };
+      wlMat.customProgramCacheKey = () => 'sl-plat-wl-v1';
+    }
+    const wl = new THREE.Mesh(walls(P.p, meta.water_level - 1.2, y + 0.35), wlMat);
     wl.receiveShadow = true; root.add(wl);
     // r4: low grey stone balustrade along the arc (offline reference: square posts ≈2.2 m apart, thin balusters, a heavy top
     // rail, ≈1.1 m high, on a dark stone kerb) — replaces the r1 metal posts + tube
