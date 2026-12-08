@@ -348,3 +348,19 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
   - Result notice: https://www.bidcenter.com.cn/news-437301868-4.html
 - Scope and model cautions unchanged: the notice covers the Water Investment asset group (10 named operating sections, 14 named plant sites and the barium-salt branch assets); it does not list 盐化四厂. No survey boundary, acquisition date, CRS/datum, control-point report or actual deliverables have been obtained. Do not use this procurement as evidence for B02293 or the No.4 Plant without a boundary drawing proving overlap.
 - No building identity or geometry change follows from the procurement notice.
+
+
+## 2026-12-08 official Water Investment site and No.4 Plant survey-scope exclusion
+
+- Rechecked the Water Investment company's own official website search index. It lists both “无人机倾斜摄影公司遴选公告” (2026-08-14) and “无人机倾斜摄影公司遴选结果公示” (result announcement indexed in August 2026), confirming these notices were published on the asset-holder's own site rather than only mirrored by procurement aggregators.
+  - Official site: https://www.ycsstgs.com/
+  - Official-site indexed notice/result listing: https://www.ycsstgs.com/ (search-indexed company homepage/news listing; direct page navigation was not available in this retrieval session).
+- The official-site indexed result summary and the 2026-08-20 procurement result mirror both show evaluation on 2026-08-19 and a ranked list: 山西如虹如达智能科技有限公司 first, 运城市盐湖区悟空电子科技有限公司 second, 疆域科技山西有限公司 third. The accessible text says “经评审的投标人排序”; it does not explicitly identify a final selected contractor or show a signed contract. Preserve first-ranked status only.
+  - Result mirror: https://www.bidcenter.com.cn/enterprise/ycsswtzjskfyxgs/
+- The 2026-08-14 notice's detailed service scope lists ten named Water Investment sections, fourteen named plant sites and barium-salt branch assets. Cross-checking against 运政办函〔2026〕4号 shows these are the Water Investment asset group, while 盐化四厂 is separately assigned to 运发投集团. Salt Chemical No.4 Plant is not among the named fourteen plant sites.
+  - Procurement notice: https://www.bidcenter.com.cn/news-436245018-1.html
+  - Asset-recipient schedule: https://m12333.cn/policy/spede.html
+- Therefore, even if the Water Investment UAV model has since been completed, it is not evidence coverage for B02293. Do not infer No.4 Plant coverage from the generic phrase “盐湖工段、厂房遗址”; the enumerated scope controls unless a signed contract or survey boundary explicitly expands it.
+- New search of public procurement indexes for 运发投 + 盐化四厂 + asset appraisal / UAV / as-built drawings did not surface a No.4 Plant-specific survey contract, asset appraisal package or completion drawing. This remains a bounded public-index search result, not proof that no internal or non-indexed records exist.
+- Best next route remains a direct records request to 运发投 for the No.4 Plant handover inventory, georeferenced site boundary, 2026 heritage-activation design/contractor and as-built package. Separately, request from Water Investment only the survey deliverable metadata if useful for comparing adjacent Water Investment sites; do not treat it as a substitute for No.4 Plant data.
+- No new spatial control point or building identity match. B02293, B05534 and B06475 decisions unchanged; no class, footprint, facade or GLB changes.
