@@ -1,0 +1,29 @@
+{"schema": "yanhu-plan/1 · xsec calibration",
+ "method": "Esri World Imagery + Google satellite z19 (0.244 m/px at 35.0°N, both WGS-84-aligned), crop rotated along the road, metre ruler perpendicular, kerb lines read by eye (±1 m). Imagery = local reference only, not in repo. m = measured, 【估】 = estimate.",
+ "sites": [
+  {"id": "ZY-S", "road": "中银南路 (S of 红旗街)", "way": "w483894468", "lonlat": [111.00507, 35.031153], "osm_lanes": 4, "plan_m0": 23.0,
+   "measured": {"cw_m": 17.0, "median": "centre line, no island", "side_strip_m": 3.5, "frontage_m": 6.0}, "conf": "m ±1"},
+  {"id": "ZY-N", "road": "中银南路 (N part)", "way": "w215305019", "lonlat": [111.000731, 35.039965], "osm_lanes": null, "plan_m0": 30.0,
+   "measured": {"cw_m": 14.5, "lanes": 4, "median": "centre line", "side_strip_m": 1.5, "frontage_m": 6.5}, "conf": "m ±1"},
+  {"id": "JF-S", "road": "解放路 south (N0)", "way": "w141301345", "lonlat": [111.000197, 35.008766], "osm_lanes": null, "plan_m0": 9.5,
+   "measured": {"cw_m": 10.0, "per": "carriageway (pair)", "median_m": 1.0, "walk_m": 4.0}, "conf": "m ±1"},
+  {"id": "HD", "road": "河东东街", "way": "w483894486", "lonlat": [111.018958, 35.032199], "osm_lanes": 3, "plan_m0": 14.0,
+   "measured": {"cw_m": 8.75, "per": "direction (one asphalt 16 m Esri / 19 m Google, centre double line)", "green_belt_m": 14}, "conf": "m ±2 (tree shadow, imagery dates disagree)"},
+  {"id": "JC-W", "road": "机场大道 (W, near 中银路)", "way": "w483031782", "lonlat": [111.007491, 35.049517], "osm_lanes": 4, "plan_m0": 17.5,
+   "measured": {"cw_m": 14.5, "per": "carriageway (pair)", "median_m": 6.0, "frontage_m": 8.5, "side_strip_m": 1.5}, "conf": "m ±1"},
+  {"id": "JC-N", "road": "机场大道 (N, airport side)", "way": "w376494692", "lonlat": [111.034168, 35.081201], "osm_lanes": 4, "plan_m0": 17.5,
+   "measured": {"cw_m": 14.0, "per": "carriageway (pair)", "median_m": 5.0, "side_strip_m": 2.0, "path_m": 7.0}, "conf": "m ±1"},
+  {"id": "HQ-E", "road": "红旗东街 (E)", "way": "w229925806", "lonlat": [111.080731, 35.056211], "osm_lanes": null, "plan_m0": 14.0,
+   "measured": {"cw_m": 12.75, "per": "direction (one 25.5 m motor carriageway, centre line)", "sep_m": 3.0, "bike_m": 5.0, "walk_m": 4.0}, "conf": "m ±1"},
+  {"id": "GN-B", "road": "工农街 跨线桥 (deck)", "way": "w1037888499", "lonlat": [110.986226, 35.036796], "osm_lanes": 2, "plan_m0": 9.5,
+   "measured": {"cw_m": 7.75, "per": "direction (deck 15.5 m for 2 × 2 lanes, motor only; at-grade 辅路 both sides)"}, "conf": "m ±1.5"}
+ ],
+ "unusable": ["河东东街 w483897917 (building shadow)", "解放路 w483337316 at 0.4 (junction / turn bays)", "红旗东街 w357208501 (plaza, overlay failed)"],
+ "web": [
+  {"fact": "工农街 (圣惠路–中银路立交桥) 红线 50 m, 绿线 80 m; 机场大道 (中银路立交桥–运三高速) 红线 60 m, 绿线 100 m", "url": "http://www.dlztb.com/news/202003/05/21107.html", "date": "2020-03-05"},
+  {"fact": "机场大道 has a 机非隔离带 between motor lanes and the 非机动车道 (槐东路立交 works notice)", "url": "https://feng.ifeng.com/c/8yNz5LCpYQR", "date": "2026-11-26"},
+  {"fact": "中银路 (河东街–建北桥) 红线 45 m; 机动车道 and 非机动车道 separated by 花带石 (planter)", "url": "http://ty.bendibao.com/traffic/202132/50302.shtm", "date": "2021-04-14"},
+  {"fact": "中银南路 (老东街–银湖街) 红线 50 m", "url": "https://bid.10huan.com/2018/fb/201808/22/bid_6c10f72477ad9fa70a4778bfcdd0db9c.html", "date": "2018-08-22"},
+  {"fact": "红旗街 双向四车道 → 双向六车道 (2020), 机非隔离带改造; 解放路–人民路段 2013 已双向六车道", "url": "https://www.jjchem.net/hgjs/202212/122291503.html", "date": "2020 (运城晚报 repost)"},
+  {"fact": "樊邑路 次干道 红线 30 m = 18 m 一块板 双向4车道机非混合 + 2 × 6 m 人行道 (COL1 check: 4×3.25+2×2.0 = 17 m)", "url": "https://www.ycwenming.cn/2026-06/30/content_27108753.html", "date": "2026-06-30"}
+ ]}
