@@ -129,7 +129,7 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
         const P = (a, l) => [x + tx * a - tz * l * toJ, z + tz * a + tx * l * toJ];
         const L0 = lc - 0.075, L1 = lc + 0.075;
         quad([P(-4.5, L0), P(-1.5, L0), P(-1.5, L1), P(-4.5, L1)], WHITE);
-        const b = pos.length / 3; for (const [a, l] of [[-1.5, lc - 0.225], [0, lc], [-1.5, lc + 0.225]]) { const [px, pz] = P(a, l); vtx(px, pz, WHITE); } idx.push(b, b + 1, b + 2, b, b + 2, b + 1);
+        const b = pos.length / 3; for (const [a, l] of [[-1.5, lc - 0.225], [0, lc], [-1.5, lc + 0.225]]) { const [px, pz] = P(a, l); vtx(px, pz, WHITE); } idx.push(b, b + 1, b + 2);
         stat.arrow++;
       }
     }
@@ -153,6 +153,10 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
     }
   }
   if (!idx.length) return stat;
+  for (let t = 0; t < idx.length; t += 3) {   // every triangle up-facing (CCW from above): DoubleSide shading flips back faces' normals → rects/shafts drawn the other way round came out dark grey
+    const [i0, i1, i2] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3], ax = pos[i1] - pos[i0], az = pos[i1 + 2] - pos[i0 + 2], bx = pos[i2] - pos[i0], bz = pos[i2 + 2] - pos[i0 + 2];
+    if (az * bx - ax * bz < 0) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals();
