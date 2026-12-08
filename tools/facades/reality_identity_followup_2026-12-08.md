@@ -60,3 +60,16 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
   - Source: https://m.thepaper.cn/baijiahao_29572127
 - The publicly indexed contract notices expose contract summaries and PDF previews, but the accessible text does not provide a georeferenced as-built plan, boundary coordinates, or a structure schedule. No coordinate-level linkage to B05534 can be made from these records.
 - Updated decision: keep the B05534 conflict open. Do not reclassify the target as park or plaza, and do not alter its footprint. The decisive next source is the full technical tender/施工图 or a georeferenced as-built/orthophoto for the 2026 maintenance project.
+
+
+## 2026-12-08 historical visual-source review — Salt Chemical No. 4 Plant
+
+- The 2022-09-27 photo report “运城新打卡地！盐化工业遗址一览” explicitly identifies the location as the former Yuncheng Salt Chemical Yuanmingfen Branch / Salt Chemical No. 4 Plant. Its text states that the illustrated “before” photographs were taken in early 2019; the page includes several ground-level and elevated oblique views of the old brine/sodium-sulfate stockpile area, conveyor/pipeline structures, small brick utility buildings, and nearby workshop fabric.
+  - Source: https://www.sohu.com/a/588235054_238096
+  - Direct image examples: https://p1.itc.cn/q_70/images03/20220927/ad138c8075d34e78a816940fe6bb927f.jpeg ; https://p3.itc.cn/q_70/images03/20220927/9626c5d1e00d4e0390573b8c3c5ec2fa.jpeg ; https://p9.itc.cn/q_70/images03/20220927/6bf33c4086154e7cae5df63c87d8fbd9.jpeg ; https://p0.itc.cn/q_70/images03/20220927/54bb52c8df6a43e1b9c21eb8268a73b7.jpeg
+- A separate stock-footage listing describes a 2022-09 aerial video of the “山西运城盐工业文化博览园” / Salt Chemical No. 4 Plant, with listed resolution 5472×3078 at 29.97 fps. The listing confirms that a potentially useful aerial source exists, but the public page exposes only a low-resolution puzzle/preview image; the full video requires licensing and was not obtained or inspected.
+  - Source: https://www.vjshi.com/watch/9113859.html
+- The 2026-05-17 Shanxi government news repost confirms the Salt Dream Corridor east-section concept plan and says the former No. 4 Plant's old workshops are being preserved/renovated, with factory strengthening/removal and platform/station improvements underway. It does not publish the concept-plan drawing or a building-level schedule.
+  - Source: https://www.dt.gov.cn/dtszf/sxyw/202605/b0ff30000328483db373d0bb497e289b.shtml
+- Evidence assessment: these are useful site-level visual and chronology references, but the accessible 2019 images are oblique ground photography, not georeferenced orthophotos; the 2022 aerial video has not been acquired. None can currently be registered against B02293's 4,220.23 m² polygon. No direct identity match is established.
+- Decision unchanged: B02293 remains a former Salt Chemical No. 4 Plant industrial-heritage site candidate with unknown exact structure identity. No classification, footprint, facade, or GLB changes.
