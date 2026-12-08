@@ -309,7 +309,7 @@ if (new URLSearchParams(location.search).get('fc') !== '0') {
 window.__kitLay = KITLAY ? KITLAY.size : 0;
 buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heightAt, KITLAY);
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
-if (new URLSearchParams(location.search).get('busst') === '1') (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE });   // M4 busstop: 运城现代公交候车亭 (?busst=1, default off)
+if (new URLSearchParams(location.search).get('busst') === '1') await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE });   // M4 busstop: 运城现代公交候车亭 (?busst=1, default off)
 prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);
 if (new URLSearchParams(location.search).get('sl') === '1') await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (round 1, opt-in)
