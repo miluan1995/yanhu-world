@@ -8,7 +8,7 @@
 | 最新版本 | **v4** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | det-bldg-5 / 47be710 |
+| 分支 / 提交 | det-bldg-5 / 5376db4 |
 | 开关 | ?bldg2=1&bage=3 (默认关) |
 | 面数 hi / lo | per_bay 0 |
 | draws | 0 |
@@ -46,4 +46,4 @@
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: exists; impl = main 现有代码 |
 | v2 | 2026-12-08 | 2f7693d (R5 1ba0ed6 + R5b) | det-bldg-1 R5 (&bage=3): 砖逐行/逐块色差+过火/浅色/剥落砖、灰缝变黑+侵蚀阴影、窗下烟熏/窗头炉烟、雨水竖向冲刷、墙根 0.8–1.2 m 污带、泛碱盐霜、水泥补丁、剥落、旧白灰残迹(标语 R5b 去掉); 0 tex B 0 draw; off/bage=2 sha1 不变 |
 | v3 | 2026-12-08 | cf0bb7e | R5c: base 0–1 m camo fixed (grime band .80→.45 soft top, efflorescence α .32→.20 gradient, spalling .80–.95 / 0.18 m / ×.85, R4 salt-crust line off, tide ×.6, splash noise lower-freq) — bage=3 only |
-| v4 | 2026-12-08 | 47be710 | R5d: base camo source located (bdbg lo renders: kitAge3 I whitewash = hard 0.3×0.2 m noise-cut blobs ≤2 m) → soft ground-rising gradient, 0.5 m soft top, α .22→.12, no threshold; barcode soot softened (rain-wash meander + soft profile −18 %, window soot soft sides, R3/R4 sill-end streaks soft profile + .62→.42, R4 eave noise 0.6 m period); atlas white-tile school sill run-off 55 % / 1–3 m / −40 %, band ×.76 — bage=3 only |
+| v4 | 2026-12-08 | 5376db4 (R5d 47be710 + R5d.1) | R5d: base camo source located (bdbg lo renders: kitAge3 I whitewash = hard 0.3×0.2 m noise-cut blobs ≤2 m) → soft ground-rising gradient, 0.5 m soft top, α .22→.12, no threshold; barcode soot softened (rain-wash meander + soft profile −18 %, window soot soft sides, R3/R4 sill-end streaks soft profile + .62→.42, R4 eave noise 0.6 m period); atlas white-tile school sill run-off 55 % / 1–3 m / −40 %, band ×.76 — bage=3 only; R5d.1: cement patches lin .30→.19 weathered grey, 85 % cover (read as pale paper) |

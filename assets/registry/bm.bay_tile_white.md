@@ -8,7 +8,7 @@
 | 最新版本 | **v8** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | v5 |
-| 分支 / 提交 | det-bldg-5 / 47be710 |
+| 分支 / 提交 | det-bldg-5 / 5376db4 |
 | 开关 | ?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2, R5 &bage=3) |
 | 面数 hi / lo | 0 / 0 |
 | draws | 0 |
@@ -50,4 +50,4 @@
 | v5 | 2026-12-08 | 520c202 | det-bldg-1 R4 (&bage=2): 明显做旧(不保均值) + 逐楼色调 + 檐下冲刷带/墙根泛碱泛黄/补刷色块 + 防盗笼/晾衣/管线/加空调; 0 tex B 0 draw; off/bldg2/bage=1 sha1 不变 |
 | v6 | 2026-12-08 | 2f7693d (R5 1ba0ed6 + R5b) | det-bldg-1 R5 (&bage=3): 面砖墙按砖墙做旧(×.65)：逐块色差/掉砖露水泥、灰缝脏、窗下烟熏、雨水竖痕、墙根污带+盐霜、补丁; R4 色族只换色相(不拉亮度)，老楼 L* 目标 −3…−8; off/bage=2 sha1 不变 |
 | v7 | 2026-12-08 | cf0bb7e | R5c: same base-band softening (bage=3); non-kit white-tile atlas styles (school 9 / hospital 10 / civic 12 …): joint grime + ±5 % tile tone + dirty terracotta band + sill run-off (dirt 70 % / rust 30 %), base band .70→.35 |
-| v8 | 2026-12-08 | 47be710 | R5d: base camo source located (bdbg lo renders: kitAge3 I whitewash = hard 0.3×0.2 m noise-cut blobs ≤2 m) → soft ground-rising gradient, 0.5 m soft top, α .22→.12, no threshold; barcode soot softened (rain-wash meander + soft profile −18 %, window soot soft sides, R3/R4 sill-end streaks soft profile + .62→.42, R4 eave noise 0.6 m period); atlas white-tile school sill run-off 55 % / 1–3 m / −40 %, band ×.76 — bage=3 only |
+| v8 | 2026-12-08 | 5376db4 (R5d 47be710 + R5d.1) | R5d: base camo source located (bdbg lo renders: kitAge3 I whitewash = hard 0.3×0.2 m noise-cut blobs ≤2 m) → soft ground-rising gradient, 0.5 m soft top, α .22→.12, no threshold; barcode soot softened (rain-wash meander + soft profile −18 %, window soot soft sides, R3/R4 sill-end streaks soft profile + .62→.42, R4 eave noise 0.6 m period); atlas white-tile school sill run-off 55 % / 1–3 m / −40 %, band ×.76 — bage=3 only; R5d.1: cement patches lin .30→.19 weathered grey, 85 % cover (read as pale paper) |
