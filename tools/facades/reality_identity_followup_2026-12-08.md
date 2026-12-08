@@ -249,3 +249,20 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - These 2019 photos predate the 2020 shutdown/stockpile clearance and 2022 remediation, but the article does not provide exact camera coordinates or capture dates beyond “early 2019”. Do not use them as georeferenced survey imagery.
 - Candidate-matching protocol: use the stockpile boundary and conveyor alignment as a historical scene signature; search dated orthophotos/Wayback tiles around 2018–2020 for the same configuration; then compare the long shed, small brick service building, larger process building and stack positions. Require at least two independent spatial anchors before assigning a model ID.
 - Current status: these photos strengthen the historical visual inventory, but do not establish a match to B02293 or any other audited building. No class, footprint, facade or GLB change authorized.
+
+## 2026-12-08 historical organizational structure and project-record search
+
+- The 2019 asset appraisal report provides a more precise corporate/site history:
+  - The former 运城盐化局第四厂 was established in 1971.
+  - In September 1999 it merged with former No.3, No.7 and No.8 plants to form the Yuanmingfen Branch.
+  - In September 2013 the Yuanmingfen Branch merged with the former raw-materials branch to form the reorganized Yuanmingfen Branch.
+  - The 2019 report lists three refined-salt workshops, water/steam workshop, dissolution workshop, electrical/instrument workshop and finished-products workshop (seven workshops in total).
+  - The report identifies the branch's business as production/sale of Yuanmingfen, water-salt, raw salt, magnesium sulfate and magnesium chloride.
+  - Source: https://static.cninfo.com.cn/finalpage/2019-12-07/1207144099.PDF
+- The 2022-09-27 site report independently says the dissolution workshop occupies about 65 mu and the former water-salt stockpile was east of it. The 2019 corporate report's seven-workshop list is an organizational inventory, not a georeferenced list of seven separate building footprints. Do not infer seven model building IDs from seven workshop names.
+  - Source: https://www.sohu.com/a/588235054_238096
+- Targeted public-web searches for exact phrases “水硝料场 生态环境整治”, “盐化工业遗址 运城建投 招标”, “盐化四厂 货运月台 加固 修缮”, and “盬畔·星空 设计 施工 中标” surfaced the two site-report sources but no primary procurement notice, award, design contract, contractor announcement, completion acceptance or georeferenced drawings for the 2022 pond works or later freight-platform repair.
+- This is a search-bounded negative result, not proof that project records are absent. Likely next route is direct public-information inquiry to the relevant state-owned asset operators / competent archive holders, asking for project title, approval number, design unit, construction unit, completion date and as-built plan.
+- Identity implication: former No.4 Plant and later Yuanmingfen Branch are related but not identical organizational labels. The 1999/2013 consolidations mean an old building's original workshop name may not map one-to-one to the 2019 branch organizational chart.
+- No new spatial control point, surveyed coordinate, cadastral polygon or building-ID crosswalk was found in this round. The 2019 photos remain oblique visual evidence only.
+- Decision unchanged: no classification, footprint, facade, or GLB changes.
