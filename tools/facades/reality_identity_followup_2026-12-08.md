@@ -312,3 +312,25 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - The Water Investment company website identifies its own water-sector survey/design subsidiaries and surveying capability, but that corporate profile does not establish that any subsidiary performed this specific photogrammetry contract. The selected vendor name and deliverables have not yet been extracted from the result notice.
 - Research action: treat the survey as a separate archive lead for the Water Investment recipient assets. Seek the notice attachment/result PDF, selected vendor, survey boundary, acquisition date, coordinate reference system, GSD/accuracy, point cloud/mesh/orthophoto deliverables and data custodian. Do not apply it to B02293 or the No.4 Plant until the survey boundary explicitly demonstrates coverage.
 - Model implication: no new geospatial control point or building-ID crosswalk for B02293/B05534/B06475. Keep all current classifications and geometry unchanged.
+
+
+
+## 2026-12-08 Water Investment photogrammetry procurement — scope and ranked bidders extracted
+
+- The 2026-08-14 procurement notice is more specific than the homepage summary. Its stated service is UAV fine oblique-photography 3D modelling for the Water Investment-held salt-chemical assets, including:
+  - 10 operating sections: 一工段、三工段、四工段、五工段、六工段、十二工段、十三工段、十四工段、十五工段、十六工段;
+  - 14 plant sites: 盐化一厂、二厂、三厂、五厂、六厂、七厂、八厂、十厂、十一厂、十二厂、劳服一厂、劳服二厂、底张化工厂、联碱旧址;
+  - assets of the 钡盐分公司 (the indexed notice text obscures part of this phrase, so the exact asset descriptor still needs the original notice/attachment).
+- The notice says the service period runs from contract signing until delivery of the electronic 3D model and follow-up services. It does not expose in the indexed copy a survey polygon, coordinate reference system, accuracy/GSD, point-cloud or orthophoto delivery list, or a named model file format.
+  - Notice text mirror: https://www.bidcenter.com.cn/news-436245018-1.html
+  - Official Water Investment notice index: https://www.ycsstgs.com/
+- The result notice says evaluation was held on 2026-08-19 and lists ranked bidders:
+  1. 山西如虹如达智能科技有限公司
+  2. 运城市盐湖区悟空电子科技有限公司
+  3. 疆域科技山西有限公司
+  - Search-indexed result text: https://www.bidcenter.com.cn/enterprise/ycsswtzjskfyxgs/
+  - Official company site also indexes the result announcement: https://www.ycsstgs.com/
+- Wording caution: the accessible result text says “经评审的投标人排序” and gives the ranking. It does not show an explicit “成交人/中选单位” sentence or contract award amount in the retrieved text. Therefore record 山西如虹如达智能科技有限公司 as first-ranked bidder, not as a confirmed signed contractor until the complete result notice/contract verifies the award.
+- This procurement scope aligns with the Water Investment asset group (10 sections + 14 plant sites + additional barium-salt assets), not the separately transferred No.4 Plant asset group. The 14 listed plant sites do not include 盐化四厂. The survey cannot be treated as coverage of B02293 or the No.4 Plant unless a later boundary drawing explicitly demonstrates otherwise.
+- Next acquisition priority: obtain the full original notice and result attachments, then contract/technical proposal or acceptance package. Request the survey boundary, flight/acquisition date, coordinate system and geodetic datum, control-point report, GSD/accuracy, deliverable inventory (oblique images, DOM/orthophoto, DSM/DEM, dense point cloud, textured mesh/LOD model), metadata and custodian. First-ranked bidder's technical proposal may identify deliverables, but do not assume those items were contractually required.
+- Model decision: this is now a strong lead to a measurable 3D archive for the Water Investment assets, but still no survey polygon, georeferenced control point or B02293 crosswalk. B02293 remains unmatched; B05534 and B06475 remain unchanged. No classification, footprint, facade or GLB changes.
