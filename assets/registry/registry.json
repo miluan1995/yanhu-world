@@ -1,6 +1,6 @@
 {
  "schema": "yanhu-asset/1",
- "updated": "2026-12-08 05:00 CST",
+ "updated": "2026-12-08 18:05 CST",
  "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
  "refs": {
   "main": "f887184",
@@ -5050,6 +5050,231 @@
     }
    ],
    "next": "I2 骑行/解锁 (解锁卡、头盔、P点还车); v2 真实小蓝网格 (保留 presets.js 尺寸 + seat_/entry_ empties)"
+  },
+  {
+   "id": "mat.paving_grey",
+   "zh": "城市铺装灰（规划地面）",
+   "category": "地面",
+   "version": "v1",
+   "status": "branch_only",
+   "branch": "city-ground-g4-1",
+   "commit": "—",
+   "flag": "?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/）",
+   "live_version": null,
+   "sources": [
+    {
+     "path": "app/src/modules/ground4.js",
+     "functions": [
+      "g4On",
+      "g4Tile",
+      "g4Hook"
+     ]
+    },
+    {
+     "path": "pipeline/build_city.py",
+     "functions": []
+    },
+    {
+     "path": "app/src/city.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "M2 R0: 权重图 r 通道; 着色器在世界坐标铺 2 m 重复的 large_grey_tiles, 冷调 tint (0.97,1.0,1.05) + 23 m 大尺度明暗; 随像素覆盖变大渐隐到贴图均值（mip 10 单 texel）, 消除 2 m 周期的点阵; 规划未占部分保留旧栅格（权重 1−r−g−b）; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格（规划地块是分区范围而非无路范围: 1422 条硬道路中 799 条在地块内 >20 m, 合计约 200 km）",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/tex/large_grey_tiles_Diffuse.jpg",
+     "slot": "paving",
+     "size": "1024²",
+     "bytes": 198521,
+     "licence": "CC0 Poly Haven"
+    },
+    {
+     "file": "app/public/data/city_p/t_r_c_g4.png（66 张, 构建产物, 不入库）",
+     "slot": "g4 weight (r/g/b = 三种地面)",
+     "size": "1024² RGB",
+     "bytes": 939640,
+     "licence": "own (pipeline/build_city.py 生成)"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": "本地 A/B 5 机位（俯视 500 m / 斜视 140 m / 低空 45 m / 街面 7.6 m / 全景 900 m）: ?city=1&plan=1 对 ?city=1&plan=1&g4=1, GL 0, 铺装 2 m 周期点阵已消除",
+    "image": "本地 D:\\yanhu-build\\cmp_demo_*.png（不入库）"
+   },
+   "research": null,
+   "report": null,
+   "spec": [
+    "OLD/COM/CIV 地块 → 铺装",
+    "RES 地块内建筑轮廓 6 m 环带 → 铺装（【估】, 带宽 G4_BAND_M）"
+   ],
+   "gaps": [
+    "未进 tools/shots 门禁: city_p/ 为构建产物不入库, 门禁机需先跑 pipeline",
+    "只裁车行道: 步行道/小路/路缘带仍随地块刷成铺装",
+    "铺装颜色/亮度未做参考照片 ΔE 校准【待确认】"
+   ],
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-08",
+     "commit": "— (city-ground-g4-1 未提交)",
+     "what": "M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关"
+    }
+   ],
+   "next": "R1: 道路/地块边界裁切; 参考照片校色; 评估默认开"
+  },
+  {
+   "id": "mat.turf",
+   "zh": "草地底色（规划地面）",
+   "category": "地面",
+   "version": "v1",
+   "status": "branch_only",
+   "branch": "city-ground-g4-1",
+   "commit": "—",
+   "flag": "?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/）",
+   "live_version": null,
+   "sources": [
+    {
+     "path": "app/src/modules/ground4.js",
+     "functions": [
+      "g4On",
+      "g4Tile",
+      "g4Hook"
+     ]
+    },
+    {
+     "path": "pipeline/build_city.py",
+     "functions": []
+    },
+    {
+     "path": "app/src/city.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "M2 R0: 权重图 g 通道; 仅反照率（草叶由 grass.js / ve.turf 负责）: 两档绿 0x5c743c / 0x4e6634 + 37 m / 90 m / 3.1 m / 0.31 m 四层噪声, 细层随像素覆盖渐隐防闪; 规划未占部分保留旧栅格; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/data/city_p/t_r_c_g4.png（66 张, 构建产物, 不入库）",
+     "slot": "g4 weight (r/g/b = 三种地面)",
+     "size": "1024² RGB",
+     "bytes": 939640,
+     "licence": "own (pipeline/build_city.py 生成)"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": "本地 A/B 5 机位（俯视 500 m / 斜视 140 m / 低空 45 m / 街面 7.6 m / 全景 900 m）: ?city=1&plan=1 对 ?city=1&plan=1&g4=1, GL 0, 铺装 2 m 周期点阵已消除",
+    "image": "本地 D:\\yanhu-build\\cmp_demo_*.png（不入库）"
+   },
+   "research": null,
+   "report": null,
+   "spec": [
+    "PARK/GRN 地块 → 草地",
+    "RES 地块 → 草地（建筑轮廓 6 m 环带除外）"
+   ],
+   "gaps": [
+    "未进 tools/shots 门禁（同上）",
+    "与 ve.turf 草叶层的衔接未做（城市地块目前只有底色）【推断】",
+    "绿色饱和度/明度未做参考照片 ΔE 校准【待确认】"
+   ],
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-08",
+     "commit": "— (city-ground-g4-1 未提交)",
+     "what": "M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关"
+    }
+   ],
+   "next": "R1: 与 ve.turf 草叶衔接; 参考照片校色"
+  },
+  {
+   "id": "mat.bare_soil",
+   "zh": "裸土（规划地面）",
+   "category": "地面",
+   "version": "v1",
+   "status": "branch_only",
+   "branch": "city-ground-g4-1",
+   "commit": "—",
+   "flag": "?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/）",
+   "live_version": null,
+   "sources": [
+    {
+     "path": "app/src/modules/ground4.js",
+     "functions": [
+      "g4On",
+      "g4Tile",
+      "g4Hook"
+     ]
+    },
+    {
+     "path": "pipeline/build_city.py",
+     "functions": []
+    },
+    {
+     "path": "app/src/city.js",
+     "functions": []
+    }
+   ],
+   "impl_note": "M2 R0: 权重图 b 通道; 黄土两档 0x9a8568 / 0x86715a + 29 m / 90 m / 3.1 m / 0.31 m 四层噪声, 细层随像素覆盖渐隐防闪; 规划未占部分保留旧栅格; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格",
+   "tris": {
+    "hi": null,
+    "lo": null,
+    "other": null
+   },
+   "draws": 0,
+   "textures": [
+    {
+     "file": "app/public/data/city_p/t_r_c_g4.png（66 张, 构建产物, 不入库）",
+     "slot": "g4 weight (r/g/b = 三种地面)",
+     "size": "1024² RGB",
+     "bytes": 939640,
+     "licence": "own (pipeline/build_city.py 生成)"
+    }
+   ],
+   "lod_m": null,
+   "dims": null,
+   "variants": null,
+   "lookdev": {
+    "shots": [],
+    "latest_run": "本地 A/B 5 机位（俯视 500 m / 斜视 140 m / 低空 45 m / 街面 7.6 m / 全景 900 m）: ?city=1&plan=1 对 ?city=1&plan=1&g4=1, GL 0, 铺装 2 m 周期点阵已消除",
+    "image": "本地 D:\\yanhu-build\\cmp_demo_*.png（不入库）"
+   },
+   "research": null,
+   "report": null,
+   "spec": [
+    "OPEN 地块 → 裸土"
+   ],
+   "gaps": [
+    "未进 tools/shots 门禁（同上）",
+    "VIL/IND/FARM/SALT/WATER/AIR/TRN 仍为旧栅格（R1）",
+    "土色未做参考照片 ΔE 校准【待确认】"
+   ],
+   "history": [
+    {
+     "v": "v1",
+     "date": "2026-12-08",
+     "commit": "— (city-ground-g4-1 未提交)",
+     "what": "M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关"
+    }
+   ],
+   "next": "R1: 村庄/工业/农田地面; 参考照片校色"
   }
  ]
 }
