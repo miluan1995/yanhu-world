@@ -595,7 +595,13 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
     c *= mix(vec3(1.0), vec3(0.80, 0.74, 0.58), tide * 0.6 * mix(0.5, 1.0, age) * wall);`)
   .replace(`    c = mix(c, vec3(0.62, 0.60, 0.54), crust * 0.55 * age * wall);`, `    // R5c: R4 salt-crust line off under bage=3`)
   .replace(`(0.7 + 0.6 * kVN(vec2((wp.x + wp.z) * 3.0, hM * 9.0)))`, `(0.85 + 0.3 * kVN(vec2((wp.x + wp.z) * 1.2, hM * 4.0)))`);
-export const KIT_GLSL = BAGE3 ? KIT_GLSL5 : BAGE2 ? KIT_GLSL4 : (BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1));
+// R5d TEMP debug (bage=3 only, &bdbg=bitmask; removed in the fix commit): 1 = I whitewash off, 2 = B soot clusters off, 4 = kitAge3 off
+const BDBG = BAGE3 ? (parseInt(Q.get('bdbg') || '0', 10) || 0) : 0;
+const KIT_GLSL5D = !BDBG ? KIT_GLSL5 : KIT_GLSL5
+  .replace(`if (low && age > 0.6 && kR(0.0, 0.0, seed, 98.0) < 0.45) {`, (BDBG & 1) ? `if (false) {` : `if (low && age > 0.6 && kR(0.0, 0.0, seed, 98.0) < 0.45) {`)
+  .replace(`  c *= 1.0 - 0.24 * bw * age * smoothstep(0.42, 0.78, bl);`, (BDBG & 2) ? `` : `  c *= 1.0 - 0.24 * bw * age * smoothstep(0.42, 0.78, bl);`)
+  .replace(`  if (gAgP > 0.5) return c;                                                           // shop podium: untouched`, (BDBG & 4) ? `  return c;` : `  if (gAgP > 0.5) return c;                                                           // shop podium: untouched`);
+export const KIT_GLSL = BAGE3 ? KIT_GLSL5D : BAGE2 ? KIT_GLSL4 : (BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1));
 // facades.js map_fragment prelude under BLDG2: view ray → facade (u, v) shift per metre of recess depth (uniform flow, before kitFacade)
 export const KIT_PX_GLSL = `{ vec3 kq = -vViewPosition, kp1 = dFdx(kq), kp2 = dFdy(kq); vec2 kd1 = dFdx(fu), kd2 = dFdy(fu);
   float kdet = kd1.x * kd2.y - kd2.x * kd1.y; vec3 kN = normalize(cross(kp1, kp2)), kV = normalize(vViewPosition);
