@@ -22,7 +22,7 @@ WASD/方向键 移动 · Shift 跑 · 空格 跳 · 鼠标拖动 转视角 · �
 
 ## 合并规则 / 渲染门禁
 - `main` 只做快进（FF）推送，且只能推到**该 head sha 上的 push 门禁（Render gate, `.github/workflows/ci-gate.yml`）已绿**的提交；Pages（`pages.yml`）随 `main` 自动部署。
-- 自托管 GPU 门禁由 `wb-2060s`（RTX 2060 SUPER）与 `gpu3-3070`（RTX 3070，Edge 无头均值约 26 s/张）执行，对比 `tools/cine/baselines/` 基线，dFLIP 容差 `.015`；只在推送非 `main` 分支和手动触发时运行（公开仓库自托管 runner 永不跑 `pull_request`）。详见 `tools/cine/baselines/README.md`。
+- 自托管 GPU 门禁由 `wb-2060s`（RTX 2060 SUPER）执行（`gpu3-3070` RTX 3070 已注册，目前离线待管理员恢复），对比 `tools/cine/baselines/` 基线，dFLIP 容差 `.015`；只在推送非 `main` 分支和手动触发时运行（公开仓库自托管 runner 永不跑 `pull_request`）。详见 `tools/cine/baselines/README.md`。
 
 ## 路线图（M0 → M7）
 `M0 总规划研究` ✅ → `M1 规划入库 (?plan=1)` ✅ → `M2 城市地面 (G4)` → `M3 路断面/立交桥高` → `M4 街道摆件缺口` → `M5 建筑语义与逐街批产` → `M6 P2–P8 扩展` → `M7 北区`
