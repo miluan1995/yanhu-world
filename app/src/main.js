@@ -393,7 +393,8 @@ let vy = 0, heading = Math.PI, onGround = true;
 const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
-const VEH = new URLSearchParams(location.search).get('veh') === '1'; let veh = null;
+const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
+const VEH = _IS_SHOT ? _QPLAY.get('veh') === '1' : _QPLAY.get('veh') !== '0'; let veh = null;
 { const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = heightAt(pos.x, pos.z); } }
 // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
 // module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road|furn (or &shot=lookdev_<name>) = fixed camera of review shot
@@ -410,7 +411,7 @@ let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.g
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
   const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
   document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();
-if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #panel,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump{display:none!important}'; document.head.appendChild(st); }
+if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #topbar,body.shot #panel,body.shot #tpmenu,body.shot #toast,body.shot #photoexit,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump{display:none!important}'; document.head.appendChild(st); }
 window.__frames = 0;
 // pass 2: probe-grid sky occlusion, baked once after the GLBs are in (?gi=0 off; ?gi=plaza → that grid only)
 // r8: off by default on the salt-lake strip (?sl=1): the probe grids cover only 钟楼广场 / 盬街 in the city, yet the bake
@@ -421,7 +422,7 @@ window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the 
 ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '3') veh.modeKey(k === '1' ? 'walk' : 'car'); else veh.key(k); } return; } if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
 // map-1 (?map=1, default off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
 let MAPUI = null;
-if (new URLSearchParams(location.search).get('map') === '1') import('./map/minimap.js').then(m => m.initMap({ base: BASE, landmarks, isMobile,
+if (_IS_SHOT ? _QPLAY.get('map') === '1' : _QPLAY.get('map') !== '0') import('./map/minimap.js').then(m => m.initMap({ base: BASE, landmarks, isMobile,
   getPos: () => (shotCam ? shotCam.t : pos),   // shot cameras: centre on the look-at point (aerial cams sit 300+ m back)
   getBearing: () => (shotCam ? Math.atan2(shotCam.t.x - shotCam.p.x, shotCam.p.z - shotCam.t.z) : Math.PI - heading) }))
   .then(u => { MAPUI = u; u.onToggle = (on) => { if (on) ctl.keys.clear(); }; }).catch(e => console.warn('map init failed', e));
@@ -429,6 +430,76 @@ if (new URLSearchParams(location.search).get('map') === '1') import('./map/minim
 // ---------- weather / time ----------
 const weather = new Weather(scene, isMobile);
 
+// ux-launch: collapsible control drawer, 6-landmark teleport, and 1-click photo mode (P / Esc)
+{
+  const panelEl = document.getElementById('panel'), tpMenu = document.getElementById('tpmenu');
+  const ctrlBtn = document.getElementById('ctrlbtn'), tpBtn = document.getElementById('tpbtn');
+  const photoBtn = document.getElementById('photobtn'), photoExit = document.getElementById('photoexit');
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  const showToast = (title, desc) => {
+    if (!toastEl) return;
+    toastEl.innerHTML = '<b>' + title + '</b><br>' + desc;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3800);
+  };
+  const togglePhoto = (force) => {
+    const on = typeof force === 'boolean' ? force : !document.body.classList.contains('photo');
+    document.body.classList.toggle('photo', on);
+    if (on) { panelEl?.classList.remove('open'); tpMenu?.classList.remove('open'); ctrlBtn?.classList.remove('on'); tpBtn?.classList.remove('on'); }
+    if (MAPUI?.el) MAPUI.el.style.display = on ? 'none' : '';
+  };
+  ctrlBtn?.addEventListener('click', () => {
+    const open = panelEl.classList.toggle('open'); ctrlBtn.classList.toggle('on', open);
+    if (open) { tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on'); }
+  });
+  tpBtn?.addEventListener('click', () => {
+    const open = tpMenu.classList.toggle('open'); tpBtn.classList.toggle('on', open);
+    if (open) { panelEl?.classList.remove('open'); ctrlBtn?.classList.remove('on'); }
+  });
+  photoBtn?.addEventListener('click', () => togglePhoto(true));
+  photoExit?.addEventListener('click', () => togglePhoto(false));
+  addEventListener('keydown', (e) => {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'p' || e.key === 'P') togglePhoto();
+    else if (e.key === 'Escape' && document.body.classList.contains('photo')) togglePhoto(false);
+  });
+  // Verified Zhonglou-local coordinates from tools/shots/shots.json
+  const SPOTS = {
+    zhonglou: { name: '运城钟楼广场', desc: '老城中轴原点 · 步行可达鼓楼与盬街', spawn: true, needSl: false },
+    platform: { name: '盐湖大道 · 圆形观景台', desc: '七彩盐池与天空之镜黄金观景点', lx: 1086, lz: 2890, yaw: 3.1, needSl: true },
+    rainbow:  { name: '盐湖彩虹门 · 七彩路', desc: '跨度 52.5 m 彩虹拱门与 50 m 跨湖堤路', lx: 1016, lz: 2980, yaw: 2.9, needSl: true },
+    temple:   { name: '池神庙（三大殿）', desc: '盐湖北岸全国重点文物保护单位', lx: 495, lz: 1055, yaw: 0.3, needSl: true },
+    hongqi:   { name: '红旗街商业核心', desc: '1:1 实景配色商业街区与行道树带', lx: 700, lz: -355, yaw: -1.5, needSl: false },
+    guandi:   { name: '解州关帝庙', desc: '武庙之祖 · 御书楼与春秋楼中轴线', lx: -16550, lz: 6355, yaw: 0.5, needSl: true }
+  };
+  const zlRef = landmarks.find(l => l.kind === 'zhonglou');
+  const toWorld = (lx, lz) => {
+    if (!zlRef) return [lx, lz];
+    const c = Math.cos(zlRef.rot || 0), s = Math.sin(zlRef.rot || 0);
+    return [zlRef.x + lx * c + lz * s, zlRef.z - lx * s + lz * c];
+  };
+  const goSpot = (id) => {
+    const sp = SPOTS[id]; if (!sp) return;
+    const hasSl = new URLSearchParams(location.search).get('sl') === '1';
+    if (sp.needSl && !hasSl) {
+      const u = new URL(location.href); u.searchParams.set('sl', '1'); u.searchParams.set('spot', id);
+      location.href = u.toString(); return;
+    }
+    let wx, wz;
+    if (sp.spawn) { wx = world.spawn.x; wz = world.spawn.z; ctl.yaw = world.spawn.yaw ?? 0; }
+    else { [wx, wz] = toWorld(sp.lx, sp.lz); ctl.yaw = sp.yaw ?? 0; }
+    pos.set(wx, groundAtW(wx, wz) + 0.1, wz); heading = ctl.yaw + Math.PI;
+    player.position.copy(pos); window.__snapCam = true;
+    const pe = document.getElementById('place'); if (pe) pe.textContent = sp.name;
+    tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on');
+    showToast(sp.name, sp.desc);
+  };
+  tpMenu?.addEventListener('click', (e) => { const b = e.target.closest('button[data-tp]'); if (b) goSpot(b.dataset.tp); });
+  const initSpot = new URLSearchParams(location.search).get('spot');
+  if (initSpot && SPOTS[initSpot] && !shotCam) setTimeout(() => goSpot(initSpot), 300);
+}
 document.getElementById('panel').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.m) { if (veh) veh.modeKey(b.dataset.m); else if (!VEH) setMode(b.dataset.m); }
