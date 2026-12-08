@@ -87,6 +87,22 @@ by default, because they would swallow the surface behind them and the error wou
 so the ranking is meaningless until they are replaced with samples from the reference corpus. That corpus stays
 local - reference pixels never enter this repository.
 
+## Comparing a photo of the place with our render
+
+`tools/cine/qa/place_colour.py` compares a photograph of the real place with a render over
+normalised rectangles. The photo box and the render box can be different, because the photo is
+usually taken from another spot - what has to match is the scene element, not the framing. With
+a material-id pass the tool also names the surfaces our render puts in that rectangle and the
+dE00 of each against the photo. See `docs/real-vs-render.md` for the measured comparison of the
+gate shots (the first one: the lake water is 20 dE00 away from the real shallow water).
+
+```
+python3 tools/cine/qa/place_colour.py --render tools/cine/baselines/causeway_noon.png \
+    --matid <local matid>.png --legend <local legend>.json --reference <local photo>.jpg \
+    --region "sky=0.05,0.02,0.95,0.22|0.05,0.01,0.95,0.17" --out out/
+python3 tools/cine/qa/place_colour.py --selftest
+```
+
 ## FLIP attribution (which surface costs how much FLIP)
 
 FLIP is the north-star metric - every gate shot has to reach <= 0.30 against the real photo - but it
