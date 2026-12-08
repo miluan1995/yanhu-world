@@ -311,6 +311,7 @@ buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heigh
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
 if (new URLSearchParams(location.search).get('busst') === '1') await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE });   // M4 busstop: 运城现代公交候车亭 (?busst=1, default off)
 if (new URLSearchParams(location.search).get('yctex') === '1') await (await import('./modules/yctex.js')).init(scene, { roads, heightAt });   // M3/M4 yctex: 运城正交井盖贴花与芦苇灌木插片 (?yctex=1, default off)
+if (new URLSearchParams(location.search).get('glbkit') === '1') await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting });   // M4 glbkit: CC0 真实低模车流与街具 (?glbkit=1, default off)
 prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);
 if (new URLSearchParams(location.search).get('sl') === '1') await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (round 1, opt-in)
@@ -326,6 +327,7 @@ if (new URLSearchParams(location.search).get('sl') === '1') (await import('./rin
 if (new URLSearchParams(location.search).get('sl') === '1') import('./ridge.js').then(m => m.init(scene, { base: BASE })).catch(e => console.warn('ridge', e));
 // city-10: 盐湖区 north of the far grid (district.js: GLO-30 band terrain + OSM roads; 舜帝陵 / 机场 / footprints near only); ?district=0 off
 if (new URLSearchParams(location.search).get('sl') === '1') import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
+if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -414,6 +416,8 @@ const LOOKDEV = { veg: '1080.2,-39.2,3064.9,1074.3,-37.9,3065.7,62', road: '1069
   furnkit: '1098.0,-39.2,3310.3,1088.3,-38.6,3279.7,55',
   marks: '1085.0,-34.0,3138.9,1079.1,-41.0,3117.7,55' };   // marks (module-m3b M1 r1): 7 m over the northbound lanes at st 1134 looking north over the diamonds (st 1120) and arrows (st 1099)   // furnkit: eye level on the west walk (st 1304) looking along the opt-in M3 kit board (signs, guardrails, railings)
 let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.get('cam') || LOOKDEV[sp.get('lookdev') || (sp.get('shot') || '').replace(/^lookdev_/, '')];
+  const lmCamName = sp.get('lmcam');
+  if (lmCamName && window.__cityLandmarks?.getLmCam) { const c = window.__cityLandmarks.getLmCam(lmCamName); if (c) { document.body.classList.add('shot'); return c; } }
   if (SHOTQ === 'lookdev_bldg' && LDB.length) { const bc = sp.get('bcam'), c = (bc && KIT_LOOKDEV.near[bc]) || KIT_LOOKDEV.cam, g = heightAt(c[0], c[2]);   // module-m4 M4 lookdev camera (world metres); det-bldg-1 R0: &bcam=2|15|80 = 2 / 15 / 80 m from the LD1 slab facade
     document.body.classList.add('shot'); return { p: new THREE.Vector3(c[0], g + c[1], c[2]), t: new THREE.Vector3(c[3], g + c[4], c[5]), fov: c[6] }; }
   if (!q) return null;
@@ -481,7 +485,13 @@ const weather = new Weather(scene, isMobile);
     rainbow:  { name: '盐湖彩虹门 · 七彩路', desc: '跨度 52.5 m 彩虹拱门与 50 m 跨湖堤路', wx: 2050.5, wz: 2504.2, yaw: -1.18, needSl: true },
     temple:   { name: '池神庙（三大殿）', desc: '盐湖北岸全国重点文物保护单位', wx: 769.5, wz: 824.0, yaw: 0, needSl: true },
     hongqi:   { name: '红旗街商业核心', desc: '1:1 实景配色商业街区与行道树带', lx: 700, lz: -355, yaw: -1.5, needSl: false },
-    guandi:   { name: '解州关帝庙', desc: '武庙之祖 · 御书楼与春秋楼中轴线', lx: -16550, lz: 6355, yaw: 0.5, needSl: true }
+    guandi:   { name: '解州关帝庙', desc: '武庙之祖 · 御书楼与春秋楼中轴线', lx: -16550, lz: 6355, yaw: 0.5, needSl: true },
+    museum:   { name: '运城博物馆', desc: '可步入序厅 · 西周青铜圆鼎与《大河之东》', wx: 3188.1, wz: -2635.1, yaw: -1.23, needSl: true },
+    wanda:    { name: '运城万达广场', desc: '可步入三层挑空中庭 · 扶梯与商铺', wx: 2910.9, wz: -3122.0, yaw: -1.31, needSl: true },
+    station:  { name: '运城站（关公广场）', desc: '1987 经典站房 · 深古铜关公雕塑与候车室', wx: -535.6, wz: -1248.4, yaw: 0.25, needSl: false },
+    nanfeng:  { name: '南风广场主雕塑', desc: '城市中心地标 · 凤凰主题广场', wx: 652.3, wz: -1413.4, yaw: 0.34, needSl: false },
+    northstation: { name: '运城北站（大西高铁）', desc: '晋派重檐斗拱站房 · 12306 候车大厅', wx: -1210.7, wz: -9332.0, yaw: 0.22, needSl: true },
+    airport:  { name: '运城盐湖国际机场', desc: '展翅钛银航站楼 · 可步入出发大厅', wx: 4152.9, wz: -11297.9, yaw: 0.14, needSl: true }
   };
   const zlRef = landmarks.find(l => l.kind === 'zhonglou');
   const toWorld = (lx, lz) => {
@@ -500,6 +510,7 @@ const weather = new Weather(scene, isMobile);
     if (sp.spawn) { wx = world.spawn.x; wz = world.spawn.z; ctl.yaw = world.spawn.yaw ?? 0; }
     else if (sp.wx !== undefined) { wx = sp.wx; wz = sp.wz; ctl.yaw = sp.yaw ?? 0; }
     else { [wx, wz] = toWorld(sp.lx, sp.lz); ctl.yaw = sp.yaw ?? 0; }
+    window.__cityLandmarks?.tick?.(id);
     pos.set(wx, groundAtW(wx, wz) + 0.1, wz); heading = ctl.yaw + Math.PI;
     player.position.copy(pos); window.__snapCam = true;
     const pe = document.getElementById('place'); if (pe) pe.textContent = sp.name;
@@ -642,7 +653,7 @@ function buildFarLOD() {
 // are resident): the player physics below (same speed, radius, gravity, ground and wall push-out as the frame loop) is stepped
 // at a fixed 50 ms for `dist` m along the shot camera's heading on the city tiles; every 10 m the collision ground is checked
 // against the rendered surface (downward ray onto the city meshes). Then the player is left at the end with the chase camera.
-const groundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; const baseH = (CITY && !inN ? CITY.heightAt(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
+const groundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; const baseH = (CITY && !inN ? CITY.heightAt(x, z) : null) ?? (window.__lmDistrictH && !inN ? window.__lmDistrictH(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
 window.__walkTest = (kind = 'walk', dist = 200) => {
   if (!shotCam) return { err: 'no shot camera' }; if (!MODES[kind]) kind = 'walk';
   const Mo = MODES[kind], dx = shotCam.t.x - shotCam.p.x, dz = shotCam.t.z - shotCam.p.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
@@ -702,13 +713,13 @@ renderer.setAnimationLoop(() => {
     const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag;
   } else { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
   const E = world.extent, inN = (x, z) => x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1;
-  const groundAt = (x, z) => { const baseH = (CITY && !inN(x, z) ? CITY.heightAt(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
+  const groundAt = (x, z) => { const baseH = (CITY && !inN(x, z) ? CITY.heightAt(x, z) : null) ?? (window.__lmDistrictH && !inN(x, z) ? window.__lmDistrictH(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
   const ground = groundAt(pos.x, pos.z);
   if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
   vy -= 9.8 * dt; pos.y += vy * dt;
   if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
   pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y);
-  const EX = CITY ? CITY.extent : E; pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
+  const EX = (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : E); pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
   player.position.copy(pos); player.rotation.y = heading;
   if (veh) veh.post(dt);
 

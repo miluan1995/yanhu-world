@@ -1,0 +1,106 @@
+{
+  "task_id": "web-task-3-subtask-d",
+  "generated_at_cst": "2026-12-08 20:41 CST",
+  "note": "所有无公开权威实证的高度/跨度均如实标注未找到并提供工程估算【估】；多源冲突项标【待确认】。",
+  "landmarks": [
+    {
+      "id": "w514262736",
+      "name": "运城博物馆",
+      "verified_facts": {
+        "location": "盐湖区魏风街",
+        "site_area": "38.07 亩",
+        "gross_floor_area_m2": 23570,
+        "exhibition_area_m2": 15000,
+        "storage_area_m2": 5000,
+        "opened": "2016-07-01",
+        "form": "椭圆形下大上小逐渐内收造型（太极之意、星云之势、摇篮之形、黄土高原老树根意象）"
+      },
+      "height_m": "未找到公开精确数值；按 2.36 万㎡ 市级博物馆体量估算 22–26 m【估】",
+      "floors": "未找到公开精确数值；估算地上 3–4 层（含局部地下文物库房）【估】",
+      "facade_material_tone": "黄土暖灰/米黄石材饰面与深色玻璃/金属格栅组合【估】",
+      "sources": [
+        "https://www.chinanews.org/zx/shehui/22888.html",
+        "https://m.flight.qunar.com/shark/active/cc16868c594f193f4d7f198d810db018?channel=touch&sightId=526685&cat=from_area%3Dspu_sightintroduce"
+      ]
+    },
+    {
+      "id": "w516653665",
+      "name": "运城万达广场",
+      "verified_facts": {
+        "opened": "2019-01-01（开业筹备报道为 2018-12-28）",
+        "site_area_m2": 60000,
+        "gross_floor_area_m2": 108800,
+        "above_ground_m2": 90500,
+        "underground_m2": 18300,
+        "floors": "地下 1 层（B1F）、地上 4 层（1F–4F）、局部 5 层（5F）",
+        "total_height_m": 24.0,
+        "datum_elevation_m": 367.1
+      },
+      "height_m": "约 24 m（实证值，无超高写字楼塔楼，主体为商业综合体裙房）",
+      "facade_material_tone": "米白/香槟金铝塑板幕墙 + 入口大面积玻璃幕墙与横向发光灯带【估】",
+      "sources": [
+        "https://m.winshang.com/news640014.html",
+        "https://www.wanda.cn/2019/2018_0102/39722.html"
+      ]
+    },
+    {
+      "id": "n9513113927",
+      "name": "运城北站（大西高铁）",
+      "verified_facts": {
+        "location": "盐湖区姚孟街道陶上村（35°05′57″N, 110°58′37″E）",
+        "opened": "2014-07-01",
+        "station_building_area_m2": 7999,
+        "layout": "4 台 8 线（侧式 2 + 岛式 2，正线 2 + 到发线 6），站前广场设关羽雕塑"
+      },
+      "eave_height_m": "未找到公开精确数值；按 8,000 ㎡ 级大西高铁标准站房估算 18–22 m【估】",
+      "facade_span_width_m": "未找到公开精确数值；估算站房主立面面宽 110–130 m【估】",
+      "roof_feature": "现代大跨钢结构挑檐屋盖，融入晋南传统平缓双坡屋顶与浅灰/米白干挂石材立面意象【估】",
+      "sources": [
+        "https://zh.wikipedia.org/zh-cn/%E8%BF%90%E5%9F%8E%E5%8C%97%E7%AB%99"
+      ]
+    },
+    {
+      "id": "n2997721596",
+      "name": "运城站（南同蒲）",
+      "verified_facts": {
+        "location": "盐湖区潞村街 2 号（35°01′37″N, 110°59′06″E）",
+        "current_building_year": 1987,
+        "station_building_area_m2": 1200,
+        "tracks": "共 11 条股道（正线 1、到发线 6、调车线 3、走行线 1）",
+        "plaza_relationship": "站房南侧紧邻站前广场（1992 年 5 月落成），广场中央立有运城首座大型关羽雕塑（薄一波题字“关公故里”）"
+      },
+      "height_m": "未找到公开精确数值；按 1987 年建 1,200 ㎡ 传统铁路二层站房估算主体高 10–13 m（含站名牌约 14 m）【估】",
+      "sources": [
+        "https://zh.wikipedia.org/zh-cn/%E8%BF%90%E5%9F%8E%E7%AB%99"
+      ]
+    },
+    {
+      "id": "w222283805",
+      "name": "运城盐湖国际机场航站楼",
+      "verified_facts": {
+        "location": "盐湖区东北方空港新区关公西街 1 号（距市中心 11.5 km）",
+        "terminal_areas_2025": "T1 航站楼 2.7 万㎡ + T2 航站楼 2.8 万㎡ + 中间连廊 700 ㎡（年吞吐能力 450 万人次）",
+        "conflicts": "【待确认】旧版国航指南仍写改扩建前旧 T1 3,059 ㎡ / T2 2.7 万㎡；跑道长度维基百科写 3,200 m（4E），2025 年运城城投募集说明书写 3,000 m×45 m，建模时请以最新卫星图实测为准。"
+      },
+      "roof_height_m": "未找到公开精确数值；按 2.7–2.8 万㎡ 现代双层航站楼估算屋顶高度 18–24 m【估】",
+      "span_width_m": "未找到公开精确数值；估算单座航站楼主楼面宽约 160–210 m【估】",
+      "sources": [
+        "https://zh.wikipedia.org/zh-cn/%E8%BF%90%E5%9F%8E%E7%9B%90%E6%B9%96%E5%9B%BD%E9%99%85%E6%9C%BA%E5%9C%BA",
+        "http://qxb-pdf-osscache.qixin.com/AnBaseinfo/ad952dfaea52f1f0bd92bee3d316842a.pdf",
+        "https://m.airchina.com/c/invoke/bdgl/ycu@pgzhcn"
+      ]
+    },
+    {
+      "id": "w255803272",
+      "name": "南风广场主雕塑",
+      "verified_facts": {
+        "role": "运城市中心标志性大型市政广场（2008 年北京奥运火炬传递运城站起点）"
+      },
+      "sculpture_height_m": "未找到公开精确数值；按市级主广场凤凰/河东主题纪念雕塑尺度估算总高 18–25 m【估】",
+      "plaza_elevation_m": "未找到公开精确数值；参考邻近运城万达广场正负零 367.10 m，估算广场地面标高约 365–370 m【估】",
+      "sources": [
+        "https://zh.wikipedia.org/zh-cn/2008%E5%B9%B4%E5%A4%8F%E5%AD%A3%E5%A5%A7%E6%9E%97%E5%8C%B9%E5%85%8B%E9%81%8B%E5%8B%95%E6%9C%83%E7%81%AB%E7%82%AC%E6%8E%A5%E5%8A%9B"
+      ]
+    }
+  ]
+}
