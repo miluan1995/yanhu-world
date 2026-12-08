@@ -6,7 +6,7 @@
 //               stains, run-off streaks below the parapet, edge wear on the 城台 corners, dust in paving joints.
 // Strengths are uniforms in AGE (tuned against the cmp/ photos with measure.py; ?age=0 turns everything off).
 import * as THREE from 'three';
-import { BAGE } from './bldgkit.js';   // det-bldg-1 R3 (?bldg2=1&bage=1): kit pixels get the kit-aligned M5 weathering instead of steps 3 + 5
+import { BAGE, BAGE3 } from './bldgkit.js';   // det-bldg-1 R3 (?bldg2=1&bage=1): kit pixels get the kit-aligned M5 weathering instead of steps 3 + 5
 
 const Q = new URLSearchParams(location.search);
 export const AGE = { k: Q.get('age') === '0' ? 0 : +(Q.get('age') || 1) };
@@ -76,7 +76,58 @@ ${BAGE ? `        #ifdef KIT_AG
         dr *= 1.0 - gKitAg;  // R3: grid [1,1] sill line 0.22 ≠ kit sill (0.27–0.31 / low 0.27) → kit draws sill-end streaks itself
         #endif
 ` : ''}        col *= 1.0 - 0.28 * dr * k * step(1.2, hM);
-        diffuseColor.rgb = col;
+${BAGE3 ? `        #ifdef KIT_AG
+        {   // det-bldg-1 R5 (&bage=3): old non-kit facades (atlas styles on the kit material, e.g. the white-tile school with the
+            // terracotta band in streetk) — grime film, soft base band, run-off; R5c adds proportionate tile ageing from the atlas
+            // geometry of each style (facades.js STYLES): grime in the tile joints, dirt / rust streaks under the window sills
+            // (frame / grille anchors), a dirtier band. No white blobs. Joints + streaks box-filtered / → mean under ~1 px.
+            // R5d: sill run-off 55 % of 24 cm columns, 1–3 m, −40 % (rust .70); band ×.76 (was .84) — the school read as clean in R5c.
+          float ga = (1.0 - gKitAg) * step(0.35, agH(vec2(seed, 5.3)));
+          float aA = ga * k * mix(0.6, 1.0, agH(vec2(seed, 6.7)));
+          col *= 1.0 - 0.10 * ga * k;
+          col *= mix(vec3(1.0), vec3(0.74, 0.71, 0.66), (1.0 - smoothstep(0.55, 1.35 + 0.2 * agN(vec2(m.x * 0.8, seed)), hM)) * 0.35 * ga * k);   // R5c .70 → .35, softer top (aging step 3 already dirties the base)
+          col *= 1.0 - 0.22 * rs * ga * k;
+          // per style: window frame x0, x1, sill (px of the 256 px tile, y from the floor top), tile joint period x; joint period y
+          const vec4 AGW[13] = vec4[13](vec4(54., 202., 196., 0.), vec4(51., 195., 193., 8.), vec4(35., 221., 205., 32.), vec4(54., 190., 194., 12.),
+            vec4(39., 217., 206., 0.), vec4(60., 196., 196., 0.), vec4(87., 169., 167., 0.), vec4(10., 246., 186., 0.), vec4(14., 242., 84., 0.),
+            vec4(21., 235., 187., 16.), vec4(0., 256., 176., 24.), vec4(6., 250., 188., 0.), vec4(72., 184., 200., 64.));
+          const float AGTH[13] = float[13](1., 8., 16., 6., 1., 1., 1., 1., 1., 8., 12., 1., 32.);
+          int si = int(clamp(floor(vFac.x + 0.5), 0.0, 12.0));
+          vec4 W = AGW[si]; float th = AGTH[si];
+          bool shopRow = vFac.y > 0.5 && uv.y < 1.0 && si != 6 && si < 8;
+          vec2 dU = fwidth(uv) + 1e-5, fq = fract(uv), cq = floor(uv);
+          float wl = 1.0 - gFacGlass, lw = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          if (aA > 0.0 && !shopRow) {
+            // a tile joints: soot / dust in the joints of pale tile (not the band, not the frames' shadow side), ±5 % per-tile tone
+            if (W.w > 0.5) {
+              float px = uv.x * 256.0 / W.w, py = -uv.y * 256.0 / th, pwx = dU.x * 256.0 / W.w, pwy = dU.y * 256.0 / th;
+              float jx = kFP(px, -0.06, 0.06, pwx), jy = kFP(py, -0.07, 0.07, pwy), jt = jx + jy - jx * jy;
+              float pale = smoothstep(0.30, 0.55, min(col.r, min(col.g, col.b)));
+              float tf = 1.0 - smoothstep(0.35, 0.8, max(pwx, pwy));                         // per-tile tone → mean under ~1 px
+              col *= (1.0 - 0.32 * jt * pale * wl * aA) * (1.0 + 0.10 * (agH(floor(vec2(px, py)) + seed) - 0.5) * tf * pale * wl * aA);
+            }
+            // b dirty band: terracotta / coloured spandrel desaturated + darker (dust sticks to it), dirt heavier along its top edge
+            float red = smoothstep(0.10, 0.25, col.r - max(col.g, col.b));
+            col = mix(col, mix(vec3(lw), col, 0.72) * 0.76, red * wl * aA);   // R5d band ~10 % darker (.84 → .76)
+            // c run-off under each sill: this floor's sill and the floor above's; dirt (70 %) or rust (30 %, grille / AC bracket anchors)
+            float bw = 3.4, xm = fq.x * bw, pxm = dU.x * bw, fh = max(vAge.x, 2.5);
+            float ci = floor(xm / 0.24), xc = (ci + 0.5) * 0.24 + 0.08 * (agH(vec2(ci + cq.x * 13.0, seed + 2.0)) - 0.5);
+            float inW = step(W.x / 256.0 * bw, xc) * step(xc, W.y / 256.0 * bw);
+            for (int e = 0; e < 2; e++) {
+              float cy = cq.y + float(e), hs = agH(vec2(ci + cq.x * 13.0, cy * 7.0 + seed));
+              float dy = (1.0 - W.z / 256.0 + float(e) - fq.y) * fh;
+              float sw = mix(0.025, 0.07, fract(hs * 7.31)), L = mix(1.0, 3.0, fract(hs * 3.17)) * mix(0.7, 1.0, aA);   // R5d 0.5–2.4 → 1–3 m
+              float wd = sw * (1.0 + 0.8 * clamp(dy / L, 0.0, 1.0));
+              float st = step(0.45, hs) * inW * (1.0 - smoothstep(0.35 * wd, wd, abs(xm - xc))) * smoothstep(0.0, 0.03, dy) * (1.0 - smoothstep(0.3 * L, L, dy))
+                * (0.6 + 0.4 * agN(vec2(xm * 25.0, dy * 2.0)));
+              st = mix(st, 0.05 * step(0.0, dy) * (1.0 - smoothstep(0.3, 3.0, dy)) * inW, smoothstep(0.6, 1.6, pxm / sw));   // R5d mean: 55 % columns, 1–3 m
+              col *= fract(hs * 11.7) < 0.3 ? mix(vec3(1.0), vec3(0.86, 0.70, 0.52), st * 0.70 * wl * aA)
+                                            : vec3(1.0 - 0.40 * st * wl * aA);   // R5d −30 → −40 %, rust .55 → .70
+            }
+          }
+        }
+        #endif
+` : ''}        diffuseColor.rgb = col;
       }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(1.0, roughnessFactor + 0.05 * uAge);');
   });

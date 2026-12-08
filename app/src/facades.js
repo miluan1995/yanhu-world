@@ -6,7 +6,7 @@
 // interior-window cell grid (windows.js) and the weathering pass (aging.js) of the generic bay. Shop sign bands are plain
 // colour bands (no text), colour per bay from a hash. ?fac=0 → the v0.12 generic bay everywhere.
 import * as THREE from 'three';
-import { KIT, KIT_MODE, KIT_GLSL, kitUniforms, BLDG2, BAGE, BAGE2, KIT_PX_GLSL } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all)
+import { KIT, KIT_MODE, KIT_GLSL, kitUniforms, BLDG2, BAGE, BAGE2, BAGE3, KIT_PX_GLSL } from './bldgkit.js';   // module-m4 generic-building kit (?bkit=off|slice|all)
 
 export const FAC_COLS = 13, FAC_ROWS = 2, T = 256, PAD = 8;   // atlas 3328 × 512 (city-6: + 5 class styles), 8 px wrap gutter per tile
 const S = T - 2 * PAD;
@@ -152,7 +152,7 @@ export function applyFacadeAtlas(mat) {
       .replace('#include <color_fragment>', '')
       .replace('texture2D(emissiveMap, vEmissiveMapUv).r', 'gFacGlass');
   };
-  mat.customProgramCacheKey = () => KIT ? 'facatlas-c6-kit-' + KIT_MODE + (BLDG2 ? '-b2' : '') + (BAGE ? '-ag' : '') + (BAGE2 ? '2' : '') : 'facatlas-c6';
+  mat.customProgramCacheKey = () => KIT ? 'facatlas-c6-kit-' + KIT_MODE + (BLDG2 ? '-b2' : '') + (BAGE ? '-ag' : '') + (BAGE2 ? '2' : '') + (BAGE3 ? '-r5' : '') : 'facatlas-c6';
   mat.needsUpdate = true;
   return mat;
 }

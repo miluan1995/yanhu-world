@@ -236,6 +236,8 @@
   {"name": "lookdev_bldg_15m", "t": "noon", "cam": "", "x": "&shot=lookdev_bldg&bkit=all&bcam=15"},
   {"name": "lookdev_bldg_80m", "t": "noon", "cam": "", "x": "&shot=lookdev_bldg&bkit=all&bcam=80"},
   {"name": "lookdev_bldg_night", "t": "night", "cam": "", "x": "&shot=lookdev_bldg&bkit=all&bcam=15"},
+  {"name": "lookdev_bldg_lo", "t": "noon", "cam": "", "x": "&shot=lookdev_bldg&bkit=all&bcam=lo"},
+  {"name": "lookdev_bldg_15o", "t": "noon", "cam": "", "x": "&shot=lookdev_bldg&bkit=all&bcam=15o"},
   {"name": "streetk", "t": "noon", "cam": "600.0,9.0,-583.0,1026.0,8.0,-762.0,60", "x": "&bkit=all"},
   {"name": "street3k", "t": "noon", "cam": "640.0,9.2,-600.0,597.0,9.5,-548.0,60", "x": "&bkit=all"},
   {"name": "citystreetk", "t": "noon", "cam": "4791.5,9.0,-1222.0,5396.6,14.0,-1334.5,60", "x": "&bkit=all"},
@@ -280,5 +282,6 @@
  {"name": "st_15m", "t": "noon", "cam": "286.8,3.83,112.4,287.1,2.08,127.4,60", "x": "&cars=0"},
  {"name": "st_60m", "t": "noon", "cam": "286.8,3.83,112.4,288.3,2.41,172.4,60", "x": "&cars=0"},
  {"name": "st_zy_15m", "t": "noon", "cam": "1780.5,4.64,-1476.9,1781.3,3.20,-1461.9,60", "x": "&cars=0"},
- {"name": "st_jx", "t": "noon", "cam": "295.7,7.0,387.3,296.3,2.2,409.7,60", "x": "&cars=0"}
+ {"name": "st_jx", "t": "noon", "cam": "295.7,7.0,387.3,296.3,2.2,409.7,60", "x": "&cars=0"},
+ {"name": "busstop_wuzhou", "t": "noon", "cam": "-288.7,3.5,-951.1,-277.9,1.8,-956.4,55", "x": "&busst=1&cars=0"}
 ]

@@ -1,0 +1,6 @@
+{"about": "fu.bus_stop hand-given stop list (gap-bus-stop, paused). WGS-84, all 【估】. Lookdev only; placement method pending research round bus-stop-placement. face_deg = compass bearing the shelter front faces (toward the carriageway), hand-measured on app/public/data/roads.json.",
+ "stops": [
+  {"id": "bs-osm-wuzhou", "name": "五洲汽车站", "src": "OSM node highway=bus_stop (ODbL)", "lon": 110.9879415, "lat": 35.0239105, "face_deg": 244, "variant": "shelter_6", "totem": true, "est": "【估】"},
+  {"id": "bs-osm-laoqichezhan", "name": "老汽车站", "src": "OSM node highway=bus_stop (ODbL)", "lon": 110.9832762, "lat": 35.0222031, "face_deg": 313, "variant": "shelter_6", "totem": false, "est": "【估】"},
+  {"id": "bs-pano-hongqidong-c1", "name": "红旗东街 (pano C1 site)", "src": "Baidu panorama 2014–16 camera point 35.02237/111.00286; camera is on the westbound carriageway, shelter goes on its right (north) kerb ≈ +5.5 m bearing 338° — offset to apply by hand when placing", "lon": 111.00286, "lat": 35.02237, "kerb_offset_m": 5.5, "kerb_bearing_deg": 338, "face_deg": 158, "variant": "shelter_12", "totem": true, "est": "【估】"}
+ ]}

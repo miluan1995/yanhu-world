@@ -1,0 +1,77 @@
+{
+  "task_id": "web-task-2",
+  "generated_at_cst": "2026-12-08 16:20 CST",
+  "reviewed_branch": "train-ux-planwidth-license-1208 (?slv1=1, Colab Pro L4 1024x576)",
+  "task_a_r1_review_and_r2_spec": {
+    "r1_acceptance_scores_out_of_10": {
+      "water_ripple_destripe": {
+        "score": 8.8,
+        "verdict": "PASS — 显著改善",
+        "comment": "aerial_haze_noon 与 junction_noon 中原先堤路左下 6-7 条极规则亮白平行直纹已彻底消失，湖面微浪自然通透；nocu 模式下无锯齿云倒影干扰，整体已非常接近「天空之镜」基准。"
+      },
+      "platform_retaining_wall_weathering": {
+        "score": 8.2,
+        "verdict": "PASS — 观景台达标，直道挡墙待同步",
+        "comment": "platform_noon 中圆形观景台弧形挡墙的压暗基色、2m 竖向伸缩缝与底部潮湿带非常扎实自然；但右侧紧邻的跨湖直道（causeway）挡墙仍纯白发净，形成强烈明度断层，R2 必须同步。"
+      },
+      "qicai_saltpan_blotch_transition": {
+        "score": 6.5,
+        "verdict": "PARTIAL — 方向正确但偏保守",
+        "comment": "aerial_haze 远距可见微弱色斑起伏，但 junction_noon 近中景右下角橄榄绿池面依然偏平，缺乏近岸白硝花/盐霜边缘与微弱风斑高光。"
+      }
+    },
+    "r2_actionable_shader_params": {
+      "1_causeway_side_retaining_walls": {
+        "albedoHex_sRGB": "#B6B2A8 【估】",
+        "albedoLinear": [
+          0.4678,
+          0.4452,
+          0.3916
+        ],
+        "roughness": "0.90–0.94 【估】",
+        "wet_band_height_m": "0.0–1.10 m（底部 0–0.35 m 满强度压暗 ×0.68，0.35–1.10 m smoothstep 渐隐）【估】",
+        "vertical_joint_spacing_m": "2.0 m（缝宽 18 mm，压暗 ×0.78，带 fwidth 抗锯齿淡出）【估】",
+        "note": "比观景台挡墙略亮 3–4% 以区分受光面，但彻底消除与观景台接缝处的纯白断层。"
+      },
+      "2_qicai_saltpan_blotch_and_salt_crust": {
+        "blotch_amplitude": "0.22 → 0.34–0.38（20 m 细斑权重 0.35 + 75 m 宽斑权重 0.65）【估】",
+        "brine_palette_mix": "主橄榄绿 #5D7054 (55%) / 浅青灰卤水 #76887A (30%) / 暖黄绿浅滩 #8C8A62 (15%)【估】",
+        "salt_crust_shore_width_m": "1.8–3.2 m（距池埂 0–0.8 m 白盐壳 #D8D2C5 roughness 0.88，0.8–3.2 m 湿泥过渡 #7E7766 roughness 0.42）【估】",
+        "brine_roughness_range": "0.16–0.32（叠加 35 m 风斑调制，打破哑光色块感）【估】"
+      },
+      "3_zhongtiao_mountain_far_dem": {
+        "sub_dem_noise_freq_m": "双频世界坐标噪声：粗频 95 m（山坡林带起伏，幅度 ±14%）+ 细频 22 m（林冠/岩壁颗粒，幅度 ±18%）【估】",
+        "normal_perturbation": "基于 18 m/55 m 梯度扰动片元法线强度 0.28–0.35（仅 vHoleY > WL + 16 m 生效），消除 30 m DEM 光滑塑料反光【估】",
+        "roughness": "0.97–0.99 【估】",
+        "saturation_and_fog": "饱和度系数 fsat 1.0 → 0.84；farFog 密度 0.30 → 0.40–0.44；山脚 0–60 m 高程增加青灰空气透视渐隐【估】"
+      },
+      "4_rainbow_road_verge_and_slope": {
+        "lawn_desat_and_value": "七彩路绿带饱和度 −22%、明度 −8%（sRGB 目标 #4F6840，roughness 0.95）【估】",
+        "red_track_desat": "红色步道饱和度 −20%、明度 −6%（sRGB 目标 #9E5248，roughness 0.86）【估】",
+        "slope_transition": "路缘石外 0–1.5 m 压实砾土 #8E826E（roughness 0.96）→ 1.5–4.5 m 耐盐碱蓬/杂草斑块 #6E6E4E（噪声融合，消除硬切棕色直角坡与纯白三角地边缘）【估】"
+      }
+    }
+  },
+  "task_b_file": "m2_landuse_material_presets_v1.json",
+  "task_c_textures_and_credits": [
+    {
+      "filename": "yuncheng_sidewalk_paver_tactile_1024_ai.png",
+      "resolution": "1024x1024",
+      "target_asset_ids": [
+        "xs.walk",
+        "xs.tactile",
+        "tex.kit"
+      ],
+      "credits_md_entry": "- `yuncheng_sidewalk_paver_tactile_1024_ai.png` (运城城区人行道暖灰/砖红透水砖 + 黄色条形盲道 1024×1024 正交无缝贴图): AI 自生成自用素材（Gemini Imagen, 2026-12-08），无第三方版权限制，适用于本项目 MIT/自用资产管线；预期挂载 `xs.walk` / `xs.tactile`。"
+    },
+    {
+      "filename": "yuncheng_bus_shelter_trim_1024_ai.png",
+      "resolution": "1024x1024",
+      "target_asset_ids": [
+        "fu.bus_stop",
+        "tex.trim"
+      ],
+      "credits_md_entry": "- `yuncheng_bus_shelter_trim_1024_ai.png` (运城现代公交候车亭不锈钢顶棚/深灰金属框/空白玻璃灯箱/冲孔座椅/路缘石 1024×1024 正交立面图集): AI 自生成自用素材（Gemini Imagen, 2026-12-08），无第三方版权限制，适用于本项目 MIT/自用资产管线；预期挂载 `fu.bus_stop` / `tex.trim`。"
+    }
+  ]
+}

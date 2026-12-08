@@ -1,0 +1,698 @@
+{
+  "schema": "yanhu-m2-ground-presets/1",
+  "aligned_with": "data/plan/rules.json (yanhu-plan-rules/1, origin/main c1e3fdf)",
+  "generated_at_cst": "2026-12-08 16:20 CST",
+  "notes": "所有未获实测色板校准的物理参数均标【估】；SALT/WATER 优先服从 saltlake.js 手建层，AIR 优先服从 district.js。",
+  "zones": {
+    "OLD": {
+      "zh": "老城/传统商业街",
+      "colorSpace": "sRGB",
+      "albedoHex": "#8E8A82",
+      "albedoLinear": [
+        0.2705,
+        0.2542,
+        0.2232
+      ],
+      "roughness": 0.88,
+      "metallic": 0.0,
+      "uvScaleM": 2.4,
+      "weatheringBias": 0.72,
+      "tag": "【估】",
+      "note": "青石/灰花岗岩铺装为主，高行人磨损与缝隙积灰【估】",
+      "subtypes": {
+        "paving_granite": {
+          "albedoHex": "#8C8983",
+          "roughness": 0.84,
+          "metallic": 0.0,
+          "uvScaleM": 1.8,
+          "weatheringBias": 0.68,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.2623,
+            0.2502,
+            0.227
+          ]
+        },
+        "paving_grey": {
+          "albedoHex": "#96928A",
+          "roughness": 0.9,
+          "metallic": 0.0,
+          "uvScaleM": 2.4,
+          "weatheringBias": 0.75,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.305,
+            0.2874,
+            0.2542
+          ]
+        }
+      }
+    },
+    "COM": {
+      "zh": "商业/商务",
+      "colorSpace": "sRGB",
+      "albedoHex": "#9B9891",
+      "albedoLinear": [
+        0.3278,
+        0.314,
+        0.2831
+      ],
+      "roughness": 0.82,
+      "metallic": 0.0,
+      "uvScaleM": 3.0,
+      "weatheringBias": 0.45,
+      "tag": "【估】",
+      "note": "较新广场石材与沥青停车区，保洁度高于老城【估】",
+      "subtypes": {
+        "paving_grey": {
+          "albedoHex": "#A09D96",
+          "roughness": 0.8,
+          "metallic": 0.0,
+          "uvScaleM": 3.0,
+          "weatheringBias": 0.42,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.3515,
+            0.3372,
+            0.305
+          ]
+        },
+        "asphalt_parking": {
+          "albedoHex": "#4B4E52",
+          "roughness": 0.78,
+          "metallic": 0.0,
+          "uvScaleM": 6.0,
+          "weatheringBias": 0.55,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0704,
+            0.0762,
+            0.0844
+          ]
+        }
+      }
+    },
+    "RES": {
+      "zh": "住宅小区",
+      "colorSpace": "sRGB",
+      "albedoHex": "#8A8D80",
+      "albedoLinear": [
+        0.2542,
+        0.2664,
+        0.2159
+      ],
+      "roughness": 0.9,
+      "metallic": 0.0,
+      "uvScaleM": 4.0,
+      "weatheringBias": 0.55,
+      "tag": "【估】",
+      "note": "硬质人行铺装+内部道路+乔灌绿地混合底色【估】",
+      "subtypes": {
+        "paving_grey": {
+          "albedoHex": "#949088",
+          "roughness": 0.88,
+          "metallic": 0.0,
+          "uvScaleM": 2.5,
+          "weatheringBias": 0.58,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.2961,
+            0.2789,
+            0.2462
+          ]
+        },
+        "res_green_treeclump": {
+          "albedoHex": "#52633A",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "uvScaleM": 10.0,
+          "weatheringBias": 0.4,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0844,
+            0.1248,
+            0.0423
+          ]
+        },
+        "inner_road": {
+          "albedoHex": "#595C60",
+          "roughness": 0.82,
+          "metallic": 0.0,
+          "uvScaleM": 5.0,
+          "weatheringBias": 0.6,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0999,
+            0.107,
+            0.117
+          ]
+        }
+      }
+    },
+    "VIL": {
+      "zh": "城中村/村庄",
+      "colorSpace": "sRGB",
+      "albedoHex": "#999184",
+      "albedoLinear": [
+        0.3185,
+        0.2831,
+        0.2307
+      ],
+      "roughness": 0.93,
+      "metallic": 0.0,
+      "uvScaleM": 3.5,
+      "weatheringBias": 0.82,
+      "tag": "【估】",
+      "note": "水泥巷道与压实院落，积灰与补丁权重高【估】",
+      "subtypes": {
+        "concrete_lane": {
+          "albedoHex": "#938E85",
+          "roughness": 0.92,
+          "metallic": 0.0,
+          "uvScaleM": 3.5,
+          "weatheringBias": 0.82,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.2918,
+            0.2705,
+            0.2346
+          ]
+        },
+        "courtyard": {
+          "albedoHex": "#A39887",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "uvScaleM": 4.0,
+          "weatheringBias": 0.85,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.3663,
+            0.314,
+            0.2423
+          ]
+        }
+      }
+    },
+    "IND": {
+      "zh": "工业/仓储",
+      "colorSpace": "sRGB",
+      "albedoHex": "#84837F",
+      "albedoLinear": [
+        0.2307,
+        0.227,
+        0.2122
+      ],
+      "roughness": 0.89,
+      "metallic": 0.05,
+      "uvScaleM": 8.0,
+      "weatheringBias": 0.86,
+      "tag": "【估】",
+      "note": "大面积重载混凝土地坪，油渍/轮胎印/粉尘重【估】",
+      "subtypes": {
+        "concrete_yard": {
+          "albedoHex": "#84837F",
+          "roughness": 0.89,
+          "metallic": 0.05,
+          "uvScaleM": 8.0,
+          "weatheringBias": 0.86,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.2307,
+            0.227,
+            0.2122
+          ]
+        }
+      }
+    },
+    "CIV": {
+      "zh": "学校/医院/机关",
+      "colorSpace": "sRGB",
+      "albedoHex": "#97948D",
+      "albedoLinear": [
+        0.3095,
+        0.2961,
+        0.2664
+      ],
+      "roughness": 0.85,
+      "metallic": 0.0,
+      "uvScaleM": 4.0,
+      "weatheringBias": 0.42,
+      "tag": "【估】",
+      "note": "整洁广场+校园塑胶跑道/球场，维护频率高【估】",
+      "subtypes": {
+        "paving_grey": {
+          "albedoHex": "#9E9B94",
+          "roughness": 0.83,
+          "metallic": 0.0,
+          "uvScaleM": 3.0,
+          "weatheringBias": 0.4,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.3419,
+            0.3278,
+            0.2961
+          ]
+        },
+        "track_red": {
+          "albedoHex": "#9A4A3E",
+          "roughness": 0.86,
+          "metallic": 0.0,
+          "uvScaleM": 4.0,
+          "weatheringBias": 0.32,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.3231,
+            0.0685,
+            0.0482
+          ]
+        },
+        "pitch_green": {
+          "albedoHex": "#496B3D",
+          "roughness": 0.92,
+          "metallic": 0.0,
+          "uvScaleM": 8.0,
+          "weatheringBias": 0.3,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0666,
+            0.147,
+            0.0467
+          ]
+        }
+      }
+    },
+    "PARK": {
+      "zh": "公园/广场绿地",
+      "colorSpace": "sRGB",
+      "albedoHex": "#5D6D44",
+      "albedoLinear": [
+        0.1095,
+        0.1529,
+        0.0578
+      ],
+      "roughness": 0.92,
+      "metallic": 0.0,
+      "uvScaleM": 6.0,
+      "weatheringBias": 0.38,
+      "tag": "【估】",
+      "note": "草坪+花岗岩园路+树丛，衔接 ve.turf 调色口径【估】",
+      "subtypes": {
+        "ve.turf": {
+          "albedoHex": "#56683C",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "uvScaleM": 6.0,
+          "weatheringBias": 0.35,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0931,
+            0.1384,
+            0.0452
+          ]
+        },
+        "paving_granite": {
+          "albedoHex": "#9A968E",
+          "roughness": 0.84,
+          "metallic": 0.0,
+          "uvScaleM": 2.0,
+          "weatheringBias": 0.45,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.3231,
+            0.305,
+            0.2705
+          ]
+        },
+        "tree_clump": {
+          "albedoHex": "#425530",
+          "roughness": 0.96,
+          "metallic": 0.0,
+          "uvScaleM": 12.0,
+          "weatheringBias": 0.4,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0545,
+            0.0908,
+            0.0296
+          ]
+        }
+      }
+    },
+    "GRN": {
+      "zh": "防护绿地/林地",
+      "colorSpace": "sRGB",
+      "albedoHex": "#4E5F38",
+      "albedoLinear": [
+        0.0762,
+        0.1144,
+        0.0395
+      ],
+      "roughness": 0.96,
+      "metallic": 0.0,
+      "uvScaleM": 12.0,
+      "weatheringBias": 0.48,
+      "tag": "【估】",
+      "note": "低维护防护林草地，略偏暗橄榄绿【估】",
+      "subtypes": {
+        "tree_clump": {
+          "albedoHex": "#42542F",
+          "roughness": 0.97,
+          "metallic": 0.0,
+          "uvScaleM": 14.0,
+          "weatheringBias": 0.5,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0545,
+            0.0887,
+            0.0284
+          ]
+        },
+        "grass": {
+          "albedoHex": "#5A6B40",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "uvScaleM": 8.0,
+          "weatheringBias": 0.46,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.1022,
+            0.147,
+            0.0513
+          ]
+        }
+      }
+    },
+    "FARM": {
+      "zh": "农田条田",
+      "colorSpace": "sRGB",
+      "albedoHex": "#7A7E56",
+      "albedoLinear": [
+        0.1946,
+        0.2086,
+        0.0931
+      ],
+      "roughness": 0.96,
+      "metallic": 0.0,
+      "uvScaleM": 40.0,
+      "weatheringBias": 0.65,
+      "tag": "【估】",
+      "note": "晋南黄土条田（20-60m x 150-250m），夏秋作物与裸土交替【估】",
+      "subtypes": {
+        "crop_strip": {
+          "albedoHex": "#7A7E56",
+          "roughness": 0.96,
+          "metallic": 0.0,
+          "uvScaleM": 48.0,
+          "weatheringBias": 0.65,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.1946,
+            0.2086,
+            0.0931
+          ]
+        }
+      }
+    },
+    "SALT": {
+      "zh": "盐湖/盐池",
+      "colorSpace": "sRGB",
+      "albedoHex": "#6E7F6B",
+      "albedoLinear": [
+        0.1559,
+        0.2122,
+        0.147
+      ],
+      "roughness": 0.28,
+      "metallic": 0.0,
+      "uvScaleM": 32.0,
+      "weatheringBias": 0.3,
+      "tag": "【估】",
+      "note": "手建 saltlake.js 优先；此为远景/底图兜底卤水+盐滩参数【估】",
+      "subtypes": {
+        "env.brine": {
+          "albedoHex": "#657B69",
+          "roughness": 0.22,
+          "metallic": 0.0,
+          "uvScaleM": 36.0,
+          "weatheringBias": 0.2,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.1301,
+            0.1981,
+            0.1413
+          ]
+        },
+        "env.saltflat": {
+          "albedoHex": "#B9B09E",
+          "roughness": 0.88,
+          "metallic": 0.0,
+          "uvScaleM": 16.0,
+          "weatheringBias": 0.55,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.4851,
+            0.4342,
+            0.3419
+          ]
+        }
+      }
+    },
+    "WATER": {
+      "zh": "水面",
+      "colorSpace": "sRGB",
+      "albedoHex": "#516B7A",
+      "albedoLinear": [
+        0.0823,
+        0.147,
+        0.1946
+      ],
+      "roughness": 0.1,
+      "metallic": 0.0,
+      "uvScaleM": 24.0,
+      "weatheringBias": 0.05,
+      "tag": "【估】",
+      "note": "非盐池开阔水体/池塘，镜面反射主导【估】",
+      "subtypes": {
+        "water": {
+          "albedoHex": "#516B7A",
+          "roughness": 0.1,
+          "metallic": 0.0,
+          "uvScaleM": 24.0,
+          "weatheringBias": 0.05,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0823,
+            0.147,
+            0.1946
+          ]
+        }
+      }
+    },
+    "AIR": {
+      "zh": "机场",
+      "colorSpace": "sRGB",
+      "albedoHex": "#8C8D8A",
+      "albedoLinear": [
+        0.2623,
+        0.2664,
+        0.2542
+      ],
+      "roughness": 0.82,
+      "metallic": 0.0,
+      "uvScaleM": 12.0,
+      "weatheringBias": 0.48,
+      "tag": "【估】",
+      "note": "服从 district.js 跑道几何；混凝土停机坪+沥青跑道【估】",
+      "subtypes": {
+        "concrete": {
+          "albedoHex": "#999A96",
+          "roughness": 0.85,
+          "metallic": 0.0,
+          "uvScaleM": 10.0,
+          "weatheringBias": 0.45,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.3185,
+            0.3231,
+            0.305
+          ]
+        },
+        "asphalt": {
+          "albedoHex": "#4A4D52",
+          "roughness": 0.78,
+          "metallic": 0.0,
+          "uvScaleM": 14.0,
+          "weatheringBias": 0.52,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0685,
+            0.0742,
+            0.0844
+          ]
+        }
+      }
+    },
+    "TRN": {
+      "zh": "铁路用地",
+      "colorSpace": "sRGB",
+      "albedoHex": "#6B655D",
+      "albedoLinear": [
+        0.147,
+        0.1301,
+        0.1095
+      ],
+      "roughness": 0.95,
+      "metallic": 0.06,
+      "uvScaleM": 4.0,
+      "weatheringBias": 0.8,
+      "tag": "【估】",
+      "note": "道砟碎石带+铁轨锈尘（含微量金属度）【估】",
+      "subtypes": {
+        "ballast": {
+          "albedoHex": "#6B655D",
+          "roughness": 0.95,
+          "metallic": 0.06,
+          "uvScaleM": 4.0,
+          "weatheringBias": 0.8,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.147,
+            0.1301,
+            0.1095
+          ]
+        }
+      }
+    },
+    "RDR": {
+      "zh": "道路用地(中央带/绿化带/匝道岛)",
+      "colorSpace": "sRGB",
+      "albedoHex": "#52643B",
+      "albedoLinear": [
+        0.0844,
+        0.1274,
+        0.0437
+      ],
+      "roughness": 0.94,
+      "metallic": 0.0,
+      "uvScaleM": 5.0,
+      "weatheringBias": 0.52,
+      "tag": "【估】",
+      "note": "非街区，由道路断面填充；靠路缘积灰较重【估】",
+      "subtypes": {
+        "xs.median_green": {
+          "albedoHex": "#50623A",
+          "roughness": 0.94,
+          "metallic": 0.0,
+          "uvScaleM": 5.0,
+          "weatheringBias": 0.55,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0802,
+            0.1221,
+            0.0423
+          ]
+        },
+        "ve.turf": {
+          "albedoHex": "#586A3E",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "uvScaleM": 6.0,
+          "weatheringBias": 0.5,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0976,
+            0.1441,
+            0.0482
+          ]
+        },
+        "ve.hedge": {
+          "albedoHex": "#4A5C34",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "uvScaleM": 2.5,
+          "weatheringBias": 0.52,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.0685,
+            0.107,
+            0.0343
+          ]
+        }
+      }
+    },
+    "OPEN": {
+      "zh": "空地/待建",
+      "colorSpace": "sRGB",
+      "albedoHex": "#9E9077",
+      "albedoLinear": [
+        0.3419,
+        0.2789,
+        0.1845
+      ],
+      "roughness": 0.97,
+      "metallic": 0.0,
+      "uvScaleM": 16.0,
+      "weatheringBias": 0.78,
+      "tag": "【估】",
+      "note": "晋南黄土裸地与稀疏杂草，高粗糙哑光【估】",
+      "subtypes": {
+        "bare_soil": {
+          "albedoHex": "#A3947A",
+          "roughness": 0.97,
+          "metallic": 0.0,
+          "uvScaleM": 18.0,
+          "weatheringBias": 0.8,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.3663,
+            0.2961,
+            0.1946
+          ]
+        },
+        "weeds": {
+          "albedoHex": "#777B56",
+          "roughness": 0.96,
+          "metallic": 0.0,
+          "uvScaleM": 10.0,
+          "weatheringBias": 0.72,
+          "tag": "【估】",
+          "colorSpace": "sRGB",
+          "albedoLinear": [
+            0.1845,
+            0.1981,
+            0.0931
+          ]
+        }
+      }
+    }
+  }
+}

@@ -189,3 +189,12 @@ Python 移植），均为本仓库自写代码。
   用地分类另用 3D-GloBFP（CC BY 4.0，Che et al. 2024）/ CMAB（CC BY 4.0，Zhang, Zhao, Long 2025）楼体统计与 ESA WorldCover 2021
   v200（CC BY 4.0）。约 80 % 用地、全部断面宽度与立交高度为本仓库规则推断【估】（`est` 字段 / `xsec_est`）。生成：`tools/city/plan_gen/`
   （草案）→ `tools/city/plan_freeze.py`；校验 `tools/city/plan_validate.py`。
+
+## city-model-m2m4：正交自制贴图与公交站数据（?busst=1 / M4 城市素材）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/tex/city/yuncheng_oldtown_trim_sheet_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 老城商业街门窗与檐口正交 Trim Sheet（1024×1024） |
+| `app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 晋南民居青砖灰瓦正交无缝贴图（1024×1024） |
+| `app/public/tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城城区人行道暖灰/砖红透水砖与黄色条形盲道正交无缝贴图（1024×1024） |
+| `app/public/tex/city/yuncheng_bus_shelter_trim_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城现代公交候车亭立面组件正交图集（1024×1024） |
+| `app/public/data/bus_stops_hand.json`（及 `tools/geo/bus_stops_hand.json`） | OpenStreetMap contributors（ODbL 1.0）+ 公开街景【估】点位 | 五洲汽车站/老汽车站/红旗东街候车亭实测坐标与朝向 |

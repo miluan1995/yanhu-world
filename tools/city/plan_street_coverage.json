@@ -1,0 +1,932 @@
+{
+  "schema": "yanhu-street-coverage/1",
+  "source_plan_version": "m0-2026-12-08",
+  "comparison_baseline": {
+    "osm_street_buildings_only_pct": 28.7,
+    "plan_block_coverage_pct": 100,
+    "note": "相较 PR #26（仅 28.7% 城区建筑临 OSM 道路），总规地块 + 道路原型实现全城 382 个街区 100% 覆盖"
+  },
+  "totals": {
+    "blocks": 1146,
+    "total_block_area_km2": 258.746,
+    "roads": 1091,
+    "named_roads_count": 94,
+    "total_road_length_km": 946.973,
+    "signals_nodes": 145,
+    "interchanges": 74,
+    "landmarks": 24,
+    "estimated_bus_stops_450m_arterial": 481
+  },
+  "by_landuse": {
+    "RDR": {
+      "zh": "道路用地(中央带/绿化带/匝道岛)",
+      "blocks": 354,
+      "area_km2": 1.496,
+      "pct_area": 0.58,
+      "underdeck_blocks": 57
+    },
+    "VIL": {
+      "zh": "城中村/村庄",
+      "blocks": 125,
+      "area_km2": 33.9454,
+      "pct_area": 13.12,
+      "underdeck_blocks": 0
+    },
+    "OPEN": {
+      "zh": "空地/待建",
+      "blocks": 288,
+      "area_km2": 5.3003,
+      "pct_area": 2.05,
+      "underdeck_blocks": 41
+    },
+    "RES": {
+      "zh": "住宅小区",
+      "blocks": 179,
+      "area_km2": 23.6491,
+      "pct_area": 9.14,
+      "underdeck_blocks": 1
+    },
+    "OLD": {
+      "zh": "老城/传统商业街",
+      "blocks": 19,
+      "area_km2": 3.3683,
+      "pct_area": 1.3,
+      "underdeck_blocks": 0
+    },
+    "FARM": {
+      "zh": "农田条田",
+      "blocks": 86,
+      "area_km2": 107.1679,
+      "pct_area": 41.42,
+      "underdeck_blocks": 2
+    },
+    "COM": {
+      "zh": "商业/商务",
+      "blocks": 27,
+      "area_km2": 2.8177,
+      "pct_area": 1.09,
+      "underdeck_blocks": 0
+    },
+    "IND": {
+      "zh": "工业/仓储",
+      "blocks": 19,
+      "area_km2": 5.8613,
+      "pct_area": 2.27,
+      "underdeck_blocks": 1
+    },
+    "WATER": {
+      "zh": "水面",
+      "blocks": 5,
+      "area_km2": 3.7082,
+      "pct_area": 1.43,
+      "underdeck_blocks": 0
+    },
+    "AIR": {
+      "zh": "机场",
+      "blocks": 1,
+      "area_km2": 5.1739,
+      "pct_area": 2,
+      "underdeck_blocks": 0
+    },
+    "GRN": {
+      "zh": "防护绿地/林地",
+      "blocks": 12,
+      "area_km2": 13.559,
+      "pct_area": 5.24,
+      "underdeck_blocks": 1
+    },
+    "CIV": {
+      "zh": "学校/医院/机关",
+      "blocks": 13,
+      "area_km2": 2.0844,
+      "pct_area": 0.81,
+      "underdeck_blocks": 0
+    },
+    "PARK": {
+      "zh": "公园/广场绿地",
+      "blocks": 9,
+      "area_km2": 0.3684,
+      "pct_area": 0.14,
+      "underdeck_blocks": 2
+    },
+    "SALT": {
+      "zh": "盐湖/盐池",
+      "blocks": 9,
+      "area_km2": 50.2462,
+      "pct_area": 19.42,
+      "underdeck_blocks": 0
+    }
+  },
+  "by_road_archetype": {
+    "COL1": {
+      "ways": 172,
+      "length_km": 85.685,
+      "open_road_ways": 172,
+      "avg_w_cw_m": 12.47,
+      "avg_w_walk_m": 3
+    },
+    "LOC": {
+      "ways": 539,
+      "length_km": 375.88,
+      "open_road_ways": 539,
+      "avg_w_cw_m": 8.74,
+      "avg_w_walk_m": 2
+    },
+    "COL2": {
+      "ways": 92,
+      "length_km": 89.525,
+      "open_road_ways": 92,
+      "avg_w_cw_m": 9.84,
+      "avg_w_walk_m": 3.5
+    },
+    "ART1": {
+      "ways": 64,
+      "length_km": 74.06,
+      "open_road_ways": 64,
+      "avg_w_cw_m": 9.05,
+      "avg_w_walk_m": 4
+    },
+    "ART2": {
+      "ways": 49,
+      "length_km": 77.387,
+      "open_road_ways": 49,
+      "avg_w_cw_m": 10.43,
+      "avg_w_walk_m": 4
+    },
+    "ART4": {
+      "ways": 109,
+      "length_km": 167.351,
+      "open_road_ways": 109,
+      "avg_w_cw_m": 12.98,
+      "avg_w_walk_m": 4
+    },
+    "EXP": {
+      "ways": 60,
+      "length_km": 75.338,
+      "open_road_ways": 0,
+      "avg_w_cw_m": 10.11,
+      "avg_w_walk_m": 0
+    },
+    "PED": {
+      "ways": 6,
+      "length_km": 1.746,
+      "open_road_ways": 6,
+      "avg_w_cw_m": 8,
+      "avg_w_walk_m": 0
+    }
+  },
+  "named_roads": [
+    {
+      "name": "运城绕城高速",
+      "arch": "EXP",
+      "ways": 48,
+      "length_km": 68.812,
+      "w_cw_m": 11.25,
+      "w_walk_m": 0
+    },
+    {
+      "name": "苏北线",
+      "arch": "ART1",
+      "ways": 3,
+      "length_km": 30.97,
+      "w_cw_m": 19,
+      "w_walk_m": 4
+    },
+    {
+      "name": "河东东街",
+      "arch": "COL2",
+      "ways": 11,
+      "length_km": 28.628,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "解放北路",
+      "arch": "ART4",
+      "ways": 2,
+      "length_km": 22.692,
+      "w_cw_m": 14,
+      "w_walk_m": 4
+    },
+    {
+      "name": "红旗东街",
+      "arch": "ART4",
+      "ways": 10,
+      "length_km": 21.067,
+      "w_cw_m": 17.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "涑水东街",
+      "arch": "COL2",
+      "ways": 8,
+      "length_km": 16.115,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "机场大道",
+      "arch": "ART4",
+      "ways": 15,
+      "length_km": 15.185,
+      "w_cw_m": 14,
+      "w_walk_m": 4
+    },
+    {
+      "name": "侯安公路",
+      "arch": "LOC",
+      "ways": 2,
+      "length_km": 14.791,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "舜帝街辅路",
+      "arch": "ART4",
+      "ways": 10,
+      "length_km": 14.104,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "机场大道辅路",
+      "arch": "ART4",
+      "ways": 9,
+      "length_km": 14.001,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "安邑西路",
+      "arch": "COL1",
+      "ways": 22,
+      "length_km": 12.681,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    },
+    {
+      "name": "圣惠路",
+      "arch": "ART4",
+      "ways": 4,
+      "length_km": 12.376,
+      "w_cw_m": 17.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "学苑北路",
+      "arch": "ART2",
+      "ways": 4,
+      "length_km": 11.478,
+      "w_cw_m": 9.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "安邑东路",
+      "arch": "COL2",
+      "ways": 11,
+      "length_km": 11.417,
+      "w_cw_m": 15,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "舜帝街",
+      "arch": "ART4",
+      "ways": 28,
+      "length_km": 11.387,
+      "w_cw_m": 17.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "禹都东街",
+      "arch": "ART4",
+      "ways": 5,
+      "length_km": 11.255,
+      "w_cw_m": 10.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "环城北路",
+      "arch": "ART1",
+      "ways": 4,
+      "length_km": 11.234,
+      "w_cw_m": 9.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "运临线",
+      "arch": "ART1",
+      "ways": 1,
+      "length_km": 11.013,
+      "w_cw_m": 19,
+      "w_walk_m": 4
+    },
+    {
+      "name": "滨湖大道",
+      "arch": "COL2",
+      "ways": 9,
+      "length_km": 10.139,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "柳河东路辅路",
+      "arch": "ART4",
+      "ways": 4,
+      "length_km": 9.493,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "运风高速",
+      "arch": "ART2",
+      "ways": 6,
+      "length_km": 9.036,
+      "w_cw_m": 9.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "解放北路辅路",
+      "arch": "ART4",
+      "ways": 2,
+      "length_km": 8.796,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "辅安街",
+      "arch": "LOC",
+      "ways": 9,
+      "length_km": 8.782,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "解放路",
+      "arch": "ART2",
+      "ways": 14,
+      "length_km": 8.229,
+      "w_cw_m": 9.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "中银北路",
+      "arch": "COL2",
+      "ways": 2,
+      "length_km": 8.179,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "柳河东路",
+      "arch": "LOC",
+      "ways": 13,
+      "length_km": 8.089,
+      "w_cw_m": 4.75,
+      "w_walk_m": 2
+    },
+    {
+      "name": "学苑路",
+      "arch": "ART2",
+      "ways": 22,
+      "length_km": 7.955,
+      "w_cw_m": 9.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "圣惠南路",
+      "arch": "ART4",
+      "ways": 10,
+      "length_km": 6.803,
+      "w_cw_m": 10.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "圣惠南路辅路",
+      "arch": "LOC",
+      "ways": 5,
+      "length_km": 6.589,
+      "w_cw_m": 5.75,
+      "w_walk_m": 2
+    },
+    {
+      "name": "条山街",
+      "arch": "COL1",
+      "ways": 10,
+      "length_km": 6.57,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    },
+    {
+      "name": "禹西路",
+      "arch": "COL2",
+      "ways": 7,
+      "length_km": 5.866,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "人民北路",
+      "arch": "COL2",
+      "ways": 7,
+      "length_km": 5.756,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "陶朱公街",
+      "arch": "COL1",
+      "ways": 5,
+      "length_km": 5.623,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    },
+    {
+      "name": "运潼线",
+      "arch": "ART1",
+      "ways": 1,
+      "length_km": 5.573,
+      "w_cw_m": 12,
+      "w_walk_m": 4
+    },
+    {
+      "name": "复旦大街",
+      "arch": "COL1",
+      "ways": 1,
+      "length_km": 5.261,
+      "w_cw_m": 23.5,
+      "w_walk_m": 3
+    },
+    {
+      "name": "康杰北路",
+      "arch": "COL2",
+      "ways": 2,
+      "length_km": 4.992,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "中银南路辅路",
+      "arch": "ART4",
+      "ways": 4,
+      "length_km": 4.922,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "人民南路",
+      "arch": "COL1",
+      "ways": 5,
+      "length_km": 4.726,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    },
+    {
+      "name": "魏风街",
+      "arch": "COL2",
+      "ways": 4,
+      "length_km": 4.61,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "司马温公路",
+      "arch": "COL1",
+      "ways": 3,
+      "length_km": 4.493,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3
+    },
+    {
+      "name": "迎宾街",
+      "arch": "COL1",
+      "ways": 4,
+      "length_km": 4.492,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3
+    },
+    {
+      "name": "槐东路",
+      "arch": "COL2",
+      "ways": 6,
+      "length_km": 4.347,
+      "w_cw_m": 8.5,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "红旗西街",
+      "arch": "LOC",
+      "ways": 3,
+      "length_km": 4.207,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "大禹街",
+      "arch": "LOC",
+      "ways": 5,
+      "length_km": 4.178,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "侯风线",
+      "arch": "ART1",
+      "ways": 3,
+      "length_km": 4.113,
+      "w_cw_m": 12,
+      "w_walk_m": 4
+    },
+    {
+      "name": "河东西街",
+      "arch": "COL2",
+      "ways": 6,
+      "length_km": 3.73,
+      "w_cw_m": 11.75,
+      "w_walk_m": 3.5
+    },
+    {
+      "name": "工农西街",
+      "arch": "ART2",
+      "ways": 6,
+      "length_km": 3.62,
+      "w_cw_m": 9.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "安邑路",
+      "arch": "LOC",
+      "ways": 3,
+      "length_km": 3.365,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "人民南路辅路",
+      "arch": "ART4",
+      "ways": 4,
+      "length_km": 3.281,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "韩信路",
+      "arch": "COL1",
+      "ways": 3,
+      "length_km": 3.095,
+      "w_cw_m": 11.75,
+      "w_walk_m": 3
+    },
+    {
+      "name": "工农东街",
+      "arch": "ART4",
+      "ways": 7,
+      "length_km": 3.074,
+      "w_cw_m": 14,
+      "w_walk_m": 4
+    },
+    {
+      "name": "河东东街辅路",
+      "arch": "ART4",
+      "ways": 6,
+      "length_km": 2.61,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "工农西街辅路",
+      "arch": "ART4",
+      "ways": 4,
+      "length_km": 2.61,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "货场路",
+      "arch": "LOC",
+      "ways": 4,
+      "length_km": 2.572,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "禹都东街辅路",
+      "arch": "ART4",
+      "ways": 1,
+      "length_km": 2.554,
+      "w_cw_m": 9,
+      "w_walk_m": 4
+    },
+    {
+      "name": "中银南路",
+      "arch": "ART4",
+      "ways": 3,
+      "length_km": 2.509,
+      "w_cw_m": 30,
+      "w_walk_m": 4
+    },
+    {
+      "name": "周西路",
+      "arch": "COL1",
+      "ways": 3,
+      "length_km": 2.304,
+      "w_cw_m": 10.5,
+      "w_walk_m": 3
+    },
+    {
+      "name": "迎太路",
+      "arch": "COL1",
+      "ways": 8,
+      "length_km": 2.234,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    },
+    {
+      "name": "工农东街辅路",
+      "arch": "ART4",
+      "ways": 2,
+      "length_km": 2.133,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "裵相路",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 2.115,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "老运临路",
+      "arch": "LOC",
+      "ways": 2,
+      "length_km": 1.88,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "军屯街",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 1.719,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "柏园东街",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 1.715,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "安邑东路辅路",
+      "arch": "ART4",
+      "ways": 2,
+      "length_km": 1.601,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "康杰南路",
+      "arch": "LOC",
+      "ways": 2,
+      "length_km": 1.553,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "工农街",
+      "arch": "ART2",
+      "ways": 6,
+      "length_km": 1.494,
+      "w_cw_m": 9.5,
+      "w_walk_m": 4
+    },
+    {
+      "name": "花园西街",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 1.47,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "步青路",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 1.43,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "学苑路辅路",
+      "arch": "LOC",
+      "ways": 2,
+      "length_km": 1.322,
+      "w_cw_m": 5.75,
+      "w_walk_m": 2
+    },
+    {
+      "name": "凤凰路",
+      "arch": "COL1",
+      "ways": 1,
+      "length_km": 1.309,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    },
+    {
+      "name": "纬四路",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 1.274,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "永乐街",
+      "arch": "COL1",
+      "ways": 1,
+      "length_km": 1.231,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    },
+    {
+      "name": "安邑西路辅路",
+      "arch": "ART4",
+      "ways": 2,
+      "length_km": 1.229,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "雷达街",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 1.209,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "库东路",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 1.094,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "红旗东街辅路",
+      "arch": "ART4",
+      "ways": 2,
+      "length_km": 1.011,
+      "w_cw_m": 5.75,
+      "w_walk_m": 4
+    },
+    {
+      "name": "光华路",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.995,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "棉北街",
+      "arch": "COL1",
+      "ways": 1,
+      "length_km": 0.96,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    },
+    {
+      "name": "潞村街",
+      "arch": "LOC",
+      "ways": 2,
+      "length_km": 0.914,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "货场西路",
+      "arch": "LOC",
+      "ways": 5,
+      "length_km": 0.909,
+      "w_cw_m": 6,
+      "w_walk_m": 0
+    },
+    {
+      "name": "钢材中路",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.67,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "形意路",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.59,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "北阜巷",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.543,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "商业西街",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.528,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "商业街",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.509,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "哈佛大道",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.487,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "兴源街",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.482,
+      "w_cw_m": 9.5,
+      "w_walk_m": 2
+    },
+    {
+      "name": "晨光路",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.444,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "花季广场",
+      "arch": "PED",
+      "ways": 1,
+      "length_km": 0.434,
+      "w_cw_m": 8,
+      "w_walk_m": 0
+    },
+    {
+      "name": "阜巷",
+      "arch": "LOC",
+      "ways": 1,
+      "length_km": 0.39,
+      "w_cw_m": 9,
+      "w_walk_m": 2
+    },
+    {
+      "name": "禹都西街",
+      "arch": "COL1",
+      "ways": 2,
+      "length_km": 0.291,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    },
+    {
+      "name": "八一市场",
+      "arch": "PED",
+      "ways": 3,
+      "length_km": 0.237,
+      "w_cw_m": 8,
+      "w_walk_m": 0
+    },
+    {
+      "name": "建北桥",
+      "arch": "ART2",
+      "ways": 2,
+      "length_km": 0.173,
+      "w_cw_m": 13,
+      "w_walk_m": 4
+    },
+    {
+      "name": "X828",
+      "arch": "COL1",
+      "ways": 1,
+      "length_km": 0.015,
+      "w_cw_m": 17,
+      "w_walk_m": 3
+    }
+  ]
+}
