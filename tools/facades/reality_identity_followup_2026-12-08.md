@@ -364,3 +364,22 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - New search of public procurement indexes for 运发投 + 盐化四厂 + asset appraisal / UAV / as-built drawings did not surface a No.4 Plant-specific survey contract, asset appraisal package or completion drawing. This remains a bounded public-index search result, not proof that no internal or non-indexed records exist.
 - Best next route remains a direct records request to 运发投 for the No.4 Plant handover inventory, georeferenced site boundary, 2026 heritage-activation design/contractor and as-built package. Separately, request from Water Investment only the survey deliverable metadata if useful for comparing adjacent Water Investment sites; do not treat it as a substitute for No.4 Plant data.
 - No new spatial control point or building identity match. B02293, B05534 and B06475 decisions unchanged; no class, footprint, facade or GLB changes.
+
+
+## 2026-12-08 follow-up: No.4 Plant activation evidence and UAV result status
+
+- Rechecked the current public record for the former Salt Chemical No.4 Plant / 河东记忆片区.
+- The 2026-08-22 Yuncheng Daily report describes the 52.7-mu core site and 30-mu railway-spur corridor as undergoing environmental cleanup, waste removal and greening; low-efficiency idle buildings were being removed in an orderly manner; freight platforms and some old factory buildings were reinforced/repaired; misting and security facilities were added to the core activity platform. This is site-level treatment evidence, not a building-ID schedule or georeferenced plan.
+  - Source: https://www.yunchengdaily.cn/content/2026-08/22/content_27114944.html
+- The 2026-07-17 report independently documents the “盬畔·星空” event at the original No.4 Plant and says old factory steel frames, idle production workshops and factory equipment were used as stage scenery. The event was initially announced for 2026-07-17 through 2026-08-03; a later 2026-08-22 report states the activity ran through 2026-08-17. Treat the later report as the retrospective duration record.
+  - Sources: https://www.yunchengdaily.cn/content/2026-07/17/content_27110505.html ; https://www.yunchengdaily.cn/content/2026-08/22/content_27114944.html
+- A May 2026 government-news reproduction reports that the 《盐梦长廊（东段）项目概念规划》 had been completed, with four thematic areas including 河东记忆; the No.4 Plant heritage was the carrier for the 河东记忆 area, while the 2026 priority was this area and factory reinforcement/demolition plus platform renovation were underway. This is concept-planning context, not detailed design/as-built evidence.
+  - Source: https://www.dt.gov.cn/dtszf/sxyw/202605/b0ff30000328483db373d0bb497e289b.shtml
+- A secondary industry report describes a desulfurization tower and operating platforms being retained after structural/corrosion checks, freight/loading platform and some workshops being reinforced, and the former stockpile converted into a clear-water pond. Treat the detailed structure-specific descriptions as secondary-source leads only; they still lack coordinates and model-ID crosswalk.
+  - Source: https://www.hexinggc.com/zaishengdongtai/595.html
+- These sources strengthen the asset-treatment categories (retained equipment / repaired platforms and workshops / demolished low-efficiency idle buildings / former stockpile landscape conversion) but do not identify which mapped polygon is the tower, platform, workshop or demolished structure. B02293 remains an industrial-heritage-site candidate only; no geometry or class change is justified.
+- Rechecked the Water Investment official homepage: it itself lists the 2026-08-14 UAV oblique-photography selection notice and the August 2026 result notice. The accessible result still gives only the ranked bidder list, with 山西如虹如达智能科技有限公司 first; it does not name a signed contractor or publish a contract, service proposal, boundary, or deliverable metadata.
+  - Official homepage: https://www.ycsstgs.com/
+  - Result index: https://www.bidcenter.com.cn/enterprise/ycsswtzjskfyxgs/
+- No new contract/technical annex or No.4 Plant georeferenced archive was found in this search pass. Keep the Water Investment survey scope separate from No.4 Plant; the latter is under the 运发投 asset-transfer path. Next high-value evidence remains the completed 《盐梦长廊（东段）项目概念规划》, No.4 Plant handover inventory/boundary, building-by-building retention/demolition schedule, and activation design/as-built drawings.
+- No building classification, footprint, facade, or GLB changes.
