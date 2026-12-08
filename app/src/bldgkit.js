@@ -253,10 +253,12 @@ uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
 // Every mask hangs on the kit cell (same sill / AC rect the kit paints), each fades to its analytic cell mean below ~1 px and
 // the cell is divided by that mean → a distribution change, facade mean L* kept (far = unchanged).
 // 0 texture bytes, 0 draws, 0 tris. aging.js skips its own (misaligned) sill drips + ground splash on kit pixels (gKitAg).
-export const BAGE = BLDG2 && (Q.get('bage') === '1' || Q.get('bage') === '2') && Q.get('age') !== '0';
+export const BAGE = BLDG2 && ['1', '2', '3'].includes(Q.get('bage')) && Q.get('age') !== '0';
 // det-bldg-1 R4 (?bldg2=1&bage=2, default off; user 12-08 00:33「太干净，两版没啥差别」): visibly 20–30-year-old 运城 blocks at 15 m.
 // The mean-preserving rule of R3 is dropped (facade allowed a few L* darker / yellow-greyer). bage=1 stays R3 byte for byte.
-export const BAGE2 = BAGE && Q.get('bage') === '2';
+export const BAGE2 = BAGE && (Q.get('bage') === '2' || Q.get('bage') === '3');
+// det-bldg-1 R5 (?bldg2=1&bage=3): R4 + brick / tile weathering (kitAge3) + aging.js grime on old non-kit facades
+export const BAGE3 = BAGE2 && Q.get('bage') === '3';
 const KIT_GLSL3 = KIT_GLSL2.replace(`vec3 gKitPx = vec3(0.0);`, `vec3 gKitPx = vec3(0.0);
 #define KIT_AG 1
 float gKitAg = 0.0;                 // R3: 1 on pixels the kit drew (aging.js then skips its sill drips + ground splash)
@@ -488,7 +490,124 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
 `, `  gKitAg = 1.0; col = kitAge(col, fu, dfu, A, st, nF, low, glass);                    // R3 M5 weathering
   col = kitAge2(col, fu, dfu, A, st, nF, low, glass);                                 // R4 visible age + clutter
 `);
-export const KIT_GLSL = BAGE2 ? KIT_GLSL4 : (BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1));
+// det-bldg-1 R5 (?bldg2=1&bage=3, default off; bage=2 = R4 byte for byte; user 12-08 02:16「红砖还是太干净」): old 1980s–90s 运城
+// red / grey brick (bm.bay_low_brick) and brick-like tile walls read weathered and dirty — per course + per brick colour
+// (over-fired dark / pale bricks, clusters of soot-dark brick), mortar darkened + eroded (shadow under each course), soot under
+// windows + coal-stove smudges above window heads, rain-wash vertical streaks (dark dirt / washed-clean), base grime band
+// 0.8–1.2 m, efflorescence (white salt bloom, strongest in the joints — 运城 is a salt-lake city), cement patch repairs,
+// spalled (face-lost) bricks / fallen tiles, faded whitewash on some low blocks (R5b: slogans dropped), and an age-scaled grime
+// film so old blocks sit L* −3…−8 below main at street distance. R4's family recolour keeps hue only (no luminance pull,
+// which lifted the 15 m slab +1 L* in R4) and leaves brick walls their brick colour. Every element is box-filtered in metres
+// or fades to its analytic mean under ~1 px (no moiré at 80 m). Same rule: 0 texture bytes, 0 draws, 0 new programs.
+const KIT_GLSL5 = KIT_GLSL4
+  .replace(`  vec3 rc = fam * (mix(lc, lc * lf / 0.45, 0.45) / lf);                              // family hue, luminance pulled 45 % toward the family
+  float kf = 0.70 * wall * (1.0 - pod);`, `  vec3 rc = fam * (lc / lf);                                                          // R5: family hue only (no luminance pull)
+  float kf = 0.70 * wall * (1.0 - pod) * (1.0 - step(0.25, gAgT) * step(gAgT, 0.75));   // R5: brick keeps its brick colour`)
+  .replace(`vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   // sp:`, `vec3 kitAge3(vec3 c, vec2 fu, vec2 dfu, vec3 A, float st, float nF, bool low, float gl) {
+  if (gAgP > 0.5) return c;                                                           // shop podium: untouched
+  float hm = max(A.x, 2.5), seed = A.z;
+  vec2 cell = floor(fu), f = fract(fu), m = vec2(f.x * 3.4, f.y * hm), pw = vec2(dfu.x * 3.4, dfu.y * hm) + 1e-4;
+  float hM = fu.y * hm, xm = fu.x * 3.4, tM = (nF - fu.y) * hm, pxm = max(pw.x, pw.y);
+  float age = kAgeOf(seed, st, low), wall = 1.0 - gl;
+  float brk = step(0.25, gAgT) * step(gAgT, 0.75), tl = step(0.75, gAgT);
+  float bw = wall * max(brk, 0.65 * tl);                                              // brick-ness (tile walls get most of it)
+  float dk = mix(0.75, 1.0, brk);                                                     // dirt strength: brick > tile/paint
+  // A grime film (coal-era soot + dust), age-scaled
+  c *= 1.0 - (0.12 + 0.06 * brk) * age * wall;                                       // R5b: .05/.10 → .12/.18 (L* −3…−8 on old blocks)
+  // B per course / per brick colour: 240×53 brick at 0.24 × 0.065 m (tile 0.10 × 0.05 m), half bond
+  vec2 bp = brk > 0.5 ? vec2(0.24, 0.065) : vec2(0.10, 0.05);
+  float row = floor(hM / bp.y), bx = xm / bp.x + 0.5 * mod(row, 2.0), bi = floor(bx);
+  float fb = 1.0 - smoothstep(0.35, 0.8, max(pw.x / bp.x, pw.y / bp.y));            // unit detail → its mean under ~1 px
+  float hb1 = kR(bi, row, seed, 81.0), hb2 = kR(bi, row, seed, 82.0), hr = kR(row, 0.0, seed, 83.0);
+  float sp_ = step(hb2, 0.05 * age);                                                   // spalled unit (face lost): dark, rough
+  vec3 pb = vec3(1.0 + 0.10 * (hr - 0.5) + 0.26 * (hb1 - 0.5));
+  pb *= hb2 > 0.05 * age && hb2 < 0.13 ? vec3(0.64, 0.56, 0.52) : (hb2 > 0.93 ? vec3(1.17, 1.15, 1.05) : vec3(1.0));   // over-fired / pale
+  pb = mix(pb, (brk > 0.5 ? vec3(0.70, 0.60, 0.56) : vec3(0.62, 0.62, 0.60)) * (0.85 + 0.3 * kVN(vec2(xm, hM) * 30.0)), sp_);
+  float pbM = 1.0 - 0.08 * 0.40 + 0.07 * 0.16 - 0.05 * age * 0.36;                    // analytic mean of pb (luma)
+  c *= mix(vec3(1.0), mix(vec3(pbM), pb, fb), bw);
+  // clusters of sooted / weathered bricks 0.4–2 m (survive to mid distance)
+  float bl = kVN(vec2(xm / 0.9, hM / 0.6) + seed) * 0.6 + kVN(vec2(xm / 2.6, hM / 1.8) + seed * 1.7) * 0.4;
+  c *= 1.0 - 0.24 * bw * age * smoothstep(0.42, 0.78, bl);
+  // C mortar darkened + eroded: soot in every joint, recessed shadow in the top half of each bed joint (box-filtered pulses)
+  float jh = kFP(hM / bp.y, 0.0, 0.14, pw.y / bp.y), jv = kFP(bx, 0.0, brk > 0.5 ? 0.06 : 0.055, pw.x / bp.x);
+  float jt = jh + jv - jh * jv, je = kFP(hM / bp.y, 0.07, 0.14, pw.y / bp.y);
+  c *= 1.0 - bw * age * (mix(0.16, 0.30, brk) * jt + 0.22 * brk * je);
+  // window cells: soot wash under the opening, coal-stove smudge above the head
+  float x0 = gAgS.x * 3.4, x1 = gAgS.y * 3.4, ys = gAgS.z * hm, yt = (gAgS.w > 0.5 ? 0.86 : 0.80) * hm;
+  if (gAgS.y > gAgS.x) {
+    float Lw = mix(0.6, 1.6, kR(cell.x, cell.y, seed, 84.0)), dy = ys - m.y;
+    float clz = mix(mix(0.35, 1.0, kVN(vec2(m.x * 9.0 + cell.x * 31.0, dy * 1.5))), 0.68, smoothstep(0.03, 0.10, pw.x));
+    float sw = kSg(m.x, x0 + 0.10, x1 - 0.10, pw.x + 0.28) * smoothstep(0.0, 0.05, dy)   // R5d: soft sides (was hard x0+.04…x1−.04)
+      * (1.0 - smoothstep(0.2 * Lw, Lw, dy)) * clz;
+    c *= 1.0 - mix(0.20, 0.36, brk) * age * sw * wall;
+    if (kR(cell.x, cell.y, seed, 85.0) < 0.35 * age) {                               // stove vent smudge rising 0.3–0.9 m
+      float Ls = mix(0.3, 0.9, kR(cell.x, cell.y, seed, 86.0)), uy = m.y - yt, cx = mix(x0, x1, mix(0.2, 0.8, kR(cell.x, cell.y, seed, 87.0)));
+      float sm = (1.0 - smoothstep(0.05, 0.16 + 0.25 * clamp(uy / Ls, 0.0, 1.0), abs(m.x - cx))) * smoothstep(0.0, 0.04, uy) * (1.0 - smoothstep(0.3 * Ls, Ls, uy));
+      c *= 1.0 - 0.45 * age * sm * wall;
+    }
+  }
+  // D rain-wash vertical streaks over the wall height (from the coping down): dark dirt runs + washed-clean light runs
+  // R5d: streaks meander ±6 cm, soft profile (no hard edge), broken along their length, −26 → −18 % (R5c right block read as barcode)
+  float rc = xm * 2.5 + 0.30 * (kVN(vec2(xm * 0.6, hM * 0.35 + seed)) - 0.5), ri = floor(rc), rw = abs(fract(rc) - 0.5) / 2.5;
+  float sW = mix(0.04, 0.12, kR(ri, 1.0, seed, 88.0)), Lr = mix(2.0, 9.0, kR(ri, 2.0, seed, 89.0));
+  float rk = step(0.7, kR(ri, 0.0, seed, 90.0)) * (1.0 - smoothstep(0.0, 1.3 * sW, rw)) * smoothstep(0.15, 0.85, kVN(vec2(ri * 3.7, hM * 0.9 + seed)));
+  rk = mix(rk, 0.3 * 0.65 * 0.08 * 2.5 * 2.0, smoothstep(0.6, 1.6, pw.x / sW)) * step(-0.05, tM) * (1.0 - smoothstep(0.3 * Lr, Lr, tM));
+  c *= kR(ri, 3.0, seed, 91.0) < 0.3 ? 1.0 + 0.08 * age * rk * wall : 1.0 - 0.18 * dk * age * rk * wall;   // R5b: 30 % of columns, −26 % (R5 50 % / −34 % read as barcode)
+  // E base grime / splash band, top 0.8–1.2 m (noisy), then F efflorescence (white salt bloom) over it, strongest in joints
+  float gT = mix(0.8, 1.2, kVN(vec2(xm / 2.0, seed + 4.0)));
+  // R5c: soft damp/dirt — wide soft top (gT −0.5 … +0.1 m), low-freq noise only, .80 → .45 (R5b band + spall + bloom + R4 crust
+  // stacked into a hard-edged "camo" strip 0–1 m)
+  float gb = (1.0 - smoothstep(gT - 0.5, gT + 0.1, hM)) * (0.8 + 0.4 * kVN(vec2(xm * 0.8, hM * 1.5 + seed)));
+  c *= mix(vec3(1.0), vec3(0.74, 0.71, 0.66), gb * 0.45 * dk * age * wall);
+  // R5b: finer + lower + fainter (R5 0.45–1.1 m / α .55 blobs read as snow): 0.25–0.7 m, 0.2 × 0.12 m mottling, α .32, joints first
+  float eT = mix(0.25, 0.7, kVN(vec2(xm / 1.4, seed + 9.0)));
+  // R5c: α .32 → .20, a soft vertical gradient from the ground (no edge) × low-contrast 0.5 × 0.3 m mottle
+  float ez = (1.0 - smoothstep(0.0, eT + 0.2, hM)) * mix(0.55, 1.0, smoothstep(0.3, 0.8, kVN(vec2(xm / 0.5, hM / 0.3) + seed * 2.0)));
+  c = mix(c, vec3(0.74, 0.73, 0.69), 0.20 * ez * mix(0.5, 1.0, jt) * age * wall * mix(0.6, 1.0, brk));
+  // G cement patch repairs (plain grey render over brick / tile), 2.0 × 1.5 m cells, ragged edge; kept off the openings
+  vec2 pm = vec2(xm, hM), pc = floor(pm / vec2(2.0, 1.5)), pl = pm - pc * vec2(2.0, 1.5);
+  float pa = step(kR(pc.x, pc.y, seed, 92.0), 0.24 * age) * bw;
+  vec2 pe = vec2(kVN(pm * 7.0 + seed), kVN(pm * 7.0 + seed + 3.0)) * 0.10;
+  vec4 pr = vec4(0.2 + 0.6 * kR(pc.x, pc.y, seed, 93.0), 0.15 + 0.4 * kR(pc.x, pc.y, seed, 94.0), 0.0, 0.0);
+  pr.zw = pr.xy + vec2(0.3 + 0.9 * kR(pc.x, pc.y, seed, 95.0), 0.25 + 0.6 * kR(pc.x, pc.y, seed, 96.0));
+  float pb2 = pa * kBx(pl + pe, pr, pw) * (gAgS.y > gAgS.x ? 1.0 - kBx(m, vec4(x0 - 0.05, ys - 0.03, x1 + 0.05, yt + 0.04), pw) : 1.0);
+  // R5d: the patches read as pale paper stuck on dark brick (L* ~61 vs ~40) → weathered cement grey (lin .30 → .19), dirtied with
+  // age + a soft 0.6 m tone so they sit in the wall, 85 % cover (old render thins at its edges)
+  c = mix(c, vec3(0.19, 0.186, 0.175) * mix(0.85, 1.05, kR(pc.x, pc.y, seed, 97.0)) * (1.0 - 0.15 * gb) * (1.0 - 0.12 * age * kVN(pm / 0.6 + seed)), 0.85 * pb2);
+  // H spalling / fallen tiles: noise blobs where the face is gone (moist zones: base + under sills), darker + redder
+  // R5c: rarer + smaller + lighter (thr .70–.80 → .80–.95, 0.35 → 0.18 m, ×.70 → ×.85), no pile-up at the base, gone under ~1 px
+  float sz = smoothstep(0.80, 0.95, kVN(pm / 0.18 + seed * 3.1)) * (0.75 + 0.25 * (1.0 - smoothstep(0.5, 2.0, hM))) * (1.0 - smoothstep(0.03, 0.09, pxm));
+  c = mix(c, brk > 0.5 ? c * vec3(0.85, 0.80, 0.78) : mix(c, vec3(0.42, 0.415, 0.40), 0.6), sz * bw * age * (1.0 - pb2));
+  // I faded whitewash remnant on some old low blocks (lower ~2 m): thin chalky layer, finely peeled (R5b: no slogans — the
+  // abstract red strokes read as glitch squares; whitewash α .45 blobs → α .22, 0.3 × 0.2 m peel)
+  if (low && age > 0.6 && kR(0.0, 0.0, seed, 98.0) < 0.45) {
+    float wT = 1.8 + 0.4 * kVN(vec2(xm / 1.5, seed + 6.0));
+    // R5d: THIS was the base "camo" (bdbg renders D5d_1–3: off → camo gone; B soot clusters off → no change): the 0.3 × 0.2 m
+    // noise cut by smoothstep(.42, .62) gave hard-edged 0.3–0.8 m pale blobs up to ~2 m. Now a soft ground-rising gradient
+    // (strongest at the foot, 0.5 m soft top), low-contrast 1.6 × 0.9 m tone variation (no threshold), α .22 → .12
+    float ww = (1.0 - smoothstep(wT - 0.5, wT, hM)) * mix(1.0, 0.55, clamp(hM / wT, 0.0, 1.0)) * mix(0.7, 1.0, kVN(pm / vec2(1.6, 0.9) + seed * 5.0));
+    c = mix(c, vec3(0.66, 0.65, 0.61), 0.12 * ww * wall);
+  }
+  return c;
+}
+vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   // sp:`)
+  .replace(`  col = kitAge2(col, fu, dfu, A, st, nF, low, glass);                                 // R4 visible age + clutter
+`, `  col = kitAge2(col, fu, dfu, A, st, nF, low, glass);                                 // R4 visible age + clutter
+  col = kitAge3(col, fu, dfu, A, st, nF, low, glass);                                 // R5 brick / tile weathering
+`)
+  // R5c (bage=3 only): the R4 base — salt-crust line off, yellow tide softer (top edge 0.18 → 0.55 m wide, strength ×.6) — and the
+  // R3 splash band's 0.3 m × 0.1 m noise → 0.8 m × 0.25 m, so the 0–1 m zone reads as one soft damp/dirt gradient
+  .replace(`    float tide = 1.0 - smoothstep(top - 0.15, top + 0.03, hM);
+    c *= mix(vec3(1.0), vec3(0.80, 0.74, 0.58), tide * mix(0.5, 1.0, age) * wall);`, `    float tide = 1.0 - smoothstep(top - 0.45, top + 0.10, hM);
+    c *= mix(vec3(1.0), vec3(0.80, 0.74, 0.58), tide * 0.6 * mix(0.5, 1.0, age) * wall);`)
+  .replace(`    c = mix(c, vec3(0.62, 0.60, 0.54), crust * 0.55 * age * wall);`, `    // R5c: R4 salt-crust line off under bage=3`)
+  .replace(`(0.7 + 0.6 * kVN(vec2((wp.x + wp.z) * 3.0, hM * 9.0)))`, `(0.85 + 0.3 * kVN(vec2((wp.x + wp.z) * 1.2, hM * 4.0)))`)
+  // R5d (bage=3 only): soften the barcode-like vertical soot — R3/R4 sill-end streaks: soft lateral profile (same integral) + .62 → .42;
+  // R4 eave run-off: column noise 0.25 m → 0.6 m period, less contrast
+  .replace(`  return (1.0 - smoothstep(0.35 * wd, wd, dx)) * smoothstep(0.0, 0.03, dy)`, `  return (1.0 - smoothstep(0.0, 1.4 * wd, dx)) * smoothstep(0.0, 0.03, dy)`)
+  .replace(`float ys = gAgS.z * hm, I = 0.62 * age`, `float ys = gAgS.z * hm, I = 0.42 * age`)
+  .replace(`float sk = mix(mix(0.45, 1.0, kVN(vec2(wh * 4.0, tM * 0.35))), 0.72,`, `float sk = mix(mix(0.62, 1.0, kVN(vec2(wh * 1.6, tM * 0.6))), 0.80,`);
+export const KIT_GLSL = BAGE3 ? KIT_GLSL5 : BAGE2 ? KIT_GLSL4 : (BAGE ? KIT_GLSL3 : (BLDG2 ? KIT_GLSL2 : KIT_GLSL1));
 // facades.js map_fragment prelude under BLDG2: view ray → facade (u, v) shift per metre of recess depth (uniform flow, before kitFacade)
 export const KIT_PX_GLSL = `{ vec3 kq = -vViewPosition, kp1 = dFdx(kq), kp2 = dFdy(kq); vec2 kd1 = dFdx(fu), kd2 = dFdy(fu);
   float kdet = kd1.x * kd2.y - kd2.x * kd1.y; vec3 kN = normalize(cross(kp1, kp2)), kV = normalize(vViewPosition);
@@ -568,7 +687,12 @@ export const LOOKDEV = { x0: 2207, zf: 690, cam: [2272, 1.7, 758, 2272, 15.0, 68
   // det-bldg-1 R0 (&bcam=): close-ups of LD1 (11 F slab with tile, shop podium; x 2230.5–2254.5, facade z 690 facing +z).
   // 2: 2 m off the facade at 3rd-floor window height, looking 20° oblique so the reveal shows; 15: eye level 15 m out, 30° oblique;
   // 80: 78 m out square-on (whole slab). y is metres above the ground at the camera.
-  near: { 2: [2245.0, 9.6, 692.0, 2241.6, 9.0, 690.0, 60], 15: [2236.0, 1.7, 703.0, 2246.0, 13.0, 690.0, 60], 80: [2242.5, 1.7, 768.0, 2242.5, 17.0, 690.0, 50] } };
+  near: { 2: [2245.0, 9.6, 692.0, 2241.6, 9.0, 690.0, 60], 15: [2236.0, 1.7, 703.0, 2246.0, 13.0, 690.0, 60], 80: [2242.5, 1.7, 768.0, 2242.5, 17.0, 690.0, 50],
+  // R5: lo = eye level 12 m in front of the low row LD5–LD7 (2–4 F old blocks, x 2302.5–2337.5), oblique toward LD6
+  lo: [2309.0, 1.7, 702.0, 2322.0, 4.5, 690.0, 60],
+  // R5c: 15o = the 15 m framing (eye level, ~13 m out, 30° oblique) on LD2 (6 F 1990s tile walk-up, age ~.9). LD1 (bcam=15) hashes
+  // into the ~22 % 'renovated' group (kR(0,0,917,60) = .043 < .22 → age .10), so it stays clean under any bage by design.
+  '15o': [2262.5, 1.7, 703.0, 2268.5, 9.0, 690.0, 60] } };
 export function lookdevBuildings(heightAt) {
   // [width m, depth m, floors, style, shop, wall colour (sRGB, palette.json crop-board walls ×1.2*)]
   const L = [[22, 14, 18, 4, 0, '#cdc1b3'], [24, 13, 11, 3, 1, '#c09c8e'], [18, 12, 6, 1, 1, '#d9d8d6'],
