@@ -449,3 +449,16 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
   - Provincial-government report: https://www.dt.gov.cn/dtszf/sxyw/202605/b0ff30000328483db373d0bb497e289b.shtml (lines 180-182)
 - No georeferenced general plan, building schedule, or asset inventory was disclosed by these three public reports. No new model-ID assignment follows. Keep B02293 as a No.4 Plant industrial-heritage-site candidate only; no class, footprint, facade or GLB changes.
 - Research implication: future requests should separate (1) No.4 Plant / 河东记忆 core-site adaptive-reuse and retained-asset drawings from (2) corridor-wide east-section infrastructure preliminary design and (3) the micro-short-drama base's specific relocation address/lease or fit-out documents. The latter may reveal a concrete building only if an address, floor plan or fit-out procurement is published.
+
+
+
+## 2026-12-08 follow-up: micro-short-drama base relocation chain — former and new sites must remain distinct
+
+- A 2025-11-10 Shanxi Evening News report says the Yuncheng Micro-short-drama Industry Base was officially unveiled at “晋创谷·运城” at the end of October 2025. It describes the base as located in Jinchuanggu and records its first production activity; the filming locations used for that production included 天海泵业 and 盐化二厂, which are shooting locations rather than proof that either was the base's premises.
+  - Source: https://app-new.sxwbs.com/pages/2025/11/10/b487a2f67b8749819db7aaea0f0a5528.html
+- A 2026-12-05 Yuncheng Municipal Government report says the base is “currently moving to a new site at Salt Dream Corridor.” This establishes a reported relocation from the previously identified Jinchuanggu base to an unspecified new site in the broader Salt Dream Corridor. It does not publish a street address, parcel, building name/number, lease, fit-out contract, or move-completion date.
+  - Source: https://www.yuncheng.gov.cn/doc/2026/12/05/648878.shtml
+- Do not confuse the old Jinchuanggu premises, the industrial locations used by earlier productions, and the as-yet-unidentified Salt Dream Corridor destination. Nor does “new site at Salt Dream Corridor” establish that the base is inside the No.4 Plant / 河东记忆 core parcel. No B02293/B05534/B06475 assignment follows.
+- The reported base floor-area figures vary across media descriptions (approximately 6,000 m² in one 2025 report and approximately 7,000 m² in another). Treat these as media-level scale descriptions, not cadastral area or a building footprint; do not use them to match a model polygon.
+- Best next evidence: the base operator's relocation announcement with a street address; the destination landlord/asset owner and lease; fit-out/fire-safety/decoration procurement; or a government coordination notice naming the receiving building. Only after obtaining a location or plan should the destination be compared against the Salt Dream Corridor and No.4 Plant model inventory.
+- No building identity, classification, footprint, facade, or GLB change.
