@@ -59,7 +59,7 @@ float stN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     vec2 w = vStW.xz;
     float mac = stN(w / 90.0) * 0.55 + stN(w / 37.0 + 5.3) * 0.3 + stN(w / 23.0 + 11.7) * 0.15;   // 23–90 m blotches
     v *= 0.93 + 0.14 * mac;
-    diffuseColor.rgb *= uStAlb * v * vec3(1.02, 1.0, 0.975); }                     // neutral, a hair warm (pano a*/b* ≈ +3 / +3)
+    diffuseColor.rgb *= uStAlb * v * vec3(1.10, 0.975, 0.93); }                     // neutral grey, a hair warm: hosted noon light is cool → render a*/b* ≈ +2.4 / +3.5 vs 运城 pano +3.2 / +5.0
 #endif`);
   };
   return m;
