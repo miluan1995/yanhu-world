@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from tools.facades.fetch_wayback_evidence import (
@@ -10,6 +12,7 @@ from tools.facades.fetch_wayback_evidence import (
     summarize_metadata,
     tiles_for_bbox,
     lonlat_for_tile_center,
+    acquire_extent,
 )
 
 
@@ -211,6 +214,26 @@ class WaybackEvidenceTests(unittest.TestCase):
         self.assertEqual([(v["tile_x"], v["tile_y"]) for v in changed],
                          [(10, 20), (11, 20), (10, 20)])
         self.assertEqual(changed[-1]["release_date"], "2024-02-01")
+
+    @patch("tools.facades.fetch_wayback_evidence.changed_releases_for_tiles")
+    @patch("tools.facades.fetch_wayback_evidence.request_json")
+    def test_metadata_timeout_keeps_tile_and_writes_manifest(self, mock_json, mock_changed):
+        mock_json.side_effect = TimeoutError("identify timed out")
+        mock_changed.return_value = [{
+            "release_date": "2024-01-01", "releaseNum": 123,
+            "itemTitle": "Wayback 2024-01-01", "tile_x": 1, "tile_y": 2,
+            "tile_size": 100, "tile_sha256": "abc123", "_tile_data": b"image-bytes",
+        }]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            out_dir = Path(temp_dir)
+            manifest = acquire_extent(0, 0, 0, 0, 2, out_dir, pause=0)
+            self.assertEqual(len(manifest["records"]), 1)
+            record = manifest["records"][0]
+            self.assertEqual(record["metadata_status"], "failed")
+            self.assertIn("TimeoutError", record["metadata_error"])
+            self.assertTrue((out_dir / record["tile_path"]).exists())
+            self.assertTrue((out_dir / record["metadata_summary_path"]).exists())
+            self.assertTrue((out_dir / "manifest.json").exists())
 
 
 if __name__ == "__main__":
