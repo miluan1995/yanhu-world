@@ -13,6 +13,7 @@ from tools.facades.fetch_wayback_evidence import (
     tiles_for_bbox,
     lonlat_for_tile_center,
     acquire_extent,
+    CONFIG_URL,
 )
 
 
@@ -218,7 +219,19 @@ class WaybackEvidenceTests(unittest.TestCase):
     @patch("tools.facades.fetch_wayback_evidence.changed_releases_for_tiles")
     @patch("tools.facades.fetch_wayback_evidence.request_json")
     def test_metadata_timeout_keeps_tile_and_writes_manifest(self, mock_json, mock_changed):
-        mock_json.side_effect = TimeoutError("identify timed out")
+        def request_json_side_effect(url):
+            if url == CONFIG_URL:
+                return {
+                    "123": {
+                        "releaseNum": 123,
+                        "releaseDateLabel": "2024-01-01",
+                        "itemTitle": "Wayback 2024-01-01",
+                        "itemURL": "https://example.test/MapServer/tile/123/{level}/{row}/{col}",
+                    }
+                }
+            raise TimeoutError("identify timed out")
+
+        mock_json.side_effect = request_json_side_effect
         mock_changed.return_value = [{
             "release_date": "2024-01-01", "releaseNum": 123,
             "itemTitle": "Wayback 2024-01-01", "tile_x": 1, "tile_y": 2,
