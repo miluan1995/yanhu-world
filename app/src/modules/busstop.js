@@ -1,6 +1,6 @@
 // modules/busstop.js — 运城现代公交候车亭模块 (?busst=1 启用，默认关)
 // 坐标系与 data/plan/rules.json 完全一致；所有构造尺寸及未实地测量点位均标注 【估】。
-// 自研 MIT 代码，禁止使用 THREE.Clock 或 three/examples/jsm。
+// 自研 MIT 代码，遵循 r183+ 现代 Three.js 模块规范。
 import * as THREE from 'three';
 
 const ORIGIN_LON = 110.99099;
@@ -298,7 +298,7 @@ export async function init(scene, { heightAt, lighting, roads, base = '/data/' }
 
   window.__busStops = placed;
 
-  // 夜间灯箱自动点亮更新（不依赖 THREE.Clock）
+  // 夜间灯箱自动点亮更新
   const updateNight = () => {
     let nightW = Math.max(0, Math.min(1, window.__yhNight || 0));
     const sp = lighting?.su?.sunPosition?.value;
