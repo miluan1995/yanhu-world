@@ -212,3 +212,19 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
   - Do not conflate the two companies or treat their scopes as one continuous construction contract.
 - Geometry consequence: 52.7 mu and 30 mu are reported project areas, not cadastral polygons; the 160 m × 120 m pond is a transformed former stockpile, not an industrial-building footprint. No audited building ID can yet be matched to a named retained structure.
 - Decision unchanged: no building-class, footprint, facade, or GLB changes for B02293, B05534, B06475, or other audited buildings.
+
+## 2026-12-08 retained-asset hierarchy and future-use caution
+
+- The 2026-08-22 Yuncheng Daily report provides a stronger retention statement than earlier secondary summaries: 运城发展投资集团 states that the desulfurization tower and old production equipment were completely retained as industrial-heritage elements. The same report says low-efficiency idle buildings were orderly demolished, while freight platforms and old factory buildings were reinforced/repaired. These are distinct treatment classes and should not be collapsed into a single “retained buildings” category.
+  - Source: https://www.yunchengdaily.cn/content/2026-08/22/content_27114944.html
+- The 2026-08-07 industry article provides more detailed intervention descriptions: internal media were harmlessly removed; tower/operating platforms underwent steel-structure load-bearing and corrosion checks; freight platform and some factory buildings received reinforcement/repair; the tower and loading platform were adapted as an outdoor cultural venue. Treat this as secondary technical narrative pending owner-issued drawings or acceptance records.
+  - Source: https://www.hexinggc.com/zaishengdongtai/595.html
+- Asset treatment categories for future GIS/model audit:
+  1. Explicitly retained heritage equipment: desulfurization tower and old production equipment (site-level statement; individual equipment inventory/coordinates absent).
+  2. Repaired/adapted industrial structures: freight/loading platform, operating platforms, some old workshops/factory buildings (specific structure IDs and geometry absent).
+  3. Removed structures: low-efficiency idle buildings, with no public demolition schedule or parcel/building IDs found.
+  4. Landscape conversion: former water-salt stockpile changed into pond, boardwalk, pavilions and lookout slope; not an original building footprint.
+  5. Planned future transport: the 2026 report says a sightseeing train on the Salt Chemical railway spur is a future plan to connect cultural-tourism nodes. Do not model this as an operating train service or completed track adaptation without later evidence.
+- The same report mentions future 真人CS and themed dining uses as forthcoming, not completed facts. Keep these as planned/announced use only.
+- No public building-by-building retention schedule, georeferenced site plan, equipment inventory, or completion/as-built drawing was located in this search. The current evidence supports site-level treatment classes only.
+- B02293 remains unmatched to any named tower, platform, workshop, or stockpile structure. B05534 remains a separate South Wind Square geometry conflict. B06475 remains unresolved industrial/residential edge overlap. Do not alter classifications, footprints, facades or GLBs.
