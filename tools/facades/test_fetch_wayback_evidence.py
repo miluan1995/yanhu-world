@@ -234,7 +234,8 @@ class WaybackEvidenceTests(unittest.TestCase):
         mock_json.side_effect = request_json_side_effect
         mock_changed.return_value = [{
             "release_date": "2024-01-01", "releaseNum": 123,
-            "itemTitle": "Wayback 2024-01-01", "tile_x": 1, "tile_y": 2,
+            "itemTitle": "Wayback 2024-01-01", "metadataLayerUrl": "https://example.test/MapServer",
+            "tile_x": 1, "tile_y": 2,
             "tile_size": 100, "tile_sha256": "abc123", "_tile_data": b"image-bytes",
         }]
         with tempfile.TemporaryDirectory() as temp_dir:
