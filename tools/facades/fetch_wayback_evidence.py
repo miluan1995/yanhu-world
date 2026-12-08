@@ -292,11 +292,28 @@ def acquire_extent(west: float, south: float, east: float, north: float,
         image_path = out_dir / f"{stem}.jpg"
         image_path.write_bytes(tile)
         tile_lon, tile_lat = lonlat_for_tile_center(x, y, zoom)
-        metadata = request_json(metadata_url(item, tile_lon, tile_lat, zoom))
         metadata_path = out_dir / f"{stem}.metadata.json"
-        metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
-        metadata_summary = summarize_metadata(metadata, zoom)
         metadata_summary_path = out_dir / f"{stem}.metadata_summary.json"
+        metadata_error = None
+        try:
+            metadata = request_json(metadata_url(item, tile_lon, tile_lat, zoom))
+            metadata_summary = summarize_metadata(metadata, zoom)
+        except Exception as exc:
+            # Metadata is supplemental: a transient identify timeout must not
+            # discard the imagery tile or abort the remaining extent.
+            metadata_error = f"{type(exc).__name__}: {exc}"
+            metadata = {"error": metadata_error, "results": []}
+            metadata_summary = {
+                "requested_zoom": zoom,
+                "selection_status": "request_failed",
+                "selected_count": 0,
+                "capture_date_status": "unavailable",
+                "selected": [],
+                "unresolved_candidates": [],
+                "result_count": 0,
+                "error": metadata_error,
+            }
+        metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
         metadata_summary_path.write_text(
             json.dumps(metadata_summary, ensure_ascii=False, indent=2), encoding="utf-8"
         )
@@ -310,7 +327,8 @@ def acquire_extent(west: float, south: float, east: float, north: float,
             "metadata_selected_count": metadata_summary["selected_count"],
             "metadata_selection_status": metadata_summary["selection_status"],
             "metadata_capture_date_status": metadata_summary["capture_date_status"],
-            "metadata_error": metadata.get("error"),
+            "metadata_error": metadata_error or metadata.get("error"),
+            "metadata_status": "failed" if metadata_error else "ok",
         })
         if pause:
             time.sleep(pause)
