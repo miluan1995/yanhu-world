@@ -18,6 +18,7 @@ const LIFT = { gujie: 0.09, footway: 0.06, path: 0.06, steps: 0.06, pedestrian: 
 const ST_Q = new URLSearchParams(location.search).get('st');
 export const ST1 = ST_Q === '1' || ST_Q === '3';
 export const ST3 = ST_Q === '3';
+const YCTEX = new URLSearchParams(location.search).get('yctex') === '1';
 const ST_ALB = 0.12;
 function stPairs(roads) {   // id → { side: ±1 (partner side), sep: m }
   const out = new Map(), ow = roads.filter(r => r.oneway && r.n && SIDEWALK[r.c] && r.c !== 'residential');
@@ -90,7 +91,7 @@ function ribbon(pts, o0, o1, lift, heightAt, uvAcross) {
     for (const o of [o0, o1]) {
       const x = pts[i][0] + nx * o, z = pts[i][1] + nz * o;
       pos.push(x, heightAt(x, z) + lift, z);
-      uv.push(uvAcross ? (o - o0) : x, uvAcross ? along : z);
+      uv.push(uvAcross === 'norm' ? (o === o0 ? 0 : 1) : (uvAcross ? (o - o0) : x), uvAcross === 'norm' ? along / 2.4 : (uvAcross ? along : z));
     }
     if (i < n - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   }
@@ -124,7 +125,7 @@ function kerb(pts, o, lift0, lift1, heightAt) {
 // p < 0 = kerbed half median e … |p|). main.js passes it with streets off too (?fc=0 = old symmetric hw + sw layout).
 const unrle = (v, n) => { const o = new Float32Array(n); let i = 0; for (const [x, c] of v) for (let k = 0; k < c && i < n; k++) o[i++] = x / 10; while (i > 0 && i < n) { o[i] = o[i - 1]; i++; } return o; };
 // ribbon with per-point offsets o0[i]..o1[i]; mask[i] false breaks the strip (no quad touches that point)
-function ribbonV(pts, o0, o1, lift, heightAt, mask) {
+function ribbonV(pts, o0, o1, lift, heightAt, mask, normUv = false) {
   const n = pts.length, pos = [], uv = [], idx = []; let prev = -1, along = 0;
   for (let i = 0; i < n; i++) {
     if (i > 0) along += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
@@ -132,7 +133,8 @@ function ribbonV(pts, o0, o1, lift, heightAt, mask) {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
     let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
     const k = pos.length / 3;
-    for (const o of [o0[i], o1[i]]) { const x = pts[i][0] - tz * o, z = pts[i][1] + tx * o; pos.push(x, heightAt(x, z) + lift, z); uv.push(x, z); }
+    const os = [o0[i], o1[i]];
+    for (let uIdx = 0; uIdx < 2; uIdx++) { const o = os[uIdx], x = pts[i][0] - tz * o, z = pts[i][1] + tx * o; pos.push(x, heightAt(x, z) + lift, z); uv.push(normUv ? uIdx : x, normUv ? along / 2.4 : z); }
     if (prev >= 0) idx.push(prev, prev + 1, k, prev + 1, k + 1, k);
     prev = k;
   }
@@ -170,7 +172,7 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
       for (const [sd, e, p] of [[1, eP, unrle(K.L.p[0], n)], [-1, eM, unrle(K.L.p[1], n)]]) {
         kerbs.push(kerbV(pts, e.map(v => sd * v), lift, lift + 0.15, heightAt));
         const a = e.map(v => sd * v), b = p.map(v => sd * Math.abs(v)), lo = a.map((v, i) => Math.min(v, b[i])), hi = a.map((v, i) => Math.max(v, b[i]));
-        const w = ribbonV(pts, lo, hi, lift + 0.15, heightAt, Array.from(p, v => v > 0)); if (w) walk.push(w);
+        const w = ribbonV(pts, lo, hi, lift + 0.15, heightAt, Array.from(p, v => v > 0), YCTEX); if (w) walk.push(w);
         const m = ribbonV(pts, lo, hi, lift + 0.15, heightAt, Array.from(p, v => v < 0)); if (m) median.push(m);
       }
       if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
@@ -192,7 +194,7 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
     if (sw) for (const s of [1, -1]) {
       if (r.ws !== undefined && r.ws !== 2 && r.ws !== s) continue;
       if (P && s === P.side) continue;
-      walk.push(ribbon(pts, s > 0 ? hwE : -hwE - sw, s > 0 ? hwE + sw : -hwE, lift + 0.15, heightAt));
+      walk.push(ribbon(pts, s > 0 ? hwE : -hwE - sw, s > 0 ? hwE + sw : -hwE, lift + 0.15, heightAt, YCTEX ? 'norm' : false));
       kerbs.push(kerb(pts, s * hwE, lift, lift + 0.15, heightAt));
     }
     if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
@@ -203,9 +205,20 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
   const add = (list, mat, order) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeometries(list), mat); m.receiveShadow = true; m.renderOrder = order; scene.add(m); };
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
   add(asphalt, po(ST1 ? stAsphalt(pbr('asphalt_02', 4, { color: 0xd0d0d0 })) : pbr('asphalt_02', 4, { color: 0xd0d0d0 }), -1), 1);
-  add(walk, ageMasonry(po(pbr('pavement_04', 2.5), -2), { kind: 'paving' }), 2);
+  let walkMat;
+  if (YCTEX) {
+    const wt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png');
+    wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.ClampToEdgeWrapping; wt.wrapT = THREE.RepeatWrapping; wt.anisotropy = 8;
+    walkMat = ageMasonry(po(new THREE.MeshStandardMaterial({ map: wt, roughness: 0.88 }), -2), { kind: 'paving' });
+  } else walkMat = ageMasonry(po(pbr('pavement_04', 2.5), -2), { kind: 'paving' });
+  add(walk, walkMat, 2);
   // pass 2: 盬街 stone read brown (albedo view #666055 vs photo paving 正南 #7f838a / 北 #d1cfc9) → cool, lighter tint
-  const stoneM = pbr('large_grey_tiles', 2); stoneM.color.setRGB(0.74, 0.86, 1.07);
+  let stoneM;
+  if (YCTEX) {
+    const qt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/city/jinnan_qingbrick_graytile_1024_ai.png');
+    qt.colorSpace = THREE.SRGBColorSpace; qt.wrapS = qt.wrapT = THREE.RepeatWrapping; qt.repeat.set(0.28, 0.28); qt.anisotropy = 8;
+    stoneM = new THREE.MeshStandardMaterial({ map: qt, roughness: 0.88 });
+  } else { stoneM = pbr('large_grey_tiles', 2); stoneM.color.setRGB(0.74, 0.86, 1.07); }
   add(stone, ageMasonry(po(stoneM, -2), { kind: 'paving' }), 2);
   const kerbM = ageMasonry(new THREE.MeshStandardMaterial({ color: 0xa9a7a0, roughness: 0.9, side: THREE.DoubleSide }), { kind: 'kerb' });
   add(kerbs.concat(median), kerbM, 2);   // street-merge-1: the kerbed median top shares the kerb material (one mesh, no extra draw)

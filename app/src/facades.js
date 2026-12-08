@@ -95,10 +95,22 @@ const SHOP = (k, s) => {
 };
 
 let atlas = null;
+const YCTEX = typeof location !== 'undefined' && new URLSearchParams(location.search).get('yctex') === '1';
+if (typeof window !== 'undefined') window.__ycTexReady = !YCTEX;
+
+function loadImg(url) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = url;
+  });
+}
+
 export function facadeAtlas() {
   if (atlas) return atlas;
   const W = FAC_COLS * T, Hh = FAC_ROWS * T;
-  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = Hh; return [c, c.getContext('2d')]; };
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = Hh; c.width = W; return [c, c.getContext('2d')]; };
   const [ac, a] = mk(), [mc, m] = mk();
   const blit = (dst, src, col, row) => {   // tile drawn at S px inside its cell, gutter = wrapped copy of the opposite edge
     const x0 = col * T, y0 = row * T, sc = S / T, p = PAD / sc;
@@ -112,6 +124,70 @@ export function facadeAtlas() {
   }
   const map = new THREE.CanvasTexture(ac); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
   const mask = new THREE.CanvasTexture(mc); mask.colorSpace = THREE.NoColorSpace; mask.anisotropy = 8; mask.wrapS = mask.wrapT = THREE.ClampToEdgeWrapping;
+  if (YCTEX && typeof Image !== 'undefined') {
+    const B = (import.meta.env?.BASE_URL || './') + 'tex/city/';
+    Promise.all([
+      loadImg(B + 'yuncheng_old_residential_facade_1024_ai.png'),
+      loadImg(B + 'yuncheng_street_shopfront_trim_1024_ai.png'),
+      loadImg(B + 'yuncheng_oldtown_trim_sheet_1024_ai.png'),
+      loadImg(B + 'jinnan_qingbrick_graytile_1024_ai.png'),
+    ]).then(([oldRes, shop, oldTown, qb]) => {
+      for (let s = 0; s < FAC_COLS; s++) {
+        // Row 0: 标准层高精正交立面替换 (s = 0..6)
+        if (s <= 6) {
+          const k = tileCtx();
+          STYLES[s](k);
+          if (oldRes && (s === 0 || s === 3 || s === 4)) {
+            k.c.drawImage(oldRes, 0, 525, 1024, 235, 0, 0, T, T);
+            k.m.fillStyle = '#00b800'; k.m.fillRect(0, 0, T, T);
+            k.c.drawImage(oldRes, 16, 776, 480, 212, 32, 48, 192, 146);
+            k.m.fillStyle = '#ff0000'; k.m.fillRect(42, 60, 172, 122);
+          } else if (oldRes && s === 1) {
+            k.c.drawImage(oldRes, 0, 265, 1024, 238, 0, 0, T, T);
+            k.m.fillStyle = '#00c800'; k.m.fillRect(0, 0, T, T);
+            k.c.drawImage(oldRes, 264, 776, 480, 212, 36, 54, 184, 140);
+            k.m.fillStyle = '#ff0000'; k.m.fillRect(46, 66, 164, 116);
+          } else if (oldRes && s === 2) {
+            k.c.drawImage(oldRes, 0, 18, 1024, 230, 0, 0, T, T);
+            k.m.fillStyle = '#00b800'; k.m.fillRect(0, 0, T, T);
+            k.c.drawImage(oldRes, 520, 776, 480, 212, 34, 48, 188, 152);
+            k.m.fillStyle = '#ff0000'; k.m.fillRect(44, 60, 168, 128);
+          } else if (s === 5 && qb && oldTown) {
+            k.c.drawImage(oldTown, 0, 200, 1024, 190, 0, 0, T, 68);
+            k.c.drawImage(qb, 0, 0, 1024, 490, 0, 68, T, T - 68);
+            k.c.drawImage(oldTown, 48, 405, 920, 180, 44, 86, 168, 110);
+            k.m.fillStyle = '#009000'; k.m.fillRect(0, 0, T, T);
+            k.m.fillStyle = '#ff0000'; k.m.fillRect(58, 100, 140, 82);
+          } else if (s === 6 && qb && oldTown) {
+            k.c.drawImage(qb, 0, 520, 1024, 480, 0, 0, T, 46);
+            k.c.drawImage(oldTown, 0, 210, 1024, 175, 0, 46, T, 42);
+            k.c.drawImage(qb, 0, 0, 1024, 490, 0, 88, T, 146);
+            k.c.drawImage(oldTown, 0, 795, 1024, 210, 0, 234, T, 22);
+            k.m.fillStyle = '#008000'; k.m.fillRect(0, 88, T, 146);
+          }
+          blit(a, k.cc, s, 0); blit(m, k.mc, s, 0);
+        }
+        // Row 1: 一楼临街底商高精图集替换 (s = 0..5, 7)
+        if (shop && (s <= 5 || s === 7)) {
+          const k = tileCtx();
+          k.m.fillStyle = '#000000'; k.m.fillRect(0, 0, T, T);
+          k.c.drawImage(shop, (s % 2) * 512, 0, 512, 240, 0, 0, T, 62);
+          k.m.fillStyle = '#0000ff'; k.m.fillRect(0, 0, T, 62);
+          if (s === 1 || s === 5) {
+            k.c.drawImage(shop, 16, 275, 480, 490, 8, 62, T - 16, 170);
+          } else {
+            k.c.drawImage(shop, 524, 275, 484, 490, 8, 62, T - 16, 170);
+            k.m.fillStyle = '#ff0000'; k.m.fillRect(28, 86, T - 56, 134);
+          }
+          k.c.drawImage(shop, 0, 790, 1024, 150, 0, 232, T, 24);
+          blit(a, k.cc, s, 1); blit(m, k.mc, s, 1);
+        }
+      }
+      map.needsUpdate = true;
+      mask.needsUpdate = true;
+      if (typeof window !== 'undefined') window.__ycTexReady = true;
+    });
+  }
   atlas = { map, mask };
   return atlas;
 }
@@ -129,7 +205,7 @@ export function applyFacadeAtlas(mat) {
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
     sh.uniforms.uFacMask = { value: mask }; sh.uniforms.uSignPal = { value: pal };
-    const kitOk = KIT && sh.fragmentShader.includes('varying vec3 vAge;');   // module-m4: needs aAge (ageFacade hook)
+    const kitOk = !YCTEX && KIT && sh.fragmentShader.includes('varying vec3 vAge;');   // module-m4: needs aAge (ageFacade hook)
     if (kitOk) Object.assign(sh.uniforms, kitUniforms());
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFac; varying vec2 vFac;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFac = aFac;');
@@ -152,7 +228,7 @@ export function applyFacadeAtlas(mat) {
       .replace('#include <color_fragment>', '')
       .replace('texture2D(emissiveMap, vEmissiveMapUv).r', 'gFacGlass');
   };
-  mat.customProgramCacheKey = () => KIT ? 'facatlas-c6-kit-' + KIT_MODE + (BLDG2 ? '-b2' : '') + (BAGE ? '-ag' : '') + (BAGE2 ? '2' : '') + (BAGE3 ? '-r5' : '') : 'facatlas-c6';
+  mat.customProgramCacheKey = () => YCTEX ? 'facatlas-c6-yctex' : (KIT ? 'facatlas-c6-kit-' + KIT_MODE + (BLDG2 ? '-b2' : '') + (BAGE ? '-ag' : '') + (BAGE2 ? '2' : '') + (BAGE3 ? '-r5' : '') : 'facatlas-c6');
   mat.needsUpdate = true;
   return mat;
 }
