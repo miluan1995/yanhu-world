@@ -84,3 +84,25 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - A Yuncheng municipal notice published 2026-11-02 states that the “盐梦长廊（东段）基础设施项目” was adjusted from an annual construction project to a preliminary-stage project. This is a schedule/status clarification for the wider east-section project; it does not negate separate site activation work already reported at the former No. 4 Plant, but cautions against treating the wider infrastructure plan as an already-built as-built source.
   - Source: https://www.yuncheng.gov.cn/doc/2026/11/02/642980.shtml
 - Decision unchanged: B02293 remains a former Salt Chemical No. 4 Plant industrial-heritage site candidate with unknown exact structure identity. No classification, footprint, facade, or GLB changes.
+
+
+## 2026-12-08 land-appraisal and parcel-register cross-check — Salt Chemical No. 4 Plant
+
+- A separate public disclosure, the 2019-12-24 reply to the Shenzhen Stock Exchange inquiry letter, reproduces the land appraisal results schedule prepared by Shanxi Guoshengyuan Land Valuation Co., report 晋国昇元地评字（2019）061号, valuation date 2019-09-30. It explicitly identifies:
+  - Parcel 37: 元明粉分公司四部北区, certificate 运政国用(2009)第00375号, 123,970.82 m², industrial use, actual/assessed plot ratio 0.10, unit valuation RMB 284/m².
+  - Parcel 38: 元明粉分公司四部南区, certificate 运政国用(2009)第00376号, 76,777.66 m², industrial use, actual/assessed plot ratio 0.01, unit valuation RMB 284/m².
+  - Both are located at 银湖东街中段南侧. The land appraisal table calls these parcels 37 and 38; the separate asset-appraisal report's land list numbers the same two land-use rights as entries 35 and 36. These are different schedule numbering systems, not contradictory parcel identities.
+  - Source: https://static.cninfo.com.cn/finalpage/2019-12-24/1207187904.PDF (reply dated 2019-12-24; land appraisal result schedule)
+- The same disclosure states the 39 assessed land parcels total 1,038,022.37 m² and RMB 252.0945 million. It explains that the land appraisal used market-comparison and benchmark-land-price coefficient methods, with the final value based on equal weighting. The document provides valuation/use/area data but no cadastral boundary coordinates or parcel map in the accessible disclosure.
+- The 2019-12-07 asset appraisal report independently lists the same land-use rights as entries 35 and 36, with the same certificate numbers, names, locations and areas:
+  - Source: https://static.cninfo.com.cn/finalpage/2019-12-07/1207144099.PDF
+- This cross-check strengthens the documentary identification of the former No. 4 Plant's north/south land blocks and confirms industrial-use status at the 2019 valuation date. It still does not establish that B02293 lies inside either parcel: no georeferenced parcel boundary is supplied, and the two parcels' combined area is not a substitute for boundary geometry.
+- B02293 decision remains unchanged: former Salt Chemical No. 4 Plant industrial-heritage site candidate; exact structure and parcel membership unverified. Do not alter class, footprint, facade, or GLB without a registered cadastral map, surveyed site plan, or directly matching orthophoto.
+
+## CI verification — commit 674ea5f1
+
+- Repo rules run 47978306499: success.
+- P0 loader tests run 47978306527: success.
+- Render gate run 47978306506: success, including build, real GPU rendering (SHOT_GPU=1), and baseline comparison.
+- Downloaded and inspected report artifact gate-report-47978306506 (artifact 16132177858). Report contains 12/12 shots with status ok; 0/12 failed; no missing shots. All per-shot dFLIP deltas are within 0.015; luma p50 delta is within 2.0 and saturation delta within 0.01 for every shot.
+- Artifact report: gate.md and gate.json in workflow artifact gate-report-47978306506. This is the first fully confirmed successful real-GPU gate for the current evidence-only HEAD 674ea5f1.
