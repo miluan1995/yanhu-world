@@ -65,6 +65,26 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
   const R = [];
   for (const r of roads) if (MK.includes(r.c) && r.p && r.p.length > 1) { const c = cum(r.p); R.push({ r, p: r.p, c, L: c[c.length - 1], hw: hwOf(r) }); }
   const JS = junctions(R), pos = [], col = [], idx = [];
+  // plaza stubs: a short marking way (L < its width) with no crossing of its own whose ends both join other marking ways —
+  // OSM's junction flare (e.g. 中银南路 44 m × 26 m piece between the 16 m and 30 m ways at 禹都东街). No markings on it;
+  // its carriageway counts as junction surface for everyone else.
+  const near = (P, Q) => Math.hypot(P[0] - Q[0], P[1] - Q[1]) < 1;
+  const joins = (q, e) => R.some((o, k) => k !== q && (near(o.p[0], e) || near(o.p[o.p.length - 1], e)));
+  const stub = R.map((X, q) => X.L < 2 * X.hw && !JS[q].length && joins(q, X.p[0]) && joins(q, X.p[X.p.length - 1]));
+  R.forEach((X, q) => { X.stub = stub[q]; });
+  const cont = (X, Y) => {   // Y continues X end-to-end at < 30° (same road split into ways)
+    for (const e of [0, X.p.length - 1]) for (const f of [0, Y.p.length - 1]) if (near(X.p[e], Y.p[f])) {
+      const a = X.p[e === 0 ? 1 : e - 1], b = Y.p[f === 0 ? 1 : f - 1], ux = X.p[e][0] - a[0], uz = X.p[e][1] - a[1], vx = b[0] - Y.p[f][0], vz = b[1] - Y.p[f][1];
+      if (Math.abs(ux * vz - uz * vx) / ((Math.hypot(ux, uz) * Math.hypot(vx, vz)) || 1) < 0.5) return true; }
+    return false;
+  };
+  const inside = (Y, x, z, pad, tx = 0, tz = 0) => {   // point on Y's carriageway (segment rectangles, no end caps); with a tangent (tx, tz):
+    for (let i = 1; i < Y.p.length; i++) {             // only Y segments crossing it at ≥ 30° count (a parallel partner carriageway is not a crossing)
+      const [ax, az] = Y.p[i - 1], [bx, bz] = Y.p[i], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = ((x - ax) * dx + (z - az) * dz) / L2;
+      if (t < 0 || t > 1) continue; if ((tx || tz) && Math.abs(tx * dz - tz * dx) / Math.sqrt(L2) < 0.5) continue; if (Math.hypot(ax + t * dx - x, az + t * dz - z) < Y.hw + pad) return true;
+    }
+    return false;
+  };
   let lift = 0;
   const vtx = (x, z, k) => { pos.push(x, heightAt(x, z) + lift, z); col.push(...k); };
   const quad = (P, k) => { const b = pos.length / 3; for (const [x, z] of P) vtx(x, z, k); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
@@ -80,11 +100,16 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
   for (let q = 0; q < R.length; q++) {
     const R1 = R[q], r = R1.r, hw = R1.hw, fast = (ST3_SPEED[r.c] ?? 40) >= 60, lw = fast ? 0.15 : 0.10, dl = fast ? 6 : 2, dg = fast ? 9 : 4;
     lift = 0.04 + r.w / 1000 + 0.014;
+    if (stub[q]) { stat.stubs = (stat.stubs || 0) + 1; continue; }
+    const OCC = R.filter((Y, k) => k !== q && !(cont(R1, Y) && !stub[k]));   // surfaces a crossing band may not lie on (continuations of the same road excluded, flare stubs kept)
+    const occ = (s, l0, l1) => { const [x, z, tx, tz] = at(R1.p, R1.c, s); for (let l = l0; l <= l1 + 1e-6; l += Math.max(0.5, (l1 - l0) / 8)) { const px = x - tz * l, pz = z + tx * l; if (OCC.some(Y => inside(Y, px, pz, 0.3, Y.stub ? 0 : tx, Y.stub ? 0 : tz))) return true; } return false; };
     // per-end layout: inner (intersection box + crosswalk + stop line) and solid guide zone
     const spans = JS[q]; stat.junctions += spans.length;
     const cut = [], solid = [];   // [a, b] arclength intervals
     for (const [sA, sB, hO] of spans) for (const dir of [-1, 1]) {   // dir = side of the junction the approach lies on
-      const sj = dir > 0 ? sB : sA, room = dir > 0 ? R1.L - sj : sj, d0 = hO + 1.0;
+      const sj = dir > 0 ? sB : sA, room = dir > 0 ? R1.L - sj : sj;
+      // crosswalk must start clear of every other carriageway (wide flare / skew): march out from hO + 1 m in 0.5 m steps, ≤ 40 m
+      let d0 = hO + 1.0; while (d0 < 40 && d0 < room && [0, 2, 4].some(a => occ(sj + dir * (d0 + a), -hw + 0.3, hw - 0.3))) d0 += 0.5;
       if (dir > 0) cut.push([sA, sB]);
       if (room < d0 + 8) { cut.push(dir > 0 ? [sj, R1.L] : [0, sj]); continue; }
       const sp = (d) => sj + dir * d, ins = (a, b) => [Math.min(sp(a), sp(b)), Math.max(sp(a), sp(b))];
@@ -96,7 +121,7 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
       if (r.oneway && toJ < 0) continue;   // one-way leaving the junction: no stop line / arrows on this end
       const [l0, l1] = r.oneway ? [-hw, hw] : (toJ > 0 ? [0.3, hw] : [-hw, -0.3]);   // right-hand traffic: lateral + = right of p order
       const ss = sp(d0 + 4 + 2 + 0.2); rect(R1, ss, -0.2, 0.2, l0, l1, WHITE); stat.stop++;
-      solid.push(ins(d0 + 6.4, d0 + 6.4 + 30));
+      solid.push([...ins(d0 + 6.4, d0 + 6.4 + 30), r.oneway ? 0 : Math.sign(toJ)]);   // 导向实线 only on the approach half (lateral sign = toJ on two-way)
       if (room < d0 + 6.4 + 3 + 4.5 + 2) continue;
       const n = Math.max(1, Math.round((l1 - l0) / 3.5)), lane = (l1 - l0) / n, sa = sp(d0 + 6.4 + 3);   // arrow tip, 3 m behind the stop line
       for (let i = 0; i < n; i++) {   // 直行箭头 4.5 m: shaft 0.15 × 3.0 m, head 1.5 m long, 0.45 m wide 【估 GB 5768.3 ≤60 km/h】
@@ -109,9 +134,12 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
       }
     }
     // longitudinal: free intervals = [0, L] minus cuts; dashed outside solid zones
+    for (let k = 0; k < R.length; k++) if (stub[k]) {   // no lane lines across a flare stub's surface
+      let a = -1; for (let s = 0; s <= R1.L + 0.5; s += 0.5) { const [x, z] = at(R1.p, R1.c, Math.min(s, R1.L)), o = inside(R[k], x, z, 0.5) && s <= R1.L;
+        if (o && a < 0) a = s; if (!o && a >= 0) { cut.push([Math.max(0, a - 0.5), s]); a = -1; } } }
     const free = []; { cut.sort((u, v) => u[0] - v[0]); let s = 0; for (const [a, b] of cut) { if (a > s) free.push([s, Math.min(a, R1.L)]); s = Math.max(s, b); } if (s < R1.L) free.push([s, R1.L]); }
-    const inSolid = (s) => solid.some(([a, b]) => s >= a && s <= b);
-    const dashed = (a, b, o) => { for (let s = a; s < b; ) {
+    let side = 0; const inSolid = (s) => solid.some(([a, b, sd]) => s >= a && s <= b && (sd === 0 || sd === side));
+    const dashed = (a, b, o) => { side = Math.sign(o); for (let s = a; s < b; ) {
       if (inSolid(s)) { let e = s; while (e < b && inSolid(e)) e += 0.5; line(R1, s, Math.min(e, b), o, lw, WHITE); s = e; continue; }
       const e = Math.min(s + dl, b); let k = s; while (k < e && !inSolid(k)) k += 0.5; line(R1, s, Math.min(k, e), o, lw, WHITE); s = Math.min(k, e) + (k < e ? 0 : dg);
     } };
