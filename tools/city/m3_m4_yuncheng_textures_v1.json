@@ -1,0 +1,299 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_cst": "2026-12-08 19:08 CST",
+  "project": "网上运城 (yanhu-world)",
+  "milestone_scope": [
+    "M3",
+    "M4"
+  ],
+  "textures": [
+    {
+      "id": "tex.res.old_facade_trim",
+      "filename": "yuncheng_old_residential_facade_1024_ai.png",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "channels": "RGB",
+      "colorSpace": "sRGB",
+      "wrapS": "RepeatWrapping",
+      "wrapT": "ClampToEdgeWrapping",
+      "target_zones": [
+        "OLD",
+        "RES",
+        "VIL"
+      ],
+      "target_asset_ids": [
+        "fac.old_res",
+        "tex.trim"
+      ],
+      "pbr_defaults": {
+        "baseTintHex": "#CFCAC0",
+        "baseTintLinear": [
+          0.624,
+          0.5906,
+          0.5271
+        ],
+        "roughness": "0.86-0.94 【估】",
+        "metalness": "0.02 【估】",
+        "uvScaleM": [
+          4.0,
+          4.0
+        ]
+      },
+      "uv_bands_v_top_to_bottom": [
+        {
+          "name": "shuishuashi_terrazzo",
+          "v_range": [
+            0.75,
+            1.0
+          ],
+          "roughness": "0.94 【估】",
+          "desc": "1990s 水刷石外墙"
+        },
+        {
+          "name": "ceramic_mosaic_tiles",
+          "v_range": [
+            0.5,
+            0.75
+          ],
+          "roughness": "0.52 【估】",
+          "desc": "白灰小马赛克瓷砖"
+        },
+        {
+          "name": "beige_zhenshiqi",
+          "v_range": [
+            0.25,
+            0.5
+          ],
+          "roughness": "0.88 【估】",
+          "desc": "暖米黄真石漆"
+        },
+        {
+          "name": "aluminum_window_grille",
+          "v_range": [
+            0.0,
+            0.25
+          ],
+          "roughness": "0.35 【估】",
+          "metalness": "0.25 【估】",
+          "desc": "白铝合金推拉窗与金属防盗网"
+        }
+      ]
+    },
+    {
+      "id": "tex.com.shopfront_trim",
+      "filename": "yuncheng_street_shopfront_trim_1024_ai.png",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "channels": "RGB",
+      "colorSpace": "sRGB",
+      "wrapS": "RepeatWrapping",
+      "wrapT": "ClampToEdgeWrapping",
+      "target_zones": [
+        "COM",
+        "OLD",
+        "RES"
+      ],
+      "target_asset_ids": [
+        "fac.shopfront",
+        "tex.trim"
+      ],
+      "pbr_defaults": {
+        "baseTintHex": "#B8B5AE",
+        "baseTintLinear": [
+          0.4793,
+          0.4621,
+          0.4233
+        ],
+        "roughness": "0.62-0.88 【估】",
+        "metalness": "0.18 【估】",
+        "uvScaleM": [
+          6.0,
+          4.5
+        ]
+      },
+      "uv_bands_v_top_to_bottom": [
+        {
+          "name": "blank_acp_signboard",
+          "v_range": [
+            0.74,
+            1.0
+          ],
+          "roughness": "0.42 【估】",
+          "desc": "纯空白铝塑板招牌底板（可叠加动态文字贴花）"
+        },
+        {
+          "name": "shutter_and_glass_door",
+          "v_range": [
+            0.24,
+            0.74
+          ],
+          "roughness": "0.55 【估】",
+          "metalness": "0.32 【估】",
+          "desc": "全关/半关卷帘门与深灰铝框玻璃门"
+        },
+        {
+          "name": "granite_plinth_steps",
+          "v_range": [
+            0.0,
+            0.24
+          ],
+          "roughness": "0.86 【估】",
+          "desc": "花岗岩踢脚基座与水泥台阶"
+        }
+      ]
+    },
+    {
+      "id": "tex.road.asphalt_markings_manhole",
+      "filename": "yuncheng_asphalt_road_markings_manhole_1024_ai.png",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "channels": "RGB",
+      "colorSpace": "sRGB",
+      "wrapS": "RepeatWrapping",
+      "wrapT": "RepeatWrapping",
+      "target_zones": [
+        "RDR",
+        "TRN",
+        "COM",
+        "RES"
+      ],
+      "target_asset_ids": [
+        "xs.road",
+        "xs.decal",
+        "fu.manhole"
+      ],
+      "pbr_defaults": {
+        "baseTintHex": "#525457",
+        "baseTintLinear": [
+          0.0844,
+          0.0887,
+          0.0953
+        ],
+        "roughness": "0.84-0.92 【估】",
+        "metalness": "0.04 【估】",
+        "uvScaleM": [
+          3.5,
+          3.5
+        ]
+      },
+      "atlas_regions_u": [
+        {
+          "name": "double_yellow_line",
+          "u_range": [
+            0.04,
+            0.15
+          ],
+          "desc": "双向车道双黄线"
+        },
+        {
+          "name": "white_crosswalk_stripes",
+          "u_range": [
+            0.18,
+            0.52
+          ],
+          "desc": "风化白色斑马线"
+        },
+        {
+          "name": "cast_iron_manholes",
+          "u_range": [
+            0.6,
+            0.9
+          ],
+          "roughness": "0.58 【估】",
+          "metalness": "0.65 【估】",
+          "desc": "铸铁雨污水井盖贴花（无文字）"
+        }
+      ]
+    },
+    {
+      "id": "tex.foliage.zhongtiao_yanhu_alpha",
+      "filename": "zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "channels": "RGBA",
+      "colorSpace": "sRGB",
+      "alphaTest": 0.45,
+      "doubleSide": true,
+      "target_zones": [
+        "PARK",
+        "GRN",
+        "SALT",
+        "WATER",
+        "OPEN"
+      ],
+      "target_asset_ids": [
+        "veg.shrub",
+        "veg.reed",
+        "veg.saline_grass"
+      ],
+      "pbr_defaults": {
+        "baseTintHex": "#6B7458",
+        "baseTintLinear": [
+          0.147,
+          0.1746,
+          0.0976
+        ],
+        "roughness": "0.88 【估】",
+        "metalness": "0.00",
+        "uvScaleM": [
+          1.5,
+          1.5
+        ]
+      },
+      "quadrants_2x2": [
+        {
+          "slot": "top_left",
+          "uv": [
+            0.0,
+            0.5,
+            0.5,
+            1.0
+          ],
+          "name": "zhongtiao_deciduous_shrub",
+          "desc": "中条山耐旱落叶灌木枝叶"
+        },
+        {
+          "slot": "top_right",
+          "uv": [
+            0.5,
+            0.5,
+            1.0,
+            1.0
+          ],
+          "name": "hillside_dry_brush",
+          "desc": "山坡干枯灌丛枝条"
+        },
+        {
+          "slot": "bottom_left",
+          "uv": [
+            0.0,
+            0.0,
+            0.5,
+            0.5
+          ],
+          "name": "yanhu_phragmites_reed",
+          "desc": "运城盐湖芦苇穗"
+        },
+        {
+          "slot": "bottom_right",
+          "uv": [
+            0.5,
+            0.0,
+            1.0,
+            0.5
+          ],
+          "name": "saline_suaeda_sedge",
+          "desc": "湖岸耐盐碱蓬与苔草丛"
+        }
+      ]
+    }
+  ]
+}
