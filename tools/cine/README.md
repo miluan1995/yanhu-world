@@ -87,6 +87,25 @@ by default, because they would swallow the surface behind them and the error wou
 so the ranking is meaningless until they are replaced with samples from the reference corpus. That corpus stays
 local - reference pixels never enter this repository.
 
+## Reference photos (candidate collection + viewpoint screening)
+
+The gate needs a photograph of the real scene. `tools/city/ref_photo_fetch.py` collects candidate
+photos for the 12 gate shots and for the named streets from the open web (no key, no account) into
+a LOCAL cache, and `tools/cine/qa/viewpoint_match.py` ranks them by how likely they are to be the
+same camera position (ORB+RANSAC inliers, column/row energy profiles, spatial histogram, sky
+fraction). Nothing is committed - photos and manifests stay outside the repo.
+
+```
+python3 tools/city/ref_photo_fetch.py --list-shots          # the gate cameras in lon/lat
+python3 tools/city/ref_photo_fetch.py --shots --dir /workspace/refphotos
+python3 tools/cine/qa/viewpoint_match.py --all --manifest /workspace/refphotos/shots/manifest.json \
+    --dir /workspace/refphotos/shots --md /workspace/vp.md
+```
+
+The ranking is a shortlist for the author, not a verdict: a web photo of the right place proves the
+surface colours, but FLIP needs the same pixel alignment, so only frames the author confirms count.
+See `docs/reference-photo-sourcing.md` for what each source actually returns.
+
 ## FLIP attribution (which surface costs how much FLIP)
 
 FLIP is the north-star metric - every gate shot has to reach <= 0.30 against the real photo - but it
