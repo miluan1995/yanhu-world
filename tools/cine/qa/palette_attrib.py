@@ -154,7 +154,7 @@ def load_ids(p):
     return np.asarray(Image.open(p).convert('RGB'))[:, :, 0].astype(np.int32)
 
 
-def analyse(render, matid, legend, targets=None):
+def analyse(render, matid, legend, targets=None, reference=None):
     if render.shape[:2] != matid.shape[:2]:
         h, w = matid.shape[:2]
         render = np.asarray(Image.fromarray((render * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS)) / 255.0
@@ -186,20 +186,34 @@ def analyse(render, matid, legend, targets=None):
                           luma_p99=round(float(np.percentile(l, 99)), 4),
                           sat=round(float(s.mean()), 4),
                           spread=round(float(np.mean(np.abs(px - mean))), 4))
-        if targets:
-            t = targets.get(name)
-            if t is None:
-                row['target'] = None
-            else:
-                tl = hex_to_lab(t) if isinstance(t, str) else np.asarray(t, float)
-                de = deltaE_ciede2000(lab, tl)
-                row['target'] = t if isinstance(t, str) else list(map(float, t))
-                row['dE00'] = round(float(de), 3)
-                row['contribution'] = round(float(de * row['share'] / 100.0), 3)
+        # the target colour: an explicit table wins, otherwise it is SAMPLED from the reference
+        # photo over this surface's own pixels - the same framing means the photo shows this surface
+        # there. The median (not the mean) is used: a car or a pedestrian in the region moves the
+        # mean, not the median.
+        t = targets.get(name) if targets else None
+        src = 'table' if t is not None else None
+        if t is None and reference is not None:
+            rpx = reference[m2]
+            if len(rpx):
+                med = np.median(rpx, axis=0)
+                t = '#%02x%02x%02x' % tuple(int(round(v * 255)) for v in med)
+                src = 'reference'
+                row['reference_hex'] = t
+                row['reference_spread'] = round(float(np.mean(np.abs(rpx - rpx.mean(axis=0)))), 4)
+        if t is None:
+            row['target'] = None
+            row['target_src'] = None
+        else:
+            tl = hex_to_lab(t) if isinstance(t, str) else np.asarray(t, float)
+            de = deltaE_ciede2000(lab, tl)
+            row['target'] = t if isinstance(t, str) else list(map(float, t))
+            row['target_src'] = src
+            row['dE00'] = round(float(de), 3)
+            row['contribution'] = round(float(de * row['share'] / 100.0), 3)
         rows.append(row)
 
     rows.sort(key=lambda r: (-r.get('contribution', 0), -r['share']))
-    if targets:
+    if targets or reference is not None:
         for i, r in enumerate(rows):
             r['rank'] = i + 1
     return rows
@@ -211,12 +225,14 @@ def write_report(rows, outdir, has_targets):
         json.dump({'surfaces': rows}, f, indent=1, ensure_ascii=False)
     lines = []
     if has_targets:
-        lines += ['| # | surface | share % | mean | dE00 | contribution |', '|---|---|---|---|---|---|']
+        lines += ['| # | surface | share % | mean | target | dE00 | contribution | source |', '|---|---|---|---|---|---|---|---|']
         for r in rows:
-            lines.append('| %d | %s | %.2f | %s | %s | %s |' % (
+            lines.append('| %d | %s | %.2f | %s | %s | %s | %s | %s |' % (
                 r.get('rank', 0), r['surface'], r['share'], r['mean_hex'],
+                r.get('target') if r.get('target') else '-',
                 ('%.2f' % r['dE00']) if 'dE00' in r else '-',
-                ('%.2f' % r['contribution']) if 'contribution' in r else '-'))
+                ('%.2f' % r['contribution']) if 'contribution' in r else '-',
+                r.get('target_src') or '-'))
     else:
         lines += ['| # | surface | share % | mean | luma p50 | sat | spread |', '|---|---|---|---|---|---|---|']
         for i, r in enumerate(rows):
@@ -249,6 +265,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--render'); ap.add_argument('--matid'); ap.add_argument('--legend')
     ap.add_argument('--target', default=''); ap.add_argument('--out', default='')
+    ap.add_argument('--reference', default='', help='the real photo (same framing) - the target colour\n'
+                                            'of every surface is sampled from it over the mask')
     ap.add_argument('--selftest', action='store_true')
     x = ap.parse_args()
     if x.selftest:
@@ -259,11 +277,19 @@ def main():
     if isinstance(legend, dict) and 'legend' in legend:
         legend = legend['legend']
     targets = json.load(open(x.target)) if x.target and os.path.exists(x.target) else None
-    rows = analyse(load_rgb(x.render), load_ids(x.matid), legend, targets)
-    md = write_report(rows, x.out or '.', bool(targets))
+    reference = None
+    if x.reference:
+        ref_im = Image.open(x.reference).convert('RGB')
+        ren_im = Image.open(x.render).convert('RGB')
+        if ref_im.size != ren_im.size:
+            ref_im = ref_im.resize(ren_im.size, Image.LANCZOS)
+        reference = np.asarray(ref_im, np.float64) / 255.0
+    rows = analyse(load_rgb(x.render), load_ids(x.matid), legend, targets, reference)
+    md = write_report(rows, x.out or '.', bool(targets) or reference is not None)
     for r in rows[:12]:
-        print('%-16s share %6.2f%%  mean %s  luma %s  sat %s%s' % (
-            r['surface'], r['share'], r['mean_hex'], r['luma_p50'], r['sat'],
+        print('%-16s share %6.2f%%  mean %s  target %-9s %s%s' % (
+            r['surface'], r['share'], r['mean_hex'], str(r.get('target') or '-')[:9],
+            r.get('target_src') or '-',
             ('  dE00 %.2f  contrib %.2f' % (r['dE00'], r['contribution'])) if 'dE00' in r else ''))
     print('report: %s' % md)
     return 0
