@@ -383,3 +383,19 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
   - Result index: https://www.bidcenter.com.cn/enterprise/ycsswtzjskfyxgs/
 - No new contract/technical annex or No.4 Plant georeferenced archive was found in this search pass. Keep the Water Investment survey scope separate from No.4 Plant; the latter is under the 运发投 asset-transfer path. Next high-value evidence remains the completed 《盐梦长廊（东段）项目概念规划》, No.4 Plant handover inventory/boundary, building-by-building retention/demolition schedule, and activation design/as-built drawings.
 - No building classification, footprint, facade, or GLB changes.
+
+
+## 2026-12-08 follow-up: No.4 Plant structural-strengthening inspection procurement lead
+
+- Found a project-specific procurement notice dated 2026-02-24: “盐梦长廊(东段)·河东记忆（盐化四厂）项目房屋加固结构检测询比采购公告”. This is direct evidence that structural-strengthening inspection for buildings at the No.4 Plant heritage project entered a procurement process; it is materially stronger than general news descriptions of reinforcement.
+  - Accessible notice mirror: https://www.ezjw.com/notice-detail-325669824.html
+  - Listing: https://www.ezjw.com/zhaobiao/zb-2038-0-6-1.html
+- The accessible mirror redacts the purchaser, project funding, project overview, detailed scope, service period, construction location and quality requirements. It states one successful supplier/award share, no consortium, response deadline on 2026-03-02 at 09:00 (some hour/minute fields are redacted), and that procurement documents were obtainable only through the “招标公告” section of 运城发展投资集团有限公司 official site (www.sxycft.com), after registration/payment and email submission. The official site was not directly accessible in this search session.
+- This provides a precise archive-retrieval target: locate the original procurement package, clarification/variation notices, bid evaluation/award notice, signed inspection contract and final structural-inspection report. The final report may list building-by-building IDs, structural systems, damage, load-bearing tests and strengthening recommendations; none of these details are currently available in the public mirror.
+- Important boundary: the notice title proves a No.4 Plant project-wide house-strengthening inspection procurement, but the redacted scope prevents assigning the inspection to any specific model footprint. It does not identify B02293 or any other building ID.
+  - Source: https://www.ezjw.com/notice-detail-325669824.html
+- Planning context: the May 2026 government-news report says the completed concept plan 《盐梦长廊（东段）项目概念规划》 defines four thematic areas (河东记忆、晋南农庄、城市阳台、创意空间), with 河东记忆 based on the No.4 Plant heritage and factory reinforcement/demolition plus platform renovation prioritized. This remains concept-level information, not a detailed design/as-built plan.
+  - Source: https://www.dt.gov.cn/dtszf/sxyw/202605/b0ff30000328483db373d0bb497e289b.shtml
+- A later project overview describes 河东记忆 as approximately 426 mu and lists four proposed sub-areas: 鹾风市集, 盐韵拾光 (old railway platform reuse), 那年运城 (18 immersive scenes), and 河东CYBER. These are planning/programming descriptors, not surveyed parcel boundaries or building-footprint crosswalks.
+  - Source: https://m.jiemian.com/article/13661049.html
+- No classification, footprint, facade, or GLB changes. B02293 remains an industrial-heritage-site candidate with unknown exact structure. Do not equate a building being included in the project-wide inspection with any particular mapped model ID without the inspection schedule or site plan.
