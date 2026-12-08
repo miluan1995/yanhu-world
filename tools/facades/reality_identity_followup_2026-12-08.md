@@ -523,3 +523,14 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
   - Later site-level source: https://www.yunchengdaily.cn/content/2026-08/22/content_27114944.html
 - Audit implication: do not treat the 2020 plan as proof that all structures were removed, nor infer that every structure visible in later imagery survived continuously from 2019. For each target building, the missing bridge remains a dated, georeferenced demolition/retention or construction record.
 - No building identity assignment or classification, footprint, facade, or GLB change.
+
+## 2026-12-08 follow-up: distinguish production shutdown from the later site-relocation target
+
+- A 2019-12-09 listed-company response to the Shenzhen Stock Exchange states that the Yuanmingfen Branch had, at the Yuncheng municipal government's request, completely stopped production from 2019-10-31, that grid power for production had been disconnected, and that it would not resume production. The response is an issuer disclosure, not a building-by-building No.4 Plant demolition or handover record.
+  - Primary disclosure: https://static.cninfo.com.cn/finalpage/2019-12-24/1207187904.PDF (printed page 2; lines 16-17 in the web text)
+- A separate Yuncheng municipal action-plan notice, dated 2020-10-09 and publicly reproduced on 2020-11-02, set the No.4 Plant relocation / site demolition-and-greening task for completion by the end of December 2020. The wording is a target, not proof of completion. The reproduced notice attributes the implementation task to the municipal Industry and Information Technology Bureau.
+  - Reproduced notice with issuer/date and task wording: https://www.chndaqi.com/news/316447.html
+  - Public archived action-plan PDF: https://www.mee.gov.cn/xxgk2018/xxgk/xxgk03/202011/W020230209407392328880.pdf
+- Timeline distinction: production cessation (2019-10-31) predates the 2020 relocation / demolition-and-greening target. Do not collapse these into one event, and do not infer that all buildings were demolished when production stopped. Later adaptive reuse evidence confirms that some industrial structures/equipment remained.
+- Spatial limitation: neither the issuer response nor the action plan supplies a No.4 Plant building schedule, site plan, parcel overlay or coordinates. They do not resolve B02293, B05534 or B06475.
+- No building identity assignment or classification, footprint, facade, or GLB change.
