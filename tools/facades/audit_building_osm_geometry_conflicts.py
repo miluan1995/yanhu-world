@@ -100,6 +100,11 @@ def compare(buildings, elements):
                 "osm_geometry_type": geom.geom_type,
                 "osm_area_m2": round(geom.area, 2) if geom.geom_type in ("Polygon", "MultiPolygon") else None,
                 "osm_bounds_xz": [round(v, 2) for v in geom.bounds],
+                "osm_geometry_lonlat": [
+                    [round(float(point["lon"]), 8), round(float(point["lat"]), 8)]
+                    for point in element.get("geometry", [])
+                    if point.get("lon") is not None and point.get("lat") is not None
+                ],
                 "osm_valid": bool(geom.is_valid),
                 "intersection_area_m2": round(area_overlap, 2),
                 "building_overlap_pct": round(100 * area_overlap / footprint.area, 4) if footprint.area else 0,
