@@ -163,3 +163,29 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - The Yuncheng government procurement page currently lists general municipal procurement notices but no No.4 Plant-specific design/施工图 package in the visible first page. This does not prove no such package exists elsewhere in the procurement or public-resource-trading systems.
   - Source: https://www.yuncheng.gov.cn/zwgk_1/zdly/zdxmjs/zbtbxx/index.shtml
 - Decision unchanged: use the design image only as a visual reference for future manual matching against dated aerial imagery; do not change B02293 class, footprint, facade, or GLB.
+
+## 2026-12-08 No.4 Plant operational-to-heritage transformation chronology
+
+### Dated public evidence
+
+- 2022-09-27 Sohu field-visit report, with the site's introductory panel transcribed in the article:
+  - The site is the former Yuanmingfen Branch / former Salt Chemical No.4 Plant; the No.4 Plant was established in 1971, and the water-salt stockpile began in 1968.
+  - The dissolution workshop is described as occupying about 65 mu; the water-salt stockpile lay east of that workshop and measured about 160 m east-west × 120 m north-south × 28 m high, with more than 500,000 tonnes of stored material at its peak.
+  - The article states that the Yuanmingfen production line stopped in September 2020 and the stored water-salt material was removed; the water-salt yard then underwent ecological remediation in August 2022 by 运城市住建投资建设有限公司.
+  - By the September 2022 site visit, the former stockpile had become a landscape pond of roughly the same 160 m × 120 m dimensions, with a multi-sided timber boardwalk, pavilions, landscaped slope and lookout area.
+  - Source: https://www.sohu.com/a/588476126_121123732 (third-party local-media field report; useful for dated visual/site description, not a cadastral or as-built record).
+- A separate 2026 republished industry article describes the No.4 Plant transition since 2020:
+  - About 52.7 mu core site plus the railway spur area underwent waste removal and landscape maintenance.
+  - The desulfurization tower and operating platforms were retained after internal hazardous-media removal and structural/corrosion inspection; the freight platform and some factory buildings were reinforced/repaired.
+  - The tower and loading platform were adapted into the “盬畔·星空” outdoor cultural space; the old stockpile was converted to a clear-water pond; old factory buildings were repurposed for cultural-tourism uses.
+  - Source: https://www.hexinggc.com/zaishengdongtai/595.html (secondary republished industry content; use as a lead, not as a substitute for owner-issued completion records).
+- The same 2026 report gives a useful asset-retention lead: tower, operating platforms, freight platform and some old factory buildings are specifically named as retained/adapted elements. It does not provide building IDs, coordinates, footprints, or a structure-by-structure retention schedule.
+
+### Modeling consequences
+
+- Split the site timeline into at least three states: (1) operational industrial plant / pre-September 2020; (2) post-stockpile clearance and August 2022 landscape remediation; (3) subsequent heritage activation and adaptive reuse.
+- The 160 m × 120 m pond is a transformed water-salt stockpile footprint, not an original industrial building footprint. Do not classify a current pond/boardwalk/slope as an original factory building.
+- The 52.7-mu core site and railway-spur area are broad project extents, not parcel boundaries and not a coordinate crosswalk to any of the 69 model building IDs.
+- Retained desulfurization tower / freight platform / workshops are candidate identity anchors for later dated-aerial matching, but there is no evidence yet linking any one of them to B02293 or another audited polygon.
+- Next evidence needed: owner-issued or government-issued site plan, demolition/retention schedule, construction or completion drawings, and georeferenced dated aerial imagery spanning 2019–2026.
+- Decision unchanged: do not alter B02293, B05534, B06475 or any other building's class, footprint, facade, or GLB based on these broad site-level sources alone.
