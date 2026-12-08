@@ -24,3 +24,6 @@ jobs:
         run: python3 -m unittest tools/lint/test_repo_rules.py -v
       - name: Repo rules
         run: python3 tools/lint/repo_rules.py
+      - name: City plan (data/plan) validator
+        # city-plan-m1 M0: schema / ids / every road has class + cross-section / every block has a zone class / open roads
+        run: python3 tools/city/plan_validate.py

@@ -280,6 +280,13 @@ for (const rec of lmCollide) {
 }
 prog(0.85, '路面（OSM 路网）');
 const roads = await fetchJSON('roads.json');
+// city-plan-m1: ?plan=1 → the N0 ribbons take carriageway / walk width / walk side from the plan (plan_n0.json, compiled from
+// data/plan/ by tools/city/plan_freeze.py); r.w itself is kept (lift, furniture). Default off: no fetch, roads.json as before.
+if (new URLSearchParams(location.search).get('plan') === '1') {
+  const pn = await fetch(BASE + 'plan_n0.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (pn) for (const r of roads) { const q = pn.roads[r.id]; if (q) { r.pw = q.w; r.sw = q.sw; r.ws = q.ws; } }
+  window.__planN0 = pn ? Object.keys(pn.roads).length : -1;
+}
 // streets-4: the street kit (?streets=1, kit on) replaces the roads.js ribbons of its carriageways (kerb / median / walk layout
 // from tools/streets kit_layout); streets.js draws them back with roads.js if the kit fails to load
 const KITSKIP = STM && STM.blocks?.length && new URLSearchParams(location.search).get('kit') !== '0' && new URLSearchParams(location.search).get('fc') !== '0' ? new Set((STM.kit || []).filter(k => k.L).map(k => k.id)) : null;

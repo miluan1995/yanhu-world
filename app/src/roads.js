@@ -98,7 +98,9 @@ function kerbV(pts, o, lift0, lift1, heightAt) {
 export function buildRoads(scene, roads, heightAt, lay = null) {
   const asphalt = [], walk = [], stone = [], kerbs = [], dash = [], dbl = [], median = [];
   for (const r of roads) {
-    const pts = resample(r.p, 2), hw = r.w / 2, K = lay && lay.get(r.id);
+    // city-plan-m1 (?plan=1, main.js): r.pw / r.sw / r.ws = plan carriageway, walk width, walk side (2 both, ±1 one side, 0 none);
+    // absent (default) = roads.json w + the SIDEWALK table below, exactly as before
+    const pts = resample(r.p, 2), hw = (r.pw ?? r.w) / 2, K = lay && lay.get(r.id);
     if (K && K.L && SIDEWALK[r.c]) {   // street-merge-1: kit layout (paired carriageway: median side + frontage-clear outer side)
       const n = pts.length, lift = 0.04 + (r.w / 1000), eP = unrle(K.L.e[0], n), eM = unrle(K.L.e[1], n);
       const g = ribbonV(pts, eM.map(v => -v), eP, lift, heightAt); if (g) asphalt.push(g);
@@ -117,8 +119,9 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
     if (['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track'].includes(r.c)) { walk.push(ribbon(pts, -hw, hw, LIFT[r.c] ?? 0.06, heightAt)); continue; }
     const lift = 0.04 + (r.w / 1000);
     asphalt.push(ribbon(pts, -hw, hw, lift, heightAt));
-    const sw = SIDEWALK[r.c];
+    const sw = r.sw ?? SIDEWALK[r.c];
     if (sw) for (const s of [1, -1]) {
+      if (r.ws !== undefined && r.ws !== 2 && r.ws !== s) continue;
       walk.push(ribbon(pts, s > 0 ? hw : -hw - sw, s > 0 ? hw + sw : -hw, lift + 0.15, heightAt));
       kerbs.push(kerb(pts, s * hw, lift, lift + 0.15, heightAt));
     }

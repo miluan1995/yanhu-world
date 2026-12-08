@@ -64,6 +64,14 @@ world = json.load(open(os.path.join(DATA, 'world.json')))
 NORTH = (world['extent']['x0'], world['extent']['x1'], world['extent']['z0'], world['extent']['z1'])
 SE = slm['extent']; STRIP = (SE['x0'], SE['x1'], SE['z0'], SE['z1'])
 print('city extent x %.1f..%.1f z %.1f..%.1f, %d×%d tiles, grid %d×%d' % (X0, X1, Z0, Z1, NR, NT, NGZ, NGX))
+# city-plan-m1 (M1): CITY_PLAN=1 → road class / width / cross-section, building class (zoning) and keep-outs come from the one
+# plan file data/plan/ (tools/city/plan_lib.py) instead of the WIDTH / SIDEWALK / LANES tables and the OSM landuse lookup
+# below; output goes to its own tile set (app ?plan=1 → data/city_p). Off (default) = main's tiles, nothing here runs.
+PLAN = None
+if os.environ.get('CITY_PLAN') == '1':
+    sys.path.insert(0, os.path.join(HERE, '..', 'tools', 'city')); import plan_lib, collections as _co
+    PLAN = plan_lib.Plan(os.path.join(HERE, '..')); PSTAT = _co.Counter()
+    print('plan', PLAN.schema, PLAN.version, len(PLAN.roads), 'roads', len(PLAN.blocks), 'blocks', len(PLAN.parcels), 'parcels', len(PLAN.keepouts), 'keepouts')
 
 # ---------------- DEM: GLO-30 → bare-ground approximation ----------------
 dm = json.load(open(os.path.join(SRC, 'dem.json'))); dem = np.load(os.path.join(SRC, 'dem.npy')).astype(np.float32)
@@ -124,6 +132,13 @@ if os.environ.get('CITY_PHOTOFAC', '1') == '1' and os.path.exists(_pf):
     PHOTO_CLS = _pd['classes']; PHOTO_STEEL = _pd['steel']
 else: PHOTO_CLS = {}
 print('photo facades', PHOTO_STATS, 'classes', sorted(PHOTO_CLS))
+if PLAN is not None:   # city-plan-m1: keep-outs (桥下空间 / 挡墙 U 槽 / ramp + loop islands) carry no buildings
+    _keep = []
+    for b in B:
+        why = PLAN.keepout_at(b['x'], b['z'])
+        if why: PSTAT['plan_drop_' + ('island' if why.startswith('island') else why.split(':')[1])] += 1
+        else: _keep.append(b)
+    print('plan keep-out: dropped', len(B) - len(_keep), 'of', len(B), 'buildings', dict(PSTAT)); B = _keep
 by_tile = {}
 for b in B:
     tc = int((b['x'] - X0) // TS); tr = int((b['z'] - Z0) // TS)
@@ -237,12 +252,16 @@ for r in osm['roads']:
     if t.get('lanes') and c in ('primary', 'secondary', 'tertiary', 'trunk'):
         try: w = max(w * 0.5, int(t['lanes']) * 3.5 * (1 if t.get('oneway') == 'yes' else 2) + 2)
         except ValueError: pass
-    roads.append((w, c, [tp(*q) for q in r['p']]))
+    vg = 6
+    if PLAN is not None and c != 'rail':   # city-plan-m1: carriageway = plan w_cw, verge paint = plan walks (EXP: 1 m strips)
+        pr = PLAN.road(r['id'])
+        if pr is not None: w = pr['w_cw']; vg = 2 * pr['w_walk'] if pr['walk_side'] else 2
+    roads.append((w, c, [tp(*q) for q in r['p']], vg))
 roads.sort(key=lambda r: r[0])
 SOFT = {'footway', 'path', 'steps', 'pedestrian', 'track', 'cycleway'}
-for w, c, p in roads:
-    if c not in SOFT and c != 'rail': dr.line(p, fill=(158, 154, 146), width=max(1, int((w + 6) * SC)), joint='curve')
-for w, c, p in roads:
+for w, c, p, vg in roads:
+    if c not in SOFT and c != 'rail': dr.line(p, fill=(158, 154, 146), width=max(1, int((w + vg) * SC)), joint='curve')
+for w, c, p, vg in roads:
     col = (150, 144, 132) if c in SOFT else (96, 90, 84) if c == 'rail' else (52, 54, 56)
     dr.line(p, fill=col, width=max(1, int(w * SC)), joint='curve')
 ground = np.asarray(img)
@@ -302,6 +321,7 @@ for r in _osm['roads']:
     cls = r['t'].get('highway')
     if cls in (None, 'footway', 'path', 'steps', 'service', 'track', 'cycleway'): continue
     rr = dict(n=r['t'].get('name', ''), c=cls, w=WIDTH.get(cls, 7))
+    if PLAN is not None and PLAN.road(r['id']) is not None: rr['w'] = PLAN.road(r['id'])['w_cw']   # city-plan-m1
     pts = [((lo - LON0) * MX, -(la - LAT0) * MY) for lo, la in r['p']]
     for a, b in zip(pts, pts[1:]):
         for gxx in range(int(min(a[0], b[0]) // RG) - 1, int(max(a[0], b[0]) // RG) + 2):
@@ -341,7 +361,10 @@ def bclass(b):
     nm = b.get('name') or ''
     for k, keys in NAME_CLS:
         if any(w in nm for w in keys): return k
-    if _lu_t is not None:
+    if PLAN is not None:   # city-plan-m1: plan parcel sub-type ▸ block zone class replace the OSM landuse polygon lookup
+        k, _src = PLAN.bclass(b['x'], b['z'])
+        if k: return k
+    elif _lu_t is not None:
         pt = Point(b['x'], b['z'])
         for j in _lu_t.query(pt):
             if _lu_g[j].contains(pt): return _lu_c[j]
@@ -730,11 +753,17 @@ def street_prep():
         except ValueError: pass
         ow = 1 if t.get('oneway') == 'yes' or c in ('motorway',) or c.endswith('_link') else 0
         if ow and not t.get('lanes'): lanes = max(1, lanes // 2)
+        sw = SIDEWALK.get(c, 0.0) if car else 0.0; extra = {}
+        pr = PLAN.road(r['id']) if (PLAN is not None and car) else None
+        if pr is not None:   # city-plan-m1: plan cross-section (open roads: walks; EXP S5902: none; paired one-way: outer walk only)
+            w, sw, lanes = pr['w_cw'], (pr['w_walk'] if pr['walk_side'] else 0.0), max(1, pr['lanes_n'])
+            extra = dict(ws=pr['walk_side'], notree=pr['arch'] == 'EXP' or pr.get('grade') in ('BRG', 'UND', 'RMP'))
+            PSTAT['plan_ways'] += 1; PSTAT['plan_ways_' + pr['cls']] += 1
         keys = [(round(lo, 7), round(la, 7)) for lo, la in r['p']]
-        for k in set(keys): node_n[k] = node_n.get(k, 0) + 1; node_w[k] = max(node_w.get(k, 0), w + 2 * SIDEWALK.get(c, 0) if car else w)
+        for k in set(keys): node_n[k] = node_n.get(k, 0) + 1; node_w[k] = max(node_w.get(k, 0), w + 2 * sw if car else w)
         closed = keys[0] == keys[-1] and len(keys) > 3
-        ways.append(dict(c=c, car=car, w=w, sw=SIDEWALK.get(c, 0.0) if car else 0.0, lanes=lanes, ow=ow, keys=keys, closed=closed,
-                         pts=[xzll(lo, la) for lo, la in r['p']], area=t.get('area') == 'yes'))
+        ways.append(dict(c=c, car=car, w=w, sw=sw, lanes=lanes, ow=ow, keys=keys, closed=closed,
+                         pts=[xzll(lo, la) for lo, la in r['p']], area=t.get('area') == 'yes', **extra))
     return ways, node_n, node_w
 
 def ribbon_way(wy, node_n, node_w):
@@ -805,6 +834,7 @@ def emit_run(wy, P, S, nrm, jd, a, b, tk, w, sw, hw, rk):
     wk = _M(ST_WALK, tk); ox, oz = X0 + tk[1] * TS, Z0 + tk[0] * TS
     KERB, PAVE = (0.58, 0.57, 0.55), (0.50, 0.47, 0.43)
     for side in (1, -1):
+        if wy.get('ws', 2) not in (2, side): continue   # city-plan-m1: walk side from the plan (paired one-way: outer only)
         prev = None
         for q, i in enumerate(idxs):
             ok = jd[i] > 0
@@ -823,7 +853,7 @@ def emit_run(wy, P, S, nrm, jd, a, b, tk, w, sw, hw, rk):
                 prev = v
             else: prev = None
         # trees 1.0 m inside the sidewalk from the kerb, every 8 m 【估】
-        if sw >= 2.0 and RANK.get(wy['c'], 11) <= 7:
+        if sw >= 2.0 and RANK.get(wy['c'], 11) <= 7 and not wy.get('notree'):
             s0 = S[a]; nxt = math.ceil(s0 / 8.0) * 8.0
             for q in range(len(idxs) - 1):
                 i = idxs[q]
@@ -1057,6 +1087,9 @@ if lod2_parts:
     glb(os.path.join(OUT, 'lod2%s.glb' % tag), None, None, nodes_in=[('l2_%d_%d' % (r, c), org, [(m, 'city_vc', None)]) for m, org, r, c in lod2_parts])
     manifest['lod2'] = ['lod2%s.glb' % tag]
 fstats.update({k: v for k, v in TOWER_STATS.items() if ROWS is None or ROWS[0] == 0})   # counted once (row group 0)
+if PLAN is not None:   # city-plan-m1: plan stats + the per-way plan record (grade / zprof / ic carried for M3g; not loaded by the app)
+    fstats.update({k: v for k, v in PSTAT.items() if ROWS is None or ROWS[0] == 0}); manifest['plan'] = dict(schema=PLAN.schema, version=PLAN.version)
+    json.dump({k: PLAN.road_record(v) for k, v in sorted(PLAN.roads.items())}, open(os.path.join(OUT, 'plan_roads.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 manifest['facade_stats'] = dict(fstats); manifest['photo_facades'] = PHOTO_STATS
 json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('buildings', sum(t['nb'] for t in manifest['tiles']), dict(fstats))

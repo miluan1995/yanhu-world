@@ -1,0 +1,855 @@
+{
+ "schema": "yanhu-plan-rules/1",
+ "frame": {
+  "origin_wgs84": [
+   110.99099,
+   35.01529
+  ],
+  "axes": "x east m, z south m, y up",
+  "mx": 91170.963117546,
+  "my": 110942.74960622833,
+  "geojson_crs": "WGS-84 lon/lat (RFC 7946); convert with the same MX/MY as pipeline/build_city.py",
+  "pins": "GCJ-02 (Gaode/豆包) and BD-09 (Baidu) pins must go through gcj2wgs / bd2wgs (build_plan.py) before they enter plan.geojson; every feature keeps src_crs"
+ },
+ "precedence": [
+  "landmark (hand-built, never overridden)",
+  "hand world rect (north / saltlake strip: their own data until each is migrated)",
+  "area override (P1… diff fields)",
+  "block land use",
+  "zone default",
+  "road archetype default"
+ ],
+ "zones": {
+  "OLD": {
+   "zh": "老城/传统商业街",
+   "setback_m": [
+    0,
+    3
+   ],
+   "align": "street",
+   "storey_m": [
+    3.0,
+    3.9
+   ],
+   "floors": [
+    2,
+    6
+   ],
+   "ground": [
+    "paving_granite",
+    "paving_grey"
+   ],
+   "frontage": [
+    "bm.shop_bay",
+    "bm.bay_low_brick",
+    "bm.clutter",
+    "bm.burglar_bar",
+    "bm.ac_unit"
+   ],
+   "edge": null,
+   "tree": "ve.guohuai",
+   "est": true
+  },
+  "COM": {
+   "zh": "商业/商务",
+   "setback_m": [
+    5,
+    10
+   ],
+   "align": "street",
+   "storey_m": [
+    3.9,
+    4.5
+   ],
+   "floors": [
+    3,
+    30
+   ],
+   "ground": [
+    "paving_grey",
+    "asphalt_parking"
+   ],
+   "frontage": [
+    "bm.shop_bay",
+    "bm.bay_slab",
+    "bm.clutter"
+   ],
+   "edge": null,
+   "tree": "ve.guohuai",
+   "control_example": "红旗街周边老城片区 A-07-34-1 商业: 容积率 ≤5.5, 密度 ≤68 %, 绿地率 ≥10 %, 限高 50 m (运政函〔2026〕6号)",
+   "est": true
+  },
+  "RES": {
+   "zh": "住宅小区",
+   "setback_m": [
+    5,
+    10
+   ],
+   "align": "block_axis",
+   "storey_m": [
+    2.8,
+    3.0
+   ],
+   "floors": [
+    6,
+    33
+   ],
+   "ground": [
+    "paving_grey",
+    "res_green_treeclump",
+    "inner_road"
+   ],
+   "frontage": [
+    "bm.bay_slab",
+    "bm.bay_balcony",
+    "bm.bay_tile_white",
+    "bm.floor_band",
+    "bm.ac_unit"
+   ],
+   "edge": "fu.fence_xiaoqu",
+   "tree": "ve.guohuai",
+   "control_example": "A-07-34-2 城镇住宅: 容积率 ≤2.9, 密度 ≤30 %, 绿地率 ≥30 %, 限高 80 m (运政函〔2026〕6号)",
+   "est": true
+  },
+  "VIL": {
+   "zh": "城中村/村庄",
+   "setback_m": [
+    0,
+    2
+   ],
+   "align": "cell_axis",
+   "storey_m": [
+    3.0,
+    3.3
+   ],
+   "floors": [
+    1,
+    4
+   ],
+   "ground": [
+    "concrete_lane",
+    "courtyard"
+   ],
+   "frontage": [
+    "bm.bay_low_brick",
+    "bm.roof_kit",
+    "bm.burglar_bar"
+   ],
+   "edge": null,
+   "tree": "ve.fatong",
+   "est": true
+  },
+  "IND": {
+   "zh": "工业/仓储",
+   "setback_m": [
+    10,
+    20
+   ],
+   "align": "street",
+   "storey_m": [
+    6,
+    12
+   ],
+   "floors": [
+    1,
+    4
+   ],
+   "ground": [
+    "concrete_yard"
+   ],
+   "frontage": [
+    "city class 8",
+    "steel_roof",
+    "sawtooth"
+   ],
+   "edge": "fu.fence_xiaoqu",
+   "tree": "ve.baila",
+   "est": true
+  },
+  "CIV": {
+   "zh": "学校/医院/机关",
+   "setback_m": [
+    10,
+    20
+   ],
+   "align": "street",
+   "storey_m": [
+    3.6,
+    4.2
+   ],
+   "floors": [
+    2,
+    12
+   ],
+   "ground": [
+    "paving_grey",
+    "track_red",
+    "pitch_green"
+   ],
+   "frontage": [
+    "city class 9/10/12"
+   ],
+   "edge": "fu.fence_xiaoqu",
+   "tree": "ve.guohuai",
+   "est": true
+  },
+  "PARK": {
+   "zh": "公园/广场绿地",
+   "ground": [
+    "ve.turf",
+    "paving_granite",
+    "tree_clump"
+   ],
+   "lamp": "fu.lamp_garden",
+   "est": true
+  },
+  "GRN": {
+   "zh": "防护绿地/林地",
+   "ground": [
+    "tree_clump",
+    "grass"
+   ],
+   "est": true
+  },
+  "FARM": {
+   "zh": "农田条田",
+   "ground": [
+    "crop_strip"
+   ],
+   "strip_w_m": [
+    20,
+    60
+   ],
+   "strip_l_m": [
+    150,
+    250
+   ],
+   "strip_src": "Esri z17 reading (city-ground-research ref ④); CS1 farm pieces 32×64 / 64×128 m",
+   "est": true
+  },
+  "SALT": {
+   "zh": "盐湖/盐池",
+   "ground": [
+    "env.brine",
+    "env.saltflat"
+   ],
+   "note": "hand-built strip (saltlake.js) wins",
+   "est": false
+  },
+  "WATER": {
+   "zh": "水面",
+   "ground": [
+    "water"
+   ],
+   "est": false
+  },
+  "AIR": {
+   "zh": "机场",
+   "ground": [
+    "concrete",
+    "asphalt"
+   ],
+   "note": "district.js airport ways",
+   "est": false
+  },
+  "TRN": {
+   "zh": "铁路用地",
+   "ground": [
+    "ballast"
+   ],
+   "est": false
+  },
+  "RDR": {
+   "zh": "道路用地(中央带/绿化带/匝道岛)",
+   "ground": [
+    "xs.median_green",
+    "ve.turf",
+    "ve.hedge"
+   ],
+   "note": "not a block; filled by the road cross-section",
+   "est": false
+  },
+  "OPEN": {
+   "zh": "空地/待建",
+   "ground": [
+    "bare_soil",
+    "weeds"
+   ],
+   "est": true
+  }
+ },
+ "roads": {
+  "EXP": {
+   "zh": "高速公路·封闭（仅运城绕城高速 S5902，城外）",
+   "segs": [
+    "shoulder 3",
+    "lane×2",
+    "median 2.5–4 + rail",
+    "lane×2",
+    "shoulder 3"
+   ],
+   "walk": 0,
+   "median": "xs.median + fu.wbeam",
+   "side_sep": null,
+   "bike": null,
+   "note": "用户 2026-12-08 09:30「全城没有封闭路」: EXP is used only for the motorway ring outside the built-up city (assumption, PLAN §8 Q2)",
+   "lamp": "fu.lamp_double",
+   "lamp_center": null,
+   "lamp_h": 12,
+   "lamp_layout": "中心对称",
+   "lamp_s": 31,
+   "tree_s": 0,
+   "tree_off": 1.0,
+   "trees": [],
+   "furniture": [
+    "fu.wbeam",
+    "fu.sign_gantry",
+    "fu.sign_F"
+   ]
+  },
+  "ART4": {
+   "zh": "主干路·三/四幅",
+   "segs": [
+    "walk 4",
+    "bike 3.5–4",
+    "side_sep 2–6",
+    "lane×3",
+    "median 2–6",
+    "lane×3",
+    "side_sep",
+    "bike",
+    "walk"
+   ],
+   "walk": 4.0,
+   "median": "xs.median_green",
+   "side_sep": "xs.side_sep",
+   "bike": "xs.bike",
+   "lamp": "fu.lamp_cobra",
+   "lamp_center": "fu.lamp_double",
+   "lamp_h": 12,
+   "lamp_layout": "双侧对称+中心",
+   "lamp_s": 31,
+   "tree_s": 6,
+   "tree_off": 1.0,
+   "trees": [
+    "ve.guohuai",
+    "ve.baila",
+    "ve.nvzhen_tree"
+   ],
+   "furniture": [
+    "fu.signal_cantilever",
+    "fu.signal_ped",
+    "fu.sign_F",
+    "fu.sign_post",
+    "fu.rail_ped",
+    "fu.bus_stop",
+    "fu.bin",
+    "fu.bollard"
+   ]
+  },
+  "ART2": {
+   "zh": "主干路·两幅",
+   "segs": [
+    "walk 4",
+    "lane×2–3",
+    "median 2–5 (green)",
+    "lane×2–3",
+    "walk 4"
+   ],
+   "walk": 4.0,
+   "median": "xs.median_green",
+   "side_sep": null,
+   "bike": "(mixed or painted)",
+   "lamp": "fu.lamp_double",
+   "lamp_center": null,
+   "lamp_h": 12,
+   "lamp_layout": "中心对称",
+   "lamp_s": 31,
+   "tree_s": 6,
+   "tree_off": 1.0,
+   "trees": [
+    "ve.guohuai"
+   ],
+   "furniture": [
+    "fu.signal_cantilever",
+    "fu.signal_ped",
+    "fu.sign_F",
+    "fu.sign_post",
+    "fu.rail_ped",
+    "fu.rail_median",
+    "fu.bus_stop",
+    "fu.bin",
+    "fu.bollard"
+   ]
+  },
+  "ART1": {
+   "zh": "主干路·单幅",
+   "segs": [
+    "walk 4",
+    "lane×2",
+    "double yellow / fu.rail_median",
+    "lane×2",
+    "walk 4"
+   ],
+   "walk": 4.0,
+   "median": "xs.centre_line (+fu.rail_median where photo)",
+   "side_sep": null,
+   "bike": null,
+   "lamp": "fu.lamp_cobra",
+   "lamp_center": null,
+   "lamp_h": 10,
+   "lamp_layout": "双侧对称",
+   "lamp_s": 26,
+   "tree_s": 6,
+   "tree_off": 1.0,
+   "trees": [
+    "ve.guohuai",
+    "ve.fatong"
+   ],
+   "furniture": [
+    "fu.signal_cantilever",
+    "fu.signal_ped",
+    "fu.sign_post",
+    "fu.rail_ped",
+    "fu.bus_stop",
+    "fu.bin",
+    "fu.bollard"
+   ]
+  },
+  "COL2": {
+   "zh": "次干路·两幅",
+   "segs": [
+    "walk 3.5",
+    "lane×2",
+    "median 2–4",
+    "lane×2",
+    "walk 3.5"
+   ],
+   "walk": 3.5,
+   "median": "xs.median_green",
+   "side_sep": null,
+   "bike": null,
+   "lamp": "fu.lamp_double",
+   "lamp_center": null,
+   "lamp_h": 10,
+   "lamp_layout": "中心对称",
+   "lamp_s": 26,
+   "tree_s": 6,
+   "tree_off": 1.0,
+   "trees": [
+    "ve.guohuai",
+    "ve.baila"
+   ],
+   "furniture": [
+    "fu.signal_cantilever",
+    "fu.sign_post",
+    "fu.rail_ped",
+    "fu.bus_stop",
+    "fu.bin",
+    "fu.bollard"
+   ]
+  },
+  "COL1": {
+   "zh": "次干路·单幅",
+   "segs": [
+    "walk 3",
+    "lane×1–2",
+    "centre line",
+    "lane×1–2",
+    "walk 3"
+   ],
+   "walk": 3.0,
+   "median": "xs.centre_line",
+   "side_sep": null,
+   "bike": null,
+   "lamp": "fu.lamp_cobra",
+   "lamp_center": null,
+   "lamp_h": 10,
+   "lamp_layout": "双侧交错",
+   "lamp_s": 26,
+   "tree_s": 6,
+   "tree_off": 1.0,
+   "trees": [
+    "ve.guohuai",
+    "ve.fatong"
+   ],
+   "furniture": [
+    "fu.signal_cantilever",
+    "fu.sign_post",
+    "fu.bin",
+    "fu.bollard"
+   ]
+  },
+  "LOC": {
+   "zh": "支路/街坊路",
+   "segs": [
+    "walk 0–3",
+    "lane",
+    "lane",
+    "walk 0–3"
+   ],
+   "walk": 2.0,
+   "median": null,
+   "side_sep": null,
+   "bike": null,
+   "lamp": "fu.lamp_cobra",
+   "lamp_center": null,
+   "lamp_h": 8,
+   "lamp_layout": "单侧",
+   "lamp_s": 20,
+   "tree_s": 6,
+   "tree_off": 0.75,
+   "trees": [
+    "ve.guohuai",
+    "ve.baila"
+   ],
+   "furniture": [
+    "fu.bin",
+    "fu.fence_xiaoqu",
+    "fu.manhole"
+   ]
+  },
+  "PED": {
+   "zh": "步行街",
+   "segs": [
+    "paving 6–15 wall to wall"
+   ],
+   "walk": 10.0,
+   "median": null,
+   "side_sep": null,
+   "bike": null,
+   "lamp": "fu.lamp_garden",
+   "lamp_center": null,
+   "lamp_h": 5,
+   "lamp_layout": "单侧/双侧装饰",
+   "lamp_s": 13,
+   "tree_s": 8,
+   "tree_off": 1.5,
+   "trees": [
+    "ve.fatong",
+    "ve.guohuai"
+   ],
+   "furniture": [
+    "fu.bin",
+    "fu.planter",
+    "fu.bollard",
+    "fu.manhole"
+   ]
+  }
+ },
+ "roads_grade": {
+  "BRG": {
+   "zh": "桥面（跨线桥 / 高架 / 匝道桥）",
+   "segs": [
+    "xs.deck_edge 0.5 + fu.bridge_barrier (F 型混凝土护栏 0.5×1.1)",
+    "lanes (as the surface archetype, no walk unless OSM sidewalk / 人非共板 evidence)",
+    "median barrier (fu.bridge_barrier double) or fu.rail_median",
+    "mirror"
+   ],
+   "under": "fu.pier every 25–35 m (柳河东路 550 m / 17 跨 ≈ 32 m) + xs.deck_soffit; fu.abutment at the OSM bridge ends",
+   "top": [
+    "fu.lamp_double on the median barrier or fu.lamp_cobra on the edge barrier (H10–12)",
+    "fu.antithrow_net over railways / roads (柳河东路 防抛网)",
+    "fu.sound_wall only where a RES block is ≤ 30 m from the deck edge 【估】"
+   ],
+   "no": [
+    "trees",
+    "bins",
+    "bus stops",
+    "bollards",
+    "manholes"
+   ]
+  },
+  "APR": {
+   "zh": "引道（桥头填土 / 挡墙段）",
+   "segs": [
+    "walk on top only if the surface archetype has one",
+    "lanes",
+    "xs.retaining_wall both sides (vertical, 0–H m) or 1:1.5 slope where the corridor is ≥ 2·H wider than the road 【估】"
+   ],
+   "top": [
+    "fu.wbeam or fu.bridge_barrier where zrel > 1.5 m",
+    "lamps as the surface archetype"
+   ],
+   "no": [
+    "street trees in tree pits (use the wall-top planter)",
+    "bus stops where zrel > 1.0 m"
+   ]
+  },
+  "UND": {
+   "zh": "下穿（U 槽 + 框架桥）",
+   "segs": [
+    "xs.u_trough wall both sides (0–6 m)",
+    "walk 1.5–3 (解放桥: 机动车 1 孔 12 m + 非机动车 2 孔 6 m)",
+    "lanes"
+   ],
+   "top": [
+    "fu.rail_ped on the trough coping",
+    "fu.lamp_wall in the box"
+   ],
+   "no": [
+    "trees",
+    "bus stops",
+    "frontage"
+   ]
+  },
+  "RMP": {
+   "zh": "匝道（互通 / 跨线桥匝道，单向 1–2 车道 7–9 m）",
+   "segs": [
+    "xs.deck_edge or xs.retaining_wall",
+    "lane×1–2 (oneway)",
+    "shoulder 1–2.5"
+   ],
+   "top": [
+    "fu.bridge_barrier",
+    "fu.lamp_cobra single side"
+   ],
+   "no": [
+    "walk",
+    "trees on deck",
+    "bus stops"
+   ]
+  }
+ },
+ "grade_rules": {
+  "clearance_m": {
+   "road": 4.5,
+   "rail": 6.6,
+   "ped": 2.5,
+   "water": 1.0
+  },
+  "deck_depth_m": {
+   "road": 1.6,
+   "rail": 1.8,
+   "foot": 1.0
+  },
+  "max_grade": {
+   "arterial": 0.04,
+   "ramp": 0.05,
+   "minor": 0.06,
+   "rail": 0.012,
+   "hsr": 0.02
+  },
+  "abutment_floor_m": 3.0,
+  "src": "CJJ 37-2012 净空 4.5 m / 纵坡 60 km/h ≤5 %、CJJ 69 天桥、铁路建筑限界 6.55 m: values from memory, not re-read this round → all 【估】; solver = build_interchanges.py",
+  "blocks": "a block whose representative point lies in an ic hull is ramp / loop island → RDR-ic (no buildings, ground = xs.median_green / slope turf); keepout underdeck = 桥下空间 (paving / parking / green, piers only); keepout approach_wall = solid (no block fill, no props)"
+ },
+ "props": [
+  {
+   "id": "fu.lamp_cobra / fu.lamp_double / fu.lamp_lantern / fu.lamp_garden",
+   "where": "by road archetype (roads[*].lamp, lamp_layout)",
+   "spacing_m": "roads[*].lamp_s = round(0.85·3·H) (CJJ 45 S≤3H, kit.json placement)",
+   "side": "kerb line +0.5 m behind (kit lamp_setback); 中心对称 on medians ≥2 m",
+   "phase": "start at end_clear 15 m from junction",
+   "exclude": [
+    "crossing ±3 m",
+    "bus stop footprint",
+    "driveway"
+   ],
+   "override": "causeway 盐湖大道 uses causeway.json lamps (323 宫灯, gov notice)"
+  },
+  {
+   "id": "ve.guohuai / ve.baila / ve.nvzhen_tree / ve.fatong",
+   "where": "walk tree pits (xs.tree_pit) on ART/COL/LOC; medians ≥2.5 m; side_sep ≥1.5 m",
+   "spacing_m": 6,
+   "spacing_src": "CJJ 75 ≥4 m, practice 6–8 m (kit tree_s)",
+   "side": "trunk 0.75–1.0 m from kerb (CJJ 75 §4.2)",
+   "phase": "half a tree spacing off lamps, none within 2 m of a lamp (CJJ 45 §5.2.13)",
+   "exclude": [
+    "sight triangle 20 m before junction 【估】",
+    "bus stop",
+    "crossing ±2 m"
+   ],
+   "species_by_zone": {
+    "OLD": "ve.guohuai",
+    "RES": "ve.guohuai",
+    "IND": "ve.baila",
+    "VIL": "ve.fatong"
+   }
+  },
+  {
+   "id": "ve.hedge",
+   "where": "xs.median_green / xs.side_sep / RES fence base",
+   "spacing_m": "continuous",
+   "note": "红叶石楠/金森女贞 (城管局 2024-10, registry)"
+  },
+  {
+   "id": "fu.bus_stop (gap)",
+   "where": "ART4/ART2/ART1/COL2 (kit archetype furniture)",
+   "spacing_m": [
+    400,
+    600
+   ],
+   "spacing_src": "【估】 (CJJ/T 15 / GB 50220 500 m 服务半径 not re-read this round)",
+   "side": "far side of signalised junction, 30–50 m past stop line 【估】, walk ≥3 m else totem only",
+   "evidence_first": "OSM 2 nodes + photo/pano stops (gap-bus-stop) then rule",
+   "exclude": [
+    "crossing",
+    "driveway",
+    "shop entrance"
+   ],
+   "blocks": [
+    "lamp",
+    "tree",
+    "parking",
+    "rail (door gaps)"
+   ]
+  },
+  {
+   "id": "fu.bin (gap)",
+   "where": "all walks except EXP",
+   "spacing_m": {
+    "COM/OLD/PED": 25,
+    "ART/COL": 50,
+    "LOC/RES": 80
+   },
+   "spacing_src": "【估】 (city 环卫 standards not read)",
+   "side": "furniture zone, next to lamp/tree pit, never in tactile path",
+   "plus": "one at each bus stop and each crossing corner"
+  },
+  {
+   "id": "fu.signal_cantilever / fu.signal_ped (gap)",
+   "where": "every OSM traffic_signals node (145 in bbox) on ART/COL",
+   "placement": "one cantilever per approach on the far-right corner, arm over the lanes; ped heads both ends of each crossing",
+   "src": "OSM highway/crossing=traffic_signals"
+  },
+  {
+   "id": "fu.sign_gantry (gap) / fu.sign_F",
+   "where": "EXP and ART4 approaches",
+   "spacing_m": "gantry 150–300 m before major junction / interchange 【估】; sign_F 50–100 m before junction on ART/COL",
+   "src": "GB 5768.2 not read this round → 【估】"
+  },
+  {
+   "id": "fu.bollard",
+   "where": "crossing kerb ramps, forecourt (xs.forecourt) edges in OLD/COM, plaza entries",
+   "spacing_m": 1.5,
+   "spacing_src": "【估】 (河东街 阻车桩 news 2021-12-23)"
+  },
+  {
+   "id": "fu.rail_ped",
+   "where": "junction corners on ART/COL (24 m each way 【估】 kit PROPS), side_sep rail variant (圣惠路/河东街 机非隔离栏 2023)",
+   "spacing_m": "continuous panels 2.0 m",
+   "gaps": "crossings, bus stop doors"
+  },
+  {
+   "id": "fu.rail_median",
+   "where": "ART1 single carriageway only where a photo shows it (解放路 /04)",
+   "spacing_m": "continuous",
+   "gaps": "break 5–8 m before crosswalk (河东街×禹西路 news)"
+  },
+  {
+   "id": "fu.wbeam",
+   "where": "EXP shoulders, SLE causeway edges, bridge approaches",
+   "spacing_m": "posts 4.0 (registry)"
+  },
+  {
+   "id": "fu.fence_xiaoqu",
+   "where": "RES/CIV/IND block outline facing streets (offset band 0.6 m inside red line)",
+   "spacing_m": "bay 3.0 (registry)",
+   "gaps": "gate every compound entrance (unknown → one per side ≥120 m 【估】)"
+  },
+  {
+   "id": "fu.manhole",
+   "where": "carriageway, lane centre",
+   "spacing_m": [
+    30,
+    50
+   ],
+   "spacing_src": "【估】"
+  },
+  {
+   "id": "fu.planter",
+   "where": "OLD/PED walks ≥5 m",
+   "spacing_m": 15,
+   "spacing_src": "【估】"
+  },
+  {
+   "id": "fu.bridge_barrier (gap)",
+   "where": "both deck edges of BRG / RMP, APR where zrel > 1.5 m, medians of BRG",
+   "spacing_m": "continuous (precast 2.0 m segments)",
+   "src": "柳河东路 防撞护栏 (ycwenming 2022-05-30)"
+  },
+  {
+   "id": "fu.pier (gap) / fu.abutment (gap)",
+   "where": "interchanges.geojson layer=pier / abutment (equal spacing 30 m road, 32 m rail, never within 6 m of a way below)",
+   "spacing_m": 30,
+   "src": "OSM2World BridgeModule (50 m default, avoid objects below); 柳河东路 550 m / 17 跨"
+  },
+  {
+   "id": "xs.deck_edge (gap) / xs.deck_soffit (gap)",
+   "where": "BRG / RMP outline (edge beam + cornice), underside",
+   "spacing_m": "continuous"
+  },
+  {
+   "id": "xs.retaining_wall (gap) / xs.u_trough (gap)",
+   "where": "APR (zrel > 0) both sides; UND (zrel < 0) both sides",
+   "spacing_m": "continuous, height = |zrel| + 1.1 coping"
+  },
+  {
+   "id": "fu.antithrow_net (gap)",
+   "where": "BRG spans over railways and over roads in IC04 / IC07 / IC08 / IC11",
+   "spacing_m": "continuous",
+   "src": "柳河东路 防抛网 (2022-05-30)"
+  },
+  {
+   "id": "fu.sound_wall (gap)",
+   "where": "BRG / APR within 30 m of a RES block 【估】 (no local evidence read)",
+   "spacing_m": "continuous"
+  },
+  {
+   "id": "fu.footbridge (gap)",
+   "where": "interchanges FB1–FB3 (OSM) + 6 named 天桥 without OSM position",
+   "spacing_m": "n/a",
+   "src": "运城市政府 2022-05-16 18 座桥梁命名"
+  }
+ ],
+ "exclusion": {
+  "end_clear_m": 15,
+  "crossing_clear_m": 3,
+  "driveway_clear_m": 2,
+  "deck": "no trees / bins / bus stops / bollards on BRG, RMP, UND; bus stops ≥ 50 m from any APR / UND end 【估】",
+  "underdeck": "interchanges keepout underdeck: no buildings, only piers + parking / paving / green",
+  "note": "UE City Sample entrance volumes / Insomniac parking volumes: every placed prop reserves a footprint that later props test against"
+ },
+ "registry_status": {
+  "fu.lamp_cobra": "live_main",
+  "fu.lamp_double": "live_main",
+  "fu.lamp_lantern": "live_main",
+  "fu.lamp_garden": "gap",
+  "fu.bus_stop": "gap",
+  "fu.bin": "gap",
+  "fu.signal_cantilever": "live_main",
+  "fu.signal_ped": "gap",
+  "fu.sign_gantry": "gap",
+  "fu.sign_F": "live_main",
+  "fu.sign_post": "live_main",
+  "fu.bollard": "live_main",
+  "fu.rail_ped": "live_main",
+  "fu.rail_median": "live_main",
+  "fu.wbeam": "live_main",
+  "fu.fence_xiaoqu": "live_main",
+  "fu.manhole": "live_main",
+  "fu.planter": "live_main",
+  "ve.guohuai": "branch_only",
+  "ve.baila": "gap",
+  "ve.nvzhen_tree": "gap",
+  "ve.fatong": "live_main",
+  "ve.hedge": "live_main",
+  "xs.median_green": "gap",
+  "xs.side_sep": "gap",
+  "xs.bike": "gap",
+  "xs.paving_ped": "gap",
+  "xs.tree_pit": "live_main",
+  "fu.bridge_barrier": null,
+  "fu.pier": null,
+  "fu.abutment": null,
+  "xs.deck_edge": null,
+  "xs.deck_soffit": null,
+  "xs.retaining_wall": null,
+  "xs.u_trough": null,
+  "fu.antithrow_net": null,
+  "fu.sound_wall": null,
+  "fu.footbridge": null,
+  "fu.lamp_wall": null
+ }
+}

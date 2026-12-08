@@ -273,5 +273,7 @@
   {"name": "veh_bike_touch", "t": "noon", "cam": "", "x": "&veh=1&vehshot=prompt&vehtouch=1", "vp": "390x844"},
   {"name": "veh_ride_2m", "t": "noon", "cam": "", "x": "&veh=1&vehmount=1&d=1.6&p=0.15"},
   {"name": "veh_ride_6m", "t": "noon", "cam": "", "x": "&veh=1&vehmount=1&d=4.3&p=0.22"},
-  {"name": "veh_ride_15m", "t": "noon", "cam": "", "x": "&veh=1&vehmount=1&d=10.7&p=0.3"}
+  {"name": "veh_ride_15m", "t": "noon", "cam": "", "x": "&veh=1&vehmount=1&d=10.7&p=0.3"},
+  {"name": "zp1air", "t": "noon", "cam": "-1106.8,519.6,-1075.9,-1602.2,-3.3,339.9,50"},
+  {"name": "zp1street", "t": "noon", "cam": "-1005.3,6.9,-154.7,-1376.9,5.4,-303.8,60"}
 ]

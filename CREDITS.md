@@ -183,3 +183,9 @@ Python 移植），均为本仓库自写代码。
 | loopfivem/loop-scoot `shared/config.lua` https://github.com/loopfivem/loop-scoot | MIT | 交互数值：搜索 6 m、提示 2.0 m、上车 <0.55 m/s、下车 <1.1 m/s、350 ms 过渡、提示切换滞回的思路（app/src/veh/presets.js） |
 | swift502/Sketchbook https://github.com/swift502/Sketchbook | MIT | 走到上车点 → 插值入座的方法（app/src/veh/interact.js） |
 | Jared Cone, "It IS Rocket Science!" GDC 2018 | © GDC/Psyonix，仅思路 | 物理预设与网格分离（veh/presets.js） |
+
+## city-plan-m1：全城规划数据 `data/plan/`（plan.geojson / rules.json / interchanges.geojson）与 `app/public/data/plan_n0.json`
+- 道路、用地面、信号灯节点、桥 / 隧 / layer 标签：OpenStreetMap contributors（ODbL 1.0，2026-12-03 摘录）。街区由这些道路围合推出；
+  用地分类另用 3D-GloBFP（CC BY 4.0，Che et al. 2024）/ CMAB（CC BY 4.0，Zhang, Zhao, Long 2025）楼体统计与 ESA WorldCover 2021
+  v200（CC BY 4.0）。约 80 % 用地、全部断面宽度与立交高度为本仓库规则推断【估】（`est` 字段 / `xsec_est`）。生成：`tools/city/plan_gen/`
+  （草案）→ `tools/city/plan_freeze.py`；校验 `tools/city/plan_validate.py`。

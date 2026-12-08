@@ -3,6 +3,7 @@ app/dist/
 *.log
 .DS_Store
 app/public/data/city/
+app/public/data/city_p/
 __pycache__/
 app/public/data/xiezhou/
 app/public/data/ring/
