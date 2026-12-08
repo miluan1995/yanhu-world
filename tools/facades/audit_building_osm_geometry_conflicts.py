@@ -73,6 +73,31 @@ def osm_way_geometry(element):
     return None if geom.is_empty else geom
 
 
+def polygon_rings(geom):
+    """Return exact exterior/interior rings for polygonal source geometry."""
+    polygons = list(geom.geoms) if geom.geom_type == "MultiPolygon" else [geom]
+    result = []
+    for polygon in polygons:
+        result.append({
+            "exterior_xz": [[round(float(x), 4), round(float(z), 4)] for x, z in polygon.exterior.coords],
+            "interiors_xz": [
+                [[round(float(x), 4), round(float(z), 4)] for x, z in ring.coords]
+                for ring in polygon.interiors
+            ],
+            "exterior_lonlat": [
+                [round(ORIGIN_LON + float(x) / MX, 10),
+                 round(ORIGIN_LAT - float(z) / MY, 10)]
+                for x, z in polygon.exterior.coords
+            ],
+            "interiors_lonlat": [
+                [[round(ORIGIN_LON + float(x) / MX, 10),
+                  round(ORIGIN_LAT - float(z) / MY, 10)] for x, z in ring.coords]
+                for ring in polygon.interiors
+            ],
+        })
+    return result
+
+
 def compare(buildings, elements):
     by_osm = {}
     for element in elements:
@@ -95,6 +120,7 @@ def compare(buildings, elements):
                 "building_id": bid,
                 "building_area_m2": round(footprint.area, 2),
                 "building_bounds_xz": [round(v, 2) for v in footprint.bounds],
+                "building_geometry": polygon_rings(footprint),
                 "osm_id": osm_id,
                 "osm_name": (element.get("tags") or {}).get("name", ""),
                 "osm_geometry_type": geom.geom_type,
