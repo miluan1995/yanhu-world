@@ -1,0 +1,612 @@
+{
+  "schema": "yanhu-map-spatial-ledger/1",
+  "generated_at": "2026-12-08T12:25:12.544Z",
+  "world_frame": {
+    "origin_name": "运城钟楼",
+    "origin_wgs84": [
+      110.99099,
+      35.01529
+    ],
+    "elev_m": 362.75,
+    "n0_dem_bbox_m": [
+      -819.63,
+      -2297.62,
+      2461.73,
+      1694.4
+    ],
+    "plan_extent_bbox_m": [
+      -6107.5,
+      -12282.5,
+      8844.5,
+      5024.6
+    ]
+  },
+  "areas": [
+    {
+      "id": "P1",
+      "name": "西缝·红旗西街–圣惠南路–盐湖北岸",
+      "status": "active (city-zone-1, ?zone=1)",
+      "area_km2": 1.888,
+      "bbox_m": [
+        -2000,
+        0,
+        -820,
+        1600
+      ],
+      "blocks": 15,
+      "n0_buildings": 12,
+      "top_landuse": {
+        "RDR": 9,
+        "OPEN": 4,
+        "RES": 1,
+        "VIL": 1
+      }
+    },
+    {
+      "id": "N0",
+      "name": "北区手工世界（钟楼 2 km² 底座 + streetk）",
+      "status": "hand-built: roads.json + streets.js + ground.jpg; migrate last",
+      "area_km2": 13.109,
+      "bbox_m": [
+        -819.6,
+        -2297.6,
+        2462.5,
+        1696.3
+      ],
+      "blocks": 144,
+      "n0_buildings": 8836,
+      "top_landuse": {
+        "RDR": 63,
+        "VIL": 29,
+        "OPEN": 25,
+        "OLD": 18,
+        "RES": 2
+      }
+    },
+    {
+      "id": "L0",
+      "name": "盐湖手工带",
+      "status": "hand-built: saltlake.js; never regenerated",
+      "area_km2": 5.45,
+      "bbox_m": [
+        -819.6,
+        1702.4,
+        3284.3,
+        3030.4
+      ],
+      "blocks": 9,
+      "n0_buildings": 0,
+      "top_landuse": {
+        "SALT": 5,
+        "PARK": 2,
+        "FARM": 1,
+        "WATER": 1
+      }
+    },
+    {
+      "id": "P2",
+      "name": "西缝北段（圣惠南路–河东西街）",
+      "status": "planned 【估】 (city-zone-1 PLAN §8)",
+      "area_km2": 1.18,
+      "bbox_m": [
+        -2000,
+        -1000,
+        -820,
+        0
+      ],
+      "blocks": 24,
+      "n0_buildings": 9,
+      "top_landuse": {
+        "RDR": 12,
+        "OPEN": 9,
+        "RES": 2,
+        "OLD": 1
+      }
+    },
+    {
+      "id": "P3",
+      "name": "东缝（学苑路/槐东路）",
+      "status": "planned 【估】 (PLAN §8)",
+      "area_km2": 2.007,
+      "bbox_m": [
+        2462,
+        -1300,
+        3800,
+        200
+      ],
+      "blocks": 3,
+      "n0_buildings": 6,
+      "top_landuse": {
+        "OPEN": 1,
+        "RDR": 1,
+        "PARK": 1
+      }
+    },
+    {
+      "id": "P4",
+      "name": "北区以北老城外环",
+      "status": "planned 【估】 (PLAN §8)",
+      "area_km2": 3.289,
+      "bbox_m": [
+        -820,
+        -3300,
+        2462,
+        -2298
+      ],
+      "blocks": 71,
+      "n0_buildings": 16,
+      "top_landuse": {
+        "RES": 27,
+        "RDR": 24,
+        "OPEN": 15,
+        "VIL": 5
+      }
+    },
+    {
+      "id": "P5",
+      "name": "东城（万达/博物馆/禹都公园/八一水库）",
+      "status": "planned 【估】",
+      "area_km2": 11.321,
+      "bbox_m": [
+        2462,
+        -4499.9,
+        6000,
+        -1300
+      ],
+      "blocks": 108,
+      "n0_buildings": 5,
+      "top_landuse": {
+        "RDR": 61,
+        "RES": 21,
+        "OPEN": 14,
+        "WATER": 3,
+        "CIV": 3
+      }
+    },
+    {
+      "id": "P6",
+      "name": "中北城（学苑北/人民北/中银北/涑水）",
+      "status": "planned 【估】",
+      "area_km2": 18.36,
+      "bbox_m": [
+        -2500,
+        -7000,
+        2462,
+        -3300
+      ],
+      "blocks": 235,
+      "n0_buildings": 0,
+      "top_landuse": {
+        "RES": 86,
+        "OPEN": 60,
+        "RDR": 50,
+        "VIL": 19,
+        "FARM": 6
+      }
+    },
+    {
+      "id": "P7",
+      "name": "空港·经开区（机场大道/康杰北路）",
+      "status": "planned 【估】",
+      "area_km2": 38.923,
+      "bbox_m": [
+        1500,
+        -12300,
+        8844,
+        -7000
+      ],
+      "blocks": 182,
+      "n0_buildings": 0,
+      "top_landuse": {
+        "OPEN": 66,
+        "RDR": 34,
+        "FARM": 25,
+        "RES": 15,
+        "IND": 12
+      }
+    },
+    {
+      "id": "P8",
+      "name": "西北（运城北站/解放北路/复旦大街）",
+      "status": "planned 【估】",
+      "area_km2": 33.554,
+      "bbox_m": [
+        -6108,
+        -12300,
+        -2500,
+        -3000
+      ],
+      "blocks": 85,
+      "n0_buildings": 0,
+      "top_landuse": {
+        "OPEN": 32,
+        "RDR": 25,
+        "FARM": 18,
+        "VIL": 7,
+        "IND": 2
+      }
+    },
+    {
+      "id": "OUT",
+      "name": "片区外围缓冲带（总规范围以内、P1-P8/N0/L0 以外）",
+      "status": "buffer",
+      "area_km2": null,
+      "bbox_m": [
+        -6107.5,
+        -12282.5,
+        8844.5,
+        5024.6
+      ],
+      "blocks": 270,
+      "n0_buildings": 10,
+      "top_landuse": {
+        "RDR": 75,
+        "OPEN": 62,
+        "VIL": 52,
+        "FARM": 34,
+        "RES": 24
+      }
+    }
+  ],
+  "buildings_hierarchy": {
+    "n0_hand_and_osm": {
+      "count": 8894,
+      "height_p50_m": 11.3,
+      "height_p90_m": 17.9,
+      "height_max_m": 98.5,
+      "bldg_floors_entries": 8866,
+      "facade_style_counts": {
+        "0": 28,
+        "1": 4890,
+        "2": 2121,
+        "3": 871,
+        "4": 352,
+        "5": 513,
+        "6": 48,
+        "7": 2,
+        "8": 24,
+        "9": 22,
+        "10": 3,
+        "11": 19,
+        "12": 1
+      }
+    },
+    "photo_verified_estates": {
+      "estates": 10,
+      "towers": 108
+    },
+    "tower_heights_ledger": {
+      "total": 955,
+      "confidence": {
+        "med": 430,
+        "low": 525
+      }
+    },
+    "city_tiles_and_northern_band": {
+      "city_lod_tiles_buildings": 47136,
+      "globfp_north_band_buildings": 182000,
+      "note": "47,136 栋位于 74 个三层 LOD 城区切片；北部盐湖区另挂载约 18.2 万栋 GloBFP（含 11,179 栋村庄补缺）"
+    }
+  },
+  "landmarks_24": [
+    {
+      "id": "LM01",
+      "name": "运城钟楼",
+      "area_id": "N0",
+      "world_xz_m": [
+        0,
+        0
+      ],
+      "model_status": "已建 3D 精模 GLB + 烘焙（landmarks.json + zhonglou.glb）"
+    },
+    {
+      "id": "LM02",
+      "name": "运城鼓楼",
+      "area_id": "N0",
+      "world_xz_m": [
+        320,
+        -67.7
+      ],
+      "model_status": "程序化占位（landmarks.json + tower.js；待按实测台基 9.7×6.2×4m 总高 24m 精修【待确认】）"
+    },
+    {
+      "id": "w1327197900",
+      "name": "池神庙",
+      "area_id": "N0",
+      "world_xz_m": [
+        782.2,
+        826.4
+      ],
+      "model_status": "已建手工大殿建筑群（saltlake.js）"
+    },
+    {
+      "id": "w514262736",
+      "name": "运城博物馆",
+      "area_id": "P5",
+      "world_xz_m": [
+        3240.8,
+        -2653.8
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w516653665",
+      "name": "万达广场",
+      "area_id": "P5",
+      "world_xz_m": [
+        2976.6,
+        -3139.5
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "n2997721596",
+      "name": "运城站(南同蒲)",
+      "area_id": "N0",
+      "world_xz_m": [
+        -546.5,
+        -1291
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "n9513113927",
+      "name": "运城北站(大西高铁)",
+      "area_id": "OUT",
+      "world_xz_m": [
+        -1222.9,
+        -9386.6
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w222283805",
+      "name": "运城盐湖国际机场",
+      "area_id": "P7",
+      "world_xz_m": [
+        4145.9,
+        -11347.4
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w255803272",
+      "name": "南风广场",
+      "area_id": "N0",
+      "world_xz_m": [
+        643.6,
+        -1437.9
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w376498938",
+      "name": "运城市人民公园",
+      "area_id": "N0",
+      "world_xz_m": [
+        -668.9,
+        -309
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w295324744",
+      "name": "涑水园",
+      "area_id": "P4",
+      "world_xz_m": [
+        338.1,
+        -2613
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w648620936",
+      "name": "禹都公园",
+      "area_id": "P5",
+      "world_xz_m": [
+        4833.5,
+        -3951.7
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w686369535",
+      "name": "体育公园",
+      "area_id": "P5",
+      "world_xz_m": [
+        3493.5,
+        -2643.4
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w1225765994",
+      "name": "尧梦湖公园",
+      "area_id": "P7",
+      "world_xz_m": [
+        1665.4,
+        -7040.3
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w376498937",
+      "name": "圣惠公园",
+      "area_id": "P1",
+      "world_xz_m": [
+        -1302.2,
+        1473.7
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w1576934667",
+      "name": "七彩盐湖景区",
+      "area_id": "L0",
+      "world_xz_m": [
+        2771.7,
+        2194.6
+      ],
+      "model_status": "已建水池着色/盐壳岸线/七彩堤路（saltlake.js）"
+    },
+    {
+      "id": "w514264538",
+      "name": "运城市中心医院",
+      "area_id": "P5",
+      "world_xz_m": [
+        3487.8,
+        -2213.8
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w473505926",
+      "name": "运城学院",
+      "area_id": "OUT",
+      "world_xz_m": [
+        -6167.9,
+        -12155.7
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w483405820",
+      "name": "中心汽车站",
+      "area_id": "OUT",
+      "world_xz_m": [
+        -1019.2,
+        -3157.7
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w449385729",
+      "name": "盐湖区人民医院",
+      "area_id": "N0",
+      "world_xz_m": [
+        -406.1,
+        -614.3
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w1427906022",
+      "name": "盐湖园",
+      "area_id": "P3",
+      "world_xz_m": [
+        3098.2,
+        -1044.7
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "w1579156113",
+      "name": "南山新境生态体育公园",
+      "area_id": "OUT",
+      "world_xz_m": [
+        6328.2,
+        4500.3
+      ],
+      "model_status": "待建精模（当前走底图或 3D-GloBFP 通用盒体）"
+    },
+    {
+      "id": "SL04",
+      "name": "圆形观景台",
+      "area_id": "L0",
+      "world_xz_m": [
+        1984,
+        2542.3
+      ],
+      "model_status": "已建圆台+栏杆+花坛+石碑+驿站（saltlake.js）"
+    },
+    {
+      "id": "SL05",
+      "name": "彩虹门",
+      "area_id": "L0",
+      "world_xz_m": [
+        2050.5,
+        2504.2
+      ],
+      "model_status": "已建跨路双拱+拉索结构（saltlake.js）"
+    }
+  ],
+  "interchanges_74": {
+    "ic": 74,
+    "ramp": 59,
+    "deck": 107,
+    "crossed": 85,
+    "underpass": 16,
+    "approach": 283,
+    "pier": 629,
+    "abutment": 176,
+    "keepout": 71
+  },
+  "spatial_conflicts_and_gaps": {
+    "n0_buildings_centroid_in_keepout": 1,
+    "n0_buildings_centroid_in_arterial_carriageway": 12,
+    "hand_bus_stops_audit": [
+      {
+        "id": "bs-osm-wuzhou",
+        "name": "五洲汽车站",
+        "world_xz_m": [
+          -277.9,
+          -956.4
+        ],
+        "nearest_road_dist_m": 57.6,
+        "nearest_road": "八一市场",
+        "inside_n0_building": null,
+        "nearest_bldg_centroid_m": 33.7
+      },
+      {
+        "id": "bs-osm-laoqichezhan",
+        "name": "老汽车站",
+        "world_xz_m": [
+          -703.3,
+          -767
+        ],
+        "nearest_road_dist_m": 34,
+        "nearest_road": "unclassified",
+        "inside_n0_building": null,
+        "nearest_bldg_centroid_m": 15.2
+      },
+      {
+        "id": "bs-pano-hongqidong-c1",
+        "name": "红旗东街 (pano C1 site)",
+        "world_xz_m": [
+          1080.1,
+          -790.6
+        ],
+        "nearest_road_dist_m": 6.2,
+        "nearest_road": "红旗东街",
+        "inside_n0_building": null,
+        "nearest_bldg_centroid_m": 36
+      }
+    ],
+    "recommended_clean_n0_roadside_bus_stops": [
+      {
+        "road": "红旗西街",
+        "x": -905.1,
+        "z": 74.3,
+        "face_deg": 337
+      },
+      {
+        "road": "解放路",
+        "x": 686.8,
+        "z": 659.6,
+        "face_deg": 197
+      },
+      {
+        "road": "河东西街",
+        "x": -398.3,
+        "z": -788,
+        "face_deg": 166.5
+      }
+    ],
+    "known_pending_verifications": [
+      "鼓楼实测台基 9.7×6.2×4 m / 总高 24 m（目前 landmarks.json 仍按钟楼缩放占位，【待确认】实测替换）",
+      "B03535 与红旗西街 53 号建国饭店 23F 几何分离勘误",
+      "76,168 栋 GloBFP 中 15 栋跨源高度冲突【待确认】",
+      "24 处总规地标中有 18 处（不含钟楼/鼓楼/池神庙/观景台/彩虹门/七彩盐湖 + 解州关帝庙）尚未建 3D 精模"
+    ]
+  }
+}

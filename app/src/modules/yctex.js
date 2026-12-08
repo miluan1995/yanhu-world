@@ -150,9 +150,15 @@ export async function init(scene, { roads, heightAt } = {}) {
       stats.reeds = reedPts.length;
     }
 
-    // 城区主干道外侧绿化灌木插片 【估】
+    // 城区主干道外侧绿化灌木插片（避开道路交叉口 18 m 范围） 【估】
     const shrubPts = [];
     if (Array.isArray(roads)) {
+      const roadEnds = [];
+      for (const r of roads) {
+        if (!r.p || r.p.length < 2) continue;
+        roadEnds.push(r.p[0], r.p[r.p.length - 1]);
+      }
+      const nearJunction = (qx, qz) => roadEnds.some(([ex, ez]) => (ex - qx) ** 2 + (ez - qz) ** 2 < 18 * 18);
       let idxS = 0;
       for (const r of roads) {
         if (!['primary', 'secondary'].includes(r.c) || !r.p || r.p.length < 2) continue;
@@ -167,8 +173,10 @@ export async function init(scene, { roads, heightAt } = {}) {
             const u = nextS - acc, side = (idxS++ % 2 === 0 ? 1 : -1);
             const sx = ax + tx * u + rx * off * side;
             const sz = az + tz * u + rz * off * side;
-            const sy = typeof heightAt === 'function' ? heightAt(sx, sz) : 0;
-            shrubPts.push([sx, sy, sz, (idxS * 1.7) % 6.28, 0.8 + (idxS % 4) * 0.14]);
+            if (!nearJunction(sx, sz)) {
+              const sy = typeof heightAt === 'function' ? heightAt(sx, sz) : 0;
+              shrubPts.push([sx, sy, sz, (idxS * 1.7) % 6.28, 0.8 + (idxS % 4) * 0.14]);
+            }
             nextS += 55;
           }
           acc += L;

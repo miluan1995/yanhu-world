@@ -249,10 +249,16 @@ export async function init(scene, { heightAt, lighting, roads, base = '/data/' }
 
   for (const s of handStops) addStop(s);
 
-  // 可选：?busauto=1 按主干路每 450 m 自动补充候选公交站（跳过与实测站距 < 120 m 的点位）【估】
+  // 可选：?busauto=1 按主干路每 450 m 自动补充候选公交站（跳过与实测站距 < 120 m 及交叉口 < 28 m 的点位）【估】
   if (Q.get('busauto') === '1' && Array.isArray(roads)) {
     let autoIdx = 0;
     const minDist2 = 120 * 120;
+    const roadEnds = [];
+    for (const r of roads) {
+      if (!r.p || r.p.length < 2) continue;
+      roadEnds.push(r.p[0], r.p[r.p.length - 1]);
+    }
+    const nearJunction = (qx, qz) => roadEnds.some(([ex, ez]) => (ex - qx) ** 2 + (ez - qz) ** 2 < 28 * 28);
     const tooClose = (ax, az) => placed.some((p) => (p.x - ax) ** 2 + (p.z - az) ** 2 < minDist2);
     for (const r of roads) {
       if (placed.length >= 85) break;
@@ -276,7 +282,7 @@ export async function init(scene, { heightAt, lighting, roads, base = '/data/' }
           const off = (r.w || 12) * 0.5 + 1.8;
           const sx = ax + tx * (nextS - acc) + rx * off;
           const sz = az + tz * (nextS - acc) + rz * off;
-          if (!tooClose(sx, sz)) {
+          if (!tooClose(sx, sz) && !nearJunction(sx, sz)) {
             // 右侧路缘站台朝向道路（-rx, -rz）
             const faceDeg = ((Math.atan2(-rx, rz) * 180) / Math.PI + 360) % 360;
             addStop({
