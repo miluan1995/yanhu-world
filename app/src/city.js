@@ -38,21 +38,36 @@ async function build(scene, { camera, base, mats }) {
   // city-6 (v0.19): LOD1 walls were flat vertex colour → the 0.9–2.4 km ring read as blank grey boxes. Window grid from world
   // position (3.4 m bays along the wall, 3 m storeys), mean-preserving (pier ×1.21, glass ×0.45 over 28 % of the wall), fading
   // to the flat mean once a cell is < ~2.5 px (no shimmer); no new vertex data. ?cwin=0 off
-  const LBF = Q.get('lbf') !== '0';
+  const LBF = Q.get('lbf') !== '0', L1W = Q.get('lod1win') === '1';
+  const vcwNightU = { value: 0 };
   const vcwMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   if (Q.get('cwin') !== '0') { vcwMat.onBeforeCompile = (sh) => {
+    if (L1W) sh.uniforms.uLod1Night = vcwNightU;
     // lod1-bay-1 (from fix/lod1-facade-grid-params, miluan1995): per-building bay / floor from TEXCOORD_2 (uv2 → aBayFloor);
     // ?lbf=0 = exactly the old fixed 3.4 m / 3.0 m grid (old shader text + cache key, uv2 dropped)
     const BF = LBF ? ' attribute vec2 aBayFloor; varying vec2 vCwBayFloor;' : '';
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;' + BF)
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCwP = (modelMatrix * vec4(transformed, 1.0)).xyz; vCwN = normalize(mat3(modelMatrix) * objectNormal);' + (LBF ? ' vCwBayFloor = max(aBayFloor, vec2(0.1));' : ''));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;' + (LBF ? ' varying vec2 vCwBayFloor;' : ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;' + (LBF ? ' varying vec2 vCwBayFloor;' : '') + (L1W ? '\nuniform float uLod1Night;' : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 yhCwG; float yhCwWin = 0.0; float yhCwFade = 0.0;
       { vec2 t = normalize(vec2(-vCwN.z, vCwN.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / ${LBF ? 'vCwBayFloor.x' : '3.4'}, vCwP.y / ${LBF ? 'vCwBayFloor.y' : '3.0'});
         vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(vCwN.y), 0.5);
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
-    vcwMat.customProgramCacheKey = () => LBF ? 'city-vcw-c8-bay-floor' : 'city-vcw-c6'; }
+        yhCwG = floor(g); yhCwWin = win; yhCwFade = fade;
+        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`);
+    if (L1W) {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uLod1Night > 0.01 && yhCwWin > 0.5 && yhCwFade > 0.05) {
+        vec2 blk = floor(vCwP.xz * 0.08);
+        float h1 = fract(sin(dot(yhCwG + blk * 17.3, vec2(127.1, 311.7))) * 43758.5453);
+        float h2 = fract(sin(dot(yhCwG + blk * 31.7, vec2(269.5, 183.3))) * 43758.5453);
+        float lit = step(0.64, h1) * (0.45 + 0.55 * h2);
+        vec3 col = mix(vec3(1.0, 0.78, 0.46), vec3(0.90, 0.94, 1.0), step(0.72, h2));
+        totalEmissiveRadiance += col * lit * uLod1Night * yhCwFade * 1.15;
+      }`);
+    } };
+    vcwMat.customProgramCacheKey = () => (LBF ? 'city-vcw-c8-bay-floor' : 'city-vcw-c6') + (L1W ? '-nwin' : ''); }
   // city-7 (v0.20) coarse band: tiles on LOD2 inside the view wedge within ?cband= m (air, default 3.6 km) / ?cbandg= m (camera
   // < 120 m up, 2.6 km) also show their band file (build_city.py band_box: every building LOD2 leaves out as an oriented box,
   // position + colour only, ~46 B/building) — the 2.2–3.6 km mid-ground no longer drops to the sparse LOD2 boxes. Flat
@@ -191,6 +206,7 @@ async function build(scene, { camera, base, mats }) {
     e.obj[lod] = null; };
   let lastP = null;
   const update = () => {
+    if (L1W) vcwNightU.value = Math.max(0, Math.min(1, window.__yhNight || 0));
     if ((window.__frames || 0) < 1) return;   // city-3: wait until the camera is placed
     const p = camera.position, order = [];
     // city-5: no new loads while the camera jumps (> 30 m per 300 ms tick: the chase camera lerping in at start-up, a

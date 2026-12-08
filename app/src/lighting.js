@@ -20,6 +20,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { cloudShadowUniforms, CUSHADOW } from './wind.js';   // cloud-1: shared cloud-shadow chunk + uniforms
+import { SKY2, S2, S2K, Sky2, S2_FOG_PARS, s2Uniforms } from './skylut.js';   // sky-1: Hillaire LUT sky + aerial perspective (?sky2=1)
 
 // pass 2 · AO darkens indirect light only (scottstts / 0xDarkMatter render-pipeline.md §6, MIT — method).
 // Quick form: GTAO runs as a texture only; this pass applies it luminance-weighted (lit pixels — mostly direct
@@ -171,6 +172,16 @@ if (ATMO_ON) {
   // materials that never get the uniforms (not registered) read zeros → no lobe; max(g, 1) avoids pow(0, 0)
   THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
     'vec3 yhFc = fogColor + uAtmoScat * pow( max( dot( normalize( vAtmoDir ), uAtmoSunDir ), 0.0 ), max( uAtmoG, 1.0 ) );\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );');
+}
+// sky-1 (?sky2=1, skylut.js): the fog path of every material gains the aerial perspective of the LUT atmosphere — colour·T + S from
+// the AP volume (≤ 16 km) completed toward the sky-view in-scatter beyond — mixed in by uS2Amt (salt-lake zone × daylight, like
+// AtmoGrade/ex2; city and dusk keep the legacy chain). It replaces, under that weight, Koschmieder + height haze + the forward lobe
+// above (and, in saltlake.js, the backdrop veil, the deck's clear-air fog and the ground mist). Materials without s2Uniforms() keep the legacy fog (no sampler declared, sky-1e).
+if (SKY2 && ATMO_ON) {
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment + S2_FOG_PARS;
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 yhS2Pre = gl_FragColor.rgb;')
+    .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );',
+      'gl_FragColor.rgb = mix( gl_FragColor.rgb, yhFc, fogFactor );\n#ifdef YH_SKY2\n\tif ( uS2Amt > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, yhS2Cap( gl_FragColor.rgb, yhS2( yhS2Pre, vAtmoDir ) ), uS2Amt * yhS2W( vAtmoDir ) );\n#endif\n');   // sky-1e: only with s2Uniforms (YH_S2U)
 }
 // Display-space grade after GradeShader (inputs/outputs sRGB 0–1). Tuned offline against the 屿境 stills on ?agrade=0
 // renders of the solved cameras (work notes; the stills stay local). ?agrade=0 = identity; every term has an ag* knob.
@@ -329,6 +340,7 @@ export class Lighting {
     this.cubeCam = new THREE.CubeCamera(0.5, 5000, this.cubeRT);
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.envRT = null; this.lastKey = '';
+    if (SKY2 && ATMO_ON) this.sky2 = new Sky2(renderer, scene, sky);   // sky-1: LUT atmosphere + dome over the Sky.js box (env capture keeps Sky.js)
     this._buf = new Uint16Array(32 * 32 * 4);
 
     // sun: CSM on desktop, a single light on mobile
@@ -388,6 +400,7 @@ export class Lighting {
       if (ATMO_ON && QS.get('agrade') !== '0') {
         const a = this.agrade = new ShaderPass(AtmoGradeShader);
         for (const k in AG_DEF) { const q = QS.get('ag' + k); a.uniforms[k].value = q !== null ? +q : AG_DEF[k]; }
+        this.agBase = { sat: a.uniforms.sat.value, satB: a.uniforms.satB.value };   // sky-1: ?s2ag lifts these toward 1 under the sky2 weight
         // look-4: far-land weight from the GTAO prepass depth (camera matrices by reference, near/far + depth refreshed per frame)
         a.uniforms.farAmt.value = +(QS.get('agfar') ?? AG_FAR); a.uniforms.pInv.value = camera.projectionMatrixInverse; a.uniforms.cWorld.value = camera.matrixWorld;
         if (QS.get('gr3') === '1' && QS.get('gr2') !== '0') { a.uniforms.g3ag.value = +(QS.get('gr3ag') ?? 1); a.uniforms.g3h.value.set(+(QS.get('gr3h0') ?? 16), +(QS.get('gr3h1') ?? 28)); }   // grass-2: eye-level near-vegetation exemption
@@ -411,6 +424,11 @@ export class Lighting {
     root.traverse((o) => {
       if (!o.isMesh && !o.isInstancedMesh) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        // sky-1: fogged MeshBasic materials (box cumulus, cumulus sprites, …) only need the sky2 uniforms (no CSM); own cache key
+        if (SKY2 && m && m.isMeshBasicMaterial && m.fog && !this.registered.has(m)) { this.registered.add(m);
+          const ob = m.onBeforeCompile, hasOb = ob !== THREE.Material.prototype.onBeforeCompile, pk = m.customProgramCacheKey();
+          m.onBeforeCompile = (sh, r) => { if (hasOb) ob.call(m, sh, r); Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: { value: new THREE.Color(0, 0, 0) }, uAtmoG: ATMO.scatG }); s2Uniforms(sh); };
+          m.customProgramCacheKey = () => 'yhs2b:' + pk; m.needsUpdate = true; continue; }
         if (!m || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) continue;
         if (VIEW === 'albedo' || VIEW === 'clay') { viewOverride(o, m); continue; }   // per mesh (materials are shared)
         if (this.registered.has(m)) continue;
@@ -420,8 +438,8 @@ export class Lighting {
         if (this.csm) {
           this.csm.setupMaterial(m);
           const csmHook = m.onBeforeCompile;
-          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (ATMO_ON) Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: ATMO.sunScat, uAtmoG: ATMO.scatG }); cloudShadowUniforms(sh); if (hasOrig) orig.call(m, sh, r); };
-        } else if (CUSHADOW) m.onBeforeCompile = (sh, r) => { cloudShadowUniforms(sh); if (hasOrig) orig.call(m, sh, r); };   // cloud-1: projected cloud shadows (wind.js)
+          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (ATMO_ON) Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: ATMO.sunScat, uAtmoG: ATMO.scatG }); cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); };
+        } else if (CUSHADOW) m.onBeforeCompile = (sh, r) => { cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); };   // cloud-1: projected cloud shadows (wind.js)
         m.customProgramCacheKey = () => 'yh:' + (this.csm ? 'csm:' : '') + tag;
         m.needsUpdate = true;
       }
@@ -512,6 +530,10 @@ export class Lighting {
     // salt-lake band (z 1300 → 2000 m, the 池神庙 north shore → the brine) and daylight (sun 3° → 20°). ?agamt= forces it.
     if (this.agrade) { const q = QS.get('agamt');
       this.agrade.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20); }
+    if (this.sky2) {   // sky-1: zone × daylight weight (same as AtmoGrade) unless ?s2amt
+      const w = S2K.amt !== null ? S2K.amt : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20);
+      this.sky2.update(this.camera, wx, vis, sunDir, el, lum(t.sun) * K, w, this.su.skyMax.value);
+      if (this.agrade && this.agBase) { const u = this.agrade.uniforms, k = w * S2K.ag; u.sat.value = this.agBase.sat + (1 - this.agBase.sat) * k; u.satB.value = this.agBase.satB + (1 - this.agBase.satB) * k; } }
     if (this.ex2) { const q = QS.get('ex2amt');   // exposure-1: same zone × daylight weight as AtmoGrade (independent of ?agrade/?agamt)
       this.ex2.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20);
       this.ex2.enabled = this.ex2.uniforms.amt.value > 0; }   // city / dusk: pass skipped (the amt 0 branch is an identity anyway)

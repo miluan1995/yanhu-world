@@ -1,3 +1,4 @@
+import { tree2Skeleton, sprigAtlas, sprigCrown } from './tree2.js';
 // kit-2 (LOOP L20): the modular kit manifest (tools/kit/kit.json → public/data/kit.json) read by the app behind ?kitv=2.
 // Own code, MIT like the repo. Default OFF: with no ?kitv (or ?kitv=0/1) nothing here is fetched or run, so the app behaves
 // exactly as before (kit.json is not loaded, streetkit keeps the kit_props.glb meshes, furniture.js keeps its defaults).
@@ -112,10 +113,18 @@ function leafCard(size = 128, seed = 41, cov = null) {   // own procedural compo
 // trees [[x, y, z, yaw]] → Group of 600 m cells (THREE.LOD: shown to 400 m + cell radius, kit tree LOD), 2 draws per cell
 export function kitTrees(list, V, cov = null) {
   const grp = new THREE.Group(); grp.name = 'kit2-trees'; if (!list.length) return { grp, stats: { trees: 0, draws: 0, tris: 0 } };
-  const T = { ...V.M2.trunk, ...GUOHUAI.trunk }, C = GUOHUAI.crown, TK = V.treeTrunk(T);
-  const crown = V.leafCrownLobed(TK.tips, C.cards, C.cy, C.rx, C.ry, C.seed, V.M2.crown.tint, V.M2.crown.bright, C.spread, C.size);
+  const USE_T2 = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tree2') === '1';
+  let TK, crown, crownMat;
+  if (USE_T2) {
+    const sk = tree2Skeleton(); TK = { geo: sk.geo, tips: sk.tips };
+    crown = sprigCrown(sk);
+    crownMat = new THREE.MeshStandardMaterial({ map: sprigAtlas(cov), alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.82, vertexColors: true });
+  } else {
+    const T = { ...V.M2.trunk, ...GUOHUAI.trunk }, C = GUOHUAI.crown; TK = V.treeTrunk(T);
+    crown = V.leafCrownLobed(TK.tips, C.cards, C.cy, C.rx, C.ry, C.seed, V.M2.crown.tint, V.M2.crown.bright, C.spread, C.size);
+    crownMat = new THREE.MeshStandardMaterial({ map: leafCard(128, 41, cov), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true });
+  }
   const trunkMat = new THREE.MeshStandardMaterial({ color: V.M2.bark.color, roughness: 0.9 }); V.barkDetail(trunkMat, V.M2.bark);
-  const crownMat = new THREE.MeshStandardMaterial({ map: leafCard(128, 41, cov), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true });
   const cells = new Map(); for (const t of list) { const k = Math.floor(t[0] / 600) + "," + Math.floor(t[2] / 600); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); }
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); const st = { trees: list.length, draws: 0, tris: 0, cells: cells.size };
