@@ -182,13 +182,13 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid })
   };
 
   // 如果存在北部地标或用户已处于/前往北部，提前读一次轻量索引
+  const q = new URLSearchParams(location.search);
   const wantAll = q.get('lm6') === '1';
   const lmCam = q.get('lmcam') || '';
   const startSpot = q.get('spot') || '';
-  if (wantAll || startSpot === 'northstation' || startSpot === 'airport' || lmCam.startsWith('northstation') || lmCam.startsWith('airport')) {
+  const targetSpot = startSpot || (lmCam ? lmCam.split('_')[0] : '');
+  if (targetSpot === 'northstation' || targetSpot === 'airport' || (wantAll && !targetSpot)) {
     await loadDistDem();
-  } else {
-    loadDistDem();
   }
 
   const ray = new THREE.Raycaster();
@@ -367,25 +367,23 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid })
   window.__lmDistrictH = (x, z) => distHeightAt(x, z);
   window.__lmExtendBounds = () => ({ x0: -9000, x1: 11000, z0: -14000, z1: 5500 });
 
-  // 如 URL 带 ?spot= 或 ?lm6=1 则预加载对应或全部核心地标；默认 spawn 不预先请求网络，等玩家移动 > 60 m 且进入 1150 m 内或点击传送时流式加载
+  // 如 URL 带 ?spot= 或 ?lmcam= 则优先加载目标地标；仅在单独 ?lm6=1 时全量预载；其余随玩家移动 > 60 m 且进入 1150 m 内按需流式加载
   const spawnX = camera.position.x, spawnZ = camera.position.z;
   const spotParam = startSpot;
-  if (wantAll) {
+  if (targetSpot) {
+    const hit = CITY_LANDMARKS.find(l => l.spot === targetSpot);
+    if (hit) loadLandmark(hit);
+  } else if (wantAll) {
     for (const lm of CITY_LANDMARKS) loadLandmark(lm);
-  } else if (spotParam) {
-    const hit = CITY_LANDMARKS.find(l => l.spot === spotParam);
-    if (hit) loadLandmark(hit);
-  } else if (lmCam) {
-    const k = lmCam.split('_')[0];
-    const hit = CITY_LANDMARKS.find(l => l.spot === k);
-    if (hit) loadLandmark(hit);
   }
 
+  let activeShotCam = null;
   let lastReproject = 0;
   const tick = (forceSpotId = null) => {
     const cx = camera.position.x, cz = camera.position.z;
     const moved = Math.hypot(cx - spawnX, cz - spawnZ);
     const now = performance.now();
+    if (cz < -6500 && distDem === null) loadDistDem();
     for (const lm of CITY_LANDMARKS) {
       const d = Math.hypot(cx - lm.x, cz - lm.z);
       const rec = state.get(lm.id);
@@ -404,8 +402,6 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid })
     if (activeShotCam) activeShotCam.sync?.();
     lastReproject = now;
   };
-
-  let activeShotCam = null;
   // 支持 ?lm6=1&lmcam=museum_ext|museum_in|wanda_ext|wanda_in|station_ext|station_in|nanfeng_ext|northstation_ext|northstation_in|airport_ext|airport_in 返回局部-转-世界摄影机位
   const LMVIEWS = {
     museum_ext: [-26, 12, 70, 0, 9, 0, 50],
