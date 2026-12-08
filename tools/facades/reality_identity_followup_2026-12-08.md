@@ -147,3 +147,19 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
   3. Specify the needed records: cadastral/parcel map, house floor plan or subdivision plan, cadastral survey/house survey成果表, registration application attachments, and historical mortgage/transfer registration entries. Ask for digital copies or certified copies where legally available.
   4. If the applicant has no qualifying legal interest, do not misrepresent one. Continue through public corporate disclosures, planning/project procurement attachments, public archives, and voluntary authorization from the current rights holder.
 - Decision unchanged: this procedural finding does not identify B02293 or establish its parcel membership. No model classification, footprint, facade, or GLB changes.
+
+## 2026-12-08 historical site-design image review — former No. 4 Plant / Salt Lake Industrial Heritage Site
+
+- Opened the 2022-09-27 Sohu photo report and inspected its embedded “盐化工业遗址设计图” image directly:
+  - Article: https://www.sohu.com/a/588476126_121123732
+  - Design image: https://p5.itc.cn/q_70/images03/20220927/d52f268fdda948de8facb2eaae346a56.jpeg
+- The design rendering visibly depicts a large roofed industrial shed/building behind the water-salt stockpile landscape, a colorful sloped embankment, a water body, roadside frontage labelled 滨湖路, a group of cylindrical tanks at the left, and a tall vertical stack/tower near the roofline. This is a useful visual inventory of the industrial-heritage landscape and its relative arrangement.
+- The same article text says the water-salt stockpile was east of the dissolution workshop, approximately 160 m × 120 m × 28 m, and that the 2020 environmental remediation transformed it into the present landscape water feature. It identifies the former Yuanmingfen Branch as the former No. 4 Plant and dates the industrial lineage to 1971.
+- A separate embedded site photograph shows the multicolored slope and a cylindrical stack/tower behind it:
+  - https://p2.itc.cn/q_70/images03/20220927/7d4a2ef057d24d4b8c7d337fee9ac52b.jpeg
+- Evidence grade and limitation: the “design drawing” is an oblique conceptual rendering, not a surveyed site plan, orthophoto, or georeferenced as-built. Perspective, illustrative landscaping, and unlabelled building footprints prevent reliable coordinate registration. The tower and roof mass are candidate visual anchors only; no direct match to B02293's 4,220.23 m² polygon is established.
+- Public project-status cross-check: Yuncheng Government's official notice (document number 运政办函〔2026〕32号, dated 2026-09-24) says the Salt Dream Corridor east-section infrastructure project was changed from an annual construction project to a preliminary-stage project. Therefore this wider corridor project must not be used as evidence that its full design has been built.
+  - Source: https://www.yuncheng.gov.cn/doc/2026/11/02/642980.shtml
+- The Yuncheng government procurement page currently lists general municipal procurement notices but no No.4 Plant-specific design/施工图 package in the visible first page. This does not prove no such package exists elsewhere in the procurement or public-resource-trading systems.
+  - Source: https://www.yuncheng.gov.cn/zwgk_1/zdly/zdxmjs/zbtbxx/index.shtml
+- Decision unchanged: use the design image only as a visual reference for future manual matching against dated aerial imagery; do not change B02293 class, footprint, facade, or GLB.
