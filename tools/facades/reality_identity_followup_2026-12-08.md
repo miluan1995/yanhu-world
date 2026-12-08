@@ -462,3 +462,18 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - The reported base floor-area figures vary across media descriptions (approximately 6,000 m² in one 2025 report and approximately 7,000 m² in another). Treat these as media-level scale descriptions, not cadastral area or a building footprint; do not use them to match a model polygon.
 - Best next evidence: the base operator's relocation announcement with a street address; the destination landlord/asset owner and lease; fit-out/fire-safety/decoration procurement; or a government coordination notice naming the receiving building. Only after obtaining a location or plan should the destination be compared against the Salt Dream Corridor and No.4 Plant model inventory.
 - No building identity, classification, footprint, facade, or GLB change.
+
+
+
+## 2026-12-08 follow-up: micro-short-drama base intermediate operating-location evidence
+
+- A 2026-03-16 Shanxi Economic Daily report (reproduced by Sohu) states that, on 2026-03-12, staff of the Yuncheng Micro-short-drama Industry Base were preparing actor auditions on the 8th floor of Building A in the Yuncheng Transformation and Comprehensive Reform Demonstration Zone (运城转型综改示范区A座8楼). The same report describes the base as a 7,000+ m² integrated facility with studios, offices and living support, but does not state that the entire 7,000+ m² base was contained on that single floor or provide a street address / parcel for Building A.
+  - Source: https://www.sohu.com/a/997064432_120157034 (source attribution: Shanxi Economic Daily; published 2026-03-16)
+- Read together with the 2025-10-30 unveiling at 晋创谷 and the 2026-12-05 report that the base is currently moving to Salt Dream Corridor, the public trail now has three stages: (1) launch/unveiling at 晋创谷 in October 2025; (2) March 2026 operational activity reported at Building A, 8th floor, in 运城转型综改示范区; (3) December 2026 relocation underway to an unnamed Salt Dream Corridor destination. The sources do not establish whether stages (1) and (2) are separate premises, a move within the same development zone, or different descriptions of the operating/administrative site. Keep that relationship unresolved.
+  - 2025 launch report: https://app-new.sxwbs.com/pages/2025/11/10/b487a2f67b8749819db7aaea0f0a5528.html
+  - 2026 relocation report: https://www.yuncheng.gov.cn/doc/2026/12/05/648878.shtml
+- The March report's “A座8楼” is a useful lead for identifying the operator's then-current working premises, but it is not the December destination and cannot be assigned to any Salt Dream Corridor model building. Do not infer a building footprint from the reported 7,000+ m² facility scale.
+- The 2026-02-24 No.4 Plant structural-inspection procurement search was repeated using the exact project title plus “成交结果 / 中标候选人 / 供应商 / 检测报告” and the sxycft.com domain. This pass again surfaced the original procurement invitation but no verifiable award/result, signed contract, final report, or building schedule. The invitation remains evidence that a project-specific procurement was opened, not evidence of completed inspections or a selected supplier. Search absence is bounded to accessible public indexes.
+  - Procurement notice/index: https://www.ezjw.com/zhaobiao/zb-2038-0-6-1.html
+- Next retrieval targets: (a) full street address and property operator for the Building A / 8th-floor premises, to distinguish the March operating location from the 晋创谷 unveiling; (b) a dated operator announcement or receiving-asset record for the Salt Dream Corridor destination; (c) original procurement documents, result notice and final appendices from 运发投 for the No.4 Plant structural inspection.
+- No building identity, classification, footprint, facade, or GLB change.
