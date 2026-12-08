@@ -133,3 +133,17 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - Downloaded and inspected report artifact gate-report-47980649770 (artifact 16134936945). It reports 12/12 shots status ok, 0/12 failed, and no missing shots. All per-shot dFLIP deltas are <= 0.015; luma p50 deltas are <= 2.0; saturation deltas are <= 0.01.
 - Downloaded render artifact gate-renders-47980649770 (artifact 16134731723) and visually inspected the 12 rendered views. The artifact contains the expected aerial, causeway, junction, platform, street, temple, eye-level and citywide shots. This is a completed visual-gate result, not a substitute for B02293/B05534 identity evidence.
 - Branch remains fix/special-building-classification-evidence. Evidence-only update; no code, model classification, footprint, facade, or GLB changes. No main-branch operation, merge, or PR.
+
+## 2026-12-08 cadastral-document acquisition route — access and eligibility
+
+- A targeted search of Yuncheng municipal public-government pages did not locate a publicly downloadable cadastral map, subdivision plan, house floor plan, or survey drawing for certificates 11216556, 00375, or 00376. This is a search result, not proof that the archive records do not exist.
+- Under the national Interim Measures for Inquiry into Real Estate Registration Materials, rights holders and legally qualified interested parties may apply to inspect/copy registration materials; interested-party applications require identity and evidence establishing the relevant legal interest. Registration materials are not generally obtainable by treating a private modeling/research project as an unrestricted public-information request.
+  - Sources: https://www.moj.gov.cn/pub/sfbgw/flfggzbmgz/202101/t20210105_146368.html ; https://ghhzy.yq.gov.cn/yqgtbdc/zcfg/202405/t20240524_1897457.html
+- The Yuncheng municipal portal publishes the government service hotline 0359-12345. This is a verified general contact route, not a verified direct number for the Yuncheng real-estate registration archive.
+  - Source: https://www.yuncheng.gov.cn/doc/2019/11/04/25222.shtml
+- Practical acquisition path:
+  1. Ask the Yuncheng 12345 hotline for the current responsible real-estate registration service hall/archive and the exact application procedure for historical registration materials.
+  2. If an authorized rights holder or legally qualified interested party can apply, request copies/search of the historical registration file by certificate number: house certificate 运城市房权证市辖区字第11216556号; land certificates 运政国用(2009)第00375号 and 运政国用(2009)第00376号.
+  3. Specify the needed records: cadastral/parcel map, house floor plan or subdivision plan, cadastral survey/house survey成果表, registration application attachments, and historical mortgage/transfer registration entries. Ask for digital copies or certified copies where legally available.
+  4. If the applicant has no qualifying legal interest, do not misrepresent one. Continue through public corporate disclosures, planning/project procurement attachments, public archives, and voluntary authorization from the current rights holder.
+- Decision unchanged: this procedural finding does not identify B02293 or establish its parcel membership. No model classification, footprint, facade, or GLB changes.
