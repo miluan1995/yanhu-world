@@ -46,6 +46,32 @@ class BuildingOsmGeometryConflictTests(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertTrue(all(row["status"] == "missing_geometry" for row in rows))
 
+    def test_report_exports_exact_building_footprint_rings(self):
+        building = Polygon([(1.25, 2.5), (8.75, 2.5), (8.75, 9.5), (1.25, 9.5)])
+        elements = [{
+            "type": "way", "id": 255803272,
+            "geometry": [
+                {"lon": 110.99099, "lat": 35.01529},
+                {"lon": 110.99110, "lat": 35.01529},
+                {"lon": 110.99110, "lat": 35.01520},
+                {"lon": 110.99099, "lat": 35.01520},
+                {"lon": 110.99099, "lat": 35.01529},
+            ],
+            "tags": {"name": "南风广场"},
+        }]
+        rows = compare({"B05534": building}, elements)
+        ring = rows[0]["building_geometry"][0]
+        self.assertEqual(
+            ring["exterior_xz"],
+            [[1.25, 2.5], [8.75, 2.5], [8.75, 9.5], [1.25, 9.5], [1.25, 2.5]],
+        )
+        self.assertEqual(
+            ring["exterior_lonlat"][0],
+            [round(110.99099 + 1.25 / 91170.9631, 10),
+             round(35.01529 - 2.5 / 110942.7496, 10)],
+        )
+        self.assertEqual(ring["interiors_xz"], [])
+
     def test_report_preserves_exact_osm_way_vertices(self):
         building = Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
         vertices = [
