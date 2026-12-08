@@ -189,3 +189,26 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - Retained desulfurization tower / freight platform / workshops are candidate identity anchors for later dated-aerial matching, but there is no evidence yet linking any one of them to B02293 or another audited polygon.
 - Next evidence needed: owner-issued or government-issued site plan, demolition/retention schedule, construction or completion drawings, and georeferenced dated aerial imagery spanning 2019–2026.
 - Decision unchanged: do not alter B02293, B05534, B06475 or any other building's class, footprint, facade, or GLB based on these broad site-level sources alone.
+
+## 2026-12-08 2026 No.4 Plant activation: project-operator and site-scope clarification
+
+- Yuncheng Daily's 2026-08-22 report identifies the current site operator/asset activation lead as 运城发展投资集团有限公司, with the event delivery undertaken jointly with the municipal culture and tourism bureau. It states that following the orderly transfer of Shanxi Coking Coal / Yuncheng Salt Chemical Group assets, the group carried out:
+  - environmental cleanup, waste removal and greening on the 52.7-mu core site and 30-mu railway-spur corridor;
+  - orderly demolition of low-efficiency idle buildings;
+  - reinforcement/repair of freight platforms and old factory buildings;
+  - supporting misting landscape and security-monitoring facilities on the core activity platform.
+  - Source: https://www.yunchengdaily.cn/content/2026-08/22/content_27114944.html (local newspaper report; useful for operator and current site works, not a cadastral/as-built drawing).
+- Yuncheng Daily's 2026-07-17 report independently confirms the former No.4 Plant / 河东记忆片区 as the venue and says old factory steel frames, idle workshops and equipment were used as the stage setting:
+  - Source: https://www.yunchengdaily.cn/content/2026-07/17/content_27110505.html
+- Distinguish two different work packages / time layers:
+  1. August 2022 water-salt stockpile ecological remediation: publicly attributed to 运城市住建投资建设有限公司; scope described specifically as the former water-salt stockpile converted into a pond, boardwalk, pavilions and slope lookout. Source: https://www.sohu.com/a/588476126_121123732 (local media field report).
+  2. Later No.4 Plant heritage activation / 2026 operations: attributed in Yuncheng Daily to 运城发展投资集团有限公司 after orderly asset transfer; scope described as the 52.7-mu core site and 30-mu railway-spur corridor, with low-efficiency building removal and selected freight platforms / old factory buildings retained and repaired.
+- A 2022 mid-year major-information disclosure confirms 运城市住建投资建设有限公司 is a wholly state-owned company whose shareholder is the Yuncheng SASAC; its stated business includes municipal infrastructure and urban renewal. It does not identify the water-salt yard contract, designer, contractor or completion package:
+  - Source: https://gxj.yuncheng.gov.cn/uploadfiles/202209/06/2022090609510920229475.pdf
+- Search of Yuncheng municipal government construction-completion information and exact-name procurement queries did not locate a publicly indexed contract award, design drawing set, as-built plan or completion acceptance package specifically for the August 2022 water-salt yard remediation. This is a bounded search finding, not proof that records do not exist.
+- Updated evidence strategy:
+  - For the 2022 pond, pursue the project owner / company archives of 运城市住建投资建设有限公司; request project name, approval/filing code, design institute, contractor, completion acceptance and site plan.
+  - For the later heritage activation, pursue 运城发展投资集团有限公司 and the municipal culture/tourism bureau for the 52.7-mu + 30-mu site boundary, demolition/retention schedule, platform repair drawings and event-platform as-built plan.
+  - Do not conflate the two companies or treat their scopes as one continuous construction contract.
+- Geometry consequence: 52.7 mu and 30 mu are reported project areas, not cadastral polygons; the 160 m × 120 m pond is a transformed former stockpile, not an industrial-building footprint. No audited building ID can yet be matched to a named retained structure.
+- Decision unchanged: no building-class, footprint, facade, or GLB changes for B02293, B05534, B06475, or other audited buildings.
