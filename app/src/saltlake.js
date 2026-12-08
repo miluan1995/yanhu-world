@@ -575,9 +575,9 @@ async function build(scene, ctx) {
     // far-land albedo ×.45 toward #2f7486 (+ AtmoGrade far exemption in lighting.js). Old look: ?farfog=1&fartint=0.6&falb=1&ftint=&agfar=0
     const tealFog = lin('#5f8f93');
     // look-4 C2: veil density / teal tint blend main → look-4 by LK4 (per frame in the mirror tick) unless ?farfog= / ?fartint= fix them
-    const FFOG = { value: FARFOG_Q ? +FARFOG_Q : (HFOGON ? 0.3 : 0.14) }, FTNT = { value: FARTINT_Q !== null ? +FARTINT_Q : 1 };
+    const FFOG = { value: FARFOG_Q ? +FARFOG_Q : (HFOGON ? (SLV1 ? 0.42 : 0.3) : 0.14) }, FTNT = { value: FARTINT_Q !== null ? +FARTINT_Q : 1 };
     FFOG.lk = !FARFOG_Q && HFOGON; FTNT.lk = FARTINT_Q === null; window.__slFarLk = { FFOG, FTNT };
-    const FTH = Q.get('ftint') ?? '2f7486', FALB = +(Q.get('falb') ?? 0.45), FSAT = +(Q.get('fsat') ?? 1), FTINT = FTH ? (() => { const c = lin('#' + FTH), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; return new THREE.Vector3(c.r / l, c.g / l, c.b / l); })() : null;
+    const FTH = Q.get('ftint') ?? '2f7486', FALB = +(Q.get('falb') ?? 0.45), FSAT = +(Q.get('fsat') ?? (SLV1 ? 0.84 : 1)), FTINT = FTH ? (() => { const c = lin('#' + FTH), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; return new THREE.Vector3(c.r / l, c.g / l, c.b / l); })() : null;
     // city-8 (v0.21): ring / corridor patches (ring.js) punch holes once loaded — uHoleF: far-backdrop ground replaced by a
     // patch's own GLO-30 ground (non-instanced meshes: far / face / mirror copy); uHoleV: WorldCover village houses replaced by
     // the patch's 3D-GloBFP footprints (instanced meshes: villages, turbines). Rect x0 z0 x1 z1; all-zero = unused. globfp-1: 16 far / 32 village slots (ring 15 far + 24 patches).
@@ -589,11 +589,12 @@ async function build(scene, ctx) {
       // look-4: far-land albedo (中条山 / plain backdrop, face bake, 30 m ridge; not the instanced villages/turbines): ?falb= value ×,
       // ?fsat= saturation ×, ?ftint= hue (hex, luminance-normalised). Defaults 1/1/none = c956db9
       if (FALB !== 1 || FSAT !== 1 || FTINT) { sh.uniforms.uFalb = { value: FALB }; sh.uniforms.uFsat = { value: FSAT }; sh.uniforms.uFtint = { value: FTINT || new THREE.Vector3(1, 1, 1) };
-        sh.fragmentShader = 'uniform float uFalb, uFsat, uLk; uniform vec3 uFtint;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk); }\n#endif'); }
-      sh.vertexShader = 'varying vec2 vHoleXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vHoleXZ = ( modelMatrix * hw ).xz; }');
+        sh.fragmentShader = 'uniform float uFalb, uFsat, uLk; uniform vec3 uFtint;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk);' + (SLV1 ? '\nif (vHoleY > ' + (WL + 16).toFixed(2) + ') { vec2 p95 = vHoleXZ / 95.0, p22 = vHoleXZ / 22.0; float n95 = fract(sin(dot(floor(p95), vec2(127.1, 311.7))) * 43758.5453); float n22 = fract(sin(dot(floor(p22), vec2(269.5, 183.3))) * 43758.5453); float br = (n95 - 0.5) * 0.28 + (n22 - 0.5) * 0.36; float foot = 1.0 - smoothstep(' + (WL + 16).toFixed(2) + ', ' + (WL + 76).toFixed(2) + ', vHoleY); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + br * 0.55), vec3(0.42, 0.50, 0.51), foot * 0.14); }' : '') + ' }\n#endif'); }
+      sh.vertexShader = 'varying vec2 vHoleXZ;' + (SLV1 ? ' varying float vHoleY;' : '') + '\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vec4 hwW = modelMatrix * hw; vHoleXZ = hwW.xz;' + (SLV1 ? ' vHoleY = hwW.y;' : '') + ' }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 32; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n for ( int k = 0; k < 2; k++ ) { vec4 r = uRidge[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 16; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
-      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + '#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n' + S2_POST + '#endif'); };
+      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;' + (SLV1 ? ' varying float vHoleY;' : '') + '\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + '#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n' + S2_POST + '#endif'); };
     fm.userData.hooks = ['slfar'];
+    if (SLV1) fm.customProgramCacheKey = () => 'slfar-r2';
     window.__slFarMat = fm; window.__slFarOBC = fm.onBeforeCompile;   // city-10: ridge.js draws the 30 m west face with the backdrop material (fog, teal veil)
     const farMeshes = mergeTiles(farGeos).map(g => { const m = new THREE.Mesh(g, fm); m.receiveShadow = false; m.name = 'sl-far'; root.add(m); return m; });
     if (xzFar) { const m = new THREE.Mesh(xzFar, fm); m.receiveShadow = false; m.name = 'sl-far-xz'; root.add(m); farMeshes.push(m); window.__slFarXZ = m; }
@@ -908,10 +909,13 @@ async function build(scene, ctx) {
         bodyL *= mix(vec3(1.0), uQK, uQH * step(0.4, vMir) * step(vMir, 0.5) * (1.0 - smoothstep(uQH0, uQH1, cameraPosition.y - (${WL.toFixed(3)}))));
         ${SLV1 ? `{ float isQcC = step(0.4, vMir) * step(vMir, 0.5);
           if (isQcC > 0.5) {
-            float m79 = texture2D(tN, vWP.xz / 79.0).r, m27 = texture2D(tN, vWP.xz / 27.0 + vec2(0.37, 0.61)).g;
-            float blotch = (m79 * 0.65 + m27 * 0.35 - 0.5) * 0.22;
-            bodyL *= vec3(1.0 + blotch * 0.85, 1.0 + blotch, 1.0 + blotch * 1.15);
-            F = max(F, 0.03 + 0.16 * pow(1.0 - cosT, 4.0));
+            float m75 = texture2D(tN, vWP.xz / 75.0).r, m20 = texture2D(tN, vWP.xz / 20.0 + vec2(0.37, 0.61)).g;
+            float wStr = texture2D(tN, vWP.xz / 35.0 + vec2(uTime * 0.002, -uTime * 0.001)).b;
+            float blotch = (m75 * 0.65 + m20 * 0.35 - 0.5) * 0.36;
+            vec3 qcTone = mix(vec3(0.95, 1.02, 0.90), vec3(1.12, 1.06, 0.82), smoothstep(0.42, 0.78, m20));
+            qcTone = mix(qcTone, vec3(0.98, 1.06, 1.02), smoothstep(0.55, 0.85, m75) * 0.45);
+            bodyL *= qcTone * (1.0 + blotch);
+            F = max(F, 0.03 + 0.09 * smoothstep(0.35, 0.78, wStr) + 0.18 * pow(1.0 - cosT, 4.0));
           }
         }` : ''}
         outgoingLight = mix(outgoingLight, bodyL * uBody * ob * (1.0 - F) + R * F, uMir);
@@ -962,6 +966,13 @@ async function build(scene, ctx) {
   const crustMat = new THREE.MeshStandardMaterial({ map: tx('crust_col.jpg', true, 3), normalMap: tx('crust_nor.jpg', false, 3), color: 0xe9e6de, roughness: 0.85 });
   // summer hero look: no white rims in the target stills; rims show in spring / qicai (v19) / winter
   if (cg.length && season !== 'summer') { const m = new THREE.Mesh(mergeGeometries(cg), crustMat); m.receiveShadow = true; root.add(m); }
+  else if (SLV1 && season === 'summer') {
+    const qcCrust = []; for (const p of water.ponds) if (p.k === 'qicai') for (const r of p.crust) qcCrust.push(triPoly(r, WL + 0.02));
+    if (qcCrust.length) {
+      const qcMat = new THREE.MeshStandardMaterial({ map: tx('crust_col.jpg', true, 3), normalMap: tx('crust_nor.jpg', false, 3), color: 0xd8d2c5, roughness: 0.88 });
+      const qcm = new THREE.Mesh(mergeGeometries(qcCrust), qcMat); qcm.receiveShadow = true; root.add(qcm);
+    }
+  }
 
   // ---------- dykes ----------
   {
@@ -1118,10 +1129,32 @@ async function build(scene, ctx) {
       : (() => { const P = paverTexture(+(Q.get('walkt') || 95)); const m = new THREE.MeshStandardMaterial({ ...P, color: 0xffffff, roughness: 0.88 }); m.normalScale.set(0.7, 0.7); return m; })();
     const crestMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.85 });
     const ripMat = new THREE.MeshStandardMaterial({ map: tx('rip_col.jpg', true, 3), normalMap: tx('rip_nor.jpg', false, 3), color: 0xb0a89c, roughness: 0.95, side: THREE.DoubleSide });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.7, side: THREE.DoubleSide });
+    const wallMat = SLV1
+      ? new THREE.MeshStandardMaterial({ color: 0xb6b2a8, roughness: 0.92, side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.7, side: THREE.DoubleSide });
     const EYER = Q.get('eyer') !== '0'; if (EYER) { worldDetail(wallMat, 'wall', meta.water_level); worldDetail(crestMat, 'wall', meta.water_level); }   // r9 eye-level detail
     const SWL = meta.water_level - +(Q.get('wstep') ?? 0.3) + +(Q.get('swl') ?? 0);   // det-water-1 R1: open lake beside the causeway at WL − WS 【估】, ?swl= offset
     if (WAT2) { shoreWet(wallMat, SWL, 0.35, season === 'summer' ? 0.2 : 0.7); shoreWet(ripMat, SWL, 0.5, season === 'summer' ? 0.1 : 0.4); }
+    if (SLV1) {
+      const prevCW = wallMat.onBeforeCompile, prevKeyCW = wallMat.customProgramCacheKey?.bind(wallMat);
+      wallMat.onBeforeCompile = (sh, r) => {
+        prevCW && prevCW.call(wallMat, sh, r);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwWlP;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCwWlP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwWlP;')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+          {
+            float cwH = vCwWlP.y - (${WL.toFixed(3)});
+            float cwWet = 1.0 - smoothstep(0.35, 1.10, cwH);
+            float cwDamp = mix(1.0, 0.68, cwWet * step(-0.5, cwH));
+            float cwFw = max(length(fwidth(vCwWlP.xz)), 1e-4);
+            float cwJ = abs(fract((vCwWlP.x + vCwWlP.z) / 2.0) - 0.5);
+            float cwSeam = 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.009 + cwFw * 0.5, 0.5 - cwJ)) * (1.0 - smoothstep(0.06, 0.22, cwFw));
+            diffuseColor.rgb *= cwDamp * cwSeam;
+          }`);
+      };
+      wallMat.customProgramCacheKey = () => (prevKeyCW ? prevKeyCW() : 'cw') + '-slv1r2';
+    }
     const add = (geos, mat, cast = false) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; m.castShadow = cast; m.name = 'sl-cw'; root.add(m); return m; };
     // kerbs (0.2 m up) and belts / walks on both sides (o>0 = west)
     const KH = 0.2, BH = 0.25;
@@ -1613,12 +1646,28 @@ async function build(scene, ctx) {
     const D = feats.dykeroad, y = D.y, hw = D.w / 2;
     const roadMat = pbr('asphalt_02', 5, { color: 0x7d7c79 });
     rd2Material(roadMat);   // road-1 (?rd2=1): same flat low-contrast asphalt on the 七彩 dyke road + ring road (no cracks)
-    const bankMat = new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), color: 0xcbbfa8, roughness: 0.95, side: THREE.DoubleSide });
-    const trackMat = new THREE.MeshStandardMaterial({ color: 0x2f7a46, roughness: 0.8 }); trackMat.userData.veg = 'dyke';   // green strip seen in the target stills
+    const bankMat = SLV1
+      ? new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), color: 0x8e826e, roughness: 0.96, side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), color: 0xcbbfa8, roughness: 0.95, side: THREE.DoubleSide });
+    if (SLV1) {
+      bankMat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBkP;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvBkP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBkP;')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+          {
+            float nBk = fract(sin(dot(floor(vBkP.xz / 1.5), vec2(127.1, 311.7))) * 43758.5453);
+            vec3 vegCol = vec3(0.155, 0.155, 0.075);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vegCol, smoothstep(0.35, 0.85, nBk) * 0.45);
+          }`);
+      };
+      bankMat.customProgramCacheKey = () => 'sl-dyke-bank-r2';
+    }
+    const trackMat = new THREE.MeshStandardMaterial({ color: SLV1 ? 0x4f6840 : 0x2f7a46, roughness: SLV1 ? 0.95 : 0.8 }); trackMat.userData.veg = 'dyke';   // green strip seen in the target stills
     const add = (geos, mat) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; root.add(m); };
     if (D.sec && Q.get('dsec') !== '0') {   // layout-1 (?dsec=0 → v0.24 14 m road): cross-section from the z18 ortho, [n0, n1, kind], n north + of D.p (o = −n)
-      const mats = { road: roadMat, lawn: trackMat, median: new THREE.MeshStandardMaterial({ color: 0x55652f, roughness: 0.95 }),
-        track: new THREE.MeshStandardMaterial({ color: 0x9a4a3c, roughness: 0.85 }), verge: new THREE.MeshStandardMaterial({ color: 0x4f5e34, roughness: 0.95 }) };
+      const mats = { road: roadMat, lawn: trackMat, median: new THREE.MeshStandardMaterial({ color: SLV1 ? 0x4f6840 : 0x55652f, roughness: 0.95 }),
+        track: new THREE.MeshStandardMaterial({ color: SLV1 ? 0x9e5248 : 0x9a4a3c, roughness: SLV1 ? 0.86 : 0.85 }), verge: new THREE.MeshStandardMaterial({ color: SLV1 ? 0x4f6840 : 0x4f5e34, roughness: 0.95 }) };
       mats.median.userData.veg = 'dyke'; mats.verge.userData.veg = 'dyke';
       mats.median.userData.g3k = 'median'; mats.verge.userData.g3k = 'verge';   // grass-2 (?gr3=1): per-kind chroma target / dry fraction (modules/veggrade.js G3K)
       // grass-1 (?gr2=1, ?gr2dt=0 off): the 七彩 dyke-road lawn / median / verge were flat colours (eye level: a flat green sheet) → the
