@@ -106,3 +106,30 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - Render gate run 47978306506: success, including build, real GPU rendering (SHOT_GPU=1), and baseline comparison.
 - Downloaded and inspected report artifact gate-report-47978306506 (artifact 16132177858). Report contains 12/12 shots with status ok; 0/12 failed; no missing shots. All per-shot dFLIP deltas are within 0.015; luma p50 delta is within 2.0 and saturation delta within 0.01 for every shot.
 - Artifact report: gate.md and gate.json in workflow artifact gate-report-47978306506. This is the first fully confirmed successful real-GPU gate for the current evidence-only HEAD 674ea5f1.
+
+## 2026-12-08 title-certificate and transfer-chain cross-check — Salt Chemical No. 4 Plant
+
+- The 2019 transaction/property disclosure identifies house ownership certificate 运城市房权证市辖区字第11216556号, located at 银湖东街中段南端（元明粉分公司四厂）, with a registered building area of 13,714.84 m² and Nanfeng Chemical Group Co., Ltd. as the disclosed holder at the 2019-09-30 valuation baseline.
+  - Source: https://static.cninfo.com.cn/finalpage/2019-12-07/1207144099.PDF and the related transaction/property-rights disclosure dated 2019-12-07.
+- The same 2019 property schedule lists 21 building-property items and states that all except item 1 were mortgaged to Shanghai Pudong Development Bank, Yuncheng Branch. Certificate 11216556 is item 2; therefore it was within the disclosed mortgage scope at that baseline. This is historical status only; it does not establish whether or when the mortgage was discharged.
+- The 2019 land appraisal identifies certificates 运政国用(2009)第00375号 (No.4 Plant north block, 123,970.82 m²) and 运政国用(2009)第00376号 (No.4 Plant south block, 76,777.66 m²). The appraisal's rights-status note states that all assessed land parcels except entries 33 and 34 were mortgaged to Shanghai Pudong Development Bank, Yuncheng Branch; these two certificates therefore fell within the disclosed mortgage scope at the appraisal baseline.
+  - Source: https://static.cninfo.com.cn/finalpage/2019-12-24/1207187904.PDF
+- The 2021-04-16 exchange-inquiry response states that transfer registration remained incomplete for 12 land certificates and 21 house certificates relating to the Yuanmingfen Branch disposal, with a reported book value of RMB 92.63 million. The response does not enumerate the certificate numbers; it cannot establish that 00375, 00376, or 11216556 were among the pending certificates.
+  - Source: https://static.cninfo.com.cn/finalpage/2021-04-16/1209699926.PDF
+- The 2021-11-12 asset-delivery confirmation transferred the disposed assets' rights, obligations, liabilities and risks to Zhongtiaoshan Group from the delivery date, while requiring continued cooperation on outstanding delivery/registration formalities. The 2022 continuing-supervision opinion still stated that transfer procedures for disposed assets were being processed. This establishes contractual/economic delivery, not completion of every land/house registration.
+  - Source: https://static.cninfo.com.cn/finalpage/2022-04-21/1213001199.PDF
+- The 2024 annual report (published 2025-04-25) states that, as of the report date, some land/house title-certificate change procedures among the disposed assets remained incomplete. It does not identify the specific certificate numbers, so it cannot be attributed to 00375, 00376, or 11216556 individually.
+  - Source: https://disc.static.szse.cn/disc/disk03/finalpage/2025-04-25/a58f36ff-1899-4cf2-9c8d-4fcb655b2d9d.pdf
+- The 2025 annual report review did not locate a certificate-number-level update for these three certificates. Absence of a specific update is not evidence that registration or mortgage release has been completed.
+- Spatial limitation: the published schedules provide certificate identifiers, registered areas, locations and historical rights-status notes, but no cadastral polygon, boundary coordinates, building subdivision plan, or certificate-to-individual-model-building crosswalk. The 13,714.84 m² certificate area is not a single-building footprint and must not be substituted for B02293's 4,220.23 m² footprint.
+- Decision unchanged: B02293 remains a former Salt Chemical No. 4 Plant industrial-heritage site candidate; exact structure identity and parcel membership remain unverified. No class, footprint, facade, or GLB changes.
+
+## Final CI verification — commit 7281185e
+
+- Commit: https://github.com/miluan1995/yanhu-world/commit/7281185e6fc045bef69bc94ad11add61c237ce20
+- P0 loader tests run 47980649856: completed successfully.
+- Repo rules run 47980649773: completed successfully.
+- Render gate run 47980649770: build, real GPU render, and baseline comparison all completed successfully.
+- Downloaded and inspected report artifact gate-report-47980649770 (artifact 16134936945). It reports 12/12 shots status ok, 0/12 failed, and no missing shots. All per-shot dFLIP deltas are <= 0.015; luma p50 deltas are <= 2.0; saturation deltas are <= 0.01.
+- Downloaded render artifact gate-renders-47980649770 (artifact 16134731723) and visually inspected the 12 rendered views. The artifact contains the expected aerial, causeway, junction, platform, street, temple, eye-level and citywide shots. This is a completed visual-gate result, not a substitute for B02293/B05534 identity evidence.
+- Branch remains fix/special-building-classification-evidence. Evidence-only update; no code, model classification, footprint, facade, or GLB changes. No main-branch operation, merge, or PR.
