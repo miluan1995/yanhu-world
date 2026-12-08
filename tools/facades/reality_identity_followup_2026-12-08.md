@@ -228,3 +228,24 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - The same report mentions future 真人CS and themed dining uses as forthcoming, not completed facts. Keep these as planned/announced use only.
 - No public building-by-building retention schedule, georeferenced site plan, equipment inventory, or completion/as-built drawing was located in this search. The current evidence supports site-level treatment classes only.
 - B02293 remains unmatched to any named tower, platform, workshop, or stockpile structure. B05534 remains a separate South Wind Square geometry conflict. B06475 remains unresolved industrial/residential edge overlap. Do not alter classifications, footprints, facades or GLBs.
+
+## 2026-12-08 2019 pre-remediation photographic anchors — No.4 Plant
+
+- Opened the 2022-09-27 Sohu field report and followed its embedded photographs explicitly captioned as taken in early 2019. This is a stronger pre-remediation visual source than the later conceptual rendering because it shows actual site conditions before the August 2022 water-salt-yard landscape conversion.
+  - Article and image index: https://www.sohu.com/a/588235054_238096
+  - 2019 photograph A (yard access / buildings / stockpile / pipe or conveyor bridge): https://p1.itc.cn/q_70/images03/20220927/ad138c8075d34e78a816940fe6bb927f.jpeg
+  - 2019 photograph B (stockpile, conveyor and brick service building): https://p3.itc.cn/q_70/images03/20220927/9626c5d1e00d4e0390573b8c3c5ec2fa.jpeg
+  - 2019 photograph C (elevated wide view of stockpile, long conveyor/loading structures, small workshops, distant salt-lake edge): https://p9.itc.cn/q_70/images03/20220927/6bf33c4086154e7cae5df63c87d8fbd9.jpeg
+  - 2019 photograph D (closer elevated view of stockpile and conveyor/transfer equipment): https://p2.itc.cn/q_70/images03/20220927/123ad607c1424880a46f68d5c446cb0d.jpeg
+  - 2019 photograph E (small flat-roofed utility building, road and edge of stockpile enclosure): https://p5.itc.cn/q_70/images03/20220927/91d14e1a9e62423eb3555ff0ec703d53.jpeg
+  - 2019 photograph F (long low industrial shed, sloped concrete channel/road, larger process building and vertical stack): https://p0.itc.cn/q_70/images03/20220927/54bb52c8df6a43e1b9c21eb8268a73b7.jpeg
+- Visual observations (not yet georeferenced):
+  1. The water-salt stockpile was enclosed/covered in green netting and was adjacent to an extensive conveyor/transfer system.
+  2. Several low-rise utility/process buildings and at least one long low shed sat around the stockpile edge.
+  3. A cylindrical vertical stack is visible behind the stockpile/low-rise sheds in multiple frames; this is a possible visual anchor but cannot be equated to the later-described desulfurization tower without a direct match.
+  4. A separate larger process building with rooftop equipment is visible in the wide view; its identity is not stated.
+  5. The distant salt-lake shoreline appears in elevated photographs, providing a broad orientation cue, but camera locations, bearings, focal lengths and control points are unknown.
+- The article text identifies the dissolution workshop as about 65 mu and the stockpile east of it as roughly 160 m × 120 m × 28 m. These are site-level dimensions; they are not building footprint measurements.
+- These 2019 photos predate the 2020 shutdown/stockpile clearance and 2022 remediation, but the article does not provide exact camera coordinates or capture dates beyond “early 2019”. Do not use them as georeferenced survey imagery.
+- Candidate-matching protocol: use the stockpile boundary and conveyor alignment as a historical scene signature; search dated orthophotos/Wayback tiles around 2018–2020 for the same configuration; then compare the long shed, small brick service building, larger process building and stack positions. Require at least two independent spatial anchors before assigning a model ID.
+- Current status: these photos strengthen the historical visual inventory, but do not establish a match to B02293 or any other audited building. No class, footprint, facade or GLB change authorized.
