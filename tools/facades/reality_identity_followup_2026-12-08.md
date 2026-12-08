@@ -49,3 +49,14 @@ Scope: B02293 and B05534. Evidence-only review; no classification, footprint, fa
 - A search for public South Wind Square aerial footage found a 2022 drone-video listing, but no georeferenced orthophoto, surveyed park boundary, or dated plan that can be registered to B05534's exact 5,227.44 m² footprint. The footage listing is not suitable as footprint-level classification evidence.
   - Source: https://www.vjshi.com/watch/7554404.html
 - Decision unchanged: B02293 remains an industrial-heritage site candidate with unknown exact structure identity; B05534 remains an unresolved OSM park-boundary conflict. No class, footprint, facade, or GLB changes are justified by these sources.
+
+## 2026-12-08 South Wind Square public-works cross-check
+
+- A 2026 municipal procurement notice lists the South Wind Square infrastructure maintenance/renovation project (investment code `2509-140800-89-01-616866`) with a reported total investment of RMB 19.429 million and construction procurement. Two awarded construction lots were published on 2026-07-29; the first lot's reported award amount is about RMB 13.7 million and the second about RMB 1.47 million. These are project/contract facts, not parcel-survey evidence.
+  - Project listing: https://www.bidcenter.com.cn/zhaobiao/agencies_1194_140800_2/
+  - Lot 1 contract notice: https://www.bidcenter.com.cn/news-433237567-4.html
+  - Lot 2 contract notice: https://www.bidcenter.com.cn/news-433237572-4.html
+- A 2024-12-06 municipal-media report describes previous South Wind Square works including ground-surface improvement, Phoenix sculpture restoration, and landscape-pool renovation. This confirms the site contains designed public-space infrastructure, but it does not establish whether the 5,227.44 m² B05534 footprint is a pavilion, service building, plaza structure, or a displaced/generalized OSM polygon.
+  - Source: https://m.thepaper.cn/baijiahao_29572127
+- The publicly indexed contract notices expose contract summaries and PDF previews, but the accessible text does not provide a georeferenced as-built plan, boundary coordinates, or a structure schedule. No coordinate-level linkage to B05534 can be made from these records.
+- Updated decision: keep the B05534 conflict open. Do not reclassify the target as park or plaza, and do not alter its footprint. The decisive next source is the full technical tender/施工图 or a georeferenced as-built/orthophoto for the 2026 maintenance project.
