@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createPlacement } from '../src/modules/placement.js';
+
+function makeColGrid(boxes) {
+  const map = new Map();
+  for (const b of boxes) {
+    const gx = Math.floor(((b.minx + b.maxx) * 0.5) / 50);
+    const gz = Math.floor(((b.minz + b.maxz) * 0.5) / 50);
+    const k = gx + ',' + gz;
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(b);
+  }
+  return map;
+}
+
+test('rejects wall_mount without a valid oriented wall anchor', () => {
+  const p = createPlacement();
+  assert.equal(p.claim({ x: 500, z: 500, tag: 'wall_mount' }).reason, 'no_wall_anchor');
+  assert.equal(p.claim({ x: 500, z: 500, tag: 'wall_mount', wallAnchor: { x: 500, z: 500, nx: 0, nz: 0 } }).reason, 'no_wall_anchor');
+  assert.equal(p.claim({ x: 500, z: 500, tag: 'wall_mount', wallAnchor: { x: 500, z: 500, nx: 1, nz: 0 } }).ok, true);
+});
+
+test('rejects vehicles and props inside topological or signalized junctions', () => {
+  const roads = [
+    { p: [[400, 0], [500, 0]] },
+    { p: [[500, -100], [500, 0], [500, 100]] },
+    { p: [[500, 0], [600, 0]] },
+  ];
+  const atlas = { nodes: [[800, 800]] };
+  const p = createPlacement({ roads, atlas });
+  assert.equal(p.claim({ x: 505, z: 5, r: 2, tag: 'vehicle' }).reason, 'junction');
+  assert.equal(p.claim({ x: 806, z: 796, r: 1, tag: 'prop' }).reason, 'junction');
+  assert.equal(p.claim({ x: 550, z: 5, r: 2, tag: 'vehicle' }).ok, true);
+});
+
+test('rejects trees and benches placed inside building footprints', () => {
+  const colGrid = makeColGrid([{ minx: 410, maxx: 430, minz: 410, maxz: 430 }]);
+  const p = createPlacement({ colGrid });
+  assert.equal(p.claim({ x: 420, z: 420, r: 1.5, tag: 'tree' }).reason, 'building');
+  assert.equal(p.claim({ x: 450, z: 450, r: 1.5, tag: 'tree' }).ok, true);
+});
+
+test('rejects placements inside bridge keepout boxes and landmark clearance zones', () => {
+  const atlas = { keepouts: [{ bb: [900, 900, 940, 940] }] };
+  const landmarks = [{ name: '博物馆', x: 1200, z: 1200, base: 60 }];
+  const p = createPlacement({ atlas, landmarks });
+  assert.equal(p.claim({ x: 920, z: 920, r: 1.5, tag: 'prop' }).reason, 'keepout');
+  assert.equal(p.claim({ x: 1210, z: 1210, r: 1.5, tag: 'prop' }).reason, 'landmark');
+  assert.equal(p.claim({ x: 1300, z: 1300, r: 1.5, tag: 'prop' }).ok, true);
+});
+
+test('protects zhonglou core and clutter zone from duplicate prop stacking', () => {
+  const p = createPlacement({ coreRadius: 185, clutterRadius: 265 });
+  assert.equal(p.claim({ x: 50, z: 50, r: 1.5, tag: 'vehicle' }).reason, 'core_zone');
+  assert.equal(p.claim({ x: 220, z: 0, r: 0.5, tag: 'wall_mount', allowCore: true, allowClutterZone: false, wallAnchor: { x: 220, z: 0, nx: 1, nz: 0 } }).reason, 'clutter_zone');
+  assert.equal(p.claim({ x: 350, z: 0, r: 0.5, tag: 'wall_mount', allowClutterZone: false, wallAnchor: { x: 350, z: 0, nx: 1, nz: 0 } }).ok, true);
+});
+
+test('enforces busstop spacing and clears nearby vehicles and trees', () => {
+  const p = createPlacement();
+  assert.equal(p.reserve(700, 700, 4, 'busstop', 'busstop.js'), true);
+  assert.equal(p.claim({ x: 704, z: 700, r: 2, tag: 'vehicle' }).reason, 'overlap');
+  assert.equal(p.claim({ x: 730, z: 700, r: 4, tag: 'busstop' }).reason, 'overlap');
+  assert.equal(p.claim({ x: 765, z: 700, r: 4, tag: 'busstop' }).ok, true);
+});
+
+test('tracks reservation and rejection counters accurately', () => {
+  const p = createPlacement();
+  p.reserve(500, 500, 3, 'landmark', 'lm');
+  p.claim({ x: 600, z: 600, r: 1.5, tag: 'prop' });
+  p.claim({ x: 600, z: 600, r: 1.5, tag: 'prop' });
+  const st = p.stats();
+  assert.equal(st.reserved, 1);
+  assert.equal(st.accepted, 1);
+  assert.equal(st.rejected, 1);
+  assert.equal(st.byReason.overlap, 1);
+});

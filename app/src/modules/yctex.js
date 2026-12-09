@@ -1,8 +1,8 @@
-// modules/yctex.js — 运城高清正交贴图与三套原生 RGBA 透明图集挂载（日常游玩默认开，?yctex=0 关闭）
-// 1. 干道铸铁井盖贴花（InstancedMesh）
-// 2. 盐湖芦苇 / 碱蓬 / 中条山灌木（v2 原生 RGBA，免 Canvas 去白边）
-// 3. 运城常见行道树枝叶卡（国槐 / 法桐 / 银杏 / 垂柳，2x2 原生 RGBA）
-// 4. 运城街区墙面与底商贴花（空调外机 / 防盗窗 / 卷帘门 / 墙脚雨渍风化，2x2 原生 RGBA）
+// modules/yctex.js — 运城高清正交贴图与四套原生 RGBA 透明图集挂载（日常游玩默认开，?yctex=0 关闭）
+// 全部布点经 modules/placement.js 审批：
+//   - 行道树枝叶卡配实体圆柱树干精确落地（y=0），杜绝半空悬浮绿团
+//   - 墙面贴花避让钟楼 clutter.js 265 m 核心区且强依赖墙体法线锚点，杜绝重影
+//   - 地面贴花避让路口/建筑与盬街既有 decals.js 井盖
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -52,7 +52,7 @@ function addInstanced(root, geo, mat, pts, { castShadow = false, receiveShadow =
   return im;
 }
 
-export async function init(scene, { roads, heightAt } = {}) {
+export async function init(scene, { roads, heightAt, placement } = {}) {
   const Q = new URLSearchParams(location.search);
   const B = (import.meta.env?.BASE_URL || './') + 'tex/city/';
   const root = new THREE.Group();
@@ -63,13 +63,18 @@ export async function init(scene, { roads, heightAt } = {}) {
   const loader = new THREE.TextureLoader();
   const sampleY = (x, z) => (window.__city?.heightAt?.(x, z) ?? (typeof heightAt === 'function' ? heightAt(x, z) : 0));
 
-  // 1) 铸铁井盖 InstancedMesh
+  const badSpot = (x, z, r = 0.8, allowCore = true) => {
+    if (!placement) return false;
+    if (!allowCore && Math.hypot(x, z) < 185) return true;
+    return placement.nearJunction(x, z, 18) || !!placement.inKeepout(x, z, 1.5) || placement.inBuilding(x, z, r);
+  };
+
+  // 1) 干道铸铁井盖（避让钟楼 185 m 核心区，与 decals.js 盬街井盖不重影）
   const mhPts = [];
   if (Array.isArray(roads)) {
     for (const r of roads) {
       if (!['primary', 'secondary', 'tertiary'].includes(r.c) || !r.p || r.p.length < 2) continue;
-      let acc = 0;
-      let nextS = 18;
+      let acc = 0, nextS = 18;
       const off = Math.max(1.5, ((r.pw ?? r.w) || 10) * 0.5 - 1.1);
       for (let i = 1; i < r.p.length && mhPts.length < 220; i++) {
         const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i];
@@ -80,8 +85,9 @@ export async function init(scene, { roads, heightAt } = {}) {
           const u = nextS - acc;
           const x = ax + tx * u + rx * off;
           const z = az + tz * u + rz * off;
-          const y = typeof heightAt === 'function' ? heightAt(x, z) : 0;
-          mhPts.push([x, y + 0.068, z, Math.atan2(tx, tz), 1]);
+          if (!badSpot(x, z, 0.5, false)) {
+            mhPts.push([x, sampleY(x, z) + 0.068, z, Math.atan2(tx, tz), 1]);
+          }
           nextS += 42;
         }
         acc += L;
@@ -110,23 +116,15 @@ export async function init(scene, { roads, heightAt } = {}) {
     stats.manholes = mhPts.length;
   }
 
-  // 采样主次干道外侧点位与避让交叉口
-  const roadEnds = [];
-  if (Array.isArray(roads)) {
-    for (const r of roads) {
-      if (!r.p || r.p.length < 2) continue;
-      roadEnds.push(r.p[0], r.p[r.p.length - 1]);
-    }
-  }
-  const nearJunction = (qx, qz) => roadEnds.some(([ex, ez]) => (ex - qx) ** 2 + (ez - qz) ** 2 < 20 * 20);
-
+  // 采样主次干道外侧灌木与行道树（接入 placement.claim 严格避让路口、建筑与候车亭）
   const shrubPts = [];
   const treeQuadrantPts = [[], [], [], []];
+  const trunkPts = [];
   if (Array.isArray(roads)) {
     let idxS = 0;
     for (const r of roads) {
       if (!['primary', 'secondary'].includes(r.c) || !r.p || r.p.length < 2) continue;
-      let acc = 0, nextS = 24;
+      let acc = 0, nextS = 26;
       const off = Math.max(4.5, ((r.pw ?? r.w) || 12) * 0.5 + (r.sw || 3.2) + 0.6);
       const isMainAv = /红旗|解放|河东|禹都|学苑/.test(r.n || '');
       for (let i = 1; i < r.p.length; i++) {
@@ -138,18 +136,26 @@ export async function init(scene, { roads, heightAt } = {}) {
           const u = nextS - acc, side = (idxS % 2 === 0 ? 1 : -1);
           const sx = ax + tx * u + rx * off * side;
           const sz = az + tz * u + rz * off * side;
-          if (!nearJunction(sx, sz)) {
-            const sy = typeof heightAt === 'function' ? heightAt(sx, sz) : 0;
-            if (shrubPts.length < 110) {
-              shrubPts.push([sx, sy, sz, (idxS * 1.7) % 6.28, 0.8 + (idxS % 4) * 0.14]);
-            }
-            // 在红旗街等重点大街外侧行道与空地区域补植国槐/法桐/银杏/垂柳枝叶丛（填补黄土感）
-            if ((isMainAv || idxS % 2 === 0) && stats.trees < 140) {
-              const txp = ax + tx * u + rx * (off + 1.4) * side;
-              const tzp = az + tz * u + rz * (off + 1.4) * side;
-              const typ = typeof heightAt === 'function' ? heightAt(txp, tzp) : 0;
+          const okShrub = placement
+            ? placement.claim({ x: sx, z: sz, r: 1.1, tag: 'prop', owner: 'yctex.js', allowCore: false, junctionClear: 22 }).ok
+            : true;
+          if (okShrub && shrubPts.length < 110) {
+            shrubPts.push([sx, sampleY(sx, sz), sz, (idxS * 1.7) % 6.28, 0.8 + (idxS % 4) * 0.14]);
+          }
+          if ((isMainAv || idxS % 2 === 0) && stats.trees < 140) {
+            const txp = ax + tx * u + rx * (off + 1.5) * side;
+            const tzp = az + tz * u + rz * (off + 1.5) * side;
+            const okTree = placement
+              ? placement.claim({ x: txp, z: tzp, r: 2.6, tag: 'tree', owner: 'yctex.js', allowCore: false, junctionClear: 24 }).ok
+              : true;
+            if (okTree) {
+              const typ = sampleY(txp, tzp);
               const qid = idxS % 4;
-              treeQuadrantPts[qid].push([txp, typ + 1.2, tzp, (idxS * 1.3) % 6.28, 1.0 + (idxS % 3) * 0.18]);
+              const yaw = (idxS * 1.3) % 6.28;
+              const sc = 1.0 + (idxS % 3) * 0.18;
+              // 实体树干精确落地（y=0），枝叶交叉卡底座落于 y + 1.65*sc 紧抱树干上段
+              trunkPts.push([txp, typ, tzp, yaw, sc]);
+              treeQuadrantPts[qid].push([txp, typ + 1.65 * sc, tzp, yaw, sc]);
               stats.trees++;
             }
           }
@@ -161,7 +167,7 @@ export async function init(scene, { roads, heightAt } = {}) {
     }
   }
 
-  // 2) 中条山灌木 / 盐湖芦苇 / 碱蓬（v2 原生 RGBA，直接采样，无需 Canvas 扣白边）
+  // 2) 中条山灌木 / 盐湖芦苇 / 碱蓬（v2 原生 RGBA）
   const vegTex = loader.load(B + 'zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png');
   vegTex.colorSpace = THREE.SRGBColorSpace;
   vegTex.anisotropy = 4;
@@ -196,31 +202,38 @@ export async function init(scene, { roads, heightAt } = {}) {
     stats.shrubs = shrubPts.length;
   }
 
-  // 3) 运城常见行道树枝叶卡（国槐 / 法桐 / 银杏 / 垂柳，2x2 原生 RGBA）
-  const treeTex = loader.load(B + 'yuncheng_street_trees_alpha_1024_ai.png');
-  treeTex.colorSpace = THREE.SRGBColorSpace;
-  treeTex.anisotropy = 4;
-  const treeMat = new THREE.MeshStandardMaterial({
-    map: treeTex,
-    alphaTest: 0.35,
-    side: THREE.DoubleSide,
-    roughness: 0.84,
-    metalness: 0.0,
-  });
-  const treeUVs = [
-    [0.02, 0.52, 0.48, 0.98], // 国槐
-    [0.52, 0.52, 0.98, 0.98], // 法桐
-    [0.02, 0.02, 0.48, 0.48], // 银杏
-    [0.52, 0.02, 0.98, 0.48], // 垂柳
-  ];
-  for (let i = 0; i < 4; i++) {
-    if (treeQuadrantPts[i].length) {
-      const [u0, v0, u1, v1] = treeUVs[i];
-      addInstanced(root, makeCrossedCard(u0, v0, u1, v1, 2.7, 2.5), treeMat, treeQuadrantPts[i], { castShadow: true });
+  // 3) 运城常见行道树实体树干 + 枝叶卡（国槐 / 法桐 / 银杏 / 垂柳）
+  if (trunkPts.length) {
+    const trunkGeo = new THREE.CylinderGeometry(0.11, 0.16, 2.4, 7);
+    trunkGeo.translate(0, 1.2, 0);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x625042, roughness: 0.92, metalness: 0.0 });
+    addInstanced(root, trunkGeo, trunkMat, trunkPts, { castShadow: true });
+
+    const treeTex = loader.load(B + 'yuncheng_street_trees_alpha_1024_ai.png');
+    treeTex.colorSpace = THREE.SRGBColorSpace;
+    treeTex.anisotropy = 4;
+    const treeMat = new THREE.MeshStandardMaterial({
+      map: treeTex,
+      alphaTest: 0.35,
+      side: THREE.DoubleSide,
+      roughness: 0.84,
+      metalness: 0.0,
+    });
+    const treeUVs = [
+      [0.02, 0.52, 0.48, 0.98], // 国槐
+      [0.52, 0.52, 0.98, 0.98], // 法桐
+      [0.02, 0.02, 0.48, 0.48], // 银杏
+      [0.52, 0.02, 0.98, 0.48], // 垂柳
+    ];
+    for (let i = 0; i < 4; i++) {
+      if (treeQuadrantPts[i].length) {
+        const [u0, v0, u1, v1] = treeUVs[i];
+        addInstanced(root, makeCrossedCard(u0, v0, u1, v1, 2.8, 2.6), treeMat, treeQuadrantPts[i], { castShadow: true });
+      }
     }
   }
 
-  // 4) 街区墙面与底商 2x2 原生 RGBA 贴花（空调外机 / 防盗窗 / 卷帘门 / 墙脚雨渍风化）
+  // 4) 街区墙面与底商贴花（强依托 __bldgDoor 锚点并避让钟楼 clutter.js 265 m 核心区）
   const doors = window.__bldgDoor;
   if (doors && doors.size) {
     const decTex = loader.load(B + 'yuncheng_facade_decals_alpha_1024_ai.png');
@@ -249,10 +262,24 @@ export async function init(scene, { roads, heightAt } = {}) {
     let dIdx = 0;
     for (const d of doors.values()) {
       if (!Number.isFinite(d.x) || !Number.isFinite(d.z) || !Number.isFinite(d.nx)) continue;
+      if (placement) {
+        const okWall = placement.claim({
+          x: d.x,
+          z: d.z,
+          r: 1.0,
+          tag: 'wall_mount',
+          owner: 'yctex.js',
+          allowCore: false,
+          allowClutterZone: false,
+          wallAnchor: d,
+        }).ok;
+        if (!okWall) continue;
+      } else if (Math.hypot(d.x, d.z) < 265) {
+        continue;
+      }
       const yaw = Math.atan2(d.nx, d.nz);
-      const off = 0.06;
-      const wx = d.x + d.nx * off, wz = d.z + d.nz * off;
-      const by = Number.isFinite(d.y) ? d.y : (typeof heightAt === 'function' ? heightAt(wx, wz) : 0);
+      const wx = d.x + d.nx * 0.06, wz = d.z + d.nz * 0.06;
+      const by = Number.isFinite(d.y) ? d.y : sampleY(wx, wz);
       if (dIdx % 3 === 0 && rollPts.length < 180) rollPts.push([wx, by + 1.48, wz, yaw, 1]);
       else if (dIdx % 3 === 1 && winPts.length < 180) winPts.push([wx, by + 4.4, wz, yaw, 1]);
       else if (acPts.length < 160) acPts.push([wx + d.nz * 1.4, by + 3.6, wz - d.nx * 1.4, yaw, 1]);
@@ -300,12 +327,12 @@ export async function init(scene, { roads, heightAt } = {}) {
         while (nextS <= acc + L) {
           const u = nextS - acc;
           const cx = ax + tx * u, cz = az + tz * u;
-          if (!nearJunction(cx, cz)) {
+          if (!badSpot(cx, cz, 0.5, true)) {
             const side = gIdx % 2 === 0 ? 1 : -1;
             if (rw >= 9 && gratePts.length < 180) {
               const gx = cx + rx * (rw * 0.5 - 0.65) * side;
               const gz = cz + rz * (rw * 0.5 - 0.65) * side;
-              gratePts.push([gx, sampleY(gx, gz) + 0.068, gz, yaw, 1]);
+              if (!badSpot(gx, gz, 0.5, false)) gratePts.push([gx, sampleY(gx, gz) + 0.068, gz, yaw, 1]);
             }
             if (rw >= 10 && gIdx % 2 === 0 && crackPts.length < 160) {
               const kx = cx + rx * Math.max(1.8, rw * 0.22) * -side;
@@ -315,12 +342,12 @@ export async function init(scene, { roads, heightAt } = {}) {
             if (gManholePts.length < 140 && gIdx % 3 === 1) {
               const mx = cx + rx * (rw * 0.5 + 1.05) * side;
               const mz = cz + rz * (rw * 0.5 + 1.05) * side;
-              gManholePts.push([mx, sampleY(mx, mz) + 0.070, mz, yaw, 1]);
+              if (!badSpot(mx, mz, 0.5, false)) gManholePts.push([mx, sampleY(mx, mz) + 0.070, mz, yaw, 1]);
             }
             if ((isKeySt || gIdx % 2 === 1) && leafPts.length < 180) {
               const lx = cx + rx * (rw * 0.5 + sw * 0.72) * side;
               const lz = cz + rz * (rw * 0.5 + sw * 0.72) * side;
-              leafPts.push([lx, sampleY(lx, lz) + 0.065, lz, (gIdx * 2.3) % 6.28, 0.85 + (gIdx % 4) * 0.14]);
+              if (!badSpot(lx, lz, 0.8, true)) leafPts.push([lx, sampleY(lx, lz) + 0.065, lz, (gIdx * 2.3) % 6.28, 0.85 + (gIdx % 4) * 0.14]);
             }
           }
           gIdx++;
@@ -330,12 +357,11 @@ export async function init(scene, { roads, heightAt } = {}) {
       }
     }
   }
-  // 人民公园林下额外落叶点缀
   for (let k = 0; k < 20; k++) {
     const a = (k / 20) * Math.PI * 2;
     const d = 14 + (k % 3) * 6;
     const lx = -668.9 + Math.cos(a) * d, lz = -309.0 + Math.sin(a) * d;
-    leafPts.push([lx, sampleY(lx, lz) + 0.065, lz, (k * 1.4) % 6.28, 1.0 + (k % 3) * 0.18]);
+    if (!badSpot(lx, lz, 0.8, true)) leafPts.push([lx, sampleY(lx, lz) + 0.065, lz, (k * 1.4) % 6.28, 1.0 + (k % 3) * 0.18]);
   }
   addInstanced(root, makeGroundQuadUV(0.02, 0.52, 0.48, 0.98, 0.95, 0.95), gDecMat, gManholePts, { receiveShadow: true, renderOrder: 3 });
   addInstanced(root, makeGroundQuadUV(0.52, 0.52, 0.98, 0.98, 2.6, 2.6), gDecMat, crackPts, { receiveShadow: true, renderOrder: 3 });

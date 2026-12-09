@@ -177,7 +177,7 @@ function buildShelter({ variant = 'shelter_6', totem = false, name = '', mats })
   return grp;
 }
 
-export async function init(scene, { heightAt, lighting, roads, base = '/data/' } = {}) {
+export async function init(scene, { heightAt, lighting, roads, base = '/data/', placement } = {}) {
   const Q = new URLSearchParams(location.search);
   const root = new THREE.Group();
   root.name = 'bus-stops';
@@ -244,6 +244,7 @@ export async function init(scene, { heightAt, lighting, roads, base = '/data/' }
     g.rotation.y = Math.PI - ((rec.face_deg || 0) * Math.PI) / 180;
     g.userData.busStopId = rec.id;
     root.add(g);
+    placement?.reserve?.(x, z, 6.0, 'busstop', 'busstop.js');
     placed.push({ uid: rec.id, name: rec.name, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), face_deg: rec.face_deg || 0, variant: rec.variant || 'shelter_6' });
   };
 
@@ -282,7 +283,7 @@ export async function init(scene, { heightAt, lighting, roads, base = '/data/' }
           const off = (r.w || 12) * 0.5 + 1.8;
           const sx = ax + tx * (nextS - acc) + rx * off;
           const sz = az + tz * (nextS - acc) + rz * off;
-          if (!tooClose(sx, sz) && !nearJunction(sx, sz)) {
+          if (!tooClose(sx, sz) && !nearJunction(sx, sz) && (!placement || placement.claim({ x: sx, z: sz, r: 4.5, tag: 'busstop', owner: 'busstop.js', allowCore: false, junctionClear: 28 }).ok)) {
             // 右侧路缘站台朝向道路（-rx, -rz）
             const faceDeg = ((Math.atan2(-rx, rz) * 180) / Math.PI + 360) % 360;
             addStop({

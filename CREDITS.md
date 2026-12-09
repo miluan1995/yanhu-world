@@ -205,6 +205,7 @@ Python 移植），均为本仓库自写代码。
 | `app/public/tex/city/yuncheng_street_trees_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 运城常见行道树国槐/法桐/银杏/垂柳枝叶卡原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_facade_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4/M5 运城街区外墙空调外机/防盗窗/卷帘门/雨渍风化 2x2 原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4 运城路面与人行道回纹井盖/沥青龟裂/秋季落叶/路缘排水箅子 2x2 原生 RGBA 透明图集（1024×1024） |
+| `app/public/data/city_atlas.json` | 由 `tools/city/build_city_atlas.py` 从仓库 `data/plan/plan.geojson` 编译生成（OSM ODbL / OpenData） | 全城 20+ km 路网、功能区用地、立交禁建区、信号路口与 26 座分类地标图集（供 `placement.js` 与 `minimap.js` 使用） |
 
 ## 核心可步入地标 3D GLB 与 M4 街具包（`?lm6=1` / `?glbkit=1`）
 | 文件 / 数据 | 来源与许可 | 用途 |
@@ -233,3 +234,4 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/ambulance.glb` | Kenney / StarAtNyte1 aether-assets (`CC0-1.0`) | 救护车（医院/急救站点车辆） |
 | `app/public/models/m4/construction-cone.glb` | Kenney / StarAtNyte1 aether-assets (`CC0-1.0`) | 交通警示锥桶（波次二市政套件） |
 | `tools/city/github_direct_hospital_school_city_glbs_2026-12-09.json` | GitHub Search API 公开仓直链元数据清单（`polyfork-catalog` / `kit-cidade-lowpoly` 等开源索引） | 医院 57 件 / 东亚街景 56 件 / 16 栋现成建筑直链参考清单 |
+| `tools/city/build_city_atlas.py` | 本项目自研工具脚本（MIT / 无第三方限制） | 将 `data/plan/plan.geojson` 投影抽稀生成轻量 `app/public/data/city_atlas.json` |

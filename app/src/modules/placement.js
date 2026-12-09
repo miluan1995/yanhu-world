@@ -1,0 +1,214 @@
+// modules/placement.js — 全城资产与地图空间匹配引擎（纯 JS 计算，受 test/placement.test.js 单测锁定）
+// 统一裁决所有道路/人行道/公园/地标周边 3D 资产的落位许可，杜绝：
+//   1) 无墙体依托的悬空空调/泛光灯（no_wall_anchor）
+//   2) 落入路口/信号灯（junction）与立交桥下禁建区（keepout）
+//   3) 穿入既有建筑盒（building）或核心地标净空框（landmark_clear）
+//   4) 钟楼 185 m / clutter 265 m 内同功能叠罗汉（core_zone / clutter_zone）
+//   5) 公交站台/车辆/树木/街具相互重叠（overlap）
+
+const JCELL = 32;
+const BCELL = 50;
+const OCELL = 16;
+
+function bucketPush(map, cell, x, z, item) {
+  const k = Math.floor(x / cell) + ',' + Math.floor(z / cell);
+  let arr = map.get(k);
+  if (!arr) { arr = []; map.set(k, arr); }
+  arr.push(item);
+}
+
+function queryCells(map, cell, x, z, radius, fn) {
+  const x0 = Math.floor((x - radius) / cell), x1 = Math.floor((x + radius) / cell);
+  const z0 = Math.floor((z - radius) / cell), z1 = Math.floor((z + radius) / cell);
+  for (let gx = x0; gx <= x1; gx++) {
+    for (let gz = z0; gz <= z1; gz++) {
+      const arr = map.get(gx + ',' + gz);
+      if (!arr) continue;
+      for (let i = 0; i < arr.length; i++) {
+        const res = fn(arr[i]);
+        if (res) return res;
+      }
+    }
+  }
+  return null;
+}
+
+export function createPlacement({
+  roads = [],
+  colGrid = null,
+  atlas = null,
+  landmarks = [],
+  coreCenter = [0, 0],
+  coreRadius = 185,
+  clutterRadius = 265,
+} = {}) {
+  const junctions = [];
+  const jGrid = new Map();
+  const addJunction = (x, z) => {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    const pt = [x, z];
+    junctions.push(pt);
+    bucketPush(jGrid, JCELL, x, z, pt);
+  };
+
+  // 1) 从 N0 路网拓扑度 >= 3 提取交叉口，并合入 atlas.nodes（145 个规划信号灯路口）
+  const deg = new Map();
+  if (Array.isArray(roads)) {
+    for (const r of roads) {
+      if (!r?.p || r.p.length < 2) continue;
+      for (const [x, z] of r.p) {
+        const k = Math.round(x / 3) + ',' + Math.round(z / 3);
+        deg.set(k, (deg.get(k) || 0) + 1);
+      }
+    }
+    for (const [k, cnt] of deg) {
+      if (cnt >= 3) {
+        const [ix, iz] = k.split(',').map(Number);
+        addJunction(ix * 3, iz * 3);
+      }
+    }
+  }
+  if (Array.isArray(atlas?.nodes)) {
+    for (const pt of atlas.nodes) addJunction(pt[0], pt[1]);
+  }
+
+  // 2) 禁建区：atlas.keepouts（71 处桥下空间）+ 地标保护区 + 出生点视线轴
+  const boxes = []; // { x0, x1, z0, z1, tag }
+  const reserveBox = (x0, x1, z0, z1, tag = 'keepout') => {
+    boxes.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), tag });
+  };
+  if (Array.isArray(atlas?.keepouts)) {
+    for (const k of atlas.keepouts) {
+      if (Array.isArray(k?.bb) && k.bb.length === 4) reserveBox(k.bb[0], k.bb[2], k.bb[1], k.bb[3], 'keepout');
+    }
+  }
+  if (Array.isArray(landmarks)) {
+    for (const lm of landmarks) {
+      if (!Number.isFinite(lm?.x) || !Number.isFinite(lm?.z)) continue;
+      const half = (lm.base || 22) * 0.5 + 8;
+      reserveBox(lm.x - half, lm.x + half, lm.z - half, lm.z + half, 'landmark');
+    }
+  }
+  // 默认保护钟楼广场出生视线轴 [-18..18, -58..-26]，避免小蓝车/街具挡正前方视线
+  reserveBox(-18, 18, -58, -26, 'spawn_axis');
+
+  // 3) 统一空间互斥哈希网
+  const occGrid = new Map();
+  const occList = [];
+  const counts = { accepted: 0, reserved: 0, rejected: 0, byReason: {}, byTag: {} };
+
+  const nearJunction = (x, z, r = 20) => {
+    const r2 = r * r;
+    return !!queryCells(jGrid, JCELL, x, z, r + JCELL, ([jx, jz]) => {
+      const dx = x - jx, dz = z - jz;
+      return (dx * dx + dz * dz) < r2;
+    });
+  };
+
+  const inKeepout = (x, z, pad = 1.5) => {
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (x >= b.x0 - pad && x <= b.x1 + pad && z >= b.z0 - pad && z <= b.z1 + pad) return b.tag;
+    }
+    return null;
+  };
+
+  const inBuilding = (x, z, pad = 0.8) => {
+    if (!colGrid) return false;
+    return !!queryCells(colGrid, BCELL, x, z, BCELL + pad, (rec) => (
+      x >= rec.minx - pad && x <= rec.maxx + pad && z >= rec.minz - pad && z <= rec.maxz + pad
+    ));
+  };
+
+  const minPairDist = (tagA, rA, tagB, rB) => {
+    let minD = rA + rB;
+    if (tagA === 'busstop' && tagB === 'busstop') minD = Math.max(minD, 55);
+    else if (tagA === 'busstop' || tagB === 'busstop') minD = Math.max(minD, 6.0);
+    else if (tagA === 'vehicle' && tagB === 'vehicle') minD = Math.max(minD, 7.5);
+    else if (tagA === 'tree' && tagB === 'tree') minD = Math.max(minD, 5.5);
+    return minD;
+  };
+
+  const hasOverlap = (x, z, r, tag) => {
+    const maxR = Math.max(r + 6, tag === 'busstop' ? 56 : 10);
+    return queryCells(occGrid, OCELL, x, z, maxR, (it) => {
+      if (tag === 'wall_mount' && it.tag !== 'wall_mount') return false;
+      const d = minPairDist(tag, r, it.tag, it.r);
+      const dx = x - it.x, dz = z - it.z;
+      return (dx * dx + dz * dz) < d * d ? it : null;
+    });
+  };
+
+  const reject = (reason) => {
+    counts.rejected++;
+    counts.byReason[reason] = (counts.byReason[reason] || 0) + 1;
+    return { ok: false, reason };
+  };
+
+  const reserve = (x, z, r = 2.0, tag = 'landmark', owner = '') => {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+    const item = { x, z, r, tag, owner };
+    occList.push(item);
+    bucketPush(occGrid, OCELL, x, z, item);
+    counts.reserved++;
+    return true;
+  };
+
+  const claim = ({
+    x,
+    z,
+    r = 1.5,
+    tag = 'prop',
+    owner = '',
+    allowCore = false,
+    allowClutterZone = true,
+    allowBuilding = false,
+    allowKeepout = false,
+    junctionClear = 20,
+    wallAnchor = null,
+  } = {}) => {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return reject('invalid_coord');
+
+    if (tag === 'wall_mount') {
+      const okAnchor = wallAnchor && Number.isFinite(wallAnchor.x) && Number.isFinite(wallAnchor.z)
+        && Number.isFinite(wallAnchor.nx) && Number.isFinite(wallAnchor.nz)
+        && Math.hypot(wallAnchor.nx, wallAnchor.nz) > 0.1;
+      if (!okAnchor) return reject('no_wall_anchor');
+    }
+
+    const distCore = Math.hypot(x - coreCenter[0], z - coreCenter[1]);
+    if (!allowCore && distCore < coreRadius) return reject('core_zone');
+    if (!allowClutterZone && distCore < clutterRadius) return reject('clutter_zone');
+
+    if (!allowKeepout) {
+      const kt = inKeepout(x, z, tag === 'busstop' ? 3.0 : 1.5);
+      if (kt) return reject(kt);
+    }
+
+    if (junctionClear > 0 && tag !== 'wall_mount' && nearJunction(x, z, junctionClear)) {
+      return reject('junction');
+    }
+
+    if (!allowBuilding && tag !== 'wall_mount' && inBuilding(x, z, Math.min(1.5, r * 0.6))) {
+      return reject('building');
+    }
+
+    if (hasOverlap(x, z, r, tag)) return reject('overlap');
+
+    const item = { x, z, r, tag, owner };
+    occList.push(item);
+    bucketPush(occGrid, OCELL, x, z, item);
+    counts.accepted++;
+    counts.byTag[tag] = (counts.byTag[tag] || 0) + 1;
+    return { ok: true };
+  };
+
+  const stats = () => ({
+    junctions: junctions.length,
+    keepouts: boxes.length,
+    totalPlaced: occList.length,
+    ...counts,
+  });
+
+  return { reserve, reserveBox, claim, nearJunction, inKeepout, inBuilding, stats };
+}
