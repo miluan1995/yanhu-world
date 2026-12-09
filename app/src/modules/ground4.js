@@ -49,6 +49,10 @@ float g4n(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); i
 // reads as a 2 m screen-door grid from the air, so it fades to its own mean (mip 10 is a single texel) with distance.
 const MAIN = `
 { vec3 gw = texture2D(g4Map, vec2(vG4Uv.x, 1.0 - vG4Uv.y)).rgb;
+  // the weight map is 1.56 m/px, so a bilinear lookup spreads every edge over a whole texel; re-sharpen against the
+  // screen-space derivative and the transition stays ~2 px wide at any altitude instead of a 1.5 m gradient on the ground
+  vec3 ge = clamp(fwidth(gw), 0.02, 0.5);
+  gw = smoothstep(0.5 - ge, 0.5 + ge, gw);
   float gl = clamp(1.0 - gw.r - gw.g - gw.b, 0.0, 1.0);
   vec2 P = vG4W.xz; float fw = max(fwidth(P.x), fwidth(P.y));
   vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.04, 0.30, fw));
@@ -77,5 +81,5 @@ export function g4Hook(m, map, detail) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + MAIN);
   };
-  m.userData.hookKey = 'city-ground-g4-4'; m.customProgramCacheKey = () => 'city-ground-g4-4';
+  m.userData.hookKey = 'city-ground-g4-5'; m.customProgramCacheKey = () => 'city-ground-g4-5';
 }

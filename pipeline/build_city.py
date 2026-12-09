@@ -1070,13 +1070,15 @@ def g4_tile(r, c):
     band = ImageChops.darker(res, near)
     ch[0] = ImageChops.lighter(ch[0], band)
     # OPEN: WorldCover built-up (class 50) inside an OPEN block is paved, the rest stays soil. The 10 m classes are
-    # nearest-sampled, so the stair-steps are softened to ~3 m before they reach the shader.
+    # nearest-sampled, so the stair-steps are blurred away and re-thresholded: a plain blur leaves a ~6 m ramp that reads
+    # as marbling where paving meets soil, the threshold keeps the edge crisp and the 1 px feather feeds the bilinear lookup.
     gx = tx0 + (np.arange(sz[0]) + 0.5 - M) / k; gz = tz0 + (np.arange(sz[1]) + 0.5 - M) / k
     GX, GZ = np.meshgrid(gx, gz)
     glon, glat = xz2ll(GX, GZ)
     wj = np.clip(((glon - wcm['lon0']) / wcm['deg']).astype(int), 0, wc.shape[1] - 1)
     wi = np.clip(((wcm['lat_top'] - glat) / wcm['deg']).astype(int), 0, wc.shape[0] - 1)
     bu = Image.fromarray(((wc[wi, wj] == 50) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0))
+    bu = bu.point(lambda v: 255 if v >= 128 else 0).filter(ImageFilter.GaussianBlur(0.8))
     ch[0] = ImageChops.lighter(ch[0], ImageChops.darker(bu, opn))
     ch[1] = ImageChops.lighter(ch[1], res)
     ch[1] = ImageChops.subtract(ch[1], ch[0])      # a shared block edge is rasterised into both channels: paving wins, then turf
