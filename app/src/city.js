@@ -135,7 +135,10 @@ async function build(scene, { camera, base, mats }) {
         o.material = name === 'city_wall' ? mats.wallMat : mats.roofMat; if (name === 'city_wall') o.userData.cityWalls = true;
         o.castShadow = lod === 0; o.receiveShadow = true;
       } else if (name === 'city_ground') {
-        const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false; if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace; }
+        const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false;
+        // build_city.py writes the ground uv v-up (v = 1 - (z - tz0) / TS) but glTF loads the raster with flipY = false
+        // (v = 0 is the top image row), so the raster lands z-mirrored inside each tile; flip the sampling back.
+        if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace; m.map.repeat.set(1, -1); m.map.offset.set(0, 1); }
         if (e.g4tex) g4Hook(m, e.g4tex, gDetail);
         else if (gDetail) { m.onBeforeCompile = gDetail; m.userData.hookKey = 'city-ground-c5'; m.customProgramCacheKey = () => 'city-ground-c5'; }
         groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;

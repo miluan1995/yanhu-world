@@ -1,10 +1,16 @@
 // city-ground-g4 (M2 R0): plan-driven ground materials on the city ground. Needs tiles built with CITY_PLAN=1 CITY_G4=1
 // (manifest.g4, one t_r_c_g4.png per tile) and ?plan=1&g4=1 — without either the ground keeps today's raster.
-// The weight map is RGB (r paving_grey, g ve.turf, b bare_soil) in the ground mesh's own UV space, sampled with the mesh uv;
+// The weight map is RGB (r paving_grey, g ve.turf, b bare_soil) in the ground mesh's own UV space (image row 0 = tile z min,
+// sampled with 1 - uv.y because build_city.py writes the ground uv v-up);
 // whatever the plan does not claim keeps the legacy raster, weight 1 − r − g − b, so roads / water / 城中村 / 农田 are untouched.
-//   paving_grey — Poly Haven large_grey_tiles (CC0, public/tex), 2 m repeat, cooled like roads.js stone
-//   ve.turf     — albedo only (grass.js owns the blades): two greens + noise 【估】
-//   bare_soil   — loess soil, two tones + noise 【估】
+//   paving_grey — Poly Haven large_grey_tiles (CC0, public/tex), 2 m repeat; tinted to the pipeline's WorldCover 50 built-up
+//                 constant (150,146,138), i.e. tint = that target / the texture's measured linear mean — the paved blocks keep
+//                 the colour the city ground already has there
+//   ve.turf     — albedo only (grass.js owns the blades): two tones + noise; mean = the north-world belt lawn albedo that the
+//                 veggrade.js chain produces (grass_col.jpg × 0x92c58e → vgrs/vgrr → GROUND.grass → G3K.belt chroma → gr4lb 1.8,
+//                 + its 20 % straw mix) = #5a601c, the one lawn in the repo calibrated against photos
+//   bare_soil   — two tones + noise; mean = the pipeline's WorldCover 60 bare-ground constant (170,160,140)
+// Colours come from palettes already in the repo (pipeline/build_city.py, veggrade.js) — no reference-photo pixels.
 // Noise is an integer-hashed value noise: a sin() hash on ±12 km world coordinates shimmers at mobile precision.
 import * as THREE from 'three';
 
@@ -16,7 +22,7 @@ const pavReady = () => pavTex || (pavTex = new Promise((res, rej) => {
 
 export const g4On = (Q, man) => Q.get('g4') === '1' && !!man.g4;
 
-/** Weight map of one tile. Not flipped: the ground uv is glTF-style (v = 0 is the top image row = z min of the tile). */
+/** Weight map of one tile. Not flipped: build_city.py writes the ground uv v-up, so the shader samples with 1 - v. */
 export async function g4Tile(base, file, st) {
   const r = await fetch(base + file); const b = await r.blob(); if (st) st.bytes += b.size;
   const bm = await createImageBitmap(b, { colorSpaceConversion: 'none' });
@@ -42,7 +48,7 @@ float g4n(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); i
 // The paving texture still carries ±13 grey at its 2 m repeat once the mips have averaged the joints out, which
 // reads as a 2 m screen-door grid from the air, so it fades to its own mean (mip 10 is a single texel) with distance.
 const MAIN = `
-{ vec3 gw = texture2D(g4Map, vG4Uv).rgb;
+{ vec3 gw = texture2D(g4Map, vec2(vG4Uv.x, 1.0 - vG4Uv.y)).rgb;
   float gl = clamp(1.0 - gw.r - gw.g - gw.b, 0.0, 1.0);
   vec2 P = vG4W.xz; float fw = max(fwidth(P.x), fwidth(P.y));
   vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.04, 0.30, fw));
@@ -58,9 +64,9 @@ const MAIN = `
 
 /** Replaces the ground material's hook. `detail` (the cseam plaster hook) stays on the legacy part. */
 export function g4Hook(m, map, detail) {
-  const U = { g4Map: { value: map }, g4Pav: { value: null }, g4PavTint: { value: new THREE.Color(0.97, 1.0, 1.05) },
-    g4TurfA: { value: new THREE.Color(0x5c743c) }, g4TurfB: { value: new THREE.Color(0x4e6634) },
-    g4SoilA: { value: new THREE.Color(0x9a8568) }, g4SoilB: { value: new THREE.Color(0x86715a) } };
+  const U = { g4Map: { value: map }, g4Pav: { value: null }, g4PavTint: { value: new THREE.Color(1.271, 1.312, 1.408) },
+    g4TurfA: { value: new THREE.Color(0x61661e) }, g4TurfB: { value: new THREE.Color(0x525a19) },
+    g4SoilA: { value: new THREE.Color(0xb5ac95) }, g4SoilB: { value: new THREE.Color(0x9e9382) } };
   pavReady().then(t => { U.g4Pav.value = t; });
   m.userData.g4 = U;
   m.onBeforeCompile = (sh) => {
@@ -71,5 +77,5 @@ export function g4Hook(m, map, detail) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + MAIN);
   };
-  m.userData.hookKey = 'city-ground-g4-3'; m.customProgramCacheKey = () => 'city-ground-g4-3';
+  m.userData.hookKey = 'city-ground-g4-4'; m.customProgramCacheKey = () => 'city-ground-g4-4';
 }
