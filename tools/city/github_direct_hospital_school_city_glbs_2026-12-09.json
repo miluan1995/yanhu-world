@@ -1,0 +1,1075 @@
+{
+  "generated_at_cst": "2026-12-09 13:45 CST",
+  "purpose": "Direct-download GLB manifest from GitHub Search API scan (Hospital kit + Little Tokyo East-Asian street kit + kayquer/kit-cidade-lowpoly buildings)",
+  "sources": {
+    "polyfork_catalog": {
+      "repo": "https://github.com/lucas-martinic/polyfork-catalog",
+      "licensing": "https://polyfork.dev/licensing",
+      "hospital_kit_page": "https://polyfork.dev/kit/hospital-kit-2ebfcb",
+      "hospital_kit_count": 57,
+      "hospital_kit_assets": [
+        {
+          "id": "air-ambulance-helicopter-ed9acc",
+          "title": "Air Ambulance Helicopter",
+          "type": "vehicle",
+          "triangles": 1686,
+          "glb": "https://polyfork.dev/cdn/air-ambulance-helicopter-ed9acc.glb",
+          "page": "https://polyfork.dev/asset/air-ambulance-helicopter-ed9acc"
+        },
+        {
+          "id": "ambulance-bay-hatching-decal-106ff2",
+          "title": "Ambulance Bay Hatching Decal",
+          "type": "prop",
+          "triangles": 120,
+          "glb": "https://polyfork.dev/cdn/ambulance-bay-hatching-decal-106ff2.glb",
+          "page": "https://polyfork.dev/asset/ambulance-bay-hatching-decal-106ff2"
+        },
+        {
+          "id": "ambulance-van-29919a",
+          "title": "Ambulance Van",
+          "type": "vehicle",
+          "triangles": 1656,
+          "glb": "https://polyfork.dev/cdn/ambulance-van-29919a.glb",
+          "page": "https://polyfork.dev/asset/ambulance-van-29919a"
+        },
+        {
+          "id": "anaesthesia-machine-da4f50",
+          "title": "Anaesthesia Machine",
+          "type": "prop",
+          "triangles": 756,
+          "glb": "https://polyfork.dev/cdn/anaesthesia-machine-da4f50.glb",
+          "page": "https://polyfork.dev/asset/anaesthesia-machine-da4f50"
+        },
+        {
+          "id": "bed-head-service-panel-67f6f6",
+          "title": "Bed Head Service Panel",
+          "type": "prop",
+          "triangles": 472,
+          "glb": "https://polyfork.dev/cdn/bed-head-service-panel-67f6f6.glb",
+          "page": "https://polyfork.dev/asset/bed-head-service-panel-67f6f6"
+        },
+        {
+          "id": "bedside-locker-0e1723",
+          "title": "Bedside Locker",
+          "type": "prop",
+          "triangles": 640,
+          "glb": "https://polyfork.dev/cdn/bedside-locker-0e1723.glb",
+          "page": "https://polyfork.dev/asset/bedside-locker-0e1723"
+        },
+        {
+          "id": "clinic-annexe-0f56d1",
+          "title": "Clinic Annexe",
+          "type": "building",
+          "triangles": 480,
+          "glb": "https://polyfork.dev/cdn/clinic-annexe-0f56d1.glb",
+          "page": "https://polyfork.dev/asset/clinic-annexe-0f56d1"
+        },
+        {
+          "id": "clinical-vinyl-floor-tile-d5e53e",
+          "title": "Clinical Vinyl Floor Tile",
+          "type": "prop",
+          "triangles": 222,
+          "glb": "https://polyfork.dev/cdn/clinical-vinyl-floor-tile-d5e53e.glb",
+          "page": "https://polyfork.dev/asset/clinical-vinyl-floor-tile-d5e53e"
+        },
+        {
+          "id": "clinical-wall-module-935f50",
+          "title": "Clinical Wall Module",
+          "type": "building",
+          "triangles": 396,
+          "glb": "https://polyfork.dev/cdn/clinical-wall-module-935f50.glb",
+          "page": "https://polyfork.dev/asset/clinical-wall-module-935f50"
+        },
+        {
+          "id": "clinical-waste-bin-471ff3",
+          "title": "Clinical Waste Bin",
+          "type": "prop",
+          "triangles": 568,
+          "glb": "https://polyfork.dev/cdn/clinical-waste-bin-471ff3.glb",
+          "page": "https://polyfork.dev/asset/clinical-waste-bin-471ff3"
+        },
+        {
+          "id": "clipped-hedge-section-11a067",
+          "title": "Clipped Hedge Section",
+          "type": "prop",
+          "triangles": 540,
+          "glb": "https://polyfork.dev/cdn/clipped-hedge-section-11a067.glb",
+          "page": "https://polyfork.dev/asset/clipped-hedge-section-11a067"
+        },
+        {
+          "id": "corridor-handrail-run-cc6555",
+          "title": "Corridor Handrail Run",
+          "type": "prop",
+          "triangles": 344,
+          "glb": "https://polyfork.dev/cdn/corridor-handrail-run-cc6555.glb",
+          "page": "https://polyfork.dev/asset/corridor-handrail-run-cc6555"
+        },
+        {
+          "id": "crash-cart-201b46",
+          "title": "Crash Cart",
+          "type": "prop",
+          "triangles": 718,
+          "glb": "https://polyfork.dev/cdn/crash-cart-201b46.glb",
+          "page": "https://polyfork.dev/asset/crash-cart-201b46"
+        },
+        {
+          "id": "ct-scanner-gantry-2032b8",
+          "title": "CT Scanner Gantry",
+          "type": "prop",
+          "triangles": 562,
+          "glb": "https://polyfork.dev/cdn/ct-scanner-gantry-2032b8.glb",
+          "page": "https://polyfork.dev/asset/ct-scanner-gantry-2032b8"
+        },
+        {
+          "id": "doctor-d49de0",
+          "title": "Doctor",
+          "type": "character",
+          "triangles": 4707,
+          "glb": "https://polyfork.dev/cdn/doctor-d49de0.glb",
+          "page": "https://polyfork.dev/asset/doctor-d49de0"
+        },
+        {
+          "id": "emergency-entrance-block-9e5caf",
+          "title": "Emergency Entrance Block",
+          "type": "building",
+          "triangles": 520,
+          "glb": "https://polyfork.dev/cdn/emergency-entrance-block-9e5caf.glb",
+          "page": "https://polyfork.dev/asset/emergency-entrance-block-9e5caf"
+        },
+        {
+          "id": "entrance-canopy-8378c5",
+          "title": "Entrance Canopy",
+          "type": "building",
+          "triangles": 824,
+          "glb": "https://polyfork.dev/cdn/entrance-canopy-8378c5.glb",
+          "page": "https://polyfork.dev/asset/entrance-canopy-8378c5"
+        },
+        {
+          "id": "examination-couch-1ab5b9",
+          "title": "Examination Couch",
+          "type": "prop",
+          "triangles": 480,
+          "glb": "https://polyfork.dev/cdn/examination-couch-1ab5b9.glb",
+          "page": "https://polyfork.dev/asset/examination-couch-1ab5b9"
+        },
+        {
+          "id": "glazed-partition-module-91d966",
+          "title": "Glazed Partition Module",
+          "type": "building",
+          "triangles": 372,
+          "glb": "https://polyfork.dev/cdn/glazed-partition-module-91d966.glb",
+          "page": "https://polyfork.dev/asset/glazed-partition-module-91d966"
+        },
+        {
+          "id": "hand-sanitiser-dispenser-a48460",
+          "title": "Hand Sanitiser Dispenser",
+          "type": "prop",
+          "triangles": 446,
+          "glb": "https://polyfork.dev/cdn/hand-sanitiser-dispenser-a48460.glb",
+          "page": "https://polyfork.dev/asset/hand-sanitiser-dispenser-a48460"
+        },
+        {
+          "id": "helipad-marking-decal-e697dd",
+          "title": "Helipad Marking Decal",
+          "type": "prop",
+          "triangles": 292,
+          "glb": "https://polyfork.dev/cdn/helipad-marking-decal-e697dd.glb",
+          "page": "https://polyfork.dev/asset/helipad-marking-decal-e697dd"
+        },
+        {
+          "id": "hospital-bed-31132d",
+          "title": "Hospital Bed",
+          "type": "prop",
+          "triangles": 730,
+          "glb": "https://polyfork.dev/cdn/hospital-bed-31132d.glb",
+          "page": "https://polyfork.dev/asset/hospital-bed-31132d"
+        },
+        {
+          "id": "illuminated-bollard-9af752",
+          "title": "Illuminated Bollard",
+          "type": "prop",
+          "triangles": 596,
+          "glb": "https://polyfork.dev/cdn/illuminated-bollard-9af752.glb",
+          "page": "https://polyfork.dev/asset/illuminated-bollard-9af752"
+        },
+        {
+          "id": "instrument-trolley-bb1ff7",
+          "title": "Instrument Trolley",
+          "type": "prop",
+          "triangles": 576,
+          "glb": "https://polyfork.dev/cdn/instrument-trolley-bb1ff7.glb",
+          "page": "https://polyfork.dev/asset/instrument-trolley-bb1ff7"
+        },
+        {
+          "id": "iv-drip-stand-20ab17",
+          "title": "IV Drip Stand",
+          "type": "prop",
+          "triangles": 704,
+          "glb": "https://polyfork.dev/cdn/iv-drip-stand-20ab17.glb",
+          "page": "https://polyfork.dev/asset/iv-drip-stand-20ab17"
+        },
+        {
+          "id": "linen-trolley-08a3f6",
+          "title": "Linen Trolley",
+          "type": "prop",
+          "triangles": 672,
+          "glb": "https://polyfork.dev/cdn/linen-trolley-08a3f6.glb",
+          "page": "https://polyfork.dev/asset/linen-trolley-08a3f6"
+        },
+        {
+          "id": "medical-gas-cylinder-a2d6a7",
+          "title": "Medical Gas Cylinder",
+          "type": "prop",
+          "triangles": 522,
+          "glb": "https://polyfork.dev/cdn/medical-gas-cylinder-a2d6a7.glb",
+          "page": "https://polyfork.dev/asset/medical-gas-cylinder-a2d6a7"
+        },
+        {
+          "id": "medicine-cabinet-a9f13d",
+          "title": "Medicine Cabinet",
+          "type": "prop",
+          "triangles": 478,
+          "glb": "https://polyfork.dev/cdn/medicine-cabinet-a9f13d.glb",
+          "page": "https://polyfork.dev/asset/medicine-cabinet-a9f13d"
+        },
+        {
+          "id": "mesh-fence-panel-11d4e2",
+          "title": "Mesh Fence Panel",
+          "type": "prop",
+          "triangles": 600,
+          "glb": "https://polyfork.dev/cdn/mesh-fence-panel-11d4e2.glb",
+          "page": "https://polyfork.dev/asset/mesh-fence-panel-11d4e2"
+        },
+        {
+          "id": "mop-bucket-trolley-ed94e7",
+          "title": "Mop Bucket Trolley",
+          "type": "prop",
+          "triangles": 620,
+          "glb": "https://polyfork.dev/cdn/mop-bucket-trolley-ed94e7.glb",
+          "page": "https://polyfork.dev/asset/mop-bucket-trolley-ed94e7"
+        },
+        {
+          "id": "multi-storey-ward-block-2bac82",
+          "title": "Multi-Storey Ward Block",
+          "type": "building",
+          "triangles": 412,
+          "glb": "https://polyfork.dev/cdn/multi-storey-ward-block-2bac82.glb",
+          "page": "https://polyfork.dev/asset/multi-storey-ward-block-2bac82"
+        },
+        {
+          "id": "neonatal-incubator-28de34",
+          "title": "Neonatal Incubator",
+          "type": "prop",
+          "triangles": 658,
+          "glb": "https://polyfork.dev/cdn/neonatal-incubator-28de34.glb",
+          "page": "https://polyfork.dev/asset/neonatal-incubator-28de34"
+        },
+        {
+          "id": "operating-table-af1a83",
+          "title": "Operating Table",
+          "type": "prop",
+          "triangles": 530,
+          "glb": "https://polyfork.dev/cdn/operating-table-af1a83.glb",
+          "page": "https://polyfork.dev/asset/operating-table-af1a83"
+        },
+        {
+          "id": "overbed-table-7409a5",
+          "title": "Overbed Table",
+          "type": "prop",
+          "triangles": 534,
+          "glb": "https://polyfork.dev/cdn/overbed-table-7409a5.glb",
+          "page": "https://polyfork.dev/asset/overbed-table-7409a5"
+        },
+        {
+          "id": "paramedic-b0f358",
+          "title": "Paramedic",
+          "type": "character",
+          "triangles": 3029,
+          "glb": "https://polyfork.dev/cdn/paramedic-b0f358.glb",
+          "page": "https://polyfork.dev/asset/paramedic-b0f358"
+        },
+        {
+          "id": "patient-in-gown-fdab75",
+          "title": "Patient In Gown",
+          "type": "character",
+          "triangles": 2959,
+          "glb": "https://polyfork.dev/cdn/patient-in-gown-fdab75.glb",
+          "page": "https://polyfork.dev/asset/patient-in-gown-fdab75"
+        },
+        {
+          "id": "patient-trolley-5a44d6",
+          "title": "Patient Trolley",
+          "type": "prop",
+          "triangles": 748,
+          "glb": "https://polyfork.dev/cdn/patient-trolley-5a44d6.glb",
+          "page": "https://polyfork.dev/asset/patient-trolley-5a44d6"
+        },
+        {
+          "id": "precast-paving-tile-967791",
+          "title": "Precast Paving Tile",
+          "type": "prop",
+          "triangles": 140,
+          "glb": "https://polyfork.dev/cdn/precast-paving-tile-967791.glb",
+          "page": "https://polyfork.dev/asset/precast-paving-tile-967791"
+        },
+        {
+          "id": "privacy-curtain-panel-1e1593",
+          "title": "Privacy Curtain Panel",
+          "type": "prop",
+          "triangles": 768,
+          "glb": "https://polyfork.dev/cdn/privacy-curtain-panel-1e1593.glb",
+          "page": "https://polyfork.dev/asset/privacy-curtain-panel-1e1593"
+        },
+        {
+          "id": "reception-desk-3d6913",
+          "title": "Reception Desk",
+          "type": "prop",
+          "triangles": 458,
+          "glb": "https://polyfork.dev/cdn/reception-desk-3d6913.glb",
+          "page": "https://polyfork.dev/asset/reception-desk-3d6913"
+        },
+        {
+          "id": "rooftop-helipad-deck-24e53c",
+          "title": "Rooftop Helipad Deck",
+          "type": "building",
+          "triangles": 2226,
+          "glb": "https://polyfork.dev/cdn/rooftop-helipad-deck-24e53c.glb",
+          "page": "https://polyfork.dev/asset/rooftop-helipad-deck-24e53c"
+        },
+        {
+          "id": "scrub-sink-station-3cefec",
+          "title": "Scrub Sink Station",
+          "type": "prop",
+          "triangles": 546,
+          "glb": "https://polyfork.dev/cdn/scrub-sink-station-3cefec.glb",
+          "page": "https://polyfork.dev/asset/scrub-sink-station-3cefec"
+        },
+        {
+          "id": "sharps-bin-7f5587",
+          "title": "Sharps Bin",
+          "type": "prop",
+          "triangles": 532,
+          "glb": "https://polyfork.dev/cdn/sharps-bin-7f5587.glb",
+          "page": "https://polyfork.dev/asset/sharps-bin-7f5587"
+        },
+        {
+          "id": "stackable-supply-tote-eca42d",
+          "title": "Stackable Supply Tote",
+          "type": "prop",
+          "triangles": 666,
+          "glb": "https://polyfork.dev/cdn/stackable-supply-tote-eca42d.glb",
+          "page": "https://polyfork.dev/asset/stackable-supply-tote-eca42d"
+        },
+        {
+          "id": "stair-and-lift-core-a13dd9",
+          "title": "Stair And Lift Core",
+          "type": "building",
+          "triangles": 228,
+          "glb": "https://polyfork.dev/cdn/stair-and-lift-core-a13dd9.glb",
+          "page": "https://polyfork.dev/asset/stair-and-lift-core-a13dd9"
+        },
+        {
+          "id": "standby-generator-enclosure-9d48f6",
+          "title": "Standby Generator Enclosure",
+          "type": "building",
+          "triangles": 848,
+          "glb": "https://polyfork.dev/cdn/standby-generator-enclosure-9d48f6.glb",
+          "page": "https://polyfork.dev/asset/standby-generator-enclosure-9d48f6"
+        },
+        {
+          "id": "supply-shelving-rack-ae446a",
+          "title": "Supply Shelving Rack",
+          "type": "prop",
+          "triangles": 636,
+          "glb": "https://polyfork.dev/cdn/supply-shelving-rack-ae446a.glb",
+          "page": "https://polyfork.dev/asset/supply-shelving-rack-ae446a"
+        },
+        {
+          "id": "surgeon-in-scrubs-4f1360",
+          "title": "Surgeon In Scrubs",
+          "type": "character",
+          "triangles": 3287,
+          "glb": "https://polyfork.dev/cdn/surgeon-in-scrubs-4f1360.glb",
+          "page": "https://polyfork.dev/asset/surgeon-in-scrubs-4f1360"
+        },
+        {
+          "id": "surgical-light-7628dd",
+          "title": "Surgical Light",
+          "type": "prop",
+          "triangles": 572,
+          "glb": "https://polyfork.dev/cdn/surgical-light-7628dd.glb",
+          "page": "https://polyfork.dev/asset/surgical-light-7628dd"
+        },
+        {
+          "id": "suspended-ceiling-grid-panel-ea01a3",
+          "title": "Suspended Ceiling Grid Panel",
+          "type": "prop",
+          "triangles": 308,
+          "glb": "https://polyfork.dev/cdn/suspended-ceiling-grid-panel-ea01a3.glb",
+          "page": "https://polyfork.dev/asset/suspended-ceiling-grid-panel-ea01a3"
+        },
+        {
+          "id": "vital-signs-monitor-632560",
+          "title": "Vital Signs Monitor",
+          "type": "prop",
+          "triangles": 654,
+          "glb": "https://polyfork.dev/cdn/vital-signs-monitor-632560.glb",
+          "page": "https://polyfork.dev/asset/vital-signs-monitor-632560"
+        },
+        {
+          "id": "waiting-room-chair-5e20cc",
+          "title": "Waiting Room Chair",
+          "type": "prop",
+          "triangles": 474,
+          "glb": "https://polyfork.dev/cdn/waiting-room-chair-5e20cc.glb",
+          "page": "https://polyfork.dev/asset/waiting-room-chair-5e20cc"
+        },
+        {
+          "id": "ward-nurse-84b61d",
+          "title": "Ward Nurse",
+          "type": "character",
+          "triangles": 3459,
+          "glb": "https://polyfork.dev/cdn/ward-nurse-84b61d.glb",
+          "page": "https://polyfork.dev/asset/ward-nurse-84b61d"
+        },
+        {
+          "id": "wayfinding-stripe-decal-017b76",
+          "title": "Wayfinding Stripe Decal",
+          "type": "prop",
+          "triangles": 108,
+          "glb": "https://polyfork.dev/cdn/wayfinding-stripe-decal-017b76.glb",
+          "page": "https://polyfork.dev/asset/wayfinding-stripe-decal-017b76"
+        },
+        {
+          "id": "wayfinding-totem-sign-dbb4be",
+          "title": "Wayfinding Totem Sign",
+          "type": "prop",
+          "triangles": 452,
+          "glb": "https://polyfork.dev/cdn/wayfinding-totem-sign-dbb4be.glb",
+          "page": "https://polyfork.dev/asset/wayfinding-totem-sign-dbb4be"
+        },
+        {
+          "id": "wet-floor-sign-d39967",
+          "title": "Wet Floor Sign",
+          "type": "prop",
+          "triangles": 504,
+          "glb": "https://polyfork.dev/cdn/wet-floor-sign-d39967.glb",
+          "page": "https://polyfork.dev/asset/wet-floor-sign-d39967"
+        },
+        {
+          "id": "wheelchair-0584dc",
+          "title": "Wheelchair",
+          "type": "prop",
+          "triangles": 788,
+          "glb": "https://polyfork.dev/cdn/wheelchair-0584dc.glb",
+          "page": "https://polyfork.dev/asset/wheelchair-0584dc"
+        }
+      ],
+      "little_tokyo_kit_page": "https://polyfork.dev/kit/japanese-suburban-city-street-baa482",
+      "little_tokyo_kit_count": 56,
+      "little_tokyo_kit_assets": [
+        {
+          "id": "air-con-unit-9fadc2",
+          "title": "Air-Con Unit",
+          "type": "prop",
+          "triangles": 480,
+          "glb": "https://polyfork.dev/cdn/air-con-unit-9fadc2.glb",
+          "page": "https://polyfork.dev/asset/air-con-unit-9fadc2"
+        },
+        {
+          "id": "alley-bar-hut-3e41f8",
+          "title": "Alley Bar Hut",
+          "type": "building",
+          "triangles": 1678,
+          "glb": "https://polyfork.dev/cdn/alley-bar-hut-3e41f8.glb",
+          "page": "https://polyfork.dev/asset/alley-bar-hut-3e41f8"
+        },
+        {
+          "id": "alley-concrete-tile-56117b",
+          "title": "Alley Concrete Tile",
+          "type": "prop",
+          "triangles": 44,
+          "glb": "https://polyfork.dev/cdn/alley-concrete-tile-56117b.glb",
+          "page": "https://polyfork.dev/asset/alley-concrete-tile-56117b"
+        },
+        {
+          "id": "amusement-parlour-7eb45f",
+          "title": "Amusement Parlour",
+          "type": "building",
+          "triangles": 1334,
+          "glb": "https://polyfork.dev/cdn/amusement-parlour-7eb45f.glb",
+          "page": "https://polyfork.dev/asset/amusement-parlour-7eb45f"
+        },
+        {
+          "id": "asphalt-road-tile-f6593c",
+          "title": "Asphalt Road Tile",
+          "type": "prop",
+          "triangles": 20,
+          "glb": "https://polyfork.dev/cdn/asphalt-road-tile-f6593c.glb",
+          "page": "https://polyfork.dev/asset/asphalt-road-tile-f6593c"
+        },
+        {
+          "id": "bathhouse-4ac41a",
+          "title": "Bathhouse",
+          "type": "building",
+          "triangles": 2213,
+          "glb": "https://polyfork.dev/cdn/bathhouse-4ac41a.glb",
+          "page": "https://polyfork.dev/asset/bathhouse-4ac41a"
+        },
+        {
+          "id": "beverage-crate-c195c9",
+          "title": "Beverage Crate",
+          "type": "prop",
+          "triangles": 580,
+          "glb": "https://polyfork.dev/cdn/beverage-crate-c195c9.glb",
+          "page": "https://polyfork.dev/asset/beverage-crate-c195c9"
+        },
+        {
+          "id": "bicycle-parking-rack-282058",
+          "title": "Bicycle Parking Rack",
+          "type": "prop",
+          "triangles": 460,
+          "glb": "https://polyfork.dev/cdn/bicycle-parking-rack-282058.glb",
+          "page": "https://polyfork.dev/asset/bicycle-parking-rack-282058"
+        },
+        {
+          "id": "cherry-blossom-tree-3f7ab7",
+          "title": "Cherry Blossom Tree",
+          "type": "prop",
+          "triangles": 619,
+          "glb": "https://polyfork.dev/cdn/cherry-blossom-tree-3f7ab7.glb",
+          "page": "https://polyfork.dev/asset/cherry-blossom-tree-3f7ab7"
+        },
+        {
+          "id": "city-bicycle-5b67d1",
+          "title": "City Bicycle",
+          "type": "vehicle",
+          "triangles": 1670,
+          "glb": "https://polyfork.dev/cdn/city-bicycle-5b67d1.glb",
+          "page": "https://polyfork.dev/asset/city-bicycle-5b67d1"
+        },
+        {
+          "id": "city-taxi-eefa91",
+          "title": "City Taxi",
+          "type": "vehicle",
+          "triangles": 1970,
+          "glb": "https://polyfork.dev/cdn/city-taxi-eefa91.glb",
+          "page": "https://polyfork.dev/asset/city-taxi-eefa91"
+        },
+        {
+          "id": "city-tram-0d092d",
+          "title": "City Tram",
+          "type": "vehicle",
+          "triangles": 1932,
+          "glb": "https://polyfork.dev/cdn/city-tram-0d092d.glb",
+          "page": "https://polyfork.dev/asset/city-tram-0d092d"
+        },
+        {
+          "id": "concrete-block-wall-02c715",
+          "title": "Concrete Block Wall",
+          "type": "prop",
+          "triangles": 600,
+          "glb": "https://polyfork.dev/cdn/concrete-block-wall-02c715.glb",
+          "page": "https://polyfork.dev/asset/concrete-block-wall-02c715"
+        },
+        {
+          "id": "convenience-store-c30e1d",
+          "title": "Convenience Store",
+          "type": "building",
+          "triangles": 920,
+          "glb": "https://polyfork.dev/cdn/convenience-store-c30e1d.glb",
+          "page": "https://polyfork.dev/asset/convenience-store-c30e1d"
+        },
+        {
+          "id": "convex-traffic-mirror-a64d15",
+          "title": "Convex Traffic Mirror",
+          "type": "prop",
+          "triangles": 502,
+          "glb": "https://polyfork.dev/cdn/convex-traffic-mirror-a64d15.glb",
+          "page": "https://polyfork.dev/asset/convex-traffic-mirror-a64d15"
+        },
+        {
+          "id": "corner-shophouse-ad15c2",
+          "title": "Corner Shophouse",
+          "type": "building",
+          "triangles": 1134,
+          "glb": "https://polyfork.dev/cdn/corner-shophouse-ad15c2.glb",
+          "page": "https://polyfork.dev/asset/corner-shophouse-ad15c2"
+        },
+        {
+          "id": "delivery-moped-1aa2ce",
+          "title": "Delivery Moped",
+          "type": "vehicle",
+          "triangles": 1752,
+          "glb": "https://polyfork.dev/cdn/delivery-moped-1aa2ce.glb",
+          "page": "https://polyfork.dev/asset/delivery-moped-1aa2ce"
+        },
+        {
+          "id": "external-staircase-89f471",
+          "title": "External Staircase",
+          "type": "prop",
+          "triangles": 391,
+          "glb": "https://polyfork.dev/cdn/external-staircase-89f471.glb",
+          "page": "https://polyfork.dev/asset/external-staircase-89f471"
+        },
+        {
+          "id": "fabric-awning-4d6acc",
+          "title": "Fabric Awning",
+          "type": "prop",
+          "triangles": 470,
+          "glb": "https://polyfork.dev/cdn/fabric-awning-4d6acc.glb",
+          "page": "https://polyfork.dev/asset/fabric-awning-4d6acc"
+        },
+        {
+          "id": "flower-planter-550bfb",
+          "title": "Flower Planter",
+          "type": "prop",
+          "triangles": 564,
+          "glb": "https://polyfork.dev/cdn/flower-planter-550bfb.glb",
+          "page": "https://polyfork.dev/asset/flower-planter-550bfb"
+        },
+        {
+          "id": "garden-rock-2d3b51",
+          "title": "Garden Rock",
+          "type": "prop",
+          "triangles": 340,
+          "glb": "https://polyfork.dev/cdn/garden-rock-2d3b51.glb",
+          "page": "https://polyfork.dev/asset/garden-rock-2d3b51"
+        },
+        {
+          "id": "guardian-lion-statue-5bde18",
+          "title": "Guardian Lion Statue",
+          "type": "prop",
+          "triangles": 864,
+          "glb": "https://polyfork.dev/cdn/guardian-lion-statue-5bde18.glb",
+          "page": "https://polyfork.dev/asset/guardian-lion-statue-5bde18"
+        },
+        {
+          "id": "guardrail-section-68c3c4",
+          "title": "Guardrail Section",
+          "type": "prop",
+          "triangles": 432,
+          "glb": "https://polyfork.dev/cdn/guardrail-section-68c3c4.glb",
+          "page": "https://polyfork.dev/asset/guardrail-section-68c3c4"
+        },
+        {
+          "id": "kei-van-211ed5",
+          "title": "Kei Van",
+          "type": "vehicle",
+          "triangles": 2070,
+          "glb": "https://polyfork.dev/cdn/kei-van-211ed5.glb",
+          "page": "https://polyfork.dev/asset/kei-van-211ed5"
+        },
+        {
+          "id": "meter-box-1e6e42",
+          "title": "Meter Box",
+          "type": "prop",
+          "triangles": 410,
+          "glb": "https://polyfork.dev/cdn/meter-box-1e6e42.glb",
+          "page": "https://polyfork.dev/asset/meter-box-1e6e42"
+        },
+        {
+          "id": "noren-curtain-7b9e53",
+          "title": "Noren Curtain",
+          "type": "prop",
+          "triangles": 448,
+          "glb": "https://polyfork.dev/cdn/noren-curtain-7b9e53.glb",
+          "page": "https://polyfork.dev/asset/noren-curtain-7b9e53"
+        },
+        {
+          "id": "offering-box-c85bd3",
+          "title": "Offering Box",
+          "type": "prop",
+          "triangles": 817,
+          "glb": "https://polyfork.dev/cdn/offering-box-c85bd3.glb",
+          "page": "https://polyfork.dev/asset/offering-box-c85bd3"
+        },
+        {
+          "id": "paper-lantern-3387e9",
+          "title": "Paper Lantern",
+          "type": "prop",
+          "triangles": 608,
+          "glb": "https://polyfork.dev/cdn/paper-lantern-3387e9.glb",
+          "page": "https://polyfork.dev/asset/paper-lantern-3387e9"
+        },
+        {
+          "id": "pavement-tile-8a9740",
+          "title": "Pavement Tile",
+          "type": "prop",
+          "triangles": 396,
+          "glb": "https://polyfork.dev/cdn/pavement-tile-8a9740.glb",
+          "page": "https://polyfork.dev/asset/pavement-tile-8a9740"
+        },
+        {
+          "id": "plastic-drum-da992f",
+          "title": "Plastic Drum",
+          "type": "prop",
+          "triangles": 616,
+          "glb": "https://polyfork.dev/cdn/plastic-drum-da992f.glb",
+          "page": "https://polyfork.dev/asset/plastic-drum-da992f"
+        },
+        {
+          "id": "potted-shrub-43bd21",
+          "title": "Potted Shrub",
+          "type": "prop",
+          "triangles": 530,
+          "glb": "https://polyfork.dev/cdn/potted-shrub-43bd21.glb",
+          "page": "https://polyfork.dev/asset/potted-shrub-43bd21"
+        },
+        {
+          "id": "purification-basin-93d3e5",
+          "title": "Purification Basin",
+          "type": "prop",
+          "triangles": 699,
+          "glb": "https://polyfork.dev/cdn/purification-basin-93d3e5.glb",
+          "page": "https://polyfork.dev/asset/purification-basin-93d3e5"
+        },
+        {
+          "id": "ramen-yatai-stall-53974b",
+          "title": "Ramen Yatai Stall",
+          "type": "prop",
+          "triangles": 886,
+          "glb": "https://polyfork.dev/cdn/ramen-yatai-stall-53974b.glb",
+          "page": "https://polyfork.dev/asset/ramen-yatai-stall-53974b"
+        },
+        {
+          "id": "red-post-box-f12045",
+          "title": "Red Post Box",
+          "type": "prop",
+          "triangles": 562,
+          "glb": "https://polyfork.dev/cdn/red-post-box-f12045.glb",
+          "page": "https://polyfork.dev/asset/red-post-box-f12045"
+        },
+        {
+          "id": "roller-shutter-c58b4f",
+          "title": "Roller Shutter",
+          "type": "prop",
+          "triangles": 400,
+          "glb": "https://polyfork.dev/cdn/roller-shutter-c58b4f.glb",
+          "page": "https://polyfork.dev/asset/roller-shutter-c58b4f"
+        },
+        {
+          "id": "salaryman-commuter-4170c1",
+          "title": "Salaryman Commuter",
+          "type": "character",
+          "triangles": 3577,
+          "glb": "https://polyfork.dev/cdn/salaryman-commuter-4170c1.glb",
+          "page": "https://polyfork.dev/asset/salaryman-commuter-4170c1"
+        },
+        {
+          "id": "sandwich-board-sign-cb5e7c",
+          "title": "Sandwich Board Sign",
+          "type": "prop",
+          "triangles": 362,
+          "glb": "https://polyfork.dev/cdn/sandwich-board-sign-cb5e7c.glb",
+          "page": "https://polyfork.dev/asset/sandwich-board-sign-cb5e7c"
+        },
+        {
+          "id": "school-student-385134",
+          "title": "School Student",
+          "type": "character",
+          "triangles": 4623,
+          "glb": "https://polyfork.dev/cdn/school-student-385134.glb",
+          "page": "https://polyfork.dev/asset/school-student-385134"
+        },
+        {
+          "id": "shopkeeper-be5547",
+          "title": "Shopkeeper",
+          "type": "character",
+          "triangles": 4347,
+          "glb": "https://polyfork.dev/cdn/shopkeeper-be5547.glb",
+          "page": "https://polyfork.dev/asset/shopkeeper-be5547"
+        },
+        {
+          "id": "small-shrine-hall-cb8b25",
+          "title": "Small Shrine Hall",
+          "type": "building",
+          "triangles": 1432,
+          "glb": "https://polyfork.dev/cdn/small-shrine-hall-cb8b25.glb",
+          "page": "https://polyfork.dev/asset/small-shrine-hall-cb8b25"
+        },
+        {
+          "id": "stone-fence-panel-56d138",
+          "title": "Stone Fence Panel",
+          "type": "prop",
+          "triangles": 400,
+          "glb": "https://polyfork.dev/cdn/stone-fence-panel-56d138.glb",
+          "page": "https://polyfork.dev/asset/stone-fence-panel-56d138"
+        },
+        {
+          "id": "stone-lantern-d56d0a",
+          "title": "Stone Lantern",
+          "type": "prop",
+          "triangles": 528,
+          "glb": "https://polyfork.dev/cdn/stone-lantern-d56d0a.glb",
+          "page": "https://polyfork.dev/asset/stone-lantern-d56d0a"
+        },
+        {
+          "id": "street-bin-770173",
+          "title": "Street Bin",
+          "type": "prop",
+          "triangles": 420,
+          "glb": "https://polyfork.dev/cdn/street-bin-770173.glb",
+          "page": "https://polyfork.dev/asset/street-bin-770173"
+        },
+        {
+          "id": "street-lamp-29f365",
+          "title": "Street Lamp",
+          "type": "prop",
+          "triangles": 378,
+          "glb": "https://polyfork.dev/cdn/street-lamp-29f365.glb",
+          "page": "https://polyfork.dev/asset/street-lamp-29f365"
+        },
+        {
+          "id": "three-storey-shophouse-2f6378",
+          "title": "Three-Storey Shophouse",
+          "type": "building",
+          "triangles": 1146,
+          "glb": "https://polyfork.dev/cdn/three-storey-shophouse-2f6378.glb",
+          "page": "https://polyfork.dev/asset/three-storey-shophouse-2f6378"
+        },
+        {
+          "id": "tiled-roof-section-6f1121",
+          "title": "Tiled Roof Section",
+          "type": "prop",
+          "triangles": 712,
+          "glb": "https://polyfork.dev/cdn/tiled-roof-section-6f1121.glb",
+          "page": "https://polyfork.dev/asset/tiled-roof-section-6f1121"
+        },
+        {
+          "id": "torii-gate-402f30",
+          "title": "Torii Gate",
+          "type": "prop",
+          "triangles": 440,
+          "glb": "https://polyfork.dev/cdn/torii-gate-402f30.glb",
+          "page": "https://polyfork.dev/asset/torii-gate-402f30"
+        },
+        {
+          "id": "traffic-cone-247748",
+          "title": "Traffic Cone",
+          "type": "prop",
+          "triangles": 376,
+          "glb": "https://polyfork.dev/cdn/traffic-cone-247748.glb",
+          "page": "https://polyfork.dev/asset/traffic-cone-247748"
+        },
+        {
+          "id": "traffic-signal-2a517e",
+          "title": "Traffic Signal",
+          "type": "prop",
+          "triangles": 606,
+          "glb": "https://polyfork.dev/cdn/traffic-signal-2a517e.glb",
+          "page": "https://polyfork.dev/asset/traffic-signal-2a517e"
+        },
+        {
+          "id": "tram-track-tile-f3c69a",
+          "title": "Tram Track Tile",
+          "type": "prop",
+          "triangles": 170,
+          "glb": "https://polyfork.dev/cdn/tram-track-tile-f3c69a.glb",
+          "page": "https://polyfork.dev/asset/tram-track-tile-f3c69a"
+        },
+        {
+          "id": "two-storey-shophouse-183790",
+          "title": "Two-Storey Shophouse",
+          "type": "building",
+          "triangles": 1250,
+          "glb": "https://polyfork.dev/cdn/two-storey-shophouse-183790.glb",
+          "page": "https://polyfork.dev/asset/two-storey-shophouse-183790"
+        },
+        {
+          "id": "utility-pole-574130",
+          "title": "Utility Pole",
+          "type": "prop",
+          "triangles": 1214,
+          "glb": "https://polyfork.dev/cdn/utility-pole-574130.glb",
+          "page": "https://polyfork.dev/asset/utility-pole-574130"
+        },
+        {
+          "id": "vending-machine-471c29",
+          "title": "Vending Machine",
+          "type": "prop",
+          "triangles": 692,
+          "glb": "https://polyfork.dev/cdn/vending-machine-471c29.glb",
+          "page": "https://polyfork.dev/asset/vending-machine-471c29"
+        },
+        {
+          "id": "vertical-kanji-signboard-cc5162",
+          "title": "Vertical Kanji Signboard",
+          "type": "prop",
+          "triangles": 330,
+          "glb": "https://polyfork.dev/cdn/vertical-kanji-signboard-cc5162.glb",
+          "page": "https://polyfork.dev/asset/vertical-kanji-signboard-cc5162"
+        },
+        {
+          "id": "wide-shophouse-089f20",
+          "title": "Wide Shophouse",
+          "type": "building",
+          "triangles": 988,
+          "glb": "https://polyfork.dev/cdn/wide-shophouse-089f20.glb",
+          "page": "https://polyfork.dev/asset/wide-shophouse-089f20"
+        },
+        {
+          "id": "wooden-bench-661da4",
+          "title": "Wooden Bench",
+          "type": "prop",
+          "triangles": 374,
+          "glb": "https://polyfork.dev/cdn/wooden-bench-661da4.glb",
+          "page": "https://polyfork.dev/asset/wooden-bench-661da4"
+        }
+      ]
+    },
+    "kayquer_kit_cidade_lowpoly_buildings": {
+      "repo": "https://github.com/kayquer/kit-cidade-lowpoly",
+      "license": "CC0-1.0",
+      "count": 25,
+      "note": "Same repo already integrated in app/src/modules/glbkit.js (use ~4.8-5.0x metric scale calibration)",
+      "assets": [
+        {
+          "path": "models/comercial/banco.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/comercial/banco.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/comercial/escritorio.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/comercial/escritorio.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/comercial/hotel.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/comercial/hotel.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/comercial/loja_esquina.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/comercial/loja_esquina.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/comercial/mercado.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/comercial/mercado.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/comercial/posto_recarga.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/comercial/posto_recarga.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/comercial/restaurante.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/comercial/restaurante.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/comercial/shopping.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/comercial/shopping.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/biblioteca.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/biblioteca.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/bombeiros.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/bombeiros.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/centro_pesquisa.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/centro_pesquisa.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/centro_tecnologia.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/centro_tecnologia.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/escola.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/escola.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/hospital.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/hospital.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/monumento.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/monumento.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/museu.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/museu.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/policia.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/policia.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/posto_saude.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/posto_saude.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/prefeitura.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/prefeitura.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/publicos/universidade.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/publicos/universidade.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/residencial/casa_simples.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/residencial/casa_simples.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/residencial/casa_sobrado.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/residencial/casa_sobrado.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/residencial/casas_geminadas.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/residencial/casas_geminadas.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/residencial/predio_alto.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/residencial/predio_alto.glb",
+          "license": "CC0-1.0"
+        },
+        {
+          "path": "models/residencial/predio_apartamentos.glb",
+          "raw_glb_url": "https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/residencial/predio_apartamentos.glb",
+          "license": "CC0-1.0"
+        }
+      ]
+    },
+    "additional_github_cc0_repos": [
+      {
+        "name": "kayquer/scitizia-cidade-64",
+        "url": "https://github.com/kayquer/scitizia-cidade-64",
+        "license": "CC0-1.0",
+        "count": 63
+      },
+      {
+        "name": "ToxSam/open-source-3D-assets",
+        "url": "https://github.com/ToxSam/open-source-3D-assets",
+        "license": "CC0-1.0",
+        "count": 991
+      },
+      {
+        "name": "iamnbutler/world-kit",
+        "url": "https://github.com/iamnbutler/world-kit",
+        "license": "MIT",
+        "note": "Modular building kit with Blender build scripts + GLB metadata"
+      }
+    ]
+  }
+}

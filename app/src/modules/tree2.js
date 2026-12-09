@@ -25,7 +25,7 @@ function tube(pts, rs, sides, ao) {
       P.push(pts[k].x + (nrm.x * c + b.x * s) * rs[k], pts[k].y + (nrm.y * c + b.y * s) * rs[k], pts[k].z + (nrm.z * c + b.z * s) * rs[k]); C.push(ao[k], ao[k], ao[k]); } }
   for (let k = 0; k < n - 1; k++) for (let j = 0; j < sides; j++) { const a = k * (sides + 1) + j, d = a + sides + 1; I.push(a, d, a + 1, a + 1, d, d + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
-  g.computeVertexNormals(); return g.toNonIndexed();
+  g.computeVertexNormals(); return g.index ? g.toNonIndexed() : g;
 }
 // one branch: grow `secs` sections from o along dir; returns centre line + radii
 function grow(o, dir, len, r0, r1, secs, gnarl, up, rnd) {

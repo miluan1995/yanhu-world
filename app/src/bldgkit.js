@@ -638,7 +638,7 @@ function kAgeJ(seed, st) { const s0 = kR(0, 0, seed, 40), m = (a, b) => a + (b -
 export function kitProps(scene, walls, camera) {
   if (!AC3D || !walls.length) return null;
   const MAX = 6000, box = new THREE.BoxGeometry(1, 1, 1);
-  const g = box.toNonIndexed(); const cols = new Float32Array(g.attributes.position.count * 3), P = g.attributes.position, N = g.attributes.normal;
+  const g = box.index ? box.toNonIndexed() : box; const cols = new Float32Array(g.attributes.position.count * 3), P = g.attributes.position, N = g.attributes.normal;
   for (let i = 0; i < P.count; i++) { const front = N.getZ(i) > 0.5, k = front ? 0.62 : (N.getY(i) > 0.5 ? 0.86 : 0.78); cols[i * 3] = cols[i * 3 + 1] = cols[i * 3 + 2] = k; }
   g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   const mat = new THREE.MeshStandardMaterial({ color: 0xdcddda, vertexColors: true, roughness: 0.6, metalness: 0.1 });

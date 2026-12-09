@@ -87,7 +87,7 @@ export async function initMap({ base, getPos, getBearing, landmarks, isMobile })
 
   // ---- DOM ----
   const st = document.createElement('style');
-  st.textContent = `#yhMini{position:fixed;right:10px;top:120px;width:180px;height:180px;border-radius:50%;overflow:hidden;z-index:6;cursor:pointer;box-shadow:0 2px 10px #0008;border:2px solid #fffc;background:${COL.bg}}
+  st.textContent = `#yhMini{position:fixed;right:10px;top:calc(56px + env(safe-area-inset-top,0px));width:180px;height:180px;border-radius:50%;overflow:hidden;z-index:6;cursor:pointer;box-shadow:0 2px 10px #0008;border:2px solid #fffc;background:${COL.bg}}
 #yhMini canvas{width:100%;height:100%;display:block}
 #yhMap{position:fixed;inset:0;z-index:30;background:${COL.bg};display:none;touch-action:none}
 #yhMap canvas{width:100%;height:100%;display:block;cursor:grab}
@@ -104,11 +104,12 @@ export async function initMap({ base, getPos, getBearing, landmarks, isMobile })
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches, wantPx = () => (innerWidth <= 640 || (coarse && innerWidth <= 900) ? 116 : 180);
   const rb = (id) => { const e = document.getElementById(id); return e ? e.getBoundingClientRect().bottom : 0; };
   let placed = '';
-  const placeMini = () => { const r = placeMinimap({ W: innerWidth, H: innerHeight, coarse, want: wantPx(), panelBottom: rb('panel'), hudBottom: rb('hud') });
+  const placeMini = () => { const r = placeMinimap({ W: innerWidth, H: innerHeight, coarse, want: wantPx(), panelBottom: Math.max(rb('topbar'), rb('panel'), rb('tpmenu')), hudBottom: rb('hud') });
     const k = r ? r.side + r.top + ',' + r.size : 'none'; if (k === placed) return; placed = k;
     if (!r) { mini.style.display = 'none'; return; }
     Object.assign(mini.style, { display: 'block', top: r.top + 'px', width: r.size + 'px', height: r.size + 'px', left: r.side === 'left' ? '10px' : 'auto', right: r.side === 'right' ? '10px' : 'auto' }); };
   placeMini(); addEventListener('resize', placeMini); setInterval(placeMini, 1000);
+  document.getElementById('topbar')?.addEventListener('click', () => requestAnimationFrame(placeMini));
 
   const api = { open: false, ms: 0 };
   let fv = null; // full-map view (CSS px)

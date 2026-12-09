@@ -14,7 +14,7 @@ const BLUE = 0x1d6fd8, WHITE = 0xeef2f5, DARK = 0x1b1d21, GREY = 0x8a9099;
 // placeholder 小蓝 geometry, +z forward, origin on the ground at mid-wheelbase
 export function bikeGeometry() {
   const parts = [], col = new THREE.Color();
-  const add = (g, hex, x, y, z, rx = 0, ry = 0, rz = 0) => { g = g.toNonIndexed(); g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); g.translate(x, y, z);
+  const add = (g, hex, x, y, z, rx = 0, ry = 0, rz = 0) => { g = g.index ? g.toNonIndexed() : g; g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); g.translate(x, y, z);
     col.setHex(hex); const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.toArray(c, i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); parts.push(g); };
   const R = BIKE.wheelR, h = BIKE.wb / 2;
@@ -92,9 +92,8 @@ export function initVeh(o) {
   const act = document.createElement('button'); act.id = 'act'; act.innerHTML = '<kbd>F</kbd><span>骑车</span>'; document.body.appendChild(act);
   const toastEl = document.createElement('div'); toastEl.id = 'vehtoast'; document.body.appendChild(toastEl);
   let toastT = 0; const toast = (s) => { toastEl.textContent = s; toastEl.style.display = 'block'; toastT = 1.6; };
-  // the old bike-mode button / key 2 are replaced by real mounting
-  document.querySelectorAll('[data-m="ebike"]').forEach(b => b.style.display = 'none');
-  const help = document.getElementById('help'); if (help) help.textContent = help.textContent.replace('1/2/3 步行/电动车/汽车', '1/3 步行/汽车 · F/E 上下小蓝');
+  // 保留控制面板“电动车”切换按钮并统一底部快捷键提示
+  const help = document.getElementById('help'); if (help) help.textContent = help.textContent.replace('1/2/3 步行/电动车/汽车', '1/2/3 步行/电动车/汽车 · F/E 上下小蓝');
 
   let target = -1, riding = -1, trans = null, speed = 0, last = null, camK = 0, ryT = 0, switches = 0, mounts = 0, dismounts = 0, refused = 0;
   const lp = o.pos.clone();

@@ -308,10 +308,11 @@ if (new URLSearchParams(location.search).get('fc') !== '0') {
 }
 window.__kitLay = KITLAY ? KITLAY.size : 0;
 buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heightAt, KITLAY);
+const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
-if (new URLSearchParams(location.search).get('busst') === '1') await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE });   // M4 busstop: 运城现代公交候车亭 (?busst=1, default off)
-if (new URLSearchParams(location.search).get('yctex') === '1') await (await import('./modules/yctex.js')).init(scene, { roads, heightAt });   // M3/M4 yctex: 运城正交井盖贴花与芦苇灌木插片 (?yctex=1, default off)
-if (new URLSearchParams(location.search).get('glbkit') === '1') await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting });   // M4 glbkit: CC0 真实低模车流与街具 (?glbkit=1, default off)
+if (_QPLAY.get('busst') === '1' || (!_IS_SHOT && _QPLAY.get('busst') !== '0')) await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE });   // M4 busstop: 运城现代公交候车亭（门禁镜头默认关，?busst=1 或真实玩家启用）
+if (_QPLAY.get('yctex') === '1' || (!_IS_SHOT && _QPLAY.get('yctex') !== '0')) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节（门禁镜头默认关，?yctex=1 或真实玩家启用）
+if (_QPLAY.get('glbkit') === '1' || (!_IS_SHOT && _QPLAY.get('glbkit') !== '0')) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting });   // M4 glbkit: CC0 真实低模车流与市政街具（门禁镜头默认关，?glbkit=1 或真实玩家启用）
 prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);
 if (new URLSearchParams(location.search).get('sl') === '1') await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (round 1, opt-in)
@@ -328,7 +329,6 @@ if (new URLSearchParams(location.search).get('sl') === '1') import('./ridge.js')
 // city-10: 盐湖区 north of the far grid (district.js: GLO-30 band terrain + OSM roads; 舜帝陵 / 机场 / footprints near only); ?district=0 off
 if (new URLSearchParams(location.search).get('sl') === '1') import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
-const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
 if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
@@ -432,7 +432,7 @@ window.__frames = 0;
 // done after 209 s in SwiftShader. ?gi=1 still forces it.
 const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || new URLSearchParams(location.search).get('sl') === '1' ? '0' : '1');
 window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the bake no longer blocks; __yhReady = bake finished (or gi=0)
-ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '3') veh.modeKey(k === '1' ? 'walk' : 'car'); else veh.key(k); } return; } if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
+ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '2' || k === '3') veh.modeKey(k === '1' ? 'walk' : k === '2' ? 'ebike' : 'car'); else veh.key(k); } return; } if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
 // map-1 (?map=1, default off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
 let MAPUI = null;
 if (_IS_SHOT ? _QPLAY.get('map') === '1' : _QPLAY.get('map') !== '0') import('./map/minimap.js').then(m => m.initMap({ base: BASE, landmarks, isMobile,
@@ -507,7 +507,15 @@ const weather = new Weather(scene, isMobile);
     const hasSl = new URLSearchParams(location.search).get('sl') === '1';
     if (sp.needSl && !hasSl) {
       const u = new URL(location.href); u.searchParams.set('sl', '1'); u.searchParams.set('spot', id);
-      location.href = u.toString(); return;
+      showToast(sp.name, '正在加载盐湖与全城扩展区块，即将直达…');
+      const ld = document.getElementById('loading');
+      if (ld) {
+        ld.style.display = 'flex';
+        ld.style.opacity = '1';
+        prog(0.18, '正在切换至 ' + sp.name + ' …');
+      }
+      setTimeout(() => { location.href = u.toString(); }, 180);
+      return;
     }
     let wx, wz;
     if (sp.spawn) { wx = world.spawn.x; wz = world.spawn.z; ctl.yaw = world.spawn.yaw ?? 0; }

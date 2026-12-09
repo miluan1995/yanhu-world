@@ -30,9 +30,9 @@ export const INTERACT = {
 // spots near the default spawn (-14.9, -42.5) and the 鼓楼 (320.0, -67.7); not surveyed. yaw = bike heading (rad, +z fwd).
 // The two spawn bikes are 0.6 m apart on purpose (prompt hysteresis gate, INTERACT2 X2).
 export const SPOTS = [
-  { id: 'spawn-a', x: -12.6, z: -39.6, yaw: 1.80 },
-  { id: 'spawn-b', x: -12.4, z: -39.0, yaw: 1.80 },
-  { id: 'spawn-c', x: -12.2, z: -38.4, yaw: 1.80 },
+  { id: 'spawn-a', x: -20.6, z: -40.2, yaw: 1.80 },
+  { id: 'spawn-b', x: -20.4, z: -39.6, yaw: 1.80 },
+  { id: 'spawn-c', x: -20.2, z: -39.0, yaw: 1.80 },
   { id: 'gulou-a', x: 312.0, z: -55.0, yaw: 0.0 },
   { id: 'gulou-b', x: 312.7, z: -55.0, yaw: 0.0 },
 ];

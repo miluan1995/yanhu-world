@@ -13,7 +13,7 @@ export function buildDecals(scene, L, heightAt, { base = './', mobile = false } 
   const clones = [];
   const tex = new THREE.TextureLoader().load(base + 'tex/aging/decals_cc0.webp', () => { for (const t of clones) t.needsUpdate = true; });
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const tile = (i) => { const t = tex.clone(); t.repeat.set(0.25, 1); t.offset.set(i * 0.25, 0); clones.push(t); return t; };
+  const tile = (i) => { const t = tex.clone(); if (!tex.image) t.version = 0; t.repeat.set(0.25, 1); t.offset.set(i * 0.25, 0); clones.push(t); return t; };
   const mat = (i, o = {}) => new THREE.MeshStandardMaterial({ map: tile(i), transparent: true, depthWrite: false, alphaTest: 0.02,
     roughness: o.rough ?? 0.9, metalness: o.metal ?? 0, color: o.color ?? 0xffffff, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const c = Math.cos(L.rot || 0), s = Math.sin(L.rot || 0);

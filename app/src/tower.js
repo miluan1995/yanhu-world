@@ -68,7 +68,7 @@ function ring(half, h, t, y) { // four thin boxes forming a square band, outer h
     .map(([x, z, w, d]) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return g; });
 }
 function bandUV(g, half) { // u = perimeter metres, v = height
-  g = g.toNonIndexed(); const p = g.attributes.position, uv = new Float32Array(p.count * 2);
+  g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, uv = new Float32Array(p.count * 2);
   const b = new THREE.Box3().setFromBufferAttribute(p);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); uv[i * 2] = Math.abs(x) > Math.abs(z) ? z : x; uv[i * 2 + 1] = (p.getY(i) - b.min.y) / (b.max.y - b.min.y || 1); }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;

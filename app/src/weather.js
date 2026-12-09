@@ -38,7 +38,7 @@ export function classify(L, aq) {
 const KIND_ZH = { clear: '晴', haze: '霾', overcast: '阴', rain: '雨', snow: '雪', fog: '雾' };
 export class Weather {
   constructor(scene, low) {
-    this.mode = 'auto'; this.live = null; this.liveAt = 0; this.state = { overcast: 0, fogNear: 600, fogFar: 3200, vis: 15000 };
+    this.mode = 'auto'; this.live = null; this.liveAt = 0; this.bornAt = Date.now(); this.liveFailed = false; this.state = { overcast: 0, fogNear: 600, fogFar: 3200, vis: 15000 };
     this.useLive = !!PIN || (LWX && !FROZEN);   // live readings drive the auto mode
     this.cur = null; this.tgt = null;   // eased {oc, lv (log10 vis), aod, rain} while live
     const N = low ? 2500 : 7000; this.N = N;
@@ -54,15 +54,15 @@ export class Weather {
   async fetchLive() {
     try {
       const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code,cloud_cover,visibility,precipitation,snowfall,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FShanghai`;
-      const j = await (await fetch(u, { signal: AbortSignal.timeout?.(8000) })).json();   // city-11: never hang on a dead network
+      const j = await (await fetch(u, { signal: AbortSignal.timeout?.(4000) })).json();   // city-11: never hang on a dead network
       if (j && j.current && j.current.weather_code != null) {   // weather-fix-1: the assignment used to be inside the comment above
-        this.live = j.current; this.liveAt = Date.now(); if (this.mode === 'auto') this.apply(); }
+        this.live = j.current; this.liveAt = Date.now(); this.liveFailed = false; if (this.mode === 'auto') this.apply(); }
       setLiveWind(j.current?.wind_speed_10m, j.current?.wind_direction_10m);   // cloud-1 (m/s, FROM bearing; ignored for review cameras)
-    } catch (e) { if (Date.now() - this.liveAt > 3 * 3600e3) this.live = null; }   // keep the last good reading ≤ 3 h
+    } catch (e) { if (!this.live) this.liveFailed = true; if (Date.now() - this.liveAt > 3 * 3600e3) this.live = null; }   // keep the last good reading ≤ 3 h
     // r7: live aerosol optical depth (Open-Meteo air-quality API, CAMS, no key) → sky turbidity / milkiness in lighting.js.
     // Only in auto (real-time) mode; manual 晴 and the review shots keep the hero day (causeway target).
     try {
-      const a = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&current=aerosol_optical_depth,dust&timezone=Asia%2FShanghai`, { signal: AbortSignal.timeout?.(8000) })).json();
+      const a = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&current=aerosol_optical_depth,dust&timezone=Asia%2FShanghai`, { signal: AbortSignal.timeout?.(4000) })).json();
       this.aq = a.current || null; if (this.mode === 'auto') this.apply();
     } catch (e) { this.aq = null; }
   }
@@ -146,7 +146,7 @@ export class Weather {
     const L = this.live; const t = L ? Math.round(L.temperature_2m) + '°C ' : '';
     if (this.mode !== 'auto') return { clear: '晴', rain: '雨', snow: '雪', fog: '雾' }[this.mode] + '（手动）';
     if (L && this.cond && this.live2()) { const w = WMO(L.weather_code); return '运城 ' + t + (this.cond === 'haze' && !/雾/.test(w) ? w + ' · 霾' : w); }
-    return L ? '运城 ' + t + WMO(L.weather_code) : '运城天气读取中';
+    return L ? '运城 ' + t + WMO(L.weather_code) : ((this.liveFailed || Date.now() - this.bornAt > 4000) ? '运城 晴（默认）' : '运城天气读取中');
   }
   update(dt, cam, pos) {
     this.stepEase(dt);

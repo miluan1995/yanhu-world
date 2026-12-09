@@ -201,7 +201,9 @@ Python 移植），均为本仓库自写代码。
 | `app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城老小区外墙水刷石/马赛克/真石漆/防盗窗正交立面图集（1024×1024） |
 | `app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城沿街商铺铝塑板/卷帘门/玻璃门/花岗岩正交图集（1024×1024） |
 | `app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M3/M4 运城沥青路面/双黄线/斑马线/铸铁井盖俯视正交图集（1024×1024） |
-| `app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M2/M4 中条山灌木/枯枝/盐湖芦苇/碱蓬 RGBA 图集（1024×1024） |
+| `app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen / Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 中条山灌木/枯枝/盐湖芦苇/碱蓬 v2 原生 RGBA 透明图集（1024×1024） |
+| `app/public/tex/city/yuncheng_street_trees_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 运城常见行道树国槐/法桐/银杏/垂柳枝叶卡原生 RGBA 透明图集（1024×1024） |
+| `app/public/tex/city/yuncheng_facade_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4/M5 运城街区外墙空调外机/防盗窗/卷帘门/雨渍风化 2x2 原生 RGBA 透明图集（1024×1024） |
 
 ## 核心可步入地标 3D GLB 与 M4 街具包（`?lm6=1` / `?glbkit=1`）
 | 文件 / 数据 | 来源与许可 | 用途 |
@@ -229,3 +231,4 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/floodlight-security.lite.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 户外安防泛光灯（波次二市政套件） |
 | `app/public/models/m4/ambulance.glb` | Kenney / StarAtNyte1 aether-assets (`CC0-1.0`) | 救护车（医院/急救站点车辆） |
 | `app/public/models/m4/construction-cone.glb` | Kenney / StarAtNyte1 aether-assets (`CC0-1.0`) | 交通警示锥桶（波次二市政套件） |
+| `tools/city/github_direct_hospital_school_city_glbs_2026-12-09.json` | GitHub Search API 公开仓直链元数据清单（`polyfork-catalog` / `kit-cidade-lowpoly` 等开源索引） | 医院 57 件 / 东亚街景 56 件 / 16 栋现成建筑直链参考清单 |

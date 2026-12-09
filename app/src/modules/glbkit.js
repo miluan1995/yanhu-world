@@ -25,6 +25,8 @@ export async function init(scene, { roads, heightAt, lighting }) {
     floodlight: { file: 'floodlight-security.lite.glb', scale: 1.0 },
     ambulance: { file: 'ambulance.glb', scale: 1.0 },
     cone: { file: 'construction-cone.glb', scale: 1.0 },
+    ponto_onibus: { file: 'ponto_onibus_opt.glb', scale: 4.6 },
+    posto_recarga: { file: 'posto_recarga_opt.glb', scale: 4.5 },
   };
 
   // 提取 N0 交叉口位置（< 22 m 净空过滤，防止载具或街头设施挡在路口中央）
@@ -96,6 +98,8 @@ export async function init(scene, { roads, heightAt, lighting }) {
         }
         if (idx % 7 === 4) pushSlot('aircon', fx, fy + 2.8, fz, yaw + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), 36);
         if (idx % 8 === 6) pushSlot('floodlight', fx, fy + 3.4, fz, yaw + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), 32);
+        if (idx % 12 === 5 && r.w >= 14) pushSlot('ponto_onibus', wx, wy, wz, yaw + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), 24);
+        if (idx % 14 === 10) pushSlot('posto_recarga', kx, ky, kz, yaw + (side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5), 24);
         idx++;
       }
     }
@@ -167,6 +171,8 @@ export async function init(scene, { roads, heightAt, lighting }) {
   pushSlot('bench', BUS_HUB[0] - 18, groundY(BUS_HUB[0] - 18, BUS_HUB[1] + 18) + 0.03, BUS_HUB[1] + 18, 0, 100);
   pushSlot('bench', BUS_HUB[0] + 18, groundY(BUS_HUB[0] + 18, BUS_HUB[1] + 18) + 0.03, BUS_HUB[1] + 18, 0, 100);
   pushSlot('hydrant', BUS_HUB[0] + 22, groundY(BUS_HUB[0] + 22, BUS_HUB[1] + 20) + 0.03, BUS_HUB[1] + 20, 0, 88);
+  pushSlot('ponto_onibus', BUS_HUB[0] - 24, groundY(BUS_HUB[0] - 24, BUS_HUB[1] + 20) + 0.02, BUS_HUB[1] + 20, 0, 30);
+  pushSlot('posto_recarga', BUS_HUB[0] + 26, groundY(BUS_HUB[0] + 26, BUS_HUB[1] + 20) + 0.02, BUS_HUB[1] + 20, Math.PI, 30);
 
   const root = new THREE.Group();
   root.name = 'm4_glbkit';
