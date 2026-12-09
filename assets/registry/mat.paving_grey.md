@@ -17,7 +17,7 @@
 | 变体 | — |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | R1: 道路/地块边界裁切; 参考照片校色; 评估默认开 |
+| 下一步 | R1: 道路/地块边界裁切; 实拍照片复核颜色; 评估默认开 |
 
 ## 源文件
 - `app/src/modules/ground4.js` — g4On, g4Tile, g4Hook
@@ -26,7 +26,7 @@
 
 ## 纹理
 - app/public/tex/large_grey_tiles_Diffuse.jpg · slot paving · 1024² · 198521 B · 许可 CC0 Poly Haven
-- app/public/data/city_p/t_r_c_g4.png（66 张, 构建产物, 不入库） · slot g4 weight (r/g/b = 三种地面) · 1024² RGB · 939640 B · 许可 own (pipeline/build_city.py 生成)
+- app/public/data/city_p/t_r_c_g4.png（65 张, 构建产物, 不入库） · slot g4 weight (r/g/b = 三种地面) · 1024² RGB · 1008653 B · 许可 own (pipeline/build_city.py 生成)
 
 ## Lookdev
 - 镜头: —
@@ -40,9 +40,9 @@
 ## 已知缺口
 - 未进 tools/shots 门禁: city_p/ 为构建产物不入库, 门禁机需先跑 pipeline
 - 只裁车行道: 步行道/小路/路缘带仍随地块刷成铺装
-- 铺装颜色/亮度未做参考照片 ΔE 校准【待确认】
+- 铺装颜色取管线 WorldCover 50 常量（仓库内调色板, 不含照片像素）, 未用运城实拍照片复核【待确认】
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
-| v1 | 2026-12-08 | — (city-ground-g4-1 未提交) | M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关 |
+| v1 | 2026-12-08 | — (city-ground-g4-1 未提交) | M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关; 校色: 颜色改取仓库内调色板（管线 WorldCover 常量 / 北世界草坪材质链）, 不含照片像素 |

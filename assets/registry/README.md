@@ -19,9 +19,9 @@
 
 | 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |
 |---|---|---|---|---|---|---|
-| [裸土（规划地面）](mat.bare_soil.md) `mat.bare_soil` | 地面 | v1 | 仅分支 | city-ground-g4-1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R1: 村庄/工业/农田地面; 参考照片校色 |
-| [城市铺装灰（规划地面）](mat.paving_grey.md) `mat.paving_grey` | 地面 | v1 | 仅分支 | city-ground-g4-1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R1: 道路/地块边界裁切; 参考照片校色; 评估默认开 |
-| [草地底色（规划地面）](mat.turf.md) `mat.turf` | 地面 | v1 | 仅分支 | city-ground-g4-1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R1: 与 ve.turf 草叶衔接; 参考照片校色 |
+| [裸土（规划地面）](mat.bare_soil.md) `mat.bare_soil` | 地面 | v1 | 仅分支 | city-ground-g4-1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R1: 村庄/工业/农田地面; 实拍照片复核颜色; OPEN 口径待用户确认 |
+| [城市铺装灰（规划地面）](mat.paving_grey.md) `mat.paving_grey` | 地面 | v1 | 仅分支 | city-ground-g4-1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R1: 道路/地块边界裁切; 实拍照片复核颜色; 评估默认开 |
+| [草地底色（规划地面）](mat.turf.md) `mat.turf` | 地面 | v1 | 仅分支 | city-ground-g4-1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R1: 与 ve.turf 草叶衔接; 实拍照片复核颜色; RES→草地口径待用户确认 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | 仅分支 | sky-1e / ?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0) | — | F1 s2apfix gate |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v0 | 研究/未过 | det-veh-1 / ?veh=1 | 12000 / ? | I6 坐公交; 建模 |

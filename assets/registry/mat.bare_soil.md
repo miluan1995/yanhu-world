@@ -17,7 +17,7 @@
 | 变体 | — |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | R1: 村庄/工业/农田地面; 参考照片校色 |
+| 下一步 | R1: 村庄/工业/农田地面; 实拍照片复核颜色; OPEN 口径待用户确认 |
 
 ## 源文件
 - `app/src/modules/ground4.js` — g4On, g4Tile, g4Hook
@@ -25,7 +25,7 @@
 - `app/src/city.js` 
 
 ## 纹理
-- app/public/data/city_p/t_r_c_g4.png（66 张, 构建产物, 不入库） · slot g4 weight (r/g/b = 三种地面) · 1024² RGB · 939640 B · 许可 own (pipeline/build_city.py 生成)
+- app/public/data/city_p/t_r_c_g4.png（65 张, 构建产物, 不入库） · slot g4 weight (r/g/b = 三种地面) · 1024² RGB · 1008653 B · 许可 own (pipeline/build_city.py 生成)
 
 ## Lookdev
 - 镜头: —
@@ -38,9 +38,10 @@
 ## 已知缺口
 - 未进 tools/shots 门禁（同上）
 - VIL/IND/FARM/SALT/WATER/AIR/TRN 仍为旧栅格（R1）
-- 土色未做参考照片 ΔE 校准【待确认】
+- 颜色取管线 WorldCover 60 裸地常量（仓库内调色板, 不含照片像素）, 未用运城实拍照片复核【待确认】
+- OPEN 地块在旧栅格/WorldCover 里 74% 是建成区+道路、仅 7% 裸地: 规划口径与卫星不一致【待确认】
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
-| v1 | 2026-12-08 | — (city-ground-g4-1 未提交) | M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关 |
+| v1 | 2026-12-08 | — (city-ground-g4-1 未提交) | M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关; 校色: 颜色改取仓库内调色板（管线 WorldCover 常量 / 北世界草坪材质链）, 不含照片像素 |
