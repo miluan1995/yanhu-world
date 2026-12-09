@@ -1029,7 +1029,10 @@ def jpg(arr, size, q):
 # (data/plan/rules.json) trimmed to three types: OLD / COM / CIV paving, PARK / GRN turf, OPEN soil, and RES as turf with a
 # paving band within G4_BAND_M of a footprint (rules.json RES = paving_grey + res_green_treeclump + inner_road; that split is
 # 【估】). A plan block is a zone area, not a road-free area: 799 of the 1422 hard roads run through one, so their carriageways
-# (the same width the ground raster paints them with) are cut back out and stay on the raster. VIL / IND / FARM / SALT / WATER /
+# (the same width the ground raster paints them with) are cut back out and stay on the raster. OPEN is the one plan class
+# the satellite contradicts: WorldCover calls 64% of it built-up, so that part is paved and soil is left only where
+# WorldCover sees open ground (RES keeps its turf: WorldCover calls 77% of it built-up too, but at 10 m it cannot tell a
+# 小区 lawn from a car park, so the plan's green stays). VIL / IND / FARM / SALT / WATER /
 # AIR / TRN / RDR stay on the raster (R1). Off by default: nothing here runs.
 G4 = os.environ.get('CITY_G4') == '1' and PLAN is not None
 G4_PX = 1024                                  # 1600 m tile → 1.5625 m/px
@@ -1046,7 +1049,7 @@ def g4_tile(r, c):
     """RGB weights (paving_grey, ve.turf, bare_soil) for tile (r, c), G4_PX², row 0 = z min like the ground JPEG."""
     tx0, tz0 = X0 + c * TS, Z0 + r * TS; k = G4_PX / TS; M = 8; sz = (G4_PX + 2 * M, G4_PX + 2 * M)
     ring = lambda pts: [((x - tx0) * k + M, (z - tz0) * k + M) for x, z in pts]
-    ch = [Image.new('L', sz, 0) for _ in range(3)]; res = Image.new('L', sz, 0)
+    ch = [Image.new('L', sz, 0) for _ in range(3)]; res = Image.new('L', sz, 0); opn = Image.new('L', sz, 0)
     for g, p in PLAN.blocks:
         t = G4_LU.get(p['lu'])
         if t is None: continue
@@ -1057,13 +1060,24 @@ def g4_tile(r, c):
             td.polygon(ring(q.exterior.coords), fill=255)
             for ir in q.interiors: td.polygon(ring(ir.coords), fill=0)
         if p['lu'] == 'RES': res = ImageChops.lighter(res, tmp)
-        else: ch[t] = ImageChops.lighter(ch[t], tmp)
+        else:
+            ch[t] = ImageChops.lighter(ch[t], tmp)
+            if p['lu'] == 'OPEN': opn = ImageChops.lighter(opn, tmp)
     near = Image.new('L', sz, 0); nd = ImageDraw.Draw(near); w = max(1, int(round(2 * G4_BAND_M * k)))
     for b in B:
         if abs(b['x'] - tx0 - TS / 2) > TS / 2 + G4_BAND_M + 20 or abs(b['z'] - tz0 - TS / 2) > TS / 2 + G4_BAND_M + 20: continue
         nd.polygon(ring(b['p']), fill=255, outline=255, width=w)
     band = ImageChops.darker(res, near)
     ch[0] = ImageChops.lighter(ch[0], band)
+    # OPEN: WorldCover built-up (class 50) inside an OPEN block is paved, the rest stays soil. The 10 m classes are
+    # nearest-sampled, so the stair-steps are softened to ~3 m before they reach the shader.
+    gx = tx0 + (np.arange(sz[0]) + 0.5 - M) / k; gz = tz0 + (np.arange(sz[1]) + 0.5 - M) / k
+    GX, GZ = np.meshgrid(gx, gz)
+    glon, glat = xz2ll(GX, GZ)
+    wj = np.clip(((glon - wcm['lon0']) / wcm['deg']).astype(int), 0, wc.shape[1] - 1)
+    wi = np.clip(((wcm['lat_top'] - glat) / wcm['deg']).astype(int), 0, wc.shape[0] - 1)
+    bu = Image.fromarray(((wc[wi, wj] == 50) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0))
+    ch[0] = ImageChops.lighter(ch[0], ImageChops.darker(bu, opn))
     ch[1] = ImageChops.lighter(ch[1], res)
     ch[1] = ImageChops.subtract(ch[1], ch[0])      # a shared block edge is rasterised into both channels: paving wins, then turf
     ch[2] = ImageChops.subtract(ch[2], ImageChops.lighter(ch[0], ch[1]))
@@ -1148,6 +1162,6 @@ if PLAN is not None:   # city-plan-m1: plan stats + the per-way plan record (gra
     fstats.update({k: v for k, v in PSTAT.items() if ROWS is None or ROWS[0] == 0}); manifest['plan'] = dict(schema=PLAN.schema, version=PLAN.version)
     json.dump({k: PLAN.road_record(v) for k, v in sorted(PLAN.roads.items())}, open(os.path.join(OUT, 'plan_roads.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 manifest['facade_stats'] = dict(fstats); manifest['photo_facades'] = PHOTO_STATS
-if G4: manifest['g4'] = dict(version=1, px=G4_PX, band_m=G4_BAND_M, types=['paving_grey', 've.turf', 'bare_soil'])
+if G4: manifest['g4'] = dict(version=2, px=G4_PX, band_m=G4_BAND_M, types=['paving_grey', 've.turf', 'bare_soil'])
 json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('buildings', sum(t['nb'] for t in manifest['tiles']), dict(fstats))
