@@ -204,6 +204,7 @@ Python 移植），均为本仓库自写代码。
 | `app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen / Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 中条山灌木/枯枝/盐湖芦苇/碱蓬 v2 原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_street_trees_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 运城常见行道树国槐/法桐/银杏/垂柳枝叶卡原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_facade_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4/M5 运城街区外墙空调外机/防盗窗/卷帘门/雨渍风化 2x2 原生 RGBA 透明图集（1024×1024） |
+| `app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4 运城路面与人行道回纹井盖/沥青龟裂/秋季落叶/路缘排水箅子 2x2 原生 RGBA 透明图集（1024×1024） |
 
 ## 核心可步入地标 3D GLB 与 M4 街具包（`?lm6=1` / `?glbkit=1`）
 | 文件 / 数据 | 来源与许可 | 用途 |

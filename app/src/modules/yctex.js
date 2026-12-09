@@ -16,6 +16,12 @@ function makeQuadUV(u0, v0, u1, v1, w, h, yCenter = false) {
   return g.index ? g.toNonIndexed() : g;
 }
 
+function makeGroundQuadUV(u0, v0, u1, v1, w, h) {
+  const g = makeQuadUV(u0, v0, u1, v1, w, h, true);
+  g.rotateX(-Math.PI * 0.5);
+  return g;
+}
+
 function makeCrossedCard(u0, v0, u1, v1, w = 1.1, h = 1.2) {
   const planes = [];
   for (let k = 0; k < 2; k++) {
@@ -53,8 +59,9 @@ export async function init(scene, { roads, heightAt } = {}) {
   root.name = 'yctex-details';
   scene.add(root);
 
-  const stats = { manholes: 0, reeds: 0, suaeda: 0, shrubs: 0, trees: 0, decals: 0, stains: 0 };
+  const stats = { manholes: 0, reeds: 0, suaeda: 0, shrubs: 0, trees: 0, decals: 0, stains: 0, groundDecals: 0 };
   const loader = new THREE.TextureLoader();
+  const sampleY = (x, z) => (window.__city?.heightAt?.(x, z) ?? (typeof heightAt === 'function' ? heightAt(x, z) : 0));
 
   // 1) 铸铁井盖 InstancedMesh
   const mhPts = [];
@@ -259,6 +266,82 @@ export async function init(scene, { roads, heightAt } = {}) {
     stats.decals = acPts.length + winPts.length + rollPts.length;
     stats.stains = stainPts.length;
   }
+
+  // 5) 运城街区与主干道 2x2 原生 RGBA 地面贴花（回纹井盖 / 路面龟裂 / 秋季落叶 / 路缘排水箅子）
+  const gDecTex = loader.load(B + 'yuncheng_ground_decals_alpha_1024_ai.png');
+  gDecTex.colorSpace = THREE.SRGBColorSpace;
+  gDecTex.anisotropy = 8;
+  const gDecMat = new THREE.MeshStandardMaterial({
+    map: gDecTex,
+    transparent: true,
+    depthWrite: false,
+    alphaTest: 0.03,
+    roughness: 0.88,
+    metalness: 0.12,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  });
+  const gManholePts = [], crackPts = [], leafPts = [], gratePts = [];
+  if (Array.isArray(roads)) {
+    let gIdx = 0;
+    for (const r of roads) {
+      if (!r.p || r.p.length < 2 || !['primary', 'secondary', 'tertiary', 'residential'].includes(r.c)) continue;
+      const rw = (r.pw ?? r.w) || 9;
+      const sw = r.sw || 3.0;
+      const isKeySt = /红旗|解放|河东|盬街|禹都|学苑/.test(r.n || '');
+      let acc = 0, nextS = 14;
+      for (let i = 1; i < r.p.length; i++) {
+        const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i];
+        const L = Math.hypot(bx - ax, bz - az) || 1;
+        const tx = (bx - ax) / L, tz = (bz - az) / L;
+        const rx = -tz, rz = tx;
+        const yaw = Math.atan2(tx, tz);
+        while (nextS <= acc + L) {
+          const u = nextS - acc;
+          const cx = ax + tx * u, cz = az + tz * u;
+          if (!nearJunction(cx, cz)) {
+            const side = gIdx % 2 === 0 ? 1 : -1;
+            if (rw >= 9 && gratePts.length < 180) {
+              const gx = cx + rx * (rw * 0.5 - 0.65) * side;
+              const gz = cz + rz * (rw * 0.5 - 0.65) * side;
+              gratePts.push([gx, sampleY(gx, gz) + 0.068, gz, yaw, 1]);
+            }
+            if (rw >= 10 && gIdx % 2 === 0 && crackPts.length < 160) {
+              const kx = cx + rx * Math.max(1.8, rw * 0.22) * -side;
+              const kz = cz + rz * Math.max(1.8, rw * 0.22) * -side;
+              crackPts.push([kx, sampleY(kx, kz) + 0.066, kz, (gIdx * 1.9) % 6.28, 0.9 + (gIdx % 3) * 0.15]);
+            }
+            if (gManholePts.length < 140 && gIdx % 3 === 1) {
+              const mx = cx + rx * (rw * 0.5 + 1.05) * side;
+              const mz = cz + rz * (rw * 0.5 + 1.05) * side;
+              gManholePts.push([mx, sampleY(mx, mz) + 0.070, mz, yaw, 1]);
+            }
+            if ((isKeySt || gIdx % 2 === 1) && leafPts.length < 180) {
+              const lx = cx + rx * (rw * 0.5 + sw * 0.72) * side;
+              const lz = cz + rz * (rw * 0.5 + sw * 0.72) * side;
+              leafPts.push([lx, sampleY(lx, lz) + 0.065, lz, (gIdx * 2.3) % 6.28, 0.85 + (gIdx % 4) * 0.14]);
+            }
+          }
+          gIdx++;
+          nextS += isKeySt ? 26 : 44;
+        }
+        acc += L;
+      }
+    }
+  }
+  // 人民公园林下额外落叶点缀
+  for (let k = 0; k < 20; k++) {
+    const a = (k / 20) * Math.PI * 2;
+    const d = 14 + (k % 3) * 6;
+    const lx = -668.9 + Math.cos(a) * d, lz = -309.0 + Math.sin(a) * d;
+    leafPts.push([lx, sampleY(lx, lz) + 0.065, lz, (k * 1.4) % 6.28, 1.0 + (k % 3) * 0.18]);
+  }
+  addInstanced(root, makeGroundQuadUV(0.02, 0.52, 0.48, 0.98, 0.95, 0.95), gDecMat, gManholePts, { receiveShadow: true, renderOrder: 3 });
+  addInstanced(root, makeGroundQuadUV(0.52, 0.52, 0.98, 0.98, 2.6, 2.6), gDecMat, crackPts, { receiveShadow: true, renderOrder: 3 });
+  addInstanced(root, makeGroundQuadUV(0.02, 0.02, 0.48, 0.48, 2.4, 2.4), gDecMat, leafPts, { receiveShadow: true, renderOrder: 4 });
+  addInstanced(root, makeGroundQuadUV(0.52, 0.02, 0.98, 0.48, 1.15, 0.78), gDecMat, gratePts, { receiveShadow: true, renderOrder: 3 });
+  stats.groundDecals = gManholePts.length + crackPts.length + leafPts.length + gratePts.length;
 
   window.__ycTexStats = stats;
   return { root, stats };
