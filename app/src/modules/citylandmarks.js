@@ -151,7 +151,7 @@ export function spotCoords(spotId) {
   };
 }
 
-export async function init(scene, { camera, lighting, heightAt, base, colGrid }) {
+export async function init(scene, { camera, lighting, heightAt, base, colGrid, roads }) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const modelsBase = import.meta.env.BASE_URL + 'models/landmarks/';
 
@@ -435,8 +435,103 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid })
     return camObj;
   };
 
+  // 一次性清理 N0 通用白模侵占宽度 >= 12 m 主干道机动车道（距离中心线 < r.w * 0.36）的冲突三角形与碰撞盒，绝不触碰路面或地形
+  const clearCarriagewayConflicts = () => {
+    if (!roads?.length) return 0;
+    const _q = new URLSearchParams(location.search);
+    const _isShot = !!(_q.get('cam') || _q.get('lookdev') || _q.get('shot'));
+    if (_q.get('lm6') !== '1' && (_isShot || _q.get('lm6') === '0')) return 0;
+
+    const segs = [];
+    const CELL = 64;
+    const grid = new Map();
+    const putCell = (gx, gz, si) => {
+      const k = gx + ',' + gz;
+      let a = grid.get(k);
+      if (!a) { a = []; grid.set(k, a); }
+      a.push(si);
+    };
+    for (const r of roads) {
+      if (!r.p || r.p.length < 2 || !r.w || r.w < 12) continue;
+      const half = r.w * 0.36;
+      const h2 = half * half;
+      for (let i = 0; i + 1 < r.p.length; i++) {
+        const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
+        const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
+        if (len2 < 1) continue;
+        const si = segs.length;
+        segs.push([ax, az, dx, dz, len2, h2]);
+        const minX = Math.floor((Math.min(ax, bx) - half) / CELL);
+        const maxX = Math.floor((Math.max(ax, bx) + half) / CELL);
+        const minZ = Math.floor((Math.min(az, bz) - half) / CELL);
+        const maxZ = Math.floor((Math.max(az, bz) + half) / CELL);
+        for (let gx = minX; gx <= maxX; gx++) {
+          for (let gz = minZ; gz <= maxZ; gz++) putCell(gx, gz, si);
+        }
+      }
+    }
+    if (!segs.length) return 0;
+
+    const hitsRoad = (wx, wz) => {
+      const a = grid.get(Math.floor(wx / CELL) + ',' + Math.floor(wz / CELL));
+      if (!a) return false;
+      for (let i = 0; i < a.length; i++) {
+        const s = segs[a[i]];
+        const t = Math.max(0, Math.min(1, ((wx - s[0]) * s[2] + (wz - s[1]) * s[3]) / s[4]));
+        const px = s[0] + s[2] * t - wx, pz = s[1] + s[3] * t - wz;
+        if (px * px + pz * pz <= s[5]) return true;
+      }
+      return false;
+    };
+
+    if (colGrid) {
+      for (const list of colGrid.values()) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const rec = list[i];
+          if (hitsRoad((rec.minx + rec.maxx) * 0.5, (rec.minz + rec.maxz) * 0.5)) list.splice(i, 1);
+        }
+      }
+    }
+
+    let clearedTris = 0;
+    const M4 = new THREE.Matrix4();
+    scene.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position) return;
+      if (o.userData?.cityGround || o.userData?.cityKind) return;
+      if (!o.userData?.bldg && !o.userData?.cityWalls) return;
+      if (o.userData.__lmRoadCleared) return;
+      o.userData.__lmRoadCleared = true;
+      const g = o.geometry, posAttr = g.attributes.position, idx = g.index;
+      o.updateMatrixWorld(true);
+      M4.copy(o.matrixWorld);
+      const e = M4.elements;
+      const toW = (vi) => {
+        const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
+        return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
+      };
+      let changed = false;
+      const cnt = idx ? idx.count : posAttr.count;
+      for (let t = 0; t + 2 < cnt; t += 3) {
+        const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
+        const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
+        if (hitsRoad((p0[0] + p1[0] + p2[0]) / 3, (p0[1] + p1[1] + p2[1]) / 3)) {
+          posAttr.setY(i0, -250); posAttr.setY(i1, -250); posAttr.setY(i2, -250);
+          changed = true;
+          clearedTris++;
+        }
+      }
+      if (changed) {
+        posAttr.needsUpdate = true;
+        g.computeBoundingSphere();
+      }
+    });
+    window.__lmRoadCleared = clearedTris;
+    return clearedTris;
+  };
+  clearCarriagewayConflicts();
+
   if (wantAll || spotParam || lmCam) tick(spotParam || (lmCam ? lmCam.split('_')[0] : null));
   const timer = setInterval(() => tick(), 700);
-  window.__cityLandmarks = { list: CITY_LANDMARKS, state, loadLandmark, spotCoords, tick, getLmCam, stop: () => clearInterval(timer) };
+  window.__cityLandmarks = { list: CITY_LANDMARKS, state, loadLandmark, spotCoords, tick, getLmCam, clearCarriagewayConflicts, stop: () => clearInterval(timer) };
   return window.__cityLandmarks;
 }

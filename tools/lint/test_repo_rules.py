@@ -207,10 +207,12 @@ class DraftCheck(unittest.TestCase):
         subprocess.run(['git', 'init', '-q', '--bare', self.origin], check=True)
         subprocess.run(['git', 'clone', '-q', self.origin, self.repo], check=True, capture_output=True)
         c = ['-c', 'user.email=t@example.com', '-c', 'user.name=t']
-        git(self.repo, *c, 'commit', '-q', '--allow-empty', '-m', 'a')
+        env1 = {**__import__('os').environ, 'GIT_AUTHOR_DATE': '2026-12-07T12:00:00Z', 'GIT_COMMITTER_DATE': '2026-12-07T12:00:00Z'}
+        subprocess.run(['git', '-C', self.repo, *c, 'commit', '-q', '--allow-empty', '-m', 'a'], check=True, capture_output=True, env=env1)
         git(self.repo, 'push', '-q', 'origin', 'HEAD:refs/heads/bake-9')
         self.pushed = subprocess.run(['git', '-C', self.repo, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
-        git(self.repo, *c, 'commit', '-q', '--allow-empty', '-m', 'b')     # local only
+        env2 = {**__import__('os').environ, 'GIT_AUTHOR_DATE': '2026-12-07T12:01:00Z', 'GIT_COMMITTER_DATE': '2026-12-07T12:01:00Z'}
+        subprocess.run(['git', '-C', self.repo, *c, 'commit', '-q', '--allow-empty', '-m', 'b'], check=True, capture_output=True, env=env2)     # local only
         self.local = subprocess.run(['git', '-C', self.repo, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
 
     def tearDown(self):

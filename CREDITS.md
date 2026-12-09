@@ -222,3 +222,10 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/araucaria_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 公园乔木低模（CC0-1.0） |
 | `tools/city/sketchfab_batch1_credits.json` | Sketchfab Data API v3 核验 16 款 CC-BY-4.0 原作者直链与三角面清单（元数据参考） | 待拉取 Sketchfab CC-BY 原包署名清单 |
 | `tools/city/web_task3_landmarks_2026-12-08.json` | 运城市级核心地标公开官方文献/维基百科/新闻数值汇总（仅数字与文字描述，不含图片） | 6 座核心地标建面、层数与高度参考 |
+| `app/public/models/m4/aircon-exterior.lite.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 室外空调外机（波次二市政套件） |
+| `app/public/models/m4/barrier-concrete.lite.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 混凝土路障/防撞墩（波次二市政套件） |
+| `app/public/models/m4/bench-painted.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 公园休闲长椅（波次二市政套件） |
+| `app/public/models/m4/hydrant.lite.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 街头消防栓（波次二市政套件） |
+| `app/public/models/m4/floodlight-security.lite.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 户外安防泛光灯（波次二市政套件） |
+| `app/public/models/m4/ambulance.glb` | Kenney / StarAtNyte1 aether-assets (`CC0-1.0`) | 救护车（医院/急救站点车辆） |
+| `app/public/models/m4/construction-cone.glb` | Kenney / StarAtNyte1 aether-assets (`CC0-1.0`) | 交通警示锥桶（波次二市政套件） |

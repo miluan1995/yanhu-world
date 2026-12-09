@@ -329,7 +329,7 @@ if (new URLSearchParams(location.search).get('sl') === '1') import('./ridge.js')
 if (new URLSearchParams(location.search).get('sl') === '1') import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
 const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
-if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
+if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -491,7 +491,10 @@ const weather = new Weather(scene, isMobile);
     station:  { name: '运城站（关公广场）', desc: '1987 经典站房 · 深古铜关公雕塑与候车室', wx: -535.6, wz: -1248.4, yaw: 0.25, needSl: false },
     nanfeng:  { name: '南风广场主雕塑', desc: '城市中心地标 · 凤凰主题广场', wx: 652.3, wz: -1413.4, yaw: 0.34, needSl: false },
     northstation: { name: '运城北站（大西高铁）', desc: '晋派重檐斗拱站房 · 12306 候车大厅', wx: -1210.7, wz: -9332.0, yaw: 0.22, needSl: true },
-    airport:  { name: '运城盐湖国际机场', desc: '展翅钛银航站楼 · 可步入出发大厅', wx: 4152.9, wz: -11297.9, yaw: 0.14, needSl: true }
+    airport:  { name: '运城盐湖国际机场', desc: '展翅钛银航站楼 · 可步入出发大厅', wx: 4152.9, wz: -11297.9, yaw: 0.14, needSl: true },
+    hospital: { name: '运城市中心医院', desc: '河东急救医疗中心 · 救护车与防撞通道', wx: 3487.8, wz: -2213.8, yaw: 0.35, needSl: true },
+    peoplespark: { name: '运城人民公园', desc: '老城绿肺休闲广场 · 长椅与松林小径', wx: -668.9, wz: -309.0, yaw: 0.0, needSl: false },
+    busterminal: { name: '运城中心汽车站', desc: '城际客运枢纽 · 公交停靠区与长椅', wx: -1019.2, wz: -3157.7, yaw: 0.12, needSl: true }
   };
   const zlRef = landmarks.find(l => l.kind === 'zhonglou');
   const toWorld = (lx, lz) => {
