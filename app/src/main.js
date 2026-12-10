@@ -345,6 +345,9 @@ if (new URLSearchParams(location.search).get('sl') === '1') import('./ridge.js')
 if (new URLSearchParams(location.search).get('sl') === '1') import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
 if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
+if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && new URLSearchParams(location.search).get('sl') === '1') {
+  (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
+}
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -546,6 +549,7 @@ const weather = new Weather(scene, isMobile);
     const resnapSpot = () => {
       window.__syncGlbKitHeights?.();
       window.__syncWave3Heights?.();
+      window.__syncOuterFurniture?.();
       window.__cityLandmarks?.tick?.(id);
       if (Math.hypot(pos.x - wx, pos.z - wz) < 1.5) {
         const ny = groundAtW(pos.x, pos.z) + 0.1;
