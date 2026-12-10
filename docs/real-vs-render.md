@@ -113,6 +113,58 @@ These are not colour nits; they are form errors that FLIP punishes harder:
 4. the 跨湖大道 street section: yellow median barrier, tree rows, timber lamp posts;
 5. the 沿湖路 paving mosaic and street furniture.
 
+
+## 4b. The 抖音 clip the author sent (a much better reference than any web photo)
+
+The author sent a Douyin clip of 运城盐湖 (the "天空之镜" 航拍, 19.5 s, 720x1280, posted
+2024-12-06). It is worth more than every web photo collected so far, because it is 720p and
+because it shows the two things our renders get most wrong.
+
+**Fetching it.** The JSON APIs are behind an Argus signature check that rejects a datacenter IP
+(`Blocked by ArgusSecurityPlugin`), and the `v.douyin.com` share link resolves to
+`iesdouyin.com/share/video/<id>` which answers "抱歉出错了" from outside the region. The way
+through is a real browser: load `https://www.douyin.com/video/<id>` in Chromium with a phone
+user agent, read the `<video>` element's `currentSrc` (`m.douyin.com/aweme/v1/playwm/?...&video_id=...`),
+and download it through the browser session so the cookies and the Referer come with it. Then
+`ffmpeg -i clip.mp4 -vf "fps=1,scale=640:-2" frames/f_%02d.jpg`.
+
+**What the frames show** (20 frames at 1 fps; the clip is mirrored horizontally - the road text
+reads backwards - so left/right carries no information, the content does):
+
+* frames 1-6: the **湖心岛 plaza** from the air - a crescent of grey stone paving on the water,
+  a traditional balustrade along the edge, kidney-shaped lawn insets with mature trees, a white
+  salt sculpture, people walking, and the lake as a **perfect mirror** of the clouds;
+* frames 7-17: the **跨湖大道 from the air** - 4 lanes with a wide **green median planted with
+  trees**, **tree rows on both sides**, a lakeside **promenade with a balustrade, brown lamp
+  posts, small roofed buildings and parked cars**, the road paint repeating 限速 longitudinally,
+  a turquoise bus, a bridge at the far end, and the horizon **flat** - no mountain wall;
+* frames 18-20: the end card.
+
+**Region comparison** (frame 13 vs our `causeway_noon` baseline, same tool):
+
+| region | video | our render | dE00 |
+|---|---|---|---|
+| sky | #dadff3 | #a2b9cf | 12.4 |
+| water | #bcafbb | #6b8090 | **23.6** |
+| road | #4c5a8f | #676a69 | 20.5 |
+| horizon | #adbfe2 | #5c7a7f | 27.5 |
+
+**Read this with care**: the clip is a drone shot in late-afternoon light and the gate shot is
+noon from 45.8 m, so these numbers mix "we are the wrong colour" with "it is a different hour
+and a different height". They are not a clean error budget. What they do say, direction-free, is
+that our noon water (`#6b8090`, a deep slate blue) is much darker than the real mirror
+(`#bcafbb`, a bright pale sky reflection) and that our horizon band is a dark green-grey where
+the real one is bright sky.
+
+**The durable findings** are geometric, and they are the point of the clip:
+
+1. the 跨湖大道 is **not a bare carriageway** - it has a wide planted median, tree rows on both
+   sides, a lakeside promenade with railing and lamp posts, and buildings on the promenade;
+2. the 湖心岛 plaza is a **crescent stone deck with lawn insets, trees, a balustrade and white
+   salt sculptures** - our scene has a circular white platform and none of that furniture;
+3. the lake really is a **mirror** (the "天空之镜" is the reflection of the sky, not a blue
+   surface), so our mirror-water approach is right and its tone is too dark.
+
 ## Caveats
 
 - The photos are of the **same place, not the same spot**. The band comparison is a tone profile;
