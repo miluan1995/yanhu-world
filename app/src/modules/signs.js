@@ -165,8 +165,9 @@ export function cityFurniture(root, roads, heightAt, lighting) {
   return kit;
 }
 
-// ---------- 全城 N0 主次干道/支路国标街具补密（单挑/双挑路灯 + 110mm 人行护栏 + 阻车桩） ----------
+// ---------- 全城 N0 主次干道/支路国标街具全覆盖（单挑/双挑路灯 + 110mm 人行护栏 + 阻车桩） ----------
 // 跳过 JF 已覆盖的解放路 800 m 切片与钟楼 185 m 核心区，自动继承 ?propd=1 与 ?kitv=2 几何与磨损着色器。
+// 拆分 lampKit (400 m 块、保留日影) 与 railKit (300 m 块、关日影以防细竖杆锯齿与压帧率)，靠 FurnKit LOD 均匀覆盖全部 75.4 km 路网。
 export function cityStreetFurniture(root, roads, heightAt, lighting, placement = null, kitLay = null) {
   if (!Array.isArray(roads) || !roads.length) return null;
   const jfSkip = new Set([JF.a, ...JF.b]);
@@ -178,15 +179,16 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
     return o;
   };
   const DENY_Z = new Set(['WATER', 'SALT', 'AIR']);
-  const kit = registerSigns(new FurnKit({ name: 'city-m3', chunk: 500 }));
-  const lamp10 = kit.item('cobra', { h: 10 });
-  const lamp8 = kit.item('cobra', { h: 8 });
-  const lampDbl = kit.item('cobra', { h: 10, double: true });
-  const rail = kit.item('rail');
-  const bol = kit.item('bollard');
+  const lampKit = registerSigns(new FurnKit({ name: 'city-m3', chunk: 400, shadows: true }));
+  const railKit = new FurnKit({ name: 'city-m3-rail', chunk: 300, shadows: false });
+  const lamp10 = lampKit.item('cobra', { h: 10 });
+  const lamp8 = lampKit.item('cobra', { h: 8 });
+  const lampDbl = lampKit.item('cobra', { h: 10, double: true });
+  const bol = lampKit.item('bollard');
+  const rail = railKit.item('rail');
 
   let lamps = 0, railBays = 0, bollards = 0;
-  const MAX_LAMPS = 900, MAX_RAILS = 700, MAX_BOLLARDS = 300;
+  const MAX_LAMPS = 6000, MAX_RAILS = 14000, MAX_BOLLARDS = 4000;
   const canPlacePoint = (x, z, r = 0.75, jClear = 16) => {
     if (Math.hypot(x, z) < 185) return false;
     if (!placement) return true;
@@ -224,7 +226,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
         while (i < n - 1 && W.acc[i] < s) i++;
         return i;
       };
-      // 外侧人行道（p > 0）单挑灯 + 110mm 人行护栏 + 阻车桩
+      // 外侧人行道（p > 0）单挑灯 + 18m/12m 节奏 110mm 人行护栏 + 开口阻车桩
       for (const [sd, eArr, pArr] of [[1, eP, pP], [-1, eM, pM]]) {
         for (let s = 16; s <= W.len - 16 && lamps < MAX_LAMPS; s += 28) {
           const i = atIdx(s), ev = eArr[i], pv = pArr[i];
@@ -234,15 +236,15 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
           const [x, y, z, tx, tz] = W.at(s), rx = -tz * sd, rz = tx * sd;
           const lx = x + rx * off, lz = z + rz * off;
           if (canPlacePoint(lx, lz, 0.75, 16)) {
-            kit.add(lamp10, lx, y, lz, Math.atan2(-rz, rx));
+            lampKit.add(lamp10, lx, y, lz, Math.atan2(-rz, rx));
             lamps++;
           }
         }
         for (let s = 16; s + 2 <= W.len - 16 && (railBays < MAX_RAILS || bollards < MAX_BOLLARDS); s += 2) {
-          const mod = s % 30;
+          const rel = (s - 16) % 30;
           const i0 = atIdx(s), i1 = atIdx(s + 2);
           if (!(pArr[i0] > 0 && pArr[i1] > 0)) continue;
-          if (mod < 20 && railBays < MAX_RAILS) {
+          if (rel < 18 && railBays < MAX_RAILS) {
             const o0 = eArr[i0] + 0.18, o1 = eArr[i1] + 0.18;
             if (o0 <= pArr[i0] - 0.3 && o1 <= pArr[i1] - 0.3) {
               const [x0, y0, z0, tx0, tz0] = W.at(s), [x1, , z1, tx1, tz1] = W.at(s + 2);
@@ -250,17 +252,17 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
               const bx = x1 + (-tz1 * sd) * o1, bz = z1 + (tx1 * sd) * o1;
               const segLen = Math.hypot(bx - ax, bz - az);
               if (segLen >= 0.5 && segLen <= 3.5 && canPlaceRail((ax + bx) * 0.5, (az + bz) * 0.5)) {
-                kit.add(rail, ax, y0, az, Math.atan2(bx - ax, bz - az), segLen);
+                railKit.add(rail, ax, y0, az, Math.atan2(bx - ax, bz - az), segLen);
                 railBays++;
               }
             }
-          } else if ((mod === 20 || mod === 28) && bollards < MAX_BOLLARDS) {
+          } else if ((rel === 18 || rel === 28) && bollards < MAX_BOLLARDS) {
             const ob = eArr[i0] + 0.42;
             if (ob <= pArr[i0] - 0.3) {
               const [x0, y0, z0, tx0, tz0] = W.at(s);
               const bx = x0 + (-tz0 * sd) * ob, bz = z0 + (tx0 * sd) * ob;
               if (canPlacePoint(bx, bz, 0.55, 14)) {
-                kit.add(bol, bx, y0, bz, 0);
+                lampKit.add(bol, bx, y0, bz, 0);
                 bollards++;
               }
             }
@@ -276,7 +278,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
             const [x, y, z, tx, tz] = W.at(s), rx = -tz * sd, rz = tx * sd;
             const lx = x + rx * Math.abs(pv), lz = z + rz * Math.abs(pv);
             if (canPlacePoint(lx, lz, 0.75, 16)) {
-              kit.add(lampDbl, lx, y, lz, Math.atan2(-rz, rx));
+              lampKit.add(lampDbl, lx, y, lz, Math.atan2(-rz, rx));
               lamps++;
             }
             break;
@@ -300,38 +302,48 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
         const [x, y, z, tx, tz] = W.at(s), rx = -tz * sd, rz = tx * sd;
         const lx = x + rx * (hw + 0.48), lz = z + rz * (hw + 0.48);
         if (canPlacePoint(lx, lz, 0.75, 16)) {
-          kit.add(lampItem, lx, y, lz, Math.atan2(-rz, rx));
+          lampKit.add(lampItem, lx, y, lz, Math.atan2(-rz, rx));
           lamps++;
         }
       }
       if (isMain) {
         for (let s = 16; s + 2 <= W.len - 16 && (railBays < MAX_RAILS || bollards < MAX_BOLLARDS); s += 2) {
-          const mod = s % 30;
-          if (mod < 20 && railBays < MAX_RAILS) {
+          const rel = (s - 16) % 30;
+          if (rel < 18 && railBays < MAX_RAILS) {
             const [x0, y0, z0, tx0, tz0] = W.at(s), [x1, , z1, tx1, tz1] = W.at(s + 2);
             const ax = x0 + (-tz0 * sd) * (hw + 0.18), az = z0 + (tx0 * sd) * (hw + 0.18);
             const bx = x1 + (-tz1 * sd) * (hw + 0.18), bz = z1 + (tx1 * sd) * (hw + 0.18);
             const segLen = Math.hypot(bx - ax, bz - az);
             if (segLen >= 0.5 && segLen <= 3.5 && canPlaceRail((ax + bx) * 0.5, (az + bz) * 0.5)) {
-              kit.add(rail, ax, y0, az, Math.atan2(bx - ax, bz - az), segLen);
+              railKit.add(rail, ax, y0, az, Math.atan2(bx - ax, bz - az), segLen);
               railBays++;
             }
-          } else if ((mod === 20 || mod === 28) && bollards < MAX_BOLLARDS) {
+          } else if ((rel === 18 || rel === 28) && bollards < MAX_BOLLARDS) {
             const [x0, y0, z0, tx0, tz0] = W.at(s);
             const bx = x0 + (-tz0 * sd) * (hw + 0.42), bz = z0 + (tx0 * sd) * (hw + 0.42);
             if (canPlacePoint(bx, bz, 0.55, 14)) {
-              kit.add(bol, bx, y0, bz, 0);
+              lampKit.add(bol, bx, y0, bz, 0);
               bollards++;
             }
+          }
+        }
+      } else if (isSec) {
+        for (let s = 20; s <= W.len - 20 && bollards < MAX_BOLLARDS; s += 60) {
+          const [x0, y0, z0, tx0, tz0] = W.at(s);
+          const bx = x0 + (-tz0 * sd) * (hw + 0.42), bz = z0 + (tx0 * sd) * (hw + 0.42);
+          if (canPlacePoint(bx, bz, 0.55, 14)) {
+            lampKit.add(bol, bx, y0, bz, 0);
+            bollards++;
           }
         }
       }
     }
   }
 
-  const st = kit.build(root);
-  window.__m3city = { ...st, lamps, railBays, bollards };
-  const tick = () => { kit.night(lighting?.su?.sunPosition?.value); requestAnimationFrame(tick); };
+  const stL = lampKit.build(root);
+  const stR = railKit.build(root);
+  window.__m3city = { lamps, railBays, bollards, lampStats: stL, railStats: stR };
+  const tick = () => { lampKit.night(lighting?.su?.sunPosition?.value); requestAnimationFrame(tick); };
   tick();
-  return kit;
+  return { lampKit, railKit };
 }
