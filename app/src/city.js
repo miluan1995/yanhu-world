@@ -133,7 +133,8 @@ async function build(scene, { camera, base, mats }) {
         o.material = name === 'city_wall' ? mats.wallMat : mats.roofMat; if (name === 'city_wall') o.userData.cityWalls = true;
         o.castShadow = lod === 0; o.receiveShadow = true;
       } else if (name === 'city_ground') {
-        const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false; if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace; }
+        const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false; if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace;
+          m.map.repeat.set(1, -1); m.map.offset.set(0, 1); }   // build_city.py writes the ground UVs v-up (v = 1 - (z - tz0)/TS) but glTF textures load with flipY=false → without this the raster lands z-mirrored inside every tile
         if (gDetail) { m.onBeforeCompile = gDetail; m.userData.hookKey = 'city-ground-c5'; m.customProgramCacheKey = () => 'city-ground-c5'; }
         groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;
       } else if (name === 'city_vcw') {   // city-6/c8: LOD1 window grid uses per-building bay/floor in TEXCOORD_2
