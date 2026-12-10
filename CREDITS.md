@@ -233,3 +233,13 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/construction-cone.glb` | Kenney / StarAtNyte1 aether-assets (`CC0-1.0`) | 交通警示锥桶（波次二市政套件） |
 | `tools/city/github_direct_hospital_school_city_glbs_2026-12-09.json` | GitHub Search API 公开仓直链元数据清单（`polyfork-catalog` / `kit-cidade-lowpoly` 等开源索引） | 医院 57 件 / 东亚街景 56 件 / 16 栋现成建筑直链参考清单 |
 | `tools/city/build_city_atlas.py` | 本项目自研工具脚本（MIT / 无第三方限制） | 将 `data/plan/plan.geojson` 投影抽稀生成轻量 `app/public/data/city_atlas.json` |
+| `app/public/models/m4/buildings/hospital_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/hospital.glb，CC0-1.0，归底+Meshopt） | Wave-3 中心医院/人民医院配楼（CC0-1.0） |
+| `app/public/models/m4/buildings/escola_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/escola.glb，CC0-1.0，归底+Meshopt） | Wave-3 城区中小学教学楼（CC0-1.0） |
+| `app/public/models/m4/buildings/universidade_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/universidade.glb，CC0-1.0，归底+Meshopt） | Wave-3 运城学院/高校主楼（CC0-1.0） |
+| `app/public/models/m4/buildings/biblioteca_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/biblioteca.glb，CC0-1.0，归底+Meshopt） | Wave-3 公共图书馆（CC0-1.0） |
+| `app/public/models/m4/buildings/bombeiros_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/bombeiros.glb，CC0-1.0，归底+Meshopt） | Wave-3 消防救援站（CC0-1.0） |
+| `app/public/models/m4/buildings/posto_saude_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/posto_saude.glb，CC0-1.0，归底+Meshopt） | Wave-3 社区卫生服务站（CC0-1.0） |
+| `app/public/models/m4/buildings/prefeitura_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/prefeitura.glb，CC0-1.0，归底+Meshopt） | Wave-3 市政办公楼（CC0-1.0） |
+| `app/public/models/m4/buildings/shopping_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/shopping.glb，CC0-1.0，归底+Meshopt） | Wave-3 商业综合体副楼（CC0-1.0） |
+| `app/public/models/m4/buildings/mercado_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/mercado.glb，CC0-1.0，归底+Meshopt） | Wave-3 城区生鲜超市（CC0-1.0） |
+| `app/public/models/m4/buildings/loja_esquina_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/loja_esquina.glb，CC0-1.0，归底+Meshopt） | Wave-3 街角商业底商楼（CC0-1.0） |

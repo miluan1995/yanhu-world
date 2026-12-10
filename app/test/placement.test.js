@@ -131,3 +131,30 @@ test('allowedZones permits wall_mount in COM/CIV and blocks PARK wall_mount', ()
     deniedZones: ['PARK', 'GRN', 'WATER', 'SALT'],
   }).reason, 'zone_mismatch');
 });
+
+test('civic_bldg enforces CIV/COM land-use constraints and blocks PARK/WATER', () => {
+  const atlas = {
+    parcels: [
+      { lu: 'CIV', p: [[3400, -2300], [3600, -2300], [3600, -2100], [3400, -2100]] },
+      { lu: 'PARK', p: [[3700, -2300], [3900, -2300], [3900, -2100], [3700, -2100]] },
+    ],
+  };
+  const p = createPlacement({ atlas });
+  assert.equal(p.claim({
+    x: 3500, z: -2200, r: 15, tag: 'civic_bldg',
+    allowedZones: ['CIV'], deniedZones: ['WATER', 'SALT', 'AIR', 'PARK', 'GRN'],
+  }).ok, true);
+  assert.equal(p.claim({
+    x: 3800, z: -2200, r: 15, tag: 'civic_bldg',
+    allowedZones: ['CIV'], deniedZones: ['WATER', 'SALT', 'AIR', 'PARK', 'GRN'],
+  }).reason, 'zone_mismatch');
+});
+
+test('placed civic_bldg footprint prevents vehicles and trees from overlapping inside', () => {
+  const p = createPlacement();
+  assert.equal(p.claim({ x: 2850, z: -3150, r: 15.5, tag: 'civic_bldg' }).ok, true);
+  assert.equal(p.claim({ x: 2856, z: -3150, r: 2.5, tag: 'vehicle' }).reason, 'overlap');
+  assert.equal(p.claim({ x: 2864, z: -3150, r: 2.6, tag: 'tree' }).reason, 'overlap');
+  assert.equal(p.claim({ x: 2875, z: -3150, r: 2.5, tag: 'vehicle' }).ok, true);
+});
+

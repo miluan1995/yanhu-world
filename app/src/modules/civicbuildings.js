@@ -1,0 +1,209 @@
+// modules/civicbuildings.js — Wave-3 十栋 CC0-1.0 公共与商业建筑全城部署（日常游玩默认开，门禁镜头默认关，?wave3=0 关闭）
+// 接入 modules/placement.js 统一占位与 CIV/COM 用地约束，并在主城区/北部 DEM 就绪后自动贴合地面高度
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const SPECS = {
+  universidade: { file: 'universidade_opt.glb', scale: 6.8, baseSpan: 6.0, r: 22.0 },
+  hospital: { file: 'hospital_opt.glb', scale: 6.5, baseSpan: 4.0, r: 15.0 },
+  escola: { file: 'escola_opt.glb', scale: 6.5, baseSpan: 4.0, r: 15.0 },
+  prefeitura: { file: 'prefeitura_opt.glb', scale: 6.5, baseSpan: 4.0, r: 15.0 },
+  biblioteca: { file: 'biblioteca_opt.glb', scale: 7.0, baseSpan: 2.01, r: 9.0 },
+  bombeiros: { file: 'bombeiros_opt.glb', scale: 6.5, baseSpan: 2.0, r: 8.5 },
+  posto_saude: { file: 'posto_saude_opt.glb', scale: 6.5, baseSpan: 2.01, r: 8.5 },
+  shopping: { file: 'shopping_opt.glb', scale: 6.8, baseSpan: 3.9, r: 15.5 },
+  mercado: { file: 'mercado_opt.glb', scale: 6.8, baseSpan: 1.9, r: 8.5 },
+  loja_esquina: { file: 'loja_esquina_opt.glb', scale: 6.5, baseSpan: 1.92, r: 8.5 },
+};
+
+const CORE_LANDMARK_CENTERS = [
+  [3240.8, -2653.8], // 运城博物馆
+  [2976.6, -3139.5], // 运城万达广场
+  [-546.5, -1291.0], // 运城站
+  [643.6, -1437.9], // 南风广场
+  [-1222.9, -9386.6], // 运城北站
+  [4145.9, -11347.4], // 运城盐湖国际机场
+];
+
+const HERO_ANCHORS = [
+  // P8 运城学院大学城组团（传送落地在正前方 (-6167.9, -12111.0)，正面朝北望向三栋教学与图书馆建筑）
+  { key: 'universidade', x: -6167.9, z: -12155.7, yaw: 0, scale: 6.8, r: 22 },
+  { key: 'escola', x: -6228.0, z: -12150.0, yaw: 0, scale: 6.2, r: 14 },
+  { key: 'biblioteca', x: -6112.0, z: -12150.0, yaw: 0, scale: 6.8, r: 9 },
+  // P5 运城市中心医院主楼与社区服务站（位于 SPOTS.hospital 与救护车北后方 26 m）
+  { key: 'hospital', x: 3478.0, z: -2240.0, yaw: 0.35, scale: 6.5, r: 15 },
+  { key: 'posto_saude', x: 3522.0, z: -2236.0, yaw: 0.35, scale: 6.4, r: 8.5 },
+  // N0 盐湖区人民医院（位于急救车与防撞通道北后方 26 m）
+  { key: 'hospital', x: -406.1, z: -640.0, yaw: 0, scale: 5.6, r: 13 },
+  // P5 万达广场周边商业组团（严格避让万达与博物馆净空区）
+  { key: 'shopping', x: 2850.0, z: -3150.0, yaw: -1.31, scale: 6.8, r: 15.5 },
+  { key: 'mercado', x: 2910.0, z: -3255.0, yaw: -1.31, scale: 6.8, r: 8.5 },
+  { key: 'loja_esquina', x: 3085.0, z: -3040.0, yaw: -1.31, scale: 6.5, r: 8.5 },
+  // P4/P5 城区配套市政与消防站
+  { key: 'prefeitura', x: 1680.3, z: -743.4, yaw: 0, scale: 6.5, r: 15 },
+  { key: 'bombeiros', x: 1309.3, z: -702.4, yaw: 0.15, scale: 6.5, r: 8.5 },
+];
+
+export async function init(scene, { atlas = null, heightAt, lighting, placement } = {}) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const M4B = import.meta.env.BASE_URL + 'models/m4/buildings/';
+
+  const sampleY = (x, z) => {
+    const cy = window.__city?.heightAt?.(x, z);
+    if (Number.isFinite(cy)) return cy;
+    if (z < -6500) {
+      const dy = window.__lmDistrictH?.(x, z);
+      if (Number.isFinite(dy)) return dy;
+    }
+    const hy = typeof heightAt === 'function' ? heightAt(x, z) : 0;
+    return Number.isFinite(hy) ? hy : 0;
+  };
+
+  const slots = Object.fromEntries(Object.keys(SPECS).map(k => [k, []]));
+  const tryPlace = (key, x, z, yaw, scale, opts = {}) => {
+    const spec = SPECS[key];
+    if (!spec) return false;
+    const sc = scale ?? spec.scale;
+    const rad = opts.r ?? (spec.baseSpan * sc * 0.52);
+    if (placement) {
+      const res = placement.claim({
+        x,
+        z,
+        r: rad,
+        tag: 'civic_bldg',
+        owner: 'civicbuildings.js',
+        allowCore: false,
+        allowBuilding: true,
+        junctionClear: opts.junctionClear ?? 16,
+        allowedZones: opts.allowedZones ?? null,
+        deniedZones: opts.deniedZones ?? ['WATER', 'SALT', 'AIR', 'PARK', 'GRN'],
+      });
+      if (!res.ok) return false;
+    }
+    slots[key].push({ x, y: sampleY(x, z) - 0.05, z, yaw, scale: sc });
+    return true;
+  };
+
+  // 1) 层 A：重点公建与商业组团精确落位
+  for (const h of HERO_ANCHORS) {
+    tryPlace(h.key, h.x, h.z, h.yaw, h.scale, { r: h.r, junctionClear: 14 });
+  }
+
+  // 2) 层 B：基于全城细颗粒 CIV / COM 地块自动匹配建筑原型
+  const CIV_CYCLE = ['escola', 'hospital', 'prefeitura', 'biblioteca', 'bombeiros', 'posto_saude'];
+  const COM_CYCLE = ['shopping', 'mercado', 'loja_esquina'];
+  let civIdx = 0;
+  let comIdx = 0;
+  if (Array.isArray(atlas?.parcels)) {
+    for (const p of atlas.parcels) {
+      if ((p.lu !== 'CIV' && p.lu !== 'COM') || !Array.isArray(p.p) || p.p.length < 3) continue;
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [px, pz] of p.p) {
+        if (px < x0) x0 = px;
+        if (px > x1) x1 = px;
+        if (pz < z0) z0 = pz;
+        if (pz > z1) z1 = pz;
+      }
+      const cx = (x0 + x1) * 0.5;
+      const cz = (z0 + z1) * 0.5;
+      const minSpan = Math.min(x1 - x0, z1 - z0);
+      if (minSpan < 26) continue;
+      if (Math.hypot(cx, cz) < 220) continue;
+      if (CORE_LANDMARK_CENTERS.some(([lx, lz]) => Math.hypot(cx - lx, cz - lz) < 120)) continue;
+
+      const key = p.lu === 'CIV'
+        ? CIV_CYCLE[civIdx++ % CIV_CYCLE.length]
+        : COM_CYCLE[comIdx++ % COM_CYCLE.length];
+      const spec = SPECS[key];
+      const maxScale = (minSpan * 0.45) / spec.baseSpan;
+      const sc = Math.max(4.2, Math.min(spec.scale, maxScale));
+      const yaw = ((Math.abs(Math.round(cx)) % 4) * Math.PI) * 0.5;
+      tryPlace(key, cx, cz, yaw, sc, {
+        junctionClear: 18,
+        allowedZones: [p.lu],
+        deniedZones: ['WATER', 'SALT', 'AIR', 'PARK', 'GRN'],
+      });
+    }
+  }
+
+  const root = new THREE.Group();
+  root.name = 'm4_wave3_civic_buildings';
+  scene.add(root);
+
+  const updaters = [];
+  const loadInstanced = async (key) => {
+    const spec = SPECS[key];
+    const list = slots[key];
+    if (!spec || !list?.length) return;
+    window.__yhPending = (window.__yhPending || 0) + 1;
+    try {
+      const gltf = await loader.loadAsync(M4B + spec.file);
+      gltf.scene.updateMatrixWorld(true);
+      const sceneBox = new THREE.Box3().setFromObject(gltf.scene);
+      const yOffset = Number.isFinite(sceneBox.min.y) ? -sceneBox.min.y : 0;
+      const parts = [];
+      gltf.scene.traverse(o => {
+        if (o.isMesh) {
+          const g = o.geometry.clone();
+          g.applyMatrix4(o.matrixWorld);
+          if (yOffset) g.translate(0, yOffset, 0);
+          parts.push({ geo: g, mat: o.material });
+        }
+      });
+      const dummy = new THREE.Object3D();
+      const meshes = [];
+      for (const { geo, mat } of parts) {
+        const im = new THREE.InstancedMesh(geo, mat, list.length);
+        im.castShadow = true;
+        im.receiveShadow = true;
+        for (let i = 0; i < list.length; i++) {
+          const rec = list[i];
+          dummy.position.set(rec.x, rec.y, rec.z);
+          dummy.rotation.set(0, rec.yaw, 0);
+          dummy.scale.setScalar(rec.scale);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        root.add(im);
+        meshes.push(im);
+      }
+      updaters.push(() => {
+        for (let i = 0; i < list.length; i++) {
+          const rec = list[i];
+          const ny = sampleY(rec.x, rec.z) - 0.05;
+          if (Math.abs(ny - rec.y) > 0.08 && Math.abs(ny - rec.y) < 120) {
+            rec.y = ny;
+            dummy.position.set(rec.x, rec.y, rec.z);
+            dummy.rotation.set(0, rec.yaw, 0);
+            dummy.scale.setScalar(rec.scale);
+            dummy.updateMatrix();
+            for (const im of meshes) {
+              im.setMatrixAt(i, dummy.matrix);
+              im.instanceMatrix.needsUpdate = true;
+            }
+          }
+        }
+      });
+    } catch (e) {
+      console.warn('civicbuildings load failed:', key, e?.message || e);
+    } finally {
+      window.__yhPending--;
+    }
+  };
+
+  await Promise.all(Object.keys(SPECS).map(loadInstanced));
+  lighting?.register?.(root);
+
+  const syncHeights = () => updaters.forEach(fn => fn());
+  setTimeout(syncHeights, 2000);
+  setTimeout(syncHeights, 6000);
+
+  window.__wave3Stats = {
+    byType: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.length])),
+    total: Object.values(slots).reduce((acc, v) => acc + v.length, 0),
+  };
+  return window.__wave3Stats;
+}

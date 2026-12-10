@@ -40,7 +40,7 @@ POI_RULES = [
     ("圣惠", "park", None),
     ("盐湖园", "park", None),
     ("盐湖景区", "park", None),
-    ("运城学院", "civic", None),
+    ("运城学院", "civic", "college"),
 ]
 
 KEEP_ZONE_LU = {"PARK", "GRN", "WATER", "SALT", "AIR", "CIV", "COM", "OLD", "RES", "VIL", "IND"}

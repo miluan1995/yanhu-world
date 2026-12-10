@@ -190,7 +190,8 @@ export function createPlacement({
 
   const minPairDist = (tagA, rA, tagB, rB) => {
     let minD = rA + rB;
-    if (tagA === 'busstop' && tagB === 'busstop') minD = Math.max(minD, 55);
+    if (tagA === 'civic_bldg' || tagB === 'civic_bldg') minD = Math.max(minD, rA + rB + 1.5);
+    else if (tagA === 'busstop' && tagB === 'busstop') minD = Math.max(minD, 55);
     else if (tagA === 'busstop' || tagB === 'busstop') minD = Math.max(minD, 6.0);
     else if (tagA === 'vehicle' && tagB === 'vehicle') minD = Math.max(minD, 7.5);
     else if (tagA === 'tree' && tagB === 'tree') minD = Math.max(minD, 5.5);

@@ -311,15 +311,17 @@ buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heigh
 const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
 const _WANT_MAP = _IS_SHOT ? _QPLAY.get('map') === '1' : _QPLAY.get('map') !== '0';
 const _WANT_BUS = _QPLAY.get('busst') === '1' || (!_IS_SHOT && _QPLAY.get('busst') !== '0');
+const _WANT_WAVE3 = _QPLAY.get('wave3') === '1' || (!_IS_SHOT && _QPLAY.get('wave3') !== '0');
 const _WANT_YCTEX = _QPLAY.get('yctex') === '1' || (!_IS_SHOT && _QPLAY.get('yctex') !== '0');
 const _WANT_GLBKIT = _QPLAY.get('glbkit') === '1' || (!_IS_SHOT && _QPLAY.get('glbkit') !== '0');
-const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT) ? await fetch(BASE + 'city_atlas.json').then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
-const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT)
+const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT) ? await fetch(BASE + 'city_atlas.json').then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
+const placement = (_WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT)
   ? (await import('./modules/placement.js')).createPlacement({ roads, colGrid, atlas: _CITY_ATLAS, landmarks })
   : null;
 if (placement) window.__yhPlacement = placement;
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
-if (_WANT_BUS) await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });   // M4 busstop: 运城现代公交候车亭（先于 glbkit/yctex 占位）
+if (_WANT_BUS) await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });   // M4 busstop: 运城现代公交候车亭（先于 civicbuildings/glbkit 占位）
+if (_WANT_WAVE3) await (await import('./modules/civicbuildings.js')).init(scene, { atlas: _CITY_ATLAS, heightAt, lighting, placement });   // Wave-3: 10 栋 CC0-1.0 公共与商业建筑全城部署（先占位再由街具避让）
 if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
 if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement });   // M4 glbkit: CC0 真实低模车流与市政街具
 if (placement) window.__yhPlacementStats = placement.stats();
@@ -504,7 +506,8 @@ const weather = new Weather(scene, isMobile);
     airport:  { name: '运城盐湖国际机场', desc: '展翅钛银航站楼 · 可步入出发大厅', wx: 4152.9, wz: -11297.9, yaw: 0.14, needSl: true },
     hospital: { name: '运城市中心医院', desc: '河东急救医疗中心 · 救护车与防撞通道', wx: 3487.8, wz: -2213.8, yaw: 0.35, needSl: true },
     peoplespark: { name: '运城人民公园', desc: '老城绿肺休闲广场 · 长椅与松林小径', wx: -668.9, wz: -309.0, yaw: 0.0, needSl: false },
-    busterminal: { name: '运城中心汽车站', desc: '城际客运枢纽 · 公交停靠区与长椅', wx: -1019.2, wz: -3157.7, yaw: 0.12, needSl: true }
+    busterminal: { name: '运城中心汽车站', desc: '城际客运枢纽 · 公交停靠区与长椅', wx: -1019.2, wz: -3157.7, yaw: 0.12, needSl: true },
+    college: { name: '运城学院', desc: '西北大学城主校区 · 教学楼与图书馆组团', wx: -6167.9, wz: -12111.0, yaw: 0.0, needSl: true }
   };
   const zlRef = landmarks.find(l => l.kind === 'zhonglou');
   const toWorld = (lx, lz) => {
