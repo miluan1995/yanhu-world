@@ -170,8 +170,11 @@ def main():
 
     if a.selftest:
         return selftest()
-    if not (a.render and a.matid and a.legend and a.reference and a.region):
+    if not (a.render and a.reference and a.region):
         ap.print_help()
+        return 2
+    if bool(a.matid) != bool(a.legend):
+        print('--matid and --legend go together', file=sys.stderr)
         return 2
 
     render = load_rgb(a.render)
@@ -204,9 +207,11 @@ def main():
     lines = ['| region | photo median | photo Lab | our render there | dE00 (region) | closest surface | dE00 |',
              '|---|---|---|---|---|---|---|']
     for r in rows:
-        lines.append('| %s | %s | %s | %s | %.1f | %s | %.1f |' % (
+        lines.append('| %s | %s | %s | %s | %s | %s | %s |' % (
             r['region'], r['photo_hex'], r['photo_lab'], r['render_region_hex'],
-            r['render_region_dE00'], r['closest'], r['closest_dE00']))
+            ('%.1f' % r['render_region_dE00']) if r['render_region_dE00'] is not None else '-',
+            r['closest'] or '-',
+            ('%.1f' % r['closest_dE00']) if r.get('closest_dE00') is not None else '-'))
     lines.append('')
     lines.append('per-surface detail')
     for r in rows:
@@ -220,9 +225,11 @@ def main():
     with open(os.path.join(outdir, 'place_colour.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
     for r in rows:
-        print('%-14s photo %s  our region %s  dE %5.1f   closest: %s (dE %.1f)' % (
-            r['region'], r['photo_hex'], r['render_region_hex'], r['render_region_dE00'],
-            r['closest'], r['closest_dE00']))
+        print('%-14s photo %s  our region %s  dE %s   closest: %s (dE %s)' % (
+            r['region'], r['photo_hex'], r['render_region_hex'],
+            ('%.1f' % r['render_region_dE00']) if r['render_region_dE00'] is not None else '-',
+            r['closest'] or '-',
+            ('%.1f' % r['closest_dE00']) if r.get('closest_dE00') is not None else '-'))
     print('wrote', os.path.join(outdir, 'place_colour.md'))
     return 0
 
