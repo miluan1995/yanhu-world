@@ -209,12 +209,12 @@ Python 移植），均为本仓库自写代码。
 ## 核心可步入地标 3D GLB 与 M4 街具包（`?lm6=1` / `?glbkit=1`）
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
-| `app/public/models/landmarks/yuncheng_museum.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制；公开尺度参照 `tools/city/web_task3_landmarks_2026-12-08.json`） | 运城博物馆 v5.1 可步入室内外一体地标模型（56,392 面） |
-| `app/public/models/landmarks/yuncheng_wanda.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制；公开尺度 24 m / 正负零 367.10 m） | 运城万达广场 v5.1 三层挑空中庭可步入商业综合体（30,878 面） |
-| `app/public/models/landmarks/yuncheng_station.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制） | 运城站 + 站前关公雕塑广场 v4 可步入候车大厅地标（30,718 面） |
-| `app/public/models/landmarks/nanfeng_sculpture.glb` | 本项目自研 Blender 资产（MIT / 无第三方限制） | 南风广场核心主雕塑 v1 地标（5,396 面） |
-| `app/public/models/landmarks/yuncheng_north_station.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制） | 运城北站 v5.1 高铁站房可步入候车厅地标（43,664 面） |
-| `app/public/models/landmarks/yuncheng_airport.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制） | 运城盐湖国际机场航站楼 v2 可步入出发大厅地标（26,308 面） |
+| `app/public/models/landmarks/yuncheng_museum.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制；公开尺度参照 `tools/city/web_task3_landmarks_2026-12-08.json`；经 `gltfpack -cc -kn` Meshopt 压缩） | 运城博物馆 v5.1 可步入室内外一体地标模型（56,392 面，3.19 MB） |
+| `app/public/models/landmarks/yuncheng_wanda.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制；公开尺度 24 m / 正负零 367.10 m；经 `gltfpack -cc -kn` Meshopt 压缩） | 运城万达广场 v5.1 三层挑空中庭可步入商业综合体（30,878 面，1.10 MB） |
+| `app/public/models/landmarks/yuncheng_station.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制；经 `gltfpack -cc -kn` Meshopt 压缩） | 运城站 + 站前关公雕塑广场 v4 可步入候车大厅地标（30,718 面，2.47 MB） |
+| `app/public/models/landmarks/nanfeng_sculpture.glb` | 本项目自研 Blender 资产（MIT / 无第三方限制；经 `gltfpack -cc -kn` Meshopt 压缩） | 南风广场核心主雕塑 v1 地标（5,396 面，0.04 MB） |
+| `app/public/models/landmarks/yuncheng_north_station.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制；经 `gltfpack -cc -kn` Meshopt 压缩） | 运城北站 v5.1 高铁站房可步入候车厅地标（43,664 面，2.44 MB） |
+| `app/public/models/landmarks/yuncheng_airport.glb` | 本项目自研 Blender PBR 资产（MIT / 无第三方限制；经 `gltfpack -cc -kn` Meshopt 压缩） | 运城盐湖国际机场航站楼 v2 可步入出发大厅地标（26,308 面，1.18 MB） |
 | `app/public/models/m4/onibus_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `tools/blender/blender_m4_optimize_glb.py` 归底优化） | M4 城市公交车低模（CC0-1.0） |
 | `app/public/models/m4/carro_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 家用轿车低模（CC0-1.0） |
 | `app/public/models/m4/carro_eletrico_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 新能源车低模（CC0-1.0） |
