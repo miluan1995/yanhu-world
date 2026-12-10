@@ -781,7 +781,7 @@ function main() {
   }
 
   // =========================================================================
-  // Pass 5b：基于真实公交站点与路缘泊位解算全城公交停靠区与出租车临停区（严格避让护栏/绿篱/灯杆/建筑）
+  // Pass 5b：基于真实公交站点与路缘泊位解算全城公交停靠区与出租车临停区（位于外侧机动车道贴边，严禁压占人行道/树池/站亭）
   // =========================================================================
   const HUB_CENTERS = [
     [0, 0], [305, -60], [643.6, -1437.9], [-546.5, -1291.0],
@@ -795,25 +795,32 @@ function main() {
     }
     return best;
   };
-  const bayClear = (vx, vz, tx, tz, halfLen, latOff, checkBusDist, railClear = 2.6) => {
+  const pointNonCarriageClear = (px, pz) => {
+    if (hitsInterchangeOrJunction(px, pz, 20)) return false;
+    if (hitsBuilding(px, pz, 1.5)) return false;
+    if (blocksEntrance(px, pz)) return false;
+    if (hitsProtectedZone(px, pz)) return false;
+    return true;
+  };
+  const bayClear = (vx, vz, tx, tz, halfLen, latOff, checkBusDist) => {
     const fpx = vx + tx * halfLen, fpz = vz + tz * halfLen;
     const rpx = vx - tx * halfLen, rpz = vz - tz * halfLen;
-    if (!isPointLegal(vx, vz) || !isPointLegal(fpx, fpz) || !isPointLegal(rpx, rpz)) return false;
-    if (hitsInterchangeOrJunction(vx, vz, 18)) return false;
-    if (lampHash.hasNearPoint(vx, vz, 2.5) || treeHash.hasNearPoint(vx, vz, 2.8) || poleHash.hasNearPoint(vx, vz, 2.5)) return false;
-    if (gantryColHash.hasNearPoint(vx, vz, 4.0) || signalHash.hasNearPoint(vx, vz, 10)) return false;
-    if (railHash.hasNearPoint(vx, vz, railClear) || bollardHash.hasNearPoint(vx, vz, 2.2) || hedgeHash.hasNearPoint(vx, vz, 2.2)) return false;
+    if (!hitsCarriageway(vx, vz, -0.05)) return false;
+    if (!pointNonCarriageClear(vx, vz) || !pointNonCarriageClear(fpx, fpz) || !pointNonCarriageClear(rpx, rpz)) return false;
+    if (signalHash.hasNearPoint(vx, vz, 12) || gantryColHash.hasNearPoint(vx, vz, 6.0)) return false;
+    if (lampHash.hasNearPoint(vx, vz, 1.5) || treeHash.hasNearPoint(vx, vz, 2.2) || poleHash.hasNearPoint(vx, vz, 1.8)) return false;
     if (checkBusDist > 0 && busHash.hasNearPoint(vx, vz, checkBusDist)) return false;
     if (vehBayHash.hasNearPoint(vx, vz, latOff)) return false;
     return true;
   };
 
   for (const bs of busStopMeta) {
+    if (bs.effHw < 4.5) continue;
     let placed = null;
-    for (const dS of [5.0, -5.0, 12.0, -12.0, 16.0, -16.0]) {
-      const vx = bs.roadX + bs.tx * dS + bs.rx * (bs.effHw + 0.55);
-      const vz = bs.roadZ + bs.tz * dS + bs.rz * (bs.effHw + 0.55);
-      if (!bayClear(vx, vz, bs.tx, bs.tz, 4.6, 45, 4.8, 2.1)) continue;
+    for (const dS of [0, 4.0, -4.0]) {
+      const vx = bs.roadX + bs.tx * dS + bs.rx * (bs.effHw - 1.65);
+      const vz = bs.roadZ + bs.tz * dS + bs.rz * (bs.effHw - 1.65);
+      if (!bayClear(vx, vz, bs.tx, bs.tz, 4.8, 35, 0)) continue;
       placed = {
         x: Number(vx.toFixed(2)),
         z: Number(vz.toFixed(2)),
@@ -839,8 +846,9 @@ function main() {
       for (const sd of [1, -1]) {
         const [x, z, tx, tz] = F.at(s);
         const effHw = localEffHw(x, z, r.hw);
+        if (effHw < 4.0) continue;
         const rx = -tz * sd, rz = tx * sd;
-        const vx = x + rx * (effHw + 0.65), vz = z + rz * (effHw + 0.65);
+        const vx = x + rx * (effHw - 1.15), vz = z + rz * (effHw - 1.15);
         if (!bayClear(vx, vz, tx, tz, 2.3, 180, 20)) continue;
         picked = {
           x: Number(vx.toFixed(2)),

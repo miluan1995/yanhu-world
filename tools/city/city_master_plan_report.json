@@ -54,8 +54,8 @@
     "bollards": 27387,
     "bins": 3000,
     "fences_xiaoqu": 728,
-    "bus_bays": 450,
-    "taxi_stands": 99
+    "bus_bays": 471,
+    "taxi_stands": 369
   },
   "by_area": {
     "P2": {
@@ -70,7 +70,8 @@
       "bollards": 756,
       "bins": 83,
       "fences_xiaoqu": 479,
-      "bus_bays": 10
+      "bus_bays": 10,
+      "taxi_stands": 6
     },
     "P8": {
       "signals": 13,
@@ -84,8 +85,8 @@
       "bollards": 5533,
       "bins": 615,
       "fences_xiaoqu": 4,
-      "bus_bays": 86,
-      "taxi_stands": 5
+      "bus_bays": 92,
+      "taxi_stands": 27
     },
     "P7": {
       "signals": 37,
@@ -99,8 +100,8 @@
       "bollards": 3164,
       "bins": 349,
       "fences_xiaoqu": 15,
-      "bus_bays": 53,
-      "taxi_stands": 20
+      "bus_bays": 54,
+      "taxi_stands": 57
     },
     "P5": {
       "signals": 39,
@@ -113,8 +114,8 @@
       "rails_ped": 15242,
       "bollards": 3076,
       "bins": 351,
-      "bus_bays": 57,
-      "taxi_stands": 25
+      "bus_bays": 58,
+      "taxi_stands": 91
     },
     "P6": {
       "signals": 10,
@@ -129,7 +130,7 @@
       "bins": 298,
       "fences_xiaoqu": 82,
       "bus_bays": 42,
-      "taxi_stands": 23
+      "taxi_stands": 54
     },
     "P4": {
       "signals": 7,
@@ -143,8 +144,8 @@
       "bollards": 895,
       "bins": 82,
       "fences_xiaoqu": 141,
-      "bus_bays": 11,
-      "taxi_stands": 1
+      "bus_bays": 10,
+      "taxi_stands": 6
     },
     "N0": {
       "signals": 6,
@@ -158,8 +159,8 @@
       "rails_ped": 5436,
       "bins": 165,
       "fences_xiaoqu": 4,
-      "bus_bays": 20,
-      "taxi_stands": 14
+      "bus_bays": 21,
+      "taxi_stands": 44
     },
     "P9": {
       "signals": 1,
@@ -172,7 +173,8 @@
       "rails_ped": 4286,
       "bollards": 918,
       "bins": 92,
-      "bus_bays": 17
+      "bus_bays": 20,
+      "taxi_stands": 14
     },
     "OUT": {
       "signals": 2,
@@ -185,8 +187,8 @@
       "rails_ped": 32988,
       "bollards": 6436,
       "bins": 713,
-      "bus_bays": 117,
-      "taxi_stands": 8
+      "bus_bays": 127,
+      "taxi_stands": 41
     },
     "P10": {
       "bus_stops": 31,
@@ -199,7 +201,7 @@
       "bollards": 2052,
       "bins": 214,
       "bus_bays": 31,
-      "taxi_stands": 1
+      "taxi_stands": 17
     },
     "P1": {
       "bus_stops": 6,
@@ -211,7 +213,8 @@
       "rails_ped": 935,
       "bins": 20,
       "fences_xiaoqu": 3,
-      "bus_bays": 5
+      "bus_bays": 5,
+      "taxi_stands": 4
     },
     "P3": {
       "bus_stops": 1,
@@ -223,7 +226,7 @@
       "bollards": 84,
       "bins": 18,
       "bus_bays": 1,
-      "taxi_stands": 2
+      "taxi_stands": 8
     }
   }
 }

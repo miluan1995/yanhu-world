@@ -253,6 +253,7 @@ function main() {
 
   const violations = {
     on_carriageway_violations: 0,
+    off_carriageway_vehicle_violations: 0,
     in_interchange_flare_violations: 0,
     inside_building_violations: 0,
     blocking_entrance_violations: 0,
@@ -264,7 +265,16 @@ function main() {
 
   for (const pt of checkPoints) {
     const { cat, x, z } = pt;
-    if (cat !== 'gantry_span') {
+    if (cat === 'bus_bays' || cat === 'taxi_stands') {
+      let onRoad = false;
+      for (const s of roadHash.queryBox(x, z, 15)) {
+        if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < s[4] * s[4]) { onRoad = true; break; }
+      }
+      if (!onRoad) {
+        violations.off_carriageway_vehicle_violations++;
+        if (samples.length < 10) samples.push({ type: 'off_road_veh', cat, x, z });
+      }
+    } else if (cat !== 'gantry_span') {
       for (const s of roadHash.queryBox(x, z, 15)) {
         const lim = s[4] + 0.25;
         if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < lim * lim) {
