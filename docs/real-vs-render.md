@@ -165,6 +165,49 @@ the real one is bright sky.
 3. the lake really is a **mirror** (the "天空之镜" is the reflection of the sky, not a blue
    surface), so our mirror-water approach is right and its tone is too dark.
 
+
+## 4c. The satellite check moves the problem upstream
+
+Esri z19 (0.244 m/px) around the four salt-lake gate cameras - the red ring is the camera
+position, the crop is 4x4 tiles = 250 m across:
+
+* **causeway_noon** (111.00051, 34.99565): the real 跨湖大堤 is there, running roughly N-S, but
+  **the camera sits in the water about 150 m east of the road**. Looking south, the road should
+  appear to one side of the frame; our render puts it dead centre. The lake around it is
+  **olive-green shallow water**, with pale salt streaks, not a blue mirror.
+* **aerial_noon** (110.99941, 34.98467): flat olive-brown shallows, nothing else within 250 m.
+  **No salt-pan grid here** - the pans are in the north part of the lake, near the city. The
+  "aerial should be a grid of evaporation ponds" reading came from a photo of the *north* salt
+  works and does not apply to this camera.
+* **platform_noon** (111.00210, 34.98666) and **eye_noon** (111.00405, 34.98256): the same flat
+  olive shallows. **No circular platform, no boardwalk, no island within 250 m.**
+
+So two earlier readings in this note have to be corrected:
+
+1. the lake is a mirror **only at a low sun angle** - that is what the "天空之镜" clip shows, and
+   the clip is a late-afternoon drone shot. At noon the body colour dominates: olive-green
+   brownish shallows, which is exactly what the satellite shows and what our noon renders get
+   wrong (they paint a bright blue mirror with cloud reflections);
+2. the salt-pan grid is real, but it belongs to the **north** salt works near the city, not to the
+   strip our salt-lake cameras are placed in.
+
+And the reason this is possible at all is in the shot list: every one of these cameras is marked
+**【估】** - estimated, never solved against a reference frame. Our salt-lake gate shots are
+framing an imagined salt lake. That is why the FLIP numbers on them are large, and why no amount
+of material tuning will fix them.
+
+**What this implies for the plan.** The order has to be:
+
+1. pick, per gate shot, the **real frame to be the reference** (the author's own photo, or a web
+   frame that shows the same spot - the clip is usable for the 跨湖大道 and the island plaza);
+2. **solve the camera** against that frame - position, heading, height, focal - the same solve the
+   cine README already calls for ("every value marked 【估】 is an estimate until the camera solve
+   against the reference stills is done");
+3. only then tune materials, and only then measure FLIP.
+
+Until step 2 happens, the colour numbers in this note are a *tolerance* measurement, not an
+error budget.
+
 ## Caveats
 
 - The photos are of the **same place, not the same spot**. The band comparison is a tone profile;
