@@ -376,13 +376,17 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
 
     g.font = `600 ${12.5 * dpr}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
     const labelBoxes = [];
+    const dotBoxes = [];
     hitPois = [];
     const hitsBox = (x0, y0, x1, y1) => labelBoxes.some(b => x0 < b.x1 && x1 > b.x0 && y0 < b.y1 && y1 > b.y0);
-    // 优先排布可点击直达的地标，再排其余辅助地标，防止文字挤叠成一团
+    // 优先排布可点击直达的地标，再排其余辅助地标；极远全城缩放时跳过密集次要圆点避免挤成一团
     const ordered = [...lms].sort((a, b) => (b.spot ? 1 : 0) - (a.spot ? 1 : 0));
+    const sparseFar = fv.s < 0.08;
     for (const l of ordered) {
       const q = worldToScreen(v, l.x, l.z);
       if (q.u < -30 || q.u > W + 30 || q.v < -30 || q.v > H + 30) continue;
+      if (sparseFar && !l.spot && dotBoxes.some(d => Math.hypot(q.u - d.u, q.v - d.v) < 14 * dpr)) continue;
+      dotBoxes.push({ u: q.u, v: q.v });
       hitPois.push({ u: q.u, v: q.v, poi: l });
       const rad = (l.spot ? 6.5 : 5.0) * dpr;
       g.beginPath(); g.arc(q.u, q.v, rad, 0, 7);
@@ -390,8 +394,8 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
       g.lineWidth = (l.spot ? 2.2 : 1.5) * dpr; g.strokeStyle = l.spot ? '#ffe599' : '#fff'; g.stroke();
       const tw = g.measureText(l.name).width;
       const lx0 = q.u + 9 * dpr, ly0 = q.v - 8 * dpr, lx1 = lx0 + tw + 6 * dpr, ly1 = ly0 + 16 * dpr;
-      if (!hitsBox(lx0, ly0, lx1, ly1)) {
-        labelBoxes.push({ x0: lx0, y0: ly0, x1: lx1, y1: ly1 });
+      if (!hitsBox(lx0 - 6 * dpr, ly0 - 4 * dpr, lx1 + 6 * dpr, ly1 + 4 * dpr)) {
+        labelBoxes.push({ x0: lx0 - 6 * dpr, y0: ly0 - 4 * dpr, x1: lx1 + 6 * dpr, y1: ly1 + 4 * dpr });
         g.lineWidth = 3 * dpr; g.strokeStyle = '#000c'; g.strokeText(l.name, lx0, q.v);
         g.fillStyle = l.spot ? '#fff8dc' : '#fff'; g.fillText(l.name, lx0, q.v);
       }

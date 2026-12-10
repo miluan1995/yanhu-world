@@ -540,6 +540,21 @@ const weather = new Weather(scene, isMobile);
     const pe = document.getElementById('place'); if (pe) pe.textContent = sp.name;
     tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on');
     showToast(sp.name, sp.desc);
+    const resnapSpot = () => {
+      window.__syncGlbKitHeights?.();
+      window.__syncWave3Heights?.();
+      window.__cityLandmarks?.tick?.(id);
+      if (Math.hypot(pos.x - wx, pos.z - wz) < 1.5) {
+        const ny = groundAtW(pos.x, pos.z) + 0.1;
+        if (Math.abs(ny - pos.y) > 0.12 && Math.abs(ny - pos.y) < 120) {
+          pos.y = ny;
+          player.position.copy(pos);
+        }
+      }
+    };
+    setTimeout(resnapSpot, 1400);
+    setTimeout(resnapSpot, 3400);
+    setTimeout(() => window.__cityLandmarks?.tick?.(id), 5500);
   };
   tpMenu?.addEventListener('click', (e) => { const b = e.target.closest('button[data-tp]'); if (b) goSpot(b.dataset.tp); });
   const initSpot = new URLSearchParams(location.search).get('spot');

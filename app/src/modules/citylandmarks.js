@@ -254,6 +254,14 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   };
 
   // 将通用城市/北部瓦片落在精模净空矩形内的白模三角形下沉隐藏（绝不触碰路面或地形）
+  const isUnderCityRoot = (obj) => {
+    let p = obj?.parent;
+    while (p) {
+      if (p.name === 'city') return true;
+      p = p.parent;
+    }
+    return false;
+  };
   const suppressGenericBoxes = (lm) => {
     const [x0, x1, z0, z1] = lm.clearRect;
     const c = Math.cos(lm.rot || 0), s = Math.sin(lm.rot || 0);
@@ -267,7 +275,12 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position) return;
       if (o.userData?.cityGround || o.userData?.cityKind) return;
       const nm = o.name || '';
-      const isGeneric = !!o.userData?.bldg || !!o.userData?.cityWalls || nm === 'dist-bld' || nm === 'dist-bn' || nm === 'city-band' || nm === 'city-l2' || nm === 'city-l1' || nm === 'city-l0';
+      if (/ground|road|street|water|terrain/i.test(nm)) return;
+      let isGeneric = !!o.userData?.bldg || !!o.userData?.cityWalls || nm === 'dist-bld' || nm === 'dist-bn' || nm === 'city-band' || nm === 'city-l2' || nm === 'city-l1' || nm === 'city-l0';
+      if (!isGeneric && isUnderCityRoot(o)) {
+        const bb = o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
+        if (bb && (bb.max.y - bb.min.y) > 2.2) isGeneric = true;
+      }
       if (!isGeneric) return;
       const sp = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere);
       if (sp) {
@@ -389,7 +402,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       const rec = state.get(lm.id);
       if (!rec && (forceSpotId === lm.spot || (moved > 60 && d < 1150))) {
         loadLandmark(lm);
-      } else if (rec?.group && d < 2200 && now - rec.supTick > 1500) {
+      } else if (rec?.group && d < 2200 && (forceSpotId === lm.spot || now - rec.supTick > 1500)) {
         rec.supTick = now;
         const gy = baseHeight(lm.x, lm.z, rec.y);
         if (Math.abs(gy - rec.y) > 0.08 && Math.abs(gy - rec.y) < 35) {

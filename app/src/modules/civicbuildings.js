@@ -198,6 +198,7 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
   lighting?.register?.(root);
 
   const syncHeights = () => updaters.forEach(fn => fn());
+  window.__syncWave3Heights = syncHeights;
   setTimeout(syncHeights, 2000);
   setTimeout(syncHeights, 6000);
 
