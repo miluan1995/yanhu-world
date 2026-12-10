@@ -140,7 +140,12 @@ const FAC = new URLSearchParams(location.search).get('fac') !== '0' ? await fetc
 let bI = -1;
 // r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
-const HIDE = new Set(R13 && new URLSearchParams(location.search).get('sl') === '1' ? (FB.hide || []) : []);
+const _spMain = new URLSearchParams(location.search);
+const HIDE = new Set(R13 && _spMain.get('sl') === '1' ? (FB.hide || []) : []);
+const _n0BldgTags = _spMain.get('roadhide') !== '0' ? await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
+if (_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx)) {
+  for (const idx of _n0BldgTags.road_hide_idx) HIDE.add(idx);
+}
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 // ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m

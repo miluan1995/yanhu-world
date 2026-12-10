@@ -4,6 +4,129 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clampN0PairWidths } from './road_pair_clamp.mjs';
+
+const FOOTWAY_CLASSES = new Set(['footway', 'path', 'steps']);
+
+function pointToSegDistSq(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const lenSq = dx * dx + dz * dz;
+  if (lenSq <= 1e-9) return (px - ax) * (px - ax) + (pz - az) * (pz - az);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / lenSq));
+  const qx = ax + dx * t;
+  const qz = az + dz * t;
+  return (px - qx) * (px - qx) + (pz - qz) * (pz - qz);
+}
+
+function pointInPoly(px, pz, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], zi = poly[i][1];
+    const xj = poly[j][0], zj = poly[j][1];
+    if (((zi > pz) !== (zj > pz)) && (px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/** 计算压占 N0 车行道（非纯人行道）的建筑索引列表，跳过钟楼核心区与 zl13 地标。 */
+function computeRoadHideIndices(n0Bldgs, n0Roads) {
+  const clamped = clampN0PairWidths(n0Roads);
+  const roads = [];
+  for (const r of clamped) {
+    if (!r || FOOTWAY_CLASSES.has(r.c) || !Array.isArray(r.p) || r.p.length < 2) continue;
+    const w = r.pw != null ? Math.min(r.pw, r.w ?? r.pw) : (r.w || 6);
+    const hw = Math.max(1.8, w * 0.5);
+    const thresh = hw - 0.35;
+    if (thresh <= 0) continue;
+    const segs = [];
+    const samples = [];
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < r.p.length; i++) {
+      const [px, pz] = r.p[i];
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (pz < minZ) minZ = pz;
+      if (pz > maxZ) maxZ = pz;
+      if (i + 1 < r.p.length) {
+        const [qx, qz] = r.p[i + 1];
+        segs.push([px, pz, qx, qz]);
+        const segLen = Math.hypot(qx - px, qz - pz);
+        const steps = Math.max(1, Math.ceil(segLen / 4));
+        for (let s = 0; s < steps; s++) {
+          const t = s / steps;
+          samples.push([px + (qx - px) * t, pz + (qz - pz) * t]);
+        }
+      } else {
+        samples.push([px, pz]);
+      }
+    }
+    roads.push({
+      threshSq: thresh * thresh,
+      minX: minX - thresh,
+      maxX: maxX + thresh,
+      minZ: minZ - thresh,
+      maxZ: maxZ + thresh,
+      segs,
+      samples,
+    });
+  }
+
+  const hideIdx = [];
+  for (let bi = 0; bi < n0Bldgs.length; bi++) {
+    const b = n0Bldgs[bi];
+    if (!b || !Array.isArray(b.p) || b.p.length < 3) continue;
+    if (b.f === 'zl13') continue;
+    let sx = 0, sz = 0;
+    let bMinX = Infinity, bMaxX = -Infinity, bMinZ = Infinity, bMaxZ = -Infinity;
+    const pts = [];
+    for (let i = 0; i < b.p.length; i++) {
+      const [vx, vz] = b.p[i];
+      const [nx, nz] = b.p[(i + 1) % b.p.length];
+      sx += vx;
+      sz += vz;
+      if (vx < bMinX) bMinX = vx;
+      if (vx > bMaxX) bMaxX = vx;
+      if (vz < bMinZ) bMinZ = vz;
+      if (vz > bMaxZ) bMaxZ = vz;
+      pts.push([vx, vz], [(vx + nx) * 0.5, (vz + nz) * 0.5]);
+    }
+    const cx = sx / b.p.length;
+    const cz = sz / b.p.length;
+    if (Math.hypot(cx, cz) < 65) continue;
+    pts.push([cx, cz]);
+
+    let hits = false;
+    for (let ri = 0; ri < roads.length && !hits; ri++) {
+      const rd = roads[ri];
+      if (bMaxX < rd.minX || bMinX > rd.maxX || bMaxZ < rd.minZ || bMinZ > rd.maxZ) continue;
+      for (let pi = 0; pi < pts.length && !hits; pi++) {
+        const [px, pz] = pts[pi];
+        for (let si = 0; si < rd.segs.length; si++) {
+          const [ax, az, bx, bz] = rd.segs[si];
+          if (pointToSegDistSq(px, pz, ax, az, bx, bz) < rd.threshSq) {
+            hits = true;
+            break;
+          }
+        }
+      }
+      if (!hits) {
+        for (let si = 0; si < rd.samples.length; si++) {
+          const [rx, rz] = rd.samples[si];
+          if (rx < bMinX || rx > bMaxX || rz < bMinZ || rz > bMaxZ) continue;
+          if (pointInPoly(rx, rz, b.p)) {
+            hits = true;
+            break;
+          }
+        }
+      }
+    }
+    if (hits) hideIdx.push(bi);
+  }
+  return hideIdx;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -150,10 +273,19 @@ function main() {
   const packOut = path.join(ROOT, 'app', 'public', 'data', 'master_plan_pack.json');
   fs.writeFileSync(packOut, packJson, 'utf8');
 
-  // 2) 导出 N0 建筑语义精简装配表（仅钟楼 265 m 以外且非 landmark_lock 建筑）
+  // 2) 导出 N0 建筑语义精简装配表（过滤压占车行道建筑，仅钟楼 265 m 以外且非 landmark_lock 建筑）
+  const n0RoadsPath = path.join(ROOT, 'app', 'public', 'data', 'roads.json');
+  const n0Roads = readJson(n0RoadsPath);
+  const roadHideIdx = computeRoadHideIndices(n0Bldgs, n0Roads);
+  const roadHideSet = new Set(roadHideIdx);
+  if (roadHideIdx.length > 500) {
+    throw new Error(`road_hide_idx count (${roadHideIdx.length}) exceeds safety limit 500`);
+  }
+
   const tagItems = [];
   for (let i = 0; i < n0Sem.length; i++) {
     const it = n0Sem[i];
+    if (roadHideSet.has(it.source_index)) continue;
     const b = n0Bldgs[it.source_index];
     if (!b || !Array.isArray(b.p) || b.p.length < 3) continue;
     if (it.overrides?.landmark_lock) continue;
@@ -172,13 +304,14 @@ function main() {
     v: 1,
     stride: 6,
     cols: ['source_index', 'entrance_edge', 'floors', 'useCode', 'clutterCode', 'roofCode'],
+    road_hide_idx: roadHideIdx,
     items: tagItems,
   });
   fs.writeFileSync(tagsOut, tagsJson, 'utf8');
 
   console.log('=== 运行时紧凑数据包导出完成 ===');
   console.log(`master_plan_pack.json: ${(Buffer.byteLength(packJson, 'utf8') / 1048576).toFixed(2)} MB`, counts);
-  console.log(`n0_bldg_tags.json: ${(Buffer.byteLength(tagsJson, 'utf8') / 1024).toFixed(1)} KB, count=${tagItems.length / 6}`);
+  console.log(`n0_bldg_tags.json: ${(Buffer.byteLength(tagsJson, 'utf8') / 1024).toFixed(1)} KB, count=${tagItems.length / 6}, road_hide_idx=${roadHideIdx.length}`);
 }
 
 main();
