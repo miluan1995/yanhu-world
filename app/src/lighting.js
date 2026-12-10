@@ -87,7 +87,7 @@ const GradeShader = {
     }` };
 const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
-const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
+const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1', _IS_SHOT = !!(QS.get('cam') || QS.get('lookdev') || QS.get('shot'));
 // r4 picks (runs sA/sB/sC/V1/V2/xE/xN/xV, see work notes): haze .8, horizon band .7, view gain 3.5 on the anti-solar side,
 // exposure 1.1, grade saturation 1.25 (platform sat .35 → target .18)
 // r7: hero day = the causeway target (user rule; platform/junction stills are a hazier day — live haze now comes from the AOD,
@@ -96,7 +96,7 @@ const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
 const SL_SKY = { cy: 0.6, hz: 0.2, hzn: 0.1, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
 // r2 exposure: noon frames measured ~20 % darker than the targets (p50 100 vs 123). EXPO scales the metered
 // exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
-const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : 0.72));
+const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : (_IS_SHOT ? 0.72 : 0.96)));
 const GRADE = QS.get('grade') ? QS.get('grade') !== '0' : SL;   // r2: on for the salt-lake strip; city opt-in (?grade=1) until it is validated there
 // r4 salt-lake sky defaults (pale hazy summer blue, white-grey horizon); ?skyhz= ?skyhzn= ?skyhzng= override
 const SUNMODE = new URLSearchParams(location.search).get('sun') || 'csm';      // pass 2 A/B: csm | sunlight (r187 SunLight)
@@ -303,13 +303,13 @@ export class Lighting {
     // reference, not in repo); Preetham + haze still read deep navy at the zenith and blue at the horizon. skyHzn lifts
     // the low sky toward a white-grey of the zenith's own brightness × skyHznG (0 = r3 look). The fog colour is metered
     // from this band, so the distant shore/city veil follows. City keeps 0.
-    u.skyHzn = { value: SKYP1 ? 0 : +(QS.get('skyhzn') ?? (SL ? SL_SKY.hzn : 0)) };
+    u.skyHzn = { value: SKYP1 ? 0 : +(QS.get('skyhzn') ?? (SL ? SL_SKY.hzn : (_IS_SHOT ? 0 : 0.1))) };
     u.skyHznG = { value: +(QS.get('skyhzng') ?? SL_SKY.hzng) };
     // r4: zenith lift (upper sky × skyZL relative to the horizon: the hazy reference sky is nearly flat in brightness, the
     // Preetham zenith ~3× darker) and a view-only gain skyView on the visible sky + its mirror image; the env/IBL capture
     // runs with skyView = 1 so ambient light stays calibrated to the irradiance table (?skyzl= ?skyview=)
     u.skyZL = { value: +(QS.get('skyzl') ?? (SL ? SL_SKY.zl : 1)) };
-    u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : 1)) };
+    u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : (_IS_SHOT ? 1 : 2.6))) };
     // r8 (?skycy=, 0 = r7): the causeway hero still's open sky is a deep cyan (sRGB 37/182/211, hue 190°) where Preetham +
     // haze gives a lavender-blue (122/169/206, hue 206°): the target camera's polariser / white balance strips red from the
     // blue sky. View-only like skyView (the env/IBL capture runs with 0, so ambient light is not tinted); its mirror image

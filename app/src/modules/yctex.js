@@ -1,8 +1,6 @@
-// modules/yctex.js — 运城高清正交贴图与四套原生 RGBA 透明图集挂载（日常游玩默认开，?yctex=0 关闭）
-// 全部布点经 modules/placement.js 审批：
-//   - 行道树枝叶卡配实体圆柱树干精确落地（y=0），杜绝半空悬浮绿团
-//   - 墙面贴花避让钟楼 clutter.js 265 m 核心区且强依赖墙体法线锚点，杜绝重影
-//   - 地面贴花避让路口/建筑与盬街既有 decals.js 井盖
+// modules/yctex.js — 运城地面贴花、盐湖原生植被与夜间路灯光晕挂载（日常游玩默认开，?yctex=0 关闭）
+// 精简说明：仅保留贴地贴花（干道铸铁井盖 + 回纹井盖/沥青龟裂/秋季落叶/路缘排水箅子）、盐湖芦苇与碱蓬（sl=1）、夜间暖黄路灯光晕；
+// 已移除 2D 墙面立面贴纸、2D 夜景窗户贴纸、2D 纸片行道树及路边灌木，避免与 3D 视差窗/建筑模块/行道树重复穿帮。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -59,7 +57,7 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
   root.name = 'yctex-details';
   scene.add(root);
 
-  const stats = { manholes: 0, reeds: 0, suaeda: 0, shrubs: 0, trees: 0, decals: 0, stains: 0, groundDecals: 0 };
+  const stats = { manholes: 0, reeds: 0, suaeda: 0, groundDecals: 0, nightHalos: 0 };
   const loader = new THREE.TextureLoader();
   const sampleY = (x, z) => (window.__city?.heightAt?.(x, z) ?? (typeof heightAt === 'function' ? heightAt(x, z) : 0));
 
@@ -118,70 +116,18 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
     stats.manholes = mhPts.length;
   }
 
-  // 采样主次干道外侧灌木与行道树（接入 placement.claim 严格避让路口、建筑与候车亭）
-  const shrubPts = [];
-  const treeQuadrantPts = [[], [], [], []];
-  const trunkPts = [];
-  if (Array.isArray(roads)) {
-    let idxS = 0;
-    for (const r of roads) {
-      if (!['primary', 'secondary'].includes(r.c) || !r.p || r.p.length < 2) continue;
-      let acc = 0, nextS = 26;
-      const off = Math.max(4.5, ((r.pw ?? r.w) || 12) * 0.5 + (r.sw || 3.2) + 0.6);
-      const isMainAv = /红旗|解放|河东|禹都|学苑/.test(r.n || '');
-      for (let i = 1; i < r.p.length; i++) {
-        const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i];
-        const L = Math.hypot(bx - ax, bz - az) || 1;
-        const tx = (bx - ax) / L, tz = (bz - az) / L;
-        const rx = -tz, rz = tx;
-        while (nextS <= acc + L) {
-          const u = nextS - acc, side = (idxS % 2 === 0 ? 1 : -1);
-          const sx = ax + tx * u + rx * off * side;
-          const sz = az + tz * u + rz * off * side;
-          const okShrub = placement
-            ? placement.claim({ x: sx, z: sz, r: 1.1, tag: 'prop', owner: 'yctex.js', allowCore: false, junctionClear: 22 }).ok
-            : true;
-          if (okShrub && shrubPts.length < 110) {
-            shrubPts.push([sx, sampleY(sx, sz), sz, (idxS * 1.7) % 6.28, 0.8 + (idxS % 4) * 0.14]);
-          }
-          if ((isMainAv || idxS % 2 === 0) && stats.trees < 140) {
-            const txp = ax + tx * u + rx * (off + 1.5) * side;
-            const tzp = az + tz * u + rz * (off + 1.5) * side;
-            const okTree = placement
-              ? placement.claim({ x: txp, z: tzp, r: 2.6, tag: 'tree', owner: 'yctex.js', allowCore: false, junctionClear: 24 }).ok
-              : true;
-            if (okTree) {
-              const typ = sampleY(txp, tzp);
-              const qid = idxS % 4;
-              const yaw = (idxS * 1.3) % 6.28;
-              const sc = 1.0 + (idxS % 3) * 0.18;
-              // 实体树干精确落地（y=0），枝叶交叉卡底座落于 y + 1.65*sc 紧抱树干上段
-              trunkPts.push([txp, typ, tzp, yaw, sc]);
-              treeQuadrantPts[qid].push([txp, typ + 1.65 * sc, tzp, yaw, sc]);
-              stats.trees++;
-            }
-          }
-          idxS++;
-          nextS += isMainAv ? 34 : 52;
-        }
-        acc += L;
-      }
-    }
-  }
-
-  // 2) 中条山灌木 / 盐湖芦苇 / 碱蓬（v2 原生 RGBA）
-  const vegTex = loader.load(B + 'zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png');
-  vegTex.colorSpace = THREE.SRGBColorSpace;
-  vegTex.anisotropy = 4;
-  const vegMat = new THREE.MeshStandardMaterial({
-    map: vegTex,
-    alphaTest: 0.35,
-    side: THREE.DoubleSide,
-    roughness: 0.86,
-    metalness: 0.0,
-  });
-
+  // 2) 盐湖芦苇 / 碱蓬（v2 原生 RGBA，仅盐湖场景开启）
   if (Q.get('sl') === '1') {
+    const vegTex = loader.load(B + 'zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png');
+    vegTex.colorSpace = THREE.SRGBColorSpace;
+    vegTex.anisotropy = 4;
+    const vegMat = new THREE.MeshStandardMaterial({
+      map: vegTex,
+      alphaTest: 0.35,
+      side: THREE.DoubleSide,
+      roughness: 0.86,
+      metalness: 0.0,
+    });
     const reedPts = [], suaedaPts = [];
     let seed = 42;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -199,105 +145,7 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
     stats.suaeda = suaedaPts.length;
   }
 
-  if (shrubPts.length) {
-    addInstanced(root, makeCrossedCard(0.02, 0.52, 0.48, 0.98, 1.35, 1.15), vegMat, shrubPts, { castShadow: true });
-    stats.shrubs = shrubPts.length;
-  }
-
-  // 3) 运城常见行道树实体树干 + 枝叶卡（国槐 / 法桐 / 银杏 / 垂柳）
-  if (trunkPts.length) {
-    const trunkGeo = new THREE.CylinderGeometry(0.11, 0.16, 2.4, 7);
-    trunkGeo.translate(0, 1.2, 0);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x625042, roughness: 0.92, metalness: 0.0 });
-    addInstanced(root, trunkGeo, trunkMat, trunkPts, { castShadow: true });
-
-    const treeTex = loader.load(B + 'yuncheng_street_trees_alpha_1024_ai.png');
-    treeTex.colorSpace = THREE.SRGBColorSpace;
-    treeTex.anisotropy = 4;
-    const treeMat = new THREE.MeshStandardMaterial({
-      map: treeTex,
-      alphaTest: 0.35,
-      side: THREE.DoubleSide,
-      roughness: 0.84,
-      metalness: 0.0,
-    });
-    const treeUVs = [
-      [0.02, 0.52, 0.48, 0.98], // 国槐
-      [0.52, 0.52, 0.98, 0.98], // 法桐
-      [0.02, 0.02, 0.48, 0.48], // 银杏
-      [0.52, 0.02, 0.98, 0.48], // 垂柳
-    ];
-    for (let i = 0; i < 4; i++) {
-      if (treeQuadrantPts[i].length) {
-        const [u0, v0, u1, v1] = treeUVs[i];
-        addInstanced(root, makeCrossedCard(u0, v0, u1, v1, 2.8, 2.6), treeMat, treeQuadrantPts[i], { castShadow: true });
-      }
-    }
-  }
-
-  // 4) 街区墙面与底商贴花（强依托 __bldgDoor 锚点并避让钟楼 clutter.js 265 m 核心区）
-  const doors = window.__bldgDoor;
-  if (doors && doors.size) {
-    const decTex = loader.load(B + 'yuncheng_facade_decals_alpha_1024_ai.png');
-    decTex.colorSpace = THREE.SRGBColorSpace;
-    decTex.anisotropy = 4;
-    const decMaskMat = new THREE.MeshStandardMaterial({
-      map: decTex,
-      alphaTest: 0.42,
-      roughness: 0.78,
-      metalness: 0.15,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3,
-    });
-    const stainMat = new THREE.MeshStandardMaterial({
-      map: decTex,
-      transparent: true,
-      depthWrite: false,
-      roughness: 0.94,
-      metalness: 0.0,
-      polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -4,
-    });
-    const acPts = [], winPts = [], rollPts = [], stainPts = [];
-    let dIdx = 0;
-    for (const d of doors.values()) {
-      if (!Number.isFinite(d.x) || !Number.isFinite(d.z) || !Number.isFinite(d.nx)) continue;
-      if (placement) {
-        const okWall = placement.claim({
-          x: d.x,
-          z: d.z,
-          r: 1.0,
-          tag: 'wall_mount',
-          owner: 'yctex.js',
-          allowCore: false,
-          allowClutterZone: false,
-          wallAnchor: d,
-          deniedZones: ['PARK', 'GRN', 'WATER', 'SALT'],
-        }).ok;
-        if (!okWall) continue;
-      } else if (Math.hypot(d.x, d.z) < 265) {
-        continue;
-      }
-      const yaw = Math.atan2(d.nx, d.nz);
-      const wx = d.x + d.nx * 0.06, wz = d.z + d.nz * 0.06;
-      const by = Number.isFinite(d.y) ? d.y : sampleY(wx, wz);
-      if (dIdx % 3 === 0 && rollPts.length < 180) rollPts.push([wx, by + 1.48, wz, yaw, 1]);
-      else if (dIdx % 3 === 1 && winPts.length < 180) winPts.push([wx, by + 4.4, wz, yaw, 1]);
-      else if (acPts.length < 160) acPts.push([wx + d.nz * 1.4, by + 3.6, wz - d.nx * 1.4, yaw, 1]);
-      if (dIdx % 2 === 0 && stainPts.length < 200) stainPts.push([wx - d.nz * 1.8, by + 1.35, wz + d.nx * 1.8, yaw, 1]);
-      dIdx++;
-    }
-    addInstanced(root, makeQuadUV(0.02, 0.52, 0.48, 0.98, 1.15, 0.85, true), decMaskMat, acPts, { receiveShadow: true });
-    addInstanced(root, makeQuadUV(0.52, 0.52, 0.98, 0.98, 1.9, 1.55, true), decMaskMat, winPts, { receiveShadow: true });
-    addInstanced(root, makeQuadUV(0.02, 0.02, 0.48, 0.48, 3.1, 2.85, true), decMaskMat, rollPts, { receiveShadow: true });
-    addInstanced(root, makeQuadUV(0.52, 0.02, 0.98, 0.48, 2.8, 2.6, true), stainMat, stainPts, { receiveShadow: true, renderOrder: 4 });
-    stats.decals = acPts.length + winPts.length + rollPts.length;
-    stats.stains = stainPts.length;
-  }
-
-  // 5) 运城街区与主干道 2x2 原生 RGBA 地面贴花（回纹井盖 / 路面龟裂 / 秋季落叶 / 路缘排水箅子）
+  // 3) 运城街区与主干道 2x2 原生 RGBA 地面贴花（回纹井盖 / 路面龟裂 / 秋季落叶 / 路缘排水箅子）
   const gDecTex = loader.load(B + 'yuncheng_ground_decals_alpha_1024_ai.png');
   gDecTex.colorSpace = THREE.SRGBColorSpace;
   gDecTex.anisotropy = 8;
@@ -371,6 +219,63 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
   addInstanced(root, makeGroundQuadUV(0.02, 0.02, 0.48, 0.48, 2.4, 2.4), gDecMat, leafPts, { receiveShadow: true, renderOrder: 4 });
   addInstanced(root, makeGroundQuadUV(0.52, 0.02, 0.98, 0.48, 1.15, 0.78), gDecMat, gratePts, { receiveShadow: true, renderOrder: 3 });
   stats.groundDecals = gManholePts.length + crackPts.length + leafPts.length + gratePts.length;
+
+  // 4) 夜间暖黄路灯光晕（仅夜间显现，白天零额外绘制；已剔除 2D 夜景窗户贴纸）
+  const nightGroup = new THREE.Group();
+  nightGroup.name = 'yctex-night-vfx';
+  nightGroup.visible = false;
+  root.add(nightGroup);
+  stats.nightHalos = 0;
+
+  if (Array.isArray(roads)) {
+    const vfxTex = loader.load(B + 'yuncheng_weather_vfx_alpha_1024_v1.png');
+    vfxTex.colorSpace = THREE.SRGBColorSpace;
+    const haloMat = new THREE.MeshBasicMaterial({
+      map: vfxTex,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const haloPts = [];
+    let hIdx = 0;
+    for (const r of roads) {
+      if (!r.p || r.p.length < 2 || !['primary', 'secondary'].includes(r.c)) continue;
+      const off = ((r.pw ?? r.w) || 12) * 0.5 + 0.8;
+      let acc = 0, nextS = 32;
+      for (let i = 1; i < r.p.length && haloPts.length < 140; i++) {
+        const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i];
+        const L = Math.hypot(bx - ax, bz - az) || 1;
+        const tx = (bx - ax) / L, tz = (bz - az) / L;
+        const rx = -tz, rz = tx;
+        while (nextS <= acc + L && haloPts.length < 140) {
+          const u = nextS - acc, side = (hIdx++ % 2 === 0 ? 1 : -1);
+          const hx = ax + tx * u + rx * off * side;
+          const hz = az + tz * u + rz * off * side;
+          if (!badSpot(hx, hz, 0.8, false)) {
+            haloPts.push([hx, sampleY(hx, hz) + 6.2, hz, (hIdx * 0.9) % 6.28, 1]);
+          }
+          nextS += 64;
+        }
+        acc += L;
+      }
+    }
+    if (haloPts.length) {
+      addInstanced(nightGroup, makeCrossedCard(0.02, 0.52, 0.48, 0.98, 3.2, 3.2), haloMat, haloPts, { renderOrder: 7 });
+      stats.nightHalos = haloPts.length;
+    }
+  }
+
+  const updateNight = () => {
+    const k = window.__yhNight || 0;
+    nightGroup.visible = k > 0.02;
+    if (nightGroup.visible) {
+      nightGroup.traverse(o => { if (o.material) o.material.opacity = Math.min(0.92, k * 0.95); });
+    }
+  };
+  window.__ycNightTick = updateNight;
+  setInterval(updateNight, 500);
 
   window.__ycTexStats = stats;
   return { root, stats };

@@ -313,7 +313,7 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     return [W, H];
   };
 
-  let last = '';
+  let last = '', miniFirst = true;
   function drawMini() {
     if (mini.style.display === 'none') return;
     const dpr = Math.min(devicePixelRatio || 1, 2), [W, H] = sizeCanvas(mc, mini, dpr), p = getPos(), b = getBearing();
@@ -321,7 +321,8 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     const sig = W + '|' + p.x.toFixed(1) + '|' + p.z.toFixed(1) + '|' + b.toFixed(3) + '|' + cache.size;
     if (sig === last && !pendMini) return; last = sig;
     const g = mc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
-    pendMini = drawTiles(g, v, W, H, 1) > 0;
+    pendMini = drawTiles(g, v, W, H, miniFirst ? 6 : 1) > 0;
+    miniFirst = false;
     for (const l of lms) {
       const q = worldToScreen(v, l.x, l.z);
       if (Math.hypot(q.u - R, q.v - R) < R - 6 * dpr) {
@@ -415,5 +416,6 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
   api.show = show;
   api.el = mini;
   window.__yhMap = api;
+  try { drawMini(); } catch {}
   return api;
 }

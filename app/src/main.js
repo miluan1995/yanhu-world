@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Lighting } from './lighting.js';
 import { buildProps } from './props.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PROPD } from './modules/propwear.js';
 import { sunPosition, beijingNow } from './sun.js';
 import { Weather } from './weather.js';
 import { Controls } from './controls.js';
@@ -40,7 +41,7 @@ const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 60
 const Q = new URLSearchParams(location.search).get('q') || 'high';
 const lighting = new Lighting(renderer, scene, camera, { mobile: isMobile, quality: Q });
 window.__yhRegister = (root) => lighting.register(root);
-if (new URLSearchParams(location.search).get('propd') === '1') window.__yhLighting = lighting;   // det-prop-1 R2: kitv.js lamp night tick (?propd=1 only)
+if (PROPD) window.__yhLighting = lighting;   // det-prop-1 R2: kitv.js 夜间路灯亮灭联动（普通玩家默认开，门禁镜头默认关）
 // material-id mask pass (?matid=1): every pixel of a frame is attributed to the surface it belongs
 // to, so a shot's palette error can be split per surface instead of judged as one number
 // (tools/cine/qa/palette_attrib.py). Opt-in + dynamic import: the default bundle, the default
@@ -311,7 +312,7 @@ buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heigh
 const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
 const _WANT_MAP = _IS_SHOT ? _QPLAY.get('map') === '1' : _QPLAY.get('map') !== '0';
 const _WANT_BUS = _QPLAY.get('busst') === '1' || (!_IS_SHOT && _QPLAY.get('busst') !== '0');
-const _WANT_WAVE3 = _QPLAY.get('wave3') === '1' || (!_IS_SHOT && _QPLAY.get('wave3') !== '0');
+const _WANT_WAVE3 = _QPLAY.get('wave3') === '1';
 const _WANT_YCTEX = _QPLAY.get('yctex') === '1' || (!_IS_SHOT && _QPLAY.get('yctex') !== '0');
 const _WANT_GLBKIT = _QPLAY.get('glbkit') === '1' || (!_IS_SHOT && _QPLAY.get('glbkit') !== '0');
 const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT) ? await fetch(BASE + 'city_atlas.json').then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
