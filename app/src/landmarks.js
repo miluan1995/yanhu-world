@@ -115,6 +115,18 @@ export async function buildLandmarks(scene, list, renderer) {
         const pz = await (await fetch(MODELS + 'zhonglou_plaza.json')).json();
         for (const b of pz.blocks) col.push(colRec(b.p.map(([x, z]) => toWorld(L, x, z)), L.y + b.h));
       } catch (e) { console.warn('plaza collision json missing', e); }
+    } else if (L.kind === 'gulou' && useGLB) {
+      placeGLB(scene, L, 'landmarks/lm_gulou_yuncheng_pbr.glb', (root) => {
+        const box = new THREE.Box3().setFromObject(root);
+        const rawH = Math.max(0.01, box.max.y - box.min.y);
+        const targetH = L.top || 24.0;
+        root.scale.setScalar(targetH / rawH);
+        root.updateMatrixWorld(true);
+        const box2 = new THREE.Box3().setFromObject(root);
+        root.position.y += (L.y - box2.min.y) - 0.15;
+        scene.remove(t.group);
+        L.glb = true;
+      });
     }
   }
   return col;

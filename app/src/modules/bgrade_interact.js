@@ -10,6 +10,7 @@
 //   - veh_bus_dayun_yuncheng_pbr_clean.glb / veh_taxi_qinev_yuncheng_pbr_clean.glb: parked static fleet
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const CELL = 500;
 
@@ -134,7 +135,10 @@ export function makeRoadSignTexture(zh, en, arrowDir = 'UP', arrowSide = 'left')
   return tex;
 }
 
+const countdownTexCache = new Map();
 function makeCountdownTexture(sec, colorHex) {
+  const key = `${sec}|${colorHex}`;
+  if (countdownTexCache.has(key)) return countdownTexCache.get(key);
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
@@ -153,11 +157,12 @@ function makeCountdownTexture(sec, colorHex) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.flipY = false;
+  countdownTexCache.set(key, tex);
   return tex;
 }
 
-export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, base = './' }) {
-  const loader = new GLTFLoader();
+export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, canInteract = null, base = './' }) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group();
   root.name = 'BGradeInteractRoot';
   scene.add(root);
@@ -258,6 +263,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
     if (nearVeh) {
       mountedVeh = nearVeh;
       mountedVeh.doorTarget = 1;
+      if (player) player.visible = false;
       const seatPos = new THREE.Vector3();
       if (mountedVeh.seatNode) {
         mountedVeh.seatNode.getWorldPosition(seatPos);
@@ -270,7 +276,9 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
 
   btn.addEventListener('click', toggleBoard);
   window.addEventListener('keydown', (e) => {
-    if ((e.key === 'e' || e.key === 'E') && (mountedVeh || nearVeh)) toggleBoard();
+    if (e.key !== 'e' && e.key !== 'E') return;
+    if (!mountedVeh && typeof canInteract === 'function' && !canInteract()) return;
+    if (mountedVeh || nearVeh) toggleBoard();
   });
 
   function spawnGantry(key, x, z, rotY, scale, pairIdx) {
@@ -305,7 +313,9 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
         }
       });
       root.add(g);
-      activeGantries.set(key, { group: g, x, z });
+      const clonedMats = [];
+      g.traverse((o) => { if (o.isMesh && (o.name === 'SignBoard_L' || o.name === 'SignBoard_R')) clonedMats.push(o.material); });
+      activeGantries.set(key, { group: g, x, z, clonedMats });
     });
   }
 
@@ -319,18 +329,21 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
       g.scale.setScalar(1.63);
       g.position.set(x, sampleGround(x, z), z);
       g.rotation.y = rotY;
-      const rec = { group: g, x, z, phase, lastSec: -1, matCnt: null, matRed: null, matGrn: null };
+      const rec = { group: g, x, z, phase, lastSec: -1, lastHalf: -1, matCnt: null, matRed: null, matGrn: null, clonedMats: [] };
       g.traverse((o) => {
         if (!o.isMesh) return;
         if (o.name === 'Lamp_Countdown') {
           o.material = o.material.clone();
           rec.matCnt = o.material;
+          rec.clonedMats.push(o.material);
         } else if (o.name === 'Lamp_Red') {
           o.material = o.material.clone();
           rec.matRed = o.material;
+          rec.clonedMats.push(o.material);
         } else if (o.name === 'Lamp_Green') {
           o.material = o.material.clone();
           rec.matGrn = o.material;
+          rec.clonedMats.push(o.material);
         }
       });
       root.add(g);
@@ -397,6 +410,9 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
       if (rec.pending) continue;
       if (protectFn && protectFn(k, rec)) continue;
       if (Math.hypot(pos.x - rec.x, pos.z - rec.z) > maxDist) {
+        if (rec.clonedMats) {
+          for (const m of rec.clonedMats) m?.dispose?.();
+        }
         if (rec.group) root.remove(rec.group);
         map.delete(k);
       }
@@ -562,25 +578,28 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
     const cycle = 43;
     for (const s of activeSignals.values()) {
       if (s.pending) continue;
-      const t = Math.floor(elapsed + s.phase) % cycle;
-      if (t === s.lastSec) continue;
-      s.lastSec = t;
+      const halfStep = Math.floor((elapsed + s.phase) * 2) % (cycle * 2);
+      if (halfStep === s.lastHalf) continue;
+      s.lastHalf = halfStep;
+      const t = Math.floor(halfStep / 2);
       const isGreen = t < 23;
-      const blinkOff = t >= 20 && t < 23 && Math.floor(elapsed * 2) % 2 === 1;
-      const remain = isGreen ? 23 - t : cycle - t;
-      const hex = isGreen ? '#24f57a' : '#ff3b30';
-      if (s.matCnt) {
-        const tex = makeCountdownTexture(remain, hex);
-        if (s.matCnt.map) s.matCnt.map.dispose();
-        s.matCnt.map = tex;
-        s.matCnt.emissiveMap = tex;
-        s.matCnt.emissive = new THREE.Color(0xffffff);
-        s.matCnt.emissiveIntensity = 2.0;
-        s.matCnt.needsUpdate = true;
-      }
-      if (s.matRed) {
-        s.matRed.emissiveIntensity = isGreen ? 0.0 : 2.2;
-        s.matRed.color.setHex(isGreen ? 0x1a0808 : 0xffffff);
+      const blinkOff = t >= 20 && t < 23 && (halfStep % 2 === 1);
+      if (t !== s.lastSec) {
+        s.lastSec = t;
+        const remain = isGreen ? 23 - t : cycle - t;
+        const hex = isGreen ? '#24f57a' : '#ff3b30';
+        if (s.matCnt) {
+          const tex = makeCountdownTexture(remain, hex);
+          s.matCnt.map = tex;
+          s.matCnt.emissiveMap = tex;
+          s.matCnt.emissive = new THREE.Color(0xffffff);
+          s.matCnt.emissiveIntensity = 2.0;
+          s.matCnt.needsUpdate = true;
+        }
+        if (s.matRed) {
+          s.matRed.emissiveIntensity = isGreen ? 0.0 : 2.2;
+          s.matRed.color.setHex(isGreen ? 0x1a0808 : 0xffffff);
+        }
       }
       if (s.matGrn) {
         const on = isGreen && !blinkOff;
@@ -617,13 +636,17 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
       }
     }
 
-    if (mountedVeh && mountedVeh.seatNode) {
+    if (mountedVeh) {
       const seatPos = new THREE.Vector3();
-      mountedVeh.seatNode.getWorldPosition(seatPos);
+      if (mountedVeh.seatNode) {
+        mountedVeh.seatNode.getWorldPosition(seatPos);
+      } else {
+        seatPos.copy(mountedVeh.group.position).add(new THREE.Vector3(0, 0.9, 0));
+      }
       pos.copy(seatPos);
       btn.textContent = `按 E 下车 · ${mountedVeh.label}`;
       btn.style.display = 'block';
-    } else if (nearVeh) {
+    } else if (nearVeh && (typeof canInteract !== 'function' || canInteract())) {
       btn.textContent = `按 E 开门上车 · ${nearVeh.label}`;
       btn.style.display = 'block';
     } else {
@@ -631,7 +654,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
     }
   }
 
-  const api = { update, toggleBoard, activeGantries, activeSignals, enterableVehicles };
+  const api = { update, toggleBoard, get mounted() { return !!mountedVeh; }, activeGantries, activeSignals, enterableVehicles };
   window.__bgradeInteract = api;
   return api;
 }

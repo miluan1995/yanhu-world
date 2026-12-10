@@ -102,7 +102,7 @@ function disposeCellGroup(grp) {
   for (const m of mats) m.dispose?.();
 }
 
-export async function init(scene, { bdata, heightAt, camera, lighting, base = './data/', worldExtent } = {}) {
+export async function init(scene, { bdata, heightAt, camera, lighting, base = './data/', worldExtent, skipBGradeOverlap = false } = {}) {
   if (!scene || !camera) return null;
   const dataBase = /(^|\/)data\/?$/.test(base)
     ? (base.endsWith('/') ? base : base + '/')
@@ -341,7 +341,7 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
     }
 
     // 2) 公交候车亭（bs stored yaw = atan2(rx, rz), -PI/2 使其 -x 正面朝向道路）
-    if (cellData?.bs?.length) {
+    if (!skipBGradeOverlap && cellData?.bs?.length) {
       const BS = cellData.bs;
       for (let i = 0; i + 2 < BS.length; i += 3) {
         const x = BS[i] * 0.1, z = BS[i + 1] * 0.1, yaw = BS[i + 2] * 0.01 - Math.PI * 0.5;
@@ -355,7 +355,7 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
     }
 
     // 3) 交叉口悬臂信号灯
-    if (cellData?.s?.length) {
+    if (!skipBGradeOverlap && cellData?.s?.length) {
       const S = cellData.s;
       for (let i = 0; i + 2 < S.length; i += 3) {
         const x = S[i] * 0.1, z = S[i + 1] * 0.1, yaw = S[i + 2] * 0.01;
@@ -368,7 +368,7 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
     }
 
     // 4) 分类垃圾桶
-    if (cellData?.b?.length) {
+    if (!skipBGradeOverlap && cellData?.b?.length) {
       const B = cellData.b;
       for (let i = 0; i + 2 < B.length; i += 3) {
         const x = B[i] * 0.1, z = B[i + 1] * 0.1, yaw = B[i + 2] * 0.01 - Math.PI * 0.5;
