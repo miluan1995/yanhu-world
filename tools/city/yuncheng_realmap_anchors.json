@@ -1,0 +1,232 @@
+{
+  "schema": "yanhu-realmap-anchors/1",
+  "generated_at_cst": "2026-12-10 CST",
+  "crs_transform": "tools/geo/bd09_to_wgs84.py::gcj02_to_wgs84 + data/plan/rules.json frame",
+  "gaode_anchors": [
+    {
+      "name": "运城万达广场",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 111.029389,
+      "gcj_lat": 35.042543,
+      "lon": 111.0235,
+      "lat": 35.043214,
+      "x": 2964.01,
+      "z": -3097.97,
+      "radius_m": 95,
+      "primary_use": "retail",
+      "ground_floor_use": [
+        "retail"
+      ],
+      "upper_floor_use": [],
+      "note": "禹西路与铺安街交口东南角商业综合体"
+    },
+    {
+      "name": "星河广场",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 110.99869,
+      "gcj_lat": 35.060045,
+      "lon": 110.99294,
+      "lat": 35.060788,
+      "x": 177.74,
+      "z": -5047.63,
+      "radius_m": 85,
+      "primary_use": "retail",
+      "ground_floor_use": [
+        "retail"
+      ],
+      "upper_floor_use": [
+        "office"
+      ],
+      "note": "涑水东街与学苑北路周边商业综合体"
+    },
+    {
+      "name": "华曦广场",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 111.003425,
+      "gcj_lat": 35.032375,
+      "lon": 110.997655,
+      "lat": 35.033134,
+      "x": 607.69,
+      "z": -1979.66,
+      "radius_m": 75,
+      "primary_use": "retail",
+      "ground_floor_use": [
+        "retail"
+      ],
+      "upper_floor_use": [
+        "office"
+      ],
+      "note": "人民北路258号南风广场商圈"
+    },
+    {
+      "name": "运城市中心医院(东院)",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 111.035695,
+      "gcj_lat": 35.034416,
+      "lon": 111.02978,
+      "lat": 35.035079,
+      "x": 3536.55,
+      "z": -2195.43,
+      "radius_m": 150,
+      "primary_use": "clinic_or_hospital",
+      "ground_floor_use": [
+        "medical"
+      ],
+      "upper_floor_use": [
+        "medical"
+      ],
+      "note": "河东东街3690号三甲医院"
+    },
+    {
+      "name": "运城市中心医院(西院)",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 110.994292,
+      "gcj_lat": 35.015325,
+      "lon": 110.988566,
+      "lat": 35.01613,
+      "x": -220.99,
+      "z": -93.23,
+      "radius_m": 110,
+      "primary_use": "clinic_or_hospital",
+      "ground_floor_use": [
+        "medical"
+      ],
+      "upper_floor_use": [
+        "medical"
+      ],
+      "note": "铺安街西段院区"
+    },
+    {
+      "name": "盐湖区人民医院",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 110.993261,
+      "gcj_lat": 35.020337,
+      "lon": 110.987539,
+      "lat": 35.02114,
+      "x": -314.61,
+      "z": -649.0,
+      "radius_m": 110,
+      "primary_use": "clinic_or_hospital",
+      "ground_floor_use": [
+        "medical"
+      ],
+      "upper_floor_use": [
+        "medical"
+      ],
+      "note": "凤凰北路152号附近"
+    },
+    {
+      "name": "运城市第一医院",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 111.006854,
+      "gcj_lat": 35.038859,
+      "lon": 111.001068,
+      "lat": 35.0396,
+      "x": 918.81,
+      "z": -2697.07,
+      "radius_m": 120,
+      "primary_use": "clinic_or_hospital",
+      "ground_floor_use": [
+        "medical"
+      ],
+      "upper_floor_use": [
+        "medical"
+      ],
+      "note": "高德医疗POI登记点"
+    },
+    {
+      "name": "康杰中学",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 111.040913,
+      "gcj_lat": 35.101017,
+      "lon": 111.03497,
+      "lat": 35.101593,
+      "x": 4009.72,
+      "z": -9574.66,
+      "radius_m": 220,
+      "primary_use": "school",
+      "ground_floor_use": [
+        "education"
+      ],
+      "upper_floor_use": [
+        "education"
+      ],
+      "note": "圣惠北路与条山街附近重点中学"
+    },
+    {
+      "name": "运城市实验中学",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 111.014374,
+      "gcj_lat": 35.02098,
+      "lon": 111.008555,
+      "lat": 35.021719,
+      "x": 1601.42,
+      "z": -713.21,
+      "radius_m": 130,
+      "primary_use": "school",
+      "ground_floor_use": [
+        "education"
+      ],
+      "upper_floor_use": [
+        "education"
+      ],
+      "note": "老东街198号东侧校门/教学区"
+    },
+    {
+      "name": "西建天茂城",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 111.009,
+      "gcj_lat": 35.062,
+      "lon": 111.003202,
+      "lat": 35.062709,
+      "x": 1113.35,
+      "z": -5260.83,
+      "radius_m": 110,
+      "primary_use": "retail",
+      "ground_floor_use": [
+        "retail"
+      ],
+      "upper_floor_use": [
+        "residential"
+      ],
+      "note": "学苑北路综合体"
+    },
+    {
+      "name": "盬街(古街文化商业带)",
+      "src_crs": "GCJ-02",
+      "source": "amap_gcj02_converted_to_wgs84",
+      "gcj_lng": 110.999,
+      "gcj_lat": 35.013,
+      "lon": 110.993253,
+      "lat": 35.013794,
+      "x": 206.29,
+      "z": 165.98,
+      "radius_m": 140,
+      "primary_use": "retail",
+      "ground_floor_use": [
+        "retail"
+      ],
+      "upper_floor_use": [],
+      "note": "老城盐湖景区北侧仿古商业街"
+    }
+  ],
+  "overpass_summary": {
+    "total_elements": 1899,
+    "power_breakdown": {
+      "tower": 426,
+      "plant": 1,
+      "line": 97
+    },
+    "named_estates_count": 83
+  }
+}

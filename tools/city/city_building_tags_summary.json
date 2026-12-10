@@ -1,0 +1,956 @@
+{
+  "schema": "yanhu-city-building-tags-summary/1",
+  "generated_at_cst": "2026-12-10 CST",
+  "sources": {
+    "n0_buildings": 8894,
+    "outer_city_src_buildings": 47161,
+    "gaode_gcj02_anchors": 11,
+    "overpass_live_elements": 1899
+  },
+  "n0_stats": {
+    "total": 8894,
+    "by_use": {
+      "residential": 7380,
+      "mixed_use_residential": 1148,
+      "school": 75,
+      "retail": 72,
+      "civic": 49,
+      "industrial": 2,
+      "warehouse_or_public": 60,
+      "office": 56,
+      "clinic_or_hospital": 52
+    },
+    "by_facade": {
+      "tile90": 6776,
+      "lane": 314,
+      "oldshop": 733,
+      "greyren": 644,
+      "pink": 243,
+      "mall": 38,
+      "school": 22,
+      "highrise": 109,
+      "generic": 2,
+      "civic": 4,
+      "hospital": 3,
+      "industrial": 6
+    },
+    "by_roof": {
+      "flat": 8153,
+      "pitched": 741
+    },
+    "by_clutter": {
+      "mid": 5671,
+      "low": 462,
+      "high": 2756,
+      "none": 5
+    },
+    "by_provenance_use": {
+      "rule_generated": 8539,
+      "public_data": 352,
+      "measured": 3
+    },
+    "poi_matched": 305,
+    "road_oriented_entrances": 8426
+  },
+  "citywide_all_stats": {
+    "total": 47161,
+    "by_area": {
+      "P7": {
+        "total": 8032,
+        "residential": 5007,
+        "mixed_use_residential": 206,
+        "retail": 123,
+        "office": 484,
+        "school": 88,
+        "clinic_or_hospital": 1,
+        "industrial": 1006,
+        "civic": 155,
+        "warehouse_or_public": 962,
+        "poi_matched": 935
+      },
+      "P5": {
+        "total": 9251,
+        "residential": 6823,
+        "mixed_use_residential": 392,
+        "retail": 169,
+        "office": 612,
+        "school": 107,
+        "clinic_or_hospital": 19,
+        "industrial": 556,
+        "civic": 60,
+        "warehouse_or_public": 513,
+        "poi_matched": 958
+      },
+      "P8": {
+        "total": 7891,
+        "residential": 7421,
+        "mixed_use_residential": 245,
+        "retail": 4,
+        "office": 9,
+        "school": 12,
+        "clinic_or_hospital": 10,
+        "industrial": 32,
+        "civic": 18,
+        "warehouse_or_public": 140,
+        "poi_matched": 89
+      },
+      "P4": {
+        "total": 2869,
+        "residential": 2135,
+        "mixed_use_residential": 46,
+        "retail": 5,
+        "office": 2,
+        "school": 0,
+        "clinic_or_hospital": 52,
+        "industrial": 0,
+        "civic": 0,
+        "warehouse_or_public": 629,
+        "poi_matched": 263
+      },
+      "P6": {
+        "total": 7315,
+        "residential": 5280,
+        "mixed_use_residential": 241,
+        "retail": 107,
+        "office": 431,
+        "school": 61,
+        "clinic_or_hospital": 0,
+        "industrial": 1,
+        "civic": 64,
+        "warehouse_or_public": 1130,
+        "poi_matched": 1267
+      },
+      "P2": {
+        "total": 3736,
+        "residential": 3123,
+        "mixed_use_residential": 131,
+        "retail": 0,
+        "office": 7,
+        "school": 0,
+        "clinic_or_hospital": 0,
+        "industrial": 0,
+        "civic": 15,
+        "warehouse_or_public": 460,
+        "poi_matched": 31
+      },
+      "P10": {
+        "total": 4899,
+        "residential": 4390,
+        "mixed_use_residential": 134,
+        "retail": 0,
+        "office": 0,
+        "school": 0,
+        "clinic_or_hospital": 0,
+        "industrial": 147,
+        "civic": 0,
+        "warehouse_or_public": 228,
+        "poi_matched": 16
+      },
+      "P3": {
+        "total": 313,
+        "residential": 285,
+        "mixed_use_residential": 2,
+        "retail": 0,
+        "office": 0,
+        "school": 0,
+        "clinic_or_hospital": 0,
+        "industrial": 0,
+        "civic": 0,
+        "warehouse_or_public": 26,
+        "poi_matched": 10
+      },
+      "P1": {
+        "total": 1451,
+        "residential": 1203,
+        "mixed_use_residential": 23,
+        "retail": 0,
+        "office": 1,
+        "school": 0,
+        "clinic_or_hospital": 0,
+        "industrial": 0,
+        "civic": 0,
+        "warehouse_or_public": 224,
+        "poi_matched": 10
+      },
+      "OUT": {
+        "total": 1,
+        "residential": 1,
+        "mixed_use_residential": 0,
+        "retail": 0,
+        "office": 0,
+        "school": 0,
+        "clinic_or_hospital": 0,
+        "industrial": 0,
+        "civic": 0,
+        "warehouse_or_public": 0,
+        "poi_matched": 0
+      },
+      "P9": {
+        "total": 1403,
+        "residential": 894,
+        "mixed_use_residential": 50,
+        "retail": 0,
+        "office": 0,
+        "school": 0,
+        "clinic_or_hospital": 0,
+        "industrial": 0,
+        "civic": 0,
+        "warehouse_or_public": 459,
+        "poi_matched": 1
+      }
+    },
+    "by_use": {
+      "school": 268,
+      "civic": 312,
+      "residential": 36562,
+      "retail": 408,
+      "industrial": 1742,
+      "office": 1546,
+      "warehouse_or_public": 4771,
+      "mixed_use_residential": 1470,
+      "clinic_or_hospital": 82
+    },
+    "by_facade": {
+      "school": 268,
+      "civic": 312,
+      "tile90": 25960,
+      "lane": 7485,
+      "mall": 347,
+      "greyren": 2033,
+      "industrial": 1742,
+      "comm": 1607,
+      "generic": 5848,
+      "highrise": 490,
+      "oldshop": 987,
+      "hospital": 82
+    },
+    "by_roof": {
+      "flat": 42541,
+      "pitched": 4620
+    },
+    "poi_matched": 3580
+  },
+  "spot_checks": [
+    {
+      "scope": "N0",
+      "id": "B01054",
+      "xz": [
+        1031,
+        -1014
+      ],
+      "area": "N0",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 3,
+      "facade": "greyren",
+      "roof": "flat",
+      "poi": "运城市人民路学校",
+      "src": "osm_overpass",
+      "road": "人民南路辅路"
+    },
+    {
+      "scope": "N0",
+      "id": "B01088",
+      "xz": [
+        1101,
+        -1057
+      ],
+      "area": "N0",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 8,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "运城市人民路学校",
+      "src": "osm_overpass",
+      "road": "人民南路辅路"
+    },
+    {
+      "scope": "N0",
+      "id": "B01904",
+      "xz": [
+        1516,
+        -633
+      ],
+      "area": "N0",
+      "lu": "VIL",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 6,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "运城市实验中学",
+      "src": "amap_gcj02",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B03366",
+      "xz": [
+        599,
+        -537
+      ],
+      "area": "N0",
+      "lu": "OLD",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 2,
+      "facade": "oldshop",
+      "roof": "pitched",
+      "poi": "运城北大青鸟（恩驰校区）",
+      "src": "osm_overpass",
+      "road": "红旗东街"
+    },
+    {
+      "scope": "N0",
+      "id": "B03400",
+      "xz": [
+        446,
+        -737
+      ],
+      "area": "N0",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 3,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "康杰中学老校区",
+      "src": "osm_overpass",
+      "road": "北阜巷"
+    },
+    {
+      "scope": "N0",
+      "id": "B03417",
+      "xz": [
+        432,
+        -754
+      ],
+      "area": "N0",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "康杰中学老校区",
+      "src": "osm_overpass",
+      "road": "北阜巷"
+    },
+    {
+      "scope": "N0",
+      "id": "B04097",
+      "xz": [
+        336,
+        207
+      ],
+      "area": "N0",
+      "lu": "RES",
+      "use": "retail",
+      "ground": [
+        "retail"
+      ],
+      "floors": 13,
+      "facade": "mall",
+      "roof": "flat",
+      "poi": "盬街(古街文化商业带)",
+      "src": "amap_gcj02",
+      "road": "解放路"
+    },
+    {
+      "scope": "N0",
+      "id": "B04114",
+      "xz": [
+        201,
+        10
+      ],
+      "area": "N0",
+      "lu": "RES",
+      "use": "residential",
+      "ground": [
+        "residential_lobby"
+      ],
+      "floors": 13,
+      "facade": "highrise",
+      "roof": "flat",
+      "poi": "钟楼小区",
+      "src": "osm_landuse",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B04797",
+      "xz": [
+        -502,
+        -289
+      ],
+      "area": "N0",
+      "lu": "PARK",
+      "use": "warehouse_or_public",
+      "ground": [
+        "service"
+      ],
+      "floors": 4,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "运城市人民公园",
+      "src": "osm_landuse",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B04882",
+      "xz": [
+        -246,
+        -23
+      ],
+      "area": "N0",
+      "lu": "OLD",
+      "use": "clinic_or_hospital",
+      "ground": [
+        "medical"
+      ],
+      "floors": 4,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "运城市中心医院(西院)",
+      "src": "amap_gcj02",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B04899",
+      "xz": [
+        -145,
+        -33
+      ],
+      "area": "N0",
+      "lu": "OLD",
+      "use": "clinic_or_hospital",
+      "ground": [
+        "medical"
+      ],
+      "floors": 3,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "运城市中心医院(西院)",
+      "src": "amap_gcj02",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B05070",
+      "xz": [
+        -278,
+        -736
+      ],
+      "area": "N0",
+      "lu": "OLD",
+      "use": "clinic_or_hospital",
+      "ground": [
+        "medical"
+      ],
+      "floors": 4,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "盐湖区人民医院",
+      "src": "amap_gcj02",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B05087",
+      "xz": [
+        -357,
+        -521
+      ],
+      "area": "N0",
+      "lu": "OLD",
+      "use": "clinic_or_hospital",
+      "ground": [
+        "medical"
+      ],
+      "floors": 6,
+      "facade": "greyren",
+      "roof": "flat",
+      "poi": "运城市盐湖区人民医院",
+      "src": "osm_overpass",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B05104",
+      "xz": [
+        -354,
+        -553
+      ],
+      "area": "N0",
+      "lu": "OLD",
+      "use": "clinic_or_hospital",
+      "ground": [
+        "medical"
+      ],
+      "floors": 4,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "运城市盐湖区人民医院",
+      "src": "osm_overpass",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B05223",
+      "xz": [
+        -531,
+        -1474
+      ],
+      "area": "N0",
+      "lu": "TRN",
+      "use": "residential",
+      "ground": [
+        "residential_lobby"
+      ],
+      "floors": 3,
+      "facade": "greyren",
+      "roof": "flat",
+      "poi": "机务段",
+      "src": "osm_landuse",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B05529",
+      "xz": [
+        484,
+        -1350
+      ],
+      "area": "N0",
+      "lu": "PARK",
+      "use": "warehouse_or_public",
+      "ground": [
+        "service"
+      ],
+      "floors": 2,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "南风广场",
+      "src": "osm_landuse",
+      "road": null
+    },
+    {
+      "scope": "N0",
+      "id": "B05580",
+      "xz": [
+        325,
+        -1271
+      ],
+      "area": "N0",
+      "lu": "COM",
+      "use": "retail",
+      "ground": [
+        "retail"
+      ],
+      "floors": 5,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "retail",
+      "src": "osm_overpass",
+      "road": "禹都东街"
+    },
+    {
+      "scope": "N0",
+      "id": "B06447",
+      "xz": [
+        -667,
+        -767
+      ],
+      "area": "N0",
+      "lu": "OLD",
+      "use": "civic",
+      "ground": [
+        "civic"
+      ],
+      "floors": 4,
+      "facade": "greyren",
+      "roof": "flat",
+      "poi": "老汽车站",
+      "src": "osm_overpass",
+      "road": "河东西街"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC0",
+      "xz": [
+        4163,
+        -9610
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "3号楼",
+      "src": "osm_overpass",
+      "road": "花季广场"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC1",
+      "xz": [
+        4178,
+        -9573
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "2号楼",
+      "src": "osm_overpass",
+      "road": "哈佛大道"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC2",
+      "xz": [
+        4191,
+        -9544
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "1号楼",
+      "src": "osm_overpass",
+      "road": "哈佛大道"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC3",
+      "xz": [
+        4087,
+        -9578
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "9号楼",
+      "src": "osm_overpass",
+      "road": "花季广场"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC4",
+      "xz": [
+        4102,
+        -9542
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "8号楼",
+      "src": "osm_overpass",
+      "road": "哈佛大道"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC5",
+      "xz": [
+        4114,
+        -9512
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "7号楼",
+      "src": "osm_overpass",
+      "road": "哈佛大道"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC6",
+      "xz": [
+        4005,
+        -9760
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "12号楼",
+      "src": "osm_overpass",
+      "road": "花季广场"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC7",
+      "xz": [
+        4021,
+        -9724
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "11号楼",
+      "src": "osm_overpass",
+      "road": "花季广场"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC8",
+      "xz": [
+        4038,
+        -9686
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "10号楼",
+      "src": "osm_overpass",
+      "road": "花季广场"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC9",
+      "xz": [
+        4086,
+        -9795
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "6号楼",
+      "src": "osm_overpass",
+      "road": "康杰北路"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC10",
+      "xz": [
+        4101,
+        -9757
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "5号楼",
+      "src": "osm_overpass",
+      "road": "花季广场"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC11",
+      "xz": [
+        4118,
+        -9721
+      ],
+      "area": "P7",
+      "lu": "CIV",
+      "use": "school",
+      "ground": [
+        "education"
+      ],
+      "floors": 4,
+      "facade": "school",
+      "roof": "flat",
+      "poi": "4号楼",
+      "src": "osm_overpass",
+      "road": "花季广场"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC12",
+      "xz": [
+        4016,
+        -10926
+      ],
+      "area": "P7",
+      "lu": "AIR",
+      "use": "civic",
+      "ground": [
+        "civic"
+      ],
+      "floors": 3,
+      "facade": "civic",
+      "roof": "flat",
+      "poi": "2号航站楼",
+      "src": "osm_overpass",
+      "road": "舜帝街辅路"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC62",
+      "xz": [
+        3877,
+        -2744
+      ],
+      "area": "P5",
+      "lu": "RES",
+      "use": "office",
+      "ground": [
+        "retail",
+        "office"
+      ],
+      "floors": 3,
+      "facade": "comm",
+      "roof": "flat",
+      "poi": "运城日报社",
+      "src": "osm_overpass",
+      "road": "周西路"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC63",
+      "xz": [
+        3819,
+        -2801
+      ],
+      "area": "P5",
+      "lu": "RES",
+      "use": "civic",
+      "ground": [
+        "civic"
+      ],
+      "floors": 3,
+      "facade": "civic",
+      "roof": "flat",
+      "poi": "运城市生态环境局",
+      "src": "osm_overpass",
+      "road": null
+    },
+    {
+      "scope": "CITY",
+      "id": "BC64",
+      "xz": [
+        3581,
+        -2531
+      ],
+      "area": "P5",
+      "lu": "PARK",
+      "use": "residential",
+      "ground": [
+        "residential_lobby"
+      ],
+      "floors": 3,
+      "facade": "tile90",
+      "roof": "flat",
+      "poi": "体育公园",
+      "src": "osm_landuse",
+      "road": "河东东街辅路"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC68",
+      "xz": [
+        3981,
+        -2781
+      ],
+      "area": "P5",
+      "lu": "RES",
+      "use": "civic",
+      "ground": [
+        "civic"
+      ],
+      "floors": 4,
+      "facade": "civic",
+      "roof": "flat",
+      "poi": "运城市市场监督管理局",
+      "src": "osm_overpass",
+      "road": "河东东街辅路"
+    },
+    {
+      "scope": "CITY",
+      "id": "BC69",
+      "xz": [
+        4122,
+        -2856
+      ],
+      "area": "P5",
+      "lu": "RES",
+      "use": "civic",
+      "ground": [
+        "civic"
+      ],
+      "floors": 12,
+      "facade": "civic",
+      "roof": "flat",
+      "poi": "运城市市场监督管理局办公东区",
+      "src": "osm_overpass",
+      "road": "晨光路"
+    }
+  ]
+}

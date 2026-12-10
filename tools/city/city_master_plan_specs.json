@@ -1,0 +1,65 @@
+{
+  "schema": "yanhu-city-master-plan-specs/1",
+  "generated_at_cst": "2026-12-10 CST",
+  "cell_m": 500,
+  "carriageway_margin_m": 0.35,
+  "building_buffer_m": 1.25,
+  "tree_building_buffer_m": 2,
+  "landmark_buffer_m": 10,
+  "junction_flare_radii_m": {
+    "interchange_poly_pad": 12,
+    "ramp_end_radius": 30,
+    "ramp_corridor_pad": 18,
+    "arterial_signal_radius": 26,
+    "arterial_width_mult": 1.5,
+    "collector_radius": 22,
+    "local_radius": 14
+  },
+  "clearances_m": {
+    "lamp_tree_min": 2.5,
+    "pole_lamp_min": 2.5,
+    "pole_tree_min": 2.5,
+    "tree_tree_min": 4.8,
+    "lamp_lamp_min": 10,
+    "busstop_junction_min": 35,
+    "busstop_busstop_min": 160,
+    "entrance_public_clear": 4.2,
+    "entrance_res_clear": 3
+  },
+  "utility_pole_spec": {
+    "id": "fu.utility_pole",
+    "zh": "10kV水泥电线杆与横担悬垂线",
+    "h_m": 10,
+    "spacing_m": 32,
+    "setback_from_kerb_m": 1.15,
+    "underground_archetypes": [
+      "EXP",
+      "ART4",
+      "ART2"
+    ],
+    "overhead_zones": [
+      "OLD",
+      "VIL",
+      "FARM",
+      "IND"
+    ],
+    "overhead_archetypes": [
+      "LOC",
+      "COL1",
+      "ART1"
+    ],
+    "tris": {
+      "hi": 180,
+      "lo": 24
+    },
+    "source": "GB 50061-2010 / 城市电力规划规范 GB/T 50293 (主干入地、老城/支路/村道沿人行道外缘单侧架空)"
+  },
+  "area_tree_species": {
+    "N0_OLD": "ve.fatong",
+    "ART": "ve.guohuai",
+    "COL": "ve.baila",
+    "LOC": "ve.nvzhen_tree",
+    "P5_P6_RES": "ve.baila",
+    "DEFAULT": "ve.guohuai"
+  }
+}
