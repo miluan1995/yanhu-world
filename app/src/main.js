@@ -349,6 +349,8 @@ if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && new URLSearchParams(location.se
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
 if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && new URLSearchParams(location.search).get('sl') === '1') (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, camera, lighting, base: BASE, worldExtent: world.extent });   // 全城按语义标签与总规划流式装配（电杆/站亭/多树种/绿篱/N0建筑外挂）
+let bgrade = null;
+if (new URLSearchParams(location.search).get('sl') === '1') import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -771,6 +773,7 @@ renderer.setAnimationLoop(() => {
   const EX = (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : E); pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
   player.position.copy(pos); player.rotation.y = heading;
   if (veh) veh.post(dt);
+  if (bgrade) bgrade.update(dt);
 
   // camera
   const dist = ctl.dist * ((veh && veh.camMul()) || (mode === 'car' ? 2.2 : mode === 'ebike' ? 1.4 : 1));
