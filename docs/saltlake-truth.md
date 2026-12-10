@@ -119,3 +119,63 @@ Three things this changes:
 3. **the platform is not alone.** There is a car park and a curved access road at the west side of
    the platform node, and the junction node has a turnaround, parking and a monument. Our scene has
    none of that, and it is the kind of thing that shows up as a shape error, not a colour error.
+
+## 8. The real content, from official sources (2026-12-11)
+
+The satellite gives the ground plan; the *content* of what stands on it comes from the city's own
+documents and reporting.  These are the numbers to build against, and each one contradicts
+something in the model today.
+
+### 8.1 The 跨湖大道 cross-section, from the construction approval
+
+《关于跨湖大道复铺工程初步设计的批复》(运城市住建局, 2022, cited on the city government portal):
+
+* length **5800 m**, from 池神庙盐化铁路 (north) to 凤凰谷景区大门 (south);
+* 池神庙盐化铁路 → 运城南高速口: **5200 m long, 45 m wide**;
+* 运城南高速口 → 凤凰谷景区大门: **600 m long, 24-30 m wide**;
+* scope: 路基路面、排水、交通.
+
+And the maintenance responsibility scheme for the lake reserve (市城市管理局) names what the road
+carries: 道路及**东西两侧人行道**、**绿化隔离带**、**西侧绿化带至水面的边坡**、沿线**盐湖观景平台**.
+
+So the real cross-section is: carriageway + walkway on each side + a planted isolation belt on
+each side + a slope down to the water on the west, with viewing platforms along it.  **45 m is the
+official width of most of it, 24-30 m the width of the southern 600 m.**  Our model says 50 m
+everywhere with 12 lanes; the satellite at the gate camera reads a ~30 m built band with 4 lanes.
+
+### 8.2 The 观景台 is not a white disc - it is 006号灯杆
+
+The city's own reporting on the 盐湖006号灯杆 viewing platform (upgrade 2026-05-09 to 05-20,
+主体完成 05-21):
+
+* the old flower planters were rebuilt into a **5-step viewing platform, about 30 m long and 2.7 m
+  wide**;
+* **7 colours of antique-style brick** (仿古砖) on both sides of the platform, symbolising the
+  seven colours of the salt pan, laid as **wavy coloured decking** (波纹的彩色台面);
+* 砂基/沙棘透水砖 - permeable brick, so it does not get wet in rain or freeze in snow;
+* built **along the slope** (依坡势修建了五个观景平台), and the portal itself tells visitors
+  "去盐池，一定要记得6号灯杆拍照机位最佳" - the lamp pole *is* the photo spot.
+
+Our `platform_noon` renders a circular white platform on open water.  The real thing is a 30 m
+long, five-tier, seven-colour walkway with a lamp pole beside it, on a slope, at the end of a
+road that carries walkways and green belts on both sides.
+
+### 8.3 The lake island and the park
+
+* 22号堤埝 carries the **亲水观光木栈道** (the waterfront boardwalk) - the timber deck with a
+  balustrade that the Douyin clip shows from the air;
+* the 盐湖景区 landmarks that visitors photograph: the **盐精灵雕塑** (white salt sculpture, the
+  first thing at the entrance), the **彩虹石堆** (a pile of coloured stones), the **特色盐雕**
+  (salt carvings, "白如玉，亮如晶"), the 盐精灵观光小火车, boats and a balloon over the pans;
+* the summer colours come from the algae and brine in the pans, which is why the pans read as a
+  colour grid in summer and as mottled crust from the air.
+
+### 8.4 What this changes in the change list
+
+| model today | real | kind of fix |
+|---|---|---|
+| 12 lanes, 50 m total | 4 lanes on the 24-30 m segment, 45 m further north (official) | data (`causeway.json`) |
+| green median strip, no walkways | walkway + planted isolation belt each side, west slope to the water | data + shader |
+| circular white platform | 30 m x 2.7 m five-tier platform, seven-colour wavy decking, lamp pole, on a slope | data + asset |
+| round lake island | crescent stone plaza with balustrade, lawn insets, salt sculptures, rainbow stones | asset |
+| noon = mirror water | dark green shallow water at noon; mirror only at a grazing sun | material |
