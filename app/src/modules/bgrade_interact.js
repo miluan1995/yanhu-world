@@ -1,66 +1,19 @@
-// City-wide B-grade & Task6 PBR interactive asset planner + streamer (?sl=1)
-// Reads data/master_plan_pack.json (881 cells: 119 intersections, 477 bus stops, 3000 bins)
-// and streams high-detail GLBs around the player while keeping FPS smooth:
-//   - fu_sign_gantry_rig.glb: dynamic CanvasTexture street names at major intersections
-//   - fu_signal_ped_rig.glb: live 43s red/green/countdown pedestrian signals at intersections
-//   - fu_bus_stop_yuncheng_pbr.glb: Yuncheng modern bus shelters at 477 bus stops
-//   - fu_bin_yuncheng_pbr_clean.glb: Yuncheng classification trash bins at 3000 curbside spots
-//   - fu_lamp_garden_yuncheng_pbr_clean.glb: pedestrian plaza & commercial street garden lamps
-//   - veh_bus_dayun_b_grade.glb / veh_taxi_qinev_b_grade.glb: enterable B-grade vehicles at 8 hubs
-//   - veh_bus_dayun_yuncheng_pbr_clean.glb / veh_taxi_qinev_yuncheng_pbr_clean.glb: parked static fleet
+// City-wide B-grade & Task6 PBR interactive asset streamer (?sl=1)
+// Reads master_plan_pack.json v2 strictly (0 hardcoded coords; solved by 5-zone / 5-pass offline master plan)
+// Streams high-detail GLBs around the player while keeping terrain slope/elevation alignment accurate:
+//   - cell.g  : fu_sign_gantry_rig.glb (arterial gantries, both feet grounded outside carriageway via sampleFootprintMinY)
+//   - cell.s  : fu_signal_ped_rig.glb (43s live red/green/countdown pedestrian signals)
+//   - cell.bs : fu_bus_stop_yuncheng_pbr.glb (bus shelters grounded across footprint)
+//   - cell.b  : fu_bin_yuncheng_pbr_clean.glb (curbside classification bins)
+//   - cell.lg : fu_lamp_garden_yuncheng_pbr_clean.glb (PED / commercial garden lamps)
+//   - cell.vb : veh_bus_dayun_b_grade.glb (enterable) or veh_bus_dayun_yuncheng_pbr_clean.glb (slope-tilted to road grade)
+//   - cell.vt : veh_taxi_qinev_b_grade.glb (enterable) or veh_taxi_qinev_yuncheng_pbr_clean.glb (slope-tilted to road grade)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { sampleFootprintMinY, computeSlopePose } from './terrain_snap.js';
 
 const CELL = 500;
-
-const YUNCHENG_STREET_PAIRS = [
-  { left: { zh: '解放中路', en: 'JIEFANG ZHONGLU', dir: 'UP', side: 'left' }, right: { zh: '红旗东街', en: 'HONGQI DONGJIE', dir: 'RIGHT', side: 'right' } },
-  { left: { zh: '河东东街', en: 'HEDONG DONGJIE', dir: 'UP', side: 'left' }, right: { zh: '学苑北路', en: 'XUEYUAN BEILU', dir: 'LEFT', side: 'right' } },
-  { left: { zh: '禹都大道', en: 'YUDU DADAO', dir: 'UP', side: 'left' }, right: { zh: '人民北路', en: 'RENMIN BEILU', dir: 'RIGHT', side: 'right' } },
-  { left: { zh: '工农东街', en: 'GONGNONG DONGJIE', dir: 'UP', side: 'left' }, right: { zh: '槐东南路', en: 'HUAIDONG NANLU', dir: 'LEFT', side: 'right' } },
-  { left: { zh: '圣惠南路', en: 'SHENGHUI NANLU', dir: 'UP', side: 'left' }, right: { zh: '条山街', en: 'TIAOSHAN JIE', dir: 'RIGHT', side: 'right' } },
-  { left: { zh: '中银大道', en: 'ZHONGYIN DADAO', dir: 'UP', side: 'left' }, right: { zh: '铺安街', en: 'PUAN JIE', dir: 'LEFT', side: 'right' } },
-  { left: { zh: '机场大道', en: 'JICHANG DADAO', dir: 'UP', side: 'left' }, right: { zh: '陶朱公街', en: 'TAOZHUGONG JIE', dir: 'RIGHT', side: 'right' } },
-  { left: { zh: '魏风街', en: 'WEIFENG JIE', dir: 'UP', side: 'left' }, right: { zh: '库东路', en: 'KUDONG LU', dir: 'LEFT', side: 'right' } },
-];
-
-// 8 core Yuncheng hubs with enterable B-grade Dayun Bus + BYD Qin EV Taxi
-const HUB_VEHICLES = [
-  { id: 'hub-zhonglou', name: '钟楼广场', bx: -25.5, bz: -33.5, byaw: Math.PI * 0.5, tx: -17.5, tz: -33.5, tyaw: Math.PI * 0.5 },
-  { id: 'hub-gulou', name: '运城鼓楼', bx: 304.0, bz: -58.0, byaw: 0.0, tx: 308.0, tz: -66.0, tyaw: 0.0 },
-  { id: 'hub-nanfeng', name: '南风广场', bx: 626.0, bz: -1412.0, byaw: Math.PI * 0.5, tx: 636.0, tz: -1412.0, tyaw: Math.PI * 0.5 },
-  { id: 'hub-station', name: '运城站', bx: -532.0, bz: -1248.0, byaw: Math.PI * 0.5, tx: -522.0, tz: -1248.0, tyaw: Math.PI * 0.5 },
-  { id: 'hub-wanda', name: '运城万达', bx: 2956.0, bz: -3078.0, byaw: 0.25, tx: 2968.0, tz: -3075.0, tyaw: 0.25 },
-  { id: 'hub-museum', name: '运城博物馆', bx: 3224.0, bz: -2602.0, byaw: 0.32, tx: 3236.0, tz: -2598.0, tyaw: 0.32 },
-  { id: 'hub-northstation', name: '运城北站', bx: -1208.0, bz: -9332.0, byaw: Math.PI * 0.5, tx: -1198.0, tz: -9332.0, tyaw: Math.PI * 0.5 },
-  { id: 'hub-airport', name: '运城机场', bx: 4130.0, bz: -11298.0, byaw: Math.PI * 0.5, tx: 4142.0, tz: -11298.0, tyaw: Math.PI * 0.5 },
-];
-
-// Curated pedestrian plaza garden lamps along Zhonglou / 盬街 corridor
-const PLAZA_LAMPS = [
-  [-9.5, -38.0], [-20.5, -38.0],
-  [-9.5, -28.0], [-20.5, -28.0],
-  [-9.5, -18.0], [-20.5, -18.0],
-  [635.0, -1425.0], [652.0, -1425.0],
-];
-
-// Hero Zhonglou entrance gantry (rotated Math.PI so text faces south toward spawn!) + pedestrian signals
-const HERO_GANTRIES = [
-  {
-    id: 'hero-gantry-zhonglou',
-    x: -14.0,
-    z: -25.0,
-    rotY: Math.PI,
-    scale: 4.8,
-    pairIdx: 0,
-  },
-];
-
-const HERO_SIGNALS = [
-  { id: 'hero-sig-zhonglou-e', x: -6.2, z: -29.5, rotY: Math.PI, phase: 0 },
-  { id: 'hero-sig-zhonglou-w', x: -22.2, z: -29.5, rotY: Math.PI, phase: 22 },
-];
 
 function drawArrow(ctx, dir, cx, cy, s) {
   ctx.beginPath();
@@ -94,8 +47,8 @@ function drawArrow(ctx, dir, cx, cy, s) {
 }
 
 const signTexCache = new Map();
-export function makeRoadSignTexture(zh, en, arrowDir = 'UP', arrowSide = 'left') {
-  const key = `${zh}|${en}|${arrowDir}|${arrowSide}`;
+export function makeRoadSignTexture(zh, subLabel = 'YUNCHENG ARTERIAL', arrowDir = 'UP', arrowSide = 'left') {
+  const key = `${zh}|${subLabel}|${arrowDir}|${arrowSide}`;
   if (signTexCache.has(key)) return signTexCache.get(key);
   const c = document.createElement('canvas');
   c.width = 512;
@@ -122,11 +75,11 @@ export function makeRoadSignTexture(zh, en, arrowDir = 'UP', arrowSide = 'left')
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = 'bold 60px "Microsoft YaHei", "PingFang SC", sans-serif';
-  ctx.fillText(zh, textX, 102);
+  ctx.font = 'bold 58px "Microsoft YaHei", "PingFang SC", sans-serif';
+  ctx.fillText(zh || '市区主干道', textX, 102, 276);
   ctx.fillStyle = '#e1f0ff';
   ctx.font = 'bold 21px Arial, sans-serif';
-  ctx.fillText(en, textX, 174);
+  ctx.fillText(subLabel, textX, 174, 276);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -167,18 +120,16 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
   root.name = 'BGradeInteractRoot';
   scene.add(root);
 
-  // main.js passes BASE ending in '/data/'; static models live at '<BASE_URL>/models/...'
   const modelBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
   const dataBase = modelBase + 'data/';
 
-  // Accurate ground height including raised Zhonglou Plaza stone slab (+0.18m)
+  // Single DEM elevation entry + raised Zhonglou Plaza slab (+0.18m)
   function sampleGround(x, z) {
     const baseY = typeof groundAt === 'function' ? groundAt(x, z) : heightAt(x, z);
     const inZhonglouPlaza = Math.abs(x) < 42 && z > -55 && z < 35;
     return inZhonglouPlaza ? baseY + 0.18 : baseY;
   }
 
-  // Prototype GLB cache (each GLB fetched at most once!)
   const protoCache = new Map();
   const protoPending = new Map();
   function loadProto(relPath) {
@@ -204,30 +155,28 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     return p;
   }
 
-  // Active streamed instance maps (key -> record)
   const activeGantries = new Map();
   const activeSignals = new Map();
   const activeBusStops = new Map();
   const activeBins = new Map();
   const activeLamps = new Map();
   const activeStaticVehs = new Map();
-  const enterableVehicles = new Map(); // id -> vehicle rec
+  const enterableVehicles = new Map();
 
   let pack = null;
   let mountedVeh = null;
   let nearVeh = null;
   let elapsed = 0;
-  let streamTimer = 0.85; // trigger immediately on first frames
+  let streamTimer = 0.85;
+  let disposed = false;
 
-  // Fetch city-wide 881-cell master plan (cached by browser alongside cityassembler.js)
   fetch(dataBase + 'master_plan_pack.json')
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
-      if (j && j.cells) pack = j;
+      if (!disposed && j && j.cells) pack = j;
     })
     .catch((e) => console.warn('bgrade master_plan_pack fetch', e));
 
-  // Compact interactive boarding prompt pill
   const btn = document.createElement('button');
   btn.id = 'bgrade-veh-prompt';
   btn.type = 'button';
@@ -274,47 +223,43 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     }
   }
 
-  btn.addEventListener('click', toggleBoard);
-  window.addEventListener('keydown', (e) => {
+  const onKeyDown = (e) => {
     if (e.key !== 'e' && e.key !== 'E') return;
     if (!mountedVeh && typeof canInteract === 'function' && !canInteract()) return;
     if (mountedVeh || nearVeh) toggleBoard();
-  });
+  };
+  btn.addEventListener('click', toggleBoard);
+  window.addEventListener('keydown', onKeyDown);
 
-  function spawnGantry(key, x, z, rotY, scale, pairIdx) {
+  function spawnGantry(key, x, z, rotY, span, roadName, crossName) {
     if (activeGantries.has(key)) return;
     activeGantries.set(key, { pending: true });
     loadProto('models/furniture/fu_sign_gantry_rig.glb').then((proto) => {
-      if (!proto || !activeGantries.has(key)) return;
+      if (disposed || !proto || !activeGantries.has(key)) return;
       const g = proto.clone(true);
       g.name = key;
+      const scale = Math.max(3.6, span / 1.85);
       g.scale.setScalar(scale);
-      g.position.set(x, sampleGround(x, z), z);
+      const footY = sampleFootprintMinY(sampleGround, x, z, rotY, span * 0.48, 0.8);
+      g.position.set(x, Number.isFinite(footY) ? footY : sampleGround(x, z), z);
       g.rotation.y = rotY;
-      const pair = YUNCHENG_STREET_PAIRS[Math.abs(pairIdx) % YUNCHENG_STREET_PAIRS.length];
-      const texL = makeRoadSignTexture(pair.left.zh, pair.left.en, pair.left.dir, pair.left.side);
-      const texR = makeRoadSignTexture(pair.right.zh, pair.right.en, pair.right.dir, pair.right.side);
+      const texL = makeRoadSignTexture(roadName || '市区主干道', 'STRAIGHT AHEAD', 'UP', 'left');
+      const texR = makeRoadSignTexture(crossName || '前方路口', 'CROSS STREET', 'RIGHT', 'right');
+      const clonedMats = [];
       g.traverse((o) => {
         if (!o.isMesh) return;
-        if (o.name === 'SignBoard_L') {
+        if (o.name === 'SignBoard_L' || o.name === 'SignBoard_R') {
+          const tex = o.name === 'SignBoard_L' ? texL : texR;
           o.material = o.material.clone();
-          o.material.map = texL;
-          o.material.emissiveMap = texL;
+          o.material.map = tex;
+          o.material.emissiveMap = tex;
           o.material.emissive = new THREE.Color(0xffffff);
           o.material.emissiveIntensity = 0.25;
           o.material.needsUpdate = true;
-        } else if (o.name === 'SignBoard_R') {
-          o.material = o.material.clone();
-          o.material.map = texR;
-          o.material.emissiveMap = texR;
-          o.material.emissive = new THREE.Color(0xffffff);
-          o.material.emissiveIntensity = 0.25;
-          o.material.needsUpdate = true;
+          clonedMats.push(o.material);
         }
       });
       root.add(g);
-      const clonedMats = [];
-      g.traverse((o) => { if (o.isMesh && (o.name === 'SignBoard_L' || o.name === 'SignBoard_R')) clonedMats.push(o.material); });
       activeGantries.set(key, { group: g, x, z, clonedMats });
     });
   }
@@ -323,7 +268,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     if (activeSignals.has(key)) return;
     activeSignals.set(key, { pending: true });
     loadProto('models/furniture/fu_signal_ped_rig.glb').then((proto) => {
-      if (!proto || !activeSignals.has(key)) return;
+      if (disposed || !proto || !activeSignals.has(key)) return;
       const g = proto.clone(true);
       g.name = key;
       g.scale.setScalar(1.63);
@@ -351,30 +296,52 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     });
   }
 
-  function spawnStaticProp(map, key, relPath, x, z, rotY, scale) {
+  function spawnStaticProp(map, key, relPath, x, z, rotY, scale, footprint = null) {
     if (map.has(key)) return;
     map.set(key, { pending: true });
     loadProto(relPath).then((proto) => {
-      if (!proto || !map.has(key)) return;
+      if (disposed || !proto || !map.has(key)) return;
       const g = proto.clone(true);
       g.name = key;
       g.scale.setScalar(scale);
-      g.position.set(x, sampleGround(x, z), z);
+      const y = footprint
+        ? sampleFootprintMinY(sampleGround, x, z, rotY, footprint[0], footprint[1])
+        : sampleGround(x, z);
+      g.position.set(x, Number.isFinite(y) ? y : sampleGround(x, z), z);
       g.rotation.y = rotY;
       root.add(g);
       map.set(key, { group: g, x, z });
     });
   }
 
-  function spawnEnterableVehicle(id, kind, label, relPath, x, z, rotY, doorNames, seatName, exitOffset) {
+  function spawnSlopeVehicle(key, relPath, x, z, rotY, scale, halfWb, halfTr) {
+    if (activeStaticVehs.has(key)) return;
+    activeStaticVehs.set(key, { pending: true });
+    loadProto(relPath).then((proto) => {
+      if (disposed || !proto || !activeStaticVehs.has(key)) return;
+      const g = proto.clone(true);
+      g.name = key;
+      g.scale.setScalar(scale);
+      const pose = computeSlopePose(sampleGround, x, z, rotY, halfWb, halfTr);
+      g.position.set(x, pose.y, z);
+      g.rotation.order = 'YXZ';
+      g.rotation.set(pose.pitch, rotY, pose.roll);
+      root.add(g);
+      activeStaticVehs.set(key, { group: g, x, z });
+    });
+  }
+
+  function spawnEnterableVehicle(id, kind, label, relPath, x, z, rotY, doorNames, seatName, exitOffset, halfWb, halfTr) {
     if (enterableVehicles.has(id)) return;
     enterableVehicles.set(id, { pending: true });
     loadProto(relPath).then((proto) => {
-      if (!proto || !enterableVehicles.has(id)) return;
+      if (disposed || !proto || !enterableVehicles.has(id)) return;
       const g = proto.clone(true);
       g.name = id;
-      g.position.set(x, sampleGround(x, z), z);
-      g.rotation.y = rotY;
+      const pose = computeSlopePose(sampleGround, x, z, rotY, halfWb, halfTr);
+      g.position.set(x, pose.y, z);
+      g.rotation.order = 'YXZ';
+      g.rotation.set(pose.pitch, rotY, pose.roll);
       const doors = [];
       let seatNode = null;
       g.traverse((o) => {
@@ -420,140 +387,179 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
   }
 
   function updateCityStreaming() {
-    // 1. Hero Zhonglou entrance gantry + signals (always within 260m of Zhonglou)
-    for (const h of HERO_GANTRIES) {
-      if (Math.hypot(pos.x - h.x, pos.z - h.z) < 260) {
-        spawnGantry(h.id, h.x, h.z, h.rotY, h.scale, h.pairIdx);
-      }
-    }
-    for (const hs of HERO_SIGNALS) {
-      if (Math.hypot(pos.x - hs.x, pos.z - hs.z) < 200) {
-        spawnSignal(hs.id, hs.x, hs.z, hs.rotY, hs.phase);
-      }
-    }
+    if (!pack || !pack.cells) return;
+    const roadNames = pack.road_names || [];
+    const cgx = Math.floor(pos.x / CELL);
+    const cgz = Math.floor(pos.z / CELL);
 
-    // 2. Pedestrian plaza garden lamps
-    PLAZA_LAMPS.forEach(([lx, lz], idx) => {
-      if (Math.hypot(pos.x - lx, pos.z - lz) < 150) {
-        spawnStaticProp(activeLamps, `lamp-${idx}`, 'models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb', lx, lz, 0, 1.85);
-      }
-    });
+    const candSig = [];
+    const candGan = [];
+    const candStop = [];
+    const candBin = [];
+    const candLamp = [];
+    const candBusBay = [];
+    const candTaxi = [];
 
-    // 3. 8 Core Yuncheng Hubs -> Enterable B-grade Bus & Taxi
-    for (const hub of HUB_VEHICLES) {
-      if (Math.hypot(pos.x - hub.bx, pos.z - hub.bz) < 280) {
-        spawnEnterableVehicle(
-          `${hub.id}-bus`,
-          'bus',
-          `${hub.name} · 运城大运纯电公交`,
-          'models/vehicles/veh_bus_dayun_b_grade.glb',
-          hub.bx,
-          hub.bz,
-          hub.byaw,
-          ['Door_Front_L', 'Door_Front_R', 'Door_Mid_L', 'Door_Mid_R'],
-          'Seat_Pass_01',
-          new THREE.Vector3(2.1, 0, 3.8)
-        );
-        spawnEnterableVehicle(
-          `${hub.id}-taxi`,
-          'taxi',
-          `${hub.name} · 运城比亚迪秦EV出租车`,
-          'models/vehicles/veh_taxi_qinev_b_grade.glb',
-          hub.tx,
-          hub.tz,
-          hub.tyaw,
-          ['Door_FL', 'Door_FR', 'Door_RL', 'Door_RR'],
-          'Seat_Pass_FR',
-          new THREE.Vector3(1.6, 0, 0.2)
-        );
-      }
-    }
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const cell = pack.cells[`${cgx + dx},${cgz + dz}`];
+        if (!cell) continue;
 
-    // 4. City-wide 881-cell master plan streaming (intersections, bus stops, bins, static fleet)
-    if (pack && pack.cells) {
-      const cgx = Math.floor(pos.x / CELL);
-      const cgz = Math.floor(pos.z / CELL);
-      const candSig = [];
-      const candGan = [];
-      const candStop = [];
-      const candBin = [];
-      const candFleet = [];
-
-      for (let dx = -1; dx <= 1; dx++) {
-        for (let dz = -1; dz <= 1; dz++) {
-          const cell = pack.cells[`${cgx + dx},${cgz + dz}`];
-          if (!cell) continue;
-
-          // Intersections (s): signals + arterial gantries
-          if (cell.s) {
-            for (let i = 0; i + 2 < cell.s.length; i += 3) {
-              const x = cell.s[i] * 0.1;
-              const z = cell.s[i + 1] * 0.1;
-              const yaw = cell.s[i + 2] * 0.01;
-              const d = Math.hypot(pos.x - x, pos.z - z);
-              if (d < 160) candSig.push({ key: `sig-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d, phase: (i * 7) % 43 });
-              if (d < 220 && d > 28 && (i / 3) % 2 === 0) {
-                candGan.push({ key: `gan-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d, pairIdx: Math.abs(Math.round(x + z)) });
-              }
+        if (cell.g) {
+          for (let i = 0; i + 5 < cell.g.length; i += 6) {
+            const x = cell.g[i] * 0.1;
+            const z = cell.g[i + 1] * 0.1;
+            const d = Math.hypot(pos.x - x, pos.z - z);
+            if (d < 240) {
+              candGan.push({
+                key: `gan-${x.toFixed(0)}-${z.toFixed(0)}`,
+                x,
+                z,
+                yaw: cell.g[i + 2] * 0.01,
+                span: cell.g[i + 3] * 0.1,
+                road: roadNames[cell.g[i + 4]] || '市区主干道',
+                cross: roadNames[cell.g[i + 5]] || '前方路口',
+                d,
+              });
             }
           }
+        }
 
-          // Bus stops (bs): PBR bus shelters + static v1 PBR bus/taxi fleet
-          if (cell.bs) {
-            for (let i = 0; i + 2 < cell.bs.length; i += 3) {
-              const x = cell.bs[i] * 0.1;
-              const z = cell.bs[i + 1] * 0.1;
-              const yaw = cell.bs[i + 2] * 0.01 - Math.PI * 0.5;
-              const d = Math.hypot(pos.x - x, pos.z - z);
-              if (d < 180) candStop.push({ key: `bs-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
-              if (d > 42 && d < 220) {
-                candFleet.push({ key: `flt-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d, isBus: (i / 3) % 2 === 0 });
-              }
+        if (cell.s) {
+          for (let i = 0; i + 2 < cell.s.length; i += 3) {
+            const x = cell.s[i] * 0.1;
+            const z = cell.s[i + 1] * 0.1;
+            const yaw = cell.s[i + 2] * 0.01;
+            const d = Math.hypot(pos.x - x, pos.z - z);
+            if (d < 160) candSig.push({ key: `sig-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d, phase: (i * 7) % 43 });
+          }
+        }
+
+        if (cell.bs) {
+          for (let i = 0; i + 2 < cell.bs.length; i += 3) {
+            const x = cell.bs[i] * 0.1;
+            const z = cell.bs[i + 1] * 0.1;
+            const yaw = cell.bs[i + 2] * 0.01 - Math.PI * 0.5;
+            const d = Math.hypot(pos.x - x, pos.z - z);
+            if (d < 180) candStop.push({ key: `bs-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
+          }
+        }
+
+        if (cell.b) {
+          for (let i = 0; i + 2 < cell.b.length; i += 3) {
+            const x = cell.b[i] * 0.1;
+            const z = cell.b[i + 1] * 0.1;
+            const yaw = cell.b[i + 2] * 0.01 - Math.PI * 0.5;
+            const d = Math.hypot(pos.x - x, pos.z - z);
+            if (d < 120) candBin.push({ key: `bin-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
+          }
+        }
+
+        if (cell.lg) {
+          for (let i = 0; i + 2 < cell.lg.length; i += 3) {
+            const x = cell.lg[i] * 0.1;
+            const z = cell.lg[i + 1] * 0.1;
+            const yaw = cell.lg[i + 2] * 0.01;
+            const d = Math.hypot(pos.x - x, pos.z - z);
+            if (d < 150) candLamp.push({ key: `lg-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
+          }
+        }
+
+        if (cell.vb) {
+          for (let i = 0; i + 4 < cell.vb.length; i += 5) {
+            const x = cell.vb[i] * 0.1;
+            const z = cell.vb[i + 1] * 0.1;
+            const yaw = cell.vb[i + 2] * 0.01;
+            const enterable = cell.vb[i + 3] === 1;
+            const road = roadNames[cell.vb[i + 4]] || '市区公交站';
+            const d = Math.hypot(pos.x - x, pos.z - z);
+            if (d < (enterable ? 280 : 220)) {
+              candBusBay.push({ key: `vb-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, enterable, road, d });
             }
           }
+        }
 
-          // Roadside bins (b): PBR classification trash bins
-          if (cell.b) {
-            for (let i = 0; i + 2 < cell.b.length; i += 3) {
-              const x = cell.b[i] * 0.1;
-              const z = cell.b[i + 1] * 0.1;
-              const yaw = cell.b[i + 2] * 0.01;
-              const d = Math.hypot(pos.x - x, pos.z - z);
-              if (d < 120) candBin.push({ key: `bin-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
+        if (cell.vt) {
+          for (let i = 0; i + 4 < cell.vt.length; i += 5) {
+            const x = cell.vt[i] * 0.1;
+            const z = cell.vt[i + 1] * 0.1;
+            const yaw = cell.vt[i + 2] * 0.01;
+            const enterable = cell.vt[i + 3] === 1;
+            const road = roadNames[cell.vt[i + 4]] || '市区道路';
+            const d = Math.hypot(pos.x - x, pos.z - z);
+            if (d < (enterable ? 280 : 220)) {
+              candTaxi.push({ key: `vt-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, enterable, road, d });
             }
           }
         }
       }
+    }
 
-      candSig.sort((a, b) => a.d - b.d);
-      for (const c of candSig.slice(0, 6)) spawnSignal(c.key, c.x, c.z, c.yaw, c.phase);
+    candGan.sort((a, b) => a.d - b.d);
+    for (const c of candGan.slice(0, 4)) spawnGantry(c.key, c.x, c.z, c.yaw, c.span, c.road, c.cross);
 
-      candGan.sort((a, b) => a.d - b.d);
-      for (const c of candGan.slice(0, 3)) spawnGantry(c.key, c.x, c.z, c.yaw, 4.8, c.pairIdx);
+    candSig.sort((a, b) => a.d - b.d);
+    for (const c of candSig.slice(0, 8)) spawnSignal(c.key, c.x, c.z, c.yaw, c.phase);
 
-      candStop.sort((a, b) => a.d - b.d);
-      for (const c of candStop.slice(0, 8)) {
-        spawnStaticProp(activeBusStops, c.key, 'models/furniture/fu_bus_stop_yuncheng_pbr.glb', c.x, c.z, c.yaw, 2.5);
-      }
+    candStop.sort((a, b) => a.d - b.d);
+    for (const c of candStop.slice(0, 8)) {
+      spawnStaticProp(activeBusStops, c.key, 'models/furniture/fu_bus_stop_yuncheng_pbr.glb', c.x, c.z, c.yaw, 2.5, [1.5, 0.7]);
+    }
 
-      candBin.sort((a, b) => a.d - b.d);
-      for (const c of candBin.slice(0, 10)) {
-        spawnStaticProp(activeBins, c.key, 'models/furniture/fu_bin_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 0.95);
-      }
+    candBin.sort((a, b) => a.d - b.d);
+    for (const c of candBin.slice(0, 12)) {
+      spawnStaticProp(activeBins, c.key, 'models/furniture/fu_bin_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 0.95);
+    }
 
-      candFleet.sort((a, b) => a.d - b.d);
-      for (const c of candFleet.slice(0, 6)) {
-        const rel = c.isBus
-          ? 'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb'
-          : 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb';
-        const scale = c.isBus ? 5.2 : 2.35;
-        const ox = c.x + Math.cos(c.yaw) * 3.4;
-        const oz = c.z - Math.sin(c.yaw) * 3.4;
-        spawnStaticProp(activeStaticVehs, c.key, rel, ox, oz, c.yaw, scale);
+    candLamp.sort((a, b) => a.d - b.d);
+    for (const c of candLamp.slice(0, 14)) {
+      spawnStaticProp(activeLamps, c.key, 'models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 1.85);
+    }
+
+    candBusBay.sort((a, b) => a.d - b.d);
+    for (const c of candBusBay.slice(0, 6)) {
+      if (c.enterable) {
+        spawnEnterableVehicle(
+          c.key,
+          'bus',
+          `${c.road} · 运城大运纯电公交`,
+          'models/vehicles/veh_bus_dayun_b_grade.glb',
+          c.x,
+          c.z,
+          c.yaw,
+          ['Door_Front_L', 'Door_Front_R', 'Door_Mid_L', 'Door_Mid_R'],
+          'Seat_Pass_01',
+          new THREE.Vector3(2.1, 0, 3.8),
+          2.6,
+          1.0
+        );
+      } else {
+        spawnSlopeVehicle(c.key, 'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 5.2, 2.6, 1.0);
       }
     }
 
-    // Evict far objects cleanly
+    candTaxi.sort((a, b) => a.d - b.d);
+    for (const c of candTaxi.slice(0, 6)) {
+      if (c.enterable) {
+        spawnEnterableVehicle(
+          c.key,
+          'taxi',
+          `${c.road} · 运城比亚迪秦EV出租车`,
+          'models/vehicles/veh_taxi_qinev_b_grade.glb',
+          c.x,
+          c.z,
+          c.yaw,
+          ['Door_FL', 'Door_FR', 'Door_RL', 'Door_RR'],
+          'Seat_Pass_FR',
+          new THREE.Vector3(1.6, 0, 0.2),
+          1.35,
+          0.78
+        );
+      } else {
+        spawnSlopeVehicle(c.key, 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 2.35, 1.35, 0.78);
+      }
+    }
+
     evictFar(activeGantries, 280);
     evictFar(activeSignals, 220);
     evictFar(activeBusStops, 220);
@@ -563,7 +569,8 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     evictFar(enterableVehicles, 340, (_, rec) => rec === mountedVeh);
 
     window.__bgradeStats = {
-      packCells: pack ? Object.keys(pack.cells).length : 0,
+      packVersion: pack.v || 1,
+      packCells: Object.keys(pack.cells).length,
       gantries: activeGantries.size,
       signals: activeSignals.size,
       busStops: activeBusStops.size,
@@ -610,6 +617,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
   }
 
   function update(dt) {
+    if (disposed) return;
     elapsed += dt;
     streamTimer += dt;
     if (streamTimer >= 0.9) {
@@ -654,7 +662,22 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     }
   }
 
-  const api = { update, toggleBoard, get mounted() { return !!mountedVeh; }, activeGantries, activeSignals, enterableVehicles };
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    window.removeEventListener('keydown', onKeyDown);
+    btn.removeEventListener('click', toggleBoard);
+    btn.remove();
+    for (const m of [activeGantries, activeSignals, activeBusStops, activeBins, activeLamps, activeStaticVehs, enterableVehicles]) {
+      for (const rec of m.values()) {
+        if (rec.clonedMats) for (const mat of rec.clonedMats) mat?.dispose?.();
+      }
+      m.clear();
+    }
+    scene.remove(root);
+  }
+
+  const api = { update, toggleBoard, dispose, get mounted() { return !!mountedVeh; }, activeGantries, activeSignals, enterableVehicles };
   window.__bgradeInteract = api;
   return api;
 }

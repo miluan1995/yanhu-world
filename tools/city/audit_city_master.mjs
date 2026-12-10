@@ -233,7 +233,11 @@ function main() {
   for (const cell of Object.values(master.cells || {})) {
     for (const [cat, arr] of Object.entries(cell)) {
       for (const o of arr) {
-        if (o.x !== undefined) {
+        if (cat === 'gantries') {
+          checkPoints.push({ cat, x: o.ax, z: o.az });
+          checkPoints.push({ cat, x: o.bx, z: o.bz });
+          checkPoints.push({ cat: 'gantry_span', x: o.x, z: o.z });
+        } else if (o.x !== undefined) {
           checkPoints.push({ cat, x: o.x, z: o.z });
           if (cat === 'lamps') { allLamps.push(o); lampHash.addPoint(o.x, o.z, o); }
           if (cat === 'utility_poles') { allPoles.push(o); poleHash.addPoint(o.x, o.z, o); }
@@ -260,12 +264,14 @@ function main() {
 
   for (const pt of checkPoints) {
     const { cat, x, z } = pt;
-    for (const s of roadHash.queryBox(x, z, 15)) {
-      const lim = s[4] + 0.25;
-      if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < lim * lim) {
-        violations.on_carriageway_violations++;
-        if (samples.length < 10) samples.push({ type: 'carriageway', cat, x, z });
-        break;
+    if (cat !== 'gantry_span') {
+      for (const s of roadHash.queryBox(x, z, 15)) {
+        const lim = s[4] + 0.25;
+        if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < lim * lim) {
+          violations.on_carriageway_violations++;
+          if (samples.length < 10) samples.push({ type: 'carriageway', cat, x, z });
+          break;
+        }
       }
     }
     if (cat !== 'signals') {

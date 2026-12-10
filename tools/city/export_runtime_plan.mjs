@@ -39,7 +39,18 @@ function main() {
   const n0Bldgs = readJson(n0BldgsPath).b || [];
 
   const packCells = {};
-  const counts = { cells: 0, s: 0, bs: 0, p: 0, b: 0, f: 0, h: 0, t: 0, thinnedTrees: 0 };
+  const counts = { cells: 0, s: 0, bs: 0, g: 0, lg: 0, vb: 0, vt: 0, p: 0, b: 0, f: 0, h: 0, t: 0, thinnedTrees: 0 };
+  const roadNames = [];
+  const roadNameMap = new Map();
+  const roadNameIdx = (raw) => {
+    const name = raw ? String(raw).trim() : '';
+    if (!roadNameMap.has(name)) {
+      roadNameMap.set(name, roadNames.length);
+      roadNames.push(name);
+    }
+    return roadNameMap.get(name);
+  };
+  roadNameIdx('');
 
   const buildPack = (treeKeepStep = 1) => {
     for (const k of Object.keys(packCells)) delete packCells[k];
@@ -56,6 +67,33 @@ function main() {
         out.bs = [];
         for (const o of c.bus_stops) out.bs.push(q10(o.x), q10(o.z), q100(o.yaw || 0));
         counts.bs += c.bus_stops.length;
+      }
+      if (c.gantries?.length) {
+        out.g = [];
+        for (const o of c.gantries) {
+          out.g.push(q10(o.x), q10(o.z), q100(o.yaw || 0), q10(o.span || 16), roadNameIdx(o.road), roadNameIdx(o.cross));
+        }
+        counts.g += c.gantries.length;
+      }
+      if (c.lamps?.length) {
+        const lg = [];
+        for (const o of c.lamps) {
+          if (o.kind === 'fu.lamp_garden') lg.push(q10(o.x), q10(o.z), q100(o.yaw || 0));
+        }
+        if (lg.length) {
+          out.lg = lg;
+          counts.lg += lg.length / 3;
+        }
+      }
+      if (c.bus_bays?.length) {
+        out.vb = [];
+        for (const o of c.bus_bays) out.vb.push(q10(o.x), q10(o.z), q100(o.yaw || 0), o.enterable ? 1 : 0, roadNameIdx(o.road));
+        counts.vb += c.bus_bays.length;
+      }
+      if (c.taxi_stands?.length) {
+        out.vt = [];
+        for (const o of c.taxi_stands) out.vt.push(q10(o.x), q10(o.z), q100(o.yaw || 0), o.enterable ? 1 : 0, roadNameIdx(o.road));
+        counts.vt += c.taxi_stands.length;
       }
       if (c.utility_poles?.length) {
         out.p = [];
@@ -98,7 +136,7 @@ function main() {
         counts.cells++;
       }
     }
-    return JSON.stringify({ v: 1, cell: 500, species: SPECIES, cells: packCells });
+    return JSON.stringify({ v: 2, cell: 500, species: SPECIES, road_names: roadNames, cells: packCells });
   };
 
   let packJson = buildPack(1);

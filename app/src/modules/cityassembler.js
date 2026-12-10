@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { FurnKit } from './furniture.js';
 import { M2, treeTrunk, leafCrownLobed, barkDetail, windSway } from './vegetation.js';
+import { computeSegmentSlope } from './terrain_snap.js';
 
 const CELL = 500;
 const ACTIVE_R = 1;       // 相机周边 ±1 格（1.5 km × 1.5 km，与 800 ms 节流均衡稳帧）
@@ -102,7 +103,7 @@ function disposeCellGroup(grp) {
   for (const m of mats) m.dispose?.();
 }
 
-export async function init(scene, { bdata, heightAt, camera, lighting, base = './data/', worldExtent, skipBGradeOverlap = false } = {}) {
+export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, skipBGradeOverlap = false } = {}) {
   if (!scene || !camera) return null;
   const dataBase = /(^|\/)data\/?$/.test(base)
     ? (base.endsWith('/') ? base : base + '/')
@@ -121,12 +122,24 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
   const inN0 = (x, z) => x >= n0x0 && x <= n0x1 && z >= n0z0 && z <= n0z1;
 
   const sampleY = (x, z) => {
-    if (inN0(x, z) && typeof heightAt === 'function') {
-      const hy = heightAt(x, z);
-      if (Number.isFinite(hy)) return hy;
+    if (inN0(x, z)) {
+      if (typeof groundAt === 'function') {
+        const gy = groundAt(x, z);
+        if (Number.isFinite(gy)) return gy;
+      }
+      if (typeof heightAt === 'function') {
+        const hy = heightAt(x, z);
+        if (Number.isFinite(hy)) return hy;
+      }
     }
     const cy = window.__city?.heightAt?.(x, z);
-    if (Number.isFinite(cy)) return cy;
+    if (Number.isFinite(cy)) {
+      if (typeof groundAt === 'function') {
+        const gy = groundAt(x, z);
+        if (Number.isFinite(gy)) return gy;
+      }
+      return cy;
+    }
     if (z < -6500) {
       const dy = window.__lmDistrictH?.(x, z);
       if (Number.isFinite(dy)) return dy;
@@ -395,25 +408,24 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
       }
     }
 
-    // 6) 绿篱（红叶石楠/金森女贞）
+    // 6) 绿篱（红叶石楠/金森女贞，沿真地形双端点坡度俯仰贴地）
     if (cellData?.h?.length) {
       const H = cellData.h;
       const validH = [];
       for (let i = 0; i + 3 < H.length; i += 4) {
         const ax = H[i] * 0.1, az = H[i + 1] * 0.1, bx = H[i + 2] * 0.1, bz = H[i + 3] * 0.1;
-        const L = Math.hypot(bx - ax, bz - az);
-        if (L < 1.0 || L > 8.0) continue;
-        const ym = sampleY((ax + bx) * 0.5, (az + bz) * 0.5);
-        if (ym === null) continue;
+        const slope = computeSegmentSlope(sampleY, ax, az, bx, bz, 0.30);
+        if (!slope || slope.horizLen < 1.0 || slope.horizLen > 8.0) continue;
         sawValidY = true;
-        validH.push([ax, ym, az, Math.atan2(bx - ax, bz - az), L]);
+        validH.push([ax, slope.ya, az, slope.yaw, slope.pitch, slope.slopeLen]);
       }
       if (validH.length) {
         const imH = new THREE.InstancedMesh(hedgeGeo, hedgeMat, validH.length);
-        const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Yax = new THREE.Vector3(0, 1, 0);
+        const M = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
         const pos = new THREE.Vector3(), sc = new THREE.Vector3();
-        validH.forEach(([x, y, z, yaw, len], i) => {
-          q.setFromAxisAngle(Yax, yaw);
+        validH.forEach(([x, y, z, yaw, pitch, len], i) => {
+          eu.set(pitch, yaw, 0);
+          q.setFromEuler(eu);
           M.compose(pos.set(x, y, z), q, sc.set(1, 1, len));
           imH.setMatrixAt(i, M);
         });

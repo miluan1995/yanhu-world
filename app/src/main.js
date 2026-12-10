@@ -336,6 +336,28 @@ if (_WANT_SL) await (await import('./saltlake.js')).init(scene, { world, rendere
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); on by default with _WANT_SL, ?city=0 off
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
 { const q = new URLSearchParams(location.search); if ((q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
+// Single DEM elevation entry shared by cityassembler / bgrade_interact / veh / walkTest / player loop
+// Smoothly blends the 36m perimeter inside N0 (8m DEM) toward outer city tiles (30m/60m GLO-30)
+const groundAtW = (x, z) => {
+  const E = world.extent;
+  const dEdge = Math.min(x - E.x0, E.x1 - x, z - E.z0, E.z1 - z);
+  const inN = dEdge > 0;
+  const cityH = CITY ? CITY.heightAt(x, z) : null;
+  const distH = window.__lmDistrictH && !inN ? window.__lmDistrictH(x, z) : null;
+  let baseH;
+  if (!inN) {
+    baseH = cityH ?? distH ?? heightAt(x, z);
+  } else if (dEdge < 36 && Number.isFinite(cityH)) {
+    const t = dEdge / 36;
+    const s = t * t * (3 - 2 * t);
+    baseH = cityH + (heightAt(x, z) - cityH) * s;
+  } else {
+    baseH = heightAt(x, z);
+  }
+  const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null;
+  return slH !== null ? Math.max(baseH, slH) : baseH;
+};
+window.__groundAtW = groundAtW;
 if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC, roadsFallback: KITSKIP ? () => buildRoads(scene, roads.filter(r => KITSKIP.has(r.id)), heightAt, KITLAY) : null });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
 if (_WANT_SL) (await import('./xiezhou.js')).init(scene, { camera, base: BASE, renderer }).catch(e => console.warn('xiezhou', e));
@@ -350,9 +372,9 @@ if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
-if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
+if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
-if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: (x, z) => (typeof groundAtW === 'function' ? groundAtW(x, z) : heightAt(x, z)), canInteract: () => !(veh && veh.riding), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
+if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, canInteract: () => !(veh && veh.riding), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -429,7 +451,7 @@ let vy = 0, heading = Math.PI, onGround = true;
 const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 const VEH = _IS_SHOT ? _QPLAY.get('veh') === '1' : _QPLAY.get('veh') !== '0'; let veh = null;
-{ const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = heightAt(pos.x, pos.z); } }
+{ const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = groundAtW(pos.x, pos.z); } }
 // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
 // module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road|furn (or &shot=lookdev_<name>) = fixed camera of review shot
 // lookdev_<name>_noon in tools/shots/shots.json. veg / road (detail-2): close-up on the 盐湖大道 east belt (M2 vegetation / M1 road).
@@ -706,7 +728,6 @@ function buildFarLOD() {
 // are resident): the player physics below (same speed, radius, gravity, ground and wall push-out as the frame loop) is stepped
 // at a fixed 50 ms for `dist` m along the shot camera's heading on the city tiles; every 10 m the collision ground is checked
 // against the rendered surface (downward ray onto the city meshes). Then the player is left at the end with the chase camera.
-const groundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; const baseH = (CITY && !inN ? CITY.heightAt(x, z) : null) ?? (window.__lmDistrictH && !inN ? window.__lmDistrictH(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
 window.__walkTest = (kind = 'walk', dist = 200) => {
   if (!shotCam) return { err: 'no shot camera' }; if (!MODES[kind]) kind = 'walk';
   const Mo = MODES[kind], dx = shotCam.t.x - shotCam.p.x, dz = shotCam.t.z - shotCam.p.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
@@ -766,8 +787,7 @@ renderer.setAnimationLoop(() => {
     const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag;
   } else { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
   const E = world.extent, inN = (x, z) => x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1;
-  const groundAt = (x, z) => { const baseH = (CITY && !inN(x, z) ? CITY.heightAt(x, z) : null) ?? (window.__lmDistrictH && !inN(x, z) ? window.__lmDistrictH(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
-  const ground = groundAt(pos.x, pos.z);
+  const ground = groundAtW(pos.x, pos.z);
   if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
   vy -= 9.8 * dt; pos.y += vy * dt;
   if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
@@ -781,7 +801,7 @@ renderer.setAnimationLoop(() => {
   const dist = ctl.dist * ((veh && veh.camMul()) || (mode === 'car' ? 2.2 : mode === 'ebike' ? 1.4 : 1));
   const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
   const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
-  cp.y = Math.max(cp.y, groundAt(cp.x, cp.z) + 0.5);
+  cp.y = Math.max(cp.y, groundAtW(cp.x, cp.z) + 0.5);
   camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam) { camera.position.copy(cp); window.__snapCam = false; } camera.lookAt(tgt);
   if (shotCam) { camera.position.copy(shotCam.p); camera.fov = shotCam.fov; camera.updateProjectionMatrix(); camera.lookAt(shotCam.t); player.visible = false; }
 
