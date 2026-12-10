@@ -102,12 +102,15 @@ function disposeCellGroup(grp) {
   for (const m of mats) m.dispose?.();
 }
 
-export async function init(scene, { bdata, heightAt, camera, lighting, base = './', worldExtent } = {}) {
+export async function init(scene, { bdata, heightAt, camera, lighting, base = './data/', worldExtent } = {}) {
   if (!scene || !camera) return null;
+  const dataBase = /(^|\/)data\/?$/.test(base)
+    ? (base.endsWith('/') ? base : base + '/')
+    : (base.replace(/\/+$/, '') + '/data/');
 
   const [pack, bTags] = await Promise.all([
-    fetch(base + 'data/master_plan_pack.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
-    fetch(base + 'data/n0_bldg_tags.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    fetch(dataBase + 'master_plan_pack.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    fetch(dataBase + 'n0_bldg_tags.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
   ]);
   if (!pack?.cells) return null;
 
