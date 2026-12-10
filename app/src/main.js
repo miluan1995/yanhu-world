@@ -359,7 +359,7 @@ if (_WANT_M3ALL) {
 if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx);   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
 if (_WANT_WAVE3) await (await import('./modules/civicbuildings.js')).init(scene, { atlas: _CITY_ATLAS, heightAt, lighting, placement });   // Wave-3: 10 栋 CC0-1.0 公共与商业建筑全城部署（先占位再由街具避让）
 if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
-if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement });   // M4 glbkit: CC0 真实低模车流与市政街具
+if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement, busStops: _busStopIdx });   // M4 glbkit: CC0 真实低模车流与市政街具
 if (placement) window.__yhPlacementStats = placement.stats();
 prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);

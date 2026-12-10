@@ -7,8 +7,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { computeOnewayPairs } from './road_pairs.js';
 
-export async function init(scene, { roads, heightAt, lighting, placement }) {
+export async function init(scene, { roads, heightAt, lighting, placement, busStops = null }) {
   if (!roads?.length) return null;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const M4 = import.meta.env.BASE_URL + 'models/m4/';
@@ -63,12 +64,53 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
     return true;
   };
 
-  // 1) N0 主干道沿街贴地市政设施（r.w >= 10，逐点向 placement 申请落位；已剔除卡通车/灌木/充电桩）
+  // 1) N0 主干道沿街贴地市政设施（对齐 roads.js ST1 双向夹紧与全路网车道掩膜，严禁压占机动车道或站台）
+  const PAIR = computeOnewayPairs(roads);
+  const roadGrid = new Map();
+  for (const r of roads) {
+    if (!Array.isArray(r.p) || r.p.length < 2) continue;
+    const rawHw = ((r.pw ?? r.w) || 8) * 0.5;
+    const P = PAIR.get(r.id);
+    const rHw = P ? Math.min(rawHw, P.sep * 0.5 - 0.3) : rawHw;
+    for (let i = 0; i + 1 < r.p.length; i++) {
+      const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
+      const pad = rHw + 2;
+      const gx0 = Math.floor((Math.min(ax, bx) - pad) / 64), gx1 = Math.floor((Math.max(ax, bx) + pad) / 64);
+      const gz0 = Math.floor((Math.min(az, bz) - pad) / 64), gz1 = Math.floor((Math.max(az, bz) + pad) / 64);
+      const rec = [ax, az, bx, bz, rHw];
+      for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+        const k = gx + ',' + gz;
+        let arr = roadGrid.get(k);
+        if (!arr) { arr = []; roadGrid.set(k, arr); }
+        arr.push(rec);
+      }
+    }
+  }
+  const hitsAnyRoad = (x, z, pad = 0.55) => {
+    const gx0 = Math.floor((x - 16) / 64), gx1 = Math.floor((x + 16) / 64);
+    const gz0 = Math.floor((z - 16) / 64), gz1 = Math.floor((z + 16) / 64);
+    for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+      const arr = roadGrid.get(gx + ',' + gz);
+      if (!arr) continue;
+      for (const s of arr) {
+        const dx = s[2] - s[0], dz = s[3] - s[1], l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / l2));
+        const d2 = (x - (s[0] + t * dx)) ** 2 + (z - (s[1] + t * dz)) ** 2;
+        const lim = s[4] + pad;
+        if (d2 < lim * lim) return true;
+      }
+    }
+    return false;
+  };
+
   let idx = 0;
   for (const r of roads) {
     if (!r.p || r.p.length < 2 || !r.w || r.w < 10 || !r.n) continue;
-    const kerbOff = r.w * 0.5 + 1.3;
-    const walkOff = r.w * 0.5 + 2.4;
+    const rawHw = ((r.pw ?? r.w) || 10) * 0.5;
+    const P = PAIR.get(r.id);
+    const hw = P ? Math.min(rawHw, P.sep * 0.5 - 0.3) : rawHw;
+    const kerbOff = hw + 0.85;
+    const walkOff = hw + 2.4;
     for (let i = 0; i + 1 < r.p.length; i++) {
       const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
       const L = Math.hypot(bx - ax, bz - az);
@@ -78,18 +120,20 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
       const yaw = Math.atan2(ux, uz);
       for (let s = 26; s < L - 26; s += 72) {
         const px = ax + ux * s, pz = az + uz * s;
-        const side = (idx % 2 === 0) ? 1 : -1;
+        const side = P ? -P.side : ((idx % 2 === 0) ? 1 : -1);
         const kx = px + nx * kerbOff * side, kz = pz + nz * kerbOff * side;
         const wx = px + nx * walkOff * side, wz = pz + nz * walkOff * side;
         const ky = heightAt(kx, kz) + 0.02;
         const wy = heightAt(wx, wz) + 0.02;
+        const kSafe = !hitsAnyRoad(kx, kz, 0.55) && !busStops?.near?.(kx, kz, 10);
+        const wSafe = !hitsAnyRoad(wx, wz, 0.75) && !busStops?.near?.(wx, wz, 10);
 
-        if (idx % 4 === 1) tryPush('hydrant', kx, ky, kz, yaw + (side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5), 56, { deniedZones: DENY_WATER_AIR });
-        if (idx % 5 === 2 && r.w >= 14) tryPush('bench', wx, wy, wz, yaw + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), 36, { deniedZones: DENY_WATER_AIR });
-        if (idx % 10 === 3) {
-          if (tryPush('barrier', kx, ky, kz, yaw, 24, { deniedZones: DENY_WATER_AIR })) {
-            const c1x = kx + ux * 1.4, c1z = kz + uz * 1.4;
-            const c2x = kx - ux * 1.4, c2z = kz - uz * 1.4;
+        if (idx % 4 === 1 && kSafe) tryPush('hydrant', kx, ky, kz, yaw + (side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5), 56, { deniedZones: DENY_WATER_AIR });
+        if (idx % 5 === 2 && hw >= 4.5 && wSafe) tryPush('bench', wx, wy, wz, yaw + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), 36, { deniedZones: DENY_WATER_AIR });
+        if (idx % 10 === 3 && kSafe) {
+          const c1x = kx + ux * 1.4, c1z = kz + uz * 1.4;
+          const c2x = kx - ux * 1.4, c2z = kz - uz * 1.4;
+          if (!hitsAnyRoad(c1x, c1z, 0.55) && !hitsAnyRoad(c2x, c2z, 0.55) && tryPush('barrier', kx, ky, kz, yaw, 24, { deniedZones: DENY_WATER_AIR })) {
             slots.cone.push([c1x, sampleY(c1x, c1z) + 0.02, c1z, 0, 0.02, 1]);
             slots.cone.push([c2x, sampleY(c2x, c2z) + 0.02, c2z, 0, 0.02, 1]);
           }

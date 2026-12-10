@@ -168,46 +168,7 @@ export function cityFurniture(root, roads, heightAt, lighting) {
 // ---------- 全城 N0 主次干道/支路国标街具全覆盖（单挑/双挑路灯 + 110mm 人行护栏 + 阻车桩） ----------
 // 跳过 JF 已覆盖的解放路 800 m 切片与钟楼 185 m 核心区，自动继承 ?propd=1 与 ?kitv=2 几何与磨损着色器。
 // 拆分 lampKit (400 m 块、保留日影) 与 railKit (300 m 块、关日影以防细竖杆锯齿与压帧率)，靠 FurnKit LOD 均匀覆盖全部 75.4 km 路网。
-const PAIR_CLASSES = new Set(['trunk', 'primary', 'secondary', 'tertiary']);
-function computeOnewayPairs(roads) {
-  const out = new Map();
-  const ow = roads.filter((r) => r && r.oneway && r.n && PAIR_CLASSES.has(r.c) && Array.isArray(r.p) && r.p.length >= 2);
-  for (const a of ow) {
-    const pa = rs(a.p, 8);
-    const wa = Number((a.pw ?? a.w) || 10);
-    for (const b of ow) {
-      if (b === a || b.n !== a.n) continue;
-      const wb = Number((b.pw ?? b.w) || 10);
-      const maxGap = (wa + wb) * 0.5 + 8;
-      const seps = [];
-      let dirDot = 0, sideSum = 0;
-      for (let i = 1; i < pa.length; i++) {
-        const [x, z] = pa[i];
-        const tx0 = pa[i][0] - pa[i - 1][0], tz0 = pa[i][1] - pa[i - 1][1];
-        const tl = Math.hypot(tx0, tz0) || 1, tx = tx0 / tl, tz = tz0 / tl;
-        let best = 1e9, bd = null, bp = null;
-        for (let k = 1; k < b.p.length; k++) {
-          const [ax, az] = b.p[k - 1], [bx, bz] = b.p[k];
-          const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
-          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
-          const px = ax + t * dx, pz = az + t * dz, d = Math.hypot(px - x, pz - z);
-          if (d < best) { best = d; bd = [dx, dz]; bp = [px, pz]; }
-        }
-        if (best > 1 && best < maxGap && bd) {
-          seps.push(best);
-          dirDot += (bd[0] * tx + bd[1] * tz) / (Math.hypot(bd[0], bd[1]) || 1);
-          sideSum += Math.sign(-tz * (bp[0] - x) + tx * (bp[1] - z));
-        }
-      }
-      if (seps.length >= Math.max(3, pa.length * 0.4) && dirDot < 0) {
-        seps.sort((u, v) => u - v);
-        const sep = seps[seps.length >> 1];
-        if (!out.has(a.id) || out.get(a.id).sep > sep) out.set(a.id, { side: sideSum >= 0 ? 1 : -1, sep });
-      }
-    }
-  }
-  return out;
-}
+import { computeOnewayPairs } from './road_pairs.js';
 
 export function cityStreetFurniture(root, roads, heightAt, lighting, placement = null, kitLay = null, busStops = null) {
   if (!Array.isArray(roads) || !roads.length) return null;
