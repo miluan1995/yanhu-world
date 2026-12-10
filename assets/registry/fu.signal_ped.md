@@ -5,11 +5,11 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 小摆件 |
-| 最新版本 | **v1** |
-| 状态 | 缺口 (`gap`) |
+| 最新版本 | **v2** |
+| 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | — / — |
-| 开关 | 默认 |
+| 分支 / 提交 | feat/b-grade-interactive-assets-1210 / b2f8558 |
+| 开关 | ?sl=1 |
 | 面数 hi / lo | 80 / 16 |
 | draws | 2 |
 | LOD 距离 (m) | [60, 400] |
@@ -17,10 +17,11 @@
 | 变体 | post |
 | 研究 | — |
 | 报告 | ws:work/kit-1/REPORT.md |
-| 下一步 | kit-2 后续轮 |
+| 下一步 | 合并 main 后按路口斑马线批量布设 |
 
 ## 源文件
-- —
+- `app/public/models/furniture/fu_signal_ped_rig.glb` — Signal_Body, Lamp_Countdown, Lamp_Red, Lamp_Green
+- `app/src/modules/bgrade_interact.js` — initBGradeInteract
 
 ## 纹理
 - — · slot material colour · — · 0 B · 许可 own-procedural
@@ -34,9 +35,10 @@
 - 【估】
 
 ## 已知缺口
-- 未实现 (gap)
+- 待接入全城斑马线相位同步
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: gap; impl = main 现有代码 |
+| v2 | 2026-12-10 | b2f8558 | B档可控亮灯行人红绿灯入库：灯罩内嵌独立倒计时/红人/绿人发光面与遮光底盘，接入43秒红绿倒计时循环 |

@@ -5,22 +5,23 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 公共载具 |
-| 最新版本 | **v0** |
-| 状态 | 研究/未过 (`research`) |
+| 最新版本 | **v2** |
+| 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | det-veh-1 / — |
-| 开关 | ?veh=1 |
+| 分支 / 提交 | feat/b-grade-interactive-assets-1210 / b2f8558 |
+| 开关 | ?sl=1 |
 | 面数 hi / lo | 12000 / ? |
-| draws | 0 |
+| draws | 14 |
 | LOD 距离 (m) | — |
 | 尺寸 | {"L": 10.5, "W": 2.5, "H": [3.05, 3.2], "wb": 6.1, "oh_f": 2.225, "oh_r": 2.175, "track_f": [2.097, 2.115], "track_r": [1.86, 1.885], "tyre": "275/70R22.5", "turn_circle_m": [22, 25]} |
 | 变体 | CGC6106BEV1JACKJATM (最可能), CGC6106BEV1PAQHJATM |
 | 研究 | ws:work/det-veh-1/INTERACT2.md |
 | 报告 | ws:work/det-veh-1/REF.md |
-| 下一步 | I6 坐公交; 建模 |
+| 下一步 | 合并 main 并接入1路/6路沿线停靠载客 |
 
 ## 源文件
-- —
+- `app/public/models/vehicles/veh_bus_dayun_b_grade.glb` — Body_Shell, Glass_Windows, Interior_Root, Door_Front_L, Door_Front_R, Door_Mid_L, Door_Mid_R, Steer_FL, Steer_FR, Seat_Driver, Seat_Pass_01
+- `app/src/modules/bgrade_interact.js` — initBGradeInteract
 
 ## 纹理
 - 无
@@ -39,11 +40,11 @@
 - 参考: REF.md 公交 19 张 (4 张 © chinabuses 仅本地); BLUEPRINTS.md; 大运无客车外观专利 (PATENTS.md)
 
 ## 已知缺口
-- 无三视线图
-- 司机区/刷卡机/LED屏/轮椅位无运城资料
-- 模型未做
+- 待接入真实公交线路巡航与报站
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v0 | 2026-12-06 | — (research) | 研究入档: 型号/尺寸/车内国标/线路/交互参数 (det-veh-ref, det-veh-bp, det-veh-int, det-veh-int2) |
+| v1 | 2026-12-10 | b2f8558 | 上一版 Task6 PBR外观清理版入库 (veh_bus_dayun_yuncheng_pbr_clean.glb，同步独立建卡 veh.bus_pbr_v1 供远景/静置复用) |
+| v2 | 2026-12-10 | b2f8558 | B档可上车大运纯电公交入库：干净双面车身涂装、透明玻璃、4扇铰链可开门、16座全内饰与上下车交互 |
