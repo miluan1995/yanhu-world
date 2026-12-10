@@ -78,11 +78,11 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
   const cellRoads = new Map();
   const outerRoads = [];
 
-  const pushSegTo = (grid, rec, ax, az, bx, bz) => {
-    const gx0 = Math.floor(Math.min(ax, bx) / ROAD_CELL);
-    const gx1 = Math.floor(Math.max(ax, bx) / ROAD_CELL);
-    const gz0 = Math.floor(Math.min(az, bz) / ROAD_CELL);
-    const gz1 = Math.floor(Math.max(az, bz) / ROAD_CELL);
+  const pushSegTo = (grid, rec, ax, az, bx, bz, pad = 0) => {
+    const gx0 = Math.floor((Math.min(ax, bx) - pad) / ROAD_CELL);
+    const gx1 = Math.floor((Math.max(ax, bx) + pad) / ROAD_CELL);
+    const gz0 = Math.floor((Math.min(az, bz) - pad) / ROAD_CELL);
+    const gz1 = Math.floor((Math.max(az, bz) + pad) / ROAD_CELL);
     for (let gx = gx0; gx <= gx1; gx++) {
       for (let gz = gz0; gz <= gz1; gz++) {
         const k = gx + ',' + gz;
@@ -111,18 +111,20 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
     'tertiary', 'tertiary_link',
   ]);
 
+  let maxOuterHw = 16;
   for (let i = 0; i < atlas.roads.length; i++) {
     const r = atlas.roads[i];
     if (!VALID_NET.has(r.c)) continue;
     if (!Array.isArray(r.p) || r.p.length < 2) continue;
     const rawW = Number(r.w || 10);
-    const hw = Math.max(3.5, Math.min(10.0, rawW * 0.5));
+    const hw = Math.max(3.5, rawW * 0.5);
+    if (hw > maxOuterHw) maxOuterHw = hw;
     const isLink = /_link$/.test(r.c);
     const dynRad = isLink ? 28 : Math.max(24, rawW * 1.45);
     for (let k = 0; k + 1 < r.p.length; k++) {
       const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1];
-      pushSegTo(roadGrid, [ax, az, bx, bz, hw, i], ax, az, bx, bz);
-      if (isLink) pushSegTo(rampGrid, [ax, az, bx, bz, 18], ax, az, bx, bz);
+      pushSegTo(roadGrid, [ax, az, bx, bz, hw, i], ax, az, bx, bz, hw + 2);
+      if (isLink) pushSegTo(rampGrid, [ax, az, bx, bz, 18], ax, az, bx, bz, 20);
     }
     if (isLink) {
       const p0 = r.p[0], p1 = r.p[r.p.length - 1];
@@ -186,8 +188,9 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
   };
 
   const inOtherRoad = (x, z, skipIdx, margin) => {
-    const gx0 = Math.floor((x - 16) / ROAD_CELL), gx1 = Math.floor((x + 16) / ROAD_CELL);
-    const gz0 = Math.floor((z - 16) / ROAD_CELL), gz1 = Math.floor((z + 16) / ROAD_CELL);
+    const qPad = Math.max(16, maxOuterHw + margin + 1);
+    const gx0 = Math.floor((x - qPad) / ROAD_CELL), gx1 = Math.floor((x + qPad) / ROAD_CELL);
+    const gz0 = Math.floor((z - qPad) / ROAD_CELL), gz1 = Math.floor((z + qPad) / ROAD_CELL);
     for (let gx = gx0; gx <= gx1; gx++) {
       for (let gz = gz0; gz <= gz1; gz++) {
         const list = roadGrid.get(gx + ',' + gz);

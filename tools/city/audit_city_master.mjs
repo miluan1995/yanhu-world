@@ -147,21 +147,26 @@ function main() {
     return 'RES';
   };
 
-  // 2) 重建道路、立交与建筑禁区
+  // 2) 重建道路、立交与建筑禁区（按真实道路半宽，不设 11.5 m 人为上限）
+  const FOOT_CLASSES = new Set(['footway', 'path', 'steps', 'cycleway', 'track']);
   const roadHash = makeHash(64);
   const icPolyHash = makeHash(200);
   const rampHash = makeHash(80);
   const juncHash = makeHash(80);
   const topoDeg = new Map();
+  let maxRoadHw = 16;
 
   const regRoad = (r) => {
     if (!Array.isArray(r.p) || r.p.length < 2) return;
-    const w = Number(r.w || 10), hw = Math.max(3.5, Math.min(11.5, w * 0.5));
+    const w = Number(r.w || 10);
+    const hw = FOOT_CLASSES.has(r.c) ? Math.max(1.2, w * 0.5) : Math.max(2.5, w * 0.5);
+    if (hw > maxRoadHw) maxRoadHw = hw;
+    const bPad = Math.max(14, hw + 2);
     const isLink = /_link$/.test(r.c || '');
     const rad = isLink ? 28 : Math.max(14, Math.min(40, w * 1.5));
     for (let i = 0; i + 1 < r.p.length; i++) {
       const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
-      roadHash.addBox([Math.min(ax, bx) - 14, Math.min(az, bz) - 14, Math.max(ax, bx) + 14, Math.max(az, bz) + 14], [ax, az, bx, bz, hw]);
+      roadHash.addBox([Math.min(ax, bx) - bPad, Math.min(az, bz) - bPad, Math.max(ax, bx) + bPad, Math.max(az, bz) + bPad], [ax, az, bx, bz, hw]);
       if (isLink) rampHash.addBox([Math.min(ax, bx) - 20, Math.min(az, bz) - 20, Math.max(ax, bx) + 20, Math.max(az, bz) + 20], [ax, az, bx, bz]);
     }
     if (isLink) {
@@ -268,7 +273,7 @@ function main() {
     const { cat, x, z } = pt;
     if (cat === 'bus_bays' || cat === 'taxi_stands') {
       let onRoad = false;
-      for (const s of roadHash.queryBox(x, z, 15)) {
+      for (const s of roadHash.queryBox(x, z, Math.max(15, maxRoadHw + 1))) {
         if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < s[4] * s[4]) { onRoad = true; break; }
       }
       if (!onRoad) {
@@ -276,7 +281,7 @@ function main() {
         if (samples.length < 10) samples.push({ type: 'off_road_veh', cat, x, z });
       }
     } else if (cat !== 'gantry_span') {
-      for (const s of roadHash.queryBox(x, z, 15)) {
+      for (const s of roadHash.queryBox(x, z, Math.max(15, maxRoadHw + 1))) {
         const lim = s[4] + 0.25;
         if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < lim * lim) {
           violations.on_carriageway_violations++;

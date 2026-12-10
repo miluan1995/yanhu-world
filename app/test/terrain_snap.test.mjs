@@ -178,3 +178,64 @@ test('n0_bldg_tags.json road_hide_idx clears all road-encroaching N0 buildings',
   }
   assert.equal(offenders.length, 0, `remaining N0 road-encroaching buildings: ${offenders.slice(0, 10).join(',')}`);
 });
+
+test('master_plan_pack.json keeps all trees/props outside real wide-road carriageways', () => {
+  const pack = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'public', 'data', 'master_plan_pack.json'), 'utf8'));
+  const roadsN0 = clampN0PairWidths(JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'public', 'data', 'roads.json'), 'utf8')));
+  const atlas = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'public', 'data', 'city_atlas.json'), 'utf8'));
+  const footClasses = new Set(['footway', 'path', 'steps', 'cycleway', 'track']);
+
+  const props = [];
+  const trees = [];
+  for (const c of Object.values(pack.cells || {})) {
+    if (c.t) for (let i = 0; i + 2 < c.t.length; i += 3) {
+      const o = { cat: 't', x: c.t[i] * 0.1, z: c.t[i + 1] * 0.1 };
+      trees.push(o);
+      props.push(o);
+    }
+    for (const [k, st] of [['bs', 3], ['s', 3], ['b', 3], ['lg', 3], ['p', 4]]) {
+      if (c[k]) for (let i = 0; i + st - 1 < c[k].length; i += st) props.push({ cat: k, x: c[k][i] * 0.1, z: c[k][i + 1] * 0.1 });
+    }
+    for (const [k, st] of [['f', 4], ['h', 4]]) {
+      if (c[k]) for (let i = 0; i + st - 1 < c[k].length; i += st) {
+        props.push({ cat: k, x: (c[k][i] + c[k][i + 2]) * 0.05, z: (c[k][i + 1] + c[k][i + 3]) * 0.05 });
+      }
+    }
+  }
+
+  let carriagewayHits = 0;
+  for (const r of [...roadsN0, ...(atlas.roads || [])]) {
+    if (!r || footClasses.has(r.c) || !Array.isArray(r.p) || r.p.length < 2) continue;
+    const hw = Math.max(2.5, Number(r.w || 10) * 0.5);
+    const thresh = hw - 0.1;
+    const threshSq = thresh * thresh;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [px, pz] of r.p) {
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px);
+      z0 = Math.min(z0, pz); z1 = Math.max(z1, pz);
+    }
+    for (const o of props) {
+      if (o.x < x0 - hw || o.x > x1 + hw || o.z < z0 - hw || o.z > z1 + hw) continue;
+      for (let i = 0; i + 1 < r.p.length; i++) {
+        if (segDistSq(o.x, o.z, r.p[i][0], r.p[i][1], r.p[i + 1][0], r.p[i + 1][1]) < threshSq) {
+          carriagewayHits++;
+          break;
+        }
+      }
+    }
+  }
+  assert.equal(carriagewayHits, 0, `expected 0 pack props inside real carriageways, got ${carriagewayHits}`);
+
+  // Specifically verify 人民南路 (way/1179993477, w=30 -> hw=15m) has trees on its sidewalk (15..18.5m)
+  const renminSouth = roadsN0.find((r) => r.id === 'way/1179993477');
+  assert.ok(renminSouth, 'expected 人民南路 way/1179993477 in roads.json');
+  let onWalk = 0;
+  for (const t of trees) {
+    let mdSq = Infinity;
+    for (let i = 0; i + 1 < renminSouth.p.length; i++) {
+      mdSq = Math.min(mdSq, segDistSq(t.x, t.z, renminSouth.p[i][0], renminSouth.p[i][1], renminSouth.p[i + 1][0], renminSouth.p[i + 1][1]));
+    }
+    if (mdSq >= 15 * 15 && mdSq <= 18.5 * 18.5) onWalk++;
+  }
+  assert.ok(onWalk > 50, `expected >50 trees cleanly on 人民南路 sidewalk (15..18.5m), got ${onWalk}`);
+});
