@@ -166,47 +166,54 @@ the real one is bright sky.
    surface), so our mirror-water approach is right and its tone is too dark.
 
 
-## 4c. The satellite check moves the problem upstream
+## 4c. The satellite check, with corrected camera coordinates (2026-12-11)
 
-Esri z19 (0.244 m/px) around the four salt-lake gate cameras - the red ring is the camera
-position, the crop is 4x4 tiles = 250 m across:
+> **Correction.** The first version of this section was measured from the wrong camera positions.
+> `?cam=` in `tools/shots/shots.json` is in **钟楼-local metres**, not world metres
+> (`app/src/main.js:407-415`: the 钟楼 landmark rotation `rot = 0.3366` is applied before the
+> world transform). Read as world metres the cameras land up to **1.5 km** from where they are, so
+> every statement in the first version of this section is void. The transform, the corrected table,
+> the measuring tool and the re-measured crops: `docs/saltlake-truth.md`,
+> `tools/city/saltlake_truth.py`.
 
-* **causeway_noon** (111.00051, 34.99565): the real 跨湖大堤 is there, running roughly N-S, but
-  **the camera sits in the water about 150 m east of the road**. Looking south, the road should
-  appear to one side of the frame; our render puts it dead centre. The lake around it is
-  **olive-green shallow water**, with pale salt streaks, not a blue mirror.
-* **aerial_noon** (110.99941, 34.98467): flat olive-brown shallows, nothing else within 250 m.
-  **No salt-pan grid here** - the pans are in the north part of the lake, near the city. The
-  "aerial should be a grid of evaporation ponds" reading came from a photo of the *north* salt
-  works and does not apply to this camera.
-* **platform_noon** (111.00210, 34.98666) and **eye_noon** (111.00405, 34.98256): the same flat
-  olive shallows. **No circular platform, no boardwalk, no island within 250 m.**
+Re-measured on Esri World Imagery z19 (0.244 m/px), 250 m crop around each camera, camera marked,
+view cone drawn (the crops stay local):
 
-So two earlier readings in this note have to be corrected:
+| shot | lon, lat | what the camera is actually on |
+|---|---|---|
+| causeway_noon | 111.00787, 34.99933 | **on the double-yellow centre line of the real 跨湖大堤** - 4 lanes, white edge lines, tree belts, ponds on both sides; the view runs along the road |
+| eye_noon | 111.01647, 34.98794 | on a dike with **salt-pan crust** on one side and the dark green lake on the other |
+| junction_noon | 111.01444, 34.99146 | the dike/road junction with a **built node** (turnaround, parking, monument) at the north end; the view looks over the salt pans |
+| platform_noon | 111.01298, 34.99128 | the dike edge with a **car park and a curved access road** on the west side; the view looks north over open water |
+| aerial_noon | 111.01125, 34.98867 | over the **salt-pan crust** - mottled white-green, no pond grid, no road |
 
-1. the lake is a mirror **only at a low sun angle** - that is what the "天空之镜" clip shows, and
-   the clip is a late-afternoon drone shot. At noon the body colour dominates: olive-green
-   brownish shallows, which is exactly what the satellite shows and what our noon renders get
-   wrong (they paint a bright blue mirror with cloud reflections);
-2. the salt-pan grid is real, but it belongs to the **north** salt works near the city, not to the
-   strip our salt-lake cameras are placed in.
+Against the first version of this section:
 
-And the reason this is possible at all is in the shot list: every one of these cameras is marked
-**【估】** - estimated, never solved against a reference frame. Our salt-lake gate shots are
-framing an imagined salt lake. That is why the FLIP numbers on them are large, and why no amount
-of material tuning will fix them.
+1. **the causeway camera is not in the water** - it sits exactly on the real road, on its centre
+   line, so the framing (87 m over the deck, looking SSE along the causeway) is defensible. What is
+   wrong there is the **section**: 6+6 lanes and 50 m of total width against a real 4-lane road
+   with ~15 m of carriageway in a ~30 m built band - three times the lanes, ~1.7x the width. That is
+   a data fix in `app/public/data/saltlake/causeway.json`, not a camera fix.
+2. **the salt works are right there**: at eye / junction / aerial the surface is salt-pan crust, so
+   the "盐湖 is a salt works, not a lake" reading above holds for this strip - but at the aerial
+   camera it is a *mottled crust*, not the tidy multi-coloured pond grid of the north works, so
+   "replace the aerial with a pond grid" is not the fix either.
+3. **the noon water is dark green, not a mirror** - this part of the first version survives. The
+   satellite shows dark green water; the mirror in the Douyin clip is a grazing-sun drone shot.
+4. **the platform is not a lone white circle in an empty lake**: there is a car park, an access road
+   and a built node at the dike nodes, none of which is in our scene.
 
-**What this implies for the plan.** The order has to be:
+**What this implies for the plan** (superseding the first version of this section):
 
-1. pick, per gate shot, the **real frame to be the reference** (the author's own photo, or a web
-   frame that shows the same spot - the clip is usable for the 跨湖大道 and the island plaza);
-2. **solve the camera** against that frame - position, heading, height, focal - the same solve the
-   cine README already calls for ("every value marked 【估】 is an estimate until the camera solve
-   against the reference stills is done");
-3. only then tune materials, and only then measure FLIP.
-
-Until step 2 happens, the colour numbers in this note are a *tolerance* measurement, not an
-error budget.
+1. the **camera solve is done** for the salt-lake strip - the cameras are on real features, so the
+   remaining error on those shots is material and section, not camera;
+2. **fix the causeway section first** (data change): 12 lanes -> 4, carriage 24 m -> ~15 m, total
+   50 m -> ~30 m, keep the separated path on the west, one grass belt each side;
+3. **fix the noon water** (dark green shallow water with salt crust) and keep the mirror for the
+   low-sun shot only;
+4. **add the built nodes** the dike actually has (car park + access road at the platform, turnaround
+   + monument at the junction) - shape errors, not colour errors;
+5. only then measure FLIP against the author's own frames.
 
 ## Caveats
 
