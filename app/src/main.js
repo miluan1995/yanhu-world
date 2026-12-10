@@ -348,6 +348,7 @@ if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && new URLSearchParams(location.search).get('sl') === '1') {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
+if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && new URLSearchParams(location.search).get('sl') === '1') (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, camera, lighting, base: BASE, worldExtent: world.extent });   // 全城按语义标签与总规划流式装配（电杆/站亭/多树种/绿篱/N0建筑外挂）
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -550,6 +551,7 @@ const weather = new Weather(scene, isMobile);
       window.__syncGlbKitHeights?.();
       window.__syncWave3Heights?.();
       window.__syncOuterFurniture?.();
+      window.__syncCityAsm?.();
       window.__cityLandmarks?.tick?.(id);
       if (Math.hypot(pos.x - wx, pos.z - wz) < 1.5) {
         const ny = groundAtW(pos.x, pos.z) + 0.1;
