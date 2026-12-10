@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 公共载具 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | feat/b-grade-interactive-assets-1210 / b2f8558 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / b2f8558 |
 | 开关 | ?sl=1 |
 | 面数 hi / lo | 45000 / ? |
 | draws | 1 |

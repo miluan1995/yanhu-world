@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-10 23:28 CST · 共 69 个资产 · main f887184
+更新: 2026-12-10 23:50 CST · 共 69 个资产 · main f887184
 
 按类别: 小摆件 19 · 道路断面 12 · 建筑模块 11 · 树木 6 · 公共载具 5 · 纹理图集 4 · 特色建筑 3 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 地面 1 · 工具 1
 
-按状态: main 已上线 48 · 缺口 11 · 仅分支 8 · 研究/未过 2
+按状态: main 已上线 58 · 缺口 8 · 仅分支 2 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -19,31 +19,33 @@
 
 | 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |
 |---|---|---|---|---|---|---|
-| [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2 | 仅分支 | feat/b-grade-interactive-assets-1210 / ?sl=1 | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
-| [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v1 | 仅分支 | feat/b-grade-interactive-assets-1210 / ?sl=1 | 45000 / ? | 按需挂接远景车队或静态停放点 |
-| [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2 | 仅分支 | feat/b-grade-interactive-assets-1210 / ?sl=1 | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
-| [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v1 | 仅分支 | feat/b-grade-interactive-assets-1210 / ?sl=1 | 38000 / ? | 按需挂接远景车流或静态停放点 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | 仅分支 | sky-1e / ?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0) | — | F1 s2apfix gate |
-| [门架标志](fu.sign_gantry.md) `fu.sign_gantry` | 小摆件 | v2 | 仅分支 | feat/b-grade-interactive-assets-1210 / ?sl=1 | 400 / 40 | 合并 main 后按路口路名表批量挂接 |
-| [人行信号灯](fu.signal_ped.md) `fu.signal_ped` | 小摆件 | v2 | 仅分支 | feat/b-grade-interactive-assets-1210 / ?sl=1 | 80 / 16 | 合并 main 后按路口斑马线批量布设 |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
-| [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v0 | 研究/未过 | lm-1 / — | — | 照片核对 → lm-2 构建 |
+| [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2 | main 已上线 | main / ?sl=1 | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
+| [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v1 | main 已上线 | main / ?sl=1 | 45000 / ? | 按需挂接远景车队或静态停放点 |
 | [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v1 | main 已上线 | main / ?veh=1 (默认关) | 668 / ? | I2 骑行/解锁 (解锁卡、头盔、P点还车); v2 真实小蓝网格 (保留 presets.js 尺寸 + seat_/entry_ empties) |
+| [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2 | main 已上线 | main / ?sl=1 | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
+| [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v1 | main 已上线 | main / ?sl=1 | 38000 / ? | 按需挂接远景车流或静态停放点 |
 | [盐滩/堤坝地面](env.saltflat.md) `env.saltflat` | 地面 | v1 | main 已上线 | main / 默认 | — | — |
 | [积云](env.clouds.md) `env.clouds` | 天空 | v1 | main 已上线 | main / 默认 | — | — |
+| [分类垃圾桶](fu.bin.md) `fu.bin` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 200 / 12 | 已入库上线，按全城规划点位挂接复用 |
 | [石墩/阻车桩](fu.bollard.md) `fu.bollard` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 150 / 16 | 已合 main (?propd=1 默认关); 夜景反光带待入镜验证 |
+| [公交站亭](fu.bus_stop.md) `fu.bus_stop` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 1200 / 40 | 已入库上线，按全城规划点位挂接复用 |
 | [小区围墙栅栏](fu.fence_xiaoqu.md) `fu.fence_xiaoqu` | 小摆件 | v1 | main 已上线 | main / 默认 | 348 / 24 | — |
 | [单挑路灯](fu.lamp_cobra.md) `fu.lamp_cobra` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 880 / 40 | 已合 main (?propd=1 默认关); 闪烁需动图确认; 默认开待用户裁定 |
 | [双挑路灯(中央分隔带)](fu.lamp_double.md) `fu.lamp_double` | 小摆件 | v2 | main 已上线 | kit-2 / ?kitv=2 (默认关; merge-train-8) | 892 / 52 | — |
+| [庭院/步行街灯](fu.lamp_garden.md) `fu.lamp_garden` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 300 / 24 | 已入库上线，按全城规划点位挂接复用 |
 | [宫灯杆](fu.lamp_lantern.md) `fu.lamp_lantern` | 小摆件 | v1 | main 已上线 | main / 默认 | 508 / 60 | — |
 | [井盖/雨水箅](fu.manhole.md) `fu.manhole` | 小摆件 | v1 | main 已上线 | main / 默认 | 2 / 2 | — |
 | [花箱](fu.planter.md) `fu.planter` | 小摆件 | v1 | main 已上线 | main / 默认 | 60 / 12 | — |
 | [市政隔离护栏](fu.rail_median.md) `fu.rail_median` | 小摆件 | v1 | main 已上线 | main / 默认 | 584 / 36 | det-prop R3 减面 |
 | [人行道护栏](fu.rail_ped.md) `fu.rail_ped` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 216 / 24 | 已合 main (?kitv=2 下 bar 0.13; ?propd=1 默认关); 110 mm 净距近景待验 |
 | [悬臂指路标志](fu.sign_F.md) `fu.sign_F` | 小摆件 | v1 | main 已上线 | main / 默认 | 140 / 26 | — |
+| [门架标志](fu.sign_gantry.md) `fu.sign_gantry` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 400 / 40 | 合并 main 后按路口路名表批量挂接 |
 | [单柱标志](fu.sign_post.md) `fu.sign_post` | 小摆件 | v1 | main 已上线 | main / 默认 | 136 / 40 | — |
 | [悬臂信号灯](fu.signal_cantilever.md) `fu.signal_cantilever` | 小摆件 | v1 | main 已上线 | main / 默认 | 100 / 24 | — |
+| [人行信号灯](fu.signal_ped.md) `fu.signal_ped` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 80 / 16 | 合并 main 后按路口斑马线批量布设 |
 | [波形梁护栏](fu.wbeam.md) `fu.wbeam` | 小摆件 | v1 | main 已上线 | main / 默认 | 152 / 24 | — |
 | [街具磨损材质(着色器)](mat.propwear.md) `mat.propwear` | 小摆件 | v2 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) | 0 / 0 | 已合 main (?propd=1 默认关); 时间稳定性(动图)待验 |
 | [建筑 lookdev 台](tool.lookdev.bldg.md) `tool.lookdev.bldg` | 工具 | v1 | main 已上线 | det-bldg-1 / &bcam=2m|15m|80m|night (shots lookdev_bldg_*) | 0 / 0 | — |
@@ -61,6 +63,7 @@
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
 | [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v3 | main 已上线 | main / 默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移 | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |
+| [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v1 | main 已上线 | main / ?sl=1 | — | 已入库上线，按全城规划点位挂接复用 |
 | [解州关帝庙建筑群](lm.xiezhou.md) `lm.xiezhou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [钟楼 (程序生成楼阁)](lm.zhonglou.md) `lm.zhonglou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [污渍/井盖贴花](tex.decals.md) `tex.decals` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
@@ -77,9 +80,6 @@
 | [盲道](xs.tactile.md) `xs.tactile` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [树池](xs.tree_pit.md) `xs.tree_pit` | 道路断面 | v1 | main 已上线 | main / 默认 | 482 / 2 | — |
 | [人行道(透水砖)](xs.walk.md) `xs.walk` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
-| [分类垃圾桶](fu.bin.md) `fu.bin` | 小摆件 | v1 | 缺口 | — / 默认 | 200 / 12 | kit-2 后续轮 |
-| [公交站亭](fu.bus_stop.md) `fu.bus_stop` | 小摆件 | v1 | 缺口 | — / 默认 | 1200 / 40 | kit-2 后续轮 |
-| [庭院/步行街灯](fu.lamp_garden.md) `fu.lamp_garden` | 小摆件 | v1 | 缺口 | — / 默认 | 300 / 24 | kit-2 后续轮 |
 | [墙段转角规则](bm.corner_run.md) `bm.corner_run` | 建筑模块 | v1 | 缺口 | — / 默认 | — | kit-2 后续轮 |
 | [白蜡](ve.baila.md) `ve.baila` | 树木 | v1 | 缺口 | — / 默认 | 350 / 24 | kit-2 后续轮 |
 | [大叶女贞(常绿乔木)](ve.nvzhen_tree.md) `ve.nvzhen_tree` | 树木 | v1 | 缺口 | — / 默认 | 350 / 24 | kit-2 后续轮 |

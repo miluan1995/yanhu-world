@@ -5,11 +5,11 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 特色建筑 |
-| 最新版本 | **v0** |
-| 状态 | 研究/未过 (`research`) |
-| main 上版本 | — |
-| 分支 / 提交 | lm-1 / — |
-| 开关 | — |
+| 最新版本 | **v1** |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 834ad7d |
+| 开关 | ?sl=1 |
 | 面数 hi / lo | — |
 | draws | — |
 | LOD 距离 (m) | — |
@@ -17,10 +17,10 @@
 | 变体 | — |
 | 研究 | ws:work/lm-1/RESEARCH.md §C (gj-kit 11 件) |
 | 报告 | ws:work/lm-1/REPORT.md |
-| 下一步 | 照片核对 → lm-2 构建 |
+| 下一步 | 已入库上线，按全城规划点位挂接复用 |
 
 ## 源文件
-- `app/public/data/landmarks.json` — LM02 (x 320.01, z −67.68, base 14, top 24, rot 0)
+- `app/public/models/landmarks/lm_gulou_yuncheng_pbr.glb` — lm_gulou_yuncheng_pbr
 
 ## 纹理
 - 无
@@ -36,10 +36,10 @@
 - 大同鼓楼 (比例参照)
 
 ## 已知缺口
-- 位置 ±5 m【推断】, rot≈0.36【推断】(现 0)
-- 照片核对未做 → lm-2 构建
+- —
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v0 | 2026-12-06 | — | lm-1 研究+规格 (无代码) |
+| v1 | 2026-12-10 | 834ad7d | 运城鼓楼 PBR 地标成品入库上线 (lm_gulou_yuncheng_pbr.glb) |

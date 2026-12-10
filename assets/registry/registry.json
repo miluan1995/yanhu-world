@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-10 23:28 CST",
+  "updated": "2026-12-10 23:50 CST",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "f887184",
@@ -1098,14 +1098,21 @@
       "id": "fu.lamp_garden",
       "zh": "庭院/步行街灯",
       "category": "小摆件",
-      "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
-      "impl_note": "—",
+      "version": "v2",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "834ad7d",
+      "flag": "?sl=1",
+      "live_version": "v2",
+      "sources": [
+        {
+          "path": "app/public/models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb",
+          "functions": [
+            "fu_lamp_garden_yuncheng_pbr"
+          ]
+        }
+      ],
+      "impl_note": "Task6 PBR 重烘焙并清理多余底座的步行街/庭院灯成品 GLB，贴地 z=0，可批量复用",
       "tris": {
         "hi": 300,
         "lo": 24,
@@ -1146,19 +1153,23 @@
         "CJJ 45 居住区人行道灯 H ≥3.5 m",
         "archetypes PED lamp_h 4–6"
       ],
-      "gaps": [
-        "未实现 (gap)"
-      ],
-      "kit_status": "gap",
+      "gaps": [],
+      "kit_status": "live_main",
       "history": [
         {
           "v": "v1",
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-10",
+          "commit": "834ad7d",
+          "what": "运城庭院/步行街灯 PBR 清理版入库上线 (fu_lamp_garden_yuncheng_pbr_clean.glb)"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "已入库上线，按全城规划点位挂接复用"
     },
     {
       "id": "fu.signal_cantilever",
@@ -1237,11 +1248,11 @@
       "zh": "人行信号灯",
       "category": "小摆件",
       "version": "v2",
-      "status": "branch_only",
-      "branch": "feat/b-grade-interactive-assets-1210",
+      "status": "live_main",
+      "branch": "main",
       "commit": "b2f8558",
       "flag": "?sl=1",
-      "live_version": null,
+      "live_version": "v2",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_signal_ped_rig.glb",
@@ -1298,7 +1309,7 @@
       "gaps": [
         "待接入全城斑马线相位同步"
       ],
-      "kit_status": "branch_only",
+      "kit_status": "live_main",
       "history": [
         {
           "v": "v1",
@@ -1460,11 +1471,11 @@
       "zh": "门架标志",
       "category": "小摆件",
       "version": "v2",
-      "status": "branch_only",
-      "branch": "feat/b-grade-interactive-assets-1210",
+      "status": "live_main",
+      "branch": "main",
       "commit": "b2f8558",
       "flag": "?sl=1",
-      "live_version": null,
+      "live_version": "v2",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_sign_gantry_rig.glb",
@@ -1526,7 +1537,7 @@
       "gaps": [
         "待按全城主干道路口表批量布设"
       ],
-      "kit_status": "branch_only",
+      "kit_status": "live_main",
       "history": [
         {
           "v": "v1",
@@ -2051,14 +2062,21 @@
       "id": "fu.bus_stop",
       "zh": "公交站亭",
       "category": "小摆件",
-      "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
-      "impl_note": "—",
+      "version": "v2",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "834ad7d",
+      "flag": "?sl=1",
+      "live_version": "v2",
+      "sources": [
+        {
+          "path": "app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb",
+          "functions": [
+            "fu_bus_stop_yuncheng_pbr"
+          ]
+        }
+      ],
+      "impl_note": "Task6 PBR 重烘焙运城现代公交站亭成品 GLB，贴地 z=0，可沿公交线路站点批量复用",
       "tris": {
         "hi": 1200,
         "lo": 40,
@@ -2099,32 +2117,43 @@
       "spec": [
         "【估】 (OSM bus_stop: 2 nodes in bbox)"
       ],
-      "gaps": [
-        "未实现 (gap)"
-      ],
-      "kit_status": "gap",
+      "gaps": [],
+      "kit_status": "live_main",
       "history": [
         {
           "v": "v1",
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-10",
+          "commit": "834ad7d",
+          "what": "运城公交站亭 PBR 成品入库上线 (fu_bus_stop_yuncheng_pbr.glb)"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "已入库上线，按全城规划点位挂接复用"
     },
     {
       "id": "fu.bin",
       "zh": "分类垃圾桶",
       "category": "小摆件",
-      "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
-      "impl_note": "—",
+      "version": "v2",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "834ad7d",
+      "flag": "?sl=1",
+      "live_version": "v2",
+      "sources": [
+        {
+          "path": "app/public/models/furniture/fu_bin_yuncheng_pbr_clean.glb",
+          "functions": [
+            "fu_bin_yuncheng_pbr"
+          ]
+        }
+      ],
+      "impl_note": "Task6 PBR 重烘焙并清理多余底板的两分类垃圾桶成品 GLB，贴地 z=0，单 draw-call 可全城复用",
       "tris": {
         "hi": 200,
         "lo": 12,
@@ -2161,19 +2190,23 @@
       "spec": [
         "【估】"
       ],
-      "gaps": [
-        "未实现 (gap)"
-      ],
-      "kit_status": "gap",
+      "gaps": [],
+      "kit_status": "live_main",
       "history": [
         {
           "v": "v1",
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-10",
+          "commit": "834ad7d",
+          "what": "运城两分类垃圾桶 PBR 清理版入库上线 (fu_bin_yuncheng_pbr_clean.glb)"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "已入库上线，按全城规划点位挂接复用"
     },
     {
       "id": "fu.planter",
@@ -4421,21 +4454,21 @@
       "id": "lm.gulou",
       "zh": "运城鼓楼",
       "category": "特色建筑",
-      "version": "v0",
-      "status": "research",
-      "branch": "lm-1",
-      "commit": "—",
-      "flag": "—",
-      "live_version": null,
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "834ad7d",
+      "flag": "?sl=1",
+      "live_version": "v1",
       "sources": [
         {
-          "path": "app/public/data/landmarks.json",
+          "path": "app/public/models/landmarks/lm_gulou_yuncheng_pbr.glb",
           "functions": [
-            "LM02 (x 320.01, z −67.68, base 14, top 24, rot 0)"
+            "lm_gulou_yuncheng_pbr"
           ]
         }
       ],
-      "impl_note": null,
+      "impl_note": "Task6 PBR 重烘焙运城鼓楼传统砖木城楼地标成品 GLB，单壳 PBR 贴图已打包",
       "tris": {
         "hi": null,
         "lo": null,
@@ -4458,20 +4491,23 @@
         "清式斗口规则 (梁思成 卷二十八 等, 摘要)",
         "大同鼓楼 (比例参照)"
       ],
-      "gaps": [
-        "位置 ±5 m【推断】, rot≈0.36【推断】(现 0)",
-        "照片核对未做 → lm-2 构建"
-      ],
-      "kit_status": null,
+      "gaps": [],
+      "kit_status": "live_main",
       "history": [
         {
           "v": "v0",
           "date": "2026-12-06",
           "commit": "—",
           "what": "lm-1 研究+规格 (无代码)"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "834ad7d",
+          "what": "运城鼓楼 PBR 地标成品入库上线 (lm_gulou_yuncheng_pbr.glb)"
         }
       ],
-      "next": "照片核对 → lm-2 构建"
+      "next": "已入库上线，按全城规划点位挂接复用"
     },
     {
       "id": "lm.xiezhou",
@@ -4825,11 +4861,11 @@
       "next": "—"
     },
     {
-      "status": "branch_only",
-      "branch": "feat/b-grade-interactive-assets-1210",
+      "status": "live_main",
+      "branch": "main",
       "commit": "b2f8558",
       "flag": "?sl=1",
-      "live_version": null,
+      "live_version": "v2",
       "sources": [
         {
           "path": "app/public/models/vehicles/veh_bus_dayun_b_grade.glb",
@@ -4864,7 +4900,7 @@
       },
       "research": "ws:work/det-veh-1/INTERACT2.md",
       "report": "ws:work/det-veh-1/REF.md",
-      "kit_status": "branch_only",
+      "kit_status": "live_main",
       "version": "v2",
       "id": "veh.bus",
       "zh": "运城公交 大运纯电动城市客车",
@@ -4940,11 +4976,11 @@
       "next": "合并 main 并接入1路/6路沿线停靠载客"
     },
     {
-      "status": "branch_only",
-      "branch": "feat/b-grade-interactive-assets-1210",
+      "status": "live_main",
+      "branch": "main",
       "commit": "b2f8558",
       "flag": "?sl=1",
-      "live_version": null,
+      "live_version": "v2",
       "sources": [
         {
           "path": "app/public/models/vehicles/veh_taxi_qinev_b_grade.glb",
@@ -4979,7 +5015,7 @@
       },
       "research": "ws:work/det-veh-1/INTERACT2.md",
       "report": "ws:work/det-veh-1/REF.md",
-      "kit_status": "branch_only",
+      "kit_status": "live_main",
       "version": "v2",
       "id": "veh.taxi",
       "zh": "运城出租 比亚迪秦EV / 吉利帝豪EV",
@@ -5167,11 +5203,11 @@
       "zh": "运城公交 大运纯电客车(上一版PBR外观)",
       "category": "公共载具",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/b-grade-interactive-assets-1210",
+      "status": "live_main",
+      "branch": "main",
       "commit": "b2f8558",
       "flag": "?sl=1",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb",
@@ -5222,7 +5258,7 @@
       "gaps": [
         "单壳无内饰/不可开门（已由 veh.bus v2 补齐）"
       ],
-      "kit_status": "branch_only",
+      "kit_status": "live_main",
       "history": [
         {
           "v": "v1",
@@ -5238,11 +5274,11 @@
       "zh": "运城出租 比亚迪秦EV(上一版PBR外观)",
       "category": "公共载具",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/b-grade-interactive-assets-1210",
+      "status": "live_main",
+      "branch": "main",
       "commit": "b2f8558",
       "flag": "?sl=1",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb",
@@ -5293,7 +5329,7 @@
       "gaps": [
         "单壳无内饰/不可开门（已由 veh.taxi v2 补齐）"
       ],
-      "kit_status": "branch_only",
+      "kit_status": "live_main",
       "history": [
         {
           "v": "v1",
