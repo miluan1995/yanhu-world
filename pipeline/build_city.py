@@ -1022,7 +1022,7 @@ import io
 def jpg(arr, size, q):
     im = Image.fromarray(arr).resize((size, size), Image.LANCZOS); bio = io.BytesIO(); im.save(bio, 'JPEG', quality=q, optimize=True); return bio.getvalue()
 
-# ---------------- city-ground-g4 (M2 R0): plan-driven ground materials ----------------
+# ---------------- city-ground-g4 (M2 R0/R1): plan-driven ground materials ----------------
 # CITY_PLAN=1 + CITY_G4=1 → every LOD0 tile also gets t_r_c_g4.png: an RGB weight map in the ground mesh's own UV space
 # (r paving_grey, g ve.turf, b bare_soil; whatever the plan does not claim keeps the legacy raster, weight 1 − sum). The app
 # draws the three materials in world space (app/src/modules/ground4.js, ?plan=1&g4=1). R0 takes the plan's own ground lists
@@ -1032,12 +1032,17 @@ def jpg(arr, size, q):
 # (the same width the ground raster paints them with) are cut back out and stay on the raster. OPEN is the one plan class
 # the satellite contradicts: WorldCover calls 64% of it built-up, so that part is paved and soil is left only where
 # WorldCover sees open ground (RES keeps its turf: WorldCover calls 77% of it built-up too, but at 10 m it cannot tell a
-# 小区 lawn from a car park, so the plan's green stays). VIL / IND / FARM / SALT / WATER /
-# AIR / TRN / RDR stay on the raster (R1). Off by default: nothing here runs.
+# 小区 lawn from a car park, so the plan's green stays). R1 adds the two classes whose rules.json ground list names a hard
+# surface the palette can stand in for: VIL (concrete_lane + courtyard → paving where WorldCover sees built-up, courtyard
+# soil elsewhere) and IND (concrete_yard → paving where WorldCover sees built-up, the rest stays on the raster). FARM
+# (crop_strip) / SALT / WATER / AIR / TRN / RDR have no stand-in in the three materials and stay on the raster. Off by
+# default: nothing here runs.
 G4 = os.environ.get('CITY_G4') == '1' and PLAN is not None
 G4_PX = 1024                                  # 1600 m tile → 1.5625 m/px
 G4_BAND_M = 6.0                               # RES paving band around a footprint 【估】
-G4_LU = {'OLD': 0, 'COM': 0, 'CIV': 0, 'PARK': 1, 'GRN': 1, 'OPEN': 2, 'RES': 1}
+G4_LU = {'OLD': 0, 'COM': 0, 'CIV': 0, 'PARK': 1, 'GRN': 1, 'OPEN': 2, 'RES': 1, 'VIL': 2}
+G4_WC = {'OPEN', 'VIL'}     # soil base, paved only where WorldCover sees built-up (R1: VIL = concrete_lane + courtyard)
+G4_IND = {'IND'}            # R1: concrete_yard has no soil in rules.json → paving where WorldCover sees built-up, rest stays raster
 G4_ROADS = []                                 # hard roads + rail in world metres (x0, z0, x1, z1, width, points)
 if G4:
     for w, c, p, vg in roads:
@@ -1049,10 +1054,10 @@ def g4_tile(r, c):
     """RGB weights (paving_grey, ve.turf, bare_soil) for tile (r, c), G4_PX², row 0 = z min like the ground JPEG."""
     tx0, tz0 = X0 + c * TS, Z0 + r * TS; k = G4_PX / TS; M = 8; sz = (G4_PX + 2 * M, G4_PX + 2 * M)
     ring = lambda pts: [((x - tx0) * k + M, (z - tz0) * k + M) for x, z in pts]
-    ch = [Image.new('L', sz, 0) for _ in range(3)]; res = Image.new('L', sz, 0); opn = Image.new('L', sz, 0)
+    ch = [Image.new('L', sz, 0) for _ in range(3)]; res = Image.new('L', sz, 0); opn = Image.new('L', sz, 0); ind = Image.new('L', sz, 0)
     for g, p in PLAN.blocks:
         t = G4_LU.get(p['lu'])
-        if t is None: continue
+        if t is None and p['lu'] not in G4_IND: continue
         bx0, bz0, bx1, bz1 = g.bounds
         if bx1 < tx0 - M / k or bx0 > tx0 + TS + M / k or bz1 < tz0 - M / k or bz0 > tz0 + TS + M / k: continue
         tmp = Image.new('L', sz, 0); td = ImageDraw.Draw(tmp)
@@ -1060,9 +1065,10 @@ def g4_tile(r, c):
             td.polygon(ring(q.exterior.coords), fill=255)
             for ir in q.interiors: td.polygon(ring(ir.coords), fill=0)
         if p['lu'] == 'RES': res = ImageChops.lighter(res, tmp)
+        elif p['lu'] in G4_IND: ind = ImageChops.lighter(ind, tmp)
         else:
             ch[t] = ImageChops.lighter(ch[t], tmp)
-            if p['lu'] == 'OPEN': opn = ImageChops.lighter(opn, tmp)
+            if p['lu'] in G4_WC: opn = ImageChops.lighter(opn, tmp)
     near = Image.new('L', sz, 0); nd = ImageDraw.Draw(near); w = max(1, int(round(2 * G4_BAND_M * k)))
     for b in B:
         if abs(b['x'] - tx0 - TS / 2) > TS / 2 + G4_BAND_M + 20 or abs(b['z'] - tz0 - TS / 2) > TS / 2 + G4_BAND_M + 20: continue
@@ -1079,7 +1085,7 @@ def g4_tile(r, c):
     wi = np.clip(((wcm['lat_top'] - glat) / wcm['deg']).astype(int), 0, wc.shape[0] - 1)
     bu = Image.fromarray(((wc[wi, wj] == 50) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0))
     bu = bu.point(lambda v: 255 if v >= 128 else 0).filter(ImageFilter.GaussianBlur(0.8))
-    ch[0] = ImageChops.lighter(ch[0], ImageChops.darker(bu, opn))
+    ch[0] = ImageChops.lighter(ch[0], ImageChops.darker(bu, ImageChops.lighter(opn, ind)))
     ch[1] = ImageChops.lighter(ch[1], res)
     ch[1] = ImageChops.subtract(ch[1], ch[0])      # a shared block edge is rasterised into both channels: paving wins, then turf
     ch[2] = ImageChops.subtract(ch[2], ImageChops.lighter(ch[0], ch[1]))
@@ -1164,6 +1170,6 @@ if PLAN is not None:   # city-plan-m1: plan stats + the per-way plan record (gra
     fstats.update({k: v for k, v in PSTAT.items() if ROWS is None or ROWS[0] == 0}); manifest['plan'] = dict(schema=PLAN.schema, version=PLAN.version)
     json.dump({k: PLAN.road_record(v) for k, v in sorted(PLAN.roads.items())}, open(os.path.join(OUT, 'plan_roads.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 manifest['facade_stats'] = dict(fstats); manifest['photo_facades'] = PHOTO_STATS
-if G4: manifest['g4'] = dict(version=2, px=G4_PX, band_m=G4_BAND_M, types=['paving_grey', 've.turf', 'bare_soil'])
+if G4: manifest['g4'] = dict(version=3, px=G4_PX, band_m=G4_BAND_M, types=['paving_grey', 've.turf', 'bare_soil'])
 json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('buildings', sum(t['nb'] for t in manifest['tiles']), dict(fstats))

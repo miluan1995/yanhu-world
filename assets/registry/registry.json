@@ -1,6 +1,6 @@
 {
  "schema": "yanhu-asset/1",
- "updated": "2026-12-09 16:03 CST",
+ "updated": "2026-12-10 11:02 CST",
  "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
  "refs": {
   "main": "f6f831f",
@@ -5094,9 +5094,9 @@
    "id": "mat.paving_grey",
    "zh": "城市铺装灰（规划地面）",
    "category": "地面",
-   "version": "v1",
+   "version": "v2",
    "status": "branch_only",
-   "branch": "city-ground-g4-1",
+   "branch": "city-ground-g4-r1",
    "commit": "—",
    "flag": "?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/）",
    "live_version": null,
@@ -5118,7 +5118,7 @@
      "functions": []
     }
    ],
-   "impl_note": "M2 R0: 权重图 r 通道; 着色器在世界坐标铺 2 m 重复的 large_grey_tiles, tint (1.271,1.312,1.408) = 管线 WorldCover 50 建成区常量 (150,146,138) ÷ 贴图实测线性均值（校色: 铺装与城市既有地面同色）+ 23 m 大尺度明暗; 随像素覆盖变大渐隐到贴图均值（mip 10 单 texel）, 消除 2 m 周期的点阵; 规划未占部分保留旧栅格（权重 1−r−g−b）; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格（规划地块是分区范围而非无路范围: 1422 条硬道路中 799 条在地块内 >20 m, 合计约 200 km）; OPEN 地块内 WorldCover class 50 的部分刷铺装（10 m 分类最近邻采样后高斯 2 px ≈ 3 m 软化, 掩膜只与 OPEN 相交, 瓦片其余部分逐像素不变）",
+   "impl_note": "M2 R0: 权重图 r 通道; 着色器在世界坐标铺 2 m 重复的 large_grey_tiles, tint (1.271,1.312,1.408) = 管线 WorldCover 50 建成区常量 (150,146,138) ÷ 贴图实测线性均值（校色: 铺装与城市既有地面同色）+ 23 m 大尺度明暗; 随像素覆盖变大渐隐到贴图均值（mip 10 单 texel）, 消除 2 m 周期的点阵; 规划未占部分保留旧栅格（权重 1−r−g−b）; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格（规划地块是分区范围而非无路范围: 1422 条硬道路中 799 条在地块内 >20 m, 合计约 200 km）; OPEN 地块内 WorldCover class 50 的部分刷铺装（10 m 分类最近邻采样后高斯 2 px ≈ 3 m 软化, 掩膜只与 OPEN 相交, 瓦片其余部分逐像素不变）; R1 (2026-12-10): VIL/IND 地块内 WorldCover 建成区同样刷铺装（掩膜与 OPEN ∪ VIL ∪ IND 相交）, manifest.g4.version=3; 权重图 65→68 张, 合计 1,008,653→2,667,340 B, 其中不含 VIL/IND 的瓦片逐字节不变",
    "tris": {
     "hi": null,
     "lo": null,
@@ -5134,10 +5134,10 @@
      "licence": "CC0 Poly Haven"
     },
     {
-     "file": "app/public/data/city_p/t_r_c_g4.png（65 张, 构建产物, 不入库）",
+     "file": "app/public/data/city_p/t_r_c_g4.png（68 张, 构建产物, 不入库）",
      "slot": "g4 weight (r/g/b = 三种地面)",
      "size": "1024² RGB",
-     "bytes": 1008653,
+     "bytes": 2667340,
      "licence": "own (pipeline/build_city.py 生成)"
     }
    ],
@@ -5154,7 +5154,9 @@
    "spec": [
     "OLD/COM/CIV 地块 → 铺装",
     "RES 地块内建筑轮廓 6 m 环带 → 铺装（【估】, 带宽 G4_BAND_M）",
-    "OPEN 地块内 WorldCover 建成区（class 50）→ 铺装（用户确认: 规划定基调 + 卫星定细节）"
+    "OPEN 地块内 WorldCover 建成区（class 50）→ 铺装（用户确认: 规划定基调 + 卫星定细节）",
+    "VIL 地块内 WorldCover 建成区（class 50）→ 铺装（村庄 concrete_lane）",
+    "IND 地块内 WorldCover 建成区（class 50）→ 铺装（工业 concrete_yard; 其余保留旧栅格）"
    ],
    "gaps": [
     "未进 tools/shots 门禁: city_p/ 为构建产物不入库, 门禁机需先跑 pipeline",
@@ -5167,9 +5169,15 @@
      "date": "2026-12-08",
      "commit": "— (city-ground-g4-1 未提交)",
      "what": "M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关; 校色: 颜色改取仓库内调色板（管线 WorldCover 常量 / 北世界草坪材质链）, 不含照片像素; 2026-12-09 口径: OPEN 内 WorldCover 建成区改铺装（规划定基调 + 卫星定细节）"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-10",
+     "commit": "— (city-ground-g4-r1 未推送)",
+     "what": "M2 R1: VIL/IND 地块按 WorldCover 建成区刷铺装（VIL 另铺裸土）; 权重图 65→68 张 / 1.0→2.67 MB; VIL/IND 之外的地块未变"
     }
    ],
-   "next": "R1: 道路/地块边界裁切; 实拍照片复核颜色; 评估默认开"
+   "next": "R2: 道路/地块边界裁切（步行道/路缘带）; 实拍照片复核颜色; 评估默认开"
   },
   {
    "id": "mat.turf",
@@ -5208,10 +5216,10 @@
    "draws": 0,
    "textures": [
     {
-     "file": "app/public/data/city_p/t_r_c_g4.png（65 张, 构建产物, 不入库）",
+     "file": "app/public/data/city_p/t_r_c_g4.png（68 张, 构建产物, 不入库）",
      "slot": "g4 weight (r/g/b = 三种地面)",
      "size": "1024² RGB",
-     "bytes": 1008653,
+     "bytes": 2667340,
      "licence": "own (pipeline/build_city.py 生成)"
     }
    ],
@@ -5249,9 +5257,9 @@
    "id": "mat.bare_soil",
    "zh": "裸土（规划地面）",
    "category": "地面",
-   "version": "v1",
+   "version": "v2",
    "status": "branch_only",
-   "branch": "city-ground-g4-1",
+   "branch": "city-ground-g4-r1",
    "commit": "—",
    "flag": "?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/）",
    "live_version": null,
@@ -5273,7 +5281,7 @@
      "functions": []
     }
    ],
-   "impl_note": "M2 R0: 权重图 b 通道; 两档色 0xb5ac95 / 0x9e9382（校色: 均值 = 管线 WorldCover 60 裸地常量 (170,160,140)）+ 29 m / 90 m / 3.1 m / 0.31 m 四层噪声, 细层随像素覆盖渐隐防闪; 规划未占部分保留旧栅格; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格; 2026-12-09: OPEN 地块内 WorldCover class 50 的部分改刷铺装, 裸土只留卫星也认为是空地的部分（瓦片 (4,6) 实测 OPEN 内 69.8% 铺装 + 23.8% 裸土, 其余为裁出的车行道）",
+   "impl_note": "M2 R0: 权重图 b 通道; 两档色 0xb5ac95 / 0x9e9382（校色: 均值 = 管线 WorldCover 60 裸地常量 (170,160,140)）+ 29 m / 90 m / 3.1 m / 0.31 m 四层噪声, 细层随像素覆盖渐隐防闪; 规划未占部分保留旧栅格; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格; 2026-12-09: OPEN 地块内 WorldCover class 50 的部分改刷铺装, 裸土只留卫星也认为是空地的部分（瓦片 (4,6) 实测 OPEN 内 69.8% 铺装 + 23.8% 裸土, 其余为裁出的车行道）; R1 (2026-12-10): VIL 地块（rules.json: concrete_lane + courtyard）以裸土为底, WorldCover 建成区改铺装; 实测 4 个最大 VIL 地块: 铺装 32–61% / 裸土 36–66% / 其余为裁出的车行道",
    "tris": {
     "hi": null,
     "lo": null,
@@ -5282,10 +5290,10 @@
    "draws": 0,
    "textures": [
     {
-     "file": "app/public/data/city_p/t_r_c_g4.png（65 张, 构建产物, 不入库）",
+     "file": "app/public/data/city_p/t_r_c_g4.png（68 张, 构建产物, 不入库）",
      "slot": "g4 weight (r/g/b = 三种地面)",
      "size": "1024² RGB",
-     "bytes": 1008653,
+     "bytes": 2667340,
      "licence": "own (pipeline/build_city.py 生成)"
     }
    ],
@@ -5300,11 +5308,12 @@
    "research": null,
    "report": null,
    "spec": [
-    "OPEN 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）"
+    "OPEN 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）",
+    "VIL 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）"
    ],
    "gaps": [
     "未进 tools/shots 门禁（同上）",
-    "VIL/IND/FARM/SALT/WATER/AIR/TRN 仍为旧栅格（R1）",
+    "FARM/SALT/WATER/AIR/TRN/RDR 仍为旧栅格（VIL/IND 已于 R1 接入）",
     "颜色取管线 WorldCover 60 裸地常量（仓库内调色板, 不含照片像素）, 未用运城实拍照片复核【待确认】",
     "OPEN 地块 WorldCover 实测 63.9% 建成区 / 15.9% 草地 / 11.5% 裸地: 建成区部分已按卫星改铺装（用户 2026-12-09 确认: 规划定基调 + 卫星定细节）"
    ],
@@ -5314,9 +5323,15 @@
      "date": "2026-12-08",
      "commit": "— (city-ground-g4-1 未提交)",
      "what": "M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关; 校色: 颜色改取仓库内调色板（管线 WorldCover 常量 / 北世界草坪材质链）, 不含照片像素; 2026-12-09 口径: OPEN 内 WorldCover 建成区改铺装, 裸土只留卫星也认为是空地的部分"
+    },
+    {
+     "v": "v2",
+     "date": "2026-12-10",
+     "commit": "— (city-ground-g4-r1 未推送)",
+     "what": "M2 R1: VIL 地块接入裸土（建成区按卫星改铺装）; IND 只刷铺装不铺土（rules.json 的 concrete_yard 无土）"
     }
    ],
-   "next": "R1: 村庄/工业/农田地面; 实拍照片复核颜色"
+   "next": "R2: 农田（FARM crop_strip 在三种材质里没有对应物）; 实拍照片复核颜色"
   },
   {
    "id": "tex.city_oldtown_trim",

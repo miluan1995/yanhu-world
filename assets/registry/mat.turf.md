@@ -25,7 +25,7 @@
 - `app/src/city.js` 
 
 ## 纹理
-- app/public/data/city_p/t_r_c_g4.png（65 张, 构建产物, 不入库） · slot g4 weight (r/g/b = 三种地面) · 1024² RGB · 1008653 B · 许可 own (pipeline/build_city.py 生成)
+- app/public/data/city_p/t_r_c_g4.png（68 张, 构建产物, 不入库） · slot g4 weight (r/g/b = 三种地面) · 1024² RGB · 2667340 B · 许可 own (pipeline/build_city.py 生成)
 
 ## Lookdev
 - 镜头: —

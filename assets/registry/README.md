@@ -1,6 +1,6 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-09 16:03 CST · 共 92 个资产 · main f6f831f
+更新: 2026-12-10 11:02 CST · 共 92 个资产 · main f6f831f
 
 按类别: 小摆件 21 · 道路断面 12 · 纹理图集 12 · 建筑模块 11 · 特色建筑 9 · 树木 8 · 公共载具 7 · 地面 4 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
@@ -23,8 +23,8 @@
 | [M4 家用轿车低模（CC0）](veh.car_cc0.md) `veh.car_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 464 / ? | 跑渲染门禁后合 main |
 | [M4 新能源车低模（CC0）](veh.ev_cc0.md) `veh.ev_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 488 / ? | 跑渲染门禁后合 main |
 | [M4 出租车低模（CC0）](veh.taxi_cc0.md) `veh.taxi_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 520 / ? | 跑渲染门禁后合 main |
-| [裸土（规划地面）](mat.bare_soil.md) `mat.bare_soil` | 地面 | v1 | 仅分支 | city-ground-g4-1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R1: 村庄/工业/农田地面; 实拍照片复核颜色 |
-| [城市铺装灰（规划地面）](mat.paving_grey.md) `mat.paving_grey` | 地面 | v1 | 仅分支 | city-ground-g4-1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R1: 道路/地块边界裁切; 实拍照片复核颜色; 评估默认开 |
+| [裸土（规划地面）](mat.bare_soil.md) `mat.bare_soil` | 地面 | v2 | 仅分支 | city-ground-g4-r1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R2: 农田（FARM crop_strip 在三种材质里没有对应物）; 实拍照片复核颜色 |
+| [城市铺装灰（规划地面）](mat.paving_grey.md) `mat.paving_grey` | 地面 | v2 | 仅分支 | city-ground-g4-r1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R2: 道路/地块边界裁切（步行道/路缘带）; 实拍照片复核颜色; 评估默认开 |
 | [草地底色（规划地面）](mat.turf.md) `mat.turf` | 地面 | v1 | 仅分支 | city-ground-g4-1 / ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） | — | R1: 与 ve.turf 草叶衔接; 实拍照片复核颜色 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | 仅分支 | sky-1e / ?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0) | — | F1 s2apfix gate |
 | [M4 轻量公交亭备选低模（CC0）](fu.bus_stop_cc0.md) `fu.bus_stop_cc0` | 小摆件 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 480 / ? | 跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下 |
