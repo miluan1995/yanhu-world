@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clampN0PairWidths } from './road_pair_clamp.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -122,7 +123,7 @@ function main() {
   const icGeo = readJson(path.join(ROOT, 'data', 'plan', 'interchanges.geojson'));
   const kit = readJson(path.join(ROOT, 'app', 'public', 'data', 'kit.json'));
   const atlas = readJson(path.join(ROOT, 'app', 'public', 'data', 'city_atlas.json'));
-  const roadsN0 = readJson(path.join(ROOT, 'app', 'public', 'data', 'roads.json'));
+  const roadsN0 = clampN0PairWidths(readJson(path.join(ROOT, 'app', 'public', 'data', 'roads.json')));
   const bldgsN0 = readJson(path.join(ROOT, 'app', 'public', 'data', 'buildings.json')).b || [];
   const n0Sem = readJson(path.join(ROOT, 'tools', 'city', 'n0_building_semantics_v1.json')).items || [];
 
