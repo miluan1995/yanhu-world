@@ -554,7 +554,8 @@ function main() {
         const [x, z, tx, tz] = F.at(s);
         const effHw = localEffHw(x, z, r.hw);
         const rx = -tz * sd, rz = tx * sd;
-        const bx = x + rx * (effHw + 1.45), bz = z + rz * (effHw + 1.45);
+        const stopOff = archKey === 'COL2' ? effHw + 2.40 : effHw + 2.85;
+        const bx = x + rx * stopOff, bz = z + rz * stopOff;
         if (hitsInterchangeOrJunction(bx, bz, 12) || !isPointLegal(bx, bz)) continue;
         if (busHash.hasNearPoint(bx, bz, SPECS.clearances_m.busstop_busstop_min)) continue;
         const obj = { x: Number(bx.toFixed(2)), z: Number(bz.toFixed(2)), yaw: Number(Math.atan2(rx, rz).toFixed(3)), kind: 'fu.bus_stop', road: r.n || '' };
@@ -620,7 +621,7 @@ function main() {
         const [x, z, tx, tz] = F.at(s);
         const effHw = localEffHw(x, z, r.hw);
         const rx = -tz * sd, rz = tx * sd;
-        const lx = x + rx * (effHw + 0.70), lz = z + rz * (effHw + 0.70);
+        const lx = x + rx * (effHw + 0.55), lz = z + rz * (effHw + 0.55);
         if (!isPointLegal(lx, lz)) continue;
         if (lampHash.hasNearPoint(lx, lz, SPECS.clearances_m.lamp_lamp_min)) continue;
         if (signalHash.hasNearPoint(lx, lz, 6) || busHash.hasNearPoint(lx, lz, 8) || gantryColHash.hasNearPoint(lx, lz, 4.0)) continue;
@@ -670,11 +671,11 @@ function main() {
           const [x, z, tx, tz] = F.at(s);
           const effHw = localEffHw(x, z, r.hw);
           const rx = -tz * sd, rz = tx * sd;
-          const vx = x + rx * (effHw + 1.15), vz = z + rz * (effHw + 1.15);
+          const vx = x + rx * (effHw + 0.90), vz = z + rz * (effHw + 0.90);
           if (!isPointLegal(vx, vz, { treeBuf: true })) continue;
           if (lampHash.hasNearPoint(vx, vz, SPECS.clearances_m.lamp_tree_min)) continue;
           if (poleHash.hasNearPoint(vx, vz, SPECS.clearances_m.pole_tree_min)) continue;
-          if (signalHash.hasNearPoint(vx, vz, 5) || busHash.hasNearPoint(vx, vz, 7) || gantryColHash.hasNearPoint(vx, vz, 4.0)) continue;
+          if (signalHash.hasNearPoint(vx, vz, 5) || busHash.hasNearPoint(vx, vz, 14) || gantryColHash.hasNearPoint(vx, vz, 4.0)) continue;
           if (treeHash.hasNearPoint(vx, vz, SPECS.clearances_m.tree_tree_min)) continue;
 
           const ar = areaAt(vx, vz);
@@ -722,13 +723,13 @@ function main() {
         if (rel < 20) {
           const [x0_, z0_, tx0, tz0] = F.at(s), [x1_, z1_, tx1, tz1] = F.at(s + 2);
           const effHw = localEffHw(x0_, z0_, r.hw);
-          const railOff = effHw + 0.42;
+          const railOff = effHw + 0.22;
           const ax = x0_ + (-tz0 * sd) * railOff, az = z0_ + (tx0 * sd) * railOff;
           const bx = x1_ + (-tz1 * sd) * railOff, bz = z1_ + (tx1 * sd) * railOff;
           const mxp = (ax + bx) * 0.5, mzp = (az + bz) * 0.5;
           if (Math.hypot(bx - ax, bz - az) > 3.2) continue;
           if (!isPointLegal(ax, az) || !isPointLegal(bx, bz) || !isPointLegal(mxp, mzp)) continue;
-          if (busHash.hasNearPoint(mxp, mzp, 8)) continue;
+          if (busHash.hasNearPoint(mxp, mzp, 12)) continue;
           items.rails_ped.push({ ax: Number(ax.toFixed(2)), az: Number(az.toFixed(2)), bx: Number(bx.toFixed(2)), bz: Number(bz.toFixed(2)) });
           railHash.addPoint(mxp, mzp, { x: mxp, z: mzp });
           bumpArea(mxp, mzp, 'rails_ped');

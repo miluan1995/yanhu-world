@@ -325,7 +325,38 @@ const placement = (_WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT || _W
 if (placement) window.__yhPlacement = placement;
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
 if (_WANT_BUS) await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });   // M4 busstop: 运城现代公交候车亭（先于 civicbuildings/glbkit 占位）
-if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY);   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
+let _busStopIdx = null;
+if (_WANT_M3ALL) {
+  try {
+    const mp = await fetchJSON('master_plan_pack.json');
+    if (mp?.cells) {
+      const cells = new Map();
+      for (const c of Object.values(mp.cells)) {
+        const arr = c?.bs;
+        if (!arr) continue;
+        for (let i = 0; i + 2 < arr.length; i += 3) {
+          const x = arr[i] * 0.1, z = arr[i + 1] * 0.1;
+          const k = Math.floor(x / 64) + ',' + Math.floor(z / 64);
+          let b = cells.get(k);
+          if (!b) { b = []; cells.set(k, b); }
+          b.push(x, z);
+        }
+      }
+      _busStopIdx = {
+        near(x, z, r) {
+          const cr = Math.ceil(r / 64), gx = Math.floor(x / 64), gz = Math.floor(z / 64), r2 = r * r;
+          for (let dx = -cr; dx <= cr; dx++) for (let dz = -cr; dz <= cr; dz++) {
+            const b = cells.get(`${gx + dx},${gz + dz}`);
+            if (!b) continue;
+            for (let i = 0; i < b.length; i += 2) if ((b[i] - x) ** 2 + (b[i + 1] - z) ** 2 < r2) return true;
+          }
+          return false;
+        },
+      };
+    }
+  } catch {}
+}
+if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx);   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
 if (_WANT_WAVE3) await (await import('./modules/civicbuildings.js')).init(scene, { atlas: _CITY_ATLAS, heightAt, lighting, placement });   // Wave-3: 10 栋 CC0-1.0 公共与商业建筑全城部署（先占位再由街具避让）
 if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
 if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement });   // M4 glbkit: CC0 真实低模车流与市政街具
@@ -370,7 +401,7 @@ if (_WANT_SL) import('./district.js').then(m => m.init(scene, { camera, base: BA
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
 if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
-  (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
+  (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
 if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;

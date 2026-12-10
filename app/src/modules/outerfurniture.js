@@ -62,7 +62,7 @@ function disposeGroup(grp) {
   for (const m of mats) m.dispose?.();
 }
 
-export function init(scene, { atlas, camera, lighting, placement, worldExtent } = {}) {
+export function init(scene, { atlas, camera, lighting, placement, worldExtent, busStops = null } = {}) {
   if (!scene || !atlas?.roads?.length || !camera) return null;
 
   const n0x0 = (worldExtent?.x0 ?? -820) - 16;
@@ -310,6 +310,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent } 
             if (inOuterJuncOrRamp(lx, lz)) continue;
             if (placement && (placement.nearJunction(lx, lz, juncClearR) || placement.inKeepout(lx, lz, 2.0) || placement.inBuilding(lx, lz, 0.85))) continue;
             if (inOtherRoad(lx, lz, rIdx, 0.65) || nearLocalLamp(lx, lz)) continue;
+            if (busStops?.near?.(lx, lz, 7)) continue;
             const y = sampleOuterY(lx, lz);
             if (y === null) continue;
             sawValidHeight = true;
@@ -335,6 +336,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent } 
                 if (inOuterJuncOrRamp(ax, az) || inOuterJuncOrRamp(bx, bz) || inOuterJuncOrRamp(mx, mz)) continue;
                 if (placement && (placement.nearJunction(mx, mz, juncClearR) || placement.inKeepout(mx, mz, 2.0) || placement.inBuilding(mx, mz, 0.7))) continue;
                 if (inOtherRoad(ax, az, rIdx, 0.55) || inOtherRoad(bx, bz, rIdx, 0.55) || inOtherRoad(mx, mz, rIdx, 0.55)) continue;
+                if (busStops?.near?.(mx, mz, 12)) continue;
                 const ya = sampleOuterY(ax, az), yb = sampleOuterY(bx, bz);
                 if (ya === null || yb === null) continue;
                 sawValidHeight = true;
@@ -350,6 +352,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent } 
                 if (inOuterJuncOrRamp(bx, bz)) continue;
                 if (placement && (placement.nearJunction(bx, bz, juncClearR) || placement.inKeepout(bx, bz, 2.0) || placement.inBuilding(bx, bz, 0.6))) continue;
                 if (inOtherRoad(bx, bz, rIdx, 0.6)) continue;
+                if (busStops?.near?.(bx, bz, 10)) continue;
                 const yb = sampleOuterY(bx, bz);
                 if (yb === null) continue;
                 sawValidHeight = true;
@@ -368,6 +371,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent } 
               if (inOuterJuncOrRamp(bx, bz)) continue;
               if (placement && (placement.nearJunction(bx, bz, juncClearR) || placement.inKeepout(bx, bz, 2.0) || placement.inBuilding(bx, bz, 0.6))) continue;
               if (inOtherRoad(bx, bz, rIdx, 0.6)) continue;
+              if (busStops?.near?.(bx, bz, 10)) continue;
               const yb = sampleOuterY(bx, bz);
               if (yb === null) continue;
               sawValidHeight = true;

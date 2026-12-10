@@ -510,7 +510,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
 
     candStop.sort((a, b) => a.d - b.d);
     for (const c of candStop.slice(0, 8)) {
-      spawnStaticProp(activeBusStops, c.key, 'models/furniture/fu_bus_stop_yuncheng_pbr.glb', c.x, c.z, c.yaw, 2.5, [1.5, 0.7]);
+      spawnStaticProp(activeBusStops, c.key, 'models/furniture/fu_bus_stop_yuncheng_pbr.glb', c.x, c.z, c.yaw, 2.15, [1.3, 0.65]);
     }
 
     candBin.sort((a, b) => a.d - b.d);
