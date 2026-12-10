@@ -723,7 +723,7 @@ function main() {
         if (rel < 20) {
           const [x0_, z0_, tx0, tz0] = F.at(s), [x1_, z1_, tx1, tz1] = F.at(s + 2);
           const effHw = localEffHw(x0_, z0_, r.hw);
-          const railOff = effHw + 0.22;
+          const railOff = effHw + 0.42;
           const ax = x0_ + (-tz0 * sd) * railOff, az = z0_ + (tx0 * sd) * railOff;
           const bx = x1_ + (-tz1 * sd) * railOff, bz = z1_ + (tx1 * sd) * railOff;
           const mxp = (ax + bx) * 0.5, mzp = (az + bz) * 0.5;

@@ -622,6 +622,15 @@ const weather = new Weather(scene, isMobile);
     setTimeout(resnapSpot, 3400);
     setTimeout(() => window.__cityLandmarks?.tick?.(id), 5500);
   };
+  window.__yhGoto = (x, z, yaw = 0, pitch = 0.20, dist = 16) => {
+    pos.set(x, groundAtW(x, z) + 0.1, z);
+    ctl.yaw = yaw;
+    ctl.pitch = pitch;
+    ctl.dist = dist;
+    heading = yaw + Math.PI;
+    player.position.copy(pos);
+    window.__snapCam = true;
+  };
   tpMenu?.addEventListener('click', (e) => { const b = e.target.closest('button[data-tp]'); if (b) goSpot(b.dataset.tp); });
   const initSpot = new URLSearchParams(location.search).get('spot');
   if (initSpot && SPOTS[initSpot] && !shotCam) setTimeout(() => goSpot(initSpot), 300);
