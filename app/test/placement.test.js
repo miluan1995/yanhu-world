@@ -76,3 +76,58 @@ test('tracks reservation and rejection counters accurately', () => {
   assert.equal(st.rejected, 1);
   assert.equal(st.byReason.overlap, 1);
 });
+
+test('zoneAt prioritizes fine parcels over coarse zones and areaAt resolves area id', () => {
+  const atlas = {
+    areas: [
+      { id: 'P5', p: [[2500, -4500], [6000, -4500], [6000, -1300], [2500, -1300]] },
+    ],
+    zones: [
+      { lu: 'RES', p: [[2900, -3200], [3300, -3200], [3300, -2800], [2900, -2800]] },
+    ],
+    parcels: [
+      { lu: 'PARK', p: [[3000, -3100], [3100, -3100], [3100, -3000], [3000, -3000]] },
+    ],
+  };
+  const p = createPlacement({ atlas });
+  assert.equal(p.areaAt(3050, -3050), 'P5');
+  assert.equal(p.areaAt(100, 100), null);
+  assert.equal(p.zoneAt(3050, -3050), 'PARK');
+  assert.equal(p.zoneAt(2950, -3150), 'RES');
+  assert.equal(p.zoneAt(100, 100), null);
+});
+
+test('deniedZones rejects props falling inside water, salt lake, or park zones', () => {
+  const atlas = {
+    zones: [
+      { lu: 'WATER', p: [[400, 400], [500, 400], [500, 500], [400, 500]] },
+      { lu: 'SALT', p: [[600, 400], [700, 400], [700, 500], [600, 500]] },
+    ],
+  };
+  const p = createPlacement({ atlas });
+  assert.equal(p.claim({ x: 450, z: 450, tag: 'vehicle', deniedZones: ['WATER', 'SALT', 'AIR'] }).reason, 'zone_mismatch');
+  assert.equal(p.claim({ x: 650, z: 450, tag: 'prop', deniedZones: ['WATER', 'SALT', 'AIR'] }).reason, 'zone_mismatch');
+  assert.equal(p.claim({ x: 850, z: 450, tag: 'prop', deniedZones: ['WATER', 'SALT', 'AIR'] }).ok, true);
+});
+
+test('allowedZones permits wall_mount in COM/CIV and blocks PARK wall_mount', () => {
+  const atlas = {
+    zones: [
+      { lu: 'COM', p: [[1000, 1000], [1200, 1000], [1200, 1200], [1000, 1200]] },
+      { lu: 'PARK', p: [[1300, 1000], [1500, 1000], [1500, 1200], [1300, 1200]] },
+    ],
+  };
+  const p = createPlacement({ atlas });
+  assert.equal(p.claim({
+    x: 1100, z: 1100, tag: 'wall_mount',
+    wallAnchor: { x: 1100, z: 1100, nx: 1, nz: 0 },
+    allowedZones: ['COM', 'CIV', 'IND', 'OLD'],
+    deniedZones: ['PARK', 'GRN', 'WATER', 'SALT'],
+  }).ok, true);
+  assert.equal(p.claim({
+    x: 1400, z: 1100, tag: 'wall_mount',
+    wallAnchor: { x: 1400, z: 1100, nx: 1, nz: 0 },
+    allowedZones: ['COM', 'CIV', 'IND', 'OLD'],
+    deniedZones: ['PARK', 'GRN', 'WATER', 'SALT'],
+  }).reason, 'zone_mismatch');
+});

@@ -5,6 +5,7 @@
 //   3) 穿入既有建筑盒（building）或核心地标净空框（landmark_clear）
 //   4) 钟楼 185 m / clutter 265 m 内同功能叠罗汉（core_zone / clutter_zone）
 //   5) 公交站台/车辆/树木/街具相互重叠（overlap）
+//   6) 与所在功能用地/细颗粒地块冲突（zone_mismatch，细颗粒 parcels 优先于粗 zones）
 
 const JCELL = 32;
 const BCELL = 50;
@@ -29,6 +30,58 @@ function queryCells(map, cell, x, z, radius, fn) {
         if (res) return res;
       }
     }
+  }
+  return null;
+}
+
+function ringBBox(pts) {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const [x, z] = pts[i];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  return [x0, z0, x1, z1];
+}
+
+function pointInPoly(x, z, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], zi = ring[i][1];
+    const xj = ring[j][0], zj = ring[j][1];
+    const minX = Math.min(xi, xj), maxX = Math.max(xi, xj);
+    const minZ = Math.min(zi, zj), maxZ = Math.max(zi, zj);
+    if (x >= minX - 1e-6 && x <= maxX + 1e-6 && z >= minZ - 1e-6 && z <= maxZ + 1e-6) {
+      if (Math.abs((x - xi) * (zj - zi) - (z - zi) * (xj - xi)) <= 1e-5) return true;
+    }
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function compilePolys(rawList, keyProp) {
+  const out = [];
+  if (!Array.isArray(rawList)) return out;
+  for (const item of rawList) {
+    if (!Array.isArray(item?.p) || item.p.length < 3) continue;
+    const val = item[keyProp];
+    if (!val) continue;
+    const bb = Array.isArray(item.bb) && item.bb.length === 4 ? item.bb : ringBBox(item.p);
+    out.push({ val, bb, p: item.p });
+  }
+  return out;
+}
+
+function lookupPoly(list, x, z) {
+  for (let i = 0; i < list.length; i++) {
+    const rec = list[i];
+    const bb = rec.bb;
+    if (x < bb[0] - 1e-6 || x > bb[2] + 1e-6 || z < bb[1] - 1e-6 || z > bb[3] + 1e-6) continue;
+    if (pointInPoly(x, z, rec.p)) return rec.val;
   }
   return null;
 }
@@ -72,7 +125,22 @@ export function createPlacement({
     for (const pt of atlas.nodes) addJunction(pt[0], pt[1]);
   }
 
-  // 2) 禁建区：atlas.keepouts（71 处桥下空间）+ 地标保护区 + 出生点视线轴
+  // 2) 全城分区、细颗粒地块与粗用地多边形索引
+  const parcelPolys = compilePolys(atlas?.parcels, 'lu');
+  const zonePolys = compilePolys(atlas?.zones, 'lu');
+  const areaPolys = compilePolys(atlas?.areas, 'id');
+
+  const zoneAt = (x, z) => {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+    return lookupPoly(parcelPolys, x, z) ?? lookupPoly(zonePolys, x, z);
+  };
+
+  const areaAt = (x, z) => {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+    return lookupPoly(areaPolys, x, z);
+  };
+
+  // 3) 禁建区：atlas.keepouts（71 处桥下空间）+ 地标保护区 + 出生点视线轴
   const boxes = []; // { x0, x1, z0, z1, tag }
   const reserveBox = (x0, x1, z0, z1, tag = 'keepout') => {
     boxes.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), tag });
@@ -92,7 +160,7 @@ export function createPlacement({
   // 默认保护钟楼广场出生视线轴 [-18..18, -58..-26]，避免小蓝车/街具挡正前方视线
   reserveBox(-18, 18, -58, -26, 'spawn_axis');
 
-  // 3) 统一空间互斥哈希网
+  // 4) 统一空间互斥哈希网
   const occGrid = new Map();
   const occList = [];
   const counts = { accepted: 0, reserved: 0, rejected: 0, byReason: {}, byTag: {} };
@@ -166,6 +234,9 @@ export function createPlacement({
     allowKeepout = false,
     junctionClear = 20,
     wallAnchor = null,
+    allowedZones = null,
+    deniedZones = null,
+    strictZone = false,
   } = {}) => {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return reject('invalid_coord');
 
@@ -174,6 +245,16 @@ export function createPlacement({
         && Number.isFinite(wallAnchor.nx) && Number.isFinite(wallAnchor.nz)
         && Math.hypot(wallAnchor.nx, wallAnchor.nz) > 0.1;
       if (!okAnchor) return reject('no_wall_anchor');
+    }
+
+    if (allowedZones || deniedZones) {
+      const lu = zoneAt(x, z);
+      if (lu) {
+        if (deniedZones?.includes(lu)) return reject('zone_mismatch');
+        if (allowedZones && !allowedZones.includes(lu)) return reject('zone_mismatch');
+      } else if (strictZone && allowedZones) {
+        return reject('zone_mismatch');
+      }
     }
 
     const distCore = Math.hypot(x - coreCenter[0], z - coreCenter[1]);
@@ -206,9 +287,12 @@ export function createPlacement({
   const stats = () => ({
     junctions: junctions.length,
     keepouts: boxes.length,
+    zones: zonePolys.length,
+    parcels: parcelPolys.length,
+    areas: areaPolys.length,
     totalPlaced: occList.length,
     ...counts,
   });
 
-  return { reserve, reserveBox, claim, nearJunction, inKeepout, inBuilding, stats };
+  return { reserve, reserveBox, claim, nearJunction, inKeepout, inBuilding, zoneAt, areaAt, stats };
 }

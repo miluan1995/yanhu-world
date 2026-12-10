@@ -43,7 +43,24 @@ POI_RULES = [
     ("运城学院", "civic", None),
 ]
 
-KEEP_ZONE_LU = {"PARK", "GRN", "WATER", "SALT", "AIR", "CIV", "COM", "OLD"}
+KEEP_ZONE_LU = {"PARK", "GRN", "WATER", "SALT", "AIR", "CIV", "COM", "OLD", "RES", "VIL", "IND"}
+COARSE_ZONE_LU = {"RES", "VIL", "IND"}
+KEEP_PARCEL_LU = {"PARK", "GRN", "CIV", "COM", "IND"}
+
+AREA_SHORT_NAMES = {
+    "N0": "N0 老城",
+    "L0": "L0 盐湖",
+    "P1": "P1 西缝",
+    "P2": "P2 中心站",
+    "P3": "P3 东缝",
+    "P4": "P4 北环",
+    "P5": "P5 东城",
+    "P6": "P6 中北",
+    "P7": "P7 空港",
+    "P8": "P8 北站",
+    "P9": "P9 南山",
+    "P10": "P10 西翼",
+}
 
 
 def ll_to_world(lon: float, lat: float) -> list[float]:
@@ -69,6 +86,20 @@ def decimate_pts(coords: list[list[float]], min_dist: float, closed: bool = Fals
     return out
 
 
+def extract_outer_rings(gtype: str | None, coords: list) -> list[list[list[float]]]:
+    if gtype == "Polygon" and coords:
+        return [coords[0]]
+    if gtype == "MultiPolygon":
+        return [poly[0] for poly in coords if poly]
+    return []
+
+
+def ring_bbox(pts: list[list[float]]) -> list[float]:
+    xs = [p[0] for p in pts]
+    zs = [p[1] for p in pts]
+    return [round(min(xs), 1), round(min(zs), 1), round(max(xs), 1), round(max(zs), 1)]
+
+
 def classify_poi(name: str) -> tuple[str, str | None]:
     for kw, cat, spot in POI_RULES:
         if kw in name:
@@ -83,7 +114,9 @@ def main() -> None:
 
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
     roads = []
+    areas = []
     zones = []
+    parcels = []
     keepouts = []
     nodes = []
     pois = []
@@ -112,32 +145,45 @@ def main() -> None:
                         item["n"] = name
                     roads.append(item)
 
+        elif layer == "area":
+            aid = props.get("id") or ""
+            name = props.get("name") or aid
+            for ring in extract_outer_rings(gtype, coords):
+                pts = decimate_pts(ring, 5.0, closed=True)
+                if len(pts) >= 3:
+                    areas.append({
+                        "id": aid,
+                        "name": name,
+                        "short": AREA_SHORT_NAMES.get(aid, aid),
+                        "bb": ring_bbox(pts),
+                        "p": pts,
+                    })
+
         elif layer == "zone":
             lu = props.get("lu")
             if lu not in KEEP_ZONE_LU:
                 continue
-            rings = []
-            if gtype == "Polygon" and coords:
-                rings = [coords[0]]
-            elif gtype == "MultiPolygon":
-                rings = [poly[0] for poly in coords if poly]
-            for ring in rings:
-                pts = decimate_pts(ring, 5.0, closed=True)
+            step = 14.0 if lu in COARSE_ZONE_LU else 5.0
+            for ring in extract_outer_rings(gtype, coords):
+                pts = decimate_pts(ring, step, closed=True)
                 if len(pts) >= 3:
                     zones.append({"lu": lu, "p": pts})
 
+        elif layer == "parcel":
+            lu = props.get("lu")
+            if lu not in KEEP_PARCEL_LU:
+                continue
+            for ring in extract_outer_rings(gtype, coords):
+                pts = decimate_pts(ring, 4.0, closed=True)
+                if len(pts) >= 3:
+                    parcels.append({"lu": lu, "p": pts})
+
         elif layer == "keepout":
-            polys = [coords[0]] if gtype == "Polygon" and coords else (
-                [p[0] for p in coords if p] if gtype == "MultiPolygon" else []
-            )
-            for ring in polys:
+            for ring in extract_outer_rings(gtype, coords):
                 pts = [ll_to_world(c[0], c[1]) for c in ring]
                 if not pts:
                     continue
-                xs = [p[0] for p in pts]
-                zs = [p[1] for p in pts]
-                x0, x1 = round(min(xs), 1), round(max(xs), 1)
-                z0, z1 = round(min(zs), 1), round(max(zs), 1)
+                x0, z0, x1, z1 = ring_bbox(pts)
                 cx = round((x0 + x1) * 0.5, 1)
                 cz = round((z0 + z1) * 0.5, 1)
                 r = round(math.hypot(x1 - x0, z1 - z0) * 0.5, 1)
@@ -153,7 +199,6 @@ def main() -> None:
             pois.append({"name": name, "x": wx, "z": wz, "cat": cat, **({"spot": spot} if spot else {})})
             seen_poi.add(name)
 
-    # 补充主场景两处高关注交互点位（由钟楼局部旋转 rot=0.3366 换算至世界坐标，与 main.js toWorld 一致）
     rot_zl = 0.3366
     czl, szl = math.cos(rot_zl), math.sin(rot_zl)
     extra_pois = [
@@ -178,8 +223,10 @@ def main() -> None:
 
     atlas = {
         "origin": {"lon": ORIGIN_LON, "lat": ORIGIN_LAT},
+        "areas": areas,
         "roads": roads,
         "zones": zones,
+        "parcels": parcels,
         "keepouts": keepouts,
         "nodes": nodes,
         "pois": pois,
@@ -189,7 +236,8 @@ def main() -> None:
     size_kb = out_path.stat().st_size / 1024.0
     print(
         f"city_atlas.json built: {size_kb:.1f} KB | "
-        f"roads={len(roads)} zones={len(zones)} keepouts={len(keepouts)} nodes={len(nodes)} pois={len(pois)}"
+        f"areas={len(areas)} roads={len(roads)} zones={len(zones)} parcels={len(parcels)} "
+        f"keepouts={len(keepouts)} nodes={len(nodes)} pois={len(pois)}"
     )
 
 

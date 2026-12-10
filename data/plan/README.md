@@ -4,7 +4,7 @@ Versioned build input (not shipped to the browser). schema `yanhu-plan/1`, versi
 
 | file | what |
 |---|---|
-| `plan.geojson` | WGS-84 lon/lat (RFC 7946). Layers: extent, area (P1…P8 / N0 / L0), zone, block (lu zone class, ic / underdeck / apr_edge_m), parcel (lu + OSM `sub`), road (hw, arch, cls, xs, lanes_n, w_cw, w_walk, walk_side, oneway / pair, grade / osm_layer / zprof / zmax / zmin / ic), ic (74 structures incl. 19 平交渠化 CH), keepout (underdeck 桥下空间 / approach_wall 挡墙 U 槽), node (signals), landmark |
+| `plan.geojson` | WGS-84 lon/lat (RFC 7946). Layers: extent, area (P1…P10 / N0 / L0), zone, block (lu zone class, ic / underdeck / apr_edge_m), parcel (lu + OSM `sub`), road (hw, arch, cls, xs, lanes_n, w_cw, w_walk, walk_side, oneway / pair, grade / osm_layer / zprof / zmax / zmin / ic), ic (74 structures incl. 19 平交渠化 CH), keepout (underdeck 桥下空间 / approach_wall 挡墙 U 槽), node (signals), landmark |
 | `rules.json` | zone classes, road archetypes (cross-section pieces, lamps, trees, furniture), grade rules, props placement, exclusion |
 | `interchanges.geojson` | interchange detail (deck / ramp / underpass / crossed / approach / pier / abutment) for M3g |
 

@@ -1,4 +1,4 @@
-// map-1 (日常游玩默认开，M 切换全屏大地图): 接入全城规划图集 city_atlas.json（20+ km 路网/公园/水系/24+地标分类与点击直达）
+// map-1 (日常游玩默认开，M 切换全屏大地图): 接入全城规划图集 city_atlas.json（12分区/用地底色/20+ km 路网/26座地标分类直达）
 import { viewMatrix, worldToScreen, zoomAt, panBy, tilesFor, pickLevel, levelPPM, TILE_PX, placeMinimap } from './mapmath.js';
 
 const COL = {
@@ -8,6 +8,9 @@ const COL = {
   salt: '#659f9c',
   dyke: '#8f8a76',
   land: '#8a8a6e',
+  res: '#948f7f',
+  vil: '#8f8775',
+  ind: '#83878e',
   park: '#5e8c54',
   civic: '#9a9380',
   air: '#8a919c',
@@ -67,20 +70,31 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     }
   };
 
-  // 全城功能用地色块（公园绿地/水系/盐池/机场/商服文教）
-  if (Array.isArray(atlasLoaded?.zones)) {
-    for (const z of atlasLoaded.zones) {
+  // 全城功能用地与细颗粒地块色块（住宅/城中村/工业/公园绿地/水系/盐池/机场/商服文教）
+  const pushZoneList = (list, baseOrd) => {
+    if (!Array.isArray(list)) return;
+    for (const z of list) {
       if (!z.p || z.p.length < 3) continue;
       const lu = z.lu;
       const kind = lu === 'WATER' ? 'water'
         : lu === 'SALT' ? 'salt'
         : (lu === 'PARK' || lu === 'GRN') ? 'park'
         : lu === 'AIR' ? 'air'
+        : lu === 'RES' ? 'res'
+        : lu === 'VIL' ? 'vil'
+        : lu === 'IND' ? 'ind'
         : 'civic';
-      const ord = kind === 'water' ? 0.08 : kind === 'salt' ? 0.12 : kind === 'park' ? 0.35 : 0.42;
-      add({ z: ord, kind, rings: [z.p] });
+      const ord = kind === 'res' || kind === 'vil' || kind === 'ind'
+        ? 0.04
+        : kind === 'water' ? 0.08
+        : kind === 'salt' ? 0.12
+        : kind === 'park' ? 0.35
+        : 0.42;
+      add({ z: baseOrd + ord, kind, rings: [z.p] });
     }
-  }
+  };
+  pushZoneList(atlasLoaded?.zones, 0);
+  pushZoneList(atlasLoaded?.parcels, 0.46);
 
   // 全城 20+ km 路网底线（东区/北区/西区，位于 N0 细路下方提供完整背景，绝不留空白）
   if (Array.isArray(atlasLoaded?.roads)) {
@@ -330,6 +344,36 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     const v = { ...fv, cx: fv.cx, cz: fv.cz, s: fv.s * dpr, sx: fv.sx * dpr, sy: fv.sy * dpr };
     const g = fc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
     pendFull = drawTiles(g, v, W, H, 6) > 0;
+
+    // 远景全城视野下渲染 12 大规划分区淡虚线框与分区简称水印，缩进街区自动淡隐
+    if (fv.s <= 0.16 && Array.isArray(atlasLoaded?.areas)) {
+      g.save();
+      g.setLineDash([6 * dpr, 5 * dpr]);
+      g.strokeStyle = 'rgba(255,255,255,0.28)';
+      g.lineWidth = 1.2 * dpr;
+      g.font = `600 ${12 * dpr}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (const a of atlasLoaded.areas) {
+        if (!Array.isArray(a?.p) || a.p.length < 3) continue;
+        g.beginPath();
+        a.p.forEach((pt, idx) => {
+          const sp = worldToScreen(v, pt[0], pt[1]);
+          if (idx === 0) g.moveTo(sp.u, sp.v); else g.lineTo(sp.u, sp.v);
+        });
+        g.closePath();
+        g.stroke();
+        if (Array.isArray(a.bb) && a.short) {
+          const c = worldToScreen(v, (a.bb[0] + a.bb[2]) * 0.5, (a.bb[1] + a.bb[3]) * 0.5);
+          if (c.u > 20 && c.u < W - 20 && c.v > 20 && c.v < H - 20) {
+            g.fillStyle = 'rgba(255,255,255,0.42)';
+            g.fillText(a.short, c.u, c.v);
+          }
+        }
+      }
+      g.restore();
+    }
+
     g.font = `600 ${12.5 * dpr}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
     const labelBoxes = [];
     hitPois = [];

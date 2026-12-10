@@ -66,6 +66,8 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
   const badSpot = (x, z, r = 0.8, allowCore = true) => {
     if (!placement) return false;
     if (!allowCore && Math.hypot(x, z) < 185) return true;
+    const lu = placement.zoneAt?.(x, z);
+    if (lu === 'WATER' || lu === 'SALT') return true;
     return placement.nearJunction(x, z, 18) || !!placement.inKeepout(x, z, 1.5) || placement.inBuilding(x, z, r);
   };
 
@@ -272,6 +274,7 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
           allowCore: false,
           allowClutterZone: false,
           wallAnchor: d,
+          deniedZones: ['PARK', 'GRN', 'WATER', 'SALT'],
         }).ok;
         if (!okWall) continue;
       } else if (Math.hypot(d.x, d.z) < 265) {

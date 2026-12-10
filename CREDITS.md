@@ -33,7 +33,6 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 | 素材 | 文件 | 来源 |
 |---|---|---|
 | asphalt_02（Rob Tuytel） | `asphalt_02_Diffuse.jpg`, `asphalt_02_arm.jpg`, `asphalt_02_nor_gl.jpg` | https://polyhaven.com/a/asphalt_02 |
-| brick_wall_10（Dimitrios Savva） | `brick_wall_10_Diffuse.jpg`, `brick_wall_10_arm.jpg`, `brick_wall_10_nor_gl.jpg` | https://polyhaven.com/a/brick_wall_10 |
 | large_grey_tiles（Rob Tuytel） | `large_grey_tiles_Diffuse.jpg`, `large_grey_tiles_arm.jpg`, `large_grey_tiles_nor_gl.jpg` | https://polyhaven.com/a/large_grey_tiles |
 | pavement_04（Jan Burghardt） | `pavement_04_Diffuse.jpg`, `pavement_04_arm.jpg`, `pavement_04_nor_gl.jpg` | https://polyhaven.com/a/pavement_04 |
 | plastered_wall_02（Charlotte Baglioni） | `plastered_wall_02_Diffuse.jpg`, `plastered_wall_02_arm.jpg`, `plastered_wall_02_nor_gl.jpg` | https://polyhaven.com/a/plastered_wall_02 |
@@ -205,7 +204,7 @@ Python 移植），均为本仓库自写代码。
 | `app/public/tex/city/yuncheng_street_trees_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 运城常见行道树国槐/法桐/银杏/垂柳枝叶卡原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_facade_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4/M5 运城街区外墙空调外机/防盗窗/卷帘门/雨渍风化 2x2 原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4 运城路面与人行道回纹井盖/沥青龟裂/秋季落叶/路缘排水箅子 2x2 原生 RGBA 透明图集（1024×1024） |
-| `app/public/data/city_atlas.json` | 由 `tools/city/build_city_atlas.py` 从仓库 `data/plan/plan.geojson` 编译生成（OSM ODbL / OpenData） | 全城 20+ km 路网、功能区用地、立交禁建区、信号路口与 26 座分类地标图集（供 `placement.js` 与 `minimap.js` 使用） |
+| `app/public/data/city_atlas.json` | 由 `tools/city/build_city_atlas.py` 从仓库 `data/plan/plan.geojson` 编译生成（OSM ODbL / OpenData） | 全城 12 分区（N0/L0/P1–P10）、20+ km 路网、功能区用地与细颗粒地块、立交禁建区、信号路口与 26 座分类地标图集（供 `placement.js` 与 `minimap.js` 使用） |
 
 ## 核心可步入地标 3D GLB 与 M4 街具包（`?lm6=1` / `?glbkit=1`）
 | 文件 / 数据 | 来源与许可 | 用途 |
@@ -220,7 +219,6 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/carro_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 家用轿车低模（CC0-1.0） |
 | `app/public/models/m4/carro_eletrico_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 新能源车低模（CC0-1.0） |
 | `app/public/models/m4/taxi_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 出租车低模（CC0-1.0） |
-| `app/public/models/m4/ponto_onibus_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 轻量公交亭备选低模（CC0-1.0） |
 | `app/public/models/m4/posto_recarga_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 充电站低模（CC0-1.0） |
 | `app/public/models/m4/arbustos_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 街边立体灌木丛低模（CC0-1.0） |
 | `app/public/models/m4/araucaria_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 公园乔木低模（CC0-1.0） |
