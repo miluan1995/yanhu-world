@@ -95,7 +95,7 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
     }
   }
   if (mhPts.length) {
-    const mhTex = loader.load(B + 'yuncheng_asphalt_road_markings_manhole_1024_ai.png');
+    const mhTex = loader.load(B + 'yuncheng_asphalt_road_markings_manhole_1024_ai.webp');
     mhTex.colorSpace = THREE.SRGBColorSpace;
     mhTex.anisotropy = 8;
     const cg = new THREE.CircleGeometry(0.38, 20);
@@ -117,7 +117,8 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
   }
 
   // 2) 盐湖芦苇 / 碱蓬（v2 原生 RGBA，仅盐湖场景开启）
-  if (Q.get('sl') === '1') {
+  const _isShot = !!(Q.get('cam') || Q.get('lookdev') || Q.get('shot'));
+  if (_isShot ? Q.get('sl') === '1' : Q.get('sl') !== '0') {
     const vegTex = loader.load(B + 'zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png');
     vegTex.colorSpace = THREE.SRGBColorSpace;
     vegTex.anisotropy = 4;

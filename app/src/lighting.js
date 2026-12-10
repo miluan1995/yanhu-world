@@ -87,7 +87,7 @@ const GradeShader = {
     }` };
 const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
-const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1', _IS_SHOT = !!(QS.get('cam') || QS.get('lookdev') || QS.get('shot'));
+const QS = new URLSearchParams(location.search), _IS_SHOT = !!(QS.get('cam') || QS.get('lookdev') || QS.get('shot')), SL = _IS_SHOT ? QS.get('sl') === '1' : QS.get('sl') !== '0';
 // r4 picks (runs sA/sB/sC/V1/V2/xE/xN/xV, see work notes): haze .8, horizon band .7, view gain 3.5 on the anti-solar side,
 // exposure 1.1, grade saturation 1.25 (platform sat .35 → target .18)
 // r7: hero day = the causeway target (user rule; platform/junction stills are a hazier day — live haze now comes from the AOD,
@@ -362,8 +362,8 @@ export class Lighting {
     scene.fog = new THREE.FogExp2(0xb9c6d2, 3.912 / 15000);
     this.registered = new WeakSet();
 
-    // post (desktop)
-    if (!mobile && quality !== 'off' && VIEW !== 'nopost' && VIEW !== 'albedo') {
+    // post (desktop) — wrapped in try/catch so weak/headless WebGL environments degrade cleanly to direct rendering
+    if (!mobile && quality !== 'off' && VIEW !== 'nopost' && VIEW !== 'albedo') try {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 });
       const comp = this.composer = new EffectComposer(renderer, rt);
@@ -416,6 +416,9 @@ export class Lighting {
         { const q = QS.get('ex2w'); if (q !== null) e.uniforms.Yw.value = +q; }
         comp.addPass(e);
       }
+    } catch (postErr) {
+      console.warn('Lighting post-processing degraded to direct render:', postErr);
+      this.composer = null; this.gtao = null; this.aoComp = null; this.bloom = null; this.grade = null; this.agrade = null; this.ex2 = null;
     }
   }
 

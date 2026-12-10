@@ -26,20 +26,46 @@ import { manifest as streetsManifest, hiddenIds as streetsHidden, init as street
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
 const lbar = document.getElementById('lbar'), lmsg = document.getElementById('lmsg');
-const prog = (p, m) => { lbar.style.width = (p * 100) + '%'; lmsg.textContent = m; };
+const prog = (p, m) => { if (lbar) lbar.style.width = (p * 100) + '%'; if (lmsg) lmsg.textContent = m; };
+const _Q0 = new URLSearchParams(location.search);
+const _IS_SHOT0 = !!(_Q0.get('cam') || _Q0.get('lookdev') || _Q0.get('shot'));
+const _WANT_SL = _IS_SHOT0 ? _Q0.get('sl') === '1' : _Q0.get('sl') !== '0';
+const _WANT_ASM = _WANT_SL && _Q0.get('asm') !== '0';
+const _WANT_BGRADE = _WANT_SL && _Q0.get('bgrade') !== '0';
 
-// ---------- renderer / quality tier ----------
-const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+// ---------- renderer / quality tier (3-tier graceful fallback) ----------
+prog(0.02, '初始化 WebGL 渲染引擎');
+let renderer = null;
+let degradedWebGL = false;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
+} catch (e1) {
+  console.warn('WebGL high-perf init failed, falling back to basic context:', e1);
+  degradedWebGL = true;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false });
+  } catch (e2) {
+    prog(1, '当前浏览器/显卡不支持 WebGL，无法启动 3D 场景（请开启硬件加速或更换浏览器）');
+    if (lbar) lbar.style.background = '#e5534b';
+    throw e2;
+  }
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, (isMobile || degradedWebGL) ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 6000);
-// quality tier: ?q=high|low|off (desktop default high; mobile always the light tier)
-const Q = new URLSearchParams(location.search).get('q') || 'high';
-const lighting = new Lighting(renderer, scene, camera, { mobile: isMobile, quality: Q });
+// quality tier: ?q=high|low|off (desktop default high; mobile/degraded always the light tier)
+const Q = _Q0.get('q') || (degradedWebGL ? 'off' : 'high');
+let lighting;
+try {
+  lighting = new Lighting(renderer, scene, camera, { mobile: isMobile || degradedWebGL, quality: Q });
+} catch (lightErr) {
+  console.warn('Lighting init degraded to fallback tier:', lightErr);
+  lighting = new Lighting(renderer, scene, camera, { mobile: true, quality: 'off' });
+}
 window.__yhRegister = (root) => lighting.register(root);
 if (PROPD) window.__yhLighting = lighting;   // det-prop-1 R2: kitv.js 夜间路灯亮灭联动（普通玩家默认开，门禁镜头默认关）
 // material-id mask pass (?matid=1): every pixel of a frame is attributed to the surface it belongs
@@ -111,7 +137,7 @@ const heightAt = (x, z) => {
   const detail = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.jpg');
   detail.wrapS = detail.wrapT = THREE.RepeatWrapping; detail.colorSpace = THREE.SRGBColorSpace; detail.anisotropy = 8;
   const gmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
-  const SEAMB = new URLSearchParams(location.search).get('cseam') !== '0' && new URLSearchParams(location.search).get('sl') === '1';
+  const SEAMB = new URLSearchParams(location.search).get('cseam') !== '0' && _WANT_SL;
   const span = [G.x1 - G.x0, G.z1 - G.z0];
   gmat.onBeforeCompile = (sh) => {
     sh.uniforms.detailMap = { value: detail }; sh.uniforms.detailScale = { value: new THREE.Vector2(span[0] / 3, span[1] / 3) };
@@ -140,7 +166,7 @@ const FAC = new URLSearchParams(location.search).get('fac') !== '0' ? await fetc
 let bI = -1;
 // r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
-const HIDE = new Set(R13 && new URLSearchParams(location.search).get('sl') === '1' ? (FB.hide || []) : []);
+const HIDE = new Set(R13 && _WANT_SL ? (FB.hide || []) : []);
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 // ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m
@@ -330,27 +356,27 @@ if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { road
 if (placement) window.__yhPlacementStats = placement.stats();
 prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);
-if (new URLSearchParams(location.search).get('sl') === '1') await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (round 1, opt-in)
-// city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); v0.16: on by default with the salt-lake world (?sl=1), ?city=0 off
+if (_WANT_SL) await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖与全城扩展（真实玩家默认开，?sl=0 关闭；门禁镜头默认关）
+// city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); on by default with _WANT_SL, ?city=0 off
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
-{ const q = new URLSearchParams(location.search); if ((q.get('city') ?? (q.get('sl') === '1' ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
+{ const q = new URLSearchParams(location.search); if ((q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
 if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC, roadsFallback: KITSKIP ? () => buildRoads(scene, roads.filter(r => KITSKIP.has(r.id)), heightAt, KITLAY) : null });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
-if (new URLSearchParams(location.search).get('sl') === '1') (await import('./xiezhou.js')).init(scene, { camera, base: BASE, renderer }).catch(e => console.warn('xiezhou', e));
+if (_WANT_SL) (await import('./xiezhou.js')).init(scene, { camera, base: BASE, renderer }).catch(e => console.warn('xiezhou', e));
 // city-8: village ring ≤ 8 km + G521 corridor to 解州 (ring.js, per-patch load radius); ?ring=0 off
-if (new URLSearchParams(location.search).get('sl') === '1') (await import('./ring.js')).init(scene, { camera, base: BASE }).catch(e => console.warn('ring', e));
+if (_WANT_SL) (await import('./ring.js')).init(scene, { camera, base: BASE }).catch(e => console.warn('ring', e));
 // city-10: 中条山 west face on a 30 m GLO-30 grid (ridge.js, after the first frames); ?ridge=0 off
-if (new URLSearchParams(location.search).get('sl') === '1') import('./ridge.js').then(m => m.init(scene, { base: BASE })).catch(e => console.warn('ridge', e));
+if (_WANT_SL) import('./ridge.js').then(m => m.init(scene, { base: BASE })).catch(e => console.warn('ridge', e));
 // city-10: 盐湖区 north of the far grid (district.js: GLO-30 band terrain + OSM roads; 舜帝陵 / 机场 / footprints near only); ?district=0 off
-if (new URLSearchParams(location.search).get('sl') === '1') import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
+if (_WANT_SL) import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
-if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
-if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && new URLSearchParams(location.search).get('sl') === '1') {
+if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 7 座核心地标 GLB（含运城鼓楼；门禁镜头默认关，?lm6=1 或真实玩家启用）
+if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
-if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && new URLSearchParams(location.search).get('sl') === '1') (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, camera, lighting, base: BASE, worldExtent: world.extent });   // 全城按语义标签与总规划流式装配（电杆/站亭/多树种/绿篱/N0建筑外挂）
+if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, camera, lighting, base: BASE, worldExtent: world.extent, bgradeOn: _WANT_BGRADE });   // 全城按语义标签与总规划流式装配（bgradeOn 时跳过重叠公交亭/信号灯/垃圾桶）
 let bgrade = null;
-if (new URLSearchParams(location.search).get('sl') === '1') import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: (x, z) => (typeof groundAtW === 'function' ? groundAtW(x, z) : heightAt(x, z)), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
+if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: (x, z) => (typeof groundAtW === 'function' ? groundAtW(x, z) : heightAt(x, z)), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -451,9 +477,20 @@ window.__frames = 0;
 // r8: off by default on the salt-lake strip (?sl=1): the probe grids cover only 钟楼广场 / 盬街 in the city, yet the bake
 // (3345 probes) reset the far LOD and ran behind the strip view — run g1: 803 draws/frame (main 450) while baking, 4 probes
 // done after 209 s in SwiftShader. ?gi=1 still forces it.
-const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || new URLSearchParams(location.search).get('sl') === '1' ? '0' : '1');
+const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || _WANT_SL ? '0' : '1');
 window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the bake no longer blocks; __yhReady = bake finished (or gi=0)
-ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '2' || k === '3') veh.modeKey(k === '1' ? 'walk' : k === '2' ? 'ebike' : 'car'); else veh.key(k); } return; } if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
+ctl.onKey = (k) => {
+  if (k === 'e' || k === 'E') {
+    if (bgrade?.isMounted?.()) { bgrade.toggleBoard(); return; }
+    if (veh?.riding) { veh.key(k); return; }
+    if (bgrade?.hasTarget?.()) { bgrade.toggleBoard(); return; }
+  }
+  if (bgrade?.isMounted?.() && (k === '1' || k === '2' || k === '3')) {
+    bgrade.toggleBoard();
+  }
+  if (VEH) { if (veh) { if (k === '1' || k === '2' || k === '3') veh.modeKey(k === '1' ? 'walk' : k === '2' ? 'ebike' : 'car'); else veh.key(k); } return; }
+  if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car');
+};
 // map-1 (?map=1, default off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
 let MAPUI = null;
 if (_WANT_MAP) import('./map/minimap.js').then(m => m.initMap({ base: BASE, atlas: _CITY_ATLAS, landmarks, isMobile,
@@ -526,7 +563,7 @@ const weather = new Weather(scene, isMobile);
   };
   const goSpot = (id) => {
     const sp = SPOTS[id]; if (!sp) return;
-    const hasSl = new URLSearchParams(location.search).get('sl') === '1';
+    const hasSl = _WANT_SL;
     if (sp.needSl && !hasSl) {
       const u = new URL(location.href); u.searchParams.set('sl', '1'); u.searchParams.set('spot', id);
       showToast(sp.name, '正在加载盐湖与全城扩展区块，即将直达…');
@@ -583,7 +620,7 @@ weather.setMode('auto');
 // r5: the salt-lake strip's hero look is the summer 屿境 stills, but the fixed noon/dusk/night modes kept today's date —
 // a December sun (≈31° at noon, N faces of 中条山 in shadow) under a summer scene. With ?sl=1 the fixed modes now use a
 // mid-summer date (?date=MM-DD, ?date=now keeps today); dusk follows the summer sunset (19:40 北京, sun ≈3° up).
-const SLQ = new URLSearchParams(location.search), SL_DATE = SLQ.get('sl') === '1' && (SLQ.get('season') || 'summer') === 'summer' && SLQ.get('date') !== 'now'
+const SLQ = new URLSearchParams(location.search), SL_DATE = _WANT_SL && (SLQ.get('season') || 'summer') === 'summer' && SLQ.get('date') !== 'now'
   ? (SLQ.get('date') || '07-15').split('-').map(Number) : null;
 function simDate() {
   const d = beijingNow();
@@ -752,27 +789,30 @@ renderer.setAnimationLoop(() => {
   timer.update(); const dt = Math.min(timer.getDelta(), 0.05);
   if (veh) veh.pre(dt);   // det-veh-1: mount / dismount transition (input ignored while busy)
   const M = MODES[mode];
-  // movement
-  const { fwd, side, run, jump } = MAPUI && MAPUI.open ? { fwd: 0, side: 0, run: false, jump: false } : ctl.input();   // map-1: full map open = game input paused
-  let speed = (run ? M.run : M.v) * (mode === 'walk' ? 1 : 1); if (veh && veh.riding) speed = Math.min(speed, veh.vMax);   // det-veh-1: 小蓝 25 km/h cap
-  if ((fwd || side) && !(veh && veh.busy)) {
-    const ang = ctl.yaw + Math.atan2(-side, fwd);
-    const want = ang + Math.PI;
-    heading += Math.atan2(Math.sin(want - heading), Math.cos(want - heading)) * Math.min(1, dt * (mode === 'walk' ? 10 : 4));
-    const mag = Math.min(1, Math.hypot(fwd, side));
-    pos.x -= Math.sin(ang) * speed * mag * dt; pos.z -= Math.cos(ang) * speed * mag * dt;
-    const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag;
-  } else { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
+  const bgradeMounted = !!(bgrade && bgrade.isMounted && bgrade.isMounted());
   const E = world.extent, inN = (x, z) => x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1;
   const groundAt = (x, z) => { const baseH = (CITY && !inN(x, z) ? CITY.heightAt(x, z) : null) ?? (window.__lmDistrictH && !inN(x, z) ? window.__lmDistrictH(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
-  const ground = groundAt(pos.x, pos.z);
-  if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
-  vy -= 9.8 * dt; pos.y += vy * dt;
-  if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
-  pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y);
-  const EX = (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : E); pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
-  player.position.copy(pos); player.rotation.y = heading;
-  if (veh) veh.post(dt);
+  // movement (paused when seated inside a B-grade bus/taxi so pos is not pulled against seatNode)
+  if (!bgradeMounted) {
+    const { fwd, side, run, jump } = MAPUI && MAPUI.open ? { fwd: 0, side: 0, run: false, jump: false } : ctl.input();   // map-1: full map open = game input paused
+    let speed = (run ? M.run : M.v) * (mode === 'walk' ? 1 : 1); if (veh && veh.riding) speed = Math.min(speed, veh.vMax);   // det-veh-1: 小蓝 25 km/h cap
+    if ((fwd || side) && !(veh && veh.busy)) {
+      const ang = ctl.yaw + Math.atan2(-side, fwd);
+      const want = ang + Math.PI;
+      heading += Math.atan2(Math.sin(want - heading), Math.cos(want - heading)) * Math.min(1, dt * (mode === 'walk' ? 10 : 4));
+      const mag = Math.min(1, Math.hypot(fwd, side));
+      pos.x -= Math.sin(ang) * speed * mag * dt; pos.z -= Math.cos(ang) * speed * mag * dt;
+      const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag;
+    } else { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
+    const ground = groundAt(pos.x, pos.z);
+    if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
+    vy -= 9.8 * dt; pos.y += vy * dt;
+    if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
+    pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y);
+    const EX = (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : E); pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
+    player.position.copy(pos); player.rotation.y = heading;
+    if (veh) veh.post(dt);
+  }
   if (bgrade) bgrade.update(dt);
 
   // camera
@@ -810,7 +850,7 @@ renderer.setAnimationLoop(() => {
   if (!window.__yhInteractiveAt && window.__frames > 2) window.__yhInteractiveAt = performance.now() / 1000;
   // city-4: merge the north world's small static meshes per material / 160 m cell once everything is in (merge.js), before
   // the far-city LOD copies them; ?nmerge=0 off
-  if (!nMerged && new URLSearchParams(location.search).get('sl') === '1' && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
+  if (!nMerged && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
@@ -821,7 +861,7 @@ renderer.setAnimationLoop(() => {
     distRules = distanceRules(scene, camera); gtaoDistance(lighting.gtao, camera); }
   if (distRules) distRules.update();
   if (shProx) shProx.update();
-  if (!farLOD && FARD > 0 && new URLSearchParams(location.search).get('sl') === '1' && (window.__yhPending || 0) <= 0 && window.__frames > 1) farLOD = buildFarLOD();
+  if (!farLOD && FARD > 0 && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) farLOD = buildFarLOD();
   if (farLOD && giDone) farLOD.update(camera);                       // (the GI bake's cube renders keep the full-detail parts)
   window.__yhCull && window.__yhCull.apply(camera);
   renderer.info.reset(); window.__yhPass = [];

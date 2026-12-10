@@ -128,6 +128,22 @@ export const CITY_LANDMARKS = [
     tpLocal: [0, 50],
     tpYaw: 0,
   },
+  {
+    id: 'LM02',
+    spot: 'gulou',
+    name: '运城鼓楼',
+    file: 'lm_gulou_yuncheng_pbr.glb',
+    x: 320.01,
+    z: -67.68,
+    rot: 0,
+    fallbackY: 2.73,
+    targetHeight: 24.0,
+    replacesPlaceholder: 'lm_gulou_placeholder',
+    clearRect: [-16, 16, -16, 16],
+    walkY() { return null; },
+    tpLocal: [0, 34],
+    tpYaw: 0,
+  },
 ];
 
 function worldToLocal(lm, wx, wz) {
@@ -335,7 +351,19 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       grp.name = 'lm_' + lm.id;
       const y = baseHeight(lm.x, lm.z, lm.fallbackY);
       rec.y = y;
-      grp.position.set(lm.x, y, lm.z);
+      if (lm.targetHeight) {
+        const rawBox = new THREE.Box3().setFromObject(grp);
+        const rawH = rawBox.max.y - rawBox.min.y;
+        if (rawH > 0.01) {
+          const sc = lm.targetHeight / rawH;
+          grp.scale.setScalar(sc);
+          grp.updateMatrixWorld(true);
+        }
+      }
+      const fitBox = lm.targetHeight ? new THREE.Box3().setFromObject(grp) : null;
+      const yOffset = fitBox ? -fitBox.min.y : 0;
+      rec.yOffset = yOffset;
+      grp.position.set(lm.x, y + yOffset, lm.z);
       grp.rotation.y = lm.rot || 0;
       grp.traverse(o => {
         if (o.isMesh) {
@@ -346,6 +374,10 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       });
       rootGroup.add(grp);
       lighting?.register?.(grp);
+      if (lm.replacesPlaceholder) {
+        const ph = scene.getObjectByName(lm.replacesPlaceholder);
+        if (ph) ph.visible = false;
+      }
       rec.group = grp;
       rec.loading = false;
       clearN0Collision(lm);
@@ -407,7 +439,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         const gy = baseHeight(lm.x, lm.z, rec.y);
         if (Math.abs(gy - rec.y) > 0.08 && Math.abs(gy - rec.y) < 35) {
           rec.y = gy;
-          rec.group.position.y = gy;
+          rec.group.position.y = gy + (rec.yOffset || 0);
         }
         suppressGenericBoxes(lm);
       }
@@ -428,6 +460,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     northstation_in: [-8, 3.8, 12, 0, 5.2, -14, 62],
     airport_ext: [-28, 13, 66, 0, 8, 0, 52],
     airport_in: [-12, 3.5, 10, 4, 5.5, -15, 62],
+    gulou_ext: [0, 11, 38, 0, 10, 0, 52],
   };
   const getLmCam = (name) => {
     const v = LMVIEWS[name];
