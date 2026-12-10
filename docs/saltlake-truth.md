@@ -1,0 +1,95 @@
+# The salt-lake strip against the satellite: the cameras are right, the section is not
+
+Measured 2026-12-10, against Esri World Imagery z19 (0.244 m/px at 35 N). Imagery is a local
+reference only; no pixels enter the repo.
+
+## 1. The camera numbers in tools/shots/shots.json are NOT world metres
+
+app/src/main.js:407 says so, and it matters:
+
+    // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres
+    // (x  perpendicular to 盬街, z = south along 盬街, y up)
+
+and main.js:415 applies the landmark rotation:
+
+    const L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
+    const w = (x, y, z) => new THREE.Vector3(L.x + x*c + z*s, L.y + y, L.z - x*s + z*c);
+
+with L = the 钟楼 landmark from app/public/data/landmarks.json: x 0, y 0, z 0, **rot 0.3366 rad
+(19.29 deg)**. So
+
+    worldX = x*0.94385 + z*0.33031
+    worldZ = -x*0.33031 + z*0.94385
+
+Treating the `cam=` numbers as world metres puts the cameras up to 1.5 km from where they
+actually are - which is how an earlier version of this note concluded that the strip was in the
+wrong place. It is not. The corrected table:
+
+| shot | local (x,y,z) | world (x,y,z) | lon | lat | bearing | vfov | height over the deck |
+|---|---|---|---|---|---|---|---|
+| causeway_noon / _dusk | 868.0, 45.8, 2179.2 | 1539.0, 45.8, 1770.2 | 111.00787 | 34.99933 | 148.4° | 46.0° | 87 m |
+| platform_noon / _haze | 1012.7, -12.9, 3176.4 | 2005.0, -12.9, 2663.7 | 111.01298 | 34.99128 | 355.1° | 41.7° | 28 m |
+| aerial_noon / _haze | 768.1, 132.3, 3397.4 | 1847.1, 132.3, 2953.1 | 111.01125 | 34.98867 | 19.9° | 35.3° | 173 m |
+| junction_noon / _haze | 1144.6, 50.2, 3202.0 | 2137.9, 50.2, 2644.3 | 111.01444 | 34.99146 | 310.6° | 46.0° | 91 m |
+| eye_noon | 1190.4, -39.5, 3631.7 | 2323.1, -39.5, 3034.7 | 111.01647 | 34.98794 | 328.8° | 20.4° | 2 m |
+| street_noon | 600.0, 9.0, -583.0 | 373.8, 9.0, -748.5 | 110.99509 | 35.02204 | 47.9° | 60.0° | (city) |
+| temple_noon | 507.4, 14.0, 1078.1 | 835.0, 14.0, 850.0 | 111.00015 | 35.00763 | 319.0° | 50.0° | (city) |
+| citywide_noon | 1100.0, 700.0, -7500.0 | -1438.8, 700.0, -7442.4 | 110.97521 | 35.08237 | 160.7° | 50.0° | (city) |
+
+`tools/city/saltlake_truth.py` does this transform and the satellite measurement; it is the
+tool to use from now on, not a hand conversion.
+
+## 2. The strip IS on the real cross-lake causeway
+
+With the corrected position, the Esri z19 crop at the causeway camera (111.00787, 34.99933)
+shows a real causeway running NNW-SSE, and **the camera marker sits exactly on its double
+yellow centre line**. The modelled centreline, the modelled camera and the real road agree.
+
+That is the good news, and it was worth checking: the strip was traced from Esri imagery
+(app/public/data/saltlake/meta.json: "pond/dyke outlines: own trace (vectors only) on Esri
+World Imagery 2024-04-09 reference"), and the causeway sits on it.
+
+## 3. The cross-section does not agree
+
+| | model (causeway.json) | reality (z19 + the 2024 drone clip) |
+|---|---|---|
+| lanes | **6 + 6 = 12** ("6+6 lanes, no median") | **4 (2+2)**, double yellow centre line, white edge lines |
+| carriageway | 24.0 m | ~14-17 m |
+| median | none | none in the imagery; a **wide planted median** in the 2024 clip - the median was added after the satellite date |
+| green belts | 2 x 6 m, each with 2 tree rows | a grass belt on each side, ~4-6 m, with trees |
+| walks | 2 x 4 m | a **separated pale path** on the west side with a railing, ~4 m |
+| total width | **50.0 m** | ~30 m of built band (asphalt + path + belts) |
+| west edge | riprap slope 1:1.5 | a white concrete/riprap edge into the water |
+| east edge | vertical wall | grass belt, then a second dike, then water |
+
+So the modelled road is **about 1.7x too wide and carries three times the lanes**. The extra
+width is why our render reads as a motorway crossing the lake rather than the 运城 跨湖大道.
+
+## 4. The water is dark green at noon, a mirror only at a low sun
+
+The satellite at the same crop is **dark green water**, not blue. The "天空之镜" mirror (the
+Douyin clip) is a **late-afternoon drone** shot - a grazing sun angle turns the lake into a sky
+mirror. Our noon renders paint the mirror state all day, which is the water colour error
+measured in docs/real-vs-render.md (20-23 dE00 on the lake shots).
+
+## 5. What this changes in the plan
+
+1. **the camera solve is done for the causeway** - the marker lands on the real centre line, so
+   the framing (87 m over the deck, looking SSE along the road) is defensible. The remaining FLIP
+   error on that shot is material and section, not camera.
+2. **fix the section first**: 12 lanes -> 4 lanes, 24 m carriageway -> ~15 m, drop the second
+   green belt, keep one separated path on the west, total ~50 m -> ~30 m. That is a data change
+   in app/public/data/saltlake/causeway.json (width, section, walk/belt), not a code change.
+3. **fix the water material for noon**: dark green shallow water with a salt crust, and keep the
+   sky mirror for the low-sun shots only (causeway_dusk).
+4. the median question (none in the imagery, planted median in the 2024 clip) needs the clip
+   date confirmed against the imagery date before it is written into the section.
+
+## 6. Corrections to earlier notes
+
+- docs/reference-photo-sourcing.md carries a camera table computed with the `cam=` numbers
+  treated as world metres. **Those lon/lat values are wrong** (up to 1.5 km off) and are fixed by
+  the table above.
+- docs/real-vs-render.md 4c concluded from the wrong camera positions that the strip was
+  "placed where there is nothing". The strip is on the real causeway; the wrong part was the
+  coordinate conversion.
