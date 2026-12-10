@@ -350,7 +350,7 @@ if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && new URLSearchParams(location.se
 }
 if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && new URLSearchParams(location.search).get('sl') === '1') (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, camera, lighting, base: BASE, worldExtent: world.extent });   // 全城按语义标签与总规划流式装配（电杆/站亭/多树种/绿篱/N0建筑外挂）
 let bgrade = null;
-if (new URLSearchParams(location.search).get('sl') === '1') import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
+if (new URLSearchParams(location.search).get('sl') === '1') import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: (x, z) => (typeof groundAtW === 'function' ? groundAtW(x, z) : heightAt(x, z)), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
