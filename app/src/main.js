@@ -403,7 +403,7 @@ if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
-if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
+if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE]) });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
 if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, canInteract: () => !(veh && veh.riding), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);

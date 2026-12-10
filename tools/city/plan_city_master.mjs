@@ -554,7 +554,7 @@ function main() {
         const [x, z, tx, tz] = F.at(s);
         const effHw = localEffHw(x, z, r.hw);
         const rx = -tz * sd, rz = tx * sd;
-        const stopOff = archKey === 'COL2' ? effHw + 2.40 : effHw + 2.85;
+        const stopOff = archKey === 'COL2' ? effHw + 1.95 : effHw + 2.10;
         const bx = x + rx * stopOff, bz = z + rz * stopOff;
         if (hitsInterchangeOrJunction(bx, bz, 12) || !isPointLegal(bx, bz)) continue;
         if (busHash.hasNearPoint(bx, bz, SPECS.clearances_m.busstop_busstop_min)) continue;
@@ -672,6 +672,7 @@ function main() {
           const effHw = localEffHw(x, z, r.hw);
           const rx = -tz * sd, rz = tx * sd;
           const vx = x + rx * (effHw + 0.90), vz = z + rz * (effHw + 0.90);
+          if (hitsCarriageway(vx, vz, 0.85)) continue;
           if (!isPointLegal(vx, vz, { treeBuf: true })) continue;
           if (lampHash.hasNearPoint(vx, vz, SPECS.clearances_m.lamp_tree_min)) continue;
           if (poleHash.hasNearPoint(vx, vz, SPECS.clearances_m.pole_tree_min)) continue;
@@ -693,7 +694,7 @@ function main() {
       }
     }
 
-    if (arch.hedge && F.len >= 40) {
+    if (arch.hedge && archKey === 'EXP' && F.len >= 40) {
       for (const sd of [1, -1]) {
         for (let s = 26; s + 6 <= F.len - 26; s += 16) {
           const [x0_, z0_, tx0, tz0] = F.at(s), [x1_, z1_, tx1, tz1] = F.at(s + 4);

@@ -332,7 +332,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
       const pose = computeSlopePose(sampleGround, x, z, rotY, halfWb, halfTr);
       g.position.set(x, pose.y - proto.minY * scale, z);
       g.rotation.order = 'YXZ';
-      g.rotation.set(pose.pitch, rotY, pose.roll);
+      g.rotation.set(-pose.pitch, rotY + Math.PI, -pose.roll);
       root.add(g);
       activeStaticVehs.set(key, { group: g, x, z });
     });
@@ -510,7 +510,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
 
     candStop.sort((a, b) => a.d - b.d);
     for (const c of candStop.slice(0, 8)) {
-      spawnStaticProp(activeBusStops, c.key, 'models/furniture/fu_bus_stop_yuncheng_pbr.glb', c.x, c.z, c.yaw, 2.15, [1.3, 0.65]);
+      spawnStaticProp(activeBusStops, c.key, 'models/furniture/fu_bus_stop_yuncheng_pbr.glb', c.x, c.z, c.yaw, 1.95, [1.15, 0.55]);
     }
 
     candBin.sort((a, b) => a.d - b.d);

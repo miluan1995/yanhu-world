@@ -77,8 +77,8 @@ function makeHedgeGeo() {
   g.translate(0, 0.425, 0.5);
   const pos = g.attributes.position;
   const col = new Float32Array(pos.count * 3);
-  const topC = new THREE.Color(0x5f3e2e);
-  const midC = new THREE.Color(0x465c2b);
+  const topC = new THREE.Color(0x467336);
+  const midC = new THREE.Color(0x2e5226);
   for (let i = 0; i < pos.count; i++) {
     const t = pos.getY(i) / 0.85;
     const c = t > 0.72 ? topC : midC;
@@ -103,7 +103,7 @@ function disposeCellGroup(grp) {
   for (const m of mats) m.dispose?.();
 }
 
-export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, skipBGradeOverlap = false } = {}) {
+export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, skipBGradeOverlap = false, hiddenBldgs = null } = {}) {
   if (!scene || !camera) return null;
   const dataBase = /(^|\/)data\/?$/.test(base)
     ? (base.endsWith('/') ? base : base + '/')
@@ -492,8 +492,10 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
 
       for (const entry of bList) {
         const { b, cx, cz, entEdge, floors, useCode, clutterCode } = entry;
+        if (hiddenBldgs && b.id && hiddenBldgs.has(b.id)) continue;
         const pts = b.p;
         const baseY = Number(b.y || 0);
+        const maxWallY = baseY + Math.max(0, Number(b.h || 0) - 1.0);
         const fh = floors > 0 ? Math.max(2.6, Math.min(4.2, Number(b.h || 6) / floors)) : 3.0;
         const isShopBldg = useCode === 1 || useCode === 2;
         const wantClutter = clutterCode >= 2;
@@ -537,6 +539,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
                 if (srnd() > (clutterCode === 3 ? 0.42 : 0.26)) continue;
                 const wx = p0[0] + tx * u + nx * 0.04, wz = p0[1] + tz * u + nz * 0.04;
                 const wy = baseY + fl * fh + 0.45;
+                if (wy > maxWallY) continue;
                 fk.add(kAc, wx, wy, wz, yaw);
                 cnt.acUnits++;
               }
@@ -544,9 +547,11 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
                 const maxCageF = Math.min(floors, 3);
                 for (let fl = 1; fl < maxCageF; fl++) {
                   if (srnd() > 0.45) continue;
+                  const cy = baseY + fl * fh + 0.85;
+                  if (cy > maxWallY) continue;
                   const cxp = p0[0] + tx * (bi + 0.35) * (len / bays) + nx * 0.02;
                   const czp = p0[1] + tz * (bi + 0.35) * (len / bays) + nz * 0.02;
-                  fk.add(kCage, cxp, baseY + fl * fh + 0.85, czp, yaw);
+                  fk.add(kCage, cxp, cy, czp, yaw);
                   cnt.cages++;
                 }
               }
