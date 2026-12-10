@@ -51,16 +51,24 @@ world origin (运城钟楼, 110.99099 E / 35.01529 N) and the `ll2xz` transform.
 `tools/city/ref_photo_fetch.py --list-shots` prints the table below, and every candidate in the
 manifest carries the position it was shot for.
 
-| shot | lon | lat | bearing | vfov | height |
+**The lon/lat values below were WRONG and have been corrected - see docs/saltlake-truth.md.**
+The `cam=` numbers in tools/shots/shots.json are 钟楼-LOCAL metres with a rotation of 0.3366
+rad about the 钟楼 landmark (app/src/main.js:407-415), not world metres. Read as world metres they
+put every salt-lake camera up to 1.5 km from where it actually is.
+
+| shot | lon | lat | bearing | vfov | height over the deck |
 |---|---|---|---|---|---|
-| causeway_noon / causeway_dusk | 111.00051 | 34.99565 | 167.7° | 46.0° | 45.8 m |
-| platform_noon / platform_haze_noon | 111.00210 | 34.98666 | 14.4° | 41.7° | −12.9 m |
-| aerial_noon / aerial_haze_noon | 110.99941 | 34.98467 | 39.2° | 35.3° | 132.3 m |
-| junction_noon / junction_haze_noon | 111.00354 | 34.98643 | 329.9° | 46.0° | 50.2 m |
-| eye_noon | 111.00405 | 34.98256 | 348.1° | 20.4° | −39.5 m |
-| street_noon | 110.99757 | 35.02054 | 67.2° | 60.0° | 9.0 m |
-| temple_noon | 110.99656 | 35.00557 | 338.3° | 50.0° | 14.0 m |
-| citywide_noon | 111.00306 | 35.08289 | 180.0° | 50.0° | 700 m |
+| causeway_noon / causeway_dusk | 111.00787 | 34.99933 | 148.4° | 46.0° | 87 m |
+| platform_noon / platform_haze_noon | 111.01298 | 34.99128 | 355.1° | 41.7° | 28 m |
+| aerial_noon / aerial_haze_noon | 111.01125 | 34.98867 | 19.9° | 35.3° | 173 m |
+| junction_noon / junction_haze_noon | 111.01444 | 34.99146 | 310.6° | 46.0° | 91 m |
+| eye_noon | 111.01647 | 34.98794 | 328.8° | 20.4° | 2 m |
+| street_noon | 110.99509 | 35.02204 | 47.9° | 60.0° | (city) |
+| temple_noon | 111.00015 | 35.00763 | 319.0° | 50.0° | (city) |
+| citywide_noon | 110.97521 | 35.08237 | 160.7° | 50.0° | (city) |
+
+`tools/city/saltlake_truth.py` prints this table and does the transform; use it instead of a
+hand conversion.
 
 ## 4. The screener
 
