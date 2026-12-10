@@ -92,4 +92,30 @@ measured in docs/real-vs-render.md (20-23 dE00 on the lake shots).
   the table above.
 - docs/real-vs-render.md 4c concluded from the wrong camera positions that the strip was
   "placed where there is nothing". The strip is on the real causeway; the wrong part was the
-  coordinate conversion.
+  coordinate conversion. Section 7 below re-measures all five salt-lake cameras.
+
+## 7. The other four gate cameras, re-measured at the corrected positions
+
+Same method: Esri z19, 250 m crop, camera marked, view cone drawn. The crops are local reference
+material (they are not committed).
+
+| shot | lon, lat | what the camera is actually on | radial profile along the view (class runs) |
+|---|---|---|---|
+| causeway_noon | 111.00787, 34.99933 | the double-yellow centre line of the real causeway | grey (paved) from 0 m to 300 m, broken by tree-shadow stripes |
+| eye_noon | 111.01647, 34.98794 | a dike with salt-pan crust on one side, dark green lake on the other | grey 0-200 m (the dike), green beyond 205 m |
+| junction_noon | 111.01444, 34.99146 | the dike/road junction, with a built node (turnaround, parking, monument) at the north end; the view looks over the salt pans | grey 0-60 m (the road), then salt-pan crust and pale margins |
+| platform_noon | 111.01298, 34.99128 | the dike edge with a car park and a curved access road on the west side; the view looks north over open water | green 0-70 m (the salt pans on the left), then grey 75-205 m (the dike road) |
+| aerial_noon | 111.01125, 34.98867 | the salt-pan crust itself - mottled white-green, no pond grid, no road | green/mottled the whole way |
+
+Three things this changes:
+
+1. **the cameras are on real features.** The causeway camera lands on the road's centre line; the
+   eye and platform cameras land on the dike itself; the junction camera lands on a real junction
+   with a real built node at its north end. The scene layout is not invented.
+2. **the surface at the aerial camera is salt-pan crust**, so the "the aerial must become a grid of
+   evaporation ponds" reading is wrong in detail - it is a mottled crust, not a tidy multi-coloured
+   grid (that grid belongs to the north works near the city) - but "the aerial must not be a smooth
+   mirror sheet" is right.
+3. **the platform is not alone.** There is a car park and a curved access road at the west side of
+   the platform node, and the junction node has a turnaround, parking and a monument. Our scene has
+   none of that, and it is the kind of thing that shows up as a shape error, not a colour error.
