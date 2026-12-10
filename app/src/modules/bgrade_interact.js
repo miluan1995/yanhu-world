@@ -155,7 +155,8 @@ export function initBGradeInteract({ scene, pos, player, heightAt, base = './' }
   root.name = 'BGradeInteractRoot';
   scene.add(root);
 
-  const cleanBase = base.endsWith('/') ? base : base + '/';
+  // main.js passes BASE ending in '/data/'; static models live at '<BASE_URL>/models/...'
+  const cleanBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
   const signals = [];
   const vehicles = [];
   let mountedVeh = null;
