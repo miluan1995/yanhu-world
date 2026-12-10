@@ -139,9 +139,13 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
       loader.load(
         modelBase + relPath,
         (gltf) => {
-          protoCache.set(relPath, gltf.scene);
+          gltf.scene.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(gltf.scene);
+          const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+          const entry = { scene: gltf.scene, minY };
+          protoCache.set(relPath, entry);
           protoPending.delete(relPath);
-          resolve(gltf.scene);
+          resolve(entry);
         },
         undefined,
         (err) => {
@@ -236,13 +240,14 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     activeGantries.set(key, { pending: true });
     loadProto('models/furniture/fu_sign_gantry_rig.glb').then((proto) => {
       if (disposed || !proto || !activeGantries.has(key)) return;
-      const g = proto.clone(true);
+      const g = proto.scene.clone(true);
       g.name = key;
       const scale = Math.max(3.6, span / 1.85);
       g.scale.setScalar(scale);
       const footY = sampleFootprintMinY(sampleGround, x, z, rotY, span * 0.48, 0.8);
-      g.position.set(x, Number.isFinite(footY) ? footY : sampleGround(x, z), z);
-      g.rotation.y = rotY;
+      const yOff = -proto.minY * scale;
+      g.position.set(x, (Number.isFinite(footY) ? footY : sampleGround(x, z)) + yOff, z);
+      g.rotation.y = rotY + Math.PI;
       const texL = makeRoadSignTexture(roadName || '市区主干道', 'STRAIGHT AHEAD', 'UP', 'left');
       const texR = makeRoadSignTexture(crossName || '前方路口', 'CROSS STREET', 'RIGHT', 'right');
       const clonedMats = [];
@@ -269,10 +274,11 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     activeSignals.set(key, { pending: true });
     loadProto('models/furniture/fu_signal_ped_rig.glb').then((proto) => {
       if (disposed || !proto || !activeSignals.has(key)) return;
-      const g = proto.clone(true);
+      const g = proto.scene.clone(true);
       g.name = key;
-      g.scale.setScalar(1.63);
-      g.position.set(x, sampleGround(x, z), z);
+      const scale = 1.63;
+      g.scale.setScalar(scale);
+      g.position.set(x, sampleGround(x, z) - proto.minY * scale, z);
       g.rotation.y = rotY;
       const rec = { group: g, x, z, phase, lastSec: -1, lastHalf: -1, matCnt: null, matRed: null, matGrn: null, clonedMats: [] };
       g.traverse((o) => {
@@ -301,13 +307,14 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     map.set(key, { pending: true });
     loadProto(relPath).then((proto) => {
       if (disposed || !proto || !map.has(key)) return;
-      const g = proto.clone(true);
+      const g = proto.scene.clone(true);
       g.name = key;
       g.scale.setScalar(scale);
       const y = footprint
         ? sampleFootprintMinY(sampleGround, x, z, rotY, footprint[0], footprint[1])
         : sampleGround(x, z);
-      g.position.set(x, Number.isFinite(y) ? y : sampleGround(x, z), z);
+      const yOff = -proto.minY * scale;
+      g.position.set(x, (Number.isFinite(y) ? y : sampleGround(x, z)) + yOff, z);
       g.rotation.y = rotY;
       root.add(g);
       map.set(key, { group: g, x, z });
@@ -319,11 +326,11 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     activeStaticVehs.set(key, { pending: true });
     loadProto(relPath).then((proto) => {
       if (disposed || !proto || !activeStaticVehs.has(key)) return;
-      const g = proto.clone(true);
+      const g = proto.scene.clone(true);
       g.name = key;
       g.scale.setScalar(scale);
       const pose = computeSlopePose(sampleGround, x, z, rotY, halfWb, halfTr);
-      g.position.set(x, pose.y, z);
+      g.position.set(x, pose.y - proto.minY * scale, z);
       g.rotation.order = 'YXZ';
       g.rotation.set(pose.pitch, rotY, pose.roll);
       root.add(g);
@@ -336,10 +343,10 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     enterableVehicles.set(id, { pending: true });
     loadProto(relPath).then((proto) => {
       if (disposed || !proto || !enterableVehicles.has(id)) return;
-      const g = proto.clone(true);
+      const g = proto.scene.clone(true);
       g.name = id;
       const pose = computeSlopePose(sampleGround, x, z, rotY, halfWb, halfTr);
-      g.position.set(x, pose.y, z);
+      g.position.set(x, pose.y - proto.minY, z);
       g.rotation.order = 'YXZ';
       g.rotation.set(pose.pitch, rotY, pose.roll);
       const doors = [];
