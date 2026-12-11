@@ -1035,7 +1035,9 @@ def jpg(arr, size, q):
 # (data/plan/rules.json) trimmed to three types: OLD / COM / CIV paving, PARK / GRN turf, OPEN soil, and RES as turf with a
 # paving band within G4_BAND_M of a footprint (rules.json RES = paving_grey + res_green_treeclump + inner_road; that split is
 # 【估】). A plan block is a zone area, not a road-free area: 799 of the 1422 hard roads run through one, so their carriageways
-# (the same width the ground raster paints them with) are cut back out and stay on the raster. OPEN is the one plan class
+# (the same width the ground raster paints them with) are cut back out and stay on the raster, and so is water — OSM water
+# polygons / waterways (the raster colour and the LOD0 water sheets) and WorldCover class 80, which a zone can also swallow.
+# OPEN is the one plan class
 # the satellite contradicts: WorldCover calls 64% of it built-up, so that part is paved and soil is left only where
 # WorldCover sees open ground (RES keeps its turf: WorldCover calls 77% of it built-up too, but at 10 m it cannot tell a
 # 小区 lawn from a car park, so the plan's green stays). R1 adds the two classes whose rules.json ground list names a hard
@@ -1056,11 +1058,22 @@ G4_LU = {'OLD': 0, 'COM': 0, 'CIV': 0, 'PARK': 1, 'GRN': 1, 'OPEN': 2, 'RES': 1,
 G4_WC = {'OPEN', 'VIL'}     # soil base, paved only where WorldCover sees built-up (R1: VIL = concrete_lane + courtyard)
 G4_IND = {'IND'}            # R1: concrete_yard has no soil in rules.json → paving where WorldCover sees built-up, rest stays raster
 G4_ROADS = []                                 # hard roads + rail in world metres (x0, z0, x1, z1, width, points)
+G4_WATER = []                                 # OSM water in world metres (x0, z0, x1, z1, width, points, is_polygon)
 if G4:
     for w, c, p, vg in roads:
         if c in SOFT: continue
         q = [(X0 + x / SC, Z0 + z / SC) for x, z in p]
         G4_ROADS.append((min(v[0] for v in q) - w, min(v[1] for v in q) - w, max(v[0] for v in q) + w, max(v[1] for v in q) + w, w, q))
+    # a plan block is a zone, not a water-free area: the raster paints OSM water polygons and waterways and the LOD0 water
+    # sheets sit on them, so both shapes are cut back out of the weight map (a pond inside a RES block was being paved over)
+    for f in osm['water']:
+        q = [xzll(*v) for v in f['p']]
+        if len(q) < 2: continue
+        bb = (min(v[0] for v in q), min(v[1] for v in q), max(v[0] for v in q), max(v[1] for v in q))
+        if len(q) >= 3 and f['p'][0] == f['p'][-1]: G4_WATER.append(bb + (0.0, q, True))
+        if f['t'].get('waterway'):
+            w = WATERW.get(f['t'].get('waterway')) or 6.0     # the sheet's width, else the raster's nominal waterway width
+            G4_WATER.append((bb[0] - w, bb[1] - w, bb[2] + w, bb[3] + w, w, q, False))
 
 def g4_tile(r, c):
     """RGB weights (paving_grey, ve.turf, bare_soil) for tile (r, c), G4_PX², row 0 = z min like the ground JPEG."""
@@ -1105,7 +1118,15 @@ def g4_tile(r, c):
     for rx0, rz0, rx1, rz1, w, q in G4_ROADS:
         if rx1 < tx0 - M / k or rx0 > tx0 + TS + M / k or rz1 < tz0 - M / k or rz0 > tz0 + TS + M / k: continue
         cd.line(ring(q), fill=255, width=max(1, int(round(w * k))), joint='curve')
-    ch = [ImageChops.subtract(c_, cut) for c_ in ch]   # carriageways stay on the raster
+    for wx0, wz0, wx1, wz1, w, q, poly in G4_WATER:
+        if wx1 < tx0 - M / k or wx0 > tx0 + TS + M / k or wz1 < tz0 - M / k or wz0 > tz0 + TS + M / k: continue
+        if poly: cd.polygon(ring(q), fill=255)
+        else: cd.line(ring(q), fill=255, width=max(1, int(round(w * k))), joint='curve')
+    # WorldCover permanent water (class 80) has no OSM polygon in places but the raster paints it all the same
+    w80 = Image.fromarray(((wc[wi, wj] == 80) * 255).astype(np.uint8))
+    cut = ImageChops.lighter(cut, w80)
+    cut = ImageChops.lighter(cut, w80.filter(ImageFilter.GaussianBlur(2.0)).point(lambda v: 255 if v >= 128 else 0).filter(ImageFilter.GaussianBlur(0.8)))
+    ch = [ImageChops.subtract(c_, cut) for c_ in ch]   # carriageways and water stay on the raster
     return Image.merge('RGB', [c_.crop((M, M, M + G4_PX, M + G4_PX)) for c_ in ch])
 
 manifest = dict(version=2, frame=world['frame'], origin=world['origin'], x0=X0, z0=Z0, x1=X1, z1=Z1, tile=TS, n=NT, rows=NR,
@@ -1183,6 +1204,6 @@ if PLAN is not None:   # city-plan-m1: plan stats + the per-way plan record (gra
     fstats.update({k: v for k, v in PSTAT.items() if ROWS is None or ROWS[0] == 0}); manifest['plan'] = dict(schema=PLAN.schema, version=PLAN.version)
     json.dump({k: PLAN.road_record(v) for k, v in sorted(PLAN.roads.items())}, open(os.path.join(OUT, 'plan_roads.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 manifest['facade_stats'] = dict(fstats); manifest['photo_facades'] = PHOTO_STATS
-if G4: manifest['g4'] = dict(version=3, px=G4_PX, band_m=G4_BAND_M, types=['paving_grey', 've.turf', 'bare_soil'])
+if G4: manifest['g4'] = dict(version=4, px=G4_PX, band_m=G4_BAND_M, types=['paving_grey', 've.turf', 'bare_soil'])
 json.dump(manifest, open(os.path.join(OUT, 'manifest%s.json' % tag), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('buildings', sum(t['nb'] for t in manifest['tiles']), dict(fstats))

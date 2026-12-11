@@ -35,6 +35,7 @@
 ## 真实规格/参照
 - OPEN 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）
 - VIL 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）
+- 水体（OSM 水体多边形/河道 + WorldCover class 80）→ 不覆盖, 保留旧栅格（权重图裁出）
 
 ## 已知缺口
 - 未进 tools/shots 门禁（同上）

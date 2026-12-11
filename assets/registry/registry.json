@@ -5368,7 +5368,7 @@
           "functions": []
         }
       ],
-      "impl_note": "M2 R0: 权重图 r 通道; 着色器在世界坐标铺 2 m 重复的 large_grey_tiles, tint (1.271,1.312,1.408) = 管线 WorldCover 50 建成区常量 (150,146,138) ÷ 贴图实测线性均值（校色: 铺装与城市既有地面同色）+ 23 m 大尺度明暗; 随像素覆盖变大渐隐到贴图均值（mip 10 单 texel）, 消除 2 m 周期的点阵; 规划未占部分保留旧栅格（权重 1−r−g−b）; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格（规划地块是分区范围而非无路范围: 1422 条硬道路中 799 条在地块内 >20 m, 合计约 200 km）; OPEN 地块内 WorldCover class 50 的部分刷铺装（10 m 分类最近邻采样后高斯 2 px ≈ 3 m 软化, 掩膜只与 OPEN 相交, 瓦片其余部分逐像素不变）; R1 (2026-12-10): VIL/IND 地块内 WorldCover 建成区同样刷铺装（掩膜与 OPEN ∪ VIL ∪ IND 相交）, manifest.g4.version=3; 权重图 65→68 张, 合计 1,008,653→2,667,340 B, 其中不含 VIL/IND 的瓦片逐字节不变",
+      "impl_note": "M2 R0: 权重图 r 通道; 着色器在世界坐标铺 2 m 重复的 large_grey_tiles, tint (1.271,1.312,1.408) = 管线 WorldCover 50 建成区常量 (150,146,138) ÷ 贴图实测线性均值（校色: 铺装与城市既有地面同色）+ 23 m 大尺度明暗; 随像素覆盖变大渐隐到贴图均值（mip 10 单 texel）, 消除 2 m 周期的点阵; 规划未占部分保留旧栅格（权重 1−r−g−b）; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格（规划地块是分区范围而非无路范围: 1422 条硬道路中 799 条在地块内 >20 m, 合计约 200 km）; OPEN 地块内 WorldCover class 50 的部分刷铺装（10 m 分类最近邻采样后高斯 2 px ≈ 3 m 软化, 掩膜只与 OPEN 相交, 瓦片其余部分逐像素不变）; R1 (2026-12-10): VIL/IND 地块内 WorldCover 建成区同样刷铺装（掩膜与 OPEN ∪ VIL ∪ IND 相交）, manifest.g4.version=3; 权重图 65→68 张, 合计 1,008,653→2,667,340 B, 其中不含 VIL/IND 的瓦片逐字节不变; R2 (2026-12-11): 水体同样裁出（OSM 水体多边形 + 河道按水面宽度, WorldCover class 80 原样并 2 px 软化）, manifest.g4.version=4",
       "tris": {
         "hi": null,
         "lo": null,
@@ -5406,7 +5406,8 @@
         "RES 地块内建筑轮廓 6 m 环带 → 铺装（【估】, 带宽 G4_BAND_M）",
         "OPEN 地块内 WorldCover 建成区（class 50）→ 铺装（用户确认: 规划定基调 + 卫星定细节）",
         "VIL 地块内 WorldCover 建成区（class 50）→ 铺装（村庄 concrete_lane）",
-        "IND 地块内 WorldCover 建成区（class 50）→ 铺装（工业 concrete_yard; 其余保留旧栅格）"
+        "IND 地块内 WorldCover 建成区（class 50）→ 铺装（工业 concrete_yard; 其余保留旧栅格）",
+        "水体（OSM 水体多边形/河道 + WorldCover class 80）→ 不覆盖, 保留旧栅格（权重图裁出; 修复前池塘被铺装盖住）"
       ],
       "gaps": [
         "未进 tools/shots 门禁: city_p/ 为构建产物不入库, 门禁机需先跑 pipeline",
@@ -5485,7 +5486,8 @@
       "report": null,
       "spec": [
         "PARK/GRN 地块 → 草地",
-        "RES 地块 → 草地（建筑轮廓 6 m 环带除外）"
+        "RES 地块 → 草地（建筑轮廓 6 m 环带除外）",
+        "水体（OSM 水体多边形/河道 + WorldCover class 80）→ 不覆盖, 保留旧栅格（权重图裁出）"
       ],
       "gaps": [
         "未进 tools/shots 门禁（同上）",
@@ -5559,7 +5561,8 @@
       "report": null,
       "spec": [
         "OPEN 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）",
-        "VIL 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）"
+        "VIL 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）",
+        "水体（OSM 水体多边形/河道 + WorldCover class 80）→ 不覆盖, 保留旧栅格（权重图裁出）"
       ],
       "gaps": [
         "未进 tools/shots 门禁（同上）",

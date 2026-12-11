@@ -39,6 +39,7 @@
 - OPEN 地块内 WorldCover 建成区（class 50）→ 铺装（用户确认: 规划定基调 + 卫星定细节）
 - VIL 地块内 WorldCover 建成区（class 50）→ 铺装（村庄 concrete_lane）
 - IND 地块内 WorldCover 建成区（class 50）→ 铺装（工业 concrete_yard; 其余保留旧栅格）
+- 水体（OSM 水体多边形/河道 + WorldCover class 80）→ 不覆盖, 保留旧栅格（权重图裁出; 修复前池塘被铺装盖住）
 
 ## 已知缺口
 - 未进 tools/shots 门禁: city_p/ 为构建产物不入库, 门禁机需先跑 pipeline
