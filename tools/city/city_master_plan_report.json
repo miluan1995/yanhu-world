@@ -1,0 +1,228 @@
+{
+  "schema": "yanhu-city-master-plan-report/1",
+  "generated_at_cst": "2026-12-10 CST",
+  "network": {
+    "atlas_roads": 1091,
+    "n0_supplemental_roads": 144,
+    "total_planned_roads": 1101,
+    "total_planned_km": 924.32,
+    "by_archetype": {
+      "ART1": {
+        "count": 36,
+        "km": 88.75
+      },
+      "COL1": {
+        "count": 114,
+        "km": 120.29
+      },
+      "COL2": {
+        "count": 103,
+        "km": 85.44
+      },
+      "LOC": {
+        "count": 470,
+        "km": 382.15
+      },
+      "ART2": {
+        "count": 89,
+        "km": 134.31
+      },
+      "PED": {
+        "count": 85,
+        "km": 26.13
+      },
+      "ART4": {
+        "count": 8,
+        "km": 18.98
+      },
+      "EXP": {
+        "count": 47,
+        "km": 68.26
+      }
+    }
+  },
+  "grid_cells_500m": 882,
+  "totals": {
+    "signals": 133,
+    "bus_stops": 492,
+    "gantries": 164,
+    "lamps": 37320,
+    "utility_poles": 8992,
+    "trees": 106770,
+    "hedges": 4711,
+    "rails_ped": 141021,
+    "bollards": 28542,
+    "bins": 3133,
+    "fences_xiaoqu": 730,
+    "bus_bays": 481,
+    "taxi_stands": 352
+  },
+  "by_area": {
+    "P1": {
+      "signals": 1,
+      "bus_stops": 6,
+      "gantries": 1,
+      "lamps": 347,
+      "utility_poles": 102,
+      "trees": 977,
+      "bollards": 278,
+      "rails_ped": 1379,
+      "bins": 25,
+      "fences_xiaoqu": 5,
+      "bus_bays": 5,
+      "taxi_stands": 4
+    },
+    "N0": {
+      "signals": 14,
+      "bus_stops": 30,
+      "gantries": 5,
+      "lamps": 2608,
+      "utility_poles": 704,
+      "trees": 7413,
+      "bollards": 1914,
+      "rails_ped": 8617,
+      "bins": 212,
+      "fences_xiaoqu": 4,
+      "bus_bays": 26,
+      "taxi_stands": 36
+    },
+    "P4": {
+      "signals": 9,
+      "bus_stops": 11,
+      "gantries": 8,
+      "lamps": 1221,
+      "utility_poles": 304,
+      "trees": 3180,
+      "rails_ped": 4598,
+      "bollards": 920,
+      "bins": 91,
+      "fences_xiaoqu": 141,
+      "bus_bays": 10,
+      "taxi_stands": 6
+    },
+    "P5": {
+      "signals": 42,
+      "bus_stops": 63,
+      "gantries": 8,
+      "lamps": 5460,
+      "utility_poles": 1582,
+      "trees": 16234,
+      "hedges": 507,
+      "bollards": 3182,
+      "rails_ped": 15605,
+      "bins": 368,
+      "bus_bays": 60,
+      "taxi_stands": 87
+    },
+    "P3": {
+      "signals": 2,
+      "bus_stops": 4,
+      "lamps": 172,
+      "utility_poles": 76,
+      "trees": 631,
+      "bollards": 278,
+      "rails_ped": 1313,
+      "bins": 41,
+      "bus_bays": 4,
+      "taxi_stands": 2
+    },
+    "P10": {
+      "signals": 1,
+      "bus_stops": 32,
+      "gantries": 19,
+      "lamps": 1777,
+      "utility_poles": 598,
+      "trees": 6215,
+      "rails_ped": 10557,
+      "bollards": 2093,
+      "bins": 223,
+      "bus_bays": 32,
+      "taxi_stands": 16
+    },
+    "P2": {
+      "signals": 4,
+      "bus_stops": 10,
+      "gantries": 7,
+      "lamps": 1137,
+      "utility_poles": 353,
+      "trees": 3056,
+      "bollards": 778,
+      "rails_ped": 3787,
+      "bins": 91,
+      "fences_xiaoqu": 479,
+      "bus_bays": 10,
+      "taxi_stands": 6
+    },
+    "P8": {
+      "signals": 13,
+      "bus_stops": 93,
+      "gantries": 20,
+      "lamps": 6092,
+      "utility_poles": 1311,
+      "trees": 17243,
+      "hedges": 1947,
+      "rails_ped": 27399,
+      "bollards": 5532,
+      "bins": 618,
+      "fences_xiaoqu": 4,
+      "bus_bays": 92,
+      "taxi_stands": 27
+    },
+    "P7": {
+      "signals": 35,
+      "bus_stops": 54,
+      "gantries": 22,
+      "lamps": 6161,
+      "utility_poles": 1846,
+      "trees": 18292,
+      "hedges": 575,
+      "rails_ped": 16237,
+      "bollards": 3310,
+      "bins": 359,
+      "fences_xiaoqu": 15,
+      "bus_bays": 53,
+      "taxi_stands": 59
+    },
+    "P6": {
+      "signals": 10,
+      "bus_stops": 42,
+      "gantries": 14,
+      "lamps": 5920,
+      "utility_poles": 960,
+      "trees": 14123,
+      "bollards": 2903,
+      "rails_ped": 14257,
+      "bins": 300,
+      "fences_xiaoqu": 82,
+      "bus_bays": 42,
+      "taxi_stands": 54
+    },
+    "OUT": {
+      "signals": 2,
+      "bus_stops": 127,
+      "gantries": 54,
+      "lamps": 5283,
+      "utility_poles": 866,
+      "trees": 16828,
+      "hedges": 980,
+      "rails_ped": 32705,
+      "bollards": 6437,
+      "bins": 713,
+      "bus_bays": 127,
+      "taxi_stands": 41
+    },
+    "P9": {
+      "bus_stops": 20,
+      "gantries": 6,
+      "lamps": 1142,
+      "utility_poles": 290,
+      "trees": 2578,
+      "hedges": 702,
+      "rails_ped": 4567,
+      "bollards": 917,
+      "bins": 92,
+      "bus_bays": 20,
+      "taxi_stands": 14
+    }
+  }
+}

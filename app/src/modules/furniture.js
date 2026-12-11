@@ -155,7 +155,83 @@ function signalPole({ h = 6.5, arm = 7.0 } = {}) {
     [merge([head(-arm * 0.45, h - 0.95), head(-arm * 0.7, h - 0.95), head(-arm * 0.92, h - 0.95), head(0.2, 3.0)]), 'rail']],
     lo: [[merge([box(0.2, h, 0.2, 0, h / 2, 0), box(arm, 0.12, 0.12, -arm / 2, h - 0.3, 0)]), 'signal']], lod: FURN.lod.lamp };
 }
-export const ITEMS = { lantern: lanternLamp, cobra: cobraLamp, rail: railBay, fence: fenceBay, bollard, sign: signPole, signal: signalPole };
+// 10kV 水泥电线杆（fu.utility_pole）：10 m 锥形杆 + 双层槽钢横担 + 3 枚棕色瓷绝缘子（横担沿 x，与 +z 架空线垂直）
+function utilityPole({ h = 10.0 } = {}) {
+  const pole = tint(cyl(0.095, 0.145, h, 8, 0, h / 2, 0), 0x8f9294);
+  const armTop = tint(box(1.8, 0.08, 0.08, 0, h - 0.8, 0), 0x62676b);
+  const armBot = tint(box(1.4, 0.07, 0.07, 0, h - 1.55, 0), 0x62676b);
+  const braceL = tint(box(0.04, 0.62, 0.04, -0.32, h - 1.05, 0), 0x62676b); braceL.rotateZ(-0.55);
+  const braceR = tint(box(0.04, 0.62, 0.04, 0.32, h - 1.05, 0), 0x62676b); braceR.rotateZ(0.55);
+  const ins = [-0.72, 0, 0.72].map(x => tint(cyl(0.045, 0.055, 0.14, 6, x, h - 0.69, 0), 0x6e3b28));
+  const lo = [[tint(box(0.24, h, 0.24, 0, h / 2, 0), 0x8f9294)], [tint(box(1.75, 0.09, 0.09, 0, h - 0.8, 0), 0x62676b)]];
+  return { hi: [[merge([pole, armTop, armBot, ...ins]), 'mastVC']], lo: [[merge([lo[0][0], lo[1][0]]), 'mastVC']], lod: FURN.lod.lamp };
+}
+// 分类垃圾桶（fu.bin）：双筒绿/灰分类收集箱 + 遮雨帽，front 朝 −x
+function binPair() {
+  const bodyL = tint(box(0.36, 0.82, 0.38, 0, 0.44, -0.22), 0x2f6f44);
+  const bodyR = tint(box(0.36, 0.82, 0.38, 0, 0.44, 0.22), 0x5c6266);
+  const base = tint(box(0.42, 0.06, 0.90, 0, 0.03, 0), 0x3b3e42);
+  const hood = tint(box(0.46, 0.10, 0.92, -0.01, 0.92, 0), 0x3d4145);
+  const postL = tint(box(0.04, 0.92, 0.04, 0.17, 0.46, -0.42), 0x3b3e42);
+  const postR = tint(box(0.04, 0.92, 0.04, 0.17, 0.46, 0.42), 0x3b3e42);
+  const hi = [[merge([bodyL, bodyR, base, hood, postL, postR]), 'mastVC']];
+  const lo = [[tint(box(0.42, 0.95, 0.88, 0, 0.475, 0), 0x45584a), 'mastVC']];
+  return { hi, lo, lod: FURN.lod.small };
+}
+// 现代运城公交候车亭（fu.bus_stop）：沿 +z 展开 6 m，开口朝 −x 路面；配灯箱与长椅
+function busShelter({ len = 6.0 } = {}) {
+  const dark = 0x353b42, benchCol = 0x8d7964, glassCol = 0x9ab3c2;
+  const roof = tint(box(1.9, 0.12, len, 0, 2.65, 0), dark);
+  const fascia = tint(box(0.14, 0.24, len + 0.06, -0.88, 2.68, 0), 0x1d4f8c);
+  const posts = [-len * 0.44, 0, len * 0.44].map(z => tint(box(0.12, 2.65, 0.12, 0.65, 1.325, z), dark));
+  const back = tint(box(0.04, 1.9, len * 0.52, 0.68, 1.35, -0.9), glassCol);
+  const bench = tint(box(0.44, 0.08, 2.6, 0.22, 0.46, -0.9), benchCol);
+  const bLegs = [-0.8, 0.8].map(z => tint(box(0.36, 0.44, 0.08, 0.22, 0.22, -0.9 + z), dark));
+  const boxBody = tint(box(0.24, 1.85, 1.25, 0.1, 1.25, len * 0.34), dark);
+  const lightbox = box(0.26, 1.45, 1.05, 0.09, 1.28, len * 0.34);
+  const hi = [[merge([roof, fascia, ...posts, back, bench, ...bLegs, boxBody]), 'mastVC'], [lightbox, 'shelterLight']];
+  const lo = [[tint(merge([box(1.8, 0.16, len, 0, 2.62, 0), box(0.16, 2.6, len * 0.9, 0.65, 1.3, 0)]), dark), 'mastVC']];
+  return { hi, lo, lod: FURN.lod.small };
+}
+// 3D 立体空调外机（bm.ac_unit R3）：0.82×0.56×0.28 m + 底部 L 型托架，风扇朝 +z 外法线
+function acUnit3D() {
+  const body = tint(box(0.82, 0.56, 0.28, 0, 0.30, 0.18), 0xdbd8cf);
+  const fan = tint(cyl(0.19, 0.19, 0.03, 10, -0.14, 0.31, 0.32), 0x2a2e33); fan.rotateX(Math.PI * 0.5);
+  const grille = tint(box(0.26, 0.36, 0.02, 0.22, 0.31, 0.325), 0x9ea2a6);
+  const brkL = tint(box(0.04, 0.04, 0.32, -0.28, 0.02, 0.16), 0x5d6166);
+  const brkR = tint(box(0.04, 0.04, 0.32, 0.28, 0.02, 0.16), 0x5d6166);
+  const hi = [[merge([body, fan, grille, brkL, brkR]), 'mastVC']];
+  const lo = [[tint(box(0.82, 0.56, 0.28, 0, 0.30, 0.18), 0xdbd8cf), 'mastVC']];
+  return { hi, lo, lod: FURN.lod.small };
+}
+// 外挑防盗窗笼（bm.burglar_bar R2）：1.48×1.36×0.15 m（110 mm 净距竖栏），朝向 +z 外法线
+function burglarCage({ w = 1.48, h = 1.36, d = 0.15 } = {}) {
+  const parts = [
+    box(w, 0.03, d, 0, h, d * 0.5),
+    box(w, 0.03, d, 0, 0, d * 0.5),
+    box(0.025, h, 0.025, -w * 0.5, h * 0.5, d),
+    box(0.025, h, 0.025, w * 0.5, h * 0.5, d),
+  ];
+  for (let x = -w * 0.5 + 0.125; x < w * 0.5 - 0.05; x += 0.125) {
+    parts.push(box(0.016, h, 0.016, x, h * 0.5, d));
+  }
+  const hi = [[merge(parts), 'rail']];
+  const lo = [[merge([box(w, 0.04, d, 0, h, d * 0.5), box(w, 0.04, d, 0, 0, d * 0.5), box(0.03, h, 0.03, -w * 0.5, h * 0.5, d), box(0.03, h, 0.03, w * 0.5, h * 0.5, d)]), 'rail']];
+  return { hi, lo, lod: FURN.lod.small };
+}
+// 铸铁树池盖板（xs.tree_pit）：1.2×0.03×1.2 m 四边拼框
+function treeGrate({ s = 1.2 } = {}) {
+  const w = 0.32, parts = [
+    box(s, 0.03, w, 0, 0.015, (s - w) * 0.5),
+    box(s, 0.03, w, 0, 0.015, -(s - w) * 0.5),
+    box(w, 0.03, s - w * 2, (s - w) * 0.5, 0.015, 0),
+    box(w, 0.03, s - w * 2, -(s - w) * 0.5, 0.015, 0),
+  ];
+  const hi = [[merge(parts), 'rail']];
+  const lo = [[box(s, 0.02, s, 0, 0.01, 0), 'rail']];
+  return { hi, lo, lod: FURN.lod.small };
+}
+export const ITEMS = { lantern: lanternLamp, cobra: cobraLamp, rail: railBay, fence: fenceBay, bollard, sign: signPole, signal: signalPole, utilityPole, binPair, busShelter, acUnit3D, burglarCage, treeGrate };
 
 // ---------- wall profiles for ribbon() ----------
 // Parapet wall on the right (o > 0) edge at offset o: outer face from `base` (relative height) up to top + h, inner face, cap.
@@ -170,7 +246,8 @@ export function furnMaterials() {
   return { metal: S(C.metal, 0.55, 0.35), fabric: S(C.fabric, 0.85, 0, { emissive: 0xffd7a0, emissiveIntensity: 0 }), dome: S(C.dome, 0.3, 0, { emissive: 0xfff0d8, emissiveIntensity: 0 }),
     stone: S(C.stone, 0.85), cobraPole: S(C.cobraPole, 0.45, 0.6), cobraHead: S(C.cobraHead, 0.4, 0.5, { emissive: 0xffe2b0, emissiveIntensity: 0 }),
     mastVC: S(0xffffff, 0.6, 0.3, { vertexColors: true }), lanternVC: S(0xffffff, 0.75, 0, { vertexColors: true, emissive: 0xffd7a0, emissiveIntensity: 0 }),
-    rail: S(C.rail, 0.5, 0.5), signal: S(C.signal, 0.45, 0.55), sign: S(C.sign, 0.6, 0.1), white: S(C.white, 0.7) };
+    rail: S(C.rail, 0.5, 0.5), signal: S(C.signal, 0.45, 0.55), sign: S(C.sign, 0.6, 0.1), white: S(C.white, 0.7),
+    shelterLight: S(0xdbe6f0, 0.35, 0, { emissive: 0xffe4b8, emissiveIntensity: 0 }) };
 }
 
 // ---------- kit: instances → chunked LOD ----------
@@ -219,5 +296,6 @@ export class FurnKit {
   // lanterns / heads glow after sunset (sun elevation +2° → −4°); call each frame with the sun direction (any length)
   night(sunDir) { if (!sunDir) return; const el = Math.asin(Math.max(-1, Math.min(1, sunDir.y / (Math.hypot(sunDir.x, sunDir.y, sunDir.z) || 1))));
     const n = THREE.MathUtils.smoothstep(-el, -0.035, 0.07); this.mats.lanternVC.emissiveIntensity = 1.8 * n; this.mats.cobraHead.emissiveIntensity = (PROPD ? 3.0 : 2.0) * n;
+    if (this.mats.shelterLight) this.mats.shelterLight.emissiveIntensity = 0.85 * n;
     if (PROPD) { const w = this.mats.white; if (w) { w.emissive.set(0xfff6e8); w.emissiveIntensity = 0.3 * n; w.roughness = 0.3; } } }   // det-prop-1: lens-only glow (smaller area → 3.0); bollard band retro-reflection stand-in
 }

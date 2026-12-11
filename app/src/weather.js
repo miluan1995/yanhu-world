@@ -47,6 +47,17 @@ export class Weather {
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3));
     this.mat = new THREE.PointsMaterial({ color: 0xdfe8f0, size: 0.08, transparent: true, opacity: 0.7, depthWrite: false });
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.visible = false; scene.add(this.pts);
+    this.rainMap = null; this.snowMap = null;
+    if (!FROZEN && typeof document !== 'undefined') {
+      const tl = new THREE.TextureLoader();
+      tl.load((import.meta.env?.BASE_URL || './') + 'tex/city/yuncheng_weather_vfx_alpha_1024_v1.png', (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const rainT = tex.clone(); rainT.repeat.set(0.5, 0.5); rainT.offset.set(0.5, 0.5); rainT.needsUpdate = true;
+        const snowT = tex.clone(); snowT.repeat.set(0.5, 0.5); snowT.offset.set(0.5, 0.0); snowT.needsUpdate = true;
+        this.rainMap = rainT; this.snowMap = snowT;
+        this.apply();
+      });
+    }
     if (PIN) { this.live = PIN.live; this.aq = PIN.aq; this.liveAt = Date.now(); }
     else { this.fetchLive(); setInterval(() => this.fetchLive(), 15 * 60e3); }
     if (typeof window !== 'undefined') window.__yhWx = this;
@@ -94,7 +105,10 @@ export class Weather {
     // r9: ?oc= overrides the overcast fraction in any mode (the ?wx=haze preset: diffuse grey day under manual 晴)
     const qoc = Qv.get('oc'); if (qoc !== null) this.state.overcast = +qoc;
     this.pts.visible = k === 'rain' || k === 'snow';
-    this.mat.size = k === 'snow' ? 0.12 : 0.05; this.mat.opacity = k === 'snow' ? 0.9 : 0.55;
+    const wantMap = !FROZEN ? (k === 'snow' ? this.snowMap : k === 'rain' ? this.rainMap : null) : null;
+    if (this.mat.map !== wantMap) { this.mat.map = wantMap; this.mat.alphaTest = wantMap ? 0.05 : 0; this.mat.needsUpdate = true; }
+    this.mat.size = k === 'snow' ? (wantMap ? 0.34 : 0.12) : (wantMap ? 0.24 : 0.05);
+    this.mat.opacity = k === 'snow' ? 0.9 : (wantMap ? 0.75 : 0.55);
     this.fall = k === 'snow' ? 1.2 : 14; this.k = k;
   }
   // weather-fix-1: live reading → target {oc, lv, aod, rain}; values 【估】, tuned so 晴 ≈ the old auto day and 霾 ≈ ?wx=haze
@@ -130,7 +144,11 @@ export class Weather {
     s.fogNear = vis < 1000 ? 10 : vis < 2500 ? 60 : vis < 5000 ? 150 : 600; s.fogFar = Math.max(220, vis * 0.25);
     // precipitation particles fade with c.rp (0–1); the kind (rain / snow) switches only while faded out
     const rk = c.rk || 0; this.pts.visible = c.rp > 0.01 && rk > 0;
-    this.mat.size = rk === 2 ? 0.12 : 0.05; this.mat.opacity = (rk === 2 ? 0.9 : 0.55) * c.rp; this.fall = rk === 2 ? 1.2 : 14;
+    const wantMap = !FROZEN ? (rk === 2 ? this.snowMap : rk === 1 ? this.rainMap : null) : null;
+    if (this.mat.map !== wantMap) { this.mat.map = wantMap; this.mat.alphaTest = wantMap ? 0.05 : 0; this.mat.needsUpdate = true; }
+    this.mat.size = rk === 2 ? (wantMap ? 0.34 : 0.12) : (wantMap ? 0.24 : 0.05);
+    this.mat.opacity = (rk === 2 ? 0.9 : (wantMap ? 0.75 : 0.55)) * c.rp;
+    this.fall = rk === 2 ? 1.2 : 14;
   }
   stepEase(dt) {   // exponential approach, τ 8 s, every frame (a 4 Hz step moved shade luma up to 2.7 % per step); the sky
     // calibration key (oc to .01) still re-meters only every ~.01 of overcast, async + coalesced in lighting.js

@@ -1,36 +1,41 @@
-// M4 CC0-1.0 真实低模载具与市政设施套件（日常游玩默认开，门禁镜头默认关，?glbkit=0 关闭）
+// M4 CC0-1.0 写实 Poly Haven PBR 市政设施套件（日常游玩默认开，门禁镜头默认关，?glbkit=0 关闭）
+// 仅保留 6 种写实 Poly Haven CC0 PBR 市政件（消防栓、公园长椅、混凝土防撞墩、施工锥筒、临街壁挂空调外机、安防泛光灯），
+// 已剔除风格冲突的卡通低模车辆与巴西低模植物/充电桩。
 // 全部布点均接入 modules/placement.js 统一空间匹配裁决：
 //   - 严禁悬空放置（空调外机与安防泛光灯仅挂载至真实临街墙体锚点，且避开公园/水系/盐湖）
 //   - 避让钟楼核心区 185 m（不与 props.js 叠罗汉）、信号/拓扑交叉口、建筑碰撞盒、桥下禁建区与候车亭
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { computeOnewayPairs } from './road_pairs.js';
 
-export async function init(scene, { roads, heightAt, lighting, placement }) {
+export async function init(scene, { roads, heightAt, lighting, placement, busStops = null }) {
   if (!roads?.length) return null;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const M4 = import.meta.env.BASE_URL + 'models/m4/';
-  const groundY = (x, z) => (window.__city?.heightAt?.(x, z) ?? heightAt(x, z));
+  const sampleY = (x, z) => {
+    const cy = window.__city?.heightAt?.(x, z);
+    if (Number.isFinite(cy)) return cy;
+    if (z < -6500) {
+      const dy = window.__lmDistrictH?.(x, z);
+      if (Number.isFinite(dy)) return dy;
+    }
+    const hy = heightAt(x, z);
+    return Number.isFinite(hy) ? hy : 0;
+  };
+  const groundY = sampleY;
 
   const DENY_WATER_AIR = ['WATER', 'SALT', 'AIR'];
   const DENY_WALL_GREEN = ['PARK', 'GRN', 'WATER', 'SALT'];
   const DENY_PARK_BAD = ['WATER', 'SALT', 'AIR', 'IND'];
 
   const SPECS = {
-    onibus: { file: 'onibus_opt.glb', scale: 5.2, tag: 'vehicle', r: 4.5 },
-    carro: { file: 'carro_opt.glb', scale: 4.8, tag: 'vehicle', r: 2.6 },
-    taxi: { file: 'taxi_opt.glb', scale: 4.8, tag: 'vehicle', r: 2.6 },
-    carro_eletrico: { file: 'carro_eletrico_opt.glb', scale: 4.8, tag: 'vehicle', r: 2.5 },
-    arbustos: { file: 'arbustos_opt.glb', scale: 2.3, tag: 'prop', r: 1.2 },
-    araucaria: { file: 'araucaria_opt.glb', scale: 3.6, tag: 'tree', r: 2.4 },
     hydrant: { file: 'hydrant.lite.glb', scale: 1.0, tag: 'prop', r: 0.7 },
     bench: { file: 'bench-painted.glb', scale: 1.0, tag: 'prop', r: 1.2 },
     barrier: { file: 'barrier-concrete.lite.glb', scale: 1.0, tag: 'prop', r: 1.1 },
     aircon: { file: 'aircon-exterior.lite.glb', scale: 1.0, tag: 'wall_mount', r: 0.8 },
     floodlight: { file: 'floodlight-security.lite.glb', scale: 1.0, tag: 'wall_mount', r: 0.7 },
-    ambulance: { file: 'ambulance.glb', scale: 1.0, tag: 'vehicle', r: 3.2 },
     cone: { file: 'construction-cone.glb', scale: 1.0, tag: 'prop', r: 0.6 },
-    posto_recarga: { file: 'posto_recarga_opt.glb', scale: 4.5, tag: 'prop', r: 1.3 },
   };
 
   const slots = Object.fromEntries(Object.keys(SPECS).map(k => [k, []]));
@@ -53,17 +58,59 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
       });
       if (!res.ok) return false;
     }
-    slots[key].push([x, y, z, yaw]);
+    const baseY = sampleY(x, z);
+    const yPad = opts.yPad !== undefined ? opts.yPad : (spec.tag === 'wall_mount' ? (y - baseY) : Math.max(0.02, y - baseY));
+    slots[key].push([x, y, z, yaw, yPad, spec.tag === 'wall_mount' ? 0 : 1]);
     return true;
   };
 
-  // 1) N0 主干道车流与沿街贴地市政设施（r.w >= 10，逐点向 placement 申请落位）
+  // 1) N0 主干道沿街贴地市政设施（对齐 roads.js ST1 双向夹紧与全路网车道掩膜，严禁压占机动车道或站台）
+  const PAIR = computeOnewayPairs(roads);
+  const roadGrid = new Map();
+  for (const r of roads) {
+    if (!Array.isArray(r.p) || r.p.length < 2) continue;
+    const rawHw = ((r.pw ?? r.w) || 8) * 0.5;
+    const P = PAIR.get(r.id);
+    const rHw = P ? Math.min(rawHw, P.sep * 0.5 - 0.3) : rawHw;
+    for (let i = 0; i + 1 < r.p.length; i++) {
+      const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
+      const pad = rHw + 2;
+      const gx0 = Math.floor((Math.min(ax, bx) - pad) / 64), gx1 = Math.floor((Math.max(ax, bx) + pad) / 64);
+      const gz0 = Math.floor((Math.min(az, bz) - pad) / 64), gz1 = Math.floor((Math.max(az, bz) + pad) / 64);
+      const rec = [ax, az, bx, bz, rHw];
+      for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+        const k = gx + ',' + gz;
+        let arr = roadGrid.get(k);
+        if (!arr) { arr = []; roadGrid.set(k, arr); }
+        arr.push(rec);
+      }
+    }
+  }
+  const hitsAnyRoad = (x, z, pad = 0.55) => {
+    const gx0 = Math.floor((x - 16) / 64), gx1 = Math.floor((x + 16) / 64);
+    const gz0 = Math.floor((z - 16) / 64), gz1 = Math.floor((z + 16) / 64);
+    for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+      const arr = roadGrid.get(gx + ',' + gz);
+      if (!arr) continue;
+      for (const s of arr) {
+        const dx = s[2] - s[0], dz = s[3] - s[1], l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / l2));
+        const d2 = (x - (s[0] + t * dx)) ** 2 + (z - (s[1] + t * dz)) ** 2;
+        const lim = s[4] + pad;
+        if (d2 < lim * lim) return true;
+      }
+    }
+    return false;
+  };
+
   let idx = 0;
   for (const r of roads) {
     if (!r.p || r.p.length < 2 || !r.w || r.w < 10 || !r.n) continue;
-    const laneOff = Math.max(2.6, r.w * 0.28);
-    const kerbOff = r.w * 0.5 + 1.3;
-    const walkOff = r.w * 0.5 + 2.4;
+    const rawHw = ((r.pw ?? r.w) || 10) * 0.5;
+    const P = PAIR.get(r.id);
+    const hw = P ? Math.min(rawHw, P.sep * 0.5 - 0.3) : rawHw;
+    const kerbOff = hw + 0.85;
+    const walkOff = hw + 2.4;
     for (let i = 0; i + 1 < r.p.length; i++) {
       const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
       const L = Math.hypot(bx - ax, bz - az);
@@ -73,32 +120,24 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
       const yaw = Math.atan2(ux, uz);
       for (let s = 26; s < L - 26; s += 72) {
         const px = ax + ux * s, pz = az + uz * s;
-        const side = (idx % 2 === 0) ? 1 : -1;
-        const vx = px + nx * laneOff * side, vz = pz + nz * laneOff * side;
-        const vy = heightAt(vx, vz) + 0.04;
-        const vehRot = side > 0 ? yaw : yaw + Math.PI;
-        const pick = idx % 8;
-        if (pick === 0) tryPush('onibus', vx, vy, vz, vehRot, 40, { deniedZones: DENY_WATER_AIR });
-        else if (pick === 1 || pick === 5) tryPush('taxi', vx, vy, vz, vehRot, 56, { deniedZones: DENY_WATER_AIR });
-        else if (pick === 2) tryPush('carro_eletrico', vx, vy, vz, vehRot, 48, { deniedZones: DENY_WATER_AIR });
-        else if (pick === 7 && r.w >= 14) tryPush('ambulance', vx, vy, vz, vehRot, 12, { deniedZones: DENY_WATER_AIR });
-        else tryPush('carro', vx, vy, vz, vehRot, 76, { deniedZones: DENY_WATER_AIR });
-
+        const side = P ? -P.side : ((idx % 2 === 0) ? 1 : -1);
         const kx = px + nx * kerbOff * side, kz = pz + nz * kerbOff * side;
         const wx = px + nx * walkOff * side, wz = pz + nz * walkOff * side;
         const ky = heightAt(kx, kz) + 0.02;
         const wy = heightAt(wx, wz) + 0.02;
+        const kSafe = !hitsAnyRoad(kx, kz, 0.55) && !busStops?.near?.(kx, kz, 10);
+        const wSafe = !hitsAnyRoad(wx, wz, 0.75) && !busStops?.near?.(wx, wz, 10);
 
-        if (idx % 3 === 0) tryPush('arbustos', wx, wy, wz, yaw, 90, { deniedZones: DENY_WATER_AIR });
-        if (idx % 4 === 1) tryPush('hydrant', kx, ky, kz, yaw + (side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5), 56, { deniedZones: DENY_WATER_AIR });
-        if (idx % 5 === 2 && r.w >= 14) tryPush('bench', wx, wy, wz, yaw + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), 36, { deniedZones: DENY_WATER_AIR });
-        if (idx % 10 === 3) {
-          if (tryPush('barrier', kx, ky, kz, yaw, 24, { deniedZones: DENY_WATER_AIR })) {
-            slots.cone.push([kx + ux * 1.4, ky, kz + uz * 1.4, 0]);
-            slots.cone.push([kx - ux * 1.4, ky, kz - uz * 1.4, 0]);
+        if (idx % 4 === 1 && kSafe) tryPush('hydrant', kx, ky, kz, yaw + (side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5), 56, { deniedZones: DENY_WATER_AIR });
+        if (idx % 5 === 2 && hw >= 4.5 && wSafe) tryPush('bench', wx, wy, wz, yaw + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), 36, { deniedZones: DENY_WATER_AIR });
+        if (idx % 10 === 3 && kSafe) {
+          const c1x = kx + ux * 1.4, c1z = kz + uz * 1.4;
+          const c2x = kx - ux * 1.4, c2z = kz - uz * 1.4;
+          if (!hitsAnyRoad(c1x, c1z, 0.55) && !hitsAnyRoad(c2x, c2z, 0.55) && tryPush('barrier', kx, ky, kz, yaw, 24, { deniedZones: DENY_WATER_AIR })) {
+            slots.cone.push([c1x, sampleY(c1x, c1z) + 0.02, c1z, 0, 0.02, 1]);
+            slots.cone.push([c2x, sampleY(c2x, c2z) + 0.02, c2z, 0, 0.02, 1]);
           }
         }
-        if (idx % 14 === 10) tryPush('posto_recarga', kx, ky, kz, yaw + (side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5), 24, { deniedZones: DENY_WATER_AIR });
         idx++;
       }
     }
@@ -139,7 +178,7 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
     }
   }
 
-  // 2) 7 座公园/广场长椅 + 乔木 + 灌木 + 消防栓
+  // 2) 7 座公园/广场写实长椅与消防栓（已剔除低模树/灌木）
   const PARKS = [
     [-668.9, -309.0, 26],
     [338.1, -2613.0, 32],
@@ -154,17 +193,11 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
       const a = (i / 6) * Math.PI * 2;
       const bx = px + Math.cos(a) * rad, bz = pz + Math.sin(a) * rad;
       tryPush('bench', bx, groundY(bx, bz) + 0.03, bz, a + Math.PI * 0.5, 96, { junctionClear: 10, deniedZones: DENY_PARK_BAD });
-      const tx = px + Math.cos(a + 0.35) * (rad + 5), tz = pz + Math.sin(a + 0.35) * (rad + 5);
-      tryPush('araucaria', tx, groundY(tx, tz) + 0.02, tz, a, 64, { junctionClear: 10, deniedZones: DENY_PARK_BAD });
-      if (i % 2 === 0) {
-        const sx = px + Math.cos(a + 0.18) * (rad - 4), sz = pz + Math.sin(a + 0.18) * (rad - 4);
-        tryPush('arbustos', sx, groundY(sx, sz) + 0.02, sz, a, 128, { junctionClear: 10, deniedZones: DENY_PARK_BAD });
-      }
     }
     tryPush('hydrant', px + rad + 2, groundY(px + rad + 2, pz) + 0.03, pz, 0, 80, { junctionClear: 10, deniedZones: DENY_PARK_BAD });
   }
 
-  // 3) 两大医院急救车辆、防撞墩与消防栓
+  // 3) 两大医院写实防撞墩、锥筒、长椅与消防栓（已剔除卡通急救车）
   const HOSPITALS = [
     [3487.8, -2213.8, 0.35],
     [-406.1, -614.3, 0.0],
@@ -172,44 +205,39 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
   for (const [hx, hz, rot] of HOSPITALS) {
     const c = Math.cos(rot), s = Math.sin(rot);
     const toW = (lx, lz) => [hx + lx * c + lz * s, hz - lx * s + lz * c];
-    for (const [lx, lz, yaw] of [[-12, 28, rot], [0, 30, rot + 0.1], [14, 28, rot - 0.1]]) {
-      const [wx, wz] = toW(lx, lz);
-      tryPush('ambulance', wx, groundY(wx, wz) + 0.04, wz, yaw, 28, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
-    }
     for (let j = -2; j <= 2; j++) {
-      const [wx, wz] = toW(j * 4.2, 22);
-      if (tryPush('barrier', wx, groundY(wx, wz) + 0.02, wz, rot + Math.PI * 0.5, 48, { junctionClear: 10, deniedZones: DENY_WATER_AIR })) {
+      const [wx, wz] = toW(j * 4.2, -15);
+      if (tryPush('barrier', wx, groundY(wx, wz) + 0.02, wz, rot + Math.PI * 0.5, 48, { junctionClear: 10, deniedZones: DENY_WATER_AIR, yPad: 0.02 })) {
         if (j % 2 === 0) {
-          const [cx, cz] = toW(j * 4.2 + 2.0, 23.5);
-          slots.cone.push([cx, groundY(cx, cz) + 0.02, cz, 0]);
+          const [cx, cz] = toW(j * 4.2 + 2.0, -14);
+          slots.cone.push([cx, groundY(cx, cz) + 0.02, cz, 0, 0.02, 1]);
         }
       }
     }
-    const [bx, bz] = toW(-20, 24);
-    tryPush('bench', bx, groundY(bx, bz) + 0.03, bz, rot, 96, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
-    const [hyx, hyz] = toW(-22, 26);
-    tryPush('hydrant', hyx, groundY(hyx, hyz) + 0.03, hyz, rot, 80, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
+    const [bx, bz] = toW(-20, -13);
+    tryPush('bench', bx, groundY(bx, bz) + 0.03, bz, rot, 96, { junctionClear: 10, deniedZones: DENY_WATER_AIR, yPad: 0.03 });
+    const [hyx, hyz] = toW(-22, -11);
+    tryPush('hydrant', hyx, groundY(hyx, hyz) + 0.03, hyz, rot, 80, { junctionClear: 10, deniedZones: DENY_WATER_AIR, yPad: 0.03 });
   }
 
-  // 4) 中心汽车站停靠区与充电站
+  // 4) 中心汽车站写实防撞墩、锥筒、长椅与消防栓（已剔除卡通大巴与充电桩）
   const BUS_HUB = [-1019.2, -3157.7];
   for (let i = -2; i <= 2; i++) {
     const bx = BUS_HUB[0] + i * 11, bz = BUS_HUB[1] + 24;
-    tryPush('onibus', bx, groundY(bx, bz) + 0.04, bz, 0.12, 56, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
     const cx = bx + 4.5, cz = bz + 4;
-    if (tryPush('barrier', cx, groundY(cx, cz) + 0.02, cz, Math.PI * 0.5, 60, { junctionClear: 10, deniedZones: DENY_WATER_AIR })) {
-      slots.cone.push([cx + 1.5, groundY(cx + 1.5, cz) + 0.02, cz, 0]);
+    if (tryPush('barrier', cx, groundY(cx, cz) + 0.02, cz, Math.PI * 0.5, 60, { junctionClear: 10, deniedZones: DENY_WATER_AIR, yPad: 0.02 })) {
+      slots.cone.push([cx + 1.5, groundY(cx + 1.5, cz) + 0.02, cz, 0, 0.02, 1]);
     }
   }
   tryPush('bench', BUS_HUB[0] - 18, groundY(BUS_HUB[0] - 18, BUS_HUB[1] + 18) + 0.03, BUS_HUB[1] + 18, 0, 100, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
   tryPush('bench', BUS_HUB[0] + 18, groundY(BUS_HUB[0] + 18, BUS_HUB[1] + 18) + 0.03, BUS_HUB[1] + 18, 0, 100, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
   tryPush('hydrant', BUS_HUB[0] + 22, groundY(BUS_HUB[0] + 22, BUS_HUB[1] + 20) + 0.03, BUS_HUB[1] + 20, 0, 88, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
-  tryPush('posto_recarga', BUS_HUB[0] + 26, groundY(BUS_HUB[0] + 26, BUS_HUB[1] + 20) + 0.02, BUS_HUB[1] + 20, Math.PI, 30, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
 
   const root = new THREE.Group();
   root.name = 'm4_glbkit';
   scene.add(root);
 
+  const updaters = [];
   const loadInstanced = async (key) => {
     const spec = SPECS[key], list = slots[key];
     if (!spec || !list?.length) return;
@@ -229,6 +257,7 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
         }
       });
       const dummy = new THREE.Object3D();
+      const meshes = [];
       for (const { geo, mat } of parts) {
         const im = new THREE.InstancedMesh(geo, mat, list.length);
         im.castShadow = list.length <= 60;
@@ -244,7 +273,26 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
         im.instanceMatrix.needsUpdate = true;
         im.computeBoundingSphere();
         root.add(im);
+        meshes.push(im);
       }
+      updaters.push(() => {
+        for (let i = 0; i < list.length; i++) {
+          const rec = list[i];
+          if (!rec[5]) continue;
+          const ny = sampleY(rec[0], rec[2]) + (rec[4] ?? 0.02);
+          if (Math.abs(ny - rec[1]) > 0.08 && Math.abs(ny - rec[1]) < 120) {
+            rec[1] = ny;
+            dummy.position.set(rec[0], ny, rec[2]);
+            dummy.rotation.set(0, rec[3], 0);
+            dummy.scale.setScalar(spec.scale);
+            dummy.updateMatrix();
+            for (const im of meshes) {
+              im.setMatrixAt(i, dummy.matrix);
+              im.instanceMatrix.needsUpdate = true;
+            }
+          }
+        }
+      });
     } catch (e) {
       console.warn('glbkit load failed:', key, e?.message || e);
     } finally {
@@ -254,6 +302,10 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
 
   await Promise.all(Object.keys(SPECS).map(loadInstanced));
   lighting?.register?.(root);
+  const syncHeights = () => updaters.forEach(fn => fn());
+  window.__syncGlbKitHeights = syncHeights;
+  setTimeout(syncHeights, 2000);
+  setTimeout(syncHeights, 5000);
   window.__glbKitStats = Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.length]));
   return window.__glbKitStats;
 }

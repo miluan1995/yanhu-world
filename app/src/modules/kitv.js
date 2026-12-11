@@ -10,8 +10,15 @@ import { tree2Skeleton, sprigAtlas, sprigCrown } from './tree2.js';
 // (streetkit props stay in its one merged mesh; FurnKit keeps its 'rail' / 'stone' / 'white' materials).
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PROPD } from './propwear.js';
 
-export const KITV = (() => { try { return Number(new URLSearchParams(location.search).get('kitv') || 0) | 0; } catch { return 0; } })();
+const _QK = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
+const _IS_SHOT_K = !!(_QK.get('cam') || _QK.get('lookdev') || _QK.get('shot'));
+export const KITV = (() => {
+  const raw = _QK.get('kitv');
+  if (raw !== null) return Number(raw) | 0;
+  return _IS_SHOT_K ? 0 : 2;
+})();
 export const KIT2 = KITV >= 2;
 
 // fallback dims = tools/kit/kit.json values at kit-2 (used if public/data/kit.json fails to load under ?kitv=2)
@@ -155,7 +162,7 @@ export function kitStreetLife(root, K, H, { FurnKit, V, G, cov = null }) {
     per[r.id] = { arch: pl.arch, lamps: pl.lamps.length, trees: pl.trees.length };
   }
   const lg = new THREE.Group(); lg.name = 'kit2-lamps'; const ls = fk.build(lg); root.add(lg);
-  if (new URLSearchParams(location.search).get('propd') === '1') { const L = window.__yhLighting; if (L) { const tk = () => { fk.night(L.su?.sunPosition?.value); requestAnimationFrame(tk); }; tk(); } }   // det-prop-1 R2: kit lamps glow at night (?propd=1)
+  if (PROPD) { const L = window.__yhLighting; if (L) { const tk = () => { fk.night(L.su?.sunPosition?.value); requestAnimationFrame(tk); }; tk(); } }   // det-prop-1 R2: kit lamps glow at night
   const { grp, stats } = kitTrees(trees, V, cov); root.add(grp);
   const out = { lamps: ls, trees: stats, per };
   if (typeof window !== 'undefined') window.__kitv = { ...(window.__kitv || {}), life: out };
