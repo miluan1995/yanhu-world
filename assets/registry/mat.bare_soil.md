@@ -9,7 +9,7 @@
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
 | 分支 / 提交 | city-ground-g4-r1 / — |
-| 开关 | ?plan=1&g4=1（默认关；需 CITY_PLAN=1 CITY_G4=1 先构建 app/public/data/city_p/） |
+| 开关 | 默认开（?g4=0 关；city/ 与 city_p/ 两套瓦片均以 CITY_G4=1 构建） |
 | 面数 hi / lo | — |
 | draws | 0 |
 | LOD 距离 (m) | — |

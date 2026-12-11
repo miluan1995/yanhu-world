@@ -1,5 +1,5 @@
-// city-ground-g4 (M2 R0): plan-driven ground materials on the city ground. Needs tiles built with CITY_PLAN=1 CITY_G4=1
-// (manifest.g4, one t_r_c_g4.png per tile) and ?plan=1&g4=1 — without either the ground keeps today's raster.
+// city-ground-g4 (M2 R0): plan-driven ground materials on the city ground. Needs tiles built with CITY_G4=1
+// (manifest.g4, one t_r_c_g4.png per tile — both tile sets now are); on by default, ?g4=0 keeps the legacy raster.
 // The weight map is RGB (r paving_grey, g ve.turf, b bare_soil) in the ground mesh's own UV space (image row 0 = tile z min,
 // sampled with 1 - uv.y because build_city.py writes the ground uv v-up);
 // whatever the plan does not claim keeps the legacy raster, weight 1 − r − g − b, so roads / water / 城中村 / 农田 are untouched.
@@ -20,7 +20,7 @@ const pavReady = () => pavTex || (pavTex = new Promise((res, rej) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, rej);
 }));
 
-export const g4On = (Q, man) => Q.get('g4') === '1' && !!man.g4;
+export const g4On = (Q, man) => Q.get('g4') !== '0' && !!man.g4;
 
 /** Weight map of one tile. Not flipped: build_city.py writes the ground uv v-up, so the shader samples with 1 - v. */
 export async function g4Tile(base, file, st) {

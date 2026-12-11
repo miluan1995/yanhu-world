@@ -31,7 +31,7 @@ async function build(scene, { camera, base, mats }) {
   // data/city_p/); default off = main tiles
   const B = base + (Q.get('plan') === '1' ? 'city_p/' : 'city/');
   const man = await (await fetch(B + 'manifest.json')).json();
-  const G4 = g4On(Q, man);   // city-ground-g4 (M2 R0): ?plan=1&g4=1 on tiles built with CITY_G4=1; default off
+  const G4 = g4On(Q, man);   // city-ground-g4 (M2 R0): on when the tiles carry manifest.g4 (both sets do now); ?g4=0 off
   const root = new THREE.Group(); root.name = 'city'; scene.add(root);
   camera.far = Math.max(camera.far, 24000); camera.updateProjectionMatrix();
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);

@@ -1029,9 +1029,9 @@ def jpg(arr, size, q):
     im = Image.fromarray(arr).resize((size, size), Image.LANCZOS); bio = io.BytesIO(); im.save(bio, 'JPEG', quality=q, optimize=True); return bio.getvalue()
 
 # ---------------- city-ground-g4 (M2 R0/R1): plan-driven ground materials ----------------
-# CITY_PLAN=1 + CITY_G4=1 → every LOD0 tile also gets t_r_c_g4.png: an RGB weight map in the ground mesh's own UV space
+# CITY_G4=1 (with or without CITY_PLAN=1) → every LOD0 tile also gets t_r_c_g4.png: an RGB weight map in the ground mesh's own UV space
 # (r paving_grey, g ve.turf, b bare_soil; whatever the plan does not claim keeps the legacy raster, weight 1 − sum). The app
-# draws the three materials in world space (app/src/modules/ground4.js, ?plan=1&g4=1). R0 takes the plan's own ground lists
+# draws the three materials in world space (app/src/modules/ground4.js, on by default, ?g4=0 off). R0 takes the plan's own ground lists
 # (data/plan/rules.json) trimmed to three types: OLD / COM / CIV paving, PARK / GRN turf, OPEN soil, and RES as turf with a
 # paving band within G4_BAND_M of a footprint (rules.json RES = paving_grey + res_green_treeclump + inner_road; that split is
 # 【估】). A plan block is a zone area, not a road-free area: 799 of the 1422 hard roads run through one, so their carriageways
@@ -1042,8 +1042,14 @@ def jpg(arr, size, q):
 # surface the palette can stand in for: VIL (concrete_lane + courtyard → paving where WorldCover sees built-up, courtyard
 # soil elsewhere) and IND (concrete_yard → paving where WorldCover sees built-up, the rest stays on the raster). FARM
 # (crop_strip) / SALT / WATER / AIR / TRN / RDR have no stand-in in the three materials and stay on the raster. Off by
-# default: nothing here runs.
-G4 = os.environ.get('CITY_G4') == '1' and PLAN is not None
+# default: nothing here runs. The weight map only reads the plan's blocks, so CITY_G4=1 also works without CITY_PLAN=1:
+# the default tiles then carry the ground layer alone and roads / zoning / keep-outs stay legacy.
+G4 = os.environ.get('CITY_G4') == '1'
+G4_PLAN = PLAN
+if G4 and G4_PLAN is None:
+    sys.path.insert(0, os.path.join(HERE, '..', 'tools', 'city')); import plan_lib
+    G4_PLAN = plan_lib.Plan(os.path.join(HERE, '..'))
+    print('g4 plan blocks', len(G4_PLAN.blocks))
 G4_PX = 1024                                  # 1600 m tile → 1.5625 m/px
 G4_BAND_M = 6.0                               # RES paving band around a footprint 【估】
 G4_LU = {'OLD': 0, 'COM': 0, 'CIV': 0, 'PARK': 1, 'GRN': 1, 'OPEN': 2, 'RES': 1, 'VIL': 2}
@@ -1061,7 +1067,7 @@ def g4_tile(r, c):
     tx0, tz0 = X0 + c * TS, Z0 + r * TS; k = G4_PX / TS; M = 8; sz = (G4_PX + 2 * M, G4_PX + 2 * M)
     ring = lambda pts: [((x - tx0) * k + M, (z - tz0) * k + M) for x, z in pts]
     ch = [Image.new('L', sz, 0) for _ in range(3)]; res = Image.new('L', sz, 0); opn = Image.new('L', sz, 0); ind = Image.new('L', sz, 0)
-    for g, p in PLAN.blocks:
+    for g, p in G4_PLAN.blocks:
         t = G4_LU.get(p['lu'])
         if t is None and p['lu'] not in G4_IND: continue
         bx0, bz0, bx1, bz1 = g.bounds
