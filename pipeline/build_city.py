@@ -149,7 +149,7 @@ if os.environ.get('CITY_ROAD_FILTER', '1') != '0':
         B, _osm['roads'], LON0, LAT0, MX, MY, plan=PLAN,
         audit_records=ROAD_FILTER_AUDIT if os.environ.get('CITY_ROAD_FILTER_AUDIT') else None,
     )
-    print('road encroach filter: dropped', ROAD_FILTER_STATS['dropped'], 'of', ROAD_FILTER_STATS['total'], 'buildings', ROAD_FILTER_STATS['by_cls'], flush=True)
+    print('road encroach filter: dropped', ROAD_FILTER_STATS['dropped'], 'review-kept', ROAD_FILTER_STATS.get('review_kept', 0), 'of', ROAD_FILTER_STATS['total'], 'buildings', ROAD_FILTER_STATS['by_cls'], flush=True)
 if os.environ.get('CITY_ROAD_FILTER_AUDIT') and (ROWS is None or ROWS[0] == 0):
     audit_path = os.environ['CITY_ROAD_FILTER_AUDIT']
     os.makedirs(os.path.dirname(os.path.abspath(audit_path)), exist_ok=True)
