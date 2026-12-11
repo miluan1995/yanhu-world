@@ -48,14 +48,23 @@ float g4n(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); i
 // The paving texture still carries ±13 grey at its 2 m repeat once the mips have averaged the joints out, which
 // reads as a 2 m screen-door grid from the air, so it fades to its own mean (mip 10 is a single texel) with distance.
 const MAIN = `
-{ vec3 gw = texture2D(g4Map, vec2(vG4Uv.x, 1.0 - vG4Uv.y)).rgb;
+{ vec2 P = vG4W.xz, wuv = vec2(vG4Uv.x, 1.0 - vG4Uv.y);
+  vec3 gw = texture2D(g4Map, wuv).rgb;
+  // the soil patches are a 10 m classification softened by 2 px, so their outlines are smooth blobs that read as puddles on
+  // the paving; look the soil channel up again up to ±2 m away along a 6 m noise so the edge breaks up like earth
+  gw.b = texture2D(g4Map, wuv + (vec2(g4n(P / 6.1), g4n(P / 6.1 + 41.0)) - 0.5) * (4.0 / 1600.0)).b;
   // the weight map is 1.56 m/px, so a bilinear lookup spreads every edge over a whole texel; re-sharpen against the
   // screen-space derivative and the transition stays ~2 px wide at any altitude instead of a 1.5 m gradient on the ground
   vec3 ge = clamp(fwidth(gw), 0.02, 0.5);
   gw = smoothstep(0.5 - ge, 0.5 + ge, gw);
+  // the soil lookup is warped, so it can claim ground the unwarped paving / turf already hold; give the soil the overlap
+  // and shrink the other two, or the three add up to more than 1 there and leave a pale rim around every patch
+  float g4room = max(1.0 - gw.b, 0.0), g4rg = gw.r + gw.g;
+  if (g4rg > g4room) { float k = g4room / g4rg; gw.r *= k; gw.g *= k; }
   float gl = clamp(1.0 - gw.r - gw.g - gw.b, 0.0, 1.0);
-  vec2 P = vG4W.xz; float fw = max(fwidth(P.x), fwidth(P.y));
-  vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.04, 0.30, fw));
+  float fw = max(fwidth(P.x), fwidth(P.y));
+  // 2 m of tile = 16 px at 0.12 m/px: above that the tile-to-tile tone is a screen-door grid, so only the mean is left
+  vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.03, 0.12, fw));
   if (gl < 0.999) {
     float nB = g4n(P / 3.1), nC = g4n(P / 0.31);
     float fB = clamp(1.0 - fw * 1.2, 0.0, 1.0), fC = clamp(1.0 - fw * 4.0, 0.0, 1.0);   // footprint fade: no shimmer far away
@@ -81,5 +90,5 @@ export function g4Hook(m, map, detail) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + MAIN);
   };
-  m.userData.hookKey = 'city-ground-g4-5'; m.customProgramCacheKey = () => 'city-ground-g4-5';
+  m.userData.hookKey = 'city-ground-g4-7'; m.customProgramCacheKey = () => 'city-ground-g4-7';
 }
