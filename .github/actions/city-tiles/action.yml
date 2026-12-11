@@ -18,6 +18,8 @@ runs:
       with: { python-version: '3.12' }
     - if: steps.tiles.outputs.cache-hit != 'true'
       shell: bash
+      env:
+        CITY_ROAD_FILTER_AUDIT: ${{ runner.temp }}/road-filter-audit.json
       run: |
         set -euo pipefail
         source pipeline/city/source.env
@@ -26,9 +28,15 @@ runs:
         (cd ~/city-src && echo "$CITY_SRC_SHA256  $CITY_SRC_FILE" | sha256sum -c - && tar xzf $CITY_SRC_FILE)
         pip install -q numpy pillow shapely mapbox-earcut
         nproc; free -m
-        CITY_ROAD_FILTER_AUDIT: ${{ runner.temp }}/road-filter-audit.json
         time bash pipeline/city/build.sh ~/city-src
         RUN_CITY_SRC_TEST=1 CITY_SRC_DIR=~/city-src python3 -m unittest pipeline/city/test_road_filter.py
+    - if: steps.tiles.outputs.cache-hit != 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: road-filter-audit-${{ github.run_id }}
+        path: ${{ runner.temp }}/road-filter-audit.json
+        if-no-files-found: error
+        retention-days: 7
     # city-plan-m1: the ?plan=1 tile set (CITY_PLAN=1: roads / zoning / keep-outs from data/plan/) → app/public/data/city_p, own cache
     - id: ptiles
       uses: actions/cache@v4
