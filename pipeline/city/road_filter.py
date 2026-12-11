@@ -6,6 +6,9 @@ so both LOD0/LOD1/LOD2/band building meshes and plaza cutouts share the cleaned 
 import collections
 import math
 
+from shapely.geometry import LineString, Polygon
+from shapely.ops import unary_union
+
 DEFAULT_WIDTH = dict(
     motorway=26, trunk=24, primary=20, secondary=16, tertiary=12,
     primary_link=8, secondary_link=8, trunk_link=8, motorway_link=8,
@@ -95,9 +98,10 @@ def _poly_encroaches_segment(poly, x0, x1, z0, z1, ax, az, bx, bz, thr):
 
 def filter_road_encroaching_buildings(
     buildings, osm_roads, lon0, lat0, mx, my,
-    plan=None, margin=0.35, min_thr=1.0, cell_size=100.0, audit_records=None,
+    plan=None, margin=0.35, min_thr=1.0, cell_size=100.0,
+    min_overlap_pct=1.0, audit_records=None,
 ):
-    """Filter carriageway encroachments; optionally collect one auditable record per dropped footprint."""
+    """Filter substantial carriageway overlaps; keep sub-1% slivers for manual review."""
     segs = []
     grid = {}
     max_thr = min_thr
@@ -114,7 +118,7 @@ def filter_road_encroaching_buildings(
         pts = [((lo - lon0) * mx, -(la - lat0) * my) for lo, la in raw_pts]
         pad = thr + 2.0
         for (ax, az), (bx, bz) in zip(pts, pts[1:]):
-            idx = len(segs)
+            si = len(segs)
             segs.append((ax, az, bx, bz, thr, cls, r.get('id'), w))
             gx0 = int(math.floor((min(ax, bx) - pad) / cell_size))
             gx1 = int(math.floor((max(ax, bx) + pad) / cell_size))
@@ -122,11 +126,14 @@ def filter_road_encroaching_buildings(
             gz1 = int(math.floor((max(az, bz) + pad) / cell_size))
             for gx in range(gx0, gx1 + 1):
                 for gz in range(gz0, gz1 + 1):
-                    grid.setdefault((gx, gz), []).append(idx)
+                    grid.setdefault((gx, gz), []).append(si)
 
     kept = []
     by_cls = collections.Counter()
+    review_by_cls = collections.Counter()
     dropped = 0
+    review_kept = 0
+    review_invalid = 0
     for b in buildings:
         poly = b.get('p') or []
         if len(poly) < 3:
@@ -140,10 +147,8 @@ def filter_road_encroaching_buildings(
         gz0 = int(math.floor((z0 - max_thr) / cell_size))
         gz1 = int(math.floor((z1 + max_thr) / cell_size))
         seen = set()
-        hit_seg = None
+        hit_segments = []
         for gx in range(gx0, gx1 + 1):
-            if hit_seg is not None:
-                break
             for gz in range(gz0, gz1 + 1):
                 for si in grid.get((gx, gz), ()):
                     if si in seen:
@@ -151,42 +156,84 @@ def filter_road_encroaching_buildings(
                     seen.add(si)
                     ax, az, bx, bz, thr, cls, road_id, road_width = segs[si]
                     if _poly_encroaches_segment(poly, x0, x1, z0, z1, ax, az, bx, bz, thr):
-                        hit_seg = (cls, road_id, road_width, thr, ax, az, bx, bz)
-                        break
-                if hit_seg is not None:
-                    break
-        if hit_seg is not None:
-            hit_cls, road_id, road_width, thr, ax, az, bx, bz = hit_seg
-            dropped += 1
-            by_cls[hit_cls] += 1
+                        hit_segments.append((ax, az, bx, bz, thr, cls, road_id, road_width))
+        if not hit_segments:
+            kept.append(b)
+            continue
+
+        poly_geom = Polygon(poly)
+        if not poly_geom.is_valid or poly_geom.area <= 1e-6:
+            review_invalid += 1
+            kept.append(b)
             if audit_records is not None:
-                cx = float(b.get('x', (x0 + x1) * 0.5))
-                cz = float(b.get('z', (z0 + z1) * 0.5))
                 audit_records.append({
                     'building_index': b.get('i'),
                     'building_id': b.get('id') or ('C%d' % b.get('i', -1)),
-                    'center_x_m': round(cx, 2),
-                    'center_z_m': round(cz, 2),
+                    'center_x_m': round(float(b.get('x', (x0 + x1) * 0.5)), 2),
+                    'center_z_m': round(float(b.get('z', (z0 + z1) * 0.5)), 2),
                     'area_m2': round(float(b.get('a', 0.0)), 2),
                     'height_m': round(float(b.get('h', 0.0)), 2),
                     'source': b.get('src') or b.get('source') or b.get('s'),
-                    'road_osm_id': road_id,
-                    'road_class': hit_cls,
-                    'road_width_m': round(float(road_width), 2),
-                    'buffer_threshold_m': round(float(thr), 2),
-                    'centerline_distance_m': round(_seg_dist(cx, cz, ax, az, bx, bz), 2),
-                    'building_bbox_xz': [round(x0, 2), round(z0, 2), round(x1, 2), round(z1, 2)],
+                    'decision': 'keep_review_invalid_polygon',
+                    'reason': 'invalid_or_zero_area_footprint',
                     'footprint_xz': [[round(float(q[0]), 2), round(float(q[1]), 2)] for q in poly],
-                    'matched_road_segment_xz': [[round(ax, 2), round(az, 2)], [round(bx, 2), round(bz, 2)]],
-                    'reason': 'footprint_intersects_carriageway_buffer',
                 })
+            continue
+
+        lines = [LineString([(s[0], s[1]), (s[2], s[3])]) for s in hit_segments]
+        road_buffers = [line.buffer(s[4]) for line, s in zip(lines, hit_segments)]
+        road_buffer_union = unary_union(road_buffers)
+        overlap = poly_geom.intersection(road_buffer_union)
+        overlap_area = float(overlap.area)
+        overlap_pct = 100.0 * overlap_area / float(poly_geom.area)
+        min_distances = [poly_geom.distance(line) for line in lines]
+        nearest_i = min(range(len(lines)), key=lambda i: min_distances[i])
+        ax, az, bx, bz, thr, hit_cls, road_id, road_width = hit_segments[nearest_i]
+        center_x = float(b.get('x', (x0 + x1) * 0.5))
+        center_z = float(b.get('z', (z0 + z1) * 0.5))
+        decision = 'drop' if overlap_pct >= min_overlap_pct else 'keep_review_low_overlap'
+
+        if decision == 'drop':
+            dropped += 1
+            by_cls[hit_cls] += 1
         else:
             kept.append(b)
+            review_kept += 1
+            review_by_cls[hit_cls] += 1
+
+        if audit_records is not None:
+            audit_records.append({
+                'building_index': b.get('i'),
+                'building_id': b.get('id') or ('C%d' % b.get('i', -1)),
+                'center_x_m': round(center_x, 2),
+                'center_z_m': round(center_z, 2),
+                'area_m2': round(float(b.get('a', poly_geom.area)), 2),
+                'height_m': round(float(b.get('h', 0.0)), 2),
+                'source': b.get('src') or b.get('source') or b.get('s'),
+                'road_osm_id': road_id,
+                'road_class': hit_cls,
+                'road_width_m': round(float(road_width), 2),
+                'buffer_threshold_m': round(float(thr), 2),
+                'centerline_distance_m': round(_seg_dist(center_x, center_z, ax, az, bx, bz), 2),
+                'minimum_footprint_distance_m': round(float(min(min_distances)), 3),
+                'buffer_overlap_area_m2': round(overlap_area, 3),
+                'buffer_overlap_pct': round(overlap_pct, 5),
+                'decision': decision,
+                'building_bbox_xz': [round(x0, 2), round(z0, 2), round(x1, 2), round(z1, 2)],
+                'footprint_xz': [[round(float(q[0]), 2), round(float(q[1]), 2)] for q in poly],
+                'matched_road_segment_xz': [[round(ax, 2), round(az, 2)], [round(bx, 2), round(bz, 2)]],
+                'matched_road_segment_count': len(hit_segments),
+                'reason': 'carriageway_buffer_overlap' if decision == 'drop' else 'sub_1pct_overlap_keep_for_review',
+            })
 
     stats = {
         'total': len(buildings),
         'dropped': dropped,
         'kept': len(kept),
+        'review_kept': review_kept,
+        'review_invalid': review_invalid,
+        'min_overlap_pct': float(min_overlap_pct),
         'by_cls': dict(by_cls),
+        'review_by_cls': dict(review_by_cls),
     }
     return kept, stats
