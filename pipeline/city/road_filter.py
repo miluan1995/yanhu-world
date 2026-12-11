@@ -175,6 +175,9 @@ def filter_road_encroaching_buildings(
                     'road_width_m': round(float(road_width), 2),
                     'buffer_threshold_m': round(float(thr), 2),
                     'centerline_distance_m': round(_seg_dist(cx, cz, ax, az, bx, bz), 2),
+                    'building_bbox_xz': [round(x0, 2), round(z0, 2), round(x1, 2), round(z1, 2)],
+                    'footprint_xz': [[round(float(q[0]), 2), round(float(q[1]), 2)] for q in poly],
+                    'matched_road_segment_xz': [[round(ax, 2), round(az, 2)], [round(bx, 2), round(bz, 2)]],
                     'reason': 'footprint_intersects_carriageway_buffer',
                 })
         else:
