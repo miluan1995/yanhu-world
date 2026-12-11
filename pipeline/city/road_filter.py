@@ -222,6 +222,16 @@ def filter_road_encroaching_buildings(
                 'building_bbox_xz': [round(x0, 2), round(z0, 2), round(x1, 2), round(z1, 2)],
                 'footprint_xz': [[round(float(q[0]), 2), round(float(q[1]), 2)] for q in poly],
                 'matched_road_segment_xz': [[round(ax, 2), round(az, 2)], [round(bx, 2), round(bz, 2)]],
+                'matched_road_segments_xz': [
+                    {
+                        'road_osm_id': seg[6],
+                        'road_class': seg[5],
+                        'road_width_m': round(float(seg[7]), 2),
+                        'buffer_threshold_m': round(float(seg[4]), 2),
+                        'coordinates_xz': [[round(float(seg[0]), 2), round(float(seg[1]), 2)], [round(float(seg[2]), 2), round(float(seg[3]), 2)]],
+                    }
+                    for seg in hit_segments
+                ],
                 'matched_road_segment_count': len(hit_segments),
                 'reason': 'carriageway_buffer_overlap' if decision == 'drop' else 'sub_1pct_overlap_keep_for_review',
             })
