@@ -163,7 +163,7 @@ const F1_REPLACE_REQUESTED = new URLSearchParams(location.search).get('f1glb') =
 let F1_REPLACEMENT = null;
 if (F1_REPLACE_REQUESTED) {
   try {
-    const gltf = await new GLTFLoader().loadAsync(BASE + 'models/f1/B03533_sample_v5.glb');
+    const gltf = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'models/f1/B03533_sample_v5.glb');
     const root = gltf.scene;
     root.name = 'F1_GLB_B03533';
     root.traverse(o => { if (o.isMesh) { o.userData.bldgId = 'B03533'; o.castShadow = true; o.receiveShadow = true; } });
