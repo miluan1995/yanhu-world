@@ -12,8 +12,25 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { sampleFootprintMinY, computeSlopePose } from './terrain_snap.js';
+import { clusterSignalIntersections, evalSignalState, buildBusRoute, stepBusVehicle, stepTaxiVehicle } from './transit_sim.js';
 
 const CELL = 500;
+
+// Shared lightweight geometry for vehicular 3-lens cantilever signal heads attached atop fu_signal_ped_rig
+const VEH_SIG_GEO = {
+  mast: new THREE.BoxGeometry(0.11, 1.45, 0.11),
+  arm: new THREE.BoxGeometry(0.10, 0.10, 1.35),
+  housing: new THREE.BoxGeometry(0.26, 0.72, 0.20),
+  lens: new THREE.CylinderGeometry(0.085, 0.085, 0.23, 14).rotateX(Math.PI * 0.5),
+};
+const _UP_AXIS = new THREE.Vector3(0, 1, 0);
+
+function lerpAngle(a, b, t) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
 
 function drawArrow(ctx, dir, cx, cy, s) {
   ctx.beginPath();
@@ -114,7 +131,9 @@ function makeCountdownTexture(sec, colorHex) {
   return tex;
 }
 
-export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, canInteract = null, base = './' }) {
+export function initBGradeInteract({
+  scene, pos, player, heightAt, groundAt, roads = [], pushOut = null, getBounds = null, canInteract = null, base = './',
+}) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group();
   root.name = 'BGradeInteractRoot';
@@ -168,6 +187,8 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
   const enterableVehicles = new Map();
 
   let pack = null;
+  let signalMetaMap = new Map();
+  let allPackBusStops = [];
   let mountedVeh = null;
   let nearVeh = null;
   let elapsed = 0;
@@ -177,7 +198,29 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
   fetch(dataBase + 'master_plan_pack.json')
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
-      if (!disposed && j && j.cells) pack = j;
+      if (!disposed && j && j.cells) {
+        pack = j;
+        const sigs = [];
+        const stops = [];
+        for (const cell of Object.values(j.cells)) {
+          if (cell.s) {
+            for (let i = 0; i + 2 < cell.s.length; i += 3) {
+              const x = cell.s[i] * 0.1;
+              const z = cell.s[i + 1] * 0.1;
+              const yaw = cell.s[i + 2] * 0.01;
+              sigs.push({ key: `sig-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw });
+            }
+          }
+          if (cell.bs) {
+            for (let i = 0; i + 2 < cell.bs.length; i += 3) {
+              stops.push({ x: cell.bs[i] * 0.1, z: cell.bs[i + 1] * 0.1, yaw: cell.bs[i + 2] * 0.01 });
+            }
+          }
+        }
+        signalMetaMap = clusterSignalIntersections(sigs, 48);
+        allPackBusStops = stops;
+        updateCityStreaming();
+      }
     })
     .catch((e) => console.warn('bgrade master_plan_pack fetch', e));
 
@@ -206,15 +249,21 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
   function toggleBoard() {
     if (mountedVeh) {
       const v = mountedVeh;
+      if (v.kind === 'bus' && v.speed > 0.6) {
+        v.alightRequested = !v.alightRequested;
+        return;
+      }
       mountedVeh = null;
+      v.alightRequested = false;
       v.doorTarget = 0;
-      const worldExit = v.exitOffset.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), v.rotY).add(v.group.position);
+      const worldExit = v.exitOffset.clone().applyAxisAngle(_UP_AXIS, v.rotY).add(v.group.position);
       pos.set(worldExit.x, sampleGround(worldExit.x, worldExit.z), worldExit.z);
       if (player) player.visible = true;
       return;
     }
     if (nearVeh) {
       mountedVeh = nearVeh;
+      mountedVeh.alightRequested = false;
       mountedVeh.doorTarget = 1;
       if (player) player.visible = false;
       const seatPos = new THREE.Vector3();
@@ -269,7 +318,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     });
   }
 
-  function spawnSignal(key, x, z, rotY, phase) {
+  function spawnSignal(key, x, z, rotY, meta) {
     if (activeSignals.has(key)) return;
     activeSignals.set(key, { pending: true });
     loadProto('models/furniture/fu_signal_ped_rig.glb').then((proto) => {
@@ -280,7 +329,17 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
       g.scale.setScalar(scale);
       g.position.set(x, sampleGround(x, z) - proto.minY * scale, z);
       g.rotation.y = rotY;
-      const rec = { group: g, x, z, phase, lastSec: -1, lastHalf: -1, matCnt: null, matRed: null, matGrn: null, clonedMats: [] };
+      const rec = {
+        group: g, x, z, yaw: rotY,
+        junctionId: meta?.junctionId || 'j-solo',
+        junctionOffset: meta?.junctionOffset ?? 0,
+        axis: meta?.axis ?? 0,
+        lastPedSec: -1, lastHalf: -1,
+        vehColor: 'red', pedColor: 'red', vehRemain: 0, pedRemain: 0,
+        matCnt: null, matRed: null, matGrn: null,
+        matVehRed: null, matVehYel: null, matVehGrn: null,
+        clonedMats: [],
+      };
       g.traverse((o) => {
         if (!o.isMesh) return;
         if (o.name === 'Lamp_Countdown') {
@@ -297,6 +356,35 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
           rec.clonedMats.push(o.material);
         }
       });
+
+      // Attach vehicular 3-lens cantilever head atop fu_signal_ped_rig
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.45, metalness: 0.65 });
+      const boxMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.5, metalness: 0.4 });
+      const matVehRed = new THREE.MeshStandardMaterial({ color: 0x260c0c, emissive: 0xff2f28, emissiveIntensity: 0, roughness: 0.25 });
+      const matVehYel = new THREE.MeshStandardMaterial({ color: 0x281e06, emissive: 0xffb81c, emissiveIntensity: 0, roughness: 0.25 });
+      const matVehGrn = new THREE.MeshStandardMaterial({ color: 0x082210, emissive: 0x1ee870, emissiveIntensity: 0, roughness: 0.25 });
+      rec.clonedMats.push(poleMat, boxMat, matVehRed, matVehYel, matVehGrn);
+      rec.matVehRed = matVehRed;
+      rec.matVehYel = matVehYel;
+      rec.matVehGrn = matVehGrn;
+
+      const mast = new THREE.Mesh(VEH_SIG_GEO.mast, poleMat);
+      mast.position.set(0, 2.52, 0);
+      const arm = new THREE.Mesh(VEH_SIG_GEO.arm, poleMat);
+      arm.position.set(0, 3.16, 0.62);
+      const housing = new THREE.Mesh(VEH_SIG_GEO.housing, boxMat);
+      housing.position.set(0, 2.86, 1.22);
+      const lRed = new THREE.Mesh(VEH_SIG_GEO.lens, matVehRed);
+      lRed.name = 'VehLamp_Red';
+      lRed.position.set(0, 3.06, 1.22);
+      const lYel = new THREE.Mesh(VEH_SIG_GEO.lens, matVehYel);
+      lYel.name = 'VehLamp_Yellow';
+      lYel.position.set(0, 2.86, 1.22);
+      const lGrn = new THREE.Mesh(VEH_SIG_GEO.lens, matVehGrn);
+      lGrn.name = 'VehLamp_Green';
+      lGrn.position.set(0, 2.66, 1.22);
+      g.add(mast, arm, housing, lRed, lYel, lGrn);
+
       root.add(g);
       activeSignals.set(key, rec);
     });
@@ -338,17 +426,28 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     });
   }
 
-  function spawnEnterableVehicle(id, kind, label, relPath, x, z, rotY, doorNames, seatName, exitOffset, halfWb, halfTr) {
+  function spawnEnterableVehicle(id, kind, label, relPath, x, z, rotY, doorNames, seatName, exitOffset, halfWb, halfTr, roadName = '') {
     if (enterableVehicles.has(id)) return;
     enterableVehicles.set(id, { pending: true });
     loadProto(relPath).then((proto) => {
       if (disposed || !proto || !enterableVehicles.has(id)) return;
       const g = proto.scene.clone(true);
       g.name = id;
-      const pose = computeSlopePose(sampleGround, x, z, rotY, halfWb, halfTr);
-      g.position.set(x, pose.y - proto.minY, z);
+      let startX = x;
+      let startZ = z;
+      let startYaw = rotY;
+      let route = null;
+      if (kind === 'bus') {
+        route = buildBusRoute(roads, allPackBusStops, x, z, rotY, roadName);
+        if (route && route.pts.length >= 2) {
+          startX = x;
+          startZ = z;
+        }
+      }
+      const pose = computeSlopePose(sampleGround, startX, startZ, startYaw, halfWb, halfTr);
+      g.position.set(startX, pose.y - proto.minY, startZ);
       g.rotation.order = 'YXZ';
-      g.rotation.set(pose.pitch, rotY, pose.roll);
+      g.rotation.set(pose.pitch, startYaw, pose.roll);
       const doors = [];
       let seatNode = null;
       g.traverse((o) => {
@@ -366,15 +465,30 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
         id,
         kind,
         label,
+        roadName,
         group: g,
-        x,
-        z,
-        rotY,
+        x: startX,
+        z: startZ,
+        rotY: startYaw,
+        halfWb,
+        halfTr,
+        protoMinY: proto.minY,
         doors,
         seatNode,
         exitOffset,
         doorOpen: 0,
         doorTarget: 0,
+        doorsOpen: false,
+        alightRequested: false,
+        speed: 0,
+        steer: 0,
+        route,
+        s: route ? route.startS : 0,
+        dir: 1,
+        state: kind === 'bus' ? 'boarding' : 'parked',
+        dwell: kind === 'bus' ? 2.5 : 0,
+        lastStopS: route ? route.startS : 0,
+        stopLabel: route?.stops?.[0]?.name || roadName,
       });
     });
   }
@@ -438,7 +552,15 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
             const z = cell.s[i + 1] * 0.1;
             const yaw = cell.s[i + 2] * 0.01;
             const d = Math.hypot(pos.x - x, pos.z - z);
-            if (d < 160) candSig.push({ key: `sig-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d, phase: (i * 7) % 43 });
+            if (d < 160) {
+              const key = `sig-${x.toFixed(0)}-${z.toFixed(0)}`;
+              const meta = signalMetaMap.get(key) || {
+                junctionId: 'j-solo',
+                junctionOffset: (i * 7) % 48,
+                axis: Math.abs(Math.sin(yaw)) >= Math.abs(Math.cos(yaw)) ? 0 : 1,
+              };
+              candSig.push({ key, x, z, yaw, d, meta });
+            }
           }
         }
 
@@ -506,7 +628,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     for (const c of candGan.slice(0, 4)) spawnGantry(c.key, c.x, c.z, c.yaw, c.span, c.road, c.cross);
 
     candSig.sort((a, b) => a.d - b.d);
-    for (const c of candSig.slice(0, 8)) spawnSignal(c.key, c.x, c.z, c.yaw, c.phase);
+    for (const c of candSig.slice(0, 12)) spawnSignal(c.key, c.x, c.z, c.yaw, c.meta);
 
     candStop.sort((a, b) => a.d - b.d);
     for (const c of candStop.slice(0, 8)) {
@@ -538,7 +660,8 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
           'Seat_Pass_01',
           new THREE.Vector3(2.1, 0, 3.8),
           2.6,
-          1.0
+          1.0,
+          c.road
         );
       } else {
         spawnSlopeVehicle(c.key, 'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 5.2, 2.6, 1.0);
@@ -560,7 +683,8 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
           'Seat_Pass_FR',
           new THREE.Vector3(1.6, 0, 0.2),
           1.35,
-          0.78
+          0.78,
+          c.road
         );
       } else {
         spawnSlopeVehicle(c.key, 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 2.35, 1.35, 0.78);
@@ -573,7 +697,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     evictFar(activeBins, 150);
     evictFar(activeLamps, 180);
     evictFar(activeStaticVehs, 260);
-    evictFar(enterableVehicles, 340, (_, rec) => rec === mountedVeh);
+    evictFar(enterableVehicles, 420, (_, rec) => rec === mountedVeh);
 
     window.__bgradeStats = {
       packVersion: pack.v || 1,
@@ -589,21 +713,24 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
   }
 
   function updateSignals() {
-    const cycle = 43;
     for (const s of activeSignals.values()) {
       if (s.pending) continue;
-      const halfStep = Math.floor((elapsed + s.phase) * 2) % (cycle * 2);
+      const halfStep = Math.floor(elapsed * 2);
       if (halfStep === s.lastHalf) continue;
       s.lastHalf = halfStep;
-      const t = Math.floor(halfStep / 2);
-      const isGreen = t < 23;
-      const blinkOff = t >= 20 && t < 23 && (halfStep % 2 === 1);
-      if (t !== s.lastSec) {
-        s.lastSec = t;
-        const remain = isGreen ? 23 - t : cycle - t;
-        const hex = isGreen ? '#24f57a' : '#ff3b30';
+      const st = evalSignalState(elapsed, s.junctionOffset, s.axis);
+      s.vehColor = st.vehColor;
+      s.pedColor = st.pedColor;
+      s.vehRemain = st.vehRemain;
+      s.pedRemain = st.pedRemain;
+
+      if (st.pedRemain !== s.lastPedSec || st.pedColor !== s.lastPedColor) {
+        s.lastPedSec = st.pedRemain;
+        s.lastPedColor = st.pedColor;
+        const pedGreen = st.pedColor === 'green';
+        const hex = pedGreen ? '#24f57a' : '#ff3b30';
         if (s.matCnt) {
-          const tex = makeCountdownTexture(remain, hex);
+          const tex = makeCountdownTexture(st.pedRemain, hex);
           s.matCnt.map = tex;
           s.matCnt.emissiveMap = tex;
           s.matCnt.emissive = new THREE.Color(0xffffff);
@@ -611,19 +738,59 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
           s.matCnt.needsUpdate = true;
         }
         if (s.matRed) {
-          s.matRed.emissiveIntensity = isGreen ? 0.0 : 2.2;
-          s.matRed.color.setHex(isGreen ? 0x1a0808 : 0xffffff);
+          s.matRed.emissiveIntensity = pedGreen ? 0.0 : 2.2;
+          s.matRed.color.setHex(pedGreen ? 0x1a0808 : 0xffffff);
         }
       }
       if (s.matGrn) {
-        const on = isGreen && !blinkOff;
+        const on = st.pedColor === 'green' && !st.pedBlink;
         s.matGrn.emissiveIntensity = on ? 1.8 : 0.0;
         s.matGrn.color.setHex(on ? 0xffffff : 0x081a0c);
+      }
+
+      const vRed = st.vehColor === 'red';
+      const vYel = st.vehColor === 'yellow';
+      const vGrn = st.vehColor === 'green' && !st.vehBlink;
+      if (s.matVehRed) {
+        s.matVehRed.emissiveIntensity = vRed ? 2.6 : 0.0;
+        s.matVehRed.color.setHex(vRed ? 0xffffff : 0x260c0c);
+      }
+      if (s.matVehYel) {
+        s.matVehYel.emissiveIntensity = vYel ? 2.6 : 0.0;
+        s.matVehYel.color.setHex(vYel ? 0xffffff : 0x281e06);
+      }
+      if (s.matVehGrn) {
+        s.matVehGrn.emissiveIntensity = vGrn ? 2.6 : (st.vehColor === 'green' ? 0.25 : 0.0);
+        s.matVehGrn.color.setHex(vGrn ? 0xffffff : 0x082210);
       }
     }
   }
 
-  function update(dt) {
+  function applyVehicleSlopePose(v) {
+    const pose = computeSlopePose(sampleGround, v.x, v.z, v.rotY, v.halfWb || 1.5, v.halfTr || 0.8);
+    v.group.position.set(v.x, pose.y - (v.protoMinY || 0), v.z);
+    v.group.rotation.order = 'YXZ';
+    v.group.rotation.set(pose.pitch, v.rotY, pose.roll);
+  }
+
+  const _probeVec = new THREE.Vector3();
+  function pushOutXZ(nx, nz, r) {
+    if (typeof pushOut !== 'function') return { x: nx, z: nz };
+    _probeVec.set(nx, sampleGround(nx, nz), nz);
+    pushOut(_probeVec, r, _probeVec.y);
+    return { x: _probeVec.x, z: _probeVec.z };
+  }
+
+  function clampBoundsXZ(nx, nz) {
+    const b = typeof getBounds === 'function' ? getBounds() : null;
+    if (!b) return { x: nx, z: nz };
+    return {
+      x: Math.min(Math.max(nx, b.x0 + 6), b.x1 - 6),
+      z: Math.min(Math.max(nz, b.z0 + 6), b.z1 - 6),
+    };
+  }
+
+  function update(dt, input = null) {
     if (disposed) return;
     elapsed += dt;
     streamTimer += dt;
@@ -633,16 +800,48 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     }
     updateSignals();
 
+    const sigSnapshot = [];
+    for (const s of activeSignals.values()) {
+      if (!s.pending) sigSnapshot.push({ x: s.x, z: s.z, yaw: s.yaw, vehColor: s.vehColor });
+    }
+
     nearVeh = null;
-    let bestD = 5.2;
+    let bestD = 6.2;
     for (const v of enterableVehicles.values()) {
       if (v.pending) continue;
-      const d = Math.hypot(pos.x - v.group.position.x, pos.z - v.group.position.z);
+      const d = Math.hypot(pos.x - v.x, pos.z - v.z);
       if (d < bestD) {
         bestD = d;
         nearVeh = v;
       }
-      const want = mountedVeh === v ? 1 : d < 4.5 ? 0.9 : 0;
+    }
+
+    for (const v of enterableVehicles.values()) {
+      if (v.pending) continue;
+      if (v.kind === 'bus' && v.route) {
+        const res = stepBusVehicle(v, dt, {
+          signals: sigSnapshot,
+          elapsed,
+          wantsBoard: !mountedVeh && nearVeh === v,
+          wantsAlight: mountedVeh === v && v.alightRequested,
+        });
+        applyVehicleSlopePose(v);
+        if (mountedVeh === v && v.alightRequested && res.speed <= 0.25) {
+          mountedVeh = null;
+          v.alightRequested = false;
+          const worldExit = v.exitOffset.clone().applyAxisAngle(_UP_AXIS, v.rotY).add(v.group.position);
+          pos.set(worldExit.x, sampleGround(worldExit.x, worldExit.z), worldExit.z);
+          if (player) player.visible = true;
+        }
+      } else if (v.kind === 'taxi' && mountedVeh === v && input) {
+        stepTaxiVehicle(v, dt, input, { pushOut: pushOutXZ, clampBounds: clampBoundsXZ });
+        applyVehicleSlopePose(v);
+      }
+
+      const dNow = Math.hypot(pos.x - v.x, pos.z - v.z);
+      const want = v.kind === 'bus'
+        ? (v.doorsOpen ? 1 : (mountedVeh !== v && dNow < 4.5 ? 0.9 : 0))
+        : (mountedVeh === v ? 0 : dNow < 4.5 ? 0.9 : 0);
       v.doorTarget = want;
       v.doorOpen += (v.doorTarget - v.doorOpen) * Math.min(1, dt * 6);
       const maxAng = v.kind === 'bus' ? 1.38 : 0.95;
@@ -653,13 +852,26 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
 
     if (mountedVeh) {
       const seatPos = new THREE.Vector3();
+      mountedVeh.group.updateMatrixWorld(true);
       if (mountedVeh.seatNode) {
         mountedVeh.seatNode.getWorldPosition(seatPos);
       } else {
         seatPos.copy(mountedVeh.group.position).add(new THREE.Vector3(0, 0.9, 0));
       }
       pos.copy(seatPos);
-      btn.textContent = `按 E 下车 · ${mountedVeh.label}`;
+      const kmh = Math.round(Math.abs(mountedVeh.speed || 0) * 3.6);
+      if (mountedVeh.kind === 'bus') {
+        const stZh = mountedVeh.state === 'waiting_signal'
+          ? '等红灯'
+          : mountedVeh.state === 'boarding'
+            ? `停靠·${mountedVeh.stopLabel || '站点'}`
+            : mountedVeh.state === 'stopping'
+              ? '进站减速'
+              : '行驶中';
+        btn.textContent = `🚌 ${mountedVeh.label} · ${stZh} · ${kmh} km/h · 按 E ${mountedVeh.alightRequested ? '即将靠边下车' : '下车'}`;
+      } else {
+        btn.textContent = `🚕 ${mountedVeh.label} · ${kmh} km/h · WASD 驾驶 · 按 E 下车`;
+      }
       btn.style.display = 'block';
     } else if (nearVeh && (typeof canInteract !== 'function' || canInteract())) {
       btn.textContent = `按 E 开门上车 · ${nearVeh.label}`;
@@ -684,7 +896,57 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, can
     scene.remove(root);
   }
 
-  const api = { update, toggleBoard, dispose, get mounted() { return !!mountedVeh; }, activeGantries, activeSignals, enterableVehicles };
+  function boardById(id) {
+    const v = enterableVehicles.get(id);
+    if (!v || v.pending) return false;
+    mountedVeh = v;
+    v.alightRequested = false;
+    if (player) player.visible = false;
+    v.group.updateMatrixWorld(true);
+    const seatPos = new THREE.Vector3();
+    if (v.seatNode) v.seatNode.getWorldPosition(seatPos);
+    else seatPos.copy(v.group.position).add(new THREE.Vector3(0, 0.9, 0));
+    pos.copy(seatPos);
+    return true;
+  }
+
+  const api = {
+    update,
+    toggleBoard,
+    dispose,
+    get mounted() { return !!mountedVeh; },
+    mountedYaw() { return mountedVeh ? mountedVeh.rotY : 0; },
+    mountedSpeed() { return mountedVeh ? (mountedVeh.speed || 0) : 0; },
+    camDistMul() { return !mountedVeh ? null : (mountedVeh.kind === 'bus' ? 2.5 : 1.9); },
+    lerpAngle,
+    getSignalStates() {
+      const out = [];
+      for (const [key, s] of activeSignals) {
+        if (!s.pending) out.push({
+          key, x: +s.x.toFixed(1), z: +s.z.toFixed(1), yaw: +s.yaw.toFixed(2),
+          junctionId: s.junctionId, junctionOffset: s.junctionOffset, axis: s.axis,
+          vehColor: s.vehColor, pedColor: s.pedColor, vehRemain: s.vehRemain, pedRemain: s.pedRemain,
+        });
+      }
+      return out;
+    },
+    getVehicleStates() {
+      const out = [];
+      for (const [id, v] of enterableVehicles) {
+        if (!v.pending) out.push({
+          id, kind: v.kind, label: v.label,
+          x: +v.x.toFixed(2), z: +v.z.toFixed(2), rotY: +v.rotY.toFixed(3),
+          speed: +(v.speed || 0).toFixed(2), state: v.state, doorsOpen: !!v.doorsOpen,
+          mounted: mountedVeh === v, stopLabel: v.stopLabel || '',
+        });
+      }
+      return out;
+    },
+    boardById,
+    activeGantries,
+    activeSignals,
+    enterableVehicles,
+  };
   window.__bgradeInteract = api;
   return api;
 }

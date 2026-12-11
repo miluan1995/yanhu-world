@@ -71,6 +71,8 @@ class RoadFilterTests(unittest.TestCase):
         )
         self.assertEqual(len(kept_no_plan), 1)
         self.assertEqual(road_carriageway_width(roads[0]), 16.0)
+        wide_road = self._road(11, 'secondary', -80, 0, 80, 0, lanes='8')
+        self.assertEqual(road_carriageway_width(wide_road), 30.0)
 
         plan = _MockPlan({10: {'w_cw': 22.0}})                 # hw=11, thr=10.65 -> catches z=8.5
         kept_with_plan, stats = filter_road_encroaching_buildings(

@@ -57,7 +57,7 @@ def road_carriageway_width(road_rec, plan=None, width_map=DEFAULT_WIDTH):
             pass
     elif t.get('lanes') and c in ('primary', 'secondary', 'tertiary', 'trunk'):
         try:
-            w = max(w * 0.5, int(t['lanes']) * 3.5 * (1 if t.get('oneway') == 'yes' else 2) + 2)
+            w = max(w * 0.5, min(36.0, int(t['lanes']) * 3.5 + 2))
         except ValueError:
             pass
     if plan is not None:

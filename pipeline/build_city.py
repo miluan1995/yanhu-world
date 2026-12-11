@@ -752,7 +752,7 @@ def street_prep():
             try: w = max(2.0, min(60.0, float(str(t['width']).split()[0].replace('m', ''))))
             except ValueError: pass
         elif car and t.get('lanes') and c in ('primary', 'secondary', 'tertiary', 'trunk'):
-            try: w = max(w * 0.5, int(t['lanes']) * 3.5 * (1 if t.get('oneway') == 'yes' else 2) + 2)
+            try: w = max(w * 0.5, min(36.0, int(t['lanes']) * 3.5 + 2))
             except ValueError: pass
         lanes = LANES.get(c, 1)
         try: lanes = int(t['lanes']) if t.get('lanes') else lanes

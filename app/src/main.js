@@ -409,7 +409,7 @@ if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
 }
 if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE]) });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
-if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, canInteract: () => !(veh && veh.riding), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
+if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > world.extent.x0 && p.x < world.extent.x1 && p.z > world.extent.z0 && p.z < world.extent.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -835,14 +835,20 @@ renderer.setAnimationLoop(() => {
   if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
   vy -= 9.8 * dt; pos.y += vy * dt;
   if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
-  pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y);
+  if (!(bgrade && bgrade.mounted)) { pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y); }
   const EX = (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : E); pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
+  if (bgrade) {
+    bgrade.update(dt, (MAPUI && MAPUI.open) ? { fwd: 0, side: 0, run: false } : { fwd, side, run });
+    if (bgrade.mounted) {
+      heading = bgrade.mountedYaw();
+      if (Math.abs(bgrade.mountedSpeed()) > 0.5) ctl.yaw = bgrade.lerpAngle(ctl.yaw, heading, Math.min(1, dt * 2.5));
+    }
+  }
   player.position.copy(pos); player.rotation.y = heading;
   if (veh) veh.post(dt);
-  if (bgrade) bgrade.update(dt);
 
   // camera
-  const dist = ctl.dist * ((veh && veh.camMul()) || (mode === 'car' ? 2.2 : mode === 'ebike' ? 1.4 : 1));
+  const dist = ctl.dist * ((veh && veh.camMul()) || (bgrade && bgrade.camDistMul && bgrade.camDistMul()) || (mode === 'car' ? 2.2 : mode === 'ebike' ? 1.4 : 1));
   const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
   const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
   cp.y = Math.max(cp.y, groundAtW(cp.x, cp.z) + 0.5);
