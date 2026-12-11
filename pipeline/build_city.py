@@ -139,6 +139,13 @@ if PLAN is not None:   # city-plan-m1: keep-outs (桥下空间 / 挡墙 U 槽 / 
         if why: PSTAT['plan_drop_' + ('island' if why.startswith('island') else why.split(':')[1])] += 1
         else: _keep.append(b)
     print('plan keep-out: dropped', len(B) - len(_keep), 'of', len(B), 'buildings', dict(PSTAT)); B = _keep
+_osm = json.load(open(os.path.join(SRC, 'osm_city.json')))
+sys.path.insert(0, os.path.join(HERE, 'city'))
+from road_filter import filter_road_encroaching_buildings
+ROAD_FILTER_STATS = {'total': len(B), 'dropped': 0, 'kept': len(B), 'by_cls': {}}
+if os.environ.get('CITY_ROAD_FILTER', '1') != '0':
+    B, ROAD_FILTER_STATS = filter_road_encroaching_buildings(B, _osm['roads'], LON0, LAT0, MX, MY, plan=PLAN)
+    print('road encroach filter: dropped', ROAD_FILTER_STATS['dropped'], 'of', ROAD_FILTER_STATS['total'], 'buildings', ROAD_FILTER_STATS['by_cls'], flush=True)
 by_tile = {}
 for b in B:
     tc = int((b['x'] - X0) // TS); tr = int((b['z'] - Z0) // TS)
@@ -315,7 +322,6 @@ WALLMUL = 0.6
 # roads (OSM, xz) on a 100 m grid → nearest road for style / shop rules (gen_facades.py nearest())
 WIDTH = dict(motorway=26, trunk=24, primary=20, secondary=16, tertiary=12, primary_link=8, secondary_link=8, trunk_link=8, motorway_link=8,
              tertiary_link=7, residential=7, unclassified=7, living_street=6, service=5, pedestrian=10, footway=3, path=2.5, steps=3, cycleway=3, track=4)
-_osm = json.load(open(os.path.join(SRC, 'osm_city.json')))
 RG = 100.0; rgrid = {}
 for r in _osm['roads']:
     cls = r['t'].get('highway')
@@ -1087,6 +1093,7 @@ if lod2_parts:
     glb(os.path.join(OUT, 'lod2%s.glb' % tag), None, None, nodes_in=[('l2_%d_%d' % (r, c), org, [(m, 'city_vc', None)]) for m, org, r, c in lod2_parts])
     manifest['lod2'] = ['lod2%s.glb' % tag]
 fstats.update({k: v for k, v in TOWER_STATS.items() if ROWS is None or ROWS[0] == 0})   # counted once (row group 0)
+if ROWS is None or ROWS[0] == 0: fstats['road_encroach_dropped'] = ROAD_FILTER_STATS['dropped']
 if PLAN is not None:   # city-plan-m1: plan stats + the per-way plan record (grade / zprof / ic carried for M3g; not loaded by the app)
     fstats.update({k: v for k, v in PSTAT.items() if ROWS is None or ROWS[0] == 0}); manifest['plan'] = dict(schema=PLAN.schema, version=PLAN.version)
     json.dump({k: PLAN.road_record(v) for k, v in sorted(PLAN.roads.items())}, open(os.path.join(OUT, 'plan_roads.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
