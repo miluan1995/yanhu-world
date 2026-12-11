@@ -95,9 +95,9 @@ def _poly_encroaches_segment(poly, x0, x1, z0, z1, ax, az, bx, bz, thr):
 
 def filter_road_encroaching_buildings(
     buildings, osm_roads, lon0, lat0, mx, my,
-    plan=None, margin=0.35, min_thr=1.0, cell_size=100.0,
+    plan=None, margin=0.35, min_thr=1.0, cell_size=100.0, audit_records=None,
 ):
-    """Filter out buildings whose footprint encroaches any vehicular road carriageway."""
+    """Filter carriageway encroachments; optionally collect one auditable record per dropped footprint."""
     segs = []
     grid = {}
     max_thr = min_thr
@@ -110,13 +110,12 @@ def filter_road_encroaching_buildings(
             continue
         cls = (r.get('t') or {}).get('highway', 'unclassified')
         thr = max(min_thr, w * 0.5 - margin)
-        if thr > max_thr:
-            max_thr = thr
+        max_thr = max(max_thr, thr)
         pts = [((lo - lon0) * mx, -(la - lat0) * my) for lo, la in raw_pts]
         pad = thr + 2.0
         for (ax, az), (bx, bz) in zip(pts, pts[1:]):
             idx = len(segs)
-            segs.append((ax, az, bx, bz, thr, cls))
+            segs.append((ax, az, bx, bz, thr, cls, r.get('id'), w))
             gx0 = int(math.floor((min(ax, bx) - pad) / cell_size))
             gx1 = int(math.floor((max(ax, bx) + pad) / cell_size))
             gz0 = int(math.floor((min(az, bz) - pad) / cell_size))
@@ -141,24 +140,43 @@ def filter_road_encroaching_buildings(
         gz0 = int(math.floor((z0 - max_thr) / cell_size))
         gz1 = int(math.floor((z1 + max_thr) / cell_size))
         seen = set()
-        hit_cls = None
+        hit_seg = None
         for gx in range(gx0, gx1 + 1):
-            if hit_cls is not None:
+            if hit_seg is not None:
                 break
             for gz in range(gz0, gz1 + 1):
                 for si in grid.get((gx, gz), ()):
                     if si in seen:
                         continue
                     seen.add(si)
-                    ax, az, bx, bz, thr, cls = segs[si]
+                    ax, az, bx, bz, thr, cls, road_id, road_width = segs[si]
                     if _poly_encroaches_segment(poly, x0, x1, z0, z1, ax, az, bx, bz, thr):
-                        hit_cls = cls
+                        hit_seg = (cls, road_id, road_width, thr, ax, az, bx, bz)
                         break
-                if hit_cls is not None:
+                if hit_seg is not None:
                     break
-        if hit_cls is not None:
+        if hit_seg is not None:
+            hit_cls, road_id, road_width, thr, ax, az, bx, bz = hit_seg
             dropped += 1
             by_cls[hit_cls] += 1
+            if audit_records is not None:
+                cx = float(b.get('x', (x0 + x1) * 0.5))
+                cz = float(b.get('z', (z0 + z1) * 0.5))
+                audit_records.append({
+                    'building_index': b.get('i'),
+                    'building_id': b.get('id') or ('C%d' % b.get('i', -1)),
+                    'center_x_m': round(cx, 2),
+                    'center_z_m': round(cz, 2),
+                    'area_m2': round(float(b.get('a', 0.0)), 2),
+                    'height_m': round(float(b.get('h', 0.0)), 2),
+                    'source': b.get('src') or b.get('source') or b.get('s'),
+                    'road_osm_id': road_id,
+                    'road_class': hit_cls,
+                    'road_width_m': round(float(road_width), 2),
+                    'buffer_threshold_m': round(float(thr), 2),
+                    'centerline_distance_m': round(_seg_dist(cx, cz, ax, az, bx, bz), 2),
+                    'reason': 'footprint_intersects_carriageway_buffer',
+                })
         else:
             kept.append(b)
 
