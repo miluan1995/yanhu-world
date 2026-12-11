@@ -143,9 +143,20 @@ _osm = json.load(open(os.path.join(SRC, 'osm_city.json')))
 sys.path.insert(0, os.path.join(HERE, 'city'))
 from road_filter import filter_road_encroaching_buildings
 ROAD_FILTER_STATS = {'total': len(B), 'dropped': 0, 'kept': len(B), 'by_cls': {}}
+ROAD_FILTER_AUDIT = []
 if os.environ.get('CITY_ROAD_FILTER', '1') != '0':
-    B, ROAD_FILTER_STATS = filter_road_encroaching_buildings(B, _osm['roads'], LON0, LAT0, MX, MY, plan=PLAN)
-    print('road encroach filter: dropped', ROAD_FILTER_STATS['dropped'], 'of', ROAD_FILTER_STATS['total'], 'buildings', ROAD_FILTER_STATS['by_cls'], flush=True)
+    B, ROAD_FILTER_STATS = filter_road_encroaching_buildings(
+        B, _osm['roads'], LON0, LAT0, MX, MY, plan=PLAN,
+        audit_records=ROAD_FILTER_AUDIT if os.environ.get('CITY_ROAD_FILTER_AUDIT') else None,
+    )
+    print('road encroach filter: dropped', ROAD_FILTER_STATS['dropped'], 'review-kept', ROAD_FILTER_STATS.get('review_kept', 0), 'of', ROAD_FILTER_STATS['total'], 'buildings', ROAD_FILTER_STATS['by_cls'], flush=True)
+if os.environ.get('CITY_ROAD_FILTER_AUDIT') and (ROWS is None or ROWS[0] == 0):
+    audit_path = os.environ['CITY_ROAD_FILTER_AUDIT']
+    os.makedirs(os.path.dirname(os.path.abspath(audit_path)), exist_ok=True)
+    with open(audit_path, 'w', encoding='utf-8') as audit_file:
+        json.dump({'schema': 'road-filter-audit-v1', 'stats': ROAD_FILTER_STATS, 'items': ROAD_FILTER_AUDIT},
+                  audit_file, ensure_ascii=False, separators=(',', ':'))
+    print('road encroach audit:', len(ROAD_FILTER_AUDIT), 'records →', audit_path, flush=True)
 by_tile = {}
 for b in B:
     tc = int((b['x'] - X0) // TS); tr = int((b['z'] - Z0) // TS)

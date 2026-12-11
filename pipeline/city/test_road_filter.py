@@ -56,12 +56,34 @@ class RoadFilterTests(unittest.TestCase):
             {'i': 4, 'p': _rect_poly(0, 40, 3, 2)},            # overlaps footway -> keep
             {'i': 5, 'p': _rect_poly(0, -40, 3, 2)},           # overlaps service -> keep
         ]
+        audit = []
         kept, stats = filter_road_encroaching_buildings(
-            bldgs, roads, self.LON0, self.LAT0, self.MX, self.MY
+            bldgs, roads, self.LON0, self.LAT0, self.MX, self.MY, audit_records=audit
         )
         self.assertEqual([b['i'] for b in kept], [3, 4, 5])
         self.assertEqual(stats['dropped'], 2)
         self.assertEqual(stats['by_cls'], {'secondary': 2})
+        self.assertEqual([x['building_index'] for x in audit], [1, 2])
+        self.assertEqual([x['road_osm_id'] for x in audit], [1, 1])
+        self.assertTrue(all(x['buffer_threshold_m'] == 7.65 for x in audit))
+        self.assertTrue(all(x['decision'] == 'drop' for x in audit))
+        self.assertEqual(len(audit[0]['footprint_xz']), 4)
+        self.assertEqual(len(audit[0]['matched_road_segment_xz']), 2)
+        self.assertEqual(len(audit[0]['building_bbox_xz']), 4)
+        self.assertGreaterEqual(audit[0]['buffer_overlap_pct'], 1.0)
+
+    def test_tiny_road_buffer_sliver_keeps_whole_building_for_review(self):
+        roads = [self._road(20, 'secondary', -100, 0, 200, 0)]
+        bldgs = [{'i': 9, 'p': [[0, 7.5], [100, 7.5], [100, 107.5], [0, 107.5]], 'a': 10000}]
+        audit = []
+        kept, stats = filter_road_encroaching_buildings(
+            bldgs, roads, self.LON0, self.LAT0, self.MX, self.MY, audit_records=audit
+        )
+        self.assertEqual(kept, bldgs)
+        self.assertEqual(stats['dropped'], 0)
+        self.assertEqual(stats['review_kept'], 1)
+        self.assertEqual(audit[0]['decision'], 'keep_review_low_overlap')
+        self.assertLess(audit[0]['buffer_overlap_pct'], 1.0)
 
     def test_plan_width_override(self):
         roads = [self._road(10, 'secondary', -80, 0, 80, 0)]  # default w=16 -> hw=8, thr=7.65
@@ -83,19 +105,25 @@ class RoadFilterTests(unittest.TestCase):
 
     @unittest.skipUnless(
         os.environ.get('RUN_CITY_SRC_TEST') == '1'
-        and os.path.exists(r'C:\Users\admin\city-src\buildings_city.json'),
-        'set RUN_CITY_SRC_TEST=1 with local city-src access',
+        and os.path.isfile(os.path.join(os.environ.get('CITY_SRC_DIR', ''), 'buildings_city.json')),
+        'set RUN_CITY_SRC_TEST=1 and CITY_SRC_DIR to the extracted city-src directory',
     )
     def test_real_city_src_buildings(self):
-        with open(r'C:\Users\admin\city-src\buildings_city.json', 'r', encoding='utf-8') as f:
+        src = os.environ['CITY_SRC_DIR']
+        with open(os.path.join(src, 'buildings_city.json'), 'r', encoding='utf-8') as f:
             buildings = json.load(f)
-        with open(r'C:\Users\admin\city-src\osm_city.json', 'r', encoding='utf-8') as f:
+        with open(os.path.join(src, 'osm_city.json'), 'r', encoding='utf-8') as f:
             osm = json.load(f)
+        audit = []
         kept, stats = filter_road_encroaching_buildings(
-            buildings, osm['roads'], self.LON0, self.LAT0, self.MX, self.MY
+            buildings, osm['roads'], self.LON0, self.LAT0, self.MX, self.MY, audit_records=audit
         )
         self.assertGreaterEqual(stats['dropped'], 1500)
         self.assertLessEqual(stats['dropped'], 2100)
+        self.assertEqual(len(audit), stats['dropped'] + stats['review_kept'] + stats['review_invalid'])
+        self.assertEqual(len({x['building_index'] for x in audit}), len(audit))
+        self.assertTrue(all(x['road_osm_id'] is not None for x in audit if x.get('decision') != 'keep_review_invalid_polygon'))
+        self.assertGreater(stats['review_kept'], 0)
         kept2, stats2 = filter_road_encroaching_buildings(
             kept, osm['roads'], self.LON0, self.LAT0, self.MX, self.MY
         )
