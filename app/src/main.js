@@ -141,13 +141,9 @@ let bI = -1;
 // r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
 const _spMain = new URLSearchParams(location.search);
-const _isShotEarly = !!(_spMain.get('cam') || _spMain.get('lookdev') || _spMain.get('shot'));
 const HIDE = new Set(R13 && _spMain.get('sl') === '1' ? (FB.hide || []) : []);
-const _wantRoadHide = _spMain.get('roadhide') === '1' || (_spMain.get('roadhide') !== '0' && (!_isShotEarly || _spMain.get('sl') === '1'));
-const _n0BldgTags = _wantRoadHide ? await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
-if (_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx)) {
-  for (const idx of _n0BldgTags.road_hide_idx) HIDE.add(idx);
-}
+const _n0BldgTags = _spMain.get('roadhide') !== '0' ? await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
+const ROAD_HIDE = new Set(_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx) ? _n0BldgTags.road_hide_idx : []);
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 // ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m
@@ -179,6 +175,7 @@ if (KIT_MODE === 'slice') { const segs = [];
 const BLDG_DOOR = new Map(); window.__bldgDoor = BLDG_DOOR; let kitSliceN = 0;
 for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
+  if (ROAD_HIDE.has(bI)) { bIdx++; continue; }
   const BID = b0.id || ('N' + String(bI).padStart(5, '0'));   // stable building id (22 hand-placed boxes have no footprint id → index id)
   const fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
   const fBay = fac ? fac.bay : 3.4; let fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
@@ -410,7 +407,7 @@ if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
-if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE]) });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
+if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE]) });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
 if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, canInteract: () => !(veh && veh.riding), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
