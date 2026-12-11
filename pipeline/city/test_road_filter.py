@@ -67,6 +67,9 @@ class RoadFilterTests(unittest.TestCase):
         self.assertEqual([x['road_osm_id'] for x in audit], [1, 1])
         self.assertTrue(all(x['buffer_threshold_m'] == 7.65 for x in audit))
         self.assertTrue(all(x['reason'] == 'footprint_intersects_carriageway_buffer' for x in audit))
+        self.assertEqual(len(audit[0]['footprint_xz']), 4)
+        self.assertEqual(len(audit[0]['matched_road_segment_xz']), 2)
+        self.assertEqual(len(audit[0]['building_bbox_xz']), 4)
 
     def test_plan_width_override(self):
         roads = [self._road(10, 'secondary', -80, 0, 80, 0)]  # default w=16 -> hw=8, thr=7.65
