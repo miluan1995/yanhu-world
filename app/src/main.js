@@ -141,8 +141,10 @@ let bI = -1;
 // r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
 const _spMain = new URLSearchParams(location.search);
+const _isShotEarly = !!(_spMain.get('cam') || _spMain.get('lookdev') || _spMain.get('shot'));
 const HIDE = new Set(R13 && _spMain.get('sl') === '1' ? (FB.hide || []) : []);
-const _n0BldgTags = _spMain.get('roadhide') !== '0' ? await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
+const _wantRoadHide = _spMain.get('roadhide') === '1' || (_spMain.get('roadhide') !== '0' && (!_isShotEarly || _spMain.get('sl') === '1'));
+const _n0BldgTags = _wantRoadHide ? await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
 if (_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx)) {
   for (const idx of _n0BldgTags.road_hide_idx) HIDE.add(idx);
 }
