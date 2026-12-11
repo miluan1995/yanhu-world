@@ -1,0 +1,41 @@
+name: Blender F1 sample data audit
+
+on:
+  pull_request:
+    paths:
+      - "tools/blender/**"
+      - "app/src/main.js"
+      - "app/test/f1-replacement.test.js"
+      - "app/public/models/f1/B03533_sample_v5.glb"
+      - "app/public/data/buildings.json"
+      - "app/public/data/facades.json"
+      - ".github/workflows/blender-sample-audit.yml"
+  push:
+    branches:
+      - "codex/f1-blender-sample-pipeline-2026-12-07"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate sample building source join and geometry
+        run: |
+          python tools/blender/f1_sample_building.py \
+            --buildings app/public/data/buildings.json \
+            --facades app/public/data/facades.json \
+            --building-id B03533 \
+            --audit-only
+      - name: Test opt-in GLB replacement invariants
+        run: node --test app/test/f1-replacement.test.js
+      - name: Validate GLB with Khronos glTF Validator when asset is present
+        run: |
+          if [ -f app/public/models/f1/B03533_sample_v5.glb ]; then
+            npm install --prefix tools/blender --no-save gltf-validator
+            node tools/blender/validate_glb.mjs app/public/models/f1/B03533_sample_v5.glb
+          else
+            echo "::notice::B03533 GLB not yet uploaded by the local agent; Khronos validation is pending."
+          fi
