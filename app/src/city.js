@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { windSway } from './modules/vegetation.js';   // cloud-1
+import { g4On, g4Tile, g4Hook } from './modules/ground4.js';   // city-ground-g4 (M2 R0)
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
@@ -30,6 +31,7 @@ async function build(scene, { camera, base, mats }) {
   // data/city_p/); default off = main tiles
   const B = base + (Q.get('plan') === '1' ? 'city_p/' : 'city/');
   const man = await (await fetch(B + 'manifest.json')).json();
+  const G4 = g4On(Q, man);   // city-ground-g4 (M2 R0): ?plan=1&g4=1 on tiles built with CITY_G4=1; default off
   const root = new THREE.Group(); root.name = 'city'; scene.add(root);
   camera.far = Math.max(camera.far, 24000); camera.updateProjectionMatrix();
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -133,9 +135,12 @@ async function build(scene, { camera, base, mats }) {
         o.material = name === 'city_wall' ? mats.wallMat : mats.roofMat; if (name === 'city_wall') o.userData.cityWalls = true;
         o.castShadow = lod === 0; o.receiveShadow = true;
       } else if (name === 'city_ground') {
-        const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false; if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace;
-          m.map.repeat.set(1, -1); m.map.offset.set(0, 1); }   // build_city.py writes the ground UVs v-up (v = 1 - (z - tz0)/TS) but glTF textures load with flipY=false → without this the raster lands z-mirrored inside every tile
-        if (gDetail) { m.onBeforeCompile = gDetail; m.userData.hookKey = 'city-ground-c5'; m.customProgramCacheKey = () => 'city-ground-c5'; }
+        const m = o.material; m.roughness = 0.95; m.metalness = 0; m.vertexColors = false;
+        // build_city.py writes the ground uv v-up (v = 1 - (z - tz0) / TS) but glTF loads the raster with flipY = false
+        // (v = 0 is the top image row), so the raster lands z-mirrored inside each tile; flip the sampling back.
+        if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace; m.map.repeat.set(1, -1); m.map.offset.set(0, 1); }
+        if (e.g4tex) g4Hook(m, e.g4tex, gDetail);
+        else if (gDetail) { m.onBeforeCompile = gDetail; m.userData.hookKey = 'city-ground-c5'; m.customProgramCacheKey = () => 'city-ground-c5'; }
         groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;
       } else if (name === 'city_vcw') {   // city-6/c8: LOD1 window grid uses per-building bay/floor in TEXCOORD_2
         const bf = g.attributes.uv2;
@@ -204,7 +209,7 @@ async function build(scene, { camera, base, mats }) {
   const show = (e) => { const lod = e.cur; hideMask[e.idx] = lod === 2 ? 0 : 1; e.obj.forEach((o, k) => { if (o) o.visible = k === lod; }); };
   const drop = (e, lod) => { const o = e.obj[lod]; if (!o) return; root.remove(o);
     o.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (groundMats.has(m.material?.uuid)) { m.material.map?.dispose(); m.material.dispose(); groundMats.delete(m.material.uuid); } } });
-    e.obj[lod] = null; };
+    e.obj[lod] = null; if (!e.obj[0] && !e.obj[1] && e.g4tex) { e.g4tex.dispose(); e.g4tex = null; } };
   let lastP = null;
   const update = () => {
     if (L1W) vcwNightU.value = Math.max(0, Math.min(1, window.__yhNight || 0));
@@ -219,7 +224,7 @@ async function build(scene, { camera, base, mats }) {
     for (const e of tiles.values()) { const d = dist(e.t, p), v = inView(e.t, p, fx, fz, cosH); e.d = d; order.push([v ? d : d + 600, e, v]); }
     order.sort((a, b) => a[0] - b[0]);
     let b0 = 0;
-    for (const [, e, v] of order) { const d = e.d, by = e.t.bytes ? e.t.bytes[0] : 6e5;
+    for (const [, e, v] of order) { const d = e.d, by = (e.t.bytes ? e.t.bytes[0] : 6e5) + (G4 && e.t.g4_bytes ? e.t.g4_bytes : 0);
       const d1 = CP && p.y < 120 ? D1G : D1A;
       let want = d < D0 ? 0 : d < d1 ? 1 : 2;
       if (want === 0 && !v && d > 150) want = 1;
@@ -235,7 +240,9 @@ async function build(scene, { camera, base, mats }) {
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
       const alt = e.obj[e.want === 0 ? 1 : 0]; if (alt && e.cur !== (e.want === 0 ? 1 : 0)) { e.cur = e.want === 0 ? 1 : 0; show(e); }
       if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
-        fetchGLB(e.t.files[lod]).then(g => { const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
+        fetchGLB(e.t.files[lod]).then(async g => {
+          if (G4 && lod < 2 && e.t.g4 && !e.g4tex) e.g4tex = await g4Tile(B, e.t.g4, window.__cityStats).catch(() => null);
+          const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)
