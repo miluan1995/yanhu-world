@@ -170,7 +170,15 @@ const HIDE = new Set(R13 && _WANT_SL ? (FB.hide || []) : []);
 const _w1HeroData = _Q0.get('w1hero') !== '0' ? await fetchJSON('wave1_hero_placements.json').catch(() => null) : null;
 const _w2HeroData = _Q0.get('w2hero') !== '0' ? await fetchJSON('wave2_hero_placements.json').catch(() => null) : null;
 const _w3HeroData = _Q0.get('w3hero') !== '0' ? await fetchJSON('wave3_hero_placements.json').catch(() => null) : null;
-const W1_HIDE = new Set([...(_w1HeroData && Array.isArray(_w1HeroData.hide_idx) ? _w1HeroData.hide_idx : []), ...(_w2HeroData && Array.isArray(_w2HeroData.hide_idx) ? _w2HeroData.hide_idx : []), ...(_w3HeroData && Array.isArray(_w3HeroData.hide_idx) ? _w3HeroData.hide_idx : [])]);
+const _w4HeroData = _Q0.get('w4hero') !== '0' ? await fetchJSON('wave4_hero_placements.json').catch(() => null) : null;
+const _w5HeroData = _Q0.get('w5hero') !== '0' ? await fetchJSON('wave5_hero_placements.json').catch(() => null) : null;
+const _w6KitData  = _Q0.get('w6hero') !== '0' ? await fetchJSON('wave6_street_kit_placements.json').catch(() => null) : null;
+const _w7LmData   = _Q0.get('w7hero') !== '0' ? await fetchJSON('wave7_landmark_placements.json').catch(() => null) : null;
+const _w8KitData  = _Q0.get('w8hero') !== '0' ? await fetchJSON('wave8_urban_kit_placements.json').catch(() => null) : null;
+const W1_HIDE = new Set([
+  ...(_w1HeroData?.hide_idx || []), ...(_w2HeroData?.hide_idx || []), ...(_w3HeroData?.hide_idx || []),
+  ...(_w4HeroData?.hide_idx || []), ...(_w5HeroData?.hide_idx || []), ...(_w7LmData?.hide_idx || []),
+]);
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 // ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m
@@ -353,9 +361,15 @@ const placement = (_WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT || _W
   : null;
 if (placement) window.__yhPlacement = placement;
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
-if (_WANT_BUS) await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });   // M4 busstop: 运城现代公交候车亭（先于 civicbuildings/glbkit 占位）
-const _allHeroPlacements = [...(_w1HeroData?.placements || []), ...(_w2HeroData?.placements || []), ...(_w3HeroData?.placements || [])];
-if (_allHeroPlacements.length) { (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt, placements: _allHeroPlacements }); }
+const _BUSSTOP = _WANT_BUS ? await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement }) : null;   // M4 busstop: 运城现代公交候车亭（先于 civicbuildings/glbkit 占位）
+const _WANT_SIGNS = _QPLAY.get('signs') === '1' || (!_IS_SHOT && _QPLAY.get('signs') !== '0' && !_WANT_BGRADE);
+const _STOREFRONTS = _WANT_SIGNS ? await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting }) : null;
+const _allHeroPlacements = [
+  ...(_w1HeroData?.placements || []), ...(_w2HeroData?.placements || []), ...(_w3HeroData?.placements || []),
+  ...(_w4HeroData?.placements || []), ...(_w5HeroData?.placements || []), ...(_w6KitData?.placements || []),
+  ...(_w7LmData?.placements || []), ...(_w8KitData?.placements || []),
+];
+const _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt, placements: _allHeroPlacements }) : null;
 if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY);   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
 if (_WANT_WAVE3) await (await import('./modules/civicbuildings.js')).init(scene, { atlas: _CITY_ATLAS, heightAt, lighting, placement });   // Wave-3: 10 栋 CC0-1.0 公共与商业建筑全城部署（先占位再由街具避让）
 if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
@@ -596,6 +610,7 @@ const weather = new Weather(scene, isMobile);
     const resnapSpot = () => {
       window.__syncGlbKitHeights?.();
       window.__syncWave3Heights?.();
+      window.__syncHeroHeights?.(groundAtW);
       window.__syncOuterFurniture?.();
       window.__syncCityAsm?.();
       window.__cityLandmarks?.tick?.(id);
@@ -887,6 +902,9 @@ renderer.setAnimationLoop(() => {
     document.getElementById('clock').textContent = '北京 ' + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
     document.getElementById('wx').textContent = weather.label(); }
   if (MAPUI) MAPUI.frame();   // map-1 (?map=1): minimap / full map redraw (cached tiles + arrow)
+  if (_STOREFRONTS) _STOREFRONTS.update(pos.x, pos.z);
+  if (_BUSSTOP) _BUSSTOP.update(pos.x, pos.z, window.__yhNight || 0);
+  if (_HERO_BLDGS) _HERO_BLDGS.update(pos.x, pos.z);
 });
 
 function nearPlace(p) {
