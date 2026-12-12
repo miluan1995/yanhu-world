@@ -13,5 +13,10 @@ Versioned build input (not shipped to the browser). schema `yanhu-plan/1`, versi
   the north world N0 via `app/public/data/plan_n0.json` (compiled by the freeze, `?plan=1`). Default off = main.
 - Open roads: only 运城绕城高速 S5902 (motorway / motorway_link) is EXP; every other road is open (walks, frontage) — enforced by the validator.
 - Heights (`zprof`, `zmax`, `zmin`, `grade`) are carried, not used yet (M3g). All cross-section numbers and heights are 【估】.
+- Cross-section measurement: `tools/city/measure_xsec.py` reads the road width from satellite imagery
+  (z19, reference only - never in the repo), fits the classifier on the hand-read `xsec_calib` sites and reports
+  the residual table; `--triage` ranks the roads whose plan width disagrees with the imagery. The honest result:
+  open sections land within 0.15-0.8 m, dense urban sections within 0.244 m/px do not (4-11 m) - the width truth has
+  to come from street photos. See docs/cross-section-measurement.md.
 - Rebuild: `python3 tools/city/plan_freeze.py DRAFT_DIR OSM_CITY_JSON` (draft from `tools/city/plan_gen/`, inputs outside the repo);
   check: `python3 tools/city/plan_validate.py` (Repo rules CI). Sources / licences: CREDITS.md §city-plan-m1.
