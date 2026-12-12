@@ -75,6 +75,8 @@ node tools/shots/matid_shot.mjs http://127.0.0.1:4317/ out 640 360 "" causeway_n
 python3 tools/cine/qa/palette_attrib.py --render out/causeway_noon.png --matid out/causeway_noon_matid.png \
     --legend out/causeway_noon_legend.json --target tools/cine/qa/palette_targets.json --out out/attrib
 python3 tools/cine/qa/palette_attrib.py --selftest        # dE00 against Sharma's test data
+python3 tools/cine/qa/palette_attrib.py --render r.png --matid m.png --legend l.json \
+    --reference <local photo>.png --out out/    # target colour sampled from the photo - no table to fill
 ```
 
 For the FLIP side of the same decomposition - which surface costs how much FLIP, and what the
@@ -111,6 +113,12 @@ python3 tools/cine/qa/flip_attrib.py --selftest      # the decomposition adds up
 The reference photo stays local (same rule as the palette targets). The render is resized with LANCZOS
 to the reference's size and the mask with NEAREST - the same convention as `still_metrics.py`, so the
 numbers line up with the FLIP column of the metrics table.
+
+**No target table to fill.** With `--reference`, the target colour of every surface is *sampled* from the
+reference photo over that surface's own mask pixels: same framing means the photo shows that surface
+there. The median is used rather than the mean (a car or a pedestrian in the region moves the mean, not
+the median), and the report prints where each target came from (`table` / `reference`). An explicit
+`--target` file still wins per surface.
 
 ## Credits
 - **scenario-labs/skills** (MIT, © 2026 Scenario Inc., commit 0a105d2): `qa/delivery_check.py` and `qa/audit.py`
