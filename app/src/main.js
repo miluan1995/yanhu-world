@@ -7,6 +7,7 @@ import { buildProps } from './props.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PROPD } from './modules/propwear.js';
 import { sunPosition, beijingNow } from './sun.js';
+import { FROZEN } from './wind.js';
 import { Weather } from './weather.js';
 import { Controls } from './controls.js';
 import { buildLandmarks } from './landmarks.js';
@@ -662,8 +663,11 @@ weather.setMode('auto');
 // mid-summer date (?date=MM-DD, ?date=now keeps today); dusk follows the summer sunset (19:40 北京, sun ≈3° up).
 const SLQ = new URLSearchParams(location.search), SL_DATE = SLQ.get('sl') === '1' && (SLQ.get('season') || 'summer') === 'summer' && SLQ.get('date') !== 'now'
   ? (SLQ.get('date') || '07-15').split('-').map(Number) : null;
+let simEpoch = null;
 function simDate() {
-  const d = beijingNow();
+  // review cameras freeze the sim clock like the wind (wind.js FROZEN): a live sun creeps ~7e-5 rad per wall-clock second and CSM's texel snapping then shifts the shadow grid a whole texel between two frames of the same shot
+  const d = beijingNow(FROZEN ? (simEpoch ??= Date.now()) : undefined);
+  if (FROZEN) d.setUTCMilliseconds(0);
   if (SL_DATE && timeMode !== 'auto') { d.setUTCMonth(SL_DATE[0] - 1, SL_DATE[1]); if (timeMode === 'dusk') { d.setUTCHours(19, 40, 0); return d; } }
   if (timeMode === 'noon') d.setUTCHours(12, 30, 0); // 12:30 北京
   if (timeMode === 'dusk') d.setUTCHours(17, 20, 0); // 17:20 北京
