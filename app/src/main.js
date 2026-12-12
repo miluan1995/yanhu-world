@@ -167,6 +167,10 @@ let bI = -1;
 // r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
 const HIDE = new Set(R13 && _WANT_SL ? (FB.hide || []) : []);
+const _w1HeroData = _Q0.get('w1hero') !== '0' ? await fetchJSON('wave1_hero_placements.json').catch(() => null) : null;
+const _w2HeroData = _Q0.get('w2hero') !== '0' ? await fetchJSON('wave2_hero_placements.json').catch(() => null) : null;
+const _w3HeroData = _Q0.get('w3hero') !== '0' ? await fetchJSON('wave3_hero_placements.json').catch(() => null) : null;
+const W1_HIDE = new Set([...(_w1HeroData && Array.isArray(_w1HeroData.hide_idx) ? _w1HeroData.hide_idx : []), ...(_w2HeroData && Array.isArray(_w2HeroData.hide_idx) ? _w2HeroData.hide_idx : []), ...(_w3HeroData && Array.isArray(_w3HeroData.hide_idx) ? _w3HeroData.hide_idx : [])]);
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 // ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m
@@ -198,6 +202,7 @@ if (KIT_MODE === 'slice') { const segs = [];
 const BLDG_DOOR = new Map(); window.__bldgDoor = BLDG_DOOR; let kitSliceN = 0;
 for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
+  if (W1_HIDE.has(bI)) { bIdx++; continue; }
   const BID = b0.id || ('N' + String(bI).padStart(5, '0'));   // stable building id (22 hand-placed boxes have no footprint id → index id)
   const fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
   const fBay = fac ? fac.bay : 3.4; let fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
@@ -349,6 +354,8 @@ const placement = (_WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT || _W
 if (placement) window.__yhPlacement = placement;
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
 if (_WANT_BUS) await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });   // M4 busstop: 运城现代公交候车亭（先于 civicbuildings/glbkit 占位）
+const _allHeroPlacements = [...(_w1HeroData?.placements || []), ...(_w2HeroData?.placements || []), ...(_w3HeroData?.placements || [])];
+if (_allHeroPlacements.length) { (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt, placements: _allHeroPlacements }); }
 if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY);   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
 if (_WANT_WAVE3) await (await import('./modules/civicbuildings.js')).init(scene, { atlas: _CITY_ATLAS, heightAt, lighting, placement });   // Wave-3: 10 栋 CC0-1.0 公共与商业建筑全城部署（先占位再由街具避让）
 if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
