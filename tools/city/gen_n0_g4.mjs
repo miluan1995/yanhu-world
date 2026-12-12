@@ -23,7 +23,7 @@ const W = 1024;
 const H = 1024;
 const BAND_M = 6.0;
 const URBAN_BAND_M = 24.0;
-const SOFT_ROADS = new Set(['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track', 'bridleway']);
+const SOFT_ROADS = new Set(['gujie', 'footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track', 'bridleway']);
 const LU_CH = { OLD: 0, COM: 0, CIV: 0, PARK: 1, GRN: 1, OPEN: 2, RES: 1, VIL: 2 };
 
 // Coordinate transform matching tools/city/plan_lib.py & data/plan/rules.json
@@ -302,13 +302,13 @@ for (let i = 0; i < W * H; i++) {
   if (res[i]) ch1[i] = 255;
 }
 
-// Cut out vehicular carriageways (hard roads) and N0 water ponds
+// Cut out strictly vehicular carriageways (stay inside asphalt ~0.55*r.w so sidewalk margins never bleed beige seams)
 const roads = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'roads.json'), 'utf8'));
 let cutRoads = 0;
 for (const r of roads) {
   if (SOFT_ROADS.has(r.c)) continue;
   cutRoads++;
-  strokePolylineWorld(cut, r.p, r.w || 7.0, 255);
+  strokePolylineWorld(cut, r.p, Math.max(2.0, (r.w || 7.0) * 0.55), 255);
 }
 
 const saltWaterPath = path.join(DATA_DIR, 'saltlake', 'water.json');

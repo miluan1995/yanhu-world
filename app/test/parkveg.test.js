@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
-import { PARK_VEG_SLOTS, encodeCrownAttributes } from '../src/modules/parkveg.js';
+import { PARK_VEG_SLOTS, encodeCrownAttributes, isValidSaltlakeWetlandPoint } from '../src/modules/parkveg.js';
 import { clearBuildingsByCentroid } from '../src/modules/citylandmarks.js';
+import { orientTowardNearestRoad } from '../src/modules/bgrade_interact.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
@@ -75,4 +76,24 @@ test('12 repacked 8C GLBs and shared bark WebPs exist within 1.5 MB budget', () 
   assert.ok(fs.existsSync(metaP), 'missing park_veg_v2_meta.json');
   total += fs.statSync(metaP).size;
   assert.ok(total <= 1.5 * 1024 * 1024, `park veg bundle ${total} exceeds 1.5 MB`);
+});
+
+test('orientTowardNearestRoad faces bus shelter (+Z) directly toward road carriageway', () => {
+  const roads = JSON.parse(fs.readFileSync(path.join(ROOT, 'app', 'public', 'data', 'roads.json'), 'utf8'));
+  // Hongqi West St bus shelter: raw_yaw = 0.400, nearest road centerline vector is (-2.75, -6.47)
+  const bx = -157.7, bz = -248.2;
+  const yaw = orientTowardNearestRoad(bx, bz, 0.40, roads);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const vx = -2.75, vz = -6.47, vl = Math.hypot(vx, vz);
+  const dot = fx * (vx / vl) + fz * (vz / vl);
+  assert.ok(dot > 0.95, `bus shelter +Z should face road (dot=${dot.toFixed(3)})`);
+});
+
+test('isValidSaltlakeWetlandPoint excludes viewing platform and 50m causeway', () => {
+  const feats = JSON.parse(fs.readFileSync(path.join(ROOT, 'app', 'public', 'data', 'saltlake', 'features.json'), 'utf8'));
+  const cw = JSON.parse(fs.readFileSync(path.join(ROOT, 'app', 'public', 'data', 'saltlake', 'causeway.json'), 'utf8'));
+  assert.equal(isValidSaltlakeWetlandPoint(1953.2, 2561.2, feats.platform, cw.cl, 38, 8), false, 'inside 58m platform');
+  assert.equal(isValidSaltlakeWetlandPoint(1926.0, 2543.0, feats.platform, cw.cl, 38, 8), false, 'on platform edge wall');
+  assert.equal(isValidSaltlakeWetlandPoint(1967.0, 2479.0, feats.platform, cw.cl, 38, 8), false, 'on causeway carriageway');
+  assert.equal(isValidSaltlakeWetlandPoint(1908.0, 2555.0, feats.platform, cw.cl, 38, 8), true, 'west shallow open water');
 });

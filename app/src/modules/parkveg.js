@@ -320,7 +320,31 @@ function mulberry(seed = 104729) {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
 
-export function initParkBiome(scene, {
+/**
+ * Strict spatial exclusion check for Salt Lake wetland vegetation:
+ * rejects points inside the r=58m circular viewing platform (+pad) or within the 50m causeway embankment (+pad).
+ */
+export function isValidSaltlakeWetlandPoint(x, z, platform, causewayCl, cwHalfExcl = 36, platPad = 6) {
+  if (platform?.edge?.length >= 2) {
+    const px = platform.edge[0], pz = platform.edge[1];
+    const minR = (Number(platform.r) || 58) + platPad;
+    if (Math.hypot(x - px, z - pz) < minR) return false;
+  }
+  if (Array.isArray(causewayCl) && causewayCl.length >= 2) {
+    const minSq = cwHalfExcl * cwHalfExcl;
+    for (let i = 0; i + 1 < causewayCl.length; i++) {
+      const [ax, az] = causewayCl[i], [bx, bz] = causewayCl[i + 1];
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+      if (l2 < 1e-6) continue;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+      const rx = ax + dx * t - x, rz = az + dz * t - z;
+      if (rx * rx + rz * rz < minSq) return false;
+    }
+  }
+  return true;
+}
+
+export async function initParkBiome(scene, {
   prototypes,
   groundAt,
   heightAt,
@@ -328,6 +352,7 @@ export function initParkBiome(scene, {
   pvegAnchors = null,
   slEnabled = false,
   roads = null,
+  base = './data/',
 } = {}) {
   if (!scene || !prototypes?.bySlot) return null;
   const root = new THREE.Group();
@@ -367,7 +392,7 @@ export function initParkBiome(scene, {
     pvegAnchors.planters.forEach((p, idx) => {
       const slot = idx % 2 === 0 ? 've.hongye_shinan' : 've.jinsen_nvzhen';
       const gy = sampleY(p.x, p.z);
-      push(slot, p.x, gy + 0.62, p.z, p.ry ?? rnd() * 6.283, (p.s || 1) * 0.64);
+      push(slot, p.x, gy + 0.56, p.z, p.ry ?? rnd() * 6.283, (p.s || 1) * 0.98);
     });
   }
 
@@ -414,41 +439,52 @@ export function initParkBiome(scene, {
     ['ve.maidong', 40],
   ], { minScale: 0.82, maxScale: 1.15 });
 
-  // 4) 盐湖圆形观景台周边湿地与堤岸 (仅 slEnabled 时启用)
+  // 4) 盐湖圆形观景台周边真实水面与堤岸 (严格读取 features.json 58m 平台 + causeway.json 50m 路堤避让)
   if (slEnabled) {
-    const cx = 1953.2, cz = 2561.2;
-    for (let k = 0; k < 96; k++) {
-      const ang = rnd() * Math.PI * 2;
-      const dist = 28 + rnd() * 44;
-      const x = cx + Math.cos(ang) * dist;
-      const z = cz + Math.sin(ang) * dist;
-      if (onRoad(x, z)) continue;
+    const cleanDataBase = base.endsWith('/') ? base : base + '/';
+    const [feats, cwData] = await Promise.all([
+      fetch(cleanDataBase + 'saltlake/features.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(cleanDataBase + 'saltlake/causeway.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    const platform = feats?.platform || { edge: [1983.98, 2542.27], r: 58.0, y: -41.0 };
+    const cwCl = cwData?.cl || null;
+    const wlY = (Number(cwData?.wl) || -44.25) - 0.03;
+    const pcx = platform.edge[0], pcz = platform.edge[1];
+    const minDist = (Number(platform.r) || 58) + 8;
+
+    // 西/西南侧开阔浅水区芦苇与碱蓬（严禁落上 58m 混凝土观景台或 50m 盐湖大道）
+    for (let k = 0; k < 140 && (buckets.get('ve.luwei')?.length || 0) < 90; k++) {
+      const ang = (145 + rnd() * 83) * (Math.PI / 180);
+      const dist = minDist + rnd() * 42;
+      const x = pcx + Math.cos(ang) * dist;
+      const z = pcz + Math.sin(ang) * dist;
+      if (onRoad(x, z) || !isValidSaltlakeWetlandPoint(x, z, platform, cwCl, 38, 8)) continue;
       const gy = sampleY(x, z);
-      if (gy > -43.3) continue; // 跳过高路堤顶面，只落水面浅滩
-      push('ve.luwei', x, -43.95, z, rnd() * 6.283, 0.85 + rnd() * 0.50);
+      if (gy > wlY + 0.45) continue;
+      push('ve.luwei', x, wlY, z, rnd() * 6.283, 0.88 + rnd() * 0.48);
     }
-    for (let k = 0; k < 72; k++) {
-      const ang = rnd() * Math.PI * 2;
-      const dist = 26 + rnd() * 34;
-      const x = cx + Math.cos(ang) * dist;
-      const z = cz + Math.sin(ang) * dist;
-      if (onRoad(x, z)) continue;
+    for (let k = 0; k < 120 && (buckets.get('ve.jianpeng')?.length || 0) < 72; k++) {
+      const ang = (145 + rnd() * 83) * (Math.PI / 180);
+      const dist = minDist + rnd() * 38;
+      const x = pcx + Math.cos(ang) * dist;
+      const z = pcz + Math.sin(ang) * dist;
+      if (onRoad(x, z) || !isValidSaltlakeWetlandPoint(x, z, platform, cwCl, 38, 8)) continue;
       const gy = sampleY(x, z);
-      if (gy > -43.3) continue;
-      push('ve.jianpeng', x, -43.95, z, rnd() * 6.283, 0.85 + rnd() * 0.45);
+      if (gy > wlY + 0.45) continue;
+      push('ve.jianpeng', x, wlY, z, rnd() * 6.283, 0.85 + rnd() * 0.45);
     }
-    // 周边盐湖堤岸斜坡垂柳与麦冬 (仅低于平台顶且高于水面的土坡带)
-    for (let k = 0; k < 180; k++) {
+    // 周边盐湖堤岸斜坡垂柳与麦冬（严守避让 58m 平台与 50m 盐湖大道路面，只落陆地斜坡）
+    for (let k = 0; k < 220; k++) {
       const ang = rnd() * Math.PI * 2;
-      const dist = 40 + rnd() * 140;
-      const x = cx + Math.cos(ang) * dist;
-      const z = cz + Math.sin(ang) * dist;
-      if (onRoad(x, z)) continue;
+      const dist = minDist + rnd() * 110;
+      const x = pcx + Math.cos(ang) * dist;
+      const z = pcz + Math.sin(ang) * dist;
+      if (onRoad(x, z) || !isValidSaltlakeWetlandPoint(x, z, platform, cwCl, 36, 8)) continue;
       const gy = sampleY(x, z);
-      if (gy >= -43.7 && gy <= -40.5) {
-        if ((buckets.get('ve.chuiliu')?.length || 0) < 16 && rnd() < 0.28) {
+      if (gy >= -43.6 && gy <= -40.8) {
+        if ((buckets.get('ve.chuiliu')?.length || 0) < 12 && rnd() < 0.25) {
           push('ve.chuiliu', x, gy, z, rnd() * 6.283, 0.85 + rnd() * 0.25);
-        } else if ((buckets.get('ve.maidong')?.length || 0) < 105) {
+        } else if ((buckets.get('ve.maidong')?.length || 0) < 36) {
           push('ve.maidong', x, gy, z, rnd() * 6.283, 0.85 + rnd() * 0.35);
         }
       }

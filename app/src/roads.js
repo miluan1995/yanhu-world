@@ -183,8 +183,8 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
       }
       continue;
     }
-    if (r.c === 'gujie') { stone.push(ribbon(pts, -hw, hw, LIFT.gujie, heightAt)); continue; }
-    if (['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track'].includes(r.c)) { walk.push(ribbon(pts, -hw, hw, LIFT[r.c] ?? 0.06, heightAt)); continue; }
+    if (r.c === 'gujie') { stone.push(ribbon(pts, -hw, hw, YCTEX ? 0.21 : LIFT.gujie, heightAt)); continue; }
+    if (['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track'].includes(r.c)) { (YCTEX ? stone : walk).push(ribbon(pts, -hw, hw, LIFT[r.c] ?? 0.06, heightAt)); continue; }
     const lift = 0.04 + (r.w / 1000);
     const P = PAIR && PAIR.get(r.id), hwE = P ? Math.min(hw, P.sep / 2 - 0.3) : hw;
     asphalt.push(ribbon(pts, -hwE, hwE, lift, heightAt));
@@ -211,15 +211,13 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
   if (YCTEX) {
     const wt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png');
     wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.ClampToEdgeWrapping; wt.wrapT = THREE.RepeatWrapping; wt.anisotropy = 8;
-    walkMat = ageMasonry(po(new THREE.MeshStandardMaterial({ map: wt, roughness: 0.88 }), -2), { kind: 'paving' });
+    walkMat = ageMasonry(po(new THREE.MeshStandardMaterial({ map: wt, color: 0xe0deda, roughness: 0.88 }), -2), { kind: 'paving' });
   } else walkMat = ageMasonry(po(pbr('pavement_04', 2.5), -2), { kind: 'paving' });
   add(walk, walkMat, 2);
-  // pass 2: 盬街 stone read brown (albedo view #666055 vs photo paving 正南 #7f838a / 北 #d1cfc9) → cool, lighter tint
+  // pass 2: 盬街 & 全城非交通道路统一为与 ground4 paving_grey 同源的青灰花岗岩方砖（不再混用青砖黑瓦建筑贴图或拉糊盲道图）
   let stoneM;
   if (YCTEX) {
-    const qt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/city/jinnan_qingbrick_graytile_1024_ai.png');
-    qt.colorSpace = THREE.SRGBColorSpace; qt.wrapS = qt.wrapT = THREE.RepeatWrapping; qt.repeat.set(0.28, 0.28); qt.anisotropy = 8;
-    stoneM = new THREE.MeshStandardMaterial({ map: qt, roughness: 0.88 });
+    stoneM = pbr('large_grey_tiles', 2.2, { color: 0xd4d3cf, roughness: 0.88 });
   } else { stoneM = pbr('large_grey_tiles', 2); stoneM.color.setRGB(0.74, 0.86, 1.07); }
   add(stone, ageMasonry(po(stoneM, -2), { kind: 'paving' }), 2);
   const kerbM = ageMasonry(new THREE.MeshStandardMaterial({ color: 0xa9a7a0, roughness: 0.9, side: THREE.DoubleSide }), { kind: 'kerb' });

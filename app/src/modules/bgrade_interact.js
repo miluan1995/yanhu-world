@@ -24,6 +24,76 @@ const VEH_SIG_GEO = {
   lens: new THREE.CylinderGeometry(0.085, 0.085, 0.23, 14).rotateX(Math.PI * 0.5),
 };
 const _UP_AXIS = new THREE.Vector3(0, 1, 0);
+const _roadGridCache = new WeakMap();
+
+function getRoadGrid(roads) {
+  let entry = _roadGridCache.get(roads);
+  if (entry) return entry;
+  const CELL = 80;
+  const grid = new Map();
+  const segs = [];
+  for (const r of roads) {
+    if (!r?.p || r.p.length < 2 || ((r.pw ?? r.w) || 0) < 6) continue;
+    for (let i = 0; i + 1 < r.p.length; i++) {
+      const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+      if (l2 < 0.25) continue;
+      const si = segs.length;
+      segs.push([ax, az, dx, dz, l2]);
+      const minX = Math.floor(Math.min(ax, bx) / CELL) - 1;
+      const maxX = Math.floor(Math.max(ax, bx) / CELL) + 1;
+      const minZ = Math.floor(Math.min(az, bz) / CELL) - 1;
+      const maxZ = Math.floor(Math.max(az, bz) / CELL) + 1;
+      for (let gx = minX; gx <= maxX; gx++) {
+        for (let gz = minZ; gz <= maxZ; gz++) {
+          const k = gx + ',' + gz;
+          let arr = grid.get(k);
+          if (!arr) { arr = []; grid.set(k, arr); }
+          arr.push(si);
+        }
+      }
+    }
+  }
+  entry = { CELL, grid, segs };
+  _roadGridCache.set(roads, entry);
+  return entry;
+}
+
+/**
+ * Resolve bus shelter / bin orientation so GLB front (+Z) strictly faces the nearest carriageway.
+ * master_plan_pack stores rawYaw away from road; old -PI/2 rotated fixtures sideways along sidewalk.
+ */
+export function orientTowardNearestRoad(x, z, rawYaw, roads) {
+  let yaw = rawYaw + Math.PI;
+  if (!Array.isArray(roads) || !roads.length) return yaw;
+  const { CELL, grid, segs } = getRoadGrid(roads);
+  const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+  let bestD2 = 28 * 28;
+  let vx = 0, vz = 0;
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      const arr = grid.get((cx + dx) + ',' + (cz + dz));
+      if (!arr) continue;
+      for (let i = 0; i < arr.length; i++) {
+        const s = segs[arr[i]];
+        const t = Math.max(0, Math.min(1, ((x - s[0]) * s[2] + (z - s[1]) * s[3]) / s[4]));
+        const rx = s[0] + s[2] * t - x;
+        const rz = s[1] + s[3] * t - z;
+        const d2 = rx * rx + rz * rz;
+        if (d2 > 0.01 && d2 < bestD2) {
+          bestD2 = d2;
+          vx = rx;
+          vz = rz;
+        }
+      }
+    }
+  }
+  if (vx !== 0 || vz !== 0) {
+    const dot = Math.sin(yaw) * vx + Math.cos(yaw) * vz;
+    if (dot < 0) yaw += Math.PI;
+  }
+  return yaw;
+}
 
 function lerpAngle(a, b, t) {
   let d = (b - a) % (Math.PI * 2);
@@ -594,7 +664,7 @@ export function initBGradeInteract({
           for (let i = 0; i + 2 < cell.bs.length; i += 3) {
             const x = cell.bs[i] * 0.1;
             const z = cell.bs[i + 1] * 0.1;
-            const yaw = cell.bs[i + 2] * 0.01 - Math.PI * 0.5;
+            const yaw = orientTowardNearestRoad(x, z, cell.bs[i + 2] * 0.01, roads);
             const d = Math.hypot(pos.x - x, pos.z - z);
             if (d < 180) candStop.push({ key: `bs-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
           }
@@ -604,7 +674,7 @@ export function initBGradeInteract({
           for (let i = 0; i + 2 < cell.b.length; i += 3) {
             const x = cell.b[i] * 0.1;
             const z = cell.b[i + 1] * 0.1;
-            const yaw = cell.b[i + 2] * 0.01 - Math.PI * 0.5;
+            const yaw = orientTowardNearestRoad(x, z, cell.b[i + 2] * 0.01, roads);
             const d = Math.hypot(pos.x - x, pos.z - z);
             if (d < 120) candBin.push({ key: `bin-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
           }
