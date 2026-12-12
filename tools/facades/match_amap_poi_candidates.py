@@ -13,7 +13,8 @@ BUILDING_NAME_FIELDS = ("verified_name", "official_name", "building_name", "name
 BUILDING_ADDRESS_FIELDS = ("verified_address", "official_address", "building_address", "address")
 
 def norm(value):
-    return re.sub(r"[\s，。·、（）()\-—_]+", "", str(value or "")).lower()
+    compact = "".join(str(value or "").split())
+    return re.sub(r"[，。·、（）()\\-—_]+", "", compact).lower()
 
 def score_candidate(building, poi):
     poi_name = norm(poi.get("name"))
