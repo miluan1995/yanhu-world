@@ -320,27 +320,42 @@ function mulberry(seed = 104729) {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
 
+function minDistToPolyline(x, z, pts) {
+  if (!Array.isArray(pts) || pts.length < 2) return Infinity;
+  let bestSq = Infinity;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+    if (l2 < 1e-6) continue;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    const rx = ax + dx * t - x, rz = az + dz * t - z;
+    const d2 = rx * rx + rz * rz;
+    if (d2 < bestSq) bestSq = d2;
+  }
+  return Math.sqrt(bestSq);
+}
+
 /**
  * Strict spatial exclusion check for Salt Lake wetland vegetation:
- * rejects points inside the r=58m circular viewing platform (+pad) or within the 50m causeway embankment (+pad).
+ * rejects points inside the r=58m circular viewing platform (+pad),
+ * within the 50m causeway embankment deck (cwDeckHalf >= 25.8m),
+ * or on the east rainbow dykeroad approach (dykeRoadPad >= 35m).
  */
-export function isValidSaltlakeWetlandPoint(x, z, platform, causewayCl, cwHalfExcl = 36, platPad = 6) {
+export function isValidSaltlakeWetlandPoint(
+  x,
+  z,
+  platform,
+  causewayCl,
+  dykeroadPts = null,
+  { cwDeckHalf = 25.8, platPad = 8, dykeRoadPad = 35 } = {},
+) {
   if (platform?.edge?.length >= 2) {
     const px = platform.edge[0], pz = platform.edge[1];
     const minR = (Number(platform.r) || 58) + platPad;
     if (Math.hypot(x - px, z - pz) < minR) return false;
   }
-  if (Array.isArray(causewayCl) && causewayCl.length >= 2) {
-    const minSq = cwHalfExcl * cwHalfExcl;
-    for (let i = 0; i + 1 < causewayCl.length; i++) {
-      const [ax, az] = causewayCl[i], [bx, bz] = causewayCl[i + 1];
-      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
-      if (l2 < 1e-6) continue;
-      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
-      const rx = ax + dx * t - x, rz = az + dz * t - z;
-      if (rx * rx + rz * rz < minSq) return false;
-    }
-  }
+  if (minDistToPolyline(x, z, causewayCl) < cwDeckHalf) return false;
+  if (dykeroadPts && minDistToPolyline(x, z, dykeroadPts) < dykeRoadPad) return false;
   return true;
 }
 
@@ -439,53 +454,85 @@ export async function initParkBiome(scene, {
     ['ve.maidong', 40],
   ], { minScale: 0.82, maxScale: 1.15 });
 
-  // 4) 盐湖圆形观景台周边真实水面与堤岸 (严格读取 features.json 58m 平台 + causeway.json 50m 路堤避让)
+  // 4) 盐湖生态生境：清空西侧天空之镜深水漂浮水草，只沿东侧 1:1.5 块石/植被护坡水岸线与远岸未淹没泥堤精准种植
   if (slEnabled) {
     const cleanDataBase = base.endsWith('/') ? base : base + '/';
-    const [feats, cwData] = await Promise.all([
+    const [feats, cwData, bankData, dykesData] = await Promise.all([
       fetch(cleanDataBase + 'saltlake/features.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
       fetch(cleanDataBase + 'saltlake/causeway.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(cleanDataBase + 'saltlake/bank.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(cleanDataBase + 'saltlake/dykes.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     const platform = feats?.platform || { edge: [1983.98, 2542.27], r: 58.0, y: -41.0 };
     const cwCl = cwData?.cl || null;
-    const wlY = (Number(cwData?.wl) || -44.25) - 0.03;
-    const pcx = platform.edge[0], pcz = platform.edge[1];
-    const minDist = (Number(platform.r) || 58) + 8;
+    const cwY = cwData?.y || null;
+    const dykeroadPts = feats?.dykeroad?.p || null;
+    const wl = Number(cwData?.wl) || -44.25;
+    const exclOpts = { cwDeckHalf: 25.8, platPad: 8, dykeRoadPad: 35 };
 
-    // 西/西南侧开阔浅水区芦苇与碱蓬（严禁落上 58m 混凝土观景台或 50m 盐湖大道）
-    for (let k = 0; k < 140 && (buckets.get('ve.luwei')?.length || 0) < 90; k++) {
-      const ang = (145 + rnd() * 83) * (Math.PI / 180);
-      const dist = minDist + rnd() * 42;
-      const x = pcx + Math.cos(ang) * dist;
-      const z = pcz + Math.sin(ang) * dist;
-      if (onRoad(x, z) || !isValidSaltlakeWetlandPoint(x, z, platform, cwCl, 38, 8)) continue;
-      const gy = sampleY(x, z);
-      if (gy > wlY + 0.45) continue;
-      push('ve.luwei', x, wlY, z, rnd() * 6.283, 0.88 + rnd() * 0.48);
+    // 生境 A：盐湖大道东侧护坡水岸线（紧抱护坡坡脚入水带，绝不进入西侧镜面湖心、路面或彩虹门路口）
+    if (Array.isArray(cwCl) && cwCl.length > 60) {
+      const ndviArr = bankData?.ndvi || [];
+      for (let i = 30; i < cwCl.length - 25; i++) {
+        const ndvi = ndviArr[i] ?? 0.4;
+        if (ndvi < 0.25) continue;
+        const a = cwCl[i - 1], b = cwCl[i + 1];
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        // 东侧外法线（与 saltlake.js 中负 o 侧一致）
+        const ex = (b[1] - a[1]) / L;
+        const ez = -(b[0] - a[0]) / L;
+        const baseY = Number(cwY?.[i] ?? cwData?.deck ?? -41.05);
+        const hgt = Math.max(0.5, baseY + 0.35 - wl);
+        const dToe = 25.0 + 1.5 * hgt;
+        const slopeY = (d) => baseY + 0.35 - (d - 25.0) / 1.5;
+
+        if ((buckets.get('ve.luwei')?.length || 0) < 104 && i % 2 === 0 && rnd() < 0.85) {
+          const d = dToe - 0.1 + rnd() * 1.4;
+          const x = cwCl[i][0] + ex * d, z = cwCl[i][1] + ez * d;
+          if (!onRoad(x, z) && isValidSaltlakeWetlandPoint(x, z, platform, cwCl, dykeroadPts, exclOpts)) {
+            push('ve.luwei', x, wl - 0.04, z, rnd() * 6.283, 0.82 + rnd() * 0.45);
+          }
+        }
+        if ((buckets.get('ve.jianpeng')?.length || 0) < 84 && i % 3 === 1 && rnd() < 0.85) {
+          const d = dToe - 1.5 + rnd() * 1.6;
+          const x = cwCl[i][0] + ex * d, z = cwCl[i][1] + ez * d;
+          if (!onRoad(x, z) && isValidSaltlakeWetlandPoint(x, z, platform, cwCl, dykeroadPts, exclOpts)) {
+            push('ve.jianpeng', x, Math.max(wl - 0.02, slopeY(d) - 0.05), z, rnd() * 6.283, 0.78 + rnd() * 0.42);
+          }
+        }
+        if (ndvi >= 0.40 && (buckets.get('ve.maidong')?.length || 0) < 46 && i % 4 === 2 && rnd() < 0.8) {
+          const d = 26.4 + rnd() * 2.0;
+          const x = cwCl[i][0] + ex * d, z = cwCl[i][1] + ez * d;
+          if (!onRoad(x, z) && isValidSaltlakeWetlandPoint(x, z, platform, cwCl, dykeroadPts, exclOpts)) {
+            push('ve.maidong', x, slopeY(d) - 0.06, z, rnd() * 6.283, 0.82 + rnd() * 0.32);
+          }
+        }
+        if (ndvi >= 0.42 && (buckets.get('ve.chuiliu')?.length || 0) < 10 && i % 18 === 0) {
+          const d = 27.6 + rnd() * 0.8;
+          const x = cwCl[i][0] + ex * d, z = cwCl[i][1] + ez * d;
+          if (!onRoad(x, z) && isValidSaltlakeWetlandPoint(x, z, platform, cwCl, dykeroadPts, exclOpts)) {
+            push('ve.chuiliu', x, slopeY(d) - 0.08, z, rnd() * 6.283, 0.78 + rnd() * 0.22);
+          }
+        }
+      }
     }
-    for (let k = 0; k < 120 && (buckets.get('ve.jianpeng')?.length || 0) < 72; k++) {
-      const ang = (145 + rnd() * 83) * (Math.PI / 180);
-      const dist = minDist + rnd() * 38;
-      const x = pcx + Math.cos(ang) * dist;
-      const z = pcz + Math.sin(ang) * dist;
-      if (onRoad(x, z) || !isValidSaltlakeWetlandPoint(x, z, platform, cwCl, 38, 8)) continue;
-      const gy = sampleY(x, z);
-      if (gy > wlY + 0.45) continue;
-      push('ve.jianpeng', x, wlY, z, rnd() * 6.283, 0.85 + rnd() * 0.45);
-    }
-    // 周边盐湖堤岸斜坡垂柳与麦冬（严守避让 58m 平台与 50m 盐湖大道路面，只落陆地斜坡）
-    for (let k = 0; k < 220; k++) {
-      const ang = rnd() * Math.PI * 2;
-      const dist = minDist + rnd() * 110;
-      const x = pcx + Math.cos(ang) * dist;
-      const z = pcz + Math.sin(ang) * dist;
-      if (onRoad(x, z) || !isValidSaltlakeWetlandPoint(x, z, platform, cwCl, 36, 8)) continue;
-      const gy = sampleY(x, z);
-      if (gy >= -43.6 && gy <= -40.8) {
-        if ((buckets.get('ve.chuiliu')?.length || 0) < 12 && rnd() < 0.25) {
-          push('ve.chuiliu', x, gy, z, rnd() * 6.283, 0.85 + rnd() * 0.25);
-        } else if ((buckets.get('ve.maidong')?.length || 0) < 36) {
-          push('ve.maidong', x, gy, z, rnd() * 6.283, 0.85 + rnd() * 0.35);
+
+    // 生境 B：远离堤路 >= 620 m 的未淹没盐田泥堤边缘碱蓬
+    if (Array.isArray(dykesData?.d) && cwCl) {
+      const dykeTop = (Number(dykesData.top) || -43.45) - 0.04;
+      let dykeSuaeda = 0;
+      for (const dItem of dykesData.d) {
+        if (dykeSuaeda >= 30) break;
+        const pts = dItem?.p || [];
+        if (pts.length < 3) continue;
+        if (!pts.every(([px, pz]) => minDistToPolyline(px, pz, cwCl) >= 620)) continue;
+        const step = Math.max(1, Math.floor(pts.length / 4));
+        for (let k = 0; k < pts.length && dykeSuaeda < 30; k += step) {
+          const [x, z] = pts[k];
+          if (!onRoad(x, z) && isValidSaltlakeWetlandPoint(x, z, platform, cwCl, dykeroadPts, exclOpts)) {
+            push('ve.jianpeng', x, dykeTop, z, rnd() * 6.283, 0.80 + rnd() * 0.40);
+            dykeSuaeda++;
+          }
         }
       }
     }

@@ -89,11 +89,12 @@ test('orientTowardNearestRoad faces bus shelter (+Z) directly toward road carria
   assert.ok(dot > 0.95, `bus shelter +Z should face road (dot=${dot.toFixed(3)})`);
 });
 
-test('isValidSaltlakeWetlandPoint excludes viewing platform and 50m causeway', () => {
+test('isValidSaltlakeWetlandPoint excludes viewing platform, 50m causeway, and dykeroad, while allowing east bank shoreline toe', () => {
   const feats = JSON.parse(fs.readFileSync(path.join(ROOT, 'app', 'public', 'data', 'saltlake', 'features.json'), 'utf8'));
   const cw = JSON.parse(fs.readFileSync(path.join(ROOT, 'app', 'public', 'data', 'saltlake', 'causeway.json'), 'utf8'));
-  assert.equal(isValidSaltlakeWetlandPoint(1953.2, 2561.2, feats.platform, cw.cl, 38, 8), false, 'inside 58m platform');
-  assert.equal(isValidSaltlakeWetlandPoint(1926.0, 2543.0, feats.platform, cw.cl, 38, 8), false, 'on platform edge wall');
-  assert.equal(isValidSaltlakeWetlandPoint(1967.0, 2479.0, feats.platform, cw.cl, 38, 8), false, 'on causeway carriageway');
-  assert.equal(isValidSaltlakeWetlandPoint(1908.0, 2555.0, feats.platform, cw.cl, 38, 8), true, 'west shallow open water');
+  const opts = { cwDeckHalf: 25.8, platPad: 8, dykeRoadPad: 35 };
+  assert.equal(isValidSaltlakeWetlandPoint(1953.2, 2561.2, feats.platform, cw.cl, feats.dykeroad.p, opts), false, 'inside 58m platform');
+  assert.equal(isValidSaltlakeWetlandPoint(1918.0, 2387.2, feats.platform, cw.cl, feats.dykeroad.p, opts), false, 'on causeway carriageway');
+  assert.equal(isValidSaltlakeWetlandPoint(2050.5, 2504.2, feats.platform, cw.cl, feats.dykeroad.p, opts), false, 'on rainbow arch dykeroad junction');
+  assert.equal(isValidSaltlakeWetlandPoint(1943.9, 2371.3, feats.platform, cw.cl, feats.dykeroad.p, opts), true, 'east embankment shoreline toe (30.3m east)');
 });
