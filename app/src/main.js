@@ -168,6 +168,8 @@ if (F1_REPLACE_REQUESTED) {
     root.name = 'F1_GLB_B03533';
     root.traverse(o => { if (o.isMesh) { o.userData.bldgId = 'B03533'; o.castShadow = true; o.receiveShadow = true; } });
     root.userData.bldgId = 'B03533';
+    // The exported sample is Z-up; rotate it into the city's Y-up world axes.
+    root.rotation.x = Math.PI / 2;
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     if (box.isEmpty() || ![box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z].every(Number.isFinite)) {
