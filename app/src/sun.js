@@ -1,5 +1,5 @@
 // Solar position (NOAA simplified). Returns altitude & azimuth (radians, azimuth from north, clockwise).
-export function beijingNow() { return new Date(Date.now() + 8 * 3600e3); } // fields read via getUTC* = 北京时间
+export function beijingNow(at = Date.now()) { return new Date(at + 8 * 3600e3); } // fields read via getUTC* = 北京时间
 export function sunPosition(bj, lat, lon) {
   const utc = new Date(bj.getTime() - 8 * 3600e3);
   const jd = utc.getTime() / 86400000 + 2440587.5, n = jd - 2451545.0;
