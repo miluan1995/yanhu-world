@@ -3,7 +3,9 @@ on:
   pull_request:
     paths:
       - 'tools/facades/fetch_amap_poi_evidence.py'
+      - 'tools/facades/match_amap_poi_candidates.py'
       - 'tools/facades/test_fetch_amap_poi_evidence.py'
+      - 'tools/facades/test_match_amap_poi_candidates.py'
       - 'docs/AMAP-POI-EVIDENCE.md'
       - '.github/workflows/amap-poi-evidence-tests.yml'
   push:
@@ -21,6 +23,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Offline coordinate-safety tests
-        run: python -m unittest tools.facades.test_fetch_amap_poi_evidence -v
-      - name: Tool selftest
-        run: python tools/facades/fetch_amap_poi_evidence.py --keywords selftest --out /tmp/unused.json --selftest
+        run: |
+          python -m unittest tools.facades.test_fetch_amap_poi_evidence tools.facades.test_match_amap_poi_candidates -v
+          python tools/facades/fetch_amap_poi_evidence.py --keywords selftest --out /tmp/unused.json --selftest
