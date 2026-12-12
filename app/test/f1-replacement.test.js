@@ -8,6 +8,7 @@ test('B03533 GLB replacement is opt-in and restricted to the sample ID', () => {
   assert.match(source, /get\('f1glb'\) === '1'/);
   assert.match(source, /BID === 'B03533'/);
   assert.match(source, /models\/f1\/B03533_sample_v5\.glb/);
+  assert.match(source, /root\.rotation\.x = Math\.PI \/ 2/);
 });
 
 test('failed GLB loading falls back to the original merged geometry', () => {
