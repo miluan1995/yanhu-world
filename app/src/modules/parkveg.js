@@ -20,18 +20,18 @@ export const PARK_VEG_SLOTS = [
 ];
 
 export const SLOT_GRADE = {
-  've.guohuai': { tint: [4.0, 3.4, 1.65], trans: [0.95, 1.10, 0.50], fill: 0.90, herb: false },
-  've.baila': { tint: [3.5, 3.0, 1.50], trans: [0.95, 1.12, 0.50], fill: 0.90, herb: false },
-  've.fatong': { tint: [3.8, 3.2, 1.55], trans: [0.95, 1.10, 0.50], fill: 0.90, herb: false },
-  've.yinxing': { tint: [3.4, 2.9, 1.35], trans: [1.05, 1.12, 0.45], fill: 0.92, herb: false },
-  've.nvzhen_tree': { tint: [4.2, 3.5, 1.90], trans: [0.85, 1.05, 0.55], fill: 0.88, herb: false },
-  've.xuesong': { tint: [4.8, 4.2, 2.50], trans: [0.80, 1.02, 0.60], fill: 0.85, herb: false },
-  've.hongye_shinan': { tint: [2.8, 2.1, 1.50], trans: [1.15, 0.72, 0.42], fill: 0.85, herb: true },
-  've.jinsen_nvzhen': { tint: [2.7, 2.4, 1.25], trans: [1.10, 1.08, 0.45], fill: 0.90, herb: true },
-  've.maidong': { tint: [3.6, 3.1, 1.65], trans: [0.90, 1.08, 0.50], fill: 0.88, herb: true },
-  've.chuiliu': { tint: [1.18, 1.12, 0.82], trans: [0.98, 1.15, 0.48], fill: 0.95, herb: false },
-  've.luwei': { tint: [1.12, 1.10, 0.92], trans: [1.05, 1.08, 0.58], fill: 0.92, herb: true },
-  've.jianpeng': { tint: [1.15, 1.08, 0.92], trans: [1.10, 0.85, 0.52], fill: 0.88, herb: true },
+  've.guohuai': { tint: [2.75, 2.35, 1.05], trans: [0.95, 1.10, 0.50], fill: 0.78, herb: false },
+  've.baila': { tint: [2.50, 2.15, 0.98], trans: [0.95, 1.12, 0.50], fill: 0.78, herb: false },
+  've.fatong': { tint: [2.65, 2.25, 1.02], trans: [0.95, 1.10, 0.50], fill: 0.78, herb: false },
+  've.yinxing': { tint: [2.55, 2.20, 0.95], trans: [1.05, 1.12, 0.45], fill: 0.80, herb: false },
+  've.nvzhen_tree': { tint: [2.95, 2.45, 1.25], trans: [0.85, 1.05, 0.55], fill: 0.76, herb: false },
+  've.xuesong': { tint: [3.40, 2.95, 1.65], trans: [0.80, 1.02, 0.60], fill: 0.75, herb: false },
+  've.hongye_shinan': { tint: [2.35, 1.75, 1.15], trans: [1.15, 0.72, 0.42], fill: 0.76, herb: true },
+  've.jinsen_nvzhen': { tint: [2.30, 2.00, 0.95], trans: [1.10, 1.08, 0.45], fill: 0.80, herb: true },
+  've.maidong': { tint: [2.50, 2.15, 1.05], trans: [0.90, 1.08, 0.50], fill: 0.78, herb: true },
+  've.chuiliu': { tint: [1.05, 0.98, 0.65], trans: [0.95, 1.12, 0.45], fill: 0.84, herb: false },
+  've.luwei': { tint: [1.02, 0.98, 0.78], trans: [1.02, 1.08, 0.52], fill: 0.82, herb: true },
+  've.jianpeng': { tint: [1.08, 1.00, 0.82], trans: [1.08, 0.85, 0.50], fill: 0.78, herb: true },
 };
 
 /**
@@ -108,11 +108,11 @@ export function createParkFoliageMaterial({
   normalMap = null,
   sunDir = new THREE.Vector3(0.4, 0.8, 0.3),
   windStrength = 0.14,
-  translucencyScale = 0.38,
+  translucencyScale = 0.28,
   translucencyColor = [0.95, 1.10, 0.50],
   albedoTint = [1, 1, 1],
-  zenithFill = 0.90,
-  aoFloor = 0.64,
+  zenithFill = 0.80,
+  aoFloor = 0.50,
 } = {}) {
   const uniforms = {
     uTime: { value: 0 },
@@ -321,35 +321,35 @@ function createBotanicalMaps(slot) {
     // Curved culms
     for (const c of culms) {
       const grd = g.createLinearGradient(0, S, 0, c.ty);
-      grd.addColorStop(0, 'rgb(64,84,40)');
-      grd.addColorStop(0.45, 'rgb(104,132,56)');
-      grd.addColorStop(1, 'rgb(142,166,76)');
+      grd.addColorStop(0, 'rgb(52,72,28)');
+      grd.addColorStop(0.45, 'rgb(86,114,40)');
+      grd.addColorStop(1, 'rgb(122,146,54)');
       g.strokeStyle = grd;
-      g.lineWidth = 2.6 + rnd() * 2.2;
+      g.lineWidth = 3.6 + rnd() * 2.4;
       g.beginPath(); g.moveTo(c.bx, c.by); g.quadraticCurveTo(c.mx, c.my, c.tx, c.ty); g.stroke();
-      strokeNormQuad(gn, c.bx, c.by, c.mx, c.my, c.tx, c.ty, 4.0, (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 0.4);
+      strokeNormQuad(gn, c.bx, c.by, c.mx, c.my, c.tx, c.ty, 5.0, (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 0.4);
     }
-    // Long arching tapered lanceolate reed blades (smooth quadratic ribbons, no rigid sticks)
-    for (let b = 0; b < 94; b++) {
+    // Long arching tapered lanceolate reed blades (plump multi-pixel ribbons for clean mip retention)
+    for (let b = 0; b < 112; b++) {
       const c = culms[b % culms.length];
-      const t0 = 0.14 + rnd() * 0.66;
+      const t0 = 0.12 + rnd() * 0.68;
       const [sx, sy] = qPt(c, t0);
       const dir = (b % 2 ? 1 : -1) * (0.7 + rnd() * 0.6);
-      const len = S * (0.14 + rnd() * 0.18);
+      const len = S * (0.15 + rnd() * 0.19);
       const ex = sx + dir * len;
-      const ey = sy - len * (0.16 + rnd() * 0.30) + len * 0.34;
+      const ey = sy - len * (0.14 + rnd() * 0.28) + len * 0.34;
       const cx = sx + dir * len * 0.52;
       const cy = sy - len * (0.34 + rnd() * 0.20);
       const mx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
       const my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
-      const bw = 4.2 + rnd() * 3.0;
+      const bw = 6.5 + rnd() * 3.8;
       const dx = ex - sx, dy = ey - sy, dl = Math.hypot(dx, dy) || 1;
       const px = (-dy / dl) * bw * 0.5, py = (dx / dl) * bw * 0.5;
       const gr = g.createLinearGradient(sx, sy, ex, ey);
-      const tone = 0.90 + rnd() * 0.22;
-      gr.addColorStop(0, `rgb(${Math.round(88 * tone)},${Math.round(114 * tone)},${Math.round(46 * tone)})`);
-      gr.addColorStop(0.55, `rgb(${Math.round(132 * tone)},${Math.round(158 * tone)},${Math.round(64 * tone)})`);
-      gr.addColorStop(1, `rgb(${Math.round(166 * tone)},${Math.round(186 * tone)},${Math.round(84 * tone)})`);
+      const tone = 0.88 + rnd() * 0.24;
+      gr.addColorStop(0, `rgb(${Math.round(64 * tone)},${Math.round(92 * tone)},${Math.round(32 * tone)})`);
+      gr.addColorStop(0.55, `rgb(${Math.round(104 * tone)},${Math.round(134 * tone)},${Math.round(46 * tone)})`);
+      gr.addColorStop(1, `rgb(${Math.round(138 * tone)},${Math.round(162 * tone)},${Math.round(58 * tone)})`);
       g.fillStyle = gr;
       g.beginPath();
       g.moveTo(sx, sy);
@@ -358,33 +358,33 @@ function createBotanicalMaps(slot) {
       g.fill();
       strokeNormQuad(gn, sx, sy, mx, my, ex, ey, bw * 1.1, (rnd() - 0.5) * 1.1, (rnd() - 0.5) * 0.9);
     }
-    // Feathery wheat-gold / warm ivory reed panicle plumes (芦花穗)
+    // Feathery wheat-tan reed panicle plumes (芦花穗 — natural warm wheat-gold, not bleached white)
     for (const c of culms) {
       if (!c.plume) continue;
-      const ph = S * (0.075 + rnd() * 0.055);
+      const ph = S * (0.08 + rnd() * 0.055);
       const leanP = (rnd() - 0.45) * 18;
-      g.strokeStyle = 'rgb(154,140,104)';
-      g.lineWidth = 2.2;
+      g.strokeStyle = 'rgb(138,120,82)';
+      g.lineWidth = 2.8;
       g.beginPath(); g.moveTo(c.tx, c.ty); g.quadraticCurveTo(c.tx + leanP * 0.4, c.ty - ph * 0.5, c.tx + leanP, c.ty - ph); g.stroke();
-      for (let k = 0; k < 24; k++) {
-        const u = k / 24;
+      for (let k = 0; k < 26; k++) {
+        const u = k / 26;
         const ax = c.tx + leanP * u * 0.7;
         const ay = c.ty - ph * u;
         const spread = (rnd() - 0.5) * (24 * (1 - u * 0.55) + 8);
         const reach = (14 + rnd() * 20) * (1 - u * 0.35);
         const tx = ax + spread + leanP * 0.35;
         const ty = ay - reach * (0.55 + rnd() * 0.35);
-        const lum = Math.round(196 + u * 34 + rnd() * 18);
-        g.strokeStyle = `rgb(${Math.min(255, lum + 10)},${Math.min(255, lum - 2)},${Math.min(255, Math.round(lum * 0.78))})`;
-        g.lineWidth = 1.6 + rnd() * 1.4;
+        const lum = Math.round(166 + u * 26 + rnd() * 16);
+        g.strokeStyle = `rgb(${Math.min(220, lum + 14)},${Math.min(205, lum - 4)},${Math.min(165, Math.round(lum * 0.68))})`;
+        g.lineWidth = 2.4 + rnd() * 1.8;
         g.beginPath();
         g.moveTo(ax, ay);
         g.quadraticCurveTo(ax + spread * 0.45, ay - reach * 0.75, tx, ty);
         g.stroke();
-        strokeNormQuad(gn, ax, ay, ax + spread * 0.45, ay - reach * 0.75, tx, ty, 2.2, (rnd() - 0.5) * 0.8, -0.35);
+        strokeNormQuad(gn, ax, ay, ax + spread * 0.45, ay - reach * 0.75, tx, ty, 3.0, (rnd() - 0.5) * 0.8, -0.35);
       }
     }
-    return { map: buildGltfCoverageTexture(cv, 0.42), normalMap: makeNormalCanvasTex(cn) };
+    return { map: buildGltfCoverageTexture(cv, 0.40), normalMap: makeNormalCanvasTex(cn) };
   }
 
   if (slot === 've.chuiliu') {
@@ -401,8 +401,8 @@ function createBotanicalMaps(slot) {
       g.fillStyle = gr;
       g.beginPath();
       g.moveTo(0, 0);
-      g.quadraticCurveTo(len * 0.42, -wid * 0.55, len, len * 0.08);
-      g.quadraticCurveTo(len * 0.42, wid * 0.55, 0, 0);
+      g.quadraticCurveTo(len * 0.42, -wid * 0.65, len, 0);
+      g.quadraticCurveTo(len * 0.42, wid * 0.65, 0, 0);
       g.fill();
       g.restore();
 
@@ -412,45 +412,44 @@ function createBotanicalMaps(slot) {
         const nl = Math.hypot(nx, ny, 1);
         gn.save(); gn.translate(x, y); gn.rotate(ang);
         gn.fillStyle = `rgb(${Math.round((nx / nl * 0.5 + 0.5) * 255)},${Math.round((-ny / nl * 0.5 + 0.5) * 255)},${Math.round((1 / nl * 0.5 + 0.5) * 255)})`;
-        gn.beginPath(); gn.ellipse(len * 0.48, sd * wid * 0.24, len * 0.5, wid * 0.26, 0, 0, Math.PI * 2); gn.fill();
+        gn.beginPath(); gn.ellipse(len * 0.48, sd * wid * 0.25, len * 0.5, wid * 0.28, 0, 0, Math.PI * 2); gn.fill();
         gn.restore();
       }
     };
-    const tendrils = 22;
-    for (let dPass = 0; dPass < 2; dPass++) {
-      const count = dPass === 0 ? 10 : 12;
+    // Lush cascading willow tendrils across 3 depth tiers + bold multi-pixel willow leaves (cov ~0.46)
+    for (let dPass = 0; dPass < 3; dPass++) {
+      const count = dPass === 0 ? 12 : 14;
       for (let t = 0; t < count; t++) {
-        const bx = S * (0.06 + 0.88 * (t + 0.2 + rnd() * 0.6) / count);
-        const by = S * (0.0 + rnd() * 0.09);
+        const bx = S * (0.05 + 0.90 * (t + 0.15 + rnd() * 0.7) / count);
+        const by = S * (0.0 + rnd() * 0.10);
         const edgeFade = Math.abs(bx / S - 0.5) * 2;
-        const drop = S * (0.62 + 0.34 * (1 - 0.35 * edgeFade) * (0.6 + 0.4 * rnd()));
-        const sway = (rnd() - 0.5) * 28;
+        const drop = S * (0.58 + 0.38 * (1 - 0.30 * edgeFade) * (0.55 + 0.45 * rnd()));
+        const sway = (rnd() - 0.5) * 32;
         const ex = bx + sway;
         const ey = Math.min(S - 4, by + drop);
-        const mx = bx + sway * 0.4 + (rnd() - 0.5) * 18;
+        const mx = bx + sway * 0.42 + (rnd() - 0.5) * 18;
         const my = by + drop * 0.5;
-        g.strokeStyle = dPass === 0 ? 'rgb(88,112,44)' : 'rgb(116,144,54)';
-        g.lineWidth = dPass === 0 ? 1.8 : 2.1;
+        g.strokeStyle = dPass === 0 ? 'rgb(62,86,32)' : dPass === 1 ? 'rgb(88,118,42)' : 'rgb(112,144,50)';
+        g.lineWidth = dPass === 0 ? 2.4 : 2.8;
         g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
-        const nLeaves = 20 + Math.floor(rnd() * 10);
+        const nLeaves = 26 + Math.floor(rnd() * 12);
         for (let k = 0; k < nLeaves; k++) {
-          const u = 0.04 + 0.94 * k / Math.max(1, nLeaves - 1);
+          const u = 0.02 + 0.96 * k / Math.max(1, nLeaves - 1);
           const mt = 1 - u;
           const lx = mt * mt * bx + 2 * mt * u * mx + u * u * ex;
           const ly = mt * mt * by + 2 * mt * u * my + u * u * ey;
           const sd = k % 2 ? 1 : -1;
-          const ang = Math.PI * 0.5 + sd * (0.38 + rnd() * 0.46);
-          const len = (20 + rnd() * 16) * (0.85 + 0.25 * Math.sin(u * Math.PI));
-          const wid = 5.4 + rnd() * 2.6;
-          const bright = dPass === 0 ? 0.78 : (0.98 + u * 0.14 + rnd() * 0.18);
-          const c0 = `rgb(${Math.round(108 * bright)},${Math.round(138 * bright)},${Math.round(48 * bright)})`;
-          const c1 = `rgb(${Math.min(235, Math.round(166 * bright))},${Math.min(245, Math.round(192 * bright))},${Math.min(180, Math.round(74 * bright))})`;
+          const ang = Math.PI * 0.5 + sd * (0.35 + rnd() * 0.50);
+          const len = (26 + rnd() * 18) * (0.88 + 0.22 * Math.sin(u * Math.PI));
+          const wid = 10.5 + rnd() * 5.0;
+          const bright = dPass === 0 ? 0.68 : dPass === 1 ? (0.88 + u * 0.12 + rnd() * 0.14) : (1.0 + u * 0.14 + rnd() * 0.16);
+          const c0 = `rgb(${Math.round(82 * bright)},${Math.round(112 * bright)},${Math.round(36 * bright)})`;
+          const c1 = `rgb(${Math.min(220, Math.round(138 * bright))},${Math.min(230, Math.round(166 * bright))},${Math.min(140, Math.round(54 * bright))})`;
           drawWillowLeaf(lx, ly, ang, len, wid, c0, c1, (rnd() - 0.5) * 1.1, (rnd() - 0.5) * 1.1);
         }
       }
     }
-    void tendrils;
-    return { map: buildGltfCoverageTexture(cv, 0.44), normalMap: makeNormalCanvasTex(cn) };
+    return { map: buildGltfCoverageTexture(cv, 0.42), normalMap: makeNormalCanvasTex(cn) };
   }
 
   if (slot === 've.jianpeng') {
@@ -858,20 +857,20 @@ export async function initParkBiome(scene, {
         if ((buckets.get('ve.luwei')?.length || 0) < 168 && i % 3 === 0 && rnd() < 0.85) {
           const clumpN = 2 + Math.floor(rnd() * 3);
           for (let c = 0; c < clumpN && (buckets.get('ve.luwei')?.length || 0) < 168; c++) {
-            const d = dToe - 0.35 + rnd() * 1.55;
+            const d = dToe + 0.05 + rnd() * 1.15;
             const along = (rnd() - 0.5) * 1.8;
             const x = cwCl[i][0] + ex * d + tx * along;
             const z = cwCl[i][1] + ez * d + tz * along;
             if (!onRoad(x, z) && isValidSaltlakeWetlandPoint(x, z, platform, cwCl, dykeroadPts, exclOpts)) {
-              push('ve.luwei', x, wl - 0.12, z, rnd() * 6.283, 0.72 + rnd() * 0.56);
+              push('ve.luwei', x, wl - 0.34, z, rnd() * 6.283, 0.74 + rnd() * 0.52);
             }
           }
         }
         if ((buckets.get('ve.jianpeng')?.length || 0) < 96 && i % 3 === 1 && rnd() < 0.88) {
-          const d = dToe - 1.7 + rnd() * 1.5;
+          const d = dToe - 1.85 + rnd() * 1.35;
           const x = cwCl[i][0] + ex * d, z = cwCl[i][1] + ez * d;
           if (!onRoad(x, z) && isValidSaltlakeWetlandPoint(x, z, platform, cwCl, dykeroadPts, exclOpts)) {
-            push('ve.jianpeng', x, Math.max(wl - 0.02, slopeY(d) - 0.05), z, rnd() * 6.283, 0.80 + rnd() * 0.45);
+            push('ve.jianpeng', x, slopeY(d) - 0.04, z, rnd() * 6.283, 0.78 + rnd() * 0.42);
           }
         }
         if (ndvi >= 0.38 && (buckets.get('ve.maidong')?.length || 0) < 52 && i % 4 === 2 && rnd() < 0.82) {
