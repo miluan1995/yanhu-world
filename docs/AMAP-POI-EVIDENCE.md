@@ -11,7 +11,7 @@ After collecting a local snapshot, run:
       --pois /path/to/local-amap-poi.json \
       --out /tmp/amap-poi-candidates.csv
 
-Current matching is intentionally conservative: it emits category-keyword candidates for manual review only. The 69-row register has no verified POI name/address field, so proximity or identity must not be inferred. No GCJ-02/WGS84 spatial join is performed.
+Matching requires a verified building name or address field (when available) to overlap the POI name/address. Category compatibility alone is explicitly rejected because it creates false cross-building associations. The current 69-row register has no verified POI name/address fields, so the expected result is zero candidates until independently sourced names/addresses are added. No GCJ-02/WGS84 spatial join is performed.
 
 ## Guardrails
 
