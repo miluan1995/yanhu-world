@@ -62,6 +62,7 @@ for (const s of list) {
     // 300 s on every shot). GPU mode waits for 'load', then for the page's own requests to be quiet for 2 s (max 120 s; still-pending
     // URLs logged in r.net_pending); the frame / tile / calibration waits below then cover readiness as before. SwiftShader unchanged.
     const inflight = new Map(); if (GPU) { p.on('request', (q) => inflight.set(q, Date.now())); const done = (q) => inflight.delete(q); p.on('requestfinished', done); p.on('requestfailed', done); }
+    const f1AssetEvents = []; p.on('response', (res) => { if (/B03533_sample_v5\.glb/.test(res.url())) f1AssetEvents.push({ url: res.url(), status: res.status() }); }); p.on('requestfailed', (req) => { if (/B03533_sample_v5\.glb/.test(req.url())) f1AssetEvents.push({ url: req.url(), failed: req.failure()?.errorText || 'failed' }); });
     await p.goto(url, { waitUntil: GPU ? 'load' : 'networkidle0', timeout: 300000 }).catch((e) => { if (!/Navigation timeout/.test(String(e))) throw e; r.nav_timeout = true; }); r.load_s = T();
     if (GPU) { const s0 = Date.now(); let quiet = 0; while (Date.now() - s0 < 120000 && quiet < 2) { quiet = inflight.size ? 0 : quiet + 1; await sleep(1000); }
       r.net_wait_s = T(); if (inflight.size) r.net_pending = [...inflight].slice(0, 10).map(([q, t]) => `${((Date.now() - t) / 1000).toFixed(0)}s ${q.url().slice(0, 160)}`); }
@@ -106,7 +107,7 @@ for (const s of list) {
       r.veh1 = await vs(); }
     const dts = await p.evaluate(() => window.__dts.slice(-30)); r.frame_ms = dts; r.median_frame_ms = [...dts].sort((a, b) => a - b)[dts.length >> 1];
     r.fps_est = r.median_frame_ms ? +(1000 / r.median_frame_ms).toFixed(2) : null;
-    r.draw = await p.evaluate(() => window.__yhDraw || null); r.glErrors = logs.filter(l => /GL_INVALID|GL ERROR|WebGL: |CONTEXT_LOST/i.test(l)).length;   // r5: draw calls of the last frame (shadow+mirror+main+post)
+    r.f1Glb = await p.evaluate(() => window.__f1GlbReplacement || null); r.f1AssetEvents = f1AssetEvents; r.draw = await p.evaluate(() => window.__yhDraw || null); r.glErrors = logs.filter(l => /GL_INVALID|GL ERROR|WebGL: |CONTEXT_LOST/i.test(l)).length;   // r5: draw calls of the last frame (shadow+mirror+main+post)
     r.hist = await p.evaluate(() => window.__yhHist || null);
     r.city = await p.evaluate(() => window.__cityStats || null); r.streets = await p.evaluate(() => window.__streetsStats || null);   // street pipeline (?streets=1)
     r.diag = await p.evaluate(() => (window.__yhDiag ? window.__yhDiag() : null)).catch((e) => String(e).slice(0, 200));   // city-4: meshes in view / casters per root   // city-1: bytes streamed, tiles per LOD

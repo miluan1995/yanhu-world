@@ -2,6 +2,7 @@
 // Real terrain + OSM roads (baked ground) + extruded Overture/GloBFP footprints, third-person walk.
 import './wxpreset.js';   // r9: ?wx= weather preset fills query defaults first (must stay the first import)
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Lighting } from './lighting.js';
 import { buildProps } from './props.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -157,6 +158,28 @@ const SHOTQ = new URLSearchParams(location.search).get('shot');
 // a changed number rebuilds that building's height + facade grid on reload. ?bfl=0 ignores the table.
 const BFL = new URLSearchParams(location.search).get('bfl') !== '0' ? (await fetchJSON('bldg_floors.json').catch(() => null))?.b : null;
 const LDB = SHOTQ === 'lookdev_bldg' && FAC ? lookdevBuildings(heightAt) : [];
+// F1 sample replacement is opt-in and restricted to the audited sample ID.
+const F1_REPLACE_REQUESTED = new URLSearchParams(location.search).get('f1glb') === '1';
+let F1_REPLACEMENT = null;
+if (F1_REPLACE_REQUESTED) {
+  try {
+    const gltf = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'models/f1/B03533_sample_v5.glb');
+    const root = gltf.scene;
+    root.name = 'F1_GLB_B03533';
+    root.traverse(o => { if (o.isMesh) { o.userData.bldgId = 'B03533'; o.castShadow = true; o.receiveShadow = true; } });
+    root.userData.bldgId = 'B03533';
+    // The exported sample is Z-up; rotate it into the city's Y-up world axes.
+    root.rotation.x = Math.PI / 2;
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    if (box.isEmpty() || ![box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z].every(Number.isFinite)) {
+      throw new Error('B03533 GLB has empty or non-finite bounds');
+    }
+    F1_REPLACEMENT = root;
+  } catch (e) {
+    console.warn('F1 GLB replacement unavailable; using original B03533 chunk geometry', e);
+  }
+}
 const kitWalls = [];
 // module-m4 slice mode (?bkit=slice): only buildings whose footprint centroid is within KIT_SLICE.dist m of the slice street's OSM
 // centrelines (红旗街) get the kit; aFac.y + 2 marks them for the shader
@@ -239,7 +262,7 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   if (R13) { const cnt = gR.attributes.position.count, k0 = cnt - kit.v.length / 3, ar = new Float32Array(cnt * 3), cols = gR.attributes.color.array;
     ar.set(kit.r, k0 * 3); cols.set(kit.c, k0 * 3); gR.setAttribute('aRoof', new THREE.BufferAttribute(ar, 3)); }
   const cx = p[0][0], cz = p[0][1], key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
-  if (!STH.has(b0.id)) { const ch = chunks.get(key) || chunks.set(key, { r: [], w: [], z: [], ri: [], wi: [], zi: [] }).get(key), wk = b.f === 'zl13' ? 'z' : 'w';
+  if (!STH.has(b0.id) && !(F1_REPLACEMENT && BID === 'B03533')) { const ch = chunks.get(key) || chunks.set(key, { r: [], w: [], z: [], ri: [], wi: [], zi: [] }).get(key), wk = b.f === 'zl13' ? 'z' : 'w';
     ch.r.push(gR); ch.ri.push(BID); ch[wk].push(gW); ch[wk + 'i'].push(BID); } else { gR.dispose(); gW.dispose(); }
   { const se = FB && FB.se && FB.se[bI];   // entrance anchor (phase 2)
     if (se && se.length) { const k = se[0], a = p[k], q = p[(k + 1) % p.length]; let A2 = 0; for (let j = 0; j < p.length; j++) { const u = p[j], v = p[(j + 1) % p.length]; A2 += u[0] * v[1] - v[0] * u[1]; }
@@ -279,8 +302,13 @@ for (const { r, w, z, ri, wi, zi } of chunks.values()) {
   }
 }
 // phase-2 pick: footprint id of the building a raycast hit on a merged chunk (binary search in the id → range map)
-window.__bldgAt = (mesh, faceIndex) => { const B = mesh?.userData?.bldg; if (!B) return null; const v = faceIndex * 3; let lo = 0, hi = B.start.length - 1;
+window.__bldgAt = (mesh, faceIndex) => { const B = mesh?.userData?.bldg; if (!B) return mesh?.userData?.bldgId || null; const v = faceIndex * 3; let lo = 0, hi = B.start.length - 1;
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (B.start[mid] <= v) lo = mid; else hi = mid - 1; } return B.ids[lo]; };
+if (F1_REPLACEMENT) {
+  scene.add(F1_REPLACEMENT);
+  const bb = new THREE.Box3().setFromObject(F1_REPLACEMENT);
+  window.__f1GlbReplacement = { id: 'B03533', active: true, bounds: { min: bb.min.toArray(), max: bb.max.toArray() } };
+} else window.__f1GlbReplacement = { id: 'B03533', active: false, fallback: 'merged-city-chunk' };
 prog(0.75, '地标（钟楼 / 鼓楼 占位）');
 const landmarks = await fetchJSON('landmarks.json');
 const lmCollide = await buildLandmarks(scene, landmarks, renderer);
