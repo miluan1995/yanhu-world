@@ -1,25 +1,22 @@
-# AMap POI evidence ingestion
+# AMap POI evidence ingestion and candidate review
 
-Supplementary identity evidence only. This is not a replacement for OSM, cadastral records, survey control, or street-level photos.
+The collector is supplementary identity evidence only. It preserves AMap POI coordinates as GCJ-02 and does not modify project WGS84 geometry.
 
-## Run locally
+## Candidate matching (read-only)
 
-Set a freshly rotated Web Service key in the process environment. Never put it in source, command-line arguments, committed environment files, screenshots, or logs.
+After collecting a local snapshot, run:
 
-    export AMAP_KEY='...'
-    python tools/facades/fetch_amap_poi_evidence.py --keywords "学校" --region "运城市盐湖区" --out /tmp/yuncheng-schools-amap.json
+    python tools/facades/match_amap_poi_candidates.py \
+      --buildings tools/facades/special_buildings_69.csv \
+      --pois /path/to/local-amap-poi.json \
+      --out /tmp/amap-poi-candidates.csv
 
-Run focused keywords separately (学校、医院、工业园、工厂、政府机构、文化设施). One keyword/region run is capped at 200 deduplicated records. Review API quota and terms before repeated or production use.
+Current matching is intentionally conservative: it emits category-keyword candidates for manual review only. The 69-row register has no verified POI name/address field, so proximity or identity must not be inferred. No GCJ-02/WGS84 spatial join is performed.
 
-## Coordinate and evidence rules
+## Guardrails
 
-- AMap Web Service POI coordinates are GCJ-02. The tool preserves the original coordinate string and labels parsed values longitude_gcj02 / latitude_gcj02.
-- Never pass these values to app/src/map/mapmath.js: the project map frame uses WGS84 longitude/latitude. Never overwrite building footprints, centres, or GLB placement.
-- Names, categories and addresses are identity clues only. A POI match does not prove which footprint is the named facility, ownership, floors, height, or facade.
-- Any future GCJ-02 to WGS84 approximation must be separately reviewed, explicitly approximate, and used only for shortlist matching—not survey control or geometry edits.
-- Do not commit fetched snapshots by default. Keep them local and record query, retrieval time, coordinate system, and review decision.
-
-## Offline tests
-
-    python -m unittest tools.facades.test_fetch_amap_poi_evidence -v
-    python tools/facades/fetch_amap_poi_evidence.py --keywords selftest --out /tmp/unused.json --selftest
+- Read Web Service key only from AMAP_KEY environment variable.
+- Never commit fetched POI snapshots by default.
+- AMap coordinates remain GCJ-02; never feed them into project WGS84 map transforms or geometry.
+- A POI candidate cannot confirm building identity, ownership, height, floor count, facade, or GLB correctness.
+- Confirm a match only after independent evidence such as official address/building register, cadastral mapping, georeferenced street imagery, or survey control.
