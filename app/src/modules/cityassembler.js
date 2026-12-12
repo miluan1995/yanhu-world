@@ -451,16 +451,25 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
           }
         });
         const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Yax = new THREE.Vector3(0, 1, 0);
-        const pos = new THREE.Vector3(), scl = new THREE.Vector3();
+        const pos = new THREE.Vector3(), scl = new THREE.Vector3(), colS = new THREE.Color();
+        const hashS = (n) => {
+          const v = Math.sin((n + 1) * 12.9898 + key.length * 78.233) * 43758.5453;
+          return v - Math.floor(v);
+        };
         for (const [asset, pts] of [[pvHongye, ptsA], [pvJinsen, ptsB]]) {
           if (!pts.length) continue;
           const imS = new THREE.InstancedMesh(asset.crownGeo, asset.leafMat, pts.length);
+          imS.userData.noAO = true;
           pts.forEach(([x, y, z, yaw, sc], idx) => {
             q.setFromAxisAngle(Yax, yaw);
             M.compose(pos.set(x, y, z), q, scl.set(sc, sc, sc));
             imS.setMatrixAt(idx, M);
+            const h1 = hashS(idx * 3), h2 = hashS(idx * 3 + 1), h3 = hashS(idx * 3 + 2);
+            imS.setColorAt(idx, colS.setRGB(0.93 + h1 * 0.14, 0.93 + h2 * 0.14, 0.90 + h3 * 0.14));
           });
           imS.receiveShadow = true;
+          imS.instanceMatrix.needsUpdate = true;
+          if (imS.instanceColor) imS.instanceColor.needsUpdate = true;
           imS.computeBoundingSphere();
           grp.add(imS);
         }
@@ -523,10 +532,14 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
           imC.setMatrixAt(idx, M);
           if (!asset.isParkVeg) {
             imC.setColorAt(idx, col.setHSL(hh + (rnd() - 0.5) * 0.03, ss, ll * (0.9 + rnd() * 0.2)));
+          } else {
+            imC.setColorAt(idx, col.setRGB(0.92 + rnd() * 0.18, 0.93 + rnd() * 0.16, 0.88 + rnd() * 0.14));
           }
         });
         imT.receiveShadow = true;
         imC.receiveShadow = true;
+        imC.userData.noAO = true;
+        if (imC.instanceColor) imC.instanceColor.needsUpdate = true;
         imT.computeBoundingSphere();
         imC.computeBoundingSphere();
         grp.add(imT, imC);

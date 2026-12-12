@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
-import { PARK_VEG_SLOTS, encodeCrownAttributes, isValidSaltlakeWetlandPoint } from '../src/modules/parkveg.js';
+import {
+  PARK_VEG_SLOTS,
+  SLOT_GRADE,
+  encodeCrownAttributes,
+  createParkFoliageMaterial,
+  isValidSaltlakeWetlandPoint,
+} from '../src/modules/parkveg.js';
 import { clearBuildingsByCentroid } from '../src/modules/citylandmarks.js';
 import { orientTowardNearestRoad } from '../src/modules/bgrade_interact.js';
 
@@ -97,4 +103,54 @@ test('isValidSaltlakeWetlandPoint excludes viewing platform, 50m causeway, and d
   assert.equal(isValidSaltlakeWetlandPoint(1918.0, 2387.2, feats.platform, cw.cl, feats.dykeroad.p, opts), false, 'on causeway carriageway');
   assert.equal(isValidSaltlakeWetlandPoint(2050.5, 2504.2, feats.platform, cw.cl, feats.dykeroad.p, opts), false, 'on rainbow arch dykeroad junction');
   assert.equal(isValidSaltlakeWetlandPoint(1943.9, 2371.3, feats.platform, cw.cl, feats.dykeroad.p, opts), true, 'east embankment shoreline toe (30.3m east)');
+});
+
+test('encodeCrownAttributes biases lower-half normals upward and enforces AO floor >= 0.55', () => {
+  const geo = new THREE.BoxGeometry(4, 6, 4);
+  geo.translate(0, 4, 0);
+  encodeCrownAttributes(geo, 4.0, 3.5, 0.84, { isHerb: false });
+
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const attr = geo.attributes.aCrownAttr;
+  let lowCount = 0;
+  let lowNySum = 0;
+  for (let i = 0; i < pos.count; i++) {
+    assert.ok(attr.getZ(i) >= 0.55, `AO floor below 0.55: ${attr.getZ(i)}`);
+    if (pos.getY(i) < 4.0) {
+      lowCount++;
+      lowNySum += nrm.getY(i);
+    }
+  }
+  assert.ok(lowCount > 0);
+  assert.ok(lowNySum / lowCount > 0.05, `lower-half normals must bias upward, got mean ny=${lowNySum / lowCount}`);
+});
+
+test('createParkFoliageMaterial compiles linear-space AO/translucency and no-flip normals without post-tonemap darkening', () => {
+  const mat = createParkFoliageMaterial({ albedoTint: [1.5, 1.2, 0.8] });
+  assert.ok(mat.roughness >= 0.8, 'foliage must be matte to avoid plastic specular');
+  assert.equal(mat.alphaToCoverage, true);
+
+  const mockShader = {
+    uniforms: {},
+    vertexShader: '#include <common>\n#include <begin_vertex>',
+    fragmentShader: '#include <common>\n#include <color_fragment>\n#include <normal_fragment_begin>\n#include <lights_fragment_maps>\n#include <lights_fragment_end>\n#include <dithering_fragment>',
+  };
+  mat.onBeforeCompile(mockShader, {});
+
+  assert.equal(mockShader.fragmentShader.includes('gl_FragColor.rgb *= mix'), false, 'must NOT darken gl_FragColor in dithering_fragment after tonemap');
+  assert.ok(mockShader.fragmentShader.includes('uAlbedoTint * mix(uAoFloor, 1.0, vCanopyAO)'), 'must apply albedoTint & AO in linear color_fragment');
+  assert.equal(mockShader.fragmentShader.includes('normal *= faceDirection;'), false, 'must strip faceDirection flip on double-sided leaf cards');
+  assert.ok(mockShader.fragmentShader.includes('uZenithFill'), 'must add zenith IBL fill');
+  assert.ok(mockShader.fragmentShader.includes('uTranslucencyScale') && mockShader.fragmentShader.includes('reflectedLight.directSpecular *= 0.15;'));
+});
+
+test('SLOT_GRADE covers all 12 PARK_VEG_SLOTS with valid parameters', () => {
+  for (const s of PARK_VEG_SLOTS) {
+    const g = SLOT_GRADE[s.slot];
+    assert.ok(g, `missing SLOT_GRADE for ${s.slot}`);
+    assert.equal(g.tint.length, 3);
+    assert.equal(g.trans.length, 3);
+    assert.ok(g.fill > 0.5 && g.fill <= 1.2);
+  }
 });
