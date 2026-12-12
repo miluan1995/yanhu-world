@@ -359,6 +359,11 @@ const _WANT_WAVE3 = _QPLAY.get('wave3') === '1';
 const _WANT_YCTEX = _QPLAY.get('yctex') === '1' || (!_IS_SHOT && _QPLAY.get('yctex') !== '0');
 const _WANT_GLBKIT = _QPLAY.get('glbkit') === '1' || (!_IS_SHOT && _QPLAY.get('glbkit') !== '0');
 const _WANT_M3ALL = _QPLAY.get('m3all') === '1' || (!_IS_SHOT && _QPLAY.get('m3all') !== '0');
+const _WANT_PVEG = _QPLAY.get('pveg') === '1' || (!_IS_SHOT && _QPLAY.get('pveg') !== '0');
+let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0;
+const _parkVegPromise = _WANT_PVEG
+  ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
+  : Promise.resolve(null);
 const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT) ? await fetch(BASE + 'city_atlas.json').then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
 const placement = (_WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
   ? (await import('./modules/placement.js')).createPlacement({ roads, colGrid, atlas: _CITY_ATLAS, landmarks })
@@ -399,11 +404,11 @@ if (_WANT_M3ALL) {
 }
 if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx);   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
 if (_WANT_WAVE3) await (await import('./modules/civicbuildings.js')).init(scene, { atlas: _CITY_ATLAS, heightAt, lighting, placement });   // Wave-3: 10 栋 CC0-1.0 公共与商业建筑全城部署（先占位再由街具避让）
-if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
+if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, skipWetlandVeg: _WANT_PVEG });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
 if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement, busStops: _busStopIdx });   // M4 glbkit: CC0 真实低模车流与市政街具
 if (placement) window.__yhPlacementStats = placement.stats();
 prog(0.92, '行道树 / 路灯 / 车辆');
-const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile);
+const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile, { pveg: _WANT_PVEG });
 if (_WANT_SL) await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (default on for real players, ?sl=0 off; shots stay opt-in)
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); on by default with _WANT_SL, ?city=0 off
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
@@ -444,7 +449,11 @@ if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
-if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE]) });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
+_parkVegProto = await _parkVegPromise;
+if (_parkVegProto && _parkVegMod) {
+  _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL, roads });
+}
+if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE]), parkVeg: _parkVegProto });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
 if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > world.extent.x0 && p.x < world.extent.x1 && p.z > world.extent.z0 && p.z < world.extent.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
@@ -523,7 +532,7 @@ let vy = 0, heading = Math.PI, onGround = true;
 const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 const VEH = _IS_SHOT ? _QPLAY.get('veh') === '1' : _QPLAY.get('veh') !== '0'; let veh = null;
-{ const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = groundAtW(pos.x, pos.z); } }
+{ const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = groundAtW(pos.x, pos.z); window.__snapCam = true; } }
 // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
 // module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road|furn (or &shot=lookdev_<name>) = fixed camera of review shot
 // lookdev_<name>_noon in tools/shots/shots.json. veg / road (detail-2): close-up on the 盐湖大道 east belt (M2 vegetation / M1 road).
@@ -905,6 +914,7 @@ renderer.setAnimationLoop(() => {
   const lk = lighting.lampK || 1;
   window.__yhNight = (1 - day) * lk; wallMat.emissiveIntensity = (1 - day) * 0.9 * lk; zlMat.emissiveIntensity = (1 - day) * 0.9 * lk; if (stWallMat) stWallMat.emissiveIntensity = wallMat.emissiveIntensity;
   props.update(day, lk, camera, dt);
+  if (_parkVegProto) { _pvegTime += dt; _parkVegProto.update(_pvegTime, sunDir); }
   const lights = THREE.MathUtils.smoothstep(-s.alt, -0.05, 0.08); // on from ~3° above the horizon
   for (const l of landmarks) l.setNight && l.setNight(lights, lk);
   weather.update(dt, camera, pos);

@@ -50,7 +50,7 @@ function addInstanced(root, geo, mat, pts, { castShadow = false, receiveShadow =
   return im;
 }
 
-export async function init(scene, { roads, heightAt, placement } = {}) {
+export async function init(scene, { roads, heightAt, placement, skipWetlandVeg = false } = {}) {
   const Q = new URLSearchParams(location.search);
   const B = (import.meta.env?.BASE_URL || './') + 'tex/city/';
   const root = new THREE.Group();
@@ -116,8 +116,8 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
     stats.manholes = mhPts.length;
   }
 
-  // 2) 盐湖芦苇 / 碱蓬（v2 原生 RGBA，仅盐湖场景开启）
-  if (Q.get('sl') === '1') {
+  // 2) 盐湖芦苇 / 碱蓬（v2 原生 RGBA，仅盐湖场景开启；接入 8C 3D 植物时跳过防重影）
+  if (Q.get('sl') === '1' && !skipWetlandVeg) {
     const vegTex = loader.load(B + 'zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png');
     vegTex.colorSpace = THREE.SRGBColorSpace;
     vegTex.anisotropy = 4;

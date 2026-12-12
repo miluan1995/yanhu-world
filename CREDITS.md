@@ -249,3 +249,11 @@ Python 移植），均为本仓库自写代码。
 |---|---|---|
 | `app/public/tex/kit/trim_c.webp`, `app/public/tex/kit/trim_n.webp` | 本项目自写程序生成（`tools/kit/trim.py` + `trim_manifest.json`，MIT / 无第三方限制） | 街道做旧建材/沿街铺装与建筑立面标准 Trim Sheet（1024×1024 颜色与法线） |
 | `app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb`, `app/public/models/furniture/fu_bin_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_sign_gantry_rig.glb`, `app/public/models/furniture/fu_signal_ped_rig.glb` | 本项目自研程序化重构与运城街头做旧 PBR 材质包（`furniture_v2_hunyuan3d` v2 做旧定型版，MIT / 无第三方限制） | 运城街道标准化 5 件做旧写实街道家具（公交站亭、分类垃圾桶、庭院步行灯、龙门架与人行/车行信号灯） |
+
+## S2 城市写实植被与生态包（`s2-park-veg-v2`，G任务8C）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/tex/veg/bark_pbr_c.webp`, `app/public/tex/veg/bark_pbr_n.webp` | 本项目自研程序化植被纹理生成（MIT / 无第三方限制；由 `repack_park_veg.py` 抽离为全城共享 512 px WebP 贴图） | 全城 7 乔木树皮共享反照率与法线 PBR 贴图 |
+| `app/public/models/veg/ve_guohuai.glb`, `app/public/models/veg/ve_baila.glb`, `app/public/models/veg/ve_fatong.glb`, `app/public/models/veg/ve_nvzhen_tree.glb`, `app/public/models/veg/ve_chuiliu.glb`, `app/public/models/veg/ve_yinxing.glb`, `app/public/models/veg/ve_xuesong.glb` | 本项目自建写实 3D 植物几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城行道树与城市公园 7 大乔木槽位（国槐、白蜡、法桐、大叶女贞、垂柳、银杏、雪松） |
+| `app/public/models/veg/ve_hongye_shinan.glb`, `app/public/models/veg/ve_jinsen_nvzhen.glb`, `app/public/models/veg/ve_maidong.glb`, `app/public/models/veg/ve_luwei.glb`, `app/public/models/veg/ve_jianpeng.glb` | 本项目自建写实 3D 灌木草本几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城沿街绿篱（红叶石楠、金森女贞）、林下麦冬及盐湖湿地（芦苇、碱蓬）5 大灌草槽位 |
+| `app/public/data/park_veg_v2_meta.json` | 本项目自生成元数据（MIT / 无第三方限制） | 12 槽位写实植物包尺寸与图集校验清单 |

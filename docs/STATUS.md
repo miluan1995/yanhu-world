@@ -87,3 +87,6 @@
 - **总控指挥交接与五阶段路线锁盘**：原总控 Hark 正式退役，由本地总控接任项目总指挥总负责人，云端协同与盘点台账统一通过 G 助理分发。继续严格锁死「S1 地面与全部环境 → S2 街道标准 → S3 周边小区/校园红线 → S4 高层建筑 → S5 模块化建筑与街景外挂」推进顺序，「12 片区 × 7 大建筑谱系 × 最少母模」严格嵌入 S3–S5 执行，不再跳步。
 - **远端分支 `feat/wave1-3-hero-buildings-release` (`3ce7c4a`) 审计拦截**：确认该分支落后 `main` (`f2f61a2`) 38 提交、存在 13 处冲突、+67.51 MB 膨胀及多处高度/语义错配，且 `Repo rules` 与 `Render gate` 双门禁均失败 → 不直接合并，仅抽离无污染的 WebGL 降级与后处理容错保护；33 栋 Wave 1–8 母模及高德 AOI 表已转云端按 S3/S4 标准清洗瘦身。
 - **S2 街道标准里程碑 1（`feat/s2-street-standard-r1`）**：接入道路四项断面缺口（`xsec_kit.js`：`xs.median_green`/`xs.side_sep`/`xs.bike`/`xs.paving_ped`，评审相机默认关闭保持 `Render gate` 零回归）、建筑墙角整开间规则（`corner_run.js`）、`trim_c.webp`/`trim_n.webp`、以及 5 件米制归一化做旧写实街道家具 GLB（公交站亭 2.75 m、分类垃圾桶 1.05 m、庭院灯 3.50 m、动态路牌龙门架、人行/车行信号灯）。
+- **S2 街道标准里程碑 2（`feat/s2-m2-park-veg-and-wallfix`，本地待对比图审片）**：
+  - 修复 `citylandmarks.js` `clearCarriagewayConflicts()` / `suppressGenericBoxes()` 按单三角形质心沉降导致的沿街建筑斜向破面缺陷（如红旗西街 `B04941`/`B04944`），改为对 `o.userData.bldg` 按整栋 2D 质心判定并补充 `?x=` URL 直跳瞬移；
+  - 接入 8C 12 槽位写实植被库（`parkveg.js` + 树皮 WebP 共享剥离 + `EXT_texture_webp` 重打包总增量 `0.92 MB`），升级全城 4 大行道树（国槐/法桐/白蜡/大叶女贞）与红叶石楠/金森女贞立体绿篱、钟楼与人民南路公园复层群落及盐湖观景台周边芦苇/碱蓬/垂柳湿地（严格受 `_WANT_PVEG` 隔离，`?cam=` 门禁镜头默认关闭）。

@@ -103,7 +103,7 @@ function disposeCellGroup(grp) {
   for (const m of mats) m.dispose?.();
 }
 
-export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, skipBGradeOverlap = false, hiddenBldgs = null } = {}) {
+export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, skipBGradeOverlap = false, hiddenBldgs = null, parkVeg = null } = {}) {
   if (!scene || !camera) return null;
   const dataBase = /(^|\/)data\/?$/.test(base)
     ? (base.endsWith('/') ? base : base + '/')
@@ -164,31 +164,49 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
   windSway(leafMat, 'crown');
   leafMat.userData.shared = true;
 
+  const SPECIES_SLOTS = ['ve.guohuai', 've.fatong', 've.baila', 've.nvzhen_tree'];
+  const SPECIES_SCALES = [0.74, 0.68, 0.76, 0.76];
+  const makeAsmSpecies = (idx, fallbackSpec) => {
+    const pv = parkVeg?.bySlot?.get(SPECIES_SLOTS[idx]);
+    if (pv?.trunkGeo && pv?.crownGeo) {
+      return {
+        trunkGeo: pv.trunkGeo,
+        crownGeo: pv.crownGeo,
+        trunkMat: pv.trunkMat,
+        leafMat: pv.leafMat,
+        hsl: fallbackSpec.hsl,
+        isParkVeg: true,
+        scaleMul: SPECIES_SCALES[idx],
+      };
+    }
+    return makeSpeciesAsset(fallbackSpec, trunkMat, leafMat);
+  };
+
   const SPECIES_ASSETS = [
     // 0: ve.guohuai 国槐
-    makeSpeciesAsset({
+    makeAsmSpecies(0, {
       trunk: { seed: 5, height: 3.3, r0: 0.095, forkH: 2.75, limbs: 4, limbLen: 0.85 },
       crown: { cards: 52, cy: 4.15, rx: 1.55, ry: 1.35, seed: 29, spread: 0.52, size: [0.85, 0.42] },
       hsl: [0.26, 0.40, 0.21],
-    }, trunkMat, leafMat),
+    }),
     // 1: ve.fatong 法桐/悬铃木（冠幅更宽展）
-    makeSpeciesAsset({
+    makeAsmSpecies(1, {
       trunk: { seed: 13, height: 3.6, r0: 0.13, forkH: 2.95, limbs: 5, limbLen: 1.15 },
       crown: { cards: 64, cy: 4.85, rx: 2.25, ry: 1.75, seed: 47, spread: 0.68, size: [1.05, 0.48] },
       hsl: [0.23, 0.38, 0.23],
-    }, trunkMat, leafMat),
+    }),
     // 2: ve.baila 白蜡
-    makeSpeciesAsset({
+    makeAsmSpecies(2, {
       trunk: { seed: 21, height: 3.2, r0: 0.09, forkH: 2.6, limbs: 4, limbLen: 0.82 },
       crown: { cards: 48, cy: 4.05, rx: 1.45, ry: 1.45, seed: 59, spread: 0.48, size: [0.82, 0.40] },
       hsl: [0.22, 0.44, 0.24],
-    }, trunkMat, leafMat),
+    }),
     // 3: ve.nvzhen_tree 大叶女贞（常绿深青）
-    makeSpeciesAsset({
+    makeAsmSpecies(3, {
       trunk: { seed: 37, height: 2.6, r0: 0.085, forkH: 2.05, limbs: 4, limbLen: 0.72 },
       crown: { cards: 48, cy: 3.45, rx: 1.35, ry: 1.30, seed: 73, spread: 0.45, size: [0.78, 0.36] },
       hsl: [0.29, 0.42, 0.18],
-    }, trunkMat, leafMat),
+    }),
   ];
 
   const hedgeGeo = makeHedgeGeo();
@@ -408,22 +426,50 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
       }
     }
 
-    // 6) 绿篱（红叶石楠/金森女贞，沿真地形双端点坡度俯仰贴地）
+    // 6) 绿篱（接入 8C 时升级为红叶石楠/金森女贞真 3D 灌木沿坡点种，否则回退绿篱方条）
     if (cellData?.h?.length) {
       const H = cellData.h;
+      const pvHongye = parkVeg?.bySlot?.get('ve.hongye_shinan');
+      const pvJinsen = parkVeg?.bySlot?.get('ve.jinsen_nvzhen');
+      const use3DHedge = !!(pvHongye?.crownGeo && pvJinsen?.crownGeo);
       const validH = [];
       for (let i = 0; i + 3 < H.length; i += 4) {
         const ax = H[i] * 0.1, az = H[i + 1] * 0.1, bx = H[i + 2] * 0.1, bz = H[i + 3] * 0.1;
         const slope = computeSegmentSlope(sampleY, ax, az, bx, bz, 0.30);
         if (!slope || slope.horizLen < 1.0 || slope.horizLen > 8.0) continue;
         sawValidY = true;
-        validH.push([ax, slope.ya, az, slope.yaw, slope.pitch, slope.slopeLen]);
+        validH.push([ax, slope.ya, az, bx, slope.yb, bz, slope.yaw, slope.pitch, slope.slopeLen]);
       }
-      if (validH.length) {
+      if (validH.length && use3DHedge) {
+        const ptsA = [], ptsB = [];
+        validH.forEach(([ax, ya, az, bx, yb, bz, yaw, _pitch, slopeLen], segIdx) => {
+          const nShrub = Math.max(1, Math.round(slopeLen / 1.35));
+          const bucket = segIdx % 2 === 0 ? ptsA : ptsB;
+          for (let k = 0; k < nShrub; k++) {
+            const t = (k + 0.5) / nShrub;
+            bucket.push([ax + (bx - ax) * t, ya + (yb - ya) * t, az + (bz - az) * t, yaw + ((k & 1) ? 0.8 : -0.4), 0.66]);
+          }
+        });
+        const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Yax = new THREE.Vector3(0, 1, 0);
+        const pos = new THREE.Vector3(), scl = new THREE.Vector3();
+        for (const [asset, pts] of [[pvHongye, ptsA], [pvJinsen, ptsB]]) {
+          if (!pts.length) continue;
+          const imS = new THREE.InstancedMesh(asset.crownGeo, asset.leafMat, pts.length);
+          pts.forEach(([x, y, z, yaw, sc], idx) => {
+            q.setFromAxisAngle(Yax, yaw);
+            M.compose(pos.set(x, y, z), q, scl.set(sc, sc, sc));
+            imS.setMatrixAt(idx, M);
+          });
+          imS.receiveShadow = true;
+          imS.computeBoundingSphere();
+          grp.add(imS);
+        }
+        cnt.hedges += validH.length;
+      } else if (validH.length) {
         const imH = new THREE.InstancedMesh(hedgeGeo, hedgeMat, validH.length);
         const M = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
         const pos = new THREE.Vector3(), sc = new THREE.Vector3();
-        validH.forEach(([x, y, z, yaw, pitch, len], i) => {
+        validH.forEach(([x, y, z, _bx, _yb, _bz, yaw, pitch, len], i) => {
           eu.set(pitch, yaw, 0);
           q.setFromEuler(eu);
           M.compose(pos.set(x, y, z), q, sc.set(1, 1, len));
@@ -468,12 +514,16 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
         const imT = new THREE.InstancedMesh(asset.trunkGeo, asset.trunkMat, list.length);
         const imC = new THREE.InstancedMesh(asset.crownGeo, asset.leafMat, list.length);
         const [hh, ss, ll] = asset.hsl;
+        const mul = asset.scaleMul || 1;
         list.forEach(([x, y, z, yaw, sc], idx) => {
+          const fs = sc * mul;
           q.setFromAxisAngle(Yax, yaw);
-          M.compose(pos.set(x, y, z), q, scl.set(sc, sc, sc));
+          M.compose(pos.set(x, y, z), q, scl.set(fs, fs, fs));
           imT.setMatrixAt(idx, M);
           imC.setMatrixAt(idx, M);
-          imC.setColorAt(idx, col.setHSL(hh + (rnd() - 0.5) * 0.03, ss, ll * (0.9 + rnd() * 0.2)));
+          if (!asset.isParkVeg) {
+            imC.setColorAt(idx, col.setHSL(hh + (rnd() - 0.5) * 0.03, ss, ll * (0.9 + rnd() * 0.2)));
+          }
         });
         imT.receiveShadow = true;
         imC.receiveShadow = true;
