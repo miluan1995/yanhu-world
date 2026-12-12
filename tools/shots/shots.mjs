@@ -62,7 +62,7 @@ for (const s of list) {
     // 300 s on every shot). GPU mode waits for 'load', then for the page's own requests to be quiet for 2 s (max 120 s; still-pending
     // URLs logged in r.net_pending); the frame / tile / calibration waits below then cover readiness as before. SwiftShader unchanged.
     const inflight = new Map(); if (GPU) { p.on('request', (q) => inflight.set(q, Date.now())); const done = (q) => inflight.delete(q); p.on('requestfinished', done); p.on('requestfailed', done); }
-    const f1AssetEvents = []; p.on('response', (res) => { if (/B03533_sample_v5\\.glb/.test(res.url())) f1AssetEvents.push({ url: res.url(), status: res.status() }); }); p.on('requestfailed', (req) => { if (/B03533_sample_v5\\.glb/.test(req.url())) f1AssetEvents.push({ url: req.url(), failed: req.failure()?.errorText || 'failed' }); });
+    const f1AssetEvents = []; p.on('response', (res) => { if (/B03533_sample_v5\.glb/.test(res.url())) f1AssetEvents.push({ url: res.url(), status: res.status() }); }); p.on('requestfailed', (req) => { if (/B03533_sample_v5\.glb/.test(req.url())) f1AssetEvents.push({ url: req.url(), failed: req.failure()?.errorText || 'failed' }); });
     await p.goto(url, { waitUntil: GPU ? 'load' : 'networkidle0', timeout: 300000 }).catch((e) => { if (!/Navigation timeout/.test(String(e))) throw e; r.nav_timeout = true; }); r.load_s = T();
     if (GPU) { const s0 = Date.now(); let quiet = 0; while (Date.now() - s0 < 120000 && quiet < 2) { quiet = inflight.size ? 0 : quiet + 1; await sleep(1000); }
       r.net_wait_s = T(); if (inflight.size) r.net_pending = [...inflight].slice(0, 10).map(([q, t]) => `${((Date.now() - t) / 1000).toFixed(0)}s ${q.url().slice(0, 160)}`); }
