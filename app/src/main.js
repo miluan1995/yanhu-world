@@ -124,12 +124,11 @@ const heightAt = (x, z) => {
   };
   gmat.onBeforeCompile = baseGroundHook;
   const _qG = new URLSearchParams(location.search);
-  const _isShotG = _qG.has('cam') || _qG.has('shot') || _qG.has('lookdev');
-  const _wantSlG = _qG.get('sl') === '1' || (!_isShotG && _qG.get('sl') !== '0');
-  if (_qG.get('g4') !== '0' && (_wantSlG || _qG.get('g4n0') === '1')) {
+  const _isShotG = !!(_qG.get('cam') || _qG.get('lookdev') || _qG.get('shot'));
+  if (_qG.get('g4n0') === '1' || (!_isShotG && _qG.get('g4') !== '0')) {
     const { g4Tile, g4Hook } = await import('./modules/ground4.js');
     const n0G4Tex = await g4Tile(BASE, 'n0_g4.png').catch(() => null);
-    if (n0G4Tex) { g4Hook(gmat, n0G4Tex, baseGroundHook, Math.max(span[0], span[1])); window.__n0G4 = true; }
+    if (n0G4Tex) { g4Hook(gmat, n0G4Tex, baseGroundHook, Math.max(span[0], span[1]), 'n0-ground-g4-7'); window.__n0G4 = true; }
   }
   const m = new THREE.Mesh(g, gmat);
   m.receiveShadow = true; scene.add(m);

@@ -20,7 +20,11 @@ const pavReady = () => pavTex || (pavTex = new Promise((res, rej) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, rej);
 }));
 
-export const g4On = (Q, man) => Q.get('g4') !== '0' && !!man.g4;
+export const g4On = (Q, man) => {
+  if (!man?.g4 || Q.get('g4') === '0') return false;
+  if (Q.get('g4') === '1') return true;
+  return !(Q.get('cam') || Q.get('shot') || Q.get('lookdev'));
+};
 
 /** Weight map of one tile. Not flipped: build_city.py writes the ground uv v-up, so the shader samples with 1 - v. */
 export async function g4Tile(base, file, st) {
@@ -76,7 +80,7 @@ const MAIN = `
 `;
 
 /** Replaces the ground material's hook. `detail` (the cseam plaster hook) stays on the legacy part. */
-export function g4Hook(m, map, detail, tileSpan = 1600) {
+export function g4Hook(m, map, detail, tileSpan = 1600, cacheKey = 'city-ground-g4-7') {
   const U = { g4Map: { value: map }, g4Pav: { value: null }, g4Warp: { value: 4.0 / tileSpan },
     g4PavTint: { value: new THREE.Color(1.271, 1.312, 1.408) },
     g4TurfA: { value: new THREE.Color(0x61661e) }, g4TurfB: { value: new THREE.Color(0x525a19) },
@@ -91,5 +95,5 @@ export function g4Hook(m, map, detail, tileSpan = 1600) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + MAIN);
   };
-  m.userData.hookKey = 'city-ground-g4-7'; m.customProgramCacheKey = () => 'city-ground-g4-7';
+  m.userData.hookKey = cacheKey; m.customProgramCacheKey = () => cacheKey;
 }
