@@ -36,7 +36,7 @@ export async function g4Tile(base, file, st) {
 const PARS = `
 varying vec3 vG4W; varying vec2 vG4Uv;
 uniform sampler2D g4Map; uniform sampler2D g4Pav;
-uniform vec3 g4PavTint; uniform vec3 g4TurfA; uniform vec3 g4TurfB; uniform vec3 g4SoilA; uniform vec3 g4SoilB;
+uniform vec3 g4PavTint; uniform vec3 g4TurfA; uniform vec3 g4TurfB; uniform vec3 g4SoilA; uniform vec3 g4SoilB; uniform float g4Warp;
 uint g4h(ivec2 i) { uint h = (uint(i.x) * 1597334673u) ^ (uint(i.y) * 3812015801u); h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
 float g4r(ivec2 i) { return float(g4h(i) >> 8) / 16777216.0; }
 float g4n(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); ivec2 c = ivec2(i);
@@ -52,7 +52,7 @@ const MAIN = `
   vec3 gw = texture2D(g4Map, wuv).rgb;
   // the soil patches are a 10 m classification softened by 2 px, so their outlines are smooth blobs that read as puddles on
   // the paving; look the soil channel up again up to ±2 m away along a 6 m noise so the edge breaks up like earth
-  gw.b = texture2D(g4Map, wuv + (vec2(g4n(P / 6.1), g4n(P / 6.1 + 41.0)) - 0.5) * (4.0 / 1600.0)).b;
+  gw.b = texture2D(g4Map, wuv + (vec2(g4n(P / 6.1), g4n(P / 6.1 + 41.0)) - 0.5) * g4Warp).b;
   // the weight map is 1.56 m/px, so a bilinear lookup spreads every edge over a whole texel; re-sharpen against the
   // screen-space derivative and the transition stays ~2 px wide at any altitude instead of a 1.5 m gradient on the ground
   vec3 ge = clamp(fwidth(gw), 0.02, 0.5);
@@ -76,8 +76,9 @@ const MAIN = `
 `;
 
 /** Replaces the ground material's hook. `detail` (the cseam plaster hook) stays on the legacy part. */
-export function g4Hook(m, map, detail) {
-  const U = { g4Map: { value: map }, g4Pav: { value: null }, g4PavTint: { value: new THREE.Color(1.271, 1.312, 1.408) },
+export function g4Hook(m, map, detail, tileSpan = 1600) {
+  const U = { g4Map: { value: map }, g4Pav: { value: null }, g4Warp: { value: 4.0 / tileSpan },
+    g4PavTint: { value: new THREE.Color(1.271, 1.312, 1.408) },
     g4TurfA: { value: new THREE.Color(0x61661e) }, g4TurfB: { value: new THREE.Color(0x525a19) },
     g4SoilA: { value: new THREE.Color(0xb5ac95) }, g4SoilB: { value: new THREE.Color(0x9e9382) } };
   pavReady().then(t => { U.g4Pav.value = t; });

@@ -113,7 +113,7 @@ const heightAt = (x, z) => {
   const gmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
   const SEAMB = new URLSearchParams(location.search).get('cseam') !== '0' && new URLSearchParams(location.search).get('sl') === '1';
   const span = [G.x1 - G.x0, G.z1 - G.z0];
-  gmat.onBeforeCompile = (sh) => {
+  const baseGroundHook = (sh) => {
     sh.uniforms.detailMap = { value: detail }; sh.uniforms.detailScale = { value: new THREE.Vector2(span[0] / 3, span[1] / 3) };
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D detailMap; uniform vec2 detailScale;')
       .replace('#include <map_fragment>', SEAMB ? `{ vec2 eM = min(vMapUv, 1.0 - vMapUv) * detailScale * 3.0; float eD = min(eM.x, eM.y);   // city-5 seam: metres to the rect edge
@@ -121,6 +121,15 @@ const heightAt = (x, z) => {
         { vec3 d = texture2D(detailMap, vMapUv * detailScale).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }`
         : '#include <map_fragment>\n{ vec3 d = texture2D(detailMap, vMapUv * detailScale).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }');
   };
+  gmat.onBeforeCompile = baseGroundHook;
+  const _qG = new URLSearchParams(location.search);
+  const _isShotG = _qG.has('cam') || _qG.has('shot') || _qG.has('lookdev');
+  const _wantSlG = _qG.get('sl') === '1' || (!_isShotG && _qG.get('sl') !== '0');
+  if (_qG.get('g4') !== '0' && (_wantSlG || _qG.get('g4n0') === '1')) {
+    const { g4Tile, g4Hook } = await import('./modules/ground4.js');
+    const n0G4Tex = await g4Tile(BASE, 'n0_g4.png').catch(() => null);
+    if (n0G4Tex) { g4Hook(gmat, n0G4Tex, baseGroundHook, Math.max(span[0], span[1])); window.__n0G4 = true; }
+  }
   const m = new THREE.Mesh(g, gmat);
   m.receiveShadow = true; scene.add(m);
 }

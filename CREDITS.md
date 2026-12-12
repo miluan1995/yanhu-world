@@ -242,3 +242,4 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/buildings/shopping_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/shopping.glb，CC0-1.0，归底+Meshopt） | Wave-3 商业综合体副楼（CC0-1.0） |
 | `app/public/models/m4/buildings/mercado_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/mercado.glb，CC0-1.0，归底+Meshopt） | Wave-3 城区生鲜超市（CC0-1.0） |
 | `app/public/models/m4/buildings/loja_esquina_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/loja_esquina.glb，CC0-1.0，归底+Meshopt） | Wave-3 街角商业底商楼（CC0-1.0） |
+| `app/public/data/n0_g4.png` | 由 `tools/city/gen_n0_g4.mjs` 基于仓库 `data/plan/plan.geojson`、`app/public/data/buildings.json`、`roads.json` 与 `saltlake/water.json` 编译生成（MIT / ODbL） | 中心城区 N0 统一 G4 地面材质权重图（paving_grey / ve.turf / bare_soil + 车行道与水面挖空） |
