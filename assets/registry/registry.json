@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-10 23:50 CST",
+  "updated": "2026-12-11 CST",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "f887184",
@@ -2353,7 +2353,7 @@
       "status": "live_main",
       "branch": "det-bldg-1",
       "commit": "520c202",
-      "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2; merge-train-7)",
+      "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2; merge-train-7); R5 & bage=3 (58c0301, main)",
       "live_version": "v1",
       "sources": [
         {
@@ -2608,7 +2608,7 @@
       "status": "live_main",
       "branch": "det-bldg-1",
       "commit": "520c202",
-      "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2; merge-train-7)",
+      "flag": "?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2; merge-train-7); R5 & bage=3 (58c0301, main)",
       "live_version": "v1",
       "sources": [
         {
@@ -5339,6 +5339,1698 @@
         }
       ],
       "next": "按需挂接远景车流或静态停放点"
+    },
+    {
+      "id": "mat.paving_grey",
+      "zh": "城市铺装灰（规划地面）",
+      "category": "地面",
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "city-ground-g4-r1",
+      "commit": "—",
+      "flag": "默认开（?g4=0 关；city/ 与 city_p/ 两套瓦片均以 CITY_G4=1 构建）",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/ground4.js",
+          "functions": [
+            "g4On",
+            "g4Tile",
+            "g4Hook"
+          ]
+        },
+        {
+          "path": "pipeline/build_city.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/city.js",
+          "functions": []
+        }
+      ],
+      "impl_note": "M2 R0: 权重图 r 通道; 着色器在世界坐标铺 2 m 重复的 large_grey_tiles, tint (1.271,1.312,1.408) = 管线 WorldCover 50 建成区常量 (150,146,138) ÷ 贴图实测线性均值（校色: 铺装与城市既有地面同色）+ 23 m 大尺度明暗; 随像素覆盖变大渐隐到贴图均值（mip 10 单 texel）, 消除 2 m 周期的点阵; 规划未占部分保留旧栅格（权重 1−r−g−b）; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格（规划地块是分区范围而非无路范围: 1422 条硬道路中 799 条在地块内 >20 m, 合计约 200 km）; OPEN 地块内 WorldCover class 50 的部分刷铺装（10 m 分类最近邻采样后高斯 2 px ≈ 3 m 软化, 掩膜只与 OPEN 相交, 瓦片其余部分逐像素不变）; R1 (2026-12-10): VIL/IND 地块内 WorldCover 建成区同样刷铺装（掩膜与 OPEN ∪ VIL ∪ IND 相交）, manifest.g4.version=3; 权重图 65→68 张, 合计 1,008,653→2,667,340 B, 其中不含 VIL/IND 的瓦片逐字节不变; R2 (2026-12-11): 水体同样裁出（OSM 水体多边形 + 河道按水面宽度, WorldCover class 80 原样并 2 px 软化）, manifest.g4.version=4",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": 0,
+      "textures": [
+        {
+          "file": "app/public/tex/large_grey_tiles_Diffuse.jpg",
+          "slot": "paving",
+          "size": "1024²",
+          "bytes": 198521,
+          "licence": "CC0 Poly Haven"
+        },
+        {
+          "file": "app/public/data/city_p/t_r_c_g4.png（68 张, 构建产物, 不入库）",
+          "slot": "g4 weight (r/g/b = 三种地面)",
+          "size": "1024² RGB",
+          "bytes": 2667340,
+          "licence": "own (pipeline/build_city.py 生成)"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": "本地 A/B 5 机位（俯视 500 m / 斜视 140 m / 低空 45 m / 街面 7.6 m / 全景 900 m）: ?city=1&plan=1 对 ?city=1&plan=1&g4=1, GL 0, 铺装 2 m 周期点阵已消除",
+        "image": "本地 D:\\yanhu-build\\cmp_demo_*.png（不入库）"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "OLD/COM/CIV 地块 → 铺装",
+        "RES 地块内建筑轮廓 6 m 环带 → 铺装（【估】, 带宽 G4_BAND_M）",
+        "OPEN 地块内 WorldCover 建成区（class 50）→ 铺装（用户确认: 规划定基调 + 卫星定细节）",
+        "VIL 地块内 WorldCover 建成区（class 50）→ 铺装（村庄 concrete_lane）",
+        "IND 地块内 WorldCover 建成区（class 50）→ 铺装（工业 concrete_yard; 其余保留旧栅格）",
+        "水体（OSM 水体多边形/河道 + WorldCover class 80）→ 不覆盖, 保留旧栅格（权重图裁出; 修复前池塘被铺装盖住）"
+      ],
+      "gaps": [
+        "未进 tools/shots 门禁: city_p/ 为构建产物不入库, 门禁机需先跑 pipeline",
+        "只裁车行道: 步行道/小路/路缘带仍随地块刷成铺装",
+        "铺装颜色取管线 WorldCover 50 常量（仓库内调色板, 不含照片像素）, 未用运城实拍照片复核【待确认】"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-08",
+          "commit": "— (city-ground-g4-1 未提交)",
+          "what": "M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关; 校色: 颜色改取仓库内调色板（管线 WorldCover 常量 / 北世界草坪材质链）, 不含照片像素; 2026-12-09 口径: OPEN 内 WorldCover 建成区改铺装（规划定基调 + 卫星定细节）"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-10",
+          "commit": "— (city-ground-g4-r1 未推送)",
+          "what": "M2 R1: VIL/IND 地块按 WorldCover 建成区刷铺装（VIL 另铺裸土）; 权重图 65→68 张 / 1.0→2.67 MB; VIL/IND 之外的地块未变"
+        }
+      ],
+      "next": "R2: 道路/地块边界裁切（步行道/路缘带）; 实拍照片复核颜色; 评估默认开"
+    },
+    {
+      "id": "mat.turf",
+      "zh": "草地底色（规划地面）",
+      "category": "地面",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-ground-g4-1",
+      "commit": "—",
+      "flag": "默认开（?g4=0 关；city/ 与 city_p/ 两套瓦片均以 CITY_G4=1 构建）",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/ground4.js",
+          "functions": [
+            "g4On",
+            "g4Tile",
+            "g4Hook"
+          ]
+        },
+        {
+          "path": "pipeline/build_city.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/city.js",
+          "functions": []
+        }
+      ],
+      "impl_note": "M2 R0: 权重图 g 通道; 仅反照率（草叶由 grass.js / ve.turf 负责）: 两档色 0x61661e / 0x525a19（校色: 均值 = 北世界草坪材质链反照率 #5a601c = grass_col.jpg × 0x92c58e → vgrs/vgrr → GROUND.grass → G3K.belt 色度 → gr4lb 1.8 + 20% 枯草, 仓库内唯一对着参考照片校过色的草地）+ 37 m / 90 m / 3.1 m / 0.31 m 四层噪声, 细层随像素覆盖渐隐防闪; 规划未占部分保留旧栅格; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": 0,
+      "textures": [
+        {
+          "file": "app/public/data/city_p/t_r_c_g4.png（68 张, 构建产物, 不入库）",
+          "slot": "g4 weight (r/g/b = 三种地面)",
+          "size": "1024² RGB",
+          "bytes": 2667340,
+          "licence": "own (pipeline/build_city.py 生成)"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": "本地 A/B 5 机位（俯视 500 m / 斜视 140 m / 低空 45 m / 街面 7.6 m / 全景 900 m）: ?city=1&plan=1 对 ?city=1&plan=1&g4=1, GL 0, 铺装 2 m 周期点阵已消除",
+        "image": "本地 D:\\yanhu-build\\cmp_demo_*.png（不入库）"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "PARK/GRN 地块 → 草地",
+        "RES 地块 → 草地（建筑轮廓 6 m 环带除外）",
+        "水体（OSM 水体多边形/河道 + WorldCover class 80）→ 不覆盖, 保留旧栅格（权重图裁出）"
+      ],
+      "gaps": [
+        "未进 tools/shots 门禁（同上）",
+        "与 ve.turf 草叶层的衔接未做（城市地块目前只有底色）【推断】",
+        "颜色取北世界草坪材质链（veggrade.js）, 与城市旧栅格绿 #5d7545 差 ΔE 15.7; 未用运城实拍照片复核【待确认】",
+        "RES 地块 WorldCover 实测 76.8% 建成区 / 8.4% 耕地 / 5.4% 草地 / 4.7% 裸地 / 3.7% 林地: 规划口径与卫星不一致; 用户 2026-12-09 确认 RES 保持草地（WorldCover 10 m 在密集城区分不出小区绿地与停车场, 规划口径优先）"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-08",
+          "commit": "— (city-ground-g4-1 未提交)",
+          "what": "M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关; 校色: 颜色改取仓库内调色板（管线 WorldCover 常量 / 北世界草坪材质链）, 不含照片像素; 2026-12-09 口径: 用户确认 RES 保持草地, 不叠加卫星建成区"
+        }
+      ],
+      "next": "R1: 与 ve.turf 草叶衔接; 实拍照片复核颜色"
+    },
+    {
+      "id": "mat.bare_soil",
+      "zh": "裸土（规划地面）",
+      "category": "地面",
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "city-ground-g4-r1",
+      "commit": "—",
+      "flag": "默认开（?g4=0 关；city/ 与 city_p/ 两套瓦片均以 CITY_G4=1 构建）",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/ground4.js",
+          "functions": [
+            "g4On",
+            "g4Tile",
+            "g4Hook"
+          ]
+        },
+        {
+          "path": "pipeline/build_city.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/city.js",
+          "functions": []
+        }
+      ],
+      "impl_note": "M2 R0: 权重图 b 通道; 两档色 0xb5ac95 / 0x9e9382（校色: 均值 = 管线 WorldCover 60 裸地常量 (170,160,140)）+ 29 m / 90 m / 3.1 m / 0.31 m 四层噪声, 细层随像素覆盖渐隐防闪; 规划未占部分保留旧栅格; OSM 硬道路/铁路的车行道按地面栅格同宽裁出, 保留旧栅格; 2026-12-09: OPEN 地块内 WorldCover class 50 的部分改刷铺装, 裸土只留卫星也认为是空地的部分（瓦片 (4,6) 实测 OPEN 内 69.8% 铺装 + 23.8% 裸土, 其余为裁出的车行道）; R1 (2026-12-10): VIL 地块（rules.json: concrete_lane + courtyard）以裸土为底, WorldCover 建成区改铺装; 实测 4 个最大 VIL 地块: 铺装 32–61% / 裸土 36–66% / 其余为裁出的车行道",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": 0,
+      "textures": [
+        {
+          "file": "app/public/data/city_p/t_r_c_g4.png（68 张, 构建产物, 不入库）",
+          "slot": "g4 weight (r/g/b = 三种地面)",
+          "size": "1024² RGB",
+          "bytes": 2667340,
+          "licence": "own (pipeline/build_city.py 生成)"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": "本地 A/B 5 机位（俯视 500 m / 斜视 140 m / 低空 45 m / 街面 7.6 m / 全景 900 m）: ?city=1&plan=1 对 ?city=1&plan=1&g4=1, GL 0, 铺装 2 m 周期点阵已消除",
+        "image": "本地 D:\\yanhu-build\\cmp_demo_*.png（不入库）"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "OPEN 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）",
+        "VIL 地块 → 裸土（WorldCover 建成区部分改铺装, 见 mat.paving_grey）",
+        "水体（OSM 水体多边形/河道 + WorldCover class 80）→ 不覆盖, 保留旧栅格（权重图裁出）"
+      ],
+      "gaps": [
+        "未进 tools/shots 门禁（同上）",
+        "FARM/SALT/WATER/AIR/TRN/RDR 仍为旧栅格（VIL/IND 已于 R1 接入）",
+        "颜色取管线 WorldCover 60 裸地常量（仓库内调色板, 不含照片像素）, 未用运城实拍照片复核【待确认】",
+        "OPEN 地块 WorldCover 实测 63.9% 建成区 / 15.9% 草地 / 11.5% 裸地: 建成区部分已按卫星改铺装（用户 2026-12-09 确认: 规划定基调 + 卫星定细节）"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-08",
+          "commit": "— (city-ground-g4-1 未提交)",
+          "what": "M2 R0: 规划驱动城市地面, 权重图 + 着色器分支, 默认关; 校色: 颜色改取仓库内调色板（管线 WorldCover 常量 / 北世界草坪材质链）, 不含照片像素; 2026-12-09 口径: OPEN 内 WorldCover 建成区改铺装, 裸土只留卫星也认为是空地的部分"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-10",
+          "commit": "— (city-ground-g4-r1 未推送)",
+          "what": "M2 R1: VIL 地块接入裸土（建成区按卫星改铺装）; IND 只刷铺装不铺土（rules.json 的 concrete_yard 无土）"
+        }
+      ],
+      "next": "R2: 农田（FARM crop_strip 在三种材质里没有对应物）; 实拍照片复核颜色"
+    },
+    {
+      "id": "tex.city_oldtown_trim",
+      "zh": "运城老城立面 Trim Sheet（AI 自研）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "58c0301",
+      "flag": "?yctex=1 (默认关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/facades.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/city/yuncheng_oldtown_trim_sheet_1024_ai.png",
+          "functions": []
+        }
+      ],
+      "impl_note": "facades.js:132 立面图集 row 0 的 s=5 / s=6 单元替换（与 jinnan_qingbrick 合成）",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/yuncheng_oldtown_trim_sheet_1024_ai.png",
+          "slot": "facade row0 s5,s6",
+          "size": 1024,
+          "bytes": 2053727,
+          "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:196"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [],
+      "gaps": [
+        "文档 target_asset_ids 未落档: 注册表无 fac.* 条目"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "58c0301",
+          "what": "随 58c0301 入 main, ?yctex=1 挂载"
+        }
+      ],
+      "next": "随 M5 建筑语义确认它服务的老城立面资产 id"
+    },
+    {
+      "id": "tex.city_qingbrick",
+      "zh": "晋南青砖灰瓦（AI 自研）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "58c0301",
+      "flag": "?yctex=1 (默认关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/facades.js",
+          "functions": []
+        },
+        {
+          "path": "app/src/roads.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.png",
+          "functions": []
+        }
+      ],
+      "impl_note": "facades.js:133 立面图集 row 0 的 s=5 / s=6 单元; roads.js:218 盬街 stone 材质 (repeat 0.28) 取代 pbr(large_grey_tiles)",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.png",
+          "slot": "facade row0 s5,s6 + 盬街 stone",
+          "size": 1024,
+          "bytes": 1908982,
+          "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:197"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [],
+      "gaps": [
+        "文档 target_asset_ids 未落档: 注册表无 fac.* 条目"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "58c0301",
+          "what": "随 58c0301 入 main, ?yctex=1 挂载"
+        }
+      ],
+      "next": "随 M5 建筑语义确认它服务的资产 id"
+    },
+    {
+      "id": "tex.city_sidewalk",
+      "zh": "人行道透水砖 + 盲道（AI 自研）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "58c0301",
+      "flag": "?yctex=1 (默认关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/roads.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png",
+          "functions": []
+        }
+      ],
+      "impl_note": "roads.js:210 walk 材质; 人行道 ribbon 改 'norm' UV 模式 (u=0/1 横向, v=沿路/2.4), ClampToEdge/Repeat, aniso 8",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png",
+          "slot": "walk",
+          "size": 1024,
+          "bytes": 2203053,
+          "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:198"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "服务 xs.walk / xs.tactile (已登记)"
+      ],
+      "gaps": [],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "58c0301",
+          "what": "随 58c0301 入 main, ?yctex=1 挂载"
+        }
+      ],
+      "next": "与 xs.walk / xs.tactile 的 CC0 图集 (tex.kit) 做一次取舍: 同一 slot 两套贴图"
+    },
+    {
+      "id": "tex.city_bus_shelter",
+      "zh": "候车亭立面组件图集（AI 自研）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "58c0301",
+      "flag": "?busst=1 (默认关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/busstop.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/city/yuncheng_bus_shelter_trim_1024_ai.png",
+          "functions": []
+        }
+      ],
+      "impl_note": "busstop.js:186 remapUvBand → 程序化候车亭的 trimMetal (顶棚/座椅) / trimStone (路缘石)",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/yuncheng_bus_shelter_trim_1024_ai.png",
+          "slot": "trimMetal,trimStone",
+          "size": 1024,
+          "bytes": 1316819,
+          "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:199"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "服务 fu.bus_stop (已登记)"
+      ],
+      "gaps": [],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "58c0301",
+          "what": "随 58c0301 入 main, ?busst=1 挂载"
+        }
+      ],
+      "next": "随 fu.bus_stop 一起验收"
+    },
+    {
+      "id": "tex.city_old_res",
+      "zh": "老小区外墙立面图集（AI 自研）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "9a6190b",
+      "flag": "?yctex=1 (默认关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/facades.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png",
+          "functions": []
+        }
+      ],
+      "impl_note": "facades.js:131 立面图集 row 0 (上部楼层) 的 s=0..4 单元替换",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png",
+          "slot": "facade row0 s0-s4",
+          "size": 1024,
+          "bytes": 2015349,
+          "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:201"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [],
+      "gaps": [
+        "文档 target_asset_ids fac.old_res 未在注册表登记"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "9a6190b",
+          "what": "随 9a6190b 入 main, ?yctex=1 挂载"
+        }
+      ],
+      "next": "随 M5 建筑语义确认 fac.old_res 是否单独立项"
+    },
+    {
+      "id": "tex.city_shopfront",
+      "zh": "沿街商铺图集（AI 自研）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "9a6190b",
+      "flag": "?yctex=1 (默认关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/facades.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.png",
+          "functions": []
+        }
+      ],
+      "impl_note": "facades.js:134 立面图集 row 1 (底层商铺) 的 s=0..5 与 s=7 单元替换",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.png",
+          "slot": "facade row1 s0-s5,s7",
+          "size": 1024,
+          "bytes": 1530409,
+          "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:202"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [],
+      "gaps": [
+        "文档 target_asset_ids fac.shopfront 未在注册表登记"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "9a6190b",
+          "what": "随 9a6190b 入 main, ?yctex=1 挂载"
+        }
+      ],
+      "next": "随 M5 建筑语义确认 fac.shopfront 是否单独立项"
+    },
+    {
+      "id": "tex.city_asphalt_manhole",
+      "zh": "沥青/标线/井盖俯视图集（AI 自研）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "bb99df3",
+      "flag": "?yctex=1 (默认关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/yctex.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.png",
+          "functions": []
+        }
+      ],
+      "impl_note": "yctex.js:69-96 只取井盖: CircleGeometry(0.38, 20) 的 InstancedMesh (≤220), UV 子矩形 u 0.625-0.870 / v 0.565-0.870, MeshStandardMaterial rough .62 / metal .52, polygonOffset -3; 主/次/支路右侧内缘每 42 m 一处",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.png",
+          "slot": "manhole decal",
+          "size": 1024,
+          "bytes": 2525298,
+          "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:203"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "服务 fu.manhole (已登记) 与未登记的 xs.road / xs.decal"
+      ],
+      "gaps": [
+        "图集里的双黄线 / 斑马线未被使用 (标线仍是 mat.road_marks 的解析几何)"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "bb99df3",
+          "what": "贴图随 9a6190b 入 main, 井盖贴花随 bb99df3 (?yctex=1) 挂载"
+        }
+      ],
+      "next": "确认 xs.road / xs.decal 是否立项; 图集其余部分是否用于 M3 路面"
+    },
+    {
+      "id": "tex.city_shrub_reed",
+      "zh": "中条山灌木/盐湖芦苇 RGBA 图集（AI 自研）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "bb99df3",
+      "flag": "?yctex=1 (默认关; 芦苇另需 ?sl=1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/yctex.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png",
+          "functions": []
+        }
+      ],
+      "impl_note": "yctex.js:99-199 canvas 白键抠图 (RGB>234→α0, >210→α≤120), alphaTest 0.42, DoubleSide; 十字插片 (2 面 = 4 tris/实例): 芦苇 64 实例于 (1953.2, -43.9, 2561.2) 环带 (仅 ?sl=1); 灌木 ≤96 实例沿主/次路路缘外每 55 m, 路口端头留 18 m",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png",
+          "slot": "shrub,reed cards (RGBA)",
+          "size": 1024,
+          "bytes": 1006559,
+          "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:204"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [],
+      "gaps": [
+        "文档 target_asset_ids veg.shrub / veg.reed / veg.saline_grass 均未在注册表登记"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "bb99df3",
+          "what": "贴图随 9a6190b 入 main, 插片随 bb99df3 (?yctex=1) 挂载"
+        }
+      ],
+      "next": "确认灌木/芦苇是否作为 ve.* 资产立项 (现只是 yctex 插片)"
+    },
+    {
+      "id": "lm.museum",
+      "zh": "运城博物馆（可步入室内外一体）",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座）",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/citylandmarks.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/landmarks/yuncheng_museum.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "citylandmarks.js: 6 座硬编码 spot (OSM id), suppressGenericBoxes 把 clearRect 内的通用白盒沉到 y=-250, clearN0Collision 清碰撞, 链 window.__slHeightAt 支持可步入 podium/楼层; 玩家移动 >60 m 且 <1150 m 才流式加载 (模块头注释写的 1600 m 已过期); window.__lmDistrictH / __lmExtendBounds 扩到 x -9000..11000, z -14000..5500; GLB 984 primitives, 18 张内嵌贴图",
+      "tris": {
+        "hi": 56392,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/landmarks/yuncheng_museum.glb",
+          "slot": "内嵌 PBR (漫反射/法线/粗糙度/中文标识/叶脉 alphaMode MASK)",
+          "size": null,
+          "bytes": 6165752,
+          "licence": "本项目自研 Blender PBR 资产（MIT / 无第三方限制）"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "h": [
+          22,
+          26
+        ]
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "tools/city/web_task3_landmarks_2026-12-08.json（公开文献数值, 仅数字与文字）",
+        "占地 38.07 亩 / 总建面 23,570 ㎡; 地上 3-4 层、总高 22-26 m【估】"
+      ],
+      "gaps": [
+        ".blend 源文件不在仓库 (文档称已随邮件发出), 后续只能改 GLB",
+        "分支未合 main, 渲染门禁未跑",
+        "landmarks.json 仍是钟楼/鼓楼两项, 与这 6 座无关; 模块头声称的\"鼓楼实测尺寸精修\"在文件里没有对应代码",
+        "面数取自 GLB accessor 实测, draws 未实测 (primitives 984)"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属"
+    },
+    {
+      "id": "lm.wanda",
+      "zh": "运城万达广场（可步入三层商业综合体）",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座）",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/citylandmarks.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/landmarks/yuncheng_wanda.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "citylandmarks.js: 6 座硬编码 spot (OSM id), suppressGenericBoxes 把 clearRect 内的通用白盒沉到 y=-250, clearN0Collision 清碰撞, 链 window.__slHeightAt 支持可步入 podium/楼层; 玩家移动 >60 m 且 <1150 m 才流式加载 (模块头注释写的 1600 m 已过期); window.__lmDistrictH / __lmExtendBounds 扩到 x -9000..11000, z -14000..5500; GLB 862 primitives, 10 张内嵌贴图",
+      "tris": {
+        "hi": 30878,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/landmarks/yuncheng_wanda.glb",
+          "slot": "内嵌 PBR (漫反射/法线/粗糙度/中文标识/叶脉 alphaMode MASK)",
+          "size": null,
+          "bytes": 3118172,
+          "licence": "本项目自研 Blender PBR 资产（MIT / 无第三方限制）"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "h": 24
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "tools/city/web_task3_landmarks_2026-12-08.json（公开文献数值, 仅数字与文字）",
+        "总建面 10.88 万㎡, 地下 1 层 / 地上 4 层局部 5 层, 总高约 24 m, 正负零 367.10 m（公开数据）"
+      ],
+      "gaps": [
+        ".blend 源文件不在仓库 (文档称已随邮件发出), 后续只能改 GLB",
+        "分支未合 main, 渲染门禁未跑",
+        "landmarks.json 仍是钟楼/鼓楼两项, 与这 6 座无关; 模块头声称的\"鼓楼实测尺寸精修\"在文件里没有对应代码",
+        "面数取自 GLB accessor 实测, draws 未实测 (primitives 862)"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属"
+    },
+    {
+      "id": "lm.station",
+      "zh": "运城站 + 站前关公雕塑广场（可步入候车室）",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座）",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/citylandmarks.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/landmarks/yuncheng_station.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "citylandmarks.js: 6 座硬编码 spot (OSM id), suppressGenericBoxes 把 clearRect 内的通用白盒沉到 y=-250, clearN0Collision 清碰撞, 链 window.__slHeightAt 支持可步入 podium/楼层; 玩家移动 >60 m 且 <1150 m 才流式加载 (模块头注释写的 1600 m 已过期); window.__lmDistrictH / __lmExtendBounds 扩到 x -9000..11000, z -14000..5500; GLB 439 primitives, 19 张内嵌贴图",
+      "tris": {
+        "hi": 30718,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/landmarks/yuncheng_station.glb",
+          "slot": "内嵌 PBR (漫反射/法线/粗糙度/中文标识/叶脉 alphaMode MASK)",
+          "size": null,
+          "bytes": 4440500,
+          "licence": "本项目自研 Blender PBR 资产（MIT / 无第三方限制）"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "h": [
+          10,
+          13
+        ]
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "tools/city/web_task3_landmarks_2026-12-08.json（公开文献数值, 仅数字与文字）",
+        "1987 年站房 1,200 ㎡, 11 条股道; 站房主体高 10-13 m【估】"
+      ],
+      "gaps": [
+        ".blend 源文件不在仓库 (文档称已随邮件发出), 后续只能改 GLB",
+        "分支未合 main, 渲染门禁未跑",
+        "landmarks.json 仍是钟楼/鼓楼两项, 与这 6 座无关; 模块头声称的\"鼓楼实测尺寸精修\"在文件里没有对应代码",
+        "面数取自 GLB accessor 实测, draws 未实测 (primitives 439)"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属"
+    },
+    {
+      "id": "lm.north_station",
+      "zh": "运城北站（可步入室内外一体）",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座）",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/citylandmarks.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/landmarks/yuncheng_north_station.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "citylandmarks.js: 6 座硬编码 spot (OSM id), suppressGenericBoxes 把 clearRect 内的通用白盒沉到 y=-250, clearN0Collision 清碰撞, 链 window.__slHeightAt 支持可步入 podium/楼层; 玩家移动 >60 m 且 <1150 m 才流式加载 (模块头注释写的 1600 m 已过期); window.__lmDistrictH / __lmExtendBounds 扩到 x -9000..11000, z -14000..5500; GLB 896 primitives, 16 张内嵌贴图",
+      "tris": {
+        "hi": 43664,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/landmarks/yuncheng_north_station.glb",
+          "slot": "内嵌 PBR (漫反射/法线/粗糙度/中文标识/叶脉 alphaMode MASK)",
+          "size": null,
+          "bytes": 5603764,
+          "licence": "本项目自研 Blender PBR 资产（MIT / 无第三方限制）"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "h": [
+          18,
+          22
+        ],
+        "w": [
+          110,
+          130
+        ]
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "tools/city/web_task3_landmarks_2026-12-08.json（公开文献数值, 仅数字与文字）",
+        "站房 7,999 ㎡, 4 台 8 线; 檐口高 18-22 m【估】、面宽 110-130 m【估】"
+      ],
+      "gaps": [
+        ".blend 源文件不在仓库 (文档称已随邮件发出), 后续只能改 GLB",
+        "分支未合 main, 渲染门禁未跑",
+        "landmarks.json 仍是钟楼/鼓楼两项, 与这 6 座无关; 模块头声称的\"鼓楼实测尺寸精修\"在文件里没有对应代码",
+        "面数取自 GLB accessor 实测, draws 未实测 (primitives 896)"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属"
+    },
+    {
+      "id": "lm.airport",
+      "zh": "运城盐湖国际机场航站楼（可步入出发大厅）",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座）",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/citylandmarks.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/landmarks/yuncheng_airport.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "citylandmarks.js: 6 座硬编码 spot (OSM id), suppressGenericBoxes 把 clearRect 内的通用白盒沉到 y=-250, clearN0Collision 清碰撞, 链 window.__slHeightAt 支持可步入 podium/楼层; 玩家移动 >60 m 且 <1150 m 才流式加载 (模块头注释写的 1600 m 已过期); window.__lmDistrictH / __lmExtendBounds 扩到 x -9000..11000, z -14000..5500; GLB 386 primitives, 12 张内嵌贴图",
+      "tris": {
+        "hi": 26308,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/landmarks/yuncheng_airport.glb",
+          "slot": "内嵌 PBR (漫反射/法线/粗糙度/中文标识/叶脉 alphaMode MASK)",
+          "size": null,
+          "bytes": 2912444,
+          "licence": "本项目自研 Blender PBR 资产（MIT / 无第三方限制）"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "h": [
+          18,
+          24
+        ],
+        "w": [
+          160,
+          210
+        ]
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "tools/city/web_task3_landmarks_2026-12-08.json（公开文献数值, 仅数字与文字）",
+        "T1 2.7 万㎡ + T2 2.8 万㎡ + 连廊 700 ㎡（2025 口径）; 屋顶高 18-24 m【估】、单楼面宽 160-210 m【估】"
+      ],
+      "gaps": [
+        ".blend 源文件不在仓库 (文档称已随邮件发出), 后续只能改 GLB",
+        "分支未合 main, 渲染门禁未跑",
+        "landmarks.json 仍是钟楼/鼓楼两项, 与这 6 座无关; 模块头声称的\"鼓楼实测尺寸精修\"在文件里没有对应代码",
+        "面数取自 GLB accessor 实测, draws 未实测 (primitives 386)"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属"
+    },
+    {
+      "id": "lm.nanfeng",
+      "zh": "南风广场主雕塑",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座）",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/citylandmarks.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/landmarks/nanfeng_sculpture.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "citylandmarks.js: 6 座硬编码 spot (OSM id), suppressGenericBoxes 把 clearRect 内的通用白盒沉到 y=-250, clearN0Collision 清碰撞, 链 window.__slHeightAt 支持可步入 podium/楼层; 玩家移动 >60 m 且 <1150 m 才流式加载 (模块头注释写的 1600 m 已过期); window.__lmDistrictH / __lmExtendBounds 扩到 x -9000..11000, z -14000..5500; GLB 22 primitives, 0 张内嵌贴图",
+      "tris": {
+        "hi": 5396,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/landmarks/nanfeng_sculpture.glb",
+          "slot": "内嵌 PBR (漫反射/法线/粗糙度/中文标识/叶脉 alphaMode MASK)",
+          "size": null,
+          "bytes": 166580,
+          "licence": "本项目自研 Blender PBR 资产（MIT / 无第三方限制）"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "h": [
+          18,
+          25
+        ]
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "tools/city/web_task3_landmarks_2026-12-08.json（公开文献数值, 仅数字与文字）",
+        "主雕塑高 18-25 m【估】; 广场标高 365-370 m【估】"
+      ],
+      "gaps": [
+        ".blend 源文件不在仓库 (文档称已随邮件发出), 后续只能改 GLB",
+        "分支未合 main, 渲染门禁未跑",
+        "landmarks.json 仍是钟楼/鼓楼两项, 与这 6 座无关; 模块头声称的\"鼓楼实测尺寸精修\"在文件里没有对应代码",
+        "面数取自 GLB accessor 实测, draws 未实测 (primitives 22)"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属"
+    },
+    {
+      "id": "veh.bus_cc0",
+      "zh": "M4 城市公交车低模（CC0）",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/onibus_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 5.2, 上限 36 辆; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 616,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/onibus_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 40016,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main"
+    },
+    {
+      "id": "veh.car_cc0",
+      "zh": "M4 家用轿车低模（CC0）",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/carro_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 4.8, 上限 80 辆; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 464,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/carro_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 28376,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main"
+    },
+    {
+      "id": "veh.ev_cc0",
+      "zh": "M4 新能源车低模（CC0）",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/carro_eletrico_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 4.8, 上限 48 辆; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 488,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/carro_eletrico_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 31760,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main"
+    },
+    {
+      "id": "veh.taxi_cc0",
+      "zh": "M4 出租车低模（CC0）",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/taxi_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 4.8, 上限 56 辆; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 520,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/taxi_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 33648,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main"
+    },
+    {
+      "id": "fu.bus_stop_cc0",
+      "zh": "M4 轻量公交亭备选低模（CC0）",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/ponto_onibus_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "已入库并署名, 但 glbkit 没有 SPECS 条目; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 480,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/ponto_onibus_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 39224,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载",
+        "glbkit 无 SPECS 条目 → 从不挂载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下"
+    },
+    {
+      "id": "fu.charge_station",
+      "zh": "M4 充电站低模（CC0）",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/posto_recarga_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "已入库并署名, 但 glbkit 没有 SPECS 条目; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 636,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/posto_recarga_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 46660,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载",
+        "glbkit 无 SPECS 条目 → 从不挂载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下"
+    },
+    {
+      "id": "ve.shrub_cc0",
+      "zh": "M4 街边立体灌木丛低模（CC0）",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/arbustos_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 2.3, 上限 90 丛; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 200,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/arbustos_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 19180,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main"
+    },
+    {
+      "id": "ve.tree_cc0",
+      "zh": "M4 公园乔木低模（CC0）",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/araucaria_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 3.6, 但 slots.araucaria 从未被 push, loadInstanced 因 list 为空直接返回; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 548,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/araucaria_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 32712,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载",
+        "glbkit 的 slots.araucaria 从未填充 → 已入库已署名但从不渲染"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下"
     }
   ]
 }
