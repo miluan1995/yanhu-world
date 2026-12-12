@@ -1,0 +1,125 @@
+{
+  "id": "tex.trim",
+  "size": 1024,
+  "texel_density_px_per_m": 512.0,
+  "uv_repeat_m": 2.0,
+  "bevel_cm": 1.2,
+  "bevel_px": 6,
+  "weathering": "yuncheng_street_v2",
+  "slot_count": 14,
+  "ktx2_built": false,
+  "slots": {
+    "coping": {
+      "y_px": 0,
+      "h_px": 48,
+      "v_min": 0.953125,
+      "v_max": 1.0,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "slab_band": {
+      "y_px": 48,
+      "h_px": 56,
+      "v_min": 0.898438,
+      "v_max": 0.953125,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "sill": {
+      "y_px": 104,
+      "h_px": 48,
+      "v_min": 0.851562,
+      "v_max": 0.898438,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "tile_45x95": {
+      "y_px": 152,
+      "h_px": 80,
+      "v_min": 0.773438,
+      "v_max": 0.851562,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "tile_45x145": {
+      "y_px": 232,
+      "h_px": 80,
+      "v_min": 0.695312,
+      "v_max": 0.773438,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "mosaic_25": {
+      "y_px": 312,
+      "h_px": 72,
+      "v_min": 0.625,
+      "v_max": 0.695312,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "brick_red": {
+      "y_px": 384,
+      "h_px": 88,
+      "v_min": 0.539062,
+      "v_max": 0.625,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "brick_grey": {
+      "y_px": 472,
+      "h_px": 88,
+      "v_min": 0.453125,
+      "v_max": 0.539062,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "render": {
+      "y_px": 560,
+      "h_px": 88,
+      "v_min": 0.367188,
+      "v_max": 0.453125,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "corrugated": {
+      "y_px": 648,
+      "h_px": 72,
+      "v_min": 0.296875,
+      "v_max": 0.367188,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "shutter": {
+      "y_px": 720,
+      "h_px": 80,
+      "v_min": 0.21875,
+      "v_max": 0.296875,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "sign_band": {
+      "y_px": 800,
+      "h_px": 80,
+      "v_min": 0.140625,
+      "v_max": 0.21875,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "bars_011": {
+      "y_px": 880,
+      "h_px": 64,
+      "v_min": 0.078125,
+      "v_max": 0.140625,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    },
+    "details": {
+      "y_px": 944,
+      "h_px": 80,
+      "v_min": 0.0,
+      "v_max": 0.078125,
+      "bevel_px": 6,
+      "repeat_m": 2.0
+    }
+  }
+}

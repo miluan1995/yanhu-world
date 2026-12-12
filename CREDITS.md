@@ -243,3 +243,9 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/buildings/mercado_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/mercado.glb，CC0-1.0，归底+Meshopt） | Wave-3 城区生鲜超市（CC0-1.0） |
 | `app/public/models/m4/buildings/loja_esquina_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/loja_esquina.glb，CC0-1.0，归底+Meshopt） | Wave-3 街角商业底商楼（CC0-1.0） |
 | `app/public/data/n0_g4.png` | 由 `tools/city/gen_n0_g4.mjs` 基于仓库 `data/plan/plan.geojson`、`app/public/data/buildings.json`、`roads.json` 与 `saltlake/water.json` 编译生成（MIT / ODbL） | 中心城区 N0 统一 G4 地面材质权重图（paving_grey / ve.turf / bare_soil + 车行道与水面挖空） |
+
+## S2 街道标准里程碑 1（`s2-street-standard-r1`：做旧 trim 图集与 v2 做旧街道家具）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/tex/kit/trim_c.webp`, `app/public/tex/kit/trim_n.webp` | 本项目自写程序生成（`tools/kit/trim.py` + `trim_manifest.json`，MIT / 无第三方限制） | 街道做旧建材/沿街铺装与建筑立面标准 Trim Sheet（1024×1024 颜色与法线） |
+| `app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb`, `app/public/models/furniture/fu_bin_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_sign_gantry_rig.glb`, `app/public/models/furniture/fu_signal_ped_rig.glb` | 本项目自研程序化重构与运城街头做旧 PBR 材质包（`furniture_v2_hunyuan3d` v2 做旧定型版，MIT / 无第三方限制） | 运城街道标准化 5 件做旧写实街道家具（公交站亭、分类垃圾桶、庭院步行灯、龙门架与人行/车行信号灯） |

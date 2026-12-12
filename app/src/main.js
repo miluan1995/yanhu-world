@@ -1,5 +1,6 @@
 // 网上盐湖 · 白模原型 v0.1
 // Real terrain + OSM roads (baked ground) + extruded Overture/GloBFP footprints, third-person walk.
+import { computeCornerRun } from './modules/corner_run.js';
 import './wxpreset.js';   // r9: ?wx= weather preset fills query defaults first (must stay the first import)
 import * as THREE from 'three';
 import { Lighting } from './lighting.js';
@@ -27,20 +28,44 @@ import { manifest as streetsManifest, hiddenIds as streetsHidden, init as street
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
 const lbar = document.getElementById('lbar'), lmsg = document.getElementById('lmsg');
-const prog = (p, m) => { lbar.style.width = (p * 100) + '%'; lmsg.textContent = m; };
+const prog = (p, m) => { if (lbar) lbar.style.width = (p * 100) + '%'; if (lmsg) lmsg.textContent = m; };
+const _Q0 = new URLSearchParams(location.search);
+const _IS_SHOT0 = !!(_Q0.get('cam') || _Q0.get('lookdev') || _Q0.get('shot'));
+const _WANT_CRUN = _IS_SHOT0 ? _Q0.get('crun') === '1' : _Q0.get('crun') !== '0';
 
-// ---------- renderer / quality tier ----------
-const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+// ---------- renderer / quality tier (3-tier graceful fallback) ----------
+prog(0.02, '初始化 WebGL 渲染引擎');
+let renderer = null;
+let degradedWebGL = false;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
+} catch (e1) {
+  console.warn('WebGL high-perf init failed, falling back to basic context:', e1);
+  degradedWebGL = true;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false });
+  } catch (e2) {
+    prog(1, '当前浏览器/显卡不支持 WebGL，无法启动 3D 场景（请开启硬件加速或更换浏览器）');
+    if (lbar) lbar.style.background = '#e5534b';
+    throw e2;
+  }
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, (isMobile || degradedWebGL) ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 6000);
-// quality tier: ?q=high|low|off (desktop default high; mobile always the light tier)
-const Q = new URLSearchParams(location.search).get('q') || 'high';
-const lighting = new Lighting(renderer, scene, camera, { mobile: isMobile, quality: Q });
+// quality tier: ?q=high|low|off (desktop default high; mobile/degraded always the light tier)
+const Q = _Q0.get('q') || (degradedWebGL ? 'off' : 'high');
+let lighting;
+try {
+  lighting = new Lighting(renderer, scene, camera, { mobile: isMobile || degradedWebGL, quality: Q });
+} catch (lightErr) {
+  console.warn('Lighting init degraded to fallback tier:', lightErr);
+  lighting = new Lighting(renderer, scene, camera, { mobile: true, quality: 'off' });
+}
 window.__yhRegister = (root) => lighting.register(root);
 if (PROPD) window.__yhLighting = lighting;   // det-prop-1 R2: kitv.js 夜间路灯亮灭联动（普通玩家默认开，门禁镜头默认关）
 // material-id mask pass (?matid=1): every pixel of a frame is attributed to the surface it belongs
@@ -203,22 +228,25 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   for (const t of tris) for (const k of t) { rv.push(contour[k].x, y1, -contour[k].y); rn.push(0, 1, 0); ru.push(contour[k].x, contour[k].y); }
   let per = 0; const kw0 = kitWalls.length; let sliceK = 0;
   const kitOn = KIT && fac && fac.s <= 6 && b.f !== 'zl13' && (KIT_MODE === 'all' || !!b0.fac || (sliceK = inSlice(p))); if (kitOn && KIT_MODE === 'slice') kitSliceN++;
+  const cornerRuns = _WANT_CRUN ? computeCornerRun(contour, fBay) : null;
   for (let k = 0; k < n; k++) {
     const A = contour[k], B = contour[(k + 1) % n];
     const ax = A.x, az = -A.y, bx = B.x, bz = -B.y, len = Math.hypot(bx - ax, bz - az);
     let nxv = -(bz - az), nzv = (bx - ax); const L = len || 1; nxv /= L; nzv /= L;
     wv.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
     for (let q = 0; q < 6; q++) wn.push(nxv, 0, nzv);
-    // u: whole bays per wall so windows never cut at corners; v: floors of 3 m
-    const bays = Math.max(1, Math.round(len / fBay));
+    // bm.corner_run (A6): collinear wall runs share continuous whole-bay [u0, u1] so corners never slice windows
+    const cr = cornerRuns ? cornerRuns[k] : null;
+    const bays = cr ? cr.bays : Math.max(1, Math.round(len / fBay));
+    const ru0 = cr ? cr.u0 : 0, ru1 = cr ? cr.u1 : bays;
     if (b.f === 'zl13') { const u1 = Math.max(1, Math.round(bays / 2)), v0 = -2 / b.h; wu.push(0, v0, u1, v0, u1, 1, 0, v0, u1, 1, 0, 1); } // whole-height 钟楼小区 facade, 2 bays per tile
     else if (shopB && b.h > gH + 0.5) {   // r13: ground floor gH tall (v 0..1 = shop row), upper floors fFl each from there
-      const u1 = bays, v0 = -2 / gH, yg = b.y + gH, v2 = 1 + (b.h - gH) / fFl; wu.push(0, v0, u1, v0, u1, 1, 0, v0, u1, 1, 0, 1);
+      const v0 = -2 / gH, yg = b.y + gH, v2 = 1 + (b.h - gH) / fFl; wu.push(ru0, v0, ru1, v0, ru1, 1, ru0, v0, ru1, 1, ru0, 1);
       wv.push(ax, yg, az, bx, yg, bz, bx, y1, bz, ax, yg, az, bx, y1, bz, ax, y1, az); for (let q = 0; q < 6; q++) wn.push(nxv, 0, nzv);
-      wu.push(0, 1, u1, 1, u1, v2, 0, 1, u1, v2, 0, v2);
+      wu.push(ru0, 1, ru1, 1, ru1, v2, ru0, 1, ru1, v2, ru0, v2);
       for (const q of [2, 4, 5]) wv[wv.length - 18 - 18 + q * 3 + 1] = yg;   // lower quad's top vertices → ground-floor line
     }
-    else { const u0 = 0, u1 = bays, v0 = -2 / fFl, v1 = b.h / fFl; wu.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
+    else { const v0 = -2 / fFl, v1 = b.h / fFl; wu.push(ru0, v0, ru1, v0, ru1, v1, ru0, v0, ru1, v1, ru0, v1); }
     per += len;
     if (kitOn) kitWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
       nF: Math.max(b.h / fFl - (fac.shop ? Math.max(4.3 - Math.max(fFl, 2.5), 0) / Math.max(fFl, 2.5) : 0), 1), seed: 0, st: fac.s, shop: fac.shop });

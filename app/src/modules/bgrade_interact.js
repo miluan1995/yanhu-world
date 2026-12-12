@@ -161,7 +161,15 @@ export function initBGradeInteract({
           gltf.scene.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(gltf.scene);
           const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
-          const entry = { scene: gltf.scene, minY };
+          const sz = new THREE.Vector3();
+          box.getSize(sz);
+          const entry = {
+            scene: gltf.scene,
+            minY,
+            sizeX: Number.isFinite(sz.x) && sz.x > 0 ? sz.x : 1,
+            sizeY: Number.isFinite(sz.y) && sz.y > 0 ? sz.y : 1,
+            sizeZ: Number.isFinite(sz.z) && sz.z > 0 ? sz.z : 1,
+          };
           protoCache.set(relPath, entry);
           protoPending.delete(relPath);
           resolve(entry);
@@ -291,10 +299,13 @@ export function initBGradeInteract({
       if (disposed || !proto || !activeGantries.has(key)) return;
       const g = proto.scene.clone(true);
       g.name = key;
-      const scale = Math.max(3.6, span / 1.85);
-      g.scale.setScalar(scale);
+      const isMetricV2 = proto.sizeY > 3.0;
+      const sx = isMetricV2 ? Math.max(1.0, span / Math.max(1.0, proto.sizeX)) : Math.max(3.6, span / 1.85);
+      const sy = isMetricV2 ? Math.min(2.0, Math.max(1.75, sx * 0.85)) : sx;
+      const sz = isMetricV2 ? Math.min(1.8, Math.max(1.2, sy * 0.8)) : sx;
+      g.scale.set(sx, sy, sz);
       const footY = sampleFootprintMinY(sampleGround, x, z, rotY, span * 0.48, 0.8);
-      const yOff = -proto.minY * scale;
+      const yOff = -proto.minY * sy;
       g.position.set(x, (Number.isFinite(footY) ? footY : sampleGround(x, z)) + yOff, z);
       g.rotation.y = rotY + Math.PI;
       const texL = makeRoadSignTexture(roadName || '市区主干道', 'STRAIGHT AHEAD', 'UP', 'left');
@@ -302,9 +313,12 @@ export function initBGradeInteract({
       const clonedMats = [];
       g.traverse((o) => {
         if (!o.isMesh) return;
-        if (o.name === 'SignBoard_L' || o.name === 'SignBoard_R') {
-          const tex = o.name === 'SignBoard_L' ? texL : texR;
+        const isLeft = o.name === 'SignBoard_L' || o.name === 'SignFace_Left';
+        const isRight = o.name === 'SignBoard_R' || o.name === 'SignFace_Right';
+        if (isLeft || isRight) {
+          const tex = isLeft ? texL : texR;
           o.material = o.material.clone();
+          o.material.color.setHex(0xffffff);
           o.material.map = tex;
           o.material.emissiveMap = tex;
           o.material.emissive = new THREE.Color(0xffffff);
@@ -323,14 +337,17 @@ export function initBGradeInteract({
     activeSignals.set(key, { pending: true });
     loadProto('models/furniture/fu_signal_ped_rig.glb').then((proto) => {
       if (disposed || !proto || !activeSignals.has(key)) return;
+      const wrap = new THREE.Group();
+      wrap.name = key;
+      wrap.position.set(x, sampleGround(x, z), z);
+      wrap.rotation.y = rotY;
       const g = proto.scene.clone(true);
-      g.name = key;
-      const scale = 1.63;
+      const scale = 3.0 / Math.max(0.5, proto.sizeY);
       g.scale.setScalar(scale);
-      g.position.set(x, sampleGround(x, z) - proto.minY * scale, z);
-      g.rotation.y = rotY;
+      g.position.y = -proto.minY * scale;
+      wrap.add(g);
       const rec = {
-        group: g, x, z, yaw: rotY,
+        group: wrap, x, z, yaw: rotY,
         junctionId: meta?.junctionId || 'j-solo',
         junctionOffset: meta?.junctionOffset ?? 0,
         axis: meta?.axis ?? 0,
@@ -342,22 +359,27 @@ export function initBGradeInteract({
       };
       g.traverse((o) => {
         if (!o.isMesh) return;
-        if (o.name === 'Lamp_Countdown') {
+        if (o.name === 'Lamp_Countdown' || o.name === 'Lens_Top28') {
           o.material = o.material.clone();
+          o.material.color.setHex(0xffffff);
           rec.matCnt = o.material;
           rec.clonedMats.push(o.material);
-        } else if (o.name === 'Lamp_Red') {
+        } else if (o.name === 'Lamp_Red' || o.name === 'Lens_MidRed') {
           o.material = o.material.clone();
+          if (!o.material.emissiveMap) o.material.emissive = new THREE.Color(0xff2b20);
           rec.matRed = o.material;
           rec.clonedMats.push(o.material);
-        } else if (o.name === 'Lamp_Green') {
+        } else if (o.name === 'Lamp_Green' || o.name === 'Lens_BotGrn') {
           o.material = o.material.clone();
+          if (!o.material.emissiveMap) o.material.emissive = new THREE.Color(0x1ee870);
           rec.matGrn = o.material;
           rec.clonedMats.push(o.material);
         }
       });
 
-      // Attach vehicular 3-lens cantilever head atop fu_signal_ped_rig
+      // Attach vehicular 3-lens cantilever head atop fu_signal_ped_rig (kept at constant 1.63x scale)
+      const vehHead = new THREE.Group();
+      vehHead.scale.setScalar(1.63);
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.45, metalness: 0.65 });
       const boxMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.5, metalness: 0.4 });
       const matVehRed = new THREE.MeshStandardMaterial({ color: 0x260c0c, emissive: 0xff2f28, emissiveIntensity: 0, roughness: 0.25 });
@@ -383,23 +405,27 @@ export function initBGradeInteract({
       const lGrn = new THREE.Mesh(VEH_SIG_GEO.lens, matVehGrn);
       lGrn.name = 'VehLamp_Green';
       lGrn.position.set(0, 2.66, 1.22);
-      g.add(mast, arm, housing, lRed, lYel, lGrn);
+      vehHead.add(mast, arm, housing, lRed, lYel, lGrn);
+      wrap.add(vehHead);
 
-      root.add(g);
+      root.add(wrap);
       activeSignals.set(key, rec);
     });
   }
 
-  function spawnStaticProp(map, key, relPath, x, z, rotY, scale, footprint = null) {
+  function spawnStaticProp(map, key, relPath, x, z, rotY, targetH, useFootprint = false) {
     if (map.has(key)) return;
     map.set(key, { pending: true });
     loadProto(relPath).then((proto) => {
       if (disposed || !proto || !map.has(key)) return;
       const g = proto.scene.clone(true);
       g.name = key;
+      const scale = targetH / Math.max(0.2, proto.sizeY);
       g.scale.setScalar(scale);
-      const y = footprint
-        ? sampleFootprintMinY(sampleGround, x, z, rotY, footprint[0], footprint[1])
+      const fpX = Math.max(1.15, proto.sizeX * scale * 0.42);
+      const fpZ = Math.max(0.55, proto.sizeZ * scale * 0.42);
+      const y = useFootprint
+        ? sampleFootprintMinY(sampleGround, x, z, rotY, fpX, fpZ)
         : sampleGround(x, z);
       const yOff = -proto.minY * scale;
       g.position.set(x, (Number.isFinite(y) ? y : sampleGround(x, z)) + yOff, z);
@@ -632,17 +658,17 @@ export function initBGradeInteract({
 
     candStop.sort((a, b) => a.d - b.d);
     for (const c of candStop.slice(0, 8)) {
-      spawnStaticProp(activeBusStops, c.key, 'models/furniture/fu_bus_stop_yuncheng_pbr.glb', c.x, c.z, c.yaw, 1.95, [1.15, 0.55]);
+      spawnStaticProp(activeBusStops, c.key, 'models/furniture/fu_bus_stop_yuncheng_pbr.glb', c.x, c.z, c.yaw, 2.75, true);
     }
 
     candBin.sort((a, b) => a.d - b.d);
     for (const c of candBin.slice(0, 12)) {
-      spawnStaticProp(activeBins, c.key, 'models/furniture/fu_bin_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 0.95);
+      spawnStaticProp(activeBins, c.key, 'models/furniture/fu_bin_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 1.05);
     }
 
     candLamp.sort((a, b) => a.d - b.d);
     for (const c of candLamp.slice(0, 14)) {
-      spawnStaticProp(activeLamps, c.key, 'models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 1.85);
+      spawnStaticProp(activeLamps, c.key, 'models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 3.50);
     }
 
     candBusBay.sort((a, b) => a.d - b.d);

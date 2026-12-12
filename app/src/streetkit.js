@@ -10,7 +10,8 @@
 // (keeps the spawn draw budget: +2 draws = main + depth prepass). Placement rules are 【估】 (see each line).
 // Facade detail (streetDetail): CC0 white-tiles-03 / long-tiles-02 / stucco-wall-01 / corrugated-metal-panel-01 luminance +
 // normal on the street-block walls only (fac_c / fac_n atlas, aDet from the block glb uv3.x; glass cells left alone).
-import { kitPlan, kitTreePits } from './modules/kitv.js';   // kit-2: ?kitv=2 tree pits at the archetype tree stations (off: kitTreePits() = false)
+import { kitPlan, kitTreePits, archOf } from './modules/kitv.js';
+import { resolveCrossSection, medianGreenVariant, XSEC_SPEC } from './modules/xsec_kit.js';   // kit-2: ?kitv=2 tree pits at the archetype tree stations (off: kitTreePits() = false)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -62,7 +63,7 @@ function frames(pts) {   // per point: tangent (x, z), lateral normal (= roads.j
 // horizontal ribbon between lateral offsets o0..o1 at lift (above heightAt); u = along / U, v = (o - o0) / V
 // streets-4: o0 / o1 may be per-point arrays; vref (v = (o − vref) / V) keeps the texture anchored to the centreline;
 // mask (per point) breaks the strip where it is false
-function ribbon(A, pts, F, o0, o1, lift, H, tile, mode, s0 = 0, s1 = Infinity, vref = null, mask = null, keep = null) {
+function ribbon(A, pts, F, o0, o1, lift, H, tile, mode, s0 = 0, s1 = Infinity, vref = null, mask = null, keep = null, col = [1, 1, 1]) {
   const [U, V] = T[tile]; let prev = -1;
   for (let i = 0; i < pts.length; i++) {
     if (keep && !keep[i]) continue;   // streets-4: 4 m steps where the layout is constant (keep = layoutKeep)
@@ -71,7 +72,7 @@ function ribbon(A, pts, F, o0, o1, lift, H, tile, mode, s0 = 0, s1 = Infinity, v
     if (a1 - a0 < 0.02) { prev = -1; continue; }
     const base = [];
     for (const o of [a0, a1]) { const x = pts[i][0] + f.nx * o, z = pts[i][1] + f.nz * o;
-      base.push(A.v([x, H(x, z) + lift, z], [0, 1, 0], [f.s / U, (o - vr) / V], tile, mode, [1, 1, 1], [f.tx, 0, f.tz])); }
+      base.push(A.v([x, H(x, z) + lift, z], [0, 1, 0], [f.s / U, (o - vr) / V], tile, mode, col, [f.tx, 0, f.tz])); }
     if (prev >= 0) A.i.push(prev, prev + 1, base[0], prev + 1, base[1], base[0]);
     prev = base[0];
   }
@@ -195,19 +196,95 @@ function layoutKeep(Ly, n) {
   return k;
 }
 // surfaces for every kit road (built once) — returns a geometry
+// Low-poly trimmed Yuncheng hedge band (红叶石楠/金森女贞) extruded into Acc (0 extra draw calls)
+function hedgeBand(A, pts, F, o0, o1, baseLift, H, mask, keep) {
+  const hh = XSEC_SPEC.median_green.hedgeH;
+  const colTop = XSEC_SPEC.median_green.photiniaCol;
+  const colSide = XSEC_SPEC.median_green.hedgeCol;
+  ribbon(A, pts, F, o0, o1, baseLift + hh, H, 'conc', 0, 0, Infinity, 0, mask, keep, colTop);
+  // Left & right vertical shrub skirt faces
+  for (const edge of [o0, o1]) {
+    let prev = -1;
+    const nSign = edge === o0 ? -1 : 1;
+    for (let i = 0; i < pts.length; i++) {
+      if (keep && !keep[i]) continue;
+      if (mask && !mask[i]) { prev = -1; continue; }
+      const f = F[i], o = typeof edge === 'number' ? edge : edge[i];
+      const x = pts[i][0] + f.nx * o, z = pts[i][1] + f.nz * o, y = H(x, z) + baseLift;
+      const N = [f.nx * nSign, 0.2, f.nz * nSign];
+      const v0 = A.v([x, y, z], N, [f.s, 0], 'conc', 0, colSide, [f.tx, 0, f.tz]);
+      const v1 = A.v([x, y + hh, z], N, [f.s, hh], 'conc', 0, colTop, [f.tx, 0, f.tz]);
+      if (prev >= 0) A.i.push(prev, prev + 1, v0, prev + 1, v1, v0);
+      prev = v0;
+    }
+  }
+}
+
 export function buildSurfaces(K, H) {
   const A = new Acc();
+  const _xsecQ = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
+  const _xsecShot = !!(_xsecQ && (_xsecQ.get('cam') || _xsecQ.get('lookdev') || _xsecQ.get('shot')));
+  const XSEC_ON = !_xsecQ ? true : (_xsecShot ? _xsecQ.get('xsec') === '1' : _xsecQ.get('xsec') !== '0');
   for (const r of K) {
     const pts = resample(r.p, 2), F = frames(pts), hw = r.w / 2, lift = 0.04 + r.w / 1000, sw = r.sw, top = lift + 0.15, n = pts.length, Ly = layout(r, n);
     const eP = Ly.e[0], eM = Ly.e[1], negM = eM.map(v => -v), kp = layoutKeep(Ly, n);
-    ribbon(A, pts, F, negM, eP, lift + 0.004, H, 'road', 1, 0, Infinity, -hw, null, kp);
+    const xs = XSEC_ON ? resolveCrossSection(r, archOf(r)) : { isPed: false, useGreenMedian: false, hasSideSep: false, hasBike: false, sepW: 0, bikeW: 0 };
+
+    // xs.paving_ped: full-width pedestrian street paving (granite_slab | brick_herringbone)
+    if (xs.isPed) {
+      const pTile = xs.pedVariant === 'brick_herringbone' ? 'paving' : 'granite';
+      const pCol = xs.pedVariant === 'brick_herringbone' ? XSEC_SPEC.paving_ped.brickCol : XSEC_SPEC.paving_ped.graniteCol;
+      ribbon(A, pts, F, negM, eP, lift + 0.008, H, pTile, 0, 0, Infinity, -hw, null, kp, pCol);
+    } else {
+      ribbon(A, pts, F, negM, eP, lift + 0.004, H, 'road', 1, 0, Infinity, -hw, null, kp);
+    }
+
     for (const sd of [1, -1]) {
       const e = Ly.e[sd > 0 ? 0 : 1], p = Ly.p[sd > 0 ? 0 : 1], walk = Array.from(p, v => v > 0), med = Array.from(p, v => v < 0);
-      kerbSweep(A, pts, F, sd, e, lift, H, null, kp);   // kerb on both edges (walk side and median side)
-      const in0 = e.map(v => sd * (v + 0.3)), out0 = Array.from(p, v => sd * Math.abs(v));
+      if (!xs.isPed) kerbSweep(A, pts, F, sd, e, lift, H, null, kp);   // kerb on both edges (walk side and median side)
       const lo = (a, b) => a.map((v, i) => Math.min(v, b[i])), hi = (a, b) => a.map((v, i) => Math.max(v, b[i]));
-      ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'paving', 0, 0, Infinity, 0, walk, kp);
-      ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'conc', 0, 0, Infinity, 0, med, kp);   // median top 【估】
+      const in0 = e.map(v => sd * (v + 0.3)), out0 = Array.from(p, v => sd * Math.abs(v));
+
+      // xs.side_sep + xs.bike: motor/bike green separator + dedicated bike lane on wide arterials
+      let walkIn = in0;
+      if (xs.hasSideSep && xs.hasBike) {
+        const sepOut = e.map(v => sd * (v + 0.3 + xs.sepW));
+        const bikeOut = e.map(v => sd * (v + 0.3 + xs.sepW + 0.3 + xs.bikeW));
+        const sepMask = walk.map((w, i) => w && (Math.abs(p[i]) - e[i] > xs.sepW + xs.bikeW + 1.5));
+        ribbon(A, pts, F, lo(in0, sepOut), hi(in0, sepOut), top + 0.006, H, 'conc', 0, 0, Infinity, 0, sepMask, kp, XSEC_SPEC.median_green.turfCol);
+        const hIn = e.map(v => sd * (v + 0.3 + Math.max(0.25, (xs.sepW - XSEC_SPEC.median_green.hedgeW) * 0.5)));
+        const hOut = e.map(v => sd * (v + 0.3 + Math.min(xs.sepW - 0.25, (xs.sepW + XSEC_SPEC.median_green.hedgeW) * 0.5)));
+        hedgeBand(A, pts, F, lo(hIn, hOut), hi(hIn, hOut), top + 0.008, H, sepMask, kp);
+        kerbSweep(A, pts, F, sd, e.map(v => v + 0.3 + xs.sepW), lift, H, sepMask, kp);
+        const bikeIn = e.map(v => sd * (v + 0.3 + xs.sepW + 0.3));
+        ribbon(A, pts, F, lo(bikeIn, bikeOut), hi(bikeIn, bikeOut), lift + 0.005, H, 'road', 1, 0, Infinity, 0, sepMask, kp, XSEC_SPEC.bike.tint);
+        // White bike-lane edge stripe (0.12 m)
+        const stripeOut = e.map(v => sd * (v + 0.3 + xs.sepW + 0.42));
+        ribbon(A, pts, F, lo(bikeIn, stripeOut), hi(bikeIn, stripeOut), lift + 0.008, H, 'conc', 0, 0, Infinity, 0, sepMask, kp, [0.95, 0.96, 0.96]);
+        kerbSweep(A, pts, F, sd, e.map(v => v + 0.3 + xs.sepW + 0.3 + xs.bikeW), lift, H, sepMask, kp);
+        walkIn = e.map((v, i) => sepMask[i] ? sd * (v + 0.3 + xs.sepW + 0.3 + xs.bikeW + 0.3) : in0[i]);
+      } else if (xs.hasBike) {
+        const bikeOut = e.map(v => sd * (v + 0.3 + xs.bikeW));
+        const bikeMask = walk.map((w, i) => w && (Math.abs(p[i]) - e[i] > xs.bikeW + 1.5));
+        ribbon(A, pts, F, lo(in0, bikeOut), hi(in0, bikeOut), lift + 0.005, H, 'road', 1, 0, Infinity, 0, bikeMask, kp, XSEC_SPEC.bike.tint);
+        walkIn = e.map((v, i) => bikeMask[i] ? bikeOut[i] : in0[i]);
+      }
+
+      ribbon(A, pts, F, lo(walkIn, out0), hi(walkIn, out0), top + 0.006, H, 'paving', 0, 0, Infinity, 0, walk, kp);
+
+      // xs.median_green (CJJ 75 §4.2): green turf + Yuncheng 红叶石楠/金森女贞 hedge on medians >= 0.6 m
+      if (xs.useGreenMedian) {
+        const greenMed = med.map((m, i) => m && medianGreenVariant(2 * (Math.abs(p[i]) - e[i] - 0.3)) !== 'none');
+        const concMed = med.map((m, i) => m && !greenMed[i]);
+        ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'conc', 0, 0, Infinity, 0, concMed, kp);
+        ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'conc', 0, 0, Infinity, 0, greenMed, kp, XSEC_SPEC.median_green.turfCol);
+        const hmIn = e.map((v, i) => sd * Math.min(Math.abs(p[i]) - 0.1, v + 0.3 + 0.25));
+        const hmOut = out0.map((v, i) => sd * Math.max(e[i] + 0.3 + 0.35, Math.abs(v) - 0.08));
+        hedgeBand(A, pts, F, lo(hmIn, hmOut), hi(hmIn, hmOut), top + 0.008, H, greenMed, kp);
+      } else {
+        ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'conc', 0, 0, Infinity, 0, med, kp);   // median top 【估】
+      }
+
       const oc = e.map(v => sd * (v + 0.3 + (sw - 0.3) * 0.62)), L = F[F.length - 1].s;   // 盲道 行进 strip, 0.6 m, ~60 % across the walk 【估】
       const c0 = oc.map(v => v - 0.3), c1 = oc.map(v => v + 0.3);
       ribbon(A, pts, F, c0, c1, top + 0.009, H, 'tact5', 0, 1.2, L - 1.2, null, walk, kp);

@@ -362,8 +362,8 @@ export class Lighting {
     scene.fog = new THREE.FogExp2(0xb9c6d2, 3.912 / 15000);
     this.registered = new WeakSet();
 
-    // post (desktop)
-    if (!mobile && quality !== 'off' && VIEW !== 'nopost' && VIEW !== 'albedo') {
+    // post (desktop) — wrapped in try/catch so weak/headless WebGL environments degrade cleanly to direct rendering
+    if (!mobile && quality !== 'off' && VIEW !== 'nopost' && VIEW !== 'albedo') try {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 });
       const comp = this.composer = new EffectComposer(renderer, rt);
@@ -416,6 +416,9 @@ export class Lighting {
         { const q = QS.get('ex2w'); if (q !== null) e.uniforms.Yw.value = +q; }
         comp.addPass(e);
       }
+    } catch (postErr) {
+      console.warn('Lighting post-processing degraded to direct render:', postErr);
+      this.composer = null; this.gtao = null; this.aoComp = null; this.bloom = null; this.grade = null; this.agrade = null; this.ex2 = null;
     }
   }
 
