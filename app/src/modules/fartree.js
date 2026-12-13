@@ -1,0 +1,125 @@
+// det-fartree-1 · ve.lowpoly_far v2 (?ftree2=1, default off). Own code, MIT like the repo; no outside textures (0 B files).
+//
+// The city's street trees were one 40-tri "lollipop" (5-sided trunk + 20-face icosahedron) at every distance. Here:
+//   · near (≤ ~60 m of the camera): the existing 国槐 street tree (kitv.js GUOHUAI: vegetation.js treeTrunk + leafCrownLobed,
+//     same generator and species as the kit / 盐湖大道 trees — no new species), in one global pool of 2 instanced draws;
+//   · far: an impostor baked at runtime from that same near tree — two crossed vertical cards (front / side view) + one
+//     horizontal card (top view), 6 tris, atlas 1024×256 RGBA8 (3 tiles, 1 MB GPU, colour dilated before mips);
+//     card normals point away from the crown centre, so the cards light like a round crown, not like flat boards;
+//   · 54–66 m: screen-door dither cross-fade (same hash on both sides), so the switch has no pop.
+// Sizes: the near tree is scaled by FT_SCALE so its crown matches the old lollipop's footprint (≈ 4.6 m × 5.9 m before instance scale).
+import * as THREE from 'three';
+import { M2, treeTrunk, leafCrownLobed, barkDetail } from './vegetation.js';
+import { GUOHUAI, leafCard } from './kitv.js';
+
+export const FT2 = (() => { try { return new URLSearchParams(location.search).get('ftree2') === '1'; } catch { return false; } })();
+export const FT_NEAR = (() => { try { return +(new URLSearchParams(location.search).get('ftnear') || 60); } catch { return 60; } })();
+export const FT_SCALE = [1.4, 1.1, 1.4];   // xz, y: crown ≈ 4.2 m wide × 6 m top, near the lollipop's 4.6 m × 5.9 m (keeps the city's green mass)
+const BAND = 6;   // ± m of the dither band around FT_NEAR
+
+// same screen-door hash on both sides of the cross-fade
+const DITHER = (keep) => `{ float ftH = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float ftF = smoothstep(${(FT_NEAR - BAND).toFixed(1)}, ${(FT_NEAR + BAND).toFixed(1)}, vFtD);
+  if (${keep === 'far' ? 'ftH > ftF' : 'ftH <= ftF'}) discard; }`;
+function ditherMat(mat, keep, key) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFtD;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 ip = vec3(0.0);
+        #ifdef USE_INSTANCING
+        ip = instanceMatrix[3].xyz;
+        #endif
+        vFtD = distance((modelMatrix * vec4(ip, 1.0)).xz, cameraPosition.xz); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFtD;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + DITHER(keep));
+    if (keep === 'far') sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replace('normal = normal * faceDirection;', '')); };
+  mat.customProgramCacheKey = () => 'ft2' + key + FT_NEAR; return mat;
+}
+
+// ── near tree (the existing 国槐 street tree) ──────────────────────────────────────────────────────────────────────────
+let NEAR = null;
+export function nearTree() {
+  if (NEAR) return NEAR;
+  const T = { ...M2.trunk, ...GUOHUAI.trunk }, C = GUOHUAI.crown, TK = treeTrunk(T);
+  const crown = leafCrownLobed(TK.tips, C.cards, C.cy, C.rx, C.ry, C.seed, M2.crown.tint, M2.crown.bright, C.spread, C.size);
+  const trunk = TK.geo.clone(); for (const g of [trunk, crown]) g.scale(...FT_SCALE);
+  const crownMat = new THREE.MeshStandardMaterial({ map: leafCard(128, 41), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: M2.bark.color, roughness: 0.9 }); barkDetail(trunkMat, M2.bark);
+  crown.computeBoundingBox(); trunk.computeBoundingBox();
+  const box = crown.boundingBox.clone().union(trunk.boundingBox);
+  const cc = crown.boundingBox.getCenter(new THREE.Vector3());
+  return (NEAR = { trunk, crown, trunkMat, crownMat, box, crownCentre: cc, colour: GUOHUAI.colour });
+}
+
+// ── impostor bake: 3 orthographic views of the near tree into a 1024×256 atlas ─────────────────────────────────────────
+let IMP = null;
+export function impostor(renderer = null) {
+  if (IMP) return IMP;
+  // no renderer handed in (city.js): bake in a throw-away WebGL context, read the pixels back, drop the context
+  const own = !renderer; if (own) { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false }); }
+  const N = nearTree(), S = 256, W = S * 4, box = N.box, size = box.getSize(new THREE.Vector3());
+  const F = Math.max(size.y, size.x, size.z) * 1.04, cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+  const scene = new THREE.Scene(); scene.add(new THREE.AmbientLight(0xffffff, Math.PI));   // unlit albedo (Lambert ÷ π undone)
+  const cm = N.crownMat.clone(); cm.alphaToCoverage = false;
+  const tree = new THREE.Group(); tree.add(new THREE.Mesh(N.trunk, new THREE.MeshStandardMaterial({ color: M2.bark.color, roughness: 1 })));
+  const crownMesh = new THREE.Mesh(N.crown, cm); tree.add(crownMesh);
+  // crown vertex colours are the base tint; instance colour (GUOHUAI HSL) is applied on the impostor, so bake with it neutral ×1
+  const [h, s, l] = N.colour; const tint = new THREE.Color().setHSL(h, s, l); cm.color.copy(tint);
+  scene.add(tree);
+  const rt = new THREE.WebGLRenderTarget(W, S, { type: THREE.UnsignedByteType, depthBuffer: true });
+  const cam = new THREE.OrthographicCamera(-F / 2, F / 2, F / 2, -F / 2, 0.01, 100);
+  const prev = { rt: renderer.getRenderTarget(), tm: renderer.toneMapping, cc: renderer.getClearColor(new THREE.Color()), ca: renderer.getClearAlpha(), as: renderer.autoClear };
+  renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.autoClear = false; renderer.clear();
+  const yMid = box.min.y + F / 2;
+  const views = [[new THREE.Vector3(cx, yMid, 50), new THREE.Vector3(cx, yMid, 0)],          // tile 0: front (looking −Z)
+                 [new THREE.Vector3(50, yMid, cz), new THREE.Vector3(0, yMid, cz)],          // tile 1: side (looking −X)
+                 [new THREE.Vector3(cx, 50, cz), new THREE.Vector3(cx, 0, cz)]];             // tile 2: top (looking down)
+  views.forEach(([p, t], k) => { cam.position.copy(p); cam.up.set(k === 2 ? 0 : 0, k === 2 ? 0 : 1, k === 2 ? -1 : 0); cam.lookAt(t); cam.updateMatrixWorld();
+    rt.viewport.set(k * S, 0, S, S); rt.scissor.set(k * S, 0, S, S); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.render(scene, cam); });
+  const px = new Uint8Array(W * S * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, S, px);
+  renderer.setRenderTarget(prev.rt); renderer.toneMapping = prev.tm; renderer.setClearColor(prev.cc, prev.ca); renderer.autoClear = prev.as;
+  rt.dispose(); cm.dispose(); if (own) renderer.dispose();
+  // dilate colour into the transparent texels (8 passes) so mips do not pull in black fringes
+  const A = (i) => px[i * 4 + 3];
+  for (let it = 0; it < 8; it++) { const src = px.slice();
+    for (let y = 0; y < S; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (src[i * 4 + 3] > 0 || px[i * 4 + 2] > 0 || px[i * 4 + 1] > 0) continue;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= S) continue; const j = yy * W + xx;
+        if (src[j * 4] + src[j * 4 + 1] + src[j * 4 + 2] > 0) { r += src[j * 4]; g += src[j * 4 + 1]; b += src[j * 4 + 2]; n++; } }
+      if (n) { px[i * 4] = r / n; px[i * 4 + 1] = g / n; px[i * 4 + 2] = b / n; } } }
+  void A;
+  const tex = new THREE.DataTexture(px, W, S, THREE.RGBAFormat); tex.colorSpace = THREE.LinearSRGBColorSpace; tex.flipY = false;   // RT rows are bottom-up = GL uv
+  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4; tex.needsUpdate = true;
+  // cards: front (XY plane, tile 0), side (ZY plane, tile 1), top (XZ plane at the crown centre, tile 2); u/v into the atlas
+  const y0 = box.min.y, y1 = y0 + F, c = N.crownCentre, P = [], NN = [], UV = [], I = [];
+  const quad = (pts, u0) => { const b = P.length / 3;
+    pts.forEach(([x, y, z, u, v]) => { P.push(x, y, z); const n = new THREE.Vector3(x - c.x, (y - c.y) * 0.8 + 0.35, z - c.z).normalize(); NN.push(n.x, n.y, n.z); UV.push((u0 + u) / 4, v); });
+    I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  quad([[cx - F / 2, y0, 0, 0, 0], [cx + F / 2, y0, 0, 1, 0], [cx + F / 2, y1, 0, 1, 1], [cx - F / 2, y1, 0, 0, 1]], 0);
+  quad([[0, y0, cz + F / 2, 0, 0], [0, y0, cz - F / 2, 1, 0], [0, y1, cz - F / 2, 1, 1], [0, y1, cz + F / 2, 0, 1]], 1);
+  const yt = c.y; quad([[cx - F / 2, yt, cz - F / 2, 0, 1], [cx + F / 2, yt, cz - F / 2, 1, 1], [cx + F / 2, yt, cz + F / 2, 1, 0], [cx - F / 2, yt, cz + F / 2, 0, 0]], 2);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); geo.setIndex(I);
+  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.88 });
+  return (IMP = { geo, mat, tex, bytes: W * S * 4 * 4 / 3, F });
+}
+
+// materials with the cross-fade (impostor keeps the far side, the near pool the near side)
+export function farMaterial(renderer = null) { const I = impostor(renderer), m = I.mat.clone(); m.map = I.tex; return ditherMat(m, 'far', 'f'); }
+export function nearMaterials() { const N = nearTree(); return { trunk: ditherMat(N.trunkMat.clone(), 'near', 'nt'), crown: ditherMat(N.crownMat.clone(), 'near', 'nc') }; }
+
+// global near pool: 2 instanced draws; set(list) takes [[matrixArray16, r, g, b], …] (city instance matrices)
+export function nearPool(max = 600) {
+  const N = nearTree(), m = nearMaterials();
+  const imT = new THREE.InstancedMesh(N.trunk, m.trunk, max), imC = new THREE.InstancedMesh(N.crown, m.crown, max);
+  imC.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+  for (const im of [imT, imC]) { im.count = 0; im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; im.name = 'city-trees-near'; }
+  const g = new THREE.Group(); g.name = 'ft2-near'; g.add(imT, imC);
+  const [h, s, l] = N.colour, col = new THREE.Color();
+  g.userData.set = (list) => { const n = Math.min(list.length, max);
+    for (let i = 0; i < n; i++) { const [m16, v] = list[i]; imT.instanceMatrix.array.set(m16, i * 16); imC.instanceMatrix.array.set(m16, i * 16);
+      col.setHSL(h + (v - 0.5) * 0.03, s, l * (0.9 + 0.2 * v)); imC.instanceColor.setXYZ(i, col.r, col.g, col.b); }
+    imT.count = imC.count = n; imT.instanceMatrix.needsUpdate = imC.instanceMatrix.needsUpdate = imC.instanceColor.needsUpdate = true; };
+  g.userData.tris = ((N.trunk.index ? N.trunk.index.count : N.trunk.attributes.position.count) + (N.crown.index ? N.crown.index.count : N.crown.attributes.position.count)) / 3;
+  return g;
+}
+export function farColour(c, v) { const [h, s, l] = nearTree().colour; return c.setRGB(1, 1, 1).multiplyScalar(0.9 + 0.2 * v).offsetHSL((v - 0.5) * 0.03, 0, 0); }
