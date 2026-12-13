@@ -218,7 +218,32 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     }
   };
 
-  // Non-blocking 2-stage background load so initial boot stays fast
+  // Non-blocking stage-1 load for N0 core; outer buildings stream lazily when player approaches within 2400 m
+  const pendingOuter = [...outerHeroList];
+  let outerStreaming = false;
+  const STREAM_RADIUS = 2400;
+
+  const streamOuterNear = async (px, pz) => {
+    if (outerStreaming || !pendingOuter.length) return;
+    const due = [];
+    for (let i = pendingOuter.length - 1; i >= 0; i--) {
+      const p = pendingOuter[i];
+      if (Math.hypot(p.x - px, p.z - pz) <= STREAM_RADIUS) {
+        due.push(p);
+        pendingOuter.splice(i, 1);
+      }
+    }
+    if (!due.length) return;
+    outerStreaming = true;
+    try {
+      await fetchModels(due, { needLod1: true, castShadow: true });
+      mountHeroBatch(due);
+      if (typeof window !== 'undefined') window.__yhRegister?.(heroGroup);
+    } finally {
+      outerStreaming = false;
+    }
+  };
+
   (async () => {
     await Promise.all([
       fetchModels(coreHeroList, { needLod1: true, castShadow: true }),
@@ -228,21 +253,16 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     mountKitBatch(kitList);
     if (typeof window !== 'undefined') window.__yhRegister?.(group);
 
-    if (outerHeroList.length) {
-      await fetchModels(outerHeroList, { needLod1: true, castShadow: true });
-      mountHeroBatch(outerHeroList);
-      if (typeof window !== 'undefined') window.__yhRegister?.(heroGroup);
-    }
-
     console.log(
-      `[wave1_hero] mounted ${mounted}/${placements.length} assets ` +
+      `[wave1_hero] mounted ${mounted}/${placements.length} core assets ` +
       `(heroLOD=${mountedNodes.length}, instancedKit=${kitList.length} in ${instancedGroups.length} draw calls, ` +
-      `lod=${useLod1 ? lodDist + 'm/' + bldgCullDist + 'm' : 'off'})`
+      `outerLazy=${pendingOuter.length}, lod=${useLod1 ? lodDist + 'm/' + bldgCullDist + 'm' : 'off'})`
     );
   })();
 
   let lastKitVis = true;
   let lastSyncX = 0, lastSyncZ = 0, lastSyncT = 0;
+  let lastStreamCheckT = 0;
   const update = (px, pz) => {
     // Hide N0 instanced kit automatically when player travels far away (e.g. Salt Lake / Xiezhou / Airport)
     const nearCore = px > -2200 && px < 2200 && pz > -2200 && pz < 1800;
@@ -250,8 +270,12 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       kitGroup.visible = nearCore;
       lastKitVis = nearCore;
     }
+    const now = performance.now();
+    if (pendingOuter.length && now - lastStreamCheckT > 600) {
+      lastStreamCheckT = now;
+      streamOuterNear(px, pz);
+    }
     if (!nearCore && mountedNodes.length && typeof heightAt === 'function') {
-      const now = performance.now();
       if (now - lastSyncT > 1500 && Math.hypot(px - lastSyncX, pz - lastSyncZ) > 80) {
         lastSyncX = px; lastSyncZ = pz; lastSyncT = now;
         for (const { node, p } of mountedNodes) {

@@ -78,7 +78,7 @@ export const CITY_LANDMARKS = [
     z: -1437.9,
     rot: 0.34,
     fallbackY: 0.26,
-    clearRect: [-14, 14, -14, 14],
+    clearRect: [-24, 24, -24, 24],
     walkY(lx, lz) {
       const r = Math.hypot(lx, lz);
       if (r <= 9.0) return 0.9;
@@ -104,7 +104,7 @@ export const CITY_LANDMARKS = [
         return 0.25 + t * 1.0;
       }
       if (Math.abs(lx) <= 64 && Math.abs(lz) <= 26.5) return 1.25;
-      if (Math.abs(lx) <= 71 && lz >= -28 && lz <= 44) return 0.08;
+      if (Math.abs(lx) <= 74 && lz >= -30 && lz <= 66) return 0.08;
       return null;
     },
     tpLocal: [0, 56],
@@ -122,7 +122,7 @@ export const CITY_LANDMARKS = [
     clearRect: [-76, 76, -35, 42],
     walkY(lx, lz) {
       if (Math.abs(lx) <= 58 && lz >= -28 && lz <= 16) return 1.08;
-      if (Math.abs(lx) <= 73 && lz >= -32 && lz <= 38) return 0.10;
+      if (Math.abs(lx) <= 76 && lz >= -34 && lz <= 58) return 0.10;
       return null;
     },
     tpLocal: [0, 50],
@@ -326,7 +326,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
         const cx = (p0[0] + p1[0] + p2[0]) / 3;
         const cz = (p0[1] + p1[1] + p2[1]) / 3;
-        if (hitLocal(cx, cz)) {
+        if (hitLocal(cx, cz) || hitLocal(p0[0], p0[1]) || hitLocal(p1[0], p1[1]) || hitLocal(p2[0], p2[1])) {
           posAttr.setY(i0, -250);
           posAttr.setY(i1, -250);
           posAttr.setY(i2, -250);
@@ -408,8 +408,15 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     return best;
   };
 
-  // 为主循环提供北部 DEM 高程兜底及玩家行动边界
-  window.__lmDistrictH = (x, z) => distHeightAt(x, z);
+  // 为主循环提供北部 DEM 高程兜底及玩家行动边界（DEM 未就绪前对地标周边 260m 返回安全托底高程，防止运城北站/机场掉虚空）
+  window.__lmDistrictH = (x, z) => {
+    const dy = distHeightAt(x, z);
+    if (dy !== null) return dy;
+    for (const lm of CITY_LANDMARKS) {
+      if (Math.hypot(x - lm.x, z - lm.z) <= 260) return state.get(lm.id)?.y ?? lm.fallbackY;
+    }
+    return null;
+  };
   window.__lmExtendBounds = () => ({ x0: -9000, x1: 11000, z0: -14000, z1: 5500 });
 
   // 如 URL 带 ?spot= 或 ?lmcam= 则优先加载目标地标；仅在单独 ?lm6=1 时全量预载；其余随玩家移动 > 60 m 且进入 1150 m 内按需流式加载
@@ -428,7 +435,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     const cx = camera.position.x, cz = camera.position.z;
     const moved = Math.hypot(cx - spawnX, cz - spawnZ);
     const now = performance.now();
-    if (cz < -6500 && distDem === null) loadDistDem();
+    if ((cz < -6500 || forceSpotId === 'northstation' || forceSpotId === 'airport') && distDem === null) loadDistDem();
     for (const lm of CITY_LANDMARKS) {
       const d = Math.hypot(cx - lm.x, cz - lm.z);
       const rec = state.get(lm.id);
