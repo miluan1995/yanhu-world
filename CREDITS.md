@@ -248,7 +248,7 @@ Python 移植），均为本仓库自写代码。
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
 | `app/public/tex/kit/trim_c.webp`, `app/public/tex/kit/trim_n.webp` | 本项目自写程序生成（`tools/kit/trim.py` + `trim_manifest.json`，MIT / 无第三方限制） | 街道做旧建材/沿街铺装与建筑立面标准 Trim Sheet（1024×1024 颜色与法线） |
-| 5 件 v2 街道家具 GLB（fu_bus_stop_yuncheng_pbr / fu_bin_yuncheng_pbr_clean / fu_lamp_garden_yuncheng_pbr_clean / fu_sign_gantry_rig / fu_signal_ped_rig） 已于 stab-1 撤出仓库工作树 | 更正：此前登记为“本项目自研 … MIT / 无第三方限制”是错误登记。Muse 任务6（2026-12-09 发出、12-11 交付）与任务9（12-11 交付，G/out/furniture_v2_hunyuan3d）邮件均写明以 Hunyuan3D-2.1 生成；Hunyuan3D 不符合本项目许可规则（排除）。注：git 历史中仍有原文件（834ad7d / b2f8558 / da3de30），是否改写历史由用户决定 | 已撤出；`bgrade_interact.js` 对应槽位不再加载（registry 状态改为 gap） |
+| `app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb`, `app/public/models/furniture/fu_bin_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_sign_gantry_rig.glb`, `app/public/models/furniture/fu_signal_ped_rig.glb` | Blender 3.4 程序化模型（glTF 生成器 Khronos Blender I/O v3.4.50，多网格命名材质；md5 与 Drive weathered_glb 一致，asset-audit-1213 核实），作者待核；许可待作者确认后补写 | 运城街道 5 件做旧街道家具；仅在 `?sl=1&bgrade=1` 下加载（stab-1 起默认关）。更正（stab-1）：此前此行把来源写成另一批 AI 生成资产的目录名，属错误登记，已删除（asset-audit-1213 核实 md5） |
 
 ## stab-1 撤出的 Hunyuan3D 产物（许可更正）
 | 文件 | 来源（证据） | 处理 |

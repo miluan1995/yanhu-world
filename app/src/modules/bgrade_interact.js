@@ -286,12 +286,9 @@ export function initBGradeInteract({
 
   const protoCache = new Map();
   const protoPending = new Map();
-  // stab-1: Hunyuan3D-2.1 outputs (Muse 任务6/9) withdrawn from the repo for licence reasons. Their slots load nothing
-  // (no fetch, so no 404, no throw); the spawn* callers already return on a null proto. Restore only with a self-made asset.
+  // stab-1: Hunyuan3D-2.1 outputs (Muse 任务6; confirmed by asset-audit-1213) withdrawn from the repo for licence reasons.
+  // Their slots load nothing (no fetch, so no 404, no throw); the spawn* callers already return on a null proto.
   const WITHDRAWN = new Set([
-    'models/furniture/fu_sign_gantry_rig.glb', 'models/furniture/fu_signal_ped_rig.glb',
-    'models/furniture/fu_bus_stop_yuncheng_pbr.glb', 'models/furniture/fu_bin_yuncheng_pbr_clean.glb',
-    'models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb',
     'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb', 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb',
   ]);
   function loadProto(relPath) {

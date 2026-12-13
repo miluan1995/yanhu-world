@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 小摆件 |
 | 最新版本 | **v3** |
-| 状态 | 缺口 (`gap`) |
-| main 上版本 | — |
-| 分支 / 提交 | stab-1 / — |
-| 开关 | —（文件已撤出） |
+| 状态 | main 上 flag 后（默认关） (`live_flag`) |
+| main 上版本 | v3 |
+| 分支 / 提交 | main / da3de30 |
+| 开关 | ?sl=1&bgrade=1 (默认关, stab-1) |
 | 面数 hi / lo | 1200 / 40 |
 | draws | 2 |
 | LOD 距离 (m) | [60, 400] |
@@ -17,7 +17,7 @@
 | 变体 | shelter_6, shelter_12 |
 | 研究 | — |
 | 报告 | ws:work/kit-1/REPORT.md |
-| 下一步 | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
+| 下一步 | 补作者与贴图来源；用户审片后再决定是否默认开 |
 
 ## 源文件
 - `app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb` — fu_bus_stop_yuncheng_pbr
@@ -34,11 +34,12 @@
 - 【估】 (OSM bus_stop: 2 nodes in bbox)
 
 ## 已知缺口
-- stab-1 撤出：v2 文件为 Hunyuan3D-2.1 产物（Muse 任务6/9 邮件为证），不符合许可规则；git 历史仍有原文件，是否改写历史由用户决定
+- 来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）
+- 公交站受用户 12-08 暂停令约束，保持默认关
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: gap; impl = main 现有代码 |
 | v2 | 2026-12-10 | 834ad7d | 运城公交站亭 PBR 成品入库上线 (fu_bus_stop_yuncheng_pbr.glb) |
-| v3 | 2026-12-13 | stab-1 | 撤出 Hunyuan3D 产物（许可），状态改为 gap；运行时该槽位跳过加载 |
+| v3 | 2026-12-13 | da3de30 | da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关 |

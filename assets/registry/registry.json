@@ -1099,11 +1099,11 @@
       "zh": "庭院/步行街灯",
       "category": "小摆件",
       "version": "v3",
-      "status": "gap",
-      "branch": "stab-1",
-      "commit": "—",
-      "flag": "—（文件已撤出）",
-      "live_version": null,
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb",
@@ -1112,7 +1112,7 @@
           ]
         }
       ],
-      "impl_note": "Task6 PBR 重烘焙并清理多余底座的步行街/庭院灯成品 GLB，贴地 z=0，可批量复用",
+      "impl_note": "Blender 3.4 程序化 v2 做旧版（作者待核），贴地 z=0，可批量复用",
       "tris": {
         "hi": 300,
         "lo": 24,
@@ -1154,7 +1154,7 @@
         "archetypes PED lamp_h 4–6"
       ],
       "gaps": [
-        "stab-1 撤出：v2 文件为 Hunyuan3D-2.1 产物（Muse 任务6/9 邮件为证），不符合许可规则；git 历史仍有原文件，是否改写历史由用户决定"
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）"
       ],
       "kit_status": "live_main",
       "history": [
@@ -1173,11 +1173,11 @@
         {
           "v": "v3",
           "date": "2026-12-13",
-          "commit": "stab-1",
-          "what": "撤出 Hunyuan3D 产物（许可），状态改为 gap；运行时该槽位跳过加载"
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "用自研（Blender 程序化或 CC0）版本重做后再登记"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.signal_cantilever",
@@ -1256,11 +1256,11 @@
       "zh": "人行信号灯",
       "category": "小摆件",
       "version": "v3",
-      "status": "gap",
-      "branch": "stab-1",
-      "commit": "—",
-      "flag": "—（文件已撤出）",
-      "live_version": null,
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_signal_ped_rig.glb",
@@ -1315,7 +1315,7 @@
         "【估】"
       ],
       "gaps": [
-        "stab-1 撤出：v2 文件为 Hunyuan3D-2.1 产物（Muse 任务6/9 邮件为证），不符合许可规则；git 历史仍有原文件，是否改写历史由用户决定",
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）",
         "待接入全城斑马线相位同步"
       ],
       "kit_status": "live_main",
@@ -1335,11 +1335,11 @@
         {
           "v": "v3",
           "date": "2026-12-13",
-          "commit": "stab-1",
-          "what": "撤出 Hunyuan3D 产物（许可），状态改为 gap；运行时该槽位跳过加载"
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "用自研（Blender 程序化或 CC0）版本重做后再登记"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.sign_post",
@@ -1486,11 +1486,11 @@
       "zh": "门架标志",
       "category": "小摆件",
       "version": "v3",
-      "status": "gap",
-      "branch": "stab-1",
-      "commit": "—",
-      "flag": "—（文件已撤出）",
-      "live_version": null,
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_sign_gantry_rig.glb",
@@ -1550,7 +1550,7 @@
         "GB 5768.2 【估 span】"
       ],
       "gaps": [
-        "stab-1 撤出：v2 文件为 Hunyuan3D-2.1 产物（Muse 任务6/9 邮件为证），不符合许可规则；git 历史仍有原文件，是否改写历史由用户决定",
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）",
         "待按全城主干道路口表批量布设"
       ],
       "kit_status": "live_main",
@@ -1570,11 +1570,11 @@
         {
           "v": "v3",
           "date": "2026-12-13",
-          "commit": "stab-1",
-          "what": "撤出 Hunyuan3D 产物（许可），状态改为 gap；运行时该槽位跳过加载"
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "用自研（Blender 程序化或 CC0）版本重做后再登记"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.rail_median",
@@ -2085,11 +2085,11 @@
       "zh": "公交站亭",
       "category": "小摆件",
       "version": "v3",
-      "status": "gap",
-      "branch": "stab-1",
-      "commit": "—",
-      "flag": "—（文件已撤出）",
-      "live_version": null,
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb",
@@ -2098,7 +2098,7 @@
           ]
         }
       ],
-      "impl_note": "Task6 PBR 重烘焙运城现代公交站亭成品 GLB，贴地 z=0，可沿公交线路站点批量复用",
+      "impl_note": "Blender 3.4 程序化 v2 做旧版（作者待核），贴地 z=0，可沿公交线路站点批量复用",
       "tris": {
         "hi": 1200,
         "lo": 40,
@@ -2140,7 +2140,8 @@
         "【估】 (OSM bus_stop: 2 nodes in bbox)"
       ],
       "gaps": [
-        "stab-1 撤出：v2 文件为 Hunyuan3D-2.1 产物（Muse 任务6/9 邮件为证），不符合许可规则；git 历史仍有原文件，是否改写历史由用户决定"
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）",
+        "公交站受用户 12-08 暂停令约束，保持默认关"
       ],
       "kit_status": "live_main",
       "history": [
@@ -2159,22 +2160,22 @@
         {
           "v": "v3",
           "date": "2026-12-13",
-          "commit": "stab-1",
-          "what": "撤出 Hunyuan3D 产物（许可），状态改为 gap；运行时该槽位跳过加载"
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "用自研（Blender 程序化或 CC0）版本重做后再登记"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.bin",
       "zh": "分类垃圾桶",
       "category": "小摆件",
       "version": "v3",
-      "status": "gap",
-      "branch": "stab-1",
-      "commit": "—",
-      "flag": "—（文件已撤出）",
-      "live_version": null,
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_bin_yuncheng_pbr_clean.glb",
@@ -2183,7 +2184,7 @@
           ]
         }
       ],
-      "impl_note": "Task6 PBR 重烘焙并清理多余底板的两分类垃圾桶成品 GLB，贴地 z=0，单 draw-call 可全城复用",
+      "impl_note": "Blender 3.4 程序化 v2 做旧版（作者待核），贴地 z=0，单 draw-call 可全城复用",
       "tris": {
         "hi": 200,
         "lo": 12,
@@ -2221,7 +2222,7 @@
         "【估】"
       ],
       "gaps": [
-        "stab-1 撤出：v2 文件为 Hunyuan3D-2.1 产物（Muse 任务6/9 邮件为证），不符合许可规则；git 历史仍有原文件，是否改写历史由用户决定"
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）"
       ],
       "kit_status": "live_main",
       "history": [
@@ -2240,11 +2241,11 @@
         {
           "v": "v3",
           "date": "2026-12-13",
-          "commit": "stab-1",
-          "what": "撤出 Hunyuan3D 产物（许可），状态改为 gap；运行时该槽位跳过加载"
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "用自研（Blender 程序化或 CC0）版本重做后再登记"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.planter",

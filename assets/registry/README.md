@@ -4,7 +4,7 @@
 
 按类别: 小摆件 27 · 树木 20 · 特色建筑 19 · 建筑模块 17 · 纹理图集 17 · 道路断面 12 · 公共载具 10 · 地面 5 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 56 · main 上 flag 后（默认关） 43 · 仅分支 19 · 缺口 16 · 研究/未过 1
+按状态: main 已上线 56 · main 上 flag 后（默认关） 48 · 仅分支 19 · 缺口 11 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -43,6 +43,11 @@
 | [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
 | [Wave-2 救护车（CC0）](veh.w2_ambulance.md) `veh.w2_ambulance` | 公共载具 | v1 | main 上 flag 后（默认关） | main / 无（代码未引用） (默认关, stab-1) | 2804 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [N0 G4 地面权重图](tex.n0_g4.md) `tex.n0_g4` | 地面 | v1 | main 上 flag 后（默认关） | main / ?g4n0=1 (默认关, stab-1) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [分类垃圾桶](fu.bin.md) `fu.bin` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 200 / 12 | 补作者与贴图来源；用户审片后再决定是否默认开 |
+| [公交站亭](fu.bus_stop.md) `fu.bus_stop` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 1200 / 40 | 补作者与贴图来源；用户审片后再决定是否默认开 |
+| [庭院/步行街灯](fu.lamp_garden.md) `fu.lamp_garden` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 300 / 24 | 补作者与贴图来源；用户审片后再决定是否默认开 |
+| [门架标志](fu.sign_gantry.md) `fu.sign_gantry` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 400 / 40 | 补作者与贴图来源；用户审片后再决定是否默认开 |
+| [人行信号灯](fu.signal_ped.md) `fu.signal_ped` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 80 / 16 | 补作者与贴图来源；用户审片后再决定是否默认开 |
 | [Wave-2 室外空调外机（CC0）](fu.w2_aircon_exterior.md) `fu.w2_aircon_exterior` | 小摆件 | v1 | main 上 flag 后（默认关） | main / ?glbkit=1 (默认关, stab-1) | 1993 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [Wave-2 混凝土防撞墩（CC0）](fu.w2_barrier_concrete.md) `fu.w2_barrier_concrete` | 小摆件 | v1 | main 上 flag 后（默认关） | main / ?glbkit=1 (默认关, stab-1) | 1998 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [Wave-2 公园长椅（CC0）](fu.w2_bench_painted.md) `fu.w2_bench_painted` | 小摆件 | v1 | main 上 flag 后（默认关） | main / ?glbkit=1 (默认关, stab-1) | 630 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
@@ -140,11 +145,6 @@
 | [人行道(透水砖)](xs.walk.md) `xs.walk` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 45000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
 | [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 38000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
-| [分类垃圾桶](fu.bin.md) `fu.bin` | 小摆件 | v3 | 缺口 | stab-1 / —（文件已撤出） | 200 / 12 | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
-| [公交站亭](fu.bus_stop.md) `fu.bus_stop` | 小摆件 | v3 | 缺口 | stab-1 / —（文件已撤出） | 1200 / 40 | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
-| [庭院/步行街灯](fu.lamp_garden.md) `fu.lamp_garden` | 小摆件 | v3 | 缺口 | stab-1 / —（文件已撤出） | 300 / 24 | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
-| [门架标志](fu.sign_gantry.md) `fu.sign_gantry` | 小摆件 | v3 | 缺口 | stab-1 / —（文件已撤出） | 400 / 40 | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
-| [人行信号灯](fu.signal_ped.md) `fu.signal_ped` | 小摆件 | v3 | 缺口 | stab-1 / —（文件已撤出） | 80 / 16 | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
 | [墙段转角规则](bm.corner_run.md) `bm.corner_run` | 建筑模块 | v1 | 缺口 | — / 默认 | — | kit-2 后续轮 |
 | [白蜡](ve.baila.md) `ve.baila` | 树木 | v1 | 缺口 | — / 默认 | 350 / 24 | kit-2 后续轮 |
 | [大叶女贞(常绿乔木)](ve.nvzhen_tree.md) `ve.nvzhen_tree` | 树木 | v1 | 缺口 | — / 默认 | 350 / 24 | kit-2 后续轮 |
