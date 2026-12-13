@@ -32,7 +32,7 @@ function ditherMat(mat, keep, key) {
         vFtD = distance((modelMatrix * vec4(ip, 1.0)).xz, cameraPosition.xz); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFtD;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + DITHER(keep));
     if (keep === 'far') sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replace('normal = normal * faceDirection;', '')); };
-  mat.customProgramCacheKey = () => 'ft2' + key + FT_NEAR; return mat;
+  const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => (pk ? pk.call(mat) : '') + 'ft2' + key + FT_NEAR; return mat;
 }
 
 // ── near tree (the existing 国槐 street tree) ──────────────────────────────────────────────────────────────────────────
@@ -52,18 +52,19 @@ export function nearTree() {
 
 // ── impostor bake: 3 orthographic views of the near tree into a 1024×256 atlas ─────────────────────────────────────────
 let IMP = null;
-export function impostor(renderer = null) {
-  if (IMP) return IMP;
+export function impostor(renderer = null) { if (IMP) return IMP; const N = nearTree(); const [h, s, l] = N.colour;
+  return (IMP = bakeImpostor({ trunk: N.trunk, crown: N.crown, crownMap: N.crownMat.map, barkColor: M2.bark.color, tint: new THREE.Color().setHSL(h, s, l), box: N.box, crownCentre: N.crownCentre }, renderer)); }
+// generic: any near tree (trunk + alpha-tested card crown with vertex colours) → { geo, mat, tex, bytes, F }
+export function bakeImpostor(N, renderer = null) {
   // no renderer handed in (city.js): bake in a throw-away WebGL context, read the pixels back, drop the context
   const own = !renderer; if (own) { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false }); }
-  const N = nearTree(), S = 256, W = S * 4, box = N.box, size = box.getSize(new THREE.Vector3());
+  const S = 256, W = S * 4, box = N.box, size = box.getSize(new THREE.Vector3());
   const F = Math.max(size.y, size.x, size.z) * 1.04, cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
   const scene = new THREE.Scene(); scene.add(new THREE.AmbientLight(0xffffff, Math.PI));   // unlit albedo (Lambert ÷ π undone)
-  const cm = N.crownMat.clone(); cm.alphaToCoverage = false;
-  const tree = new THREE.Group(); tree.add(new THREE.Mesh(N.trunk, new THREE.MeshStandardMaterial({ color: M2.bark.color, roughness: 1 })));
+  const cm = new THREE.MeshStandardMaterial({ map: N.crownMap, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: !!N.crown.attributes.color });
+  const tree = new THREE.Group(); tree.add(new THREE.Mesh(N.trunk, new THREE.MeshStandardMaterial({ color: N.barkColor, roughness: 1 })));
   const crownMesh = new THREE.Mesh(N.crown, cm); tree.add(crownMesh);
-  // crown vertex colours are the base tint; instance colour (GUOHUAI HSL) is applied on the impostor, so bake with it neutral ×1
-  const [h, s, l] = N.colour; const tint = new THREE.Color().setHSL(h, s, l); cm.color.copy(tint);
+  if (N.tint) cm.color.copy(N.tint);   // white tint → the impostor's instance colour carries the hue (saltlake); city bakes the GUOHUAI tint in
   scene.add(tree);
   const rt = new THREE.WebGLRenderTarget(W, S, { type: THREE.UnsignedByteType, depthBuffer: true });
   const cam = new THREE.OrthographicCamera(-F / 2, F / 2, F / 2, -F / 2, 0.01, 100);
@@ -100,11 +101,13 @@ export function impostor(renderer = null) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); geo.setIndex(I);
   const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.88 });
-  return (IMP = { geo, mat, tex, bytes: W * S * 4 * 4 / 3, F });
+  return { geo, mat, tex, bytes: W * S * 4 * 4 / 3, F };
 }
 
 // materials with the cross-fade (impostor keeps the far side, the near pool the near side)
 export function farMaterial(renderer = null) { const I = impostor(renderer), m = I.mat.clone(); m.map = I.tex; return ditherMat(m, 'far', 'f'); }
+export function ditherNear(mat, key) { return ditherMat(mat, 'near', key); }
+export function ditherFar(mat, key) { return ditherMat(mat, 'far', key); }
 export function nearMaterials() { const N = nearTree(); return { trunk: ditherMat(N.trunkMat.clone(), 'near', 'nt'), crown: ditherMat(N.crownMat.clone(), 'near', 'nc') }; }
 
 // global near pool: 2 instanced draws; set(list) takes [[matrixArray16, r, g, b], …] (city instance matrices)
@@ -123,3 +126,19 @@ export function nearPool(max = 600) {
   return g;
 }
 export function farColour(c, v) { const [h, s, l] = nearTree().colour; return c.setRGB(1, 1, 1).multiplyScalar(0.9 + 0.2 * v).offsetHSL((v - 0.5) * 0.03, 0, 0); }
+
+// generic near pool on existing instanced trunk/crown meshes (saltlake ?slimp=1): the meshes keep their materials (dither added),
+// their instance buffers become a pool refilled with the trees within FT_NEAR + 8 m whenever the camera moved ≥ 2 m.
+export function attachPool(meshes, allM, allC, camera) {
+  const n = allM.length / 16, R = FT_NEAR + 8; let last = null;
+  for (const m of meshes) { m.count = 0; m.frustumCulled = false; }
+  const tick = () => { const p = camera.position;
+    if (!last || Math.hypot(p.x - last.x, p.z - last.z) >= 2) { last = p.clone(); let k = 0;
+      for (let i = 0; i < n; i++) { const dx = allM[i * 16 + 12] - p.x, dz = allM[i * 16 + 14] - p.z; if (dx * dx + dz * dz > R * R) continue;
+        for (const m of meshes) { m.instanceMatrix.array.set(allM.subarray(i * 16, i * 16 + 16), k * 16); if (m.instanceColor && allC) m.instanceColor.array.set(allC.subarray(i * 3, i * 3 + 3), k * 3); }
+        k++; }
+      for (const m of meshes) { m.count = k; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+      if (typeof window !== 'undefined') window.__ftPool = { near: k, total: n }; }
+    requestAnimationFrame(tick); };
+  tick();
+}

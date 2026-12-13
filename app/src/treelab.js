@@ -31,7 +31,7 @@ if (!FT) {   // city.js old tree, copied 1:1
   near = nearPool(800); S.add(near);
 }
 const C = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 3000);
-const P = { s30: [[-3, 1.7, 40], [-1, 3, -60]], s120: [[0, 1.7, 130], [0, 3, 0]], a70: [[-90, 70, 60], [0, 0, -80]], top: [[0, 70, -60], [0, 0, -61]], tr: [[-2, 1.7, -40], [6, 4, -70]] }[cam];
+const P = { s30: [[-3, 1.7, 40], [-1, 3, -60]], s120: [[0, 1.7, 130], [0, 3, 0]], a70: [[-90, 70, 60], [0, 0, -80]], top: [[0, 70, -60], [0, 0, -61]], tr: [[-2, 1.7, -40], [6, 4, -70]], n10: [[1, 1.7, 8], [9, 3.6, -1]], n4: [[5.5, 1.6, 3], [9, 3.4, -1]] }[cam];
 C.position.set(...P[0]); C.lookAt(...P[1]); sun.target.position.set(C.position.x, 0, C.position.z - 60); sun.position.set(C.position.x - 60, 120, C.position.z - 10);
 if (near) near.userData.set(mats.filter(([, , x, z]) => Math.hypot(x - C.position.x, z - C.position.z) < FT_NEAR + 8).map(([m, v]) => [m, v]));
 let f = 0; const tick = () => { R.render(S, C); f++; if (f === 3) { const i = R.info.render; window.__stats = { draws: i.calls, tris: i.triangles, trees: mats.length, near: near ? near.children[0].count : 0, err: R.getContext().getError() }; window.__done = true; } else requestAnimationFrame(tick); };

@@ -15,6 +15,7 @@ import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { SKY2, S2, S2K, S2_PRE, S2_POST } from './skylut.js';   // sky-1: LUT aerial perspective replaces the backdrop veil / deck fog / mist under its weight
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
+import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool } from './modules/fartree.js';   // veg-kit-1: ?slimp=1 near pool + baked impostor (default off)
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL, RD3, RD3U, rd3Wetness, rd3HeadGLSL, rd3SurfaceGLSL, rd3MarksGLSL, rd3RoughGLSL, rd3NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
 import { RD5 as RD5Q, makeRd5Tile, rd5HeadGLSL, rd5SurfaceGLSL, rd5RoughGLSL } from './modules/roadtile.js';   // det-road-1b: ?rd5=1 asphalt tile (default off)
@@ -1338,6 +1339,16 @@ async function build(scene, ctx) {
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + BH, z + rz * o), q, new THREE.Vector3(f, f, f));
       ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, LEAF7 ? col.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.2, 0.15 + rnd() * 0.07) : col.setHSL(0.2 + rnd() * 0.06, 0.38 + rnd() * 0.15, 0.2 + rnd() * 0.07)); });
     for (const m of [ti, ci]) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-trees'; root.add(m); }
+    if (Q.get('slimp') === '1') {   // veg-kit-1: trees beyond FT_NEAR m become a 6-tri impostor baked from this very tree; near ones stay real
+      const allM = ti.instanceMatrix.array.slice(), allC = ci.instanceColor ? ci.instanceColor.array.slice() : null;
+      ditherNear(trunkMat, 'slt'); ditherNear(crownMat, 'slc');
+      crownG.computeBoundingBox(); trunkG.computeBoundingBox(); const box = crownG.boundingBox.clone().union(trunkG.boundingBox);
+      const I = bakeImpostor({ trunk: trunkG, crown: crownG, crownMap: leafTex, barkColor: trunkMat.color, tint: null, box, crownCentre: crownG.boundingBox.getCenter(new THREE.Vector3()) });
+      const fm = ditherFar(I.mat.clone(), 'slf'); fm.map = I.tex;
+      const fi = new THREE.InstancedMesh(I.geo, fm, trees.length); fi.instanceMatrix.array.set(allM); if (allC) { fi.instanceColor = new THREE.InstancedBufferAttribute(allC.slice(), 3); }
+      fi.castShadow = true; fi.receiveShadow = true; fi.name = 'sl-trees-far'; fi.computeBoundingSphere(); root.add(fi);
+      attachPool([ti, ci], allM, allC, ctx.camera); root.userData.slimp = { trees: trees.length, atlasBytes: I.bytes, near: FT_NEAR };
+    }
     treeKit = { trunkG, crownG, trunkMat, crownMat };
     // r8 · walkers on both causeway walks (target stills: a few strollers / cyclists along the walk; the r7 eye shot had an
     // empty 1.6 km walk). Same instanced figures as the 观景台 visitors (no extra draws), ≈1 per 40 m per side 【估】 (?walkers=)
