@@ -123,6 +123,7 @@ async function initOnce(scene, { camera, base, renderer }) {
     } finally { window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1); }
   };
   const iv = setInterval(() => { if (done) clearInterval(iv); else tick(); }, 300);
+  if (typeof window !== 'undefined') window.__xzEnsure = () => tick();
   return { meta };
 }
 

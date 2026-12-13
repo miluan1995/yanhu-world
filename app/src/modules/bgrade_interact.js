@@ -536,12 +536,12 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
             }
           }
 
-          // Roadside bins (b): PBR classification trash bins (yaw unified with cityassembler: -Math.PI * 0.5)
+          // Roadside bins (b): PBR classification trash bins, offset 0.85 m off tactile strip toward kerb edge
           if (cell.b) {
             for (let i = 0; i + 2 < cell.b.length; i += 3) {
-              const x = cell.b[i] * 0.1;
-              const z = cell.b[i + 1] * 0.1;
               const yaw = cell.b[i + 2] * 0.01 - Math.PI * 0.5;
+              const x = cell.b[i] * 0.1 - Math.sin(yaw) * 0.85;
+              const z = cell.b[i + 1] * 0.1 - Math.cos(yaw) * 0.85;
               const d = Math.hypot(pos.x - x, pos.z - z);
               if (d < 120) candBin.push({ key: `bin-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
             }
@@ -561,7 +561,11 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
       }
 
       candBin.sort((a, b) => a.d - b.d);
-      for (const c of candBin.slice(0, 10)) {
+      const pickedBins = [];
+      for (const c of candBin) {
+        if (pickedBins.length >= 10) break;
+        if (pickedBins.some(p => Math.hypot(p.x - c.x, p.z - c.z) < 18)) continue;
+        pickedBins.push(c);
         spawnStaticProp(activeBins, c.key, 'models/furniture/fu_bin_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 0.95);
       }
 

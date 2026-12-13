@@ -31,8 +31,7 @@ const HERO_ANCHORS = [
   { key: 'universidade', x: -6167.9, z: -12155.7, yaw: 0, scale: 6.8, r: 22 },
   { key: 'escola', x: -6228.0, z: -12150.0, yaw: 0, scale: 6.2, r: 14 },
   { key: 'biblioteca', x: -6112.0, z: -12150.0, yaw: 0, scale: 6.8, r: 9 },
-  // P5 运城市中心医院主楼与社区服务站（位于 SPOTS.hospital 与救护车北后方 26 m）
-  { key: 'hospital', x: 3478.0, z: -2240.0, yaw: 0.35, scale: 6.5, r: 15 },
+  // P5 运城市中心医院主楼已由 Wave 4 W4_02 (3474, -2248) 接管，仅保留东侧社区服务站避免重影穿模
   { key: 'posto_saude', x: 3522.0, z: -2236.0, yaw: 0.35, scale: 6.4, r: 8.5 },
   // N0 盐湖区人民医院（位于急救车与防撞通道北后方 26 m）
   { key: 'hospital', x: -406.1, z: -640.0, yaw: 0, scale: 5.6, r: 13 },

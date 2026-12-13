@@ -658,6 +658,8 @@ const SPOT_PLACES = [];
     else if (sp.wx !== undefined) { wx = sp.wx; wz = sp.wz; ctl.yaw = sp.yaw ?? 0; }
     else { [wx, wz] = toWorld(sp.lx, sp.lz); ctl.yaw = sp.yaw ?? 0; }
     window.__cityLandmarks?.tick?.(id);
+    if (id === 'guandi') window.__xzEnsure?.();
+    if (_HERO_BLDGS) _HERO_BLDGS.update(wx, wz);
     pos.set(wx, groundAtW(wx, wz) + 0.1, wz); heading = ctl.yaw + Math.PI;
     player.position.copy(pos); window.__snapCam = true;
     const pe = document.getElementById('place'); if (pe) pe.textContent = sp.name;
