@@ -124,7 +124,7 @@ export async function init(scene, { roads, heightAt, placement } = {}) {
     vegTex.anisotropy = 4;
     const vegMat = new THREE.MeshStandardMaterial({
       map: vegTex,
-      alphaTest: 0.35,
+      alphaTest: 0.5,
       side: THREE.DoubleSide,
       roughness: 0.86,
       metalness: 0.0,

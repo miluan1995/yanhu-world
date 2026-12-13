@@ -142,8 +142,9 @@ export function buildProps(scene, L, mobile) {
   // distance; fixed count so materials never recompile). Replaces the player-following streetGlow.
   grp.updateMatrixWorld(true);
   const heads = Lp.map(t => { const v = new THREE.Vector3(Math.sin(t.ry) * 1.75, 8.7, Math.cos(t.ry) * 1.75).add(new THREE.Vector3(t.x, 0.04, t.z)); return grp.localToWorld(v); });
+  const _isShotP = typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('shot');
   const POOL = mobile ? 0 : 8, pool = [];
-  for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffc58a, 0, 16, 2); scene.add(l); pool.push(l); }   // ≈2700 K 【估】 (盬街 2026-11 night frame: warm white heads)
+  for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffc58a, 0, _isShotP ? 16 : 28, _isShotP ? 2 : 1.6); scene.add(l); pool.push(l); }   // ≈2700 K 【估】 (盬街 2026-11 night frame: warm white heads)
   let poolT = 0;
   return {
     group: grp, season, heads,

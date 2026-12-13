@@ -487,16 +487,26 @@ const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), skin); head.
 const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.6, 3, 8), pants); legL.position.set(-0.1, 0.45, 0);
 const legR = legL.clone(); legR.position.x = 0.1;
 const avatar = new THREE.Group(); avatar.add(body, head, legL, legR);
+const headLampMat = new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: 0xfff0c8, emissiveIntensity: 0, roughness: 0.2 });
+const tailLampMat = new THREE.MeshStandardMaterial({ color: 0x991111, emissive: 0xff2211, emissiveIntensity: 0, roughness: 0.3 });
 const ebike = new THREE.Group();
 { const m = new THREE.MeshStandardMaterial({ color: 0x9e1e24, roughness: 0.5, metalness: 0.3 }), k = new THREE.MeshStandardMaterial({ color: 0x111111 });
   const w1 = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 8, 20), k); w1.rotation.y = Math.PI / 2; w1.position.set(0, 0.3, 0.6);
   const w2 = w1.clone(); w2.position.z = -0.6; const fr = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 1.2), m); fr.position.y = 0.55;
-  ebike.add(w1, w2, fr); }
+  const hl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.06), headLampMat); hl.position.set(0, 0.78, 0.63);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.05), tailLampMat); tl.position.set(0, 0.68, -0.62);
+  ebike.add(w1, w2, fr, hl, tl); }
 const car = new THREE.Group();
 { const m = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.3, metalness: 0.6 }), g = new THREE.MeshStandardMaterial({ color: 0x1a2430, roughness: 0.1 });
   const lo = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 4.5), m); lo.position.y = 0.65;
-  const hi = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 2.4), g); hi.position.set(0, 1.25, -0.2); car.add(lo, hi); }
-player.add(avatar, ebike, car);
+  const hi = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 2.4), g); hi.position.set(0, 1.25, -0.2);
+  for (const sx of [-0.62, 0.62]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.06), headLampMat); hl.position.set(sx, 0.72, 2.26); car.add(hl);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.06), tailLampMat); tl.position.set(sx, 0.74, -2.26); car.add(tl);
+  }
+  car.add(lo, hi); }
+const playerBeam = new THREE.PointLight(0xfff1d4, 0, 28, 1.5); playerBeam.position.set(0, 1.0, 3.6);
+player.add(avatar, ebike, car, playerBeam);
 player.traverse(o => { if (o.isMesh) o.castShadow = true; });
 
 const MODES = { walk: { v: 1.6, run: 4.5, r: 0.35, label: '步行' }, ebike: { v: 7, run: 11, r: 0.6, label: '电动车' }, car: { v: 12, run: 22, r: 1.3, label: '汽车' } };
@@ -903,6 +913,9 @@ renderer.setAnimationLoop(() => {
   lighting.update(sunDir, s.alt, wx, wx.vis || 15000, pos);
   const lk = lighting.lampK || 1;
   window.__yhNight = (1 - day) * lk; wallMat.emissiveIntensity = (1 - day) * 0.9 * lk; zlMat.emissiveIntensity = (1 - day) * 0.9 * lk; if (stWallMat) stWallMat.emissiveIntensity = wallMat.emissiveIntensity;
+  const vehNight = (!shotCam && mode !== 'walk') ? (1 - day) : 0;
+  headLampMat.emissiveIntensity = vehNight * 5.0 * lk; tailLampMat.emissiveIntensity = vehNight * 3.5 * lk;
+  playerBeam.intensity = vehNight * (mode === 'car' ? 95 : 55) * lk;
   props.update(day, lk, camera, dt);
   const lights = THREE.MathUtils.smoothstep(-s.alt, -0.05, 0.08); // on from ~3° above the horizon
   for (const l of landmarks) l.setNight && l.setNight(lights, lk);

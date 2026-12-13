@@ -510,7 +510,8 @@ export class Lighting {
     const E = sunLum * Math.max(Math.sin(alt), 0) + skyE + 1e-4;
     const E0 = SUN_I * Math.sin(Math.PI / 3) + lum(skyAt(60).sky) * K;   // noon-ish reference
     const Eeff = Math.pow(E, 0.55) * Math.pow(E0, 0.45);   // pass-1: 0.75 → 0.55, dusk exposure 19.8 → 7.9 (darker, like the photos)
-    this.exposure = Math.min(EXPO * Math.PI / Eeff, 40);   // pass-1: 0.62 → 0.72 (noon frames read dark vs photos); r2: EXPO (sl 1.0)
+    const maxExp = (!QS.get('shot') && el < -1) ? THREE.MathUtils.lerp(40, 9.5, THREE.MathUtils.smoothstep(-el, 1, 8)) : 40;
+    this.exposure = Math.min(EXPO * Math.PI / Eeff, maxExp);   // pass-1: 0.62 → 0.72; non-shot night capped to prevent blow-out
     this.renderer.toneMappingExposure = this.exposure;
     this.lampK = 1.2 / this.exposure;   // artificial lights/emissives are display-referred: tuned at exposure ≈1.2 【估】
     // fog

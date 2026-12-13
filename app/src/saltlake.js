@@ -1306,8 +1306,9 @@ async function build(scene, ctx) {
     // r7 (?leaf=1 → r6 cards): per-leaf normal map, per-card occlusion/tint (vertex colour × instance colour), alpha-to-coverage
     // on the MSAA main target (soft leaf edges instead of pixel stairs), wind sway, sun transmission through back-lit leaves
     const LEAF7 = LEAF && Q.get('leaf') !== '1';
-    const crownMat = LEAF ? new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85,
-        ...(LEAF7 ? { normalMap: leafTex.userData.normal, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true, alphaToCoverage: true } : {}) })
+    const _isShotSL = !!Q.get('shot');
+    const crownMat = LEAF ? new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: _isShotSL ? 0.5 : 0.58, side: THREE.DoubleSide, roughness: 0.85,
+        ...(LEAF7 ? { normalMap: leafTex.userData.normal, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true, alphaToCoverage: _isShotSL } : {}) })
       : new THREE.MeshStandardMaterial({ color: 0x4f6a2e, roughness: 0.9 });   // r1b: smooth lumpy crowns (flat-shaded d1 read as low-poly at eye level)
     // r3: leaf canopies scatter sky light through: add a fraction of the zenith irradiance to every crown normal, so the
     // undersides seen from below are dim green, not black (?crownfill=, 0 = r2)

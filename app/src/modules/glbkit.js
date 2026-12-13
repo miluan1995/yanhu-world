@@ -101,12 +101,14 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
 
   // 1b) 实景空调外机与安防泛光灯仅允许挂载到真实临街墙体锚点（window.__bldgDoor），绝不无墙悬空
   const doors = window.__bldgDoor;
+  const HERITAGE_CLEAR = [[782.2, 826.4, 140], [0, 0, 90], [0, 260, 90], [643.6, -1437.9, 80]];
   if (doors && doors.size) {
     let aIdx = 0;
     for (const d of doors.values()) {
       if (slots.aircon.length >= 40 && slots.floodlight.length >= 24) break;
       const cur = aIdx++;
       if (!Number.isFinite(d.x) || !Number.isFinite(d.z) || !Number.isFinite(d.nx)) continue;
+      if (HERITAGE_CLEAR.some(([hx, hz, hr]) => Math.hypot(d.x - hx, d.z - hz) < hr)) continue;
       if (cur % 5 === 0 && slots.aircon.length < 40) {
         const wx = d.x + d.nz * 1.6 + d.nx * 0.18;
         const wz = d.z - d.nx * 1.6 + d.nz * 0.18;
