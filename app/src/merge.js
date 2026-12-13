@@ -16,7 +16,7 @@ export function mergeStatic(scene, { skipRoots = [], cell = 160, maxR = 120 } = 
   scene.traverse(o => {
     if (!o.isMesh || skip.has(o) || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences) return;
     if (o.onBeforeRender !== OBR || o.frustumCulled === false || o.userData.noMerge) return;
-    let v = o; while (v) { if (!v.visible) return; v = v.parent; }
+    let v = o; while (v) { if (!v.visible || v.isLOD) return; v = v.parent; }
     const m = o.material; if (!m || Array.isArray(m) || m.isShaderMaterial || o.geometry.groups.length > 1) return;
     const g = o.geometry; if (!g.attributes.position || g.morphAttributes.position) return;
     if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!(sp.radius < maxR)) return;
@@ -153,7 +153,7 @@ export function shadowProxies(scene, camera, { skipRoots = [], cell = 200 } = {}
   scene.traverse(o => {
     if (!o.isMesh || skip.has(o) || !o.castShadow || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences) return;
     if (o.onBeforeRender !== OBR || o.frustumCulled === false || o.customDepthMaterial || o.customDistanceMaterial) return;
-    let v = o; while (v) { if (!v.visible) return; v = v.parent; }
+    let v = o; while (v) { if (!v.visible || v.isLOD) return; v = v.parent; }
     const m = o.material; if (!m || Array.isArray(m) || m.transparent || m.alphaTest > 0 || m.alphaMap || m.displacementMap || m.alphaToCoverage || (m.clippingPlanes && m.clippingPlanes.length)) return;
     const g = o.geometry; if (!g.attributes.position || g.morphAttributes.position || !(g.attributes.position.count > 0)) return;
     if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!(sp.radius < 2000)) return;

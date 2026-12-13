@@ -1783,7 +1783,7 @@ async function build(scene, ctx) {
   // Positions: 三大殿 110.99943E 35.00831N, 中禁门 110.99764E 35.00864N (assets/saltlake/REPORT.md). Massing only, from
   // public photos/aerials: high brick terrace on the 卧云岗 lake bank, three single-eave hip-gable halls side by side facing
   // the lake (south), dark grey tile roofs, red-brown walls. All dimensions 【估】; detail model is a later round.
-  if (Q.get('slt') !== '0') {
+  if (Q.get('slt') !== '0' && !ctx.hideChishenMiao) {
     const O = meta.origin, LAT0 = O.lat, MXd = Math.cos(LAT0 * Math.PI / 180) * 111320, MYd = 110574 + (111694 - 110574) * Math.sin(LAT0 * Math.PI / 180) ** 2;
     const ll = (lon, lat) => [(lon - O.lon) * MXd, -(lat - LAT0) * MYd];
     const hAt = ctx.heightAt || (() => 0);

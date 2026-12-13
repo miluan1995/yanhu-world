@@ -242,12 +242,25 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   })();
 
   let lastKitVis = true;
+  let lastSyncX = 0, lastSyncZ = 0, lastSyncT = 0;
   const update = (px, pz) => {
     // Hide N0 instanced kit automatically when player travels far away (e.g. Salt Lake / Xiezhou / Airport)
     const nearCore = px > -2200 && px < 2200 && pz > -2200 && pz < 1800;
     if (nearCore !== lastKitVis) {
       kitGroup.visible = nearCore;
       lastKitVis = nearCore;
+    }
+    if (!nearCore && mountedNodes.length && typeof heightAt === 'function') {
+      const now = performance.now();
+      if (now - lastSyncT > 1500 && Math.hypot(px - lastSyncX, pz - lastSyncZ) > 80) {
+        lastSyncX = px; lastSyncZ = pz; lastSyncT = now;
+        for (const { node, p } of mountedNodes) {
+          if (p.use_abs_y) continue;
+          if (p.x > -2200 && p.x < 2200 && p.z > -2200 && p.z < 1800) continue;
+          const ny = sampleY(p, heightAt);
+          if (Number.isFinite(ny) && Math.abs(node.position.y - ny) > 0.05) node.position.y = ny;
+        }
+      }
     }
   };
 
