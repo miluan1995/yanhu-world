@@ -257,3 +257,11 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/veg/ve_guohuai.glb`, `app/public/models/veg/ve_baila.glb`, `app/public/models/veg/ve_fatong.glb`, `app/public/models/veg/ve_nvzhen_tree.glb`, `app/public/models/veg/ve_chuiliu.glb`, `app/public/models/veg/ve_yinxing.glb`, `app/public/models/veg/ve_xuesong.glb` | 本项目自建写实 3D 植物几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城行道树与城市公园 7 大乔木槽位（国槐、白蜡、法桐、大叶女贞、垂柳、银杏、雪松） |
 | `app/public/models/veg/ve_hongye_shinan.glb`, `app/public/models/veg/ve_jinsen_nvzhen.glb`, `app/public/models/veg/ve_maidong.glb`, `app/public/models/veg/ve_luwei.glb`, `app/public/models/veg/ve_jianpeng.glb` | 本项目自建写实 3D 灌木草本几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城沿街绿篱（红叶石楠、金森女贞）、林下麦冬及盐湖湿地（芦苇、碱蓬）5 大灌草槽位 |
 | `app/public/data/park_veg_v2_meta.json` | 本项目自生成元数据（MIT / 无第三方限制） | 12 槽位写实植物包尺寸与图集校验清单 |
+
+## S3 校园社区公园与公交指路牌（`s3-m1`，G任务8A/9A v3/9E）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/tex/s3/s3_trim_c.webp`, `app/public/tex/s3/s3_trim_n.webp`, `app/public/tex/s3/s3_trim_mr.webp` | 本项目自研程序化 PBR Trim Sheet 生成（MIT / 无第三方限制；由 `repack_s3_kit.py` 从 `9A v3` 抽离为全城共享 1K WebP 贴图） | S3 校园/社区/公园 6 件拼装资产共享反照率、OpenGL 法线与 ORM 贴图 |
+| `app/public/models/s3/s3_estate_gate.glb`, `app/public/models/s3/s3_school_gate_court.glb`, `app/public/models/s3/s3_unit_canopy.glb`, `app/public/models/s3/s3_ebike_shed.glb`, `app/public/models/s3/s3_park_pavilion_set.glb`, `app/public/models/s3/s3_estate_wall_4m.glb` | 本项目自建 Blender 写实 PBR 资产（MIT / 无第三方限制；WebP 共享贴图瘦身 + `EXT_meshopt_compression` 压缩） | 运城主城区小区大门、学校大门+球场、单元雨棚、电动车棚、公园凉亭与围墙拼装段 |
+| `app/public/data/s3_campus_pack.json` | 本项目离线脱敏摆放表（MIT / 基于 OSM ODbL 路网、3D-GloBFP CC BY 4.0 楼廓与高德公开校址名称校准汇总，不含 POI ID 与原始经纬度） | 主城区 19 所学校、55 处小区、11 处公园广场及配套设施净空世界坐标 |
+| `app/public/data/s3_transit_signs.json` | 运城市公共交通公开线路站点与主干道指路牌汇总（事实数据引用，不含隐私与密钥） | 运城 1/2/3/6/8/18 路公交线路站点表与 24 处主干道跨路指路牌 |

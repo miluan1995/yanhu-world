@@ -134,6 +134,71 @@ function drawArrow(ctx, dir, cx, cy, s) {
 }
 
 const signTexCache = new Map();
+function cleanRoadTitle(s) {
+  return String(s || '').replace(/[（(][^）)]*[）)]/g, '').trim();
+}
+
+function normCorridor(s) {
+  return cleanRoadTitle(s).replace(/辅路$/, '').trim();
+}
+
+function roadStemMatches(a, b) {
+  const na = normCorridor(a);
+  const nb = normCorridor(b);
+  if (!na || !nb) return false;
+  if (na === nb || na.includes(nb) || nb.includes(na)) return true;
+  if (na === '解放路' && /^解放[南北]路$/.test(nb)) return true;
+  if (nb === '解放路' && /^解放[南北]路$/.test(na)) return true;
+  return false;
+}
+
+export function matchGantrySign(x, z, road, cross, s3Gantries) {
+  if (!Array.isArray(s3Gantries) || !s3Gantries.length) return null;
+  let best = null;
+  let bestScore = Infinity;
+  for (const s of s3Gantries) {
+    if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) continue;
+    const d = Math.hypot(s.x - x, s.z - z);
+    if (d <= 145) {
+      let score = d;
+      if (road && roadStemMatches(road, s.current_road)) score -= 45;
+      if (cross && roadStemMatches(cross, s.cross_road)) score -= 35;
+      if (score < bestScore) {
+        bestScore = score;
+        best = s;
+      }
+    }
+  }
+  if (best) return best;
+  if (road && road !== '市区主干道') {
+    for (const s of s3Gantries) {
+      if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) continue;
+      if (!roadStemMatches(road, s.current_road)) continue;
+      const d = Math.hypot(s.x - x, s.z - z);
+      if (d <= 800 && d < bestScore) {
+        bestScore = d;
+        best = s;
+      }
+    }
+  }
+  return best;
+}
+
+export function matchBusRoute(road, x, z, s3Routes) {
+  if (!Array.isArray(s3Routes) || !s3Routes.length) return null;
+  const nr = normCorridor(road);
+  if (!nr) return null;
+  const matched = s3Routes.filter((r) => {
+    const cors = r?.corridors || [];
+    if (cors.some((c) => roadStemMatches(nr, c))) return true;
+    if (nr === '滨湖大道' && cors.some((c) => c.includes('环池南路') || c.includes('滨湖'))) return true;
+    return false;
+  });
+  if (!matched.length) return null;
+  const idx = Math.abs(Math.round((Number(x) || 0) * 13 + (Number(z) || 0) * 7)) % matched.length;
+  return matched[idx];
+}
+
 export function makeRoadSignTexture(zh, subLabel = 'YUNCHENG ARTERIAL', arrowDir = 'UP', arrowSide = 'left') {
   const key = `${zh}|${subLabel}|${arrowDir}|${arrowSide}`;
   if (signTexCache.has(key)) return signTexCache.get(key);
@@ -162,11 +227,11 @@ export function makeRoadSignTexture(zh, subLabel = 'YUNCHENG ARTERIAL', arrowDir
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = 'bold 58px "Microsoft YaHei", "PingFang SC", sans-serif';
-  ctx.fillText(zh || '市区主干道', textX, 102, 276);
+  ctx.font = 'bold 54px "Microsoft YaHei", "PingFang SC", sans-serif';
+  ctx.fillText(zh || '市区主干道', textX, 98, 286);
   ctx.fillStyle = '#e1f0ff';
-  ctx.font = 'bold 21px Arial, sans-serif';
-  ctx.fillText(subLabel, textX, 174, 276);
+  ctx.font = 'bold 24px "Microsoft YaHei", "PingFang SC", Arial, sans-serif';
+  ctx.fillText(subLabel, textX, 174, 286);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -202,7 +267,7 @@ function makeCountdownTexture(sec, colorHex) {
 }
 
 export function initBGradeInteract({
-  scene, pos, player, heightAt, groundAt, roads = [], pushOut = null, getBounds = null, canInteract = null, base = './',
+  scene, pos, player, heightAt, groundAt, roads = [], pushOut = null, getBounds = null, canInteract = null, base = './', s3Transit = false,
 }) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group();
@@ -265,6 +330,7 @@ export function initBGradeInteract({
   const enterableVehicles = new Map();
 
   let pack = null;
+  let s3TransitData = null;
   let signalMetaMap = new Map();
   let allPackBusStops = [];
   let mountedVeh = null;
@@ -273,34 +339,47 @@ export function initBGradeInteract({
   let streamTimer = 0.85;
   let disposed = false;
 
-  fetch(dataBase + 'master_plan_pack.json')
+  const mpPromise = fetch(dataBase + 'master_plan_pack.json')
     .then((r) => (r.ok ? r.json() : null))
-    .then((j) => {
-      if (!disposed && j && j.cells) {
-        pack = j;
-        const sigs = [];
-        const stops = [];
-        for (const cell of Object.values(j.cells)) {
-          if (cell.s) {
-            for (let i = 0; i + 2 < cell.s.length; i += 3) {
-              const x = cell.s[i] * 0.1;
-              const z = cell.s[i + 1] * 0.1;
-              const yaw = cell.s[i + 2] * 0.01;
-              sigs.push({ key: `sig-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw });
-            }
-          }
-          if (cell.bs) {
-            for (let i = 0; i + 2 < cell.bs.length; i += 3) {
-              stops.push({ x: cell.bs[i] * 0.1, z: cell.bs[i + 1] * 0.1, yaw: cell.bs[i + 2] * 0.01 });
-            }
+    .catch((e) => {
+      console.warn('bgrade master_plan_pack fetch', e);
+      return null;
+    });
+  const s3Promise = s3Transit
+    ? fetch(dataBase + 's3_transit_signs.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+    : Promise.resolve(null);
+
+  Promise.all([mpPromise, s3Promise]).then(([j, s3j]) => {
+    if (disposed) return;
+    if (s3j && (Array.isArray(s3j.routes) || Array.isArray(s3j.gantries))) {
+      s3TransitData = s3j;
+    }
+    if (j && j.cells) {
+      pack = j;
+      const sigs = [];
+      const stops = [];
+      for (const cell of Object.values(j.cells)) {
+        if (cell.s) {
+          for (let i = 0; i + 2 < cell.s.length; i += 3) {
+            const x = cell.s[i] * 0.1;
+            const z = cell.s[i + 1] * 0.1;
+            const yaw = cell.s[i + 2] * 0.01;
+            sigs.push({ key: `sig-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw });
           }
         }
-        signalMetaMap = clusterSignalIntersections(sigs, 48);
-        allPackBusStops = stops;
-        updateCityStreaming();
+        if (cell.bs) {
+          for (let i = 0; i + 2 < cell.bs.length; i += 3) {
+            stops.push({ x: cell.bs[i] * 0.1, z: cell.bs[i + 1] * 0.1, yaw: cell.bs[i + 2] * 0.01 });
+          }
+        }
       }
-    })
-    .catch((e) => console.warn('bgrade master_plan_pack fetch', e));
+      signalMetaMap = clusterSignalIntersections(sigs, 48);
+      allPackBusStops = stops;
+      updateCityStreaming();
+    }
+  });
 
   const btn = document.createElement('button');
   btn.id = 'bgrade-veh-prompt';
@@ -362,7 +441,14 @@ export function initBGradeInteract({
   btn.addEventListener('click', toggleBoard);
   window.addEventListener('keydown', onKeyDown);
 
-  function spawnGantry(key, x, z, rotY, span, roadName, crossName) {
+  function splitSignText(raw, fallbackMain, fallbackSub) {
+    if (!raw) return [fallbackMain, fallbackSub];
+    const parts = String(raw).split(/\s*\/\s*/).map((p) => cleanRoadTitle(p)).filter(Boolean);
+    if (parts.length >= 2) return [parts[0], parts.slice(1).join('·')];
+    return [parts[0] || fallbackMain, fallbackSub];
+  }
+
+  function spawnGantry(key, x, z, rotY, span, roadName, crossName, signSpec = null) {
     if (activeGantries.has(key)) return;
     activeGantries.set(key, { pending: true });
     loadProto('models/furniture/fu_sign_gantry_rig.glb').then((proto) => {
@@ -378,8 +464,21 @@ export function initBGradeInteract({
       const yOff = -proto.minY * sy;
       g.position.set(x, (Number.isFinite(footY) ? footY : sampleGround(x, z)) + yOff, z);
       g.rotation.y = rotY + Math.PI;
-      const texL = makeRoadSignTexture(roadName || '市区主干道', 'STRAIGHT AHEAD', 'UP', 'left');
-      const texR = makeRoadSignTexture(crossName || '前方路口', 'CROSS STREET', 'RIGHT', 'right');
+      const matched = s3Transit ? (signSpec || matchGantrySign(x, z, roadName, crossName, s3TransitData?.gantries)) : null;
+      let texL;
+      let texR;
+      if (matched) {
+        const [lMain, lSub] = splitSignText(matched.straight, cleanRoadTitle(roadName) || '市区主干道', '直行 · 前方路口');
+        const [rMain, rSub] = splitSignText(matched.right_turn || matched.left_turn, cleanRoadTitle(crossName) || '前方路口', '转向通行');
+        texL = makeRoadSignTexture(lMain, `${lSub}方向`, 'UP', 'left');
+        texR = makeRoadSignTexture(rMain, rSub, matched.right_turn ? 'RIGHT' : 'LEFT', 'right');
+      } else if (s3Transit) {
+        texL = makeRoadSignTexture(cleanRoadTitle(roadName) || '市区主干道', '直行 · 主干道', 'UP', 'left');
+        texR = makeRoadSignTexture(cleanRoadTitle(crossName) || '前方路口', '右转 · 交叉路口', 'RIGHT', 'right');
+      } else {
+        texL = makeRoadSignTexture(roadName || '市区主干道', 'STRAIGHT AHEAD', 'UP', 'left');
+        texR = makeRoadSignTexture(crossName || '前方路口', 'CROSS STREET', 'RIGHT', 'right');
+      }
       const clonedMats = [];
       g.traverse((o) => {
         if (!o.isMesh) return;
@@ -398,7 +497,7 @@ export function initBGradeInteract({
         }
       });
       root.add(g);
-      activeGantries.set(key, { group: g, x, z, clonedMats });
+      activeGantries.set(key, { group: g, x, z, clonedMats, signId: matched?.id || null });
     });
   }
 
@@ -533,11 +632,26 @@ export function initBGradeInteract({
       let startZ = z;
       let startYaw = rotY;
       let route = null;
+      let resolvedLabel = label;
       if (kind === 'bus') {
         route = buildBusRoute(roads, allPackBusStops, x, z, rotY, roadName);
         if (route && route.pts.length >= 2) {
           startX = x;
           startZ = z;
+        }
+        const s3Route = s3Transit ? matchBusRoute(roadName, x, z, s3TransitData?.routes) : null;
+        if (s3Route) {
+          resolvedLabel = s3Route.termini?.length >= 2
+            ? `${s3Route.name}（${s3Route.termini[0]}↔${s3Route.termini[1]}）`
+            : `${s3Route.name} · ${roadName}`;
+          if (route?.stops?.length && s3Route.stops?.length) {
+            const rs = s3Route.stops;
+            const n = route.stops.length;
+            const startIdx = rs.length > n ? Math.floor((rs.length - n) * 0.4) : 0;
+            for (let si = 0; si < n; si++) {
+              route.stops[si].name = rs[(startIdx + si) % rs.length];
+            }
+          }
         }
       }
       const pose = computeSlopePose(sampleGround, startX, startZ, startYaw, halfWb, halfTr);
@@ -560,7 +674,7 @@ export function initBGradeInteract({
       enterableVehicles.set(id, {
         id,
         kind,
-        label,
+        label: resolvedLabel,
         roadName,
         group: g,
         x: startX,
@@ -720,8 +834,31 @@ export function initBGradeInteract({
       }
     }
 
+    if (s3Transit && Array.isArray(s3TransitData?.gantries)) {
+      for (const g of s3TransitData.gantries) {
+        if (!Array.isArray(g.gantry) || g.gantry.length < 4) continue;
+        const [gx, gz, gyaw, gspan] = g.gantry;
+        const d = Math.hypot(pos.x - gx, pos.z - gz);
+        if (d >= 260) continue;
+        if (candGan.some((c) => Math.hypot(c.x - gx, c.z - gz) < 65)) continue;
+        candGan.push({
+          key: `gan-s3-${g.id}`,
+          x: gx,
+          z: gz,
+          yaw: gyaw,
+          span: gspan,
+          road: g.road || cleanRoadTitle(g.current_road),
+          cross: cleanRoadTitle(g.cross_road),
+          signSpec: g,
+          d,
+        });
+      }
+    }
+
     candGan.sort((a, b) => a.d - b.d);
-    for (const c of candGan.slice(0, 4)) spawnGantry(c.key, c.x, c.z, c.yaw, c.span, c.road, c.cross);
+    for (const c of candGan.slice(0, s3Transit ? 6 : 4)) {
+      spawnGantry(c.key, c.x, c.z, c.yaw, c.span, c.road, c.cross, c.signSpec || null);
+    }
 
     candSig.sort((a, b) => a.d - b.d);
     for (const c of candSig.slice(0, 12)) spawnSignal(c.key, c.x, c.z, c.yaw, c.meta);
@@ -798,6 +935,7 @@ export function initBGradeInteract({
     window.__bgradeStats = {
       packVersion: pack.v || 1,
       packCells: Object.keys(pack.cells).length,
+      s3TransitLoaded: !!s3TransitData,
       gantries: activeGantries.size,
       signals: activeSignals.size,
       busStops: activeBusStops.size,
@@ -1008,6 +1146,7 @@ export function initBGradeInteract({
 
   const api = {
     update,
+    refresh: updateCityStreaming,
     toggleBoard,
     dispose,
     get mounted() { return !!mountedVeh; },

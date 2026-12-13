@@ -1,0 +1,257 @@
+// S3-M1: Campus, community, and park realistic entity streamer (?s3=1, off on render-gate shots).
+// Shares 1 PBR Trim Sheet material across 6 Meshopt GLBs (schools, estates, walls, canopies, ebike sheds, park pavilions).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { sampleFootprintMinY } from './terrain_snap.js';
+
+export const S3_MODEL_FILES = {
+  estate_gate: 'models/s3/s3_estate_gate.glb',
+  school_gate_court: 'models/s3/s3_school_gate_court.glb',
+  unit_canopy: 'models/s3/s3_unit_canopy.glb',
+  ebike_shed: 'models/s3/s3_ebike_shed.glb',
+  park_pavilion_set: 'models/s3/s3_park_pavilion_set.glb',
+  estate_wall_4m: 'models/s3/s3_estate_wall_4m.glb',
+};
+
+// Signboard slot coordinates measured in step 2 (facing +Z, mounted as FrontSide child plane).
+export const S3_SIGN_SLOTS = {
+  estate_gate: { x: -0.355, y: 3.94, z: 0.59, w: 3.70, h: 0.38, bg: '#1e2c3e', border: '#d8b46a', fg: '#f8e6b8' },
+  school_gate_court: { x: -2.125, y: 3.86, z: 0.01, w: 3.30, h: 0.40, bg: '#741b1b', border: '#e3be6c', fg: '#fff1c7' },
+};
+
+const STREAM_IN_DIST = 320;
+const STREAM_OUT_DIST = 390;
+
+const plaqueTexCache = new Map();
+function makeGatePlaqueTexture(name, slot) {
+  const key = `${name}|${slot.bg}|${slot.border}`;
+  if (plaqueTexCache.has(key)) return plaqueTexCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = 768;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = slot.bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = slot.border;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
+  ctx.fillStyle = slot.fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const len = (name || '').length;
+  const px = len > 10 ? 34 : len > 7 ? 42 : 48;
+  ctx.font = `bold ${px}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+  ctx.fillText(name || '运城社区', c.width * 0.5, c.height * 0.53, c.width - 44);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  plaqueTexCache.set(key, tex);
+  return tex;
+}
+
+export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, base = './' }) {
+  const root = new THREE.Group();
+  root.name = 'S3CampusRoot';
+  scene.add(root);
+
+  const assetBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
+  const dataBase = assetBase + 'data/';
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const texLoader = new THREE.TextureLoader();
+
+  const loadTex = (rel, srgb) => {
+    const t = texLoader.load(assetBase + rel);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.flipY = false;
+    t.anisotropy = 4;
+    return t;
+  };
+
+  const sharedMat = new THREE.MeshStandardMaterial({
+    map: loadTex('tex/s3/s3_trim_c.webp', true),
+    normalMap: loadTex('tex/s3/s3_trim_n.webp', false),
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: loadTex('tex/s3/s3_trim_mr.webp', false),
+    metalnessMap: loadTex('tex/s3/s3_trim_mr.webp', false),
+    roughness: 1.0,
+    metalness: 1.0,
+    vertexColors: true,
+    side: THREE.DoubleSide,
+  });
+  if (lighting && typeof lighting.register === 'function') lighting.register(root);
+
+  function sampleGround(x, z) {
+    return typeof groundAt === 'function' ? groundAt(x, z) : heightAt(x, z);
+  }
+
+  const protoCache = new Map();
+  const protoPending = new Map();
+  function loadProto(kind) {
+    const rel = S3_MODEL_FILES[kind];
+    if (!rel) return Promise.resolve(null);
+    if (protoCache.has(kind)) return Promise.resolve(protoCache.get(kind));
+    if (protoPending.has(kind)) return protoPending.get(kind);
+    const p = new Promise((resolve) => {
+      loader.load(
+        assetBase + rel,
+        (gltf) => {
+          gltf.scene.updateMatrixWorld(true);
+          gltf.scene.traverse((o) => {
+            if (!o.isMesh) return;
+            const prev = o.material;
+            o.material = sharedMat;
+            o.castShadow = true;
+            o.receiveShadow = true;
+            if (prev && prev !== sharedMat && typeof prev.dispose === 'function') prev.dispose();
+          });
+          const box = new THREE.Box3().setFromObject(gltf.scene);
+          const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+          const entry = { scene: gltf.scene, minY };
+          protoCache.set(kind, entry);
+          protoPending.delete(kind);
+          resolve(entry);
+        },
+        undefined,
+        (err) => {
+          console.warn('s3campus proto failed', kind, err);
+          protoPending.delete(kind);
+          resolve(null);
+        }
+      );
+    });
+    protoPending.set(kind, p);
+    return p;
+  }
+
+  let pack = null;
+  let disposed = false;
+  let timer = 0.85;
+  const active = new Map();
+  const plaqueMatCache = new Map();
+
+  function getPlaqueMat(name, slot) {
+    const k = `${name}|${slot.bg}`;
+    if (plaqueMatCache.has(k)) return plaqueMatCache.get(k);
+    const m = new THREE.MeshBasicMaterial({
+      map: makeGatePlaqueTexture(name, slot),
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    });
+    plaqueMatCache.set(k, m);
+    return m;
+  }
+
+  function spawnItem(it) {
+    if (active.has(it.id)) return;
+    active.set(it.id, { pending: true, item: it });
+    loadProto(it.kind).then((proto) => {
+      if (disposed || !proto || !active.has(it.id)) return;
+      const half = (pack?.half && pack.half[it.kind]) || [2.5, 1.5];
+      const footY = sampleFootprintMinY(sampleGround, it.x, it.z, it.yaw, half[0], half[1]);
+      const yOff = -proto.minY;
+      const wrap = new THREE.Group();
+      wrap.name = it.id;
+      wrap.userData.s3Kind = it.kind;
+      wrap.userData.s3Name = it.name || '';
+      wrap.position.set(it.x, Number.isFinite(footY) ? footY : sampleGround(it.x, it.z), it.z);
+      wrap.rotation.y = it.yaw;
+
+      const meshRoot = proto.scene.clone(true);
+      meshRoot.position.y = yOff;
+      wrap.add(meshRoot);
+
+      const slot = S3_SIGN_SLOTS[it.kind];
+      if (slot && it.name) {
+        const plaque = new THREE.Mesh(
+          new THREE.PlaneGeometry(slot.w, slot.h),
+          getPlaqueMat(it.name, slot)
+        );
+        plaque.name = `${it.id}-plaque`;
+        plaque.position.set(slot.x, slot.y + yOff, slot.z);
+        wrap.add(plaque);
+      }
+
+      root.add(wrap);
+      active.set(it.id, { pending: false, group: wrap, x: it.x, z: it.z, kind: it.kind, name: it.name || '' });
+      publishStats();
+    });
+  }
+
+  function publishStats() {
+    const byKind = {};
+    let spawned = 0;
+    for (const rec of active.values()) {
+      if (rec.pending) continue;
+      spawned++;
+      byKind[rec.kind] = (byKind[rec.kind] || 0) + 1;
+    }
+    window.__s3Stats = {
+      loaded: !!pack,
+      totalItems: pack?.items?.length || 0,
+      active: spawned,
+      byKind,
+    };
+  }
+
+  function refresh() {
+    if (disposed || !pack?.items) return;
+    const cands = [];
+    for (const it of pack.items) {
+      const d = Math.hypot(pos.x - it.x, pos.z - it.z);
+      if (d <= STREAM_IN_DIST) cands.push({ it, d });
+    }
+    cands.sort((a, b) => a.d - b.d);
+    for (const c of cands) spawnItem(c.it);
+
+    for (const [id, rec] of active.entries()) {
+      if (rec.pending) continue;
+      if (Math.hypot(pos.x - rec.x, pos.z - rec.z) > STREAM_OUT_DIST) {
+        if (rec.group) root.remove(rec.group);
+        active.delete(id);
+      }
+    }
+    publishStats();
+  }
+
+  fetch(dataBase + 's3_campus_pack.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (!disposed && j && Array.isArray(j.items)) {
+        pack = j;
+        refresh();
+      }
+    })
+    .catch((e) => console.warn('s3_campus_pack fetch', e));
+
+  function update(dt) {
+    if (disposed || !pack) return;
+    timer += dt;
+    if (timer >= 0.85) {
+      timer = 0;
+      refresh();
+    }
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    active.clear();
+    scene.remove(root);
+    sharedMat.map?.dispose?.();
+    sharedMat.normalMap?.dispose?.();
+    sharedMat.roughnessMap?.dispose?.();
+    sharedMat.dispose?.();
+    for (const m of plaqueMatCache.values()) {
+      m.map?.dispose?.();
+      m.dispose?.();
+    }
+    plaqueMatCache.clear();
+  }
+
+  const api = { update, refresh, dispose, active, root };
+  window.__s3Campus = api;
+  window.__s3Stats = { loaded: false, totalItems: 0, active: 0, byKind: {} };
+  return api;
+}
