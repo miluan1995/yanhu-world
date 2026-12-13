@@ -3391,55 +3391,106 @@
       "id": "ve.baila",
       "zh": "白蜡",
       "category": "树木",
-      "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "veg-kit-1",
+      "commit": "b1b4fab",
+      "flag": "lab only: specieslab.html?sp=baila&ft=1 (未接入场景, 默认关)",
       "live_version": null,
-      "sources": [],
-      "impl_note": "M2 preset",
+      "sources": [
+        {
+          "path": "app/src/modules/species.js",
+          "functions": [
+            "SPECIES.baila",
+            "speciesTree",
+            "pinnateCard"
+          ]
+        },
+        {
+          "path": "app/src/modules/fartree.js",
+          "functions": [
+            "bakeImpostor",
+            "ditherNear",
+            "ditherFar"
+          ]
+        },
+        {
+          "path": "app/src/specieslab.js",
+          "functions": [
+            "lookdev bench"
+          ]
+        }
+      ],
+      "impl_note": "程序化白蜡: 分枝点 2.8 m, 5 主枝, 150 张奇数羽状复叶卡 (7 小叶), 亮黄绿, 卵圆略平头冠",
       "tris": {
-        "hi": 350,
-        "lo": 24,
-        "other": null
+        "hi": null,
+        "lo": 6,
+        "other": {
+          "lab_174_trees_n10": "554,716 → 31,436",
+          "lab_s30": "554,716 → 18,860",
+          "lab_s120": "554,716 → 2,092",
+          "old": "pv2 glb (ve_baila.glb)"
+        }
       },
-      "draws": 3,
+      "draws": "lab 6 → 8 (近景) / 4 (远景)",
       "textures": [
         {
-          "file": null,
-          "slot": "M2",
-          "size": null,
+          "file": "(运行时 canvas) pinnateCard 128²",
+          "slot": "crown card",
+          "size": [
+            128,
+            128
+          ],
           "bytes": 0,
-          "licence": "【待确认】"
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(运行时烘焙) impostor 图集",
+          "slot": "impostor",
+          "size": [
+            1024,
+            256
+          ],
+          "bytes": 1398101,
+          "licence": "own-procedural"
         }
       ],
       "lod_m": [
-        55,
-        400
+        60,
+        null
       ],
       "dims": {
-        "clear_stem": [
-          2.5,
-          2.8
-        ]
+        "dbh": 0.12,
+        "clear_stem": 2.8,
+        "crown": 3.3,
+        "height": 6.4
       },
       "variants": [
         "young"
       ],
       "lookdev": {
-        "shots": [],
-        "latest_run": null,
-        "image": null
+        "shots": [
+          "specieslab n10",
+          "s30",
+          "s120",
+          "a70"
+        ],
+        "latest_run": "local SwiftShader 2026-12-14",
+        "image": "ws:work/veg-kit-2/veg_kit2_old_vs_new.jpg"
       },
-      "research": null,
-      "report": "ws:work/kit-1/REPORT.md",
+      "research": "ws:work/veg-kit-2/RESEARCH.md",
+      "report": "ws:work/veg-kit-2/REPORT.md",
       "spec": [
         "魏风街绿化 2024-04 (运城晚报): 国槐、白蜡、大叶女贞、红叶石楠",
-        "高志英等(运城农职院) 16 种行道树含白蜡 (摘要)"
+        "高志英等(运城农职院) 16 种行道树含白蜡 (摘要)",
+        "运城苗木 2026-09: 白蜡 胸径12–15 cm",
+        "白蜡行道树求购: 分枝点 2.5–2.8 m, 冠幅 2.8–3.5 m"
       ],
       "gaps": [
-        "未实现 (gap)"
+        "未接入城区/公园场景 (下一步按用户指定位置替换)",
+        "枝下干略细长",
+        "未做涂白树干 (运城常见, 可选)",
+        "秋/冬季相未做"
       ],
       "kit_status": "gap",
       "history": [
@@ -3448,9 +3499,15 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-14",
+          "commit": "b1b4fab",
+          "what": "程序化白蜡 + 共用远景替身套件; lab 新旧对比"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "用户确认后接入魏风街等路段或 pv2 槽位 (flag)"
     },
     {
       "id": "ve.fatong",
@@ -3521,51 +3578,107 @@
       "id": "ve.nvzhen_tree",
       "zh": "大叶女贞(常绿乔木)",
       "category": "树木",
-      "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "veg-kit-1",
+      "commit": "b1b4fab",
+      "flag": "lab only: specieslab.html?sp=nvzhen&ft=1 (未接入场景, 默认关)",
       "live_version": null,
-      "sources": [],
-      "impl_note": "M2 preset",
+      "sources": [
+        {
+          "path": "app/src/modules/species.js",
+          "functions": [
+            "SPECIES.nvzhen",
+            "speciesTree",
+            "ellipticCard"
+          ]
+        },
+        {
+          "path": "app/src/modules/fartree.js",
+          "functions": [
+            "bakeImpostor",
+            "ditherNear",
+            "ditherFar"
+          ]
+        },
+        {
+          "path": "app/src/specieslab.js",
+          "functions": [
+            "lookdev bench"
+          ]
+        }
+      ],
+      "impl_note": "程序化大叶女贞: 分枝点 2.2 m, 6 主枝, 190 张对生椭圆革质叶卡带蜡光, 深绿, roughness 0.5, 浓密圆卵冠",
       "tris": {
-        "hi": 350,
-        "lo": 24,
-        "other": null
+        "hi": null,
+        "lo": 6,
+        "other": {
+          "lab_174_trees_n10": "671,644 → 37,484",
+          "lab_s30": "671,644 → 22,316",
+          "lab_s120": "671,644 → 2,092",
+          "old": "pv2 glb (ve_nvzhen_tree.glb)"
+        }
       },
-      "draws": 3,
+      "draws": "lab 6 → 8 (近景) / 4 (远景)",
       "textures": [
         {
-          "file": null,
-          "slot": "M2",
-          "size": null,
+          "file": "(运行时 canvas) ellipticCard 128²",
+          "slot": "crown card",
+          "size": [
+            128,
+            128
+          ],
           "bytes": 0,
-          "licence": "【待确认】"
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(运行时烘焙) impostor 图集",
+          "slot": "impostor",
+          "size": [
+            1024,
+            256
+          ],
+          "bytes": 1398101,
+          "licence": "own-procedural"
         }
       ],
       "lod_m": [
-        55,
-        400
+        60,
+        null
       ],
-      "dims": {},
+      "dims": {
+        "dbh": 0.1,
+        "clear_stem": 2.2,
+        "crown": 3.0,
+        "height": 5.4
+      },
       "variants": [
         "single",
         "multi_stem"
       ],
       "lookdev": {
-        "shots": [],
-        "latest_run": null,
-        "image": null
+        "shots": [
+          "specieslab n10",
+          "s30",
+          "s120",
+          "a70"
+        ],
+        "latest_run": "local SwiftShader 2026-12-14",
+        "image": "ws:work/veg-kit-2/veg_kit2_old_vs_new.jpg"
       },
-      "research": null,
-      "report": "ws:work/kit-1/REPORT.md",
+      "research": "ws:work/veg-kit-2/RESEARCH.md",
+      "report": "ws:work/veg-kit-2/REPORT.md",
       "spec": [
         "运城城管局 2024-10-14 补栽: 大叶女贞树、红叶石楠树…",
-        "运城学院学报 2011 Ligustrum lucidum"
+        "运城学院学报 2011 Ligustrum lucidum",
+        "运城 2025 补栽采购: 大叶女贞 胸径6cm 分枝点2.2m 冠幅1.5–2m",
+        "大叶女贞 胸径10cm 高4.5–5m 冠幅2.2–2.5m 分枝点2.0–2.5m"
       ],
       "gaps": [
-        "未实现 (gap)"
+        "未接入城区/公园场景 (下一步按用户指定位置替换)",
+        "枝下干略细长",
+        "未做涂白树干 (运城常见, 可选)",
+        "白花序/冬果未做"
       ],
       "kit_status": "gap",
       "history": [
@@ -3574,9 +3687,15 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-14",
+          "commit": "b1b4fab",
+          "what": "程序化大叶女贞(常绿乔木) + 共用远景替身套件; lab 新旧对比"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "用户确认后接入魏风街等路段或 pv2 槽位 (flag)"
     },
     {
       "id": "ve.hedge",
