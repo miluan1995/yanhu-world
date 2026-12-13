@@ -267,7 +267,9 @@ async function build(scene, { camera, base, mats }) {
   const ftNear = () => { if (!ftPool) { ftPool = nearPool(600); ftPool.traverse(o => o.layers.set(LAYER)); root.add(ftPool); }
     const p = camera.position; if (ftLast && Math.hypot(p.x - ftLast.x, p.z - ftLast.z) < 2) return; ftLast = p.clone();
     const R = FT_NEAR + 8, out = [];
-    for (const e of tiles.values()) { const o = e.obj[e.cur]; if (!o || !o.visible || e.d > R) continue;
+    for (const e of tiles.values()) { const o = e.obj[e.cur]; if (!o) continue;
+      // plain tile-box distance (e.d subtracts the north-world hole and the view bias → GPU run: ftNear = 0 at citystreet)
+      const bx = Math.max(e.t.x0 - p.x, 0, p.x - e.t.x0 - T), bz = Math.max(e.t.z0 - p.z, 0, p.z - e.t.z0 - T); if (bx * bx + bz * bz > R * R) continue;
       for (const im of o.userData.trees || []) { const L = im.userData.ft; if (!L) continue;
         for (let i = 0; i < L.n; i++) { const dx = L.m[i * 16 + 12] - p.x, dz = L.m[i * 16 + 14] - p.z; if (dx * dx + dz * dz < R * R) out.push([L.m.subarray(i * 16, i * 16 + 16), L.v[i]]); } } }
     ftPool.userData.set(out); window.__cityStats.ftNear = out.length;
