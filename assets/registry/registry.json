@@ -3582,19 +3582,28 @@
       "id": "ve.hedge",
       "zh": "绿篱(红叶石楠/金森女贞)",
       "category": "树木",
-      "version": "v1",
-      "status": "live_main",
-      "branch": "main",
-      "commit": "f887184",
-      "flag": null,
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "det-hedge-1",
+      "commit": "856eb6c",
+      "flag": "?hedge2=1 (knobs ?h2c= ?h2t= ?h2g= ?h2n= ?h2f=)",
       "live_version": "v1",
       "sources": [
         {
+          "path": "app/src/saltlake.js",
+          "functions": [
+            "hedge2Mat",
+            "build (hedge belt)"
+          ]
+        },
+        {
           "path": "app/src/modules/vegetation.js",
-          "functions": []
+          "functions": [
+            "cardFade"
+          ]
         }
       ],
-      "impl_note": "modules/vegetation.js M2.hedgeCard (causeway)",
+      "impl_note": "saltlake.js hedge2Mat (?hedge2=1): face-space cellular leaf clumps 20 cm + 5 cm leaves with fwidth fade, shadow pockets, top/side/foot height shading (aH), clump normals; replaces worldDetail 'hedge' + hedgeBody; edge sprig cards on the clipped top edges",
       "tris": {
         "hi": null,
         "lo": null,
@@ -3610,6 +3619,13 @@
           "size": null,
           "bytes": 0,
           "licence": "【待确认】"
+        },
+        {
+          "file": null,
+          "slot": "hedge2 procedural (shader only)",
+          "size": null,
+          "bytes": 0,
+          "licence": "own-procedural"
         }
       ],
       "lod_m": [
@@ -3628,18 +3644,31 @@
         "ball_1m"
       ],
       "lookdev": {
-        "shots": [],
-        "latest_run": null,
-        "image": null
+        "shots": [
+          "lookdev_hedge_2m_noon",
+          "lookdev_hedge_15m_noon",
+          "lookdev_hedge_80m_noon",
+          "eye_noon",
+          "lookdev_hedge_2m_dusk",
+          "lookdev_hedge_15m_dusk",
+          "lookdev_hedge_80m_dusk",
+          "eye_dusk"
+        ],
+        "latest_run": "local SwiftShader 2026-12-13 (off_b/off_c vs on_f1/on_f2): same-camera draws/tris identical, GL 0 (eye 27/28 off & on = baseline city init)",
+        "image": "ws:work/det-hedge-1/cmp/sbs_15m_noon.jpg (+ sbs_2m/80m/eye × noon/dusk; OFF|ON)"
       },
-      "research": null,
-      "report": "ws:work/kit-1/REPORT.md",
+      "research": "ws:work/det-hedge-1/RESEARCH.md",
+      "report": "ws:work/det-hedge-1/REPORT.md",
       "spec": [
         "运城城管局 2024-10-14: 红叶石楠绿篱、金森女贞绿篱、球类",
         "ccgp 2024: 红叶石楠 高60cm 冠幅25cm; 红叶石楠球 冠幅1–1.2 m"
       ],
       "gaps": [
-        "kit-1 标记 partial: 仅部分场景实现"
+        "2 m 叶片 Voronoi 小面略显几何（像鳞片），未用参考照片校色",
+        "傍晚镜头整体过暗，off/on 都难以判读（基线曝光，不在本任务范围）",
+        "色值 5a6c2c/667a34 为估计值【估】",
+        "未推送、未跑 ci-gate（GitHub 连接器未连接）",
+        "hedgeCard 许可沿用【待确认】"
       ],
       "kit_status": "partial",
       "history": [
@@ -3648,9 +3677,15 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: partial; impl = main 现有代码"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "856eb6c",
+          "what": "det-hedge-1: ?hedge2=1 程序化修剪绿篱着色（20 cm 叶团+5 cm 叶片、阴影孔、顶/侧/脚明暗、顶棱出挑卡片）；默认关；同机位 +0 draws +0 tris、贴图 0 B、GL 0；迷彩斑消失"
         }
       ],
-      "next": "—"
+      "next": "用户决定是否默认开；可选: 2 m 叶片换成拉长叶形噪声、按参考照片校色"
     },
     {
       "id": "ve.turf",

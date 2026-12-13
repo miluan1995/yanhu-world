@@ -4,7 +4,7 @@
 
 按类别: 小摆件 27 · 树木 20 · 特色建筑 19 · 建筑模块 17 · 纹理图集 17 · 道路断面 12 · 公共载具 10 · 地面 5 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 56 · main 上 flag 后（默认关） 48 · 仅分支 19 · 缺口 11 · 研究/未过 1
+按状态: main 已上线 55 · main 上 flag 后（默认关） 48 · 仅分支 20 · 缺口 11 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -30,6 +30,7 @@
 | [M4 轻量公交亭备选低模（CC0）](fu.bus_stop_cc0.md) `fu.bus_stop_cc0` | 小摆件 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 480 / ? | 跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下 |
 | [M4 充电站低模（CC0）](fu.charge_station.md) `fu.charge_station` | 小摆件 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 636 / ? | 跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下 |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
+| [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v2 | 仅分支 | det-hedge-1 / ?hedge2=1 (knobs ?h2c= ?h2t= ?h2g= ?h2n= ?h2f=) | per_m 40 | 用户决定是否默认开；可选: 2 m 叶片换成拉长叶形噪声、按参考照片校色 |
 | [M4 街边立体灌木丛低模（CC0）](ve.shrub_cc0.md) `ve.shrub_cc0` | 树木 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 200 / ? | 跑渲染门禁后合 main |
 | [M4 公园乔木低模（CC0）](ve.tree_cc0.md) `ve.tree_cc0` | 树木 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 548 / ? | 跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下 |
 | [运城盐湖国际机场航站楼（可步入出发大厅）](lm.airport.md) `lm.airport` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 26308 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
@@ -116,7 +117,6 @@
 | [屋顶部件](bm.roof_kit.md) `bm.roof_kit` | 建筑模块 | v1 | main 已上线 | main / 默认 | — | — |
 | [底商门头](bm.shop_bay.md) `bm.shop_bay` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
 | [法桐/悬铃木](ve.fatong.md) `ve.fatong` | 树木 | v1 | main 已上线 | main / 默认 | 900 / 40 | — |
-| [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
 | [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v3 | main 已上线 | main / 默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移 | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |
 | [解州关帝庙建筑群](lm.xiezhou.md) `lm.xiezhou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
