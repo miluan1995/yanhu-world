@@ -15,7 +15,7 @@ import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { SKY2, S2, S2K, S2_PRE, S2_POST } from './skylut.js';   // sky-1: LUT aerial perspective replaces the backdrop veil / deck fog / mist under its weight
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
-import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool } from './modules/fartree.js';   // veg-kit-1: ?slimp=1 near pool + baked impostor (default off)
+import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool, ungate } from './modules/fartree.js';   // veg-kit-1: ?slimp=1 near pool + baked impostor (default off)
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL, RD3, RD3U, rd3Wetness, rd3HeadGLSL, rd3SurfaceGLSL, rd3MarksGLSL, rd3RoughGLSL, rd3NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
 import { RD5 as RD5Q, makeRd5Tile, rd5HeadGLSL, rd5SurfaceGLSL, rd5RoughGLSL } from './modules/roadtile.js';   // det-road-1b: ?rd5=1 asphalt tile (default off)
@@ -1612,7 +1612,7 @@ async function build(scene, ctx) {
     let rs = 31; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
     platformTrees.forEach(([x, y, z], i) => { const f = 0.55 + rnd() * 0.2; q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
       M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(f, f * 1.1, f)); ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, col.setHSL(0.21 + rnd() * 0.05, 0.4, 0.2 + rnd() * 0.06)); });
-    for (const m of [ti, ci]) { m.castShadow = m.receiveShadow = true; root.add(m); }
+    for (const m of [ti, ci]) { m.castShadow = m.receiveShadow = true; root.add(m); ungate(m); }   // veg-kit-1: no-op unless ?slimp=1
   }
   // visitors on the 观景台: simple instanced figures (legs, torso, head), varied summer clothing 【估 count】 (?people=0 off)
   if (platformInfo && Q.get('people') !== '0') {

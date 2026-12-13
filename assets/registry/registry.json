@@ -9699,6 +9699,100 @@
         }
       ],
       "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.tree_kit",
+      "zh": "通用近景真树+远景替身套件",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "veg-kit-1",
+      "commit": "e66be75",
+      "flag": "?slimp=1 (盐湖大道 4 排国槐; 城区同套件 ?ftree2=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/fartree.js",
+          "functions": [
+            "bakeImpostor",
+            "attachPool",
+            "ditherNear",
+            "ditherFar",
+            "ungate"
+          ]
+        },
+        {
+          "path": "app/src/saltlake.js",
+          "functions": [
+            "trees (slimp block)"
+          ]
+        }
+      ],
+      "impl_note": "任意 instanced 树(trunk+卡片冠) → 运行时从这棵树本身烘 3 视图 impostor(前/侧/顶, 6 tris); 原 InstancedMesh 变成 ≤68 m 近景池(相机移 ≥2 m 刷新); 54–66 m 屏幕抖动交叉淡入; 观景台共用材质的树 ungate 不抖动",
+      "tris": {
+        "hi": null,
+        "lo": 6,
+        "other": {
+          "cwroad_noon": "13,257,934 → 10,329,610 (−22.1%)",
+          "eye_noon": "12,183,895 → 9,180,055 (−24.7%, 基线有 27 个 GL 错误)",
+          "aerial_noon": "10,383,694 → 7,204,462 (−30.6%)"
+        }
+      },
+      "draws": "cwroad +7 (399→406), aerial −7 (315→308)",
+      "textures": [
+        {
+          "file": "(运行时烘焙) 3 视图图集",
+          "slot": "impostor atlas",
+          "size": [
+            1024,
+            256
+          ],
+          "bytes": 1398101,
+          "licence": "own-procedural"
+        }
+      ],
+      "lod_m": [
+        60,
+        null
+      ],
+      "dims": {
+        "dbh": 0.15,
+        "clear_stem": 2.8,
+        "crown": 3.0
+      },
+      "variants": [
+        "saltlake_guohuai"
+      ],
+      "lookdev": {
+        "shots": [
+          "cwroad_noon",
+          "eye_noon",
+          "aerial_noon"
+        ],
+        "latest_run": "local SwiftShader 2026-12-13",
+        "image": "ws:work/veg-kit-1/cmp_cwroad_noon.jpg"
+      },
+      "research": "ws:work/veg-kit-1/RESEARCH.md",
+      "report": "ws:work/veg-kit-1/REPORT.md",
+      "spec": [
+        "跨湖大道 2700 株国槐 (运城晚报 2023-04)",
+        "运城 2024 补栽采购: 国槐 胸径15cm 分枝点2.8m 冠幅3m"
+      ],
+      "gaps": [
+        "cwroad draws +7 略超 T3 的 ≤+6 (aerial −7)",
+        "GPU 实景未拍(Colab 无 GPU WebGL)",
+        "eye 机位基线在 SwiftShader 下树冠不出(27 GL 错误),新旧都受影响",
+        "基线问题(非本改动): 远处树冠卡片 alpha mip 消失, 远看像光杆; 开启后由替身补上"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-13",
+          "commit": "e66be75",
+          "what": "ftree2 抽成通用套件, 套到盐湖大道国槐 ?slimp=1"
+        }
+      ],
+      "next": "用户确认后: 套到法桐/其它树种; GPU 实景复核"
     }
   ]
 }

@@ -22,15 +22,15 @@ const DITHER = (keep) => `{ float ftH = fract(52.9829189 * fract(dot(gl_FragCoor
   float ftF = smoothstep(${(FT_NEAR - BAND).toFixed(1)}, ${(FT_NEAR + BAND).toFixed(1)}, vFtD);
   if (${keep === 'far' ? 'ftH > ftF' : 'ftH <= ftF'}) discard; }`;
 function ditherMat(mat, keep, key) {
-  const prev = mat.onBeforeCompile;
-  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
+  const prev = mat.onBeforeCompile, gate = mat.userData.ftGate = { value: 1 };   // uFtGate 0 → no dither (other meshes sharing this material, ungate())
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uFtGate = gate;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFtD;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 ip = vec3(0.0);
         #ifdef USE_INSTANCING
         ip = instanceMatrix[3].xyz;
         #endif
         vFtD = distance((modelMatrix * vec4(ip, 1.0)).xz, cameraPosition.xz); }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFtD;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + DITHER(keep));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFtD;\nuniform float uFtGate;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uFtGate > 0.5) {\n' + DITHER(keep) + '\n}');
     if (keep === 'far') sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replace('normal = normal * faceDirection;', '')); };
   const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => (pk ? pk.call(mat) : '') + 'ft2' + key + FT_NEAR; return mat;
 }
@@ -142,3 +142,7 @@ export function attachPool(meshes, allM, allC, camera) {
     requestAnimationFrame(tick); };
   tick();
 }
+
+// a mesh that shares a dithered material but is not pooled (saltlake 观景台 trees) draws it undithered
+export function ungate(mesh) { const m = mesh.material, g = m && m.userData.ftGate; if (!g) return;
+  mesh.onBeforeRender = () => { g.value = 0; m.uniformsNeedUpdate = true; }; mesh.onAfterRender = () => { g.value = 1; m.uniformsNeedUpdate = true; }; }
