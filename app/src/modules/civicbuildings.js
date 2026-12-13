@@ -196,7 +196,36 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
   await Promise.all(Object.keys(SPECS).map(loadInstanced));
   lighting?.register?.(root);
 
-  const syncHeights = () => updaters.forEach(fn => fn());
+  const suppressHeroWhiteBoxes = () => {
+    const M4 = new THREE.Matrix4();
+    scene.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position) return;
+      const nm = o.name || '';
+      if (nm !== 'dist-bn' && nm !== 'dist-bld') return;
+      const g = o.geometry, posAttr = g.attributes.position, idx = g.index;
+      o.updateMatrixWorld(true);
+      M4.copy(o.matrixWorld);
+      const e = M4.elements;
+      const toW = (vi) => {
+        const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
+        return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
+      };
+      let changed = false;
+      const cnt = idx ? idx.count : posAttr.count;
+      for (let t = 0; t + 2 < cnt; t += 3) {
+        const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
+        const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
+        const cx = (p0[0] + p1[0] + p2[0]) / 3, cz = (p0[1] + p1[1] + p2[1]) / 3;
+        if (Math.hypot(cx + 6167.9, cz + 12155.7) < 88) {
+          posAttr.setY(i0, -250); posAttr.setY(i1, -250); posAttr.setY(i2, -250);
+          changed = true;
+        }
+      }
+      if (changed) { posAttr.needsUpdate = true; g.computeBoundingSphere(); }
+    });
+  };
+
+  const syncHeights = () => { updaters.forEach(fn => fn()); suppressHeroWhiteBoxes(); };
   window.__syncWave3Heights = syncHeights;
   setTimeout(syncHeights, 2000);
   setTimeout(syncHeights, 6000);

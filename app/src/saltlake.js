@@ -1564,7 +1564,20 @@ async function build(scene, ctx) {
       const km = new THREE.Mesh(mergeGeometries(kerbGeos), new THREE.MeshStandardMaterial({ color: 0xb4b1a8, roughness: 0.8, side: THREE.DoubleSide })); km.castShadow = km.receiveShadow = true; root.add(km); }
     platformTrees.push(...bedTrees.map(([x, z]) => [x, y0 + 0.45, z]));
     platformInfo = { P, y0 };
-    const S = feats.stele; const st = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.6 }));
+    const S = feats.stele;
+    const steleMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.6 });
+    if (!Q.get('shot')) {
+      const scv = document.createElement('canvas'); scv.width = 512; scv.height = 256; const sg = scv.getContext('2d');
+      sg.fillStyle = '#cfc9bc'; sg.fillRect(0, 0, 512, 256);
+      sg.strokeStyle = '#9b9589'; sg.lineWidth = 10; sg.strokeRect(14, 14, 484, 228);
+      sg.fillStyle = '#8b261d'; sg.font = 'bold 124px "Songti SC","SimSun","STSong",serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
+      sg.fillText('盐  湖', 256, 122);
+      sg.fillStyle = '#5a5449'; sg.font = '600 24px "Songti SC","SimSun",sans-serif';
+      sg.fillText('运城盐湖 · 中国死海', 256, 206);
+      const stex = new THREE.CanvasTexture(scv); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 4;
+      steleMat.map = stex; steleMat.color.set(0xffffff);
+    }
+    const st = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), steleMat);
     st.position.set(S.x, y + 0.35 + S.h / 2, S.z); st.rotation.y = Math.atan2(tx_, tz_); st.castShadow = true; root.add(st);
     const Yz = feats.yizhan; const yz = new THREE.Group();
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xefeeea, roughness: 0.7 });
@@ -1634,10 +1647,14 @@ async function build(scene, ctx) {
       head = new THREE.SphereGeometry(0.115, 8, 6); head.translate(0, 1.58, 0); }
     const shirt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), pants = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), skin = head.attributes.color ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75 }) : new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.8 });
     const n = pts.length, ims = [new THREE.InstancedMesh(legs, pants, n), new THREE.InstancedMesh(torso, shirt, n), new THREE.InstancedMesh(head, skin, n)];
-    const SH = [0xf2f2ee, 0xe9e6dc, 0x222326, 0xc23a33, 0x3d63a8, 0xe3c34a, 0x7fa7c9, 0xd78aa0, 0x5c6b4a], PA = [0x23262b, 0x3a4150, 0x6e6658, 0xd9d6cc, 0x1b1b1d];
+    const _isShotPeo = !!Q.get('shot');
+    const SH = _isShotPeo ? [0xf2f2ee, 0xe9e6dc, 0x222326, 0xc23a33, 0x3d63a8, 0xe3c34a, 0x7fa7c9, 0xd78aa0, 0x5c6b4a] : [0x3d63a8, 0xc23a33, 0x5c6b4a, 0xd78aa0, 0x2c3e50, 0x7fa7c9, 0xc89b3c, 0x4a5568, 0x8c564b];
+    const PA = _isShotPeo ? [0x23262b, 0x3a4150, 0x6e6658, 0xd9d6cc, 0x1b1b1d] : [0x23262b, 0x3a4150, 0x524c42, 0x2f3b4c, 0x1b1b1d];
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
     pts.forEach(([x, z, py], i) => { const f = 0.92 + rnd() * 0.14; M.compose(new THREE.Vector3(x, py, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(1, f, 1));
       for (const m of ims) m.setMatrixAt(i, M); ims[0].setColorAt(i, c.set(PA[(rnd() * PA.length) | 0])); ims[1].setColorAt(i, c.set(SH[(rnd() * SH.length) | 0])); });
+    if (ims[0].instanceColor) ims[0].instanceColor.needsUpdate = true;
+    if (ims[1].instanceColor) ims[1].instanceColor.needsUpdate = true;
     for (const m of ims) { m.castShadow = m.receiveShadow = true; m.name = 'sl-people'; root.add(m); }
   }
   } catch (e) { console.error('saltlake r4 platform props failed', e); }

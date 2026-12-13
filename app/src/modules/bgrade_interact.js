@@ -553,7 +553,9 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
       for (const c of candSig.slice(0, 6)) spawnSignal(c.key, c.x, c.z, c.yaw, c.phase);
 
       candGan.sort((a, b) => a.d - b.d);
-      for (const c of candGan.slice(0, 3)) spawnGantry(c.key, c.x, c.z, c.yaw, 4.8, c.pairIdx);
+      for (const c of candGan.filter(g => Math.hypot(g.x - 4145.9, g.z + 11347.4) > 180 && Math.hypot(g.x + 1222.9, g.z + 9386.6) > 140).slice(0, 3)) {
+        spawnGantry(c.key, c.x, c.z, c.yaw, 4.8, c.pairIdx);
+      }
 
       candStop.sort((a, b) => a.d - b.d);
       for (const c of candStop.slice(0, 8)) {
@@ -570,13 +572,18 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
       }
 
       candFleet.sort((a, b) => a.d - b.d);
-      for (const c of candFleet.slice(0, 6)) {
+      const pickedFleet = [];
+      for (const c of candFleet) {
+        if (pickedFleet.length >= 6) break;
+        const ox = c.x + Math.cos(c.yaw) * 3.4;
+        const oz = c.z - Math.sin(c.yaw) * 3.4;
+        if (pickedFleet.some(p => Math.hypot(p.ox - ox, p.oz - oz) < 18)) continue;
+        if (HUB_VEHICLES.some(h => Math.hypot(h.bx - ox, h.bz - oz) < 24 || Math.hypot(h.tx - ox, h.tz - oz) < 24)) continue;
+        pickedFleet.push({ ox, oz });
         const rel = c.isBus
           ? 'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb'
           : 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb';
         const scale = c.isBus ? 5.2 : 2.35;
-        const ox = c.x + Math.cos(c.yaw) * 3.4;
-        const oz = c.z - Math.sin(c.yaw) * 3.4;
         spawnStaticProp(activeStaticVehs, c.key, rel, ox, oz, c.yaw, scale);
       }
     }
@@ -590,6 +597,7 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
     evictFar(activeStaticVehs, 260);
     evictFar(enterableVehicles, 340, (_, rec) => rec === mountedVeh);
 
+    resyncHeights();
     window.__bgradeStats = {
       packCells: pack ? Object.keys(pack.cells).length : 0,
       gantries: activeGantries.size,
@@ -601,6 +609,20 @@ export function initBGradeInteract({ scene, pos, player, heightAt, groundAt, bas
       staticFleet: activeStaticVehs.size,
     };
   }
+
+  function resyncHeights() {
+    const maps = [activeGantries, activeSignals, activeBusStops, activeBins, activeLamps, activeStaticVehs, enterableVehicles];
+    for (const m of maps) {
+      for (const rec of m.values()) {
+        if (!rec || rec.pending || !rec.group) continue;
+        const ny = sampleGround(rec.x, rec.z);
+        if (Number.isFinite(ny) && Math.abs(ny - rec.group.position.y) > 0.12 && Math.abs(ny - rec.group.position.y) < 120) {
+          rec.group.position.y = ny;
+        }
+      }
+    }
+  }
+  window.__syncBGradeHeights = resyncHeights;
 
   function updateSignals() {
     const cycle = 43;

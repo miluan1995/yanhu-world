@@ -364,7 +364,7 @@ buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heigh
 const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
 const _WANT_MAP = _IS_SHOT ? _QPLAY.get('map') === '1' : _QPLAY.get('map') !== '0';
 const _WANT_BUS = _QPLAY.get('busst') === '1' || (!_IS_SHOT && _QPLAY.get('busst') !== '0');
-const _WANT_WAVE3 = _QPLAY.get('wave3') === '1';
+const _WANT_WAVE3 = _QPLAY.get('wave3') === '1' || (!_IS_SHOT && _QPLAY.get('wave3') !== '0');
 const _WANT_YCTEX = _QPLAY.get('yctex') === '1' || (!_IS_SHOT && _QPLAY.get('yctex') !== '0');
 const _WANT_GLBKIT = _QPLAY.get('glbkit') === '1' || (!_IS_SHOT && _QPLAY.get('glbkit') !== '0');
 const _WANT_M3ALL = _QPLAY.get('m3all') === '1' || (!_IS_SHOT && _QPLAY.get('m3all') !== '0');
@@ -671,6 +671,7 @@ const SPOT_PLACES = [];
       window.__syncHeroHeights?.(groundAtW);
       window.__syncOuterFurniture?.();
       window.__syncCityAsm?.();
+      window.__syncBGradeHeights?.();
       window.__cityLandmarks?.tick?.(id);
       if (Math.hypot(pos.x - wx, pos.z - wz) < 1.5) {
         const ny = groundAtW(pos.x, pos.z) + 0.1;

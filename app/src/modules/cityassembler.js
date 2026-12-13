@@ -140,10 +140,11 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
   windSway(trunkMat, 'tree');
   trunkMat.userData.shared = true;
 
+  const _isShotAsm = !!new URLSearchParams(location.search).get('shot');
   const leafMat = new THREE.MeshStandardMaterial({
     map: leafTexture(41),
-    alphaTest: 0.5,
-    alphaToCoverage: true,
+    alphaTest: _isShotAsm ? 0.5 : 0.56,
+    alphaToCoverage: _isShotAsm,
     side: THREE.DoubleSide,
     roughness: 0.85,
     vertexColors: true,
@@ -297,12 +298,14 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
     const grp = new THREE.Group();
     grp.name = 'city-asm-cell-' + key;
 
-    // 1) 电线杆与 3 相悬垂架空线
+    // 1) 电线杆与 3 相悬垂架空线（避让运城盐湖国际机场与运城北站雨棚净空区，防止空中黑线穿模）
+    const inHubAirClear = (x, z) => Math.hypot(x - 4145.9, z + 11347.4) < 220 || Math.hypot(x + 1222.9, z + 9386.6) < 160;
     const runGroups = new Map();
     if (cellData?.p?.length) {
       const P = cellData.p;
       for (let i = 0; i + 3 < P.length; i += 4) {
         const x = P[i] * 0.1, z = P[i + 1] * 0.1, yaw = P[i + 2] * 0.01, run = P[i + 3];
+        if (inHubAirClear(x, z)) continue;
         const y = sampleY(x, z);
         if (y === null) continue;
         sawValidY = true;
@@ -629,9 +632,9 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
       const cur = built.get(key);
       if (cur) {
         cur.lastUsed = clockTick;
-        if (!cur.rebuilt && cur.hasProbe && work < BUILDS_PER_TICK) {
+        if (cur.hasProbe && work < BUILDS_PER_TICK) {
           const ny = sampleY(cur.probeX, cur.probeZ);
-          if (ny !== null && Math.abs(ny - cur.probeY) > 0.18) {
+          if (ny !== null && Math.abs(ny - cur.probeY) > 0.16) {
             root.remove(cur.grp);
             disposeCellGroup(cur.grp);
             built.delete(key);

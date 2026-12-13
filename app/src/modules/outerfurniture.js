@@ -179,6 +179,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent } 
   const inN0OrSouth = (x, z) => (x >= n0x0 && x <= n0x1 && z >= n0z0 && z <= n0z1) || z > 1350;
   const BAD_ZONES = new Set(['WATER', 'SALT', 'AIR']);
   const badZoneOrArea = (x, z) => {
+    if (Math.hypot(x - 4145.9, z + 11347.4) < 150 || Math.hypot(x + 1222.9, z + 9386.6) < 120) return true;
     if (!placement) return false;
     if (placement.areaAt?.(x, z) === 'L0') return true;
     const lu = placement.zoneAt?.(x, z);
@@ -444,9 +445,9 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent } 
       const cur = built.get(key);
       if (cur) {
         cur.lastUsed = clockTick;
-        if (!cur.rebuilt && cur.hasProbe && work < BUILDS_PER_TICK) {
+        if (cur.hasProbe && work < BUILDS_PER_TICK) {
           const ny = sampleOuterY(cur.probeX, cur.probeZ);
-          if (ny !== null && Math.abs(ny - cur.probeY) > 0.18) {
+          if (ny !== null && Math.abs(ny - cur.probeY) > 0.16) {
             root.remove(cur.grp);
             disposeGroup(cur.grp);
             built.delete(key);

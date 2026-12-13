@@ -145,7 +145,8 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
   for (const l of landmarks || []) pushPoi({ name: l.name, x: l.x, z: l.z, cat: 'landmark', spot: l.kind === 'zhonglou' ? 'zhonglou' : null });
 
   // ---- 瓦片缓存 (LRU) ----
-  const cache = new Map(), CAP = 140;
+  const cache = new Map(), CAP = 240;
+  let tileVer = 0;
   const mk = (w, h) => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const key = (t) => t.i + ':' + t.tx + ':' + t.tz;
   function renderTile(t) {
@@ -189,7 +190,7 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     for (const t of tilesFor(v, W, H, L)) {
       const k = key(t); let c = cache.get(k);
       if (c) { cache.delete(k); cache.set(k, c); }
-      else if (made < budget) { c = renderTile(t); made++; cache.set(k, c); if (cache.size > CAP) cache.delete(cache.keys().next().value); }
+      else if (made < budget) { c = renderTile(t); made++; tileVer++; cache.set(k, c); if (cache.size > CAP) cache.delete(cache.keys().next().value); }
       if (c) ready.push([t, c]); else missing++;
     }
     if (missing) for (let i = 0; i < L; i++) for (const u of tilesFor(v, W, H, i)) { const c = cache.get(key(u)); if (c) drawOne(u, c); }
@@ -325,10 +326,10 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     if (mini.style.display === 'none') return;
     const dpr = Math.min(devicePixelRatio || 1, 2), [W, H] = sizeCanvas(mc, mini, dpr), p = getPos(), b = getBearing();
     const R = W / 2, v = { cx: p.x, cz: p.z, s: R / RAD_M, b, sx: R, sy: R };
-    const sig = W + '|' + p.x.toFixed(1) + '|' + p.z.toFixed(1) + '|' + b.toFixed(3) + '|' + cache.size;
+    const sig = W + '|' + p.x.toFixed(1) + '|' + p.z.toFixed(1) + '|' + b.toFixed(3) + '|' + tileVer;
     if (sig === last && !pendMini) return; last = sig;
     const g = mc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
-    pendMini = drawTiles(g, v, W, H, miniFirst ? 6 : 1) > 0;
+    pendMini = drawTiles(g, v, W, H, 6) > 0;
     miniFirst = false;
     for (const l of lms) {
       const q = worldToScreen(v, l.x, l.z);
@@ -351,7 +352,7 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     fv.sx = innerWidth / 2; fv.sy = innerHeight / 2;
     const v = { ...fv, cx: fv.cx, cz: fv.cz, s: fv.s * dpr, sx: fv.sx * dpr, sy: fv.sy * dpr };
     const g = fc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
-    pendFull = drawTiles(g, v, W, H, 6) > 0;
+    pendFull = drawTiles(g, v, W, H, 8) > 0;
 
     // 远景全城视野下渲染 12 大规划分区淡虚线框与分区简称水印，缩进街区自动淡隐
     if (fv.s <= 0.16 && Array.isArray(atlasLoaded?.areas)) {
