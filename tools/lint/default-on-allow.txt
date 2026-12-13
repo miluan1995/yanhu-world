@@ -1,0 +1,5 @@
+# default-on rule allow-list: <path> <substring of the code line> <reason>
+# Only lines that were already player-default at 7af3c03, or that the user approved by name. Added stab-1, 2026-12-13.
+app/src/main.js get('map') minimap: player-default (gate shots hide it) since before 7af3c03
+app/src/main.js get('veh') det-veh-1 parked 小蓝: player-default since before 7af3c03
+app/src/wind.js FROZEN review determinism (freeze live wind on fixed cameras), not a feature default; present at 7af3c03

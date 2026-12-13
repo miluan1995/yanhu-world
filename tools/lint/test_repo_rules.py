@@ -95,6 +95,18 @@ class Fixture(unittest.TestCase):
                 self.w('app/src/bad.js', src)
                 self.assertIn('three-api', self.fails({'three-api'}))
 
+    def test_default_on(self):   # stab-1: features on for players / off in gate shots
+        Q = "const Q = new URLSearchParams(location.search), _IS_SHOT = !!(Q.get('cam') || Q.get('lookdev') || Q.get('shot'));\n"
+        for src in (Q + "const A = Q.get('a') === '1' || (!_IS_SHOT && Q.get('a') !== '0');\n",
+                    Q + "export const B = _IS_SHOT ? Q.get('b') === '1' : Q.get('b') !== '0';\n",
+                    Q + "export const K = _IS_SHOT ? 'slice' : 'all';\n",
+                    "export const g = (Q) => { return !(Q.get('cam') || Q.get('shot')); };\n"):
+            with self.subTest(src=src[-60:]):
+                self.w('app/src/bad.js', src)
+                self.assertIn('default-on', self.fails({'default-on'}))
+        self.w('app/src/bad.js', Q + "const A = Q.get('a') === '1';\nexport const FROZEN = !!(Q.get('cam'));\n")
+        self.assertEqual(self.fails({'default-on'}), {})
+
     def test_registry_hand_edit_detected(self):
         # copy the real checker + registry into the fixture, then hand-edit one generated card
         os.makedirs(os.path.join(self.d, 'tools', 'assets'))
