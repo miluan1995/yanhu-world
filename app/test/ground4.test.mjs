@@ -9,8 +9,10 @@ import { g4On } from '../src/modules/ground4.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const N0_G4_PNG = path.join(ROOT, 'app', 'public', 'data', 'n0_g4.png');
 
-test('g4On respects ?g4=0 override, review camera gating, and manifest.g4 presence', () => {
-  assert.equal(g4On(new URLSearchParams('sl=1'), { g4: true }), true);
+test('g4On is opt-in (?g4=1), respects ?g4=0 and manifest.g4 presence', () => {
+  // stab-1: default off for everyone (rule 1) until M2 is approved
+  assert.equal(g4On(new URLSearchParams('sl=1'), { g4: true }), false);
+  assert.equal(g4On(new URLSearchParams('sl=1&g4=1'), { g4: true }), true);
   assert.equal(g4On(new URLSearchParams('g4=0&sl=1'), { g4: true }), false);
   assert.equal(g4On(new URLSearchParams('sl=1&cam=1,2,3'), { g4: true }), false);
   assert.equal(g4On(new URLSearchParams('sl=1&cam=1,2,3&g4=1'), { g4: true }), true);

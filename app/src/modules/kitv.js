@@ -13,11 +13,10 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PROPD } from './propwear.js';
 
 const _QK = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
-const _IS_SHOT_K = !!(_QK.get('cam') || _QK.get('lookdev') || _QK.get('shot'));
 export const KITV = (() => {
   const raw = _QK.get('kitv');
   if (raw !== null) return Number(raw) | 0;
-  return _IS_SHOT_K ? 0 : 2;
+  return 0;   // stab-1: ?kitv=2 opt-in, as at 7af3c03
 })();
 export const KIT2 = KITV >= 2;
 

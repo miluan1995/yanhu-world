@@ -12,8 +12,7 @@
 import * as THREE from 'three';
 
 const _QP = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
-const _IS_SHOT_P = !!(_QP.get('cam') || _QP.get('lookdev') || _QP.get('shot'));
-export const PROPD = _IS_SHOT_P ? _QP.get('propd') === '1' : _QP.get('propd') !== '0';
+export const PROPD = _QP.get('propd') === '1';   // stab-1: opt-in, as at 7af3c03
 
 // per material key: dirt amount, band height (m), rust amount, edge wear, weld heights (item frame, m)
 const CFG = {

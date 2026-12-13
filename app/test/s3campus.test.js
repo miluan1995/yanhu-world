@@ -136,7 +136,7 @@ test('matchGantrySign and matchBusRoute match real Yuncheng routes & junctions c
 
 test('main.js enforces S3 render-gate isolation and keeps S3CampusRoot out of static merge', () => {
   const mainSrc = fs.readFileSync(path.join(ROOT, 'app', 'src', 'main.js'), 'utf-8');
-  assert.match(mainSrc, /const _WANT_S3 = _QPLAY\.get\('s3'\) === '1' \|\| \(!_IS_SHOT && _QPLAY\.get\('s3'\) !== '0'\);/);
+  assert.match(mainSrc, /const _WANT_S3 = _QPLAY\.get\('s3'\) === '1';/);   // stab-1: S3 opt-in only
   assert.match(mainSrc, /s3Transit:\s*_WANT_S3/);
   assert.match(mainSrc, /dynRoots = \[[^\]]*S3CampusRoot/);
 });

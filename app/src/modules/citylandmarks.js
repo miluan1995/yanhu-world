@@ -486,8 +486,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   const clearCarriagewayConflicts = () => {
     if (!roads?.length) return 0;
     const _q = new URLSearchParams(location.search);
-    const _isShot = !!(_q.get('cam') || _q.get('lookdev') || _q.get('shot'));
-    if (_q.get('lm6') !== '1' && (_isShot || _q.get('lm6') === '0')) return 0;
+    if (_q.get('lm6') !== '1') return 0;   // stab-1: opt-in only
 
     const segs = [];
     const CELL = 64;

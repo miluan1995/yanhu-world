@@ -20,11 +20,10 @@
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-const _IS_SHOT = !!(Q.get('cam') || Q.get('lookdev') || Q.get('shot'));
 // modes: 'all' (every generic building, north world + city LOD0), 'slice' (only the vertical-slice street, user 14:57: test
 // in situ on one street first — 红旗街 F1, buildings within 40 m of its OSM centrelines), 'off' (r12 atlas = main).
 // r1 gate: street_noon / temple_noon main↔all .091 / .078 > .015 (the intended facade change itself) → 'all' is opt-in.
-export const KIT_DEFAULT = _IS_SHOT ? 'slice' : 'all';   // 普通玩家默认全城启用模块立面，门禁镜头维持垂直切片不变
+export const KIT_DEFAULT = 'slice';   // stab-1: back to 7af3c03 default for everyone; ?kit=all opt-in   // 普通玩家默认全城启用模块立面，门禁镜头维持垂直切片不变
 const KL = Q.get('kit'), KQ = (Q.get('bkit') ?? (KL === 'slice' || KL === 'all' ? KL : null) ?? KIT_DEFAULT);
 export const KIT_MODE = KQ === '1' || KQ === 'all' ? 'all' : KQ === 'slice' ? 'slice' : 'off';
 export const KIT = KIT_MODE !== 'off';
@@ -190,7 +189,7 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
 `;
 // det-bldg-1 (?bldg2=1, default off; off = KIT_GLSL1 byte for byte): R1 = G10 sill height, G4 45×95 tile, G1 window recess + sill;
 // R2 = reveal faces by ray exit depth + head shadow + contact AO (near only), tile joints box-filtered + per-axis fwidth fade
-export const BLDG2 = _IS_SHOT ? Q.get('bldg2') === '1' : Q.get('bldg2') !== '0';
+export const BLDG2 = Q.get('bldg2') === '1';   // stab-1: opt-in, as at 7af3c03
 const KIT_GLSL2 = KIT_GLSL1.replace(`uniform vec3 uKitAcc[8];`, `vec3 gKitPx = vec3(0.0);   // det-bldg-1: set per pixel before kitFacade (facades.js)
 // R2: box-filtered periodic pulse [a, b] over a footprint fw (periods) — exact pixel-area coverage, no grazing moiré
 float kPI(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x), a, b) - a; }
@@ -255,7 +254,7 @@ uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
 // the cell is divided by that mean → a distribution change, facade mean L* kept (far = unchanged).
 // 0 texture bytes, 0 draws, 0 tris. aging.js skips its own (misaligned) sill drips + ground splash on kit pixels (gKitAg).
 const _bageRaw = Q.get('bage');
-const _bage = _bageRaw !== null ? _bageRaw : (_IS_SHOT ? '' : '1');
+const _bage = _bageRaw !== null ? _bageRaw : '';   // stab-1: no default ageing
 export const BAGE = BLDG2 && ['1', '2', '3'].includes(_bage) && Q.get('age') !== '0';
 // det-bldg-1 R4 (?bldg2=1&bage=2, default off; user 12-08 00:33「太干净，两版没啥差别」): visibly 20–30-year-old 运城 blocks at 15 m.
 // The mean-preserving rule of R3 is dropped (facade allowed a few L* darker / yellow-greyer). bage=1 stays R3 byte for byte.
