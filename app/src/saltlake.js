@@ -289,6 +289,75 @@ function hedgeBody(mat, HB) {
         normal = normalize( normal - k * 0.35 * mat3( viewMatrix ) * g ); }`); };
   const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => pk.call(mat) + '-hb' + JSON.stringify(HB); mat.needsUpdate = true; return mat;
 }
+// det-hedge-1 · T2 hedge2 (?hedge2=1, default off; flag off = stab-1 pixels): the belt hedge read as 1–2 m camouflage
+// blotches at 10 m (worldDetail 'hedge' 0.7 /m + 6 /m value noise ×0.74–1.36 and hedgeBody's 2.3 /m tint). Real clipped
+// 金森女贞 / 大叶黄杨 / summer 红叶石楠 hedges show leaf clusters of ≈ 8–30 cm (leaves 3–12 cm) and almost no large-scale
+// colour change (RESEARCH.md §缺口表). hedge2 replaces both shader passes with: two octaves of 2D cellular noise in face space
+// (16 cm clumps, 6 cm leaves; each fades out by filter width, IQ filtering, so 80 m resolves to the clump mean instead of
+// shimmering), dark gaps between clumps, per-clump tone ±8 % and a little new-growth yellow-green on the top, clump-dome
+// normals from the cell vector (no extra samples), ±3 % large-scale brightness only; height shading top 1.0 / sides
+// 0.92 → 0.72 / foot 15 cm band ×0.45; side normals bend up over the top 8 cm (rounded clipped edge). Knobs 【估】:
+// ?h2c= side albedo hex, ?h2t= top albedo hex, ?h2g= gap darkness, ?h2n= clump normal strength, ?h2f= foot darkness.
+// Own code, no textures (0 B), same meshes (+0 draws, +0 tris).
+const HEDGE2 = Q.get('hedge2') === '1';
+const H2 = HEDGE2 ? (() => { const n = (k, d) => +(Q.get(k) ?? d);
+  return { side: new THREE.Color(parseInt(Q.get('h2c') || '5a6c2c', 16)), top: new THREE.Color(parseInt(Q.get('h2t') || '667a34', 16)),
+    gap: n('h2g', 0.55), nrm: n('h2n', 0.5), foot: n('h2f', 0.55) }; })() : null;
+function hedge2Mat(mat) {
+  const f = (x) => (+x).toFixed(3), v3 = (c) => `vec3( ${f(c.r)}, ${f(c.g)}, ${f(c.b)} )`;
+  mat.color.setRGB(1, 1, 1); mat.roughness = 0.8;
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; varying float vH2H; varying vec3 vH2P; varying vec3 vH2N;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvH2H = aH;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n{ vec4 wp2 = modelMatrix * vec4( transformed, 1.0 ); vH2P = wp2.xyz; vH2N = normalize( mat3( modelMatrix ) * objectNormal ); }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying float vH2H; varying vec3 vH2P; varying vec3 vH2N;
+      vec2 h2H2( vec2 p ) { p = mod( p, 1024.0 ); vec3 q = fract( vec3( p.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.xx + q.yz ) * q.zy ); }
+      float h2H1( vec2 p ) { p = mod( p, 1024.0 ); vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+      // hashes wrap the lattice at 1024 cells (seamless: integer inputs); unwrapped, ≈ 1e5-cell world coords lose hash precision → streaks
+      // 2D cellular: x = F1 distance (0 at the clump centre), y = F2 − F1 (0 on the gap line), z = cell id hash, w unused; d = vector to the centre
+      vec4 h2Cell( vec2 p, out vec2 d ) { vec2 i = floor( p ), fr = fract( p ); float f1 = 8.0, f2 = 8.0; vec2 bi = vec2( 0.0 ); d = vec2( 0.0 );
+        for ( int y = -1; y <= 1; y++ ) for ( int x = -1; x <= 1; x++ ) { vec2 g = vec2( float( x ), float( y ) ), o = h2H2( i + g ) * 0.8 + 0.1, r = g + o - fr; float dd = dot( r, r );
+          if ( dd < f1 ) { f2 = f1; f1 = dd; bi = i + g; d = r; } else if ( dd < f2 ) f2 = dd; }
+        f1 = sqrt( f1 ); f2 = sqrt( f2 ); return vec4( f1, f2 - f1, h2H1( bi ), 0.0 ); }
+      float h2V( vec2 x ) { vec2 i = floor( x ), u = fract( x ); u = u * u * ( 3.0 - 2.0 * u );
+        return mix( mix( h2H1( i ), h2H1( i + vec2( 1, 0 ) ), u.x ), mix( h2H1( i + vec2( 0, 1 ) ), h2H1( i + vec2( 1, 1 ) ), u.x ), u.y ); }
+      vec2 h2Uv; vec2 h2D1; vec2 h2D2; float h2A1; float h2A2; float h2G; vec3 h2T; vec3 h2B;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 N = normalize( vH2N ); float tp = smoothstep( 0.5, 0.9, N.y );
+        h2T = tp > 0.5 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( -N.z, 0.0, N.x ) ); h2B = tp > 0.5 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 );
+        h2Uv = vec2( dot( vH2P, h2T ), dot( vH2P, h2B ) );
+        float fw = max( length( fwidth( h2Uv ) ), 1e-5 );
+        h2A1 = 1.0 - smoothstep( 0.035, 0.09, fw );    // 18 cm clumps resolved down to ≈ 2–5 px
+        h2A2 = 1.0 - smoothstep( 0.008, 0.025, fw );   // 5 cm leaves
+        vec2 wp = h2Uv + ( vec2( h2V( h2Uv * 5.0 ), h2V( h2Uv * 5.0 + 31.7 ) ) - 0.5 ) * 0.07;   // mild domain warp: irregular clumps (stronger warps smear the leaf layer into streaks)
+        vec4 c1 = h2Cell( wp / 0.2, h2D1 );   // 20 cm clumps: soft dome shading + normals only (no outlines: they read as a stone wall)
+        float dome = 1.0 - 0.22 * smoothstep( 0.3, 1.0, c1.x );
+        float hv = h2V( wp / 0.075 ) * 0.7 + h2V( wp / 0.03 + 3.3 ) * 0.3;
+        float hole = smoothstep( 0.36, 0.22, hv ); h2G = hole * h2A1;   // shadowed pockets between leaf sprays
+        float sh1 = mix( 0.86, dome * ( 0.94 + 0.12 * c1.z ) * ( 1.0 - ${f(H2.gap)} * 0.8 * hole ), h2A1 );   // mean ≈ 0.86 so the far hedge keeps its tone
+        vec4 c2 = h2Cell( h2Uv / 0.05 + 17.3, h2D2 );   // individual 5 cm leaves (unwarped): each facet its own tone (random leaf tilt), no edge lines
+        float sh2 = mix( 0.92, 0.7 + 0.5 * c2.z * c2.z + 0.1 * ( 1.0 - c2.x ), h2A2 );
+        float big = 0.97 + 0.06 * h2V( h2Uv * 0.6 );
+        float aH = clamp( vH2H, 0.0, 1.0 );
+        float hs = mix( mix( 0.72, 0.92, smoothstep( 0.15, 1.0, aH ) ) * mix( ${f(1 - H2.foot)}, 1.0, smoothstep( 0.0, 0.17, aH ) ), 1.0, tp );
+        vec3 alb = mix( ${v3(H2.side)}, ${v3(H2.top)}, max( tp, smoothstep( 0.8, 1.0, aH ) * 0.5 ) );
+        float ng = step( 0.72, c1.z ) * h2A1 * max( tp, smoothstep( 0.75, 1.0, aH ) );   // new growth on the top / upper side clumps
+        alb = mix( alb, alb * vec3( 1.16, 1.12, 0.72 ), ng * 0.6 + tp * 0.12 * ( 1.0 - h2A1 ) );
+        diffuseColor.rgb = alb * sh1 * sh2 * big * hs; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.62, 0.95, h2G );   // glossy leathery leaves, rough shadowed gaps')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 tW = h2T, bW = h2B, nW = normalize( vH2N );
+        #ifdef DOUBLE_SIDED
+        nW *= faceDirection;
+        #endif
+        vec2 g = ( h2D1 / 0.8 ) * h2A1 * ${f(H2.nrm)} + ( h2D2 / 0.8 ) * h2A2 * ${f(H2.nrm * 0.6)};   // clump / leaf domes: tilt toward the cell centre's far side
+        vec3 nw2 = normalize( nW - tW * g.x - bW * g.y );
+        nw2 = normalize( mix( nw2, vec3( 0.0, 1.0, 0.0 ), smoothstep( 0.91, 1.0, clamp( vH2H, 0.0, 1.0 ) ) * ( 1.0 - smoothstep( 0.5, 0.9, nW.y ) ) * 0.55 ) );   // rounded clipped top edge
+        normal = normalize( mat3( viewMatrix ) * nw2 ); }`);
+  };
+  mat.customProgramCacheKey = () => 'hedge2-' + JSON.stringify(H2); mat.needsUpdate = true; return mat;
+}
 // r11 · walk pavers (?walkp=0 → r8 Poly Haven pavement_04, dark brown brick). The 盐湖大道 walks read as neutral mid-grey
 // concrete pavers in the reference stills (sampled ≈ #717273 in the graded drone frames, plaza #848b8c) → own canvas:
 // 0.6 × 0.3 m running bond along the walk, per-stone tone ±6 %, aggregate speckle, a few darker worn/stained stones,
@@ -1388,13 +1457,14 @@ async function build(scene, ctx) {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
     // detail-4 (?hb=0 = detail-3): the belt hedge body was a near-black blue-green box (eye-level 盐湖大道 photo: hedge L 25 a* −8 b* +12.8,
     // render L 21–23 a* −10 b* +4) → yellower albedo, sunlit lighter/yellower top face, darker base (interior shade), leaf-clump normals
-    const HB = HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 }); hedgeMat.userData.veg = 'hedge';
-    if (EYER) worldDetail(hedgeMat, 'hedge');
-    if (HB && EYER) hedgeBody(hedgeMat, HB);   // needs worldDetail's vWdP / vWdN / wdN
+    const HB = HEDGE2 ? null : HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 }); hedgeMat.userData.veg = 'hedge';
+    if (HEDGE2) hedge2Mat(hedgeMat);   // det-hedge-1 T2: replaces worldDetail 'hedge' + hedgeBody (needs aH below)
+    else { if (EYER) worldDetail(hedgeMat, 'hedge');
+    if (HB && EYER) hedgeBody(hedgeMat, HB); }   // needs worldDetail's vWdP / vWdN / wdN
     const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
     const hOffs = [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
       [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], hGeos = ribbon(cl, cy, hOffs, { flipWalls: false });
-    if (HB) hGeos.forEach((g, k) => { const [, d0, , d1] = hOffs[k], n = g.attributes.position.count, a = new Float32Array(n);   // aH: 0 at the hedge foot, 1 at the top
+    if (HB || HEDGE2) hGeos.forEach((g, k) => { const [, d0, , d1] = hOffs[k], n = g.attributes.position.count, a = new Float32Array(n);   // aH: 0 at the hedge foot, 1 at the top
       for (let i = 0; i < n; i++) a[i] = ((i % 2 ? d1 : d0) - BH) / HH; g.setAttribute('aH', new THREE.BufferAttribute(a, 1)); });
     add(hGeos, hedgeMat, true).material.side = THREE.DoubleSide;
     // detail-1 · roadside vegetation as alpha cards (插片): grass tufts on both green belts and the east verge, leaf cards
@@ -1418,17 +1488,22 @@ async function build(scene, ctx) {
         tim.setMatrixAt(i, M); tim.setColorAt(i, DET2 ? tuftColor(cc3, vr, M2.tuft) : cc3.setHSL(0.2 + vr() * 0.06, 0.45 + vr() * 0.15, 0.085 + vr() * 0.05)); });   // r2: L .2–.28 (linear) read pale grey-green over the belt
       // hedge leaf cards: sides (outward-facing, slight tilt) and top (facing up), ≈ 3 per 0.35 m of hedge
       const lt = leafTex || leafTexture(); const hq = new THREE.PlaneGeometry(0.42, 0.42);
-      const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: DET2 ? M2.hedgeCard.color : 0x3c5426 }), M2.hedgeCard.near, M2.hedgeCard.far, false);   // detail-2: lighter (r2 cards read as near-black clumps)
+      // det-hedge-1 (?hedge2=1): cards matched to the hedge2 palette, thinned stochastically 70→120 m (cardFade thin) instead of all shrinking at once
+      const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: HEDGE2 ? 0.75 : 0.9, color: HEDGE2 ? H2.side.clone().lerp(H2.top, 0.5).multiplyScalar(1.6) : DET2 ? M2.hedgeCard.color : 0x3c5426 }), M2.hedgeCard.near, M2.hedgeCard.far, false, HEDGE2);   // detail-2: lighter (r2 cards read as near-black clumps)
       tuftMat.userData.veg = 'card'; hedgeCardMat.userData.veg = 'card';
       const hc = []; for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
+        if (HEDGE2) {   // det-hedge-1: same card count (+0 tris), 3 of 4 on the two clipped top edges (sprigs breaking the box outline), 1 low on a side
+          hc.push([c - HW, s2 + vr() * 0.3, HH - 0.12 + vr() * 0.1, -1]); hc.push([c + HW, s2 + vr() * 0.3, HH - 0.12 + vr() * 0.1, 1]);
+          hc.push([c + (vr() < 0.5 ? -1 : 1) * HW * (0.75 + vr() * 0.2), s2 + vr() * 0.3, HH - 0.04, 0]); const sd = vr() < 0.5 ? -1 : 1; hc.push([c + sd * HW, s2 + vr() * 0.3, 0.25 + vr() * (HH - 0.5), sd]); continue; }
         hc.push([c - HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), -1]); hc.push([c + HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), 1]);
         hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); }
       const him = new THREE.InstancedMesh(hq, hedgeCardMat, hc.length), eu = new THREE.Euler(), Yv = new THREE.Vector3(0, 1, 0);
       hc.forEach(([o, s2, h, side], i) => { const [x, y, z, tx_, tz_] = at(s2), rx = -tz_, rz = tx_, yaw = Math.atan2(rx, rz);
         // r2: cards stand at random angles centred on the face (half pokes out) — r1's flush / flat cards kept the box outline
         eu.set((vr() - 0.5) * 2.4, yaw + (side > 0 ? 0 : side < 0 ? Math.PI : vr() * 6.28) + (vr() - 0.5) * 1.6, vr() * 6.28, 'YXZ');
-        q.setFromEuler(eu); const sc2 = 0.75 + vr() * 0.5; M.compose(new THREE.Vector3(x + rx * (o + side * 0.03), y + BH + h, z + rz * (o + side * 0.03)), q, new THREE.Vector3(sc2, sc2, sc2));
-        him.setMatrixAt(i, M); him.setColorAt(i, cc3.setHSL(0.24 + vr() * 0.06, 0.3 + vr() * 0.2, DET2 ? M2.hedgeCard.l[0] + vr() * M2.hedgeCard.l[1] : 0.62 + vr() * 0.3)); void Yv; });
+        if (HEDGE2 && side) eu.x = -0.25 - vr() * 0.7;   // det-hedge-1: edge sprigs lean up and out, not down into the box
+        q.setFromEuler(eu); const sc2 = HEDGE2 ? 0.6 + vr() * 0.4 : 0.75 + vr() * 0.5; M.compose(new THREE.Vector3(x + rx * (o + side * 0.03), y + BH + h, z + rz * (o + side * 0.03)), q, new THREE.Vector3(sc2, sc2, sc2));
+        him.setMatrixAt(i, M); him.setColorAt(i, HEDGE2 ? cc3.setHSL(0.22 + vr() * 0.05, 0.35 + vr() * 0.2, 0.32 + vr() * 0.18) : cc3.setHSL(0.24 + vr() * 0.06, 0.3 + vr() * 0.2, DET2 ? M2.hedgeCard.l[0] + vr() * M2.hedgeCard.l[1] : 0.62 + vr() * 0.3)); void Yv; });
       for (const m of [tim, him]) { m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.userData.noAO = true; m.name = 'sl-vcards'; root.add(m); mirror.hide.push(m); }
     }
     // r4 · utility poles: grey concrete poles with two cross-arms in the east belt, ≈50 m apart 【估 spacing】
