@@ -3,6 +3,8 @@
 
   python3 tools/assets/registry_check.py            # validate + report missing files/commits
   python3 tools/assets/registry_check.py --write    # also regenerate assets/registry/README.md + <id>.md cards
+  --unregistered     also fail on binary assets under app/public/{models,tex,data} that no registry entry names
+                     (sources[].path or textures[].file; stab-1, 2026-12-13)
   --ws DIR   project workspace root for 'ws:' paths (default $YW_WS, else skipped)
 Exit 1 on schema errors or missing commits/files.
 dims rule (rules-checks-2): an entry whose `dims` holds any number must say where the numbers come from:
@@ -14,8 +16,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 REG = os.path.join(ROOT, 'assets', 'registry')
 REQ = ['id', 'zh', 'category', 'version', 'status', 'branch', 'commit', 'flag', 'sources', 'tris', 'draws', 'textures',
        'lod_m', 'lookdev', 'research', 'report', 'spec', 'gaps', 'history', 'next']
-STAT = {'live_main', 'branch_only', 'research', 'gap'}
-ZH = {'live_main': 'main 已上线', 'branch_only': '仅分支', 'research': '研究/未过', 'gap': '缺口'}
+STAT = {'live_main', 'live_flag', 'branch_only', 'research', 'gap'}
+ZH = {'live_main': 'main 已上线', 'live_flag': 'main 上 flag 后（默认关）', 'branch_only': '仅分支', 'research': '研究/未过', 'gap': '缺口'}
 
 def git(*a):
     return subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True)
@@ -89,6 +91,24 @@ def check(d, ws):
         if k not in ids: errs.append(f'dims-allow.txt: {k} is not an asset id (delete the line)')
     return errs, miss
 
+BIN = re.compile(r'\.(glb|gltf|ktx2|png|jpe?g|webp)$', re.I)
+UNREG_SCOPE = ('app/public/models/', 'app/public/tex/')
+UNREG_DATA = re.compile(r'^app/public/data/[^/]+\.(png|jpe?g|webp)$', re.I)   # top-level data images only (ground.jpg etc. predate the registry)
+
+def unregistered(d):
+    """Tracked binaries in scope that no asset entry names. Baseline of pre-registry files: tools/assets/unreg-allow.txt."""
+    named, bases = set(), set()
+    for a in d['assets']:
+        for s in a.get('sources') or []: named.add(s['path']); bases.add(os.path.basename(s['path'].split()[0]))
+        for t in a.get('textures') or []:
+            for x in re.split(r'[\s,;+]+', t.get('file') or ''): bases.add(os.path.basename(x))
+    allow = set()
+    ap = os.path.join(ROOT, 'tools', 'assets', 'unreg-allow.txt')
+    if os.path.exists(ap): allow = {l.split()[0] for l in open(ap, encoding='utf-8') if l.strip() and not l.startswith('#')}
+    files = git('ls-files', 'app/public').stdout.split()
+    return [f for f in files if BIN.search(f) and (f.startswith(UNREG_SCOPE) or UNREG_DATA.match(f))
+            and f not in named and os.path.basename(f) not in bases and f not in allow]
+
 def tris(a):
     t = a.get('tris') or {}
     if t.get('hi') is None and t.get('lo') is None:
@@ -134,7 +154,7 @@ def readme(d):
          '按类别: ' + ' · '.join(f'{k} {v}' for k, v in cc.most_common()), '',
          '按状态: ' + ' · '.join(f'{ZH[k]} {v}' for k, v in sc.most_common()), '', RULE, '## 索引', '',
          '| 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |', '|---|---|---|---|---|---|---|']
-    order = {'branch_only': 0, 'research': 1, 'live_main': 2, 'gap': 3}
+    order = {'branch_only': 0, 'research': 1, 'live_flag': 2, 'live_main': 3, 'gap': 4}
     for a in sorted(A, key=lambda a: (order[a['status']], a['category'], a['id'])):
         L.append(f'| [{a["zh"]}]({a["id"]}.md) `{a["id"]}` | {a["category"]} | {a["version"]} | {ZH[a["status"]]} | {a.get("branch") or "—"} / {a.get("flag") or "默认"} | {tris(a)} | {a.get("next")} |')
     return '\n'.join(L) + '\n'
@@ -147,11 +167,13 @@ def main():
     errs, miss = check(d, ws)
     for e in errs: print('ERROR', e)
     for m in miss: print('MISSING', m)
-    print(f'{len(d["assets"])} assets · {len(errs)} errors · {len(miss)} missing')
+    un = unregistered(d) if '--unregistered' in sys.argv else []
+    for u in un: print('UNREGISTERED', u)
+    print(f'{len(d["assets"])} assets · {len(errs)} errors · {len(miss)} missing' + (f' · {len(un)} unregistered' if '--unregistered' in sys.argv else ''))
     if '--write' in sys.argv and not errs:
         open(os.path.join(REG, 'README.md'), 'w', encoding='utf-8').write(readme(d))
         for a in d['assets']: open(os.path.join(REG, a['id'] + '.md'), 'w', encoding='utf-8').write(card(a))
         print('wrote README.md +', len(d['assets']), 'cards')
-    sys.exit(1 if errs or miss else 0)
+    sys.exit(1 if errs or miss or un else 0)
 
 if __name__ == '__main__': main()
