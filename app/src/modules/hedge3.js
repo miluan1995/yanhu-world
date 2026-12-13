@@ -148,6 +148,24 @@ export function makeHedge({ length = 6, height = 0.9, width = 0.6, species = 'ji
   const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   const far = new THREE.Mesh(fg, farMat); far.castShadow = far.receiveShadow = true;
   const lod = new THREE.LOD(); lod.addLevel(near, 0); lod.addLevel(far, LOD_FAR); lod.name = 'hedge3';
+  lod.userData.cards = im; lod.userData.farColor = mean;
   lod.userData.stats = { cards: k, tris: k * 2 + core.geometry.index.count / 3, draws: 2 };
   return lod;
+}
+
+// det-hedge-3 · strip use (盐湖大道 belts): one 6 m segment's cards, re-placed along a curve in a sliding window around the
+// camera (1 InstancedMesh, 1 draw). place(segs) takes [[x, y, z, yaw]] segment origins (foot centre, local +X along the hedge).
+export function hedgeStrip({ height = 0.9, width = 1.1, species = 'jinsen_nvzhen', seg = 6, maxSegs = 40 } = {}) {
+  const src = makeHedge({ length: seg, height, width, species, seed: 3 }), im0 = src.userData.cards, n = im0.count;
+  const loc = im0.instanceMatrix.array.slice(0, n * 16), col = im0.instanceColor.array.slice(0, n * 3);
+  const im = new THREE.InstancedMesh(im0.geometry, im0.material, n * maxSegs); im.count = 0; im.frustumCulled = false;
+  const C = new Float32Array(n * maxSegs * 3); for (let k = 0; k < maxSegs; k++) C.set(col, k * n * 3);
+  im.instanceColor = new THREE.InstancedBufferAttribute(C, 3);
+  const A = new THREE.Matrix4(), B = new THREE.Matrix4(), out = im.instanceMatrix.array;
+  im.userData.place = (segs) => { let c = 0;
+    for (const [x, y, z, yaw] of segs.slice(0, maxSegs)) { A.makeRotationY(yaw).setPosition(x, y, z);
+      for (let i = 0; i < n; i++) { B.fromArray(loc, i * 16); B.premultiply(A); B.toArray(out, (c + i) * 16); } c += n; }
+    im.count = c; im.instanceMatrix.needsUpdate = true; };
+  im.userData.perSeg = n; im.userData.farColor = src.userData.farColor; im.userData.coreColor = new THREE.Color((SPECIES[species] || SPECIES.jinsen_nvzhen).core);
+  return im;
 }

@@ -21,6 +21,7 @@ import { RD5 as RD5Q, makeRd5Tile, rd5HeadGLSL, rd5SurfaceGLSL, rd5RoughGLSL } f
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
 import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
+import { hedgeStrip } from './modules/hedge3.js';   // det-hedge-3: ?hedge3=1 new clipped hedge (default off)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
 const Q = new URLSearchParams(location.search);
@@ -1388,15 +1389,36 @@ async function build(scene, ctx) {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
     // detail-4 (?hb=0 = detail-3): the belt hedge body was a near-black blue-green box (eye-level 盐湖大道 photo: hedge L 25 a* −8 b* +12.8,
     // render L 21–23 a* −10 b* +4) → yellower albedo, sunlit lighter/yellower top face, darker base (interior shade), leaf-clump normals
-    const HB = HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 }); hedgeMat.userData.veg = 'hedge';
-    if (EYER) worldDetail(hedgeMat, 'hedge');
+    const H3 = Q.get('hedge3') === '1';   // det-hedge-3 (default off): leaf-sprig hedge from modules/hedge3.js; the box below becomes its woody core
+    const HB = H3 ? null : HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 }); hedgeMat.userData.veg = 'hedge';
+    if (EYER && !H3) worldDetail(hedgeMat, 'hedge');
     if (HB && EYER) hedgeBody(hedgeMat, HB);   // needs worldDetail's vWdP / vWdN / wdN
-    const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
+    const hm = (b0 + b1) / 2, HW = H3 ? 0.49 : 0.55, HH = H3 ? 0.85 : 0.9;
+    let h3 = null;
+    if (H3) { h3 = hedgeStrip({ height: 0.9, width: 1.1, seg: 6, maxSegs: 36 });
+      // core: dark wood inside the cards up close, the cards' mean colour past the card window (36–48 m fade)
+      hedgeMat.color.copy(h3.userData.coreColor); const fc = h3.userData.farColor;
+      hedgeMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${fc.r.toFixed(4)}, ${fc.g.toFixed(4)}, ${fc.b.toFixed(4)}), smoothstep(34.0, 48.0, length(vViewPosition)));`); };
+      hedgeMat.customProgramCacheKey = () => 'hedge3core'; }
     const hOffs = [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
       [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], hGeos = ribbon(cl, cy, hOffs, { flipWalls: false });
     if (HB) hGeos.forEach((g, k) => { const [, d0, , d1] = hOffs[k], n = g.attributes.position.count, a = new Float32Array(n);   // aH: 0 at the hedge foot, 1 at the top
       for (let i = 0; i < n; i++) a[i] = ((i % 2 ? d1 : d0) - BH) / HH; g.setAttribute('aH', new THREE.BufferAttribute(a, 1)); });
     add(hGeos, hedgeMat, true).material.side = THREE.DoubleSide;
+    if (H3) {   // sliding 6 m-segment window (±48 m of arc around the camera, both belts), rebuilt when the camera moves > 3 m along the arc
+      cardFade(h3.material, 36, 48, false); h3.material.userData.veg = 'card'; h3.castShadow = true; h3.receiveShadow = true; h3.name = 'sl-hedge3'; h3.userData.noAO = true;
+      const samp = []; for (let s2 = 0; s2 <= cw.length; s2 += 2) samp.push([s2, at(s2)]);
+      const v = new THREE.Vector3(); let lastS = -1e9;
+      h3.onBeforeRender = (rnd, sc, cam) => { if (!cam.isPerspectiveCamera) return; v.setFromMatrixPosition(cam.matrixWorld); root.worldToLocal(v);
+        let best = 0, bd = 1e18; for (const [s2, p] of samp) { const d = (p[0] - v.x) ** 2 + (p[2] - v.z) ** 2; if (d < bd) { bd = d; best = s2; } }
+        if (Math.sqrt(bd) > 140 || Math.abs(best - lastS) < 3) return; lastS = best;
+        const segs = [], s0 = Math.max(0, Math.floor((best - 48) / 6) * 6);
+        for (let s2 = s0; s2 < Math.min(cw.length - 6, best + 48); s2 += 6) { const [x, y, z, tx, tz] = at(s2 + 3), yaw = Math.atan2(-tz, tx);
+          for (const o of [hm, -hm]) segs.push([x - tz * o, y + BH, z + tx * o, yaw]); }
+        h3.userData.place(segs); };
+      root.add(h3); mirror.hide.push(h3);
+    }
     // detail-1 · roadside vegetation as alpha cards (插片): grass tufts on both green belts and the east verge, leaf cards
     // breaking the clipped hedges' box outline. Instanced (2 draws), shrunk to nothing past 70–120 m (vertex stage), kept
     // out of the mirror and AO passes. Density / sizes 【估】. ?vcard=0 off.
@@ -1420,7 +1442,7 @@ async function build(scene, ctx) {
       const lt = leafTex || leafTexture(); const hq = new THREE.PlaneGeometry(0.42, 0.42);
       const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: DET2 ? M2.hedgeCard.color : 0x3c5426 }), M2.hedgeCard.near, M2.hedgeCard.far, false);   // detail-2: lighter (r2 cards read as near-black clumps)
       tuftMat.userData.veg = 'card'; hedgeCardMat.userData.veg = 'card';
-      const hc = []; for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
+      const hc = []; if (!H3) for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
         hc.push([c - HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), -1]); hc.push([c + HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), 1]);
         hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); }
       const him = new THREE.InstancedMesh(hq, hedgeCardMat, hc.length), eu = new THREE.Euler(), Yv = new THREE.Vector3(0, 1, 0);
