@@ -288,7 +288,7 @@
       "facade": "tile90",
       "roof": "flat",
       "poi": "运城市实验中学",
-      "src": "amap_name_only_待核",
+      "src": "amap_gcj02",
       "road": null
     },
     {
@@ -368,7 +368,7 @@
       "facade": "mall",
       "roof": "flat",
       "poi": "盬街(古街文化商业带)",
-      "src": "amap_name_only_待核",
+      "src": "amap_gcj02",
       "road": "解放路"
     },
     {
@@ -428,7 +428,7 @@
       "facade": "tile90",
       "roof": "flat",
       "poi": "运城市中心医院(西院)",
-      "src": "amap_name_only_待核",
+      "src": "amap_gcj02",
       "road": null
     },
     {
@@ -448,7 +448,7 @@
       "facade": "tile90",
       "roof": "flat",
       "poi": "运城市中心医院(西院)",
-      "src": "amap_name_only_待核",
+      "src": "amap_gcj02",
       "road": null
     },
     {
@@ -468,7 +468,7 @@
       "facade": "tile90",
       "roof": "flat",
       "poi": "盐湖区人民医院",
-      "src": "amap_name_only_待核",
+      "src": "amap_gcj02",
       "road": null
     },
     {

@@ -272,9 +272,3 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/s3/s3_estate_gate.glb`, `app/public/models/s3/s3_school_gate_court.glb`, `app/public/models/s3/s3_unit_canopy.glb`, `app/public/models/s3/s3_ebike_shed.glb`, `app/public/models/s3/s3_park_pavilion_set.glb`, `app/public/models/s3/s3_estate_wall_4m.glb` | 本项目自建 Blender 写实 PBR 资产（MIT / 无第三方限制；WebP 共享贴图瘦身 + `EXT_meshopt_compression` 压缩） | 运城主城区小区大门、学校大门+球场、单元雨棚、电动车棚、公园凉亭与围墙拼装段 |
 | `app/public/data/s3_campus_pack.json` | 本项目离线脱敏摆放表（MIT / 基于 OSM ODbL 路网、3D-GloBFP CC BY 4.0 楼廓与高德公开校址名称校准汇总，不含 POI ID 与原始经纬度） | 主城区 19 所学校、55 处小区、11 处公园广场及配套设施净空世界坐标 |
 | `app/public/data/s3_transit_signs.json` | 运城市公共交通公开线路站点与主干道指路牌汇总（事实数据引用，不含隐私与密钥） | 运城 1/2/3/6/8/18 路公交线路站点表与 24 处主干道跨路指路牌 |
-
-## stab-1 高德数据处理（2026-12-13）
-| 文件 | 处理 | 说明 |
-|---|---|---|
-| `tools/city/yuncheng_realmap_anchors.json` | 删除 11 个锚点的 gcj_lng/gcj_lat/lon/lat 与换算出的 x/z | 仅留名称/用途/备注，标【待核】；高德服务条款禁止存储与再分发 |
-| `tools/city/n0_building_semantics_v1.json`, `tools/city/city_building_tags_summary.json` | 81 条 overrides.src=amap_gcj02 改为 amap_name_only_待核 | 这些条目本身不含高德坐标（楼廓来自公开数据），只有依据高德校准的名称/用途，待人工或 OSM 核实 |
