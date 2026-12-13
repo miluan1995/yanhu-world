@@ -9699,6 +9699,110 @@
         }
       ],
       "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.topiary_ball",
+      "zh": "造型球(红叶石楠球/金叶女贞球/大叶黄杨毛球)",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "veg-kit-3",
+      "commit": "16fca46",
+      "flag": "lab only: topiarylab.html (未接入场景, 默认关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/topiary.js",
+          "functions": [
+            "makeBall",
+            "BALLS"
+          ]
+        },
+        {
+          "path": "app/src/modules/hedge3.js",
+          "functions": [
+            "leafAtlas",
+            "SPECIES"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 2388,
+        "lo": 224,
+        "other": {
+          "红叶石楠球": "2,384 / far 224",
+          "金叶女贞球": "1,220 / far 224",
+          "大叶黄杨毛球": "2,388 / far 224"
+        }
+      },
+      "draws": "2 近 / 1 远 每球 (lab 未合批)",
+      "textures": [
+        {
+          "file": "(运行时 canvas) hedge3 leafAtlas 512²",
+          "slot": "leaf",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 0,
+          "licence": "own-procedural"
+        }
+      ],
+      "lod_m": [
+        35,
+        null
+      ],
+      "dims": {
+        "红叶石楠球": {
+          "d": 1.2,
+          "h": 1.1
+        },
+        "金叶女贞球": {
+          "d": 1.2,
+          "h": 1.1
+        },
+        "大叶黄杨毛球": {
+          "d": 0.8,
+          "h": 0.75
+        }
+      },
+      "variants": [
+        "hongye_shinan",
+        "jinsen_nvzhen",
+        "ball_1m"
+      ],
+      "lookdev": {
+        "shots": [
+          "topiarylab 2m",
+          "15m",
+          "80m",
+          "macro",
+          "dusk"
+        ],
+        "latest_run": "local SwiftShader 2026-12-14",
+        "image": "ws:work/veg-kit-3/veg_kit3_balls.jpg"
+      },
+      "research": "ws:work/veg-kit-3/RESEARCH.md",
+      "report": "ws:work/veg-kit-3/REPORT.md",
+      "spec": [
+        "运城 2024 中心城区补栽采购: 红叶石楠球 净球 冠幅 1.2 m / 1.0 m; 大叶黄杨毛球 冠幅 0.8 m",
+        "常见要求: 高≈冠幅, 球形饱满, 不脱脚, 落地起蓬"
+      ],
+      "gaps": [
+        "每球 2 draws, 接入场景前需合批成 InstancedMesh",
+        "35 m LOD 切换略跳色",
+        "未接入场景"
+      ],
+      "kit_status": "partial",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-14",
+          "commit": "16fca46",
+          "what": "新建: hedge3 枝叶壳 + 球形, 3 种, lab"
+        }
+      ],
+      "next": "用户确认后合批并接入公园/路口节点 (flag)"
     }
   ]
 }
