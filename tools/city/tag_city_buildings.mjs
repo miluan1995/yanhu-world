@@ -274,6 +274,7 @@ function main() {
   // 3) 高德锚点 + Overpass 实时 POI 索引
   const poiPts = [];
   for (const a of anchorsData.gaode_anchors || []) {
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.z)) continue;   // stab-1: 高德坐标已删除，名称-only 锚点不参与空间匹配
     poiPts.push({
       x: a.x, z: a.z, name: a.name, source: 'amap_gcj02', radius_m: a.radius_m || 90,
       inferred: { primary_use: a.primary_use, ground: a.ground_floor_use, upper: a.upper_floor_use, facade: a.primary_use === 'clinic_or_hospital' ? 'hospital' : (a.primary_use === 'school' ? 'school' : 'mall') },
