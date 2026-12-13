@@ -116,6 +116,7 @@ export function nearPool(max = 600) {
   const imT = new THREE.InstancedMesh(N.trunk, m.trunk, max), imC = new THREE.InstancedMesh(N.crown, m.crown, max);
   imC.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
   for (const im of [imT, imC]) { im.count = 0; im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; im.name = 'city-trees-near'; }
+  imC.userData.noAO = true;   // GTAO prepass draws one MeshNormalMaterial override that ignores leaf alpha → full card quads darken the sky (tree2.js R3b)
   const g = new THREE.Group(); g.name = 'ft2-near'; g.add(imT, imC);
   const [h, s, l] = N.colour, col = new THREE.Color();
   g.userData.set = (list) => { const n = Math.min(list.length, max);

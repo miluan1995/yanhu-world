@@ -1346,7 +1346,7 @@ async function build(scene, ctx) {
       const I = bakeImpostor({ trunk: trunkG, crown: crownG, crownMap: leafTex, barkColor: trunkMat.color, tint: null, box, crownCentre: crownG.boundingBox.getCenter(new THREE.Vector3()) });
       const fm = ditherFar(I.mat.clone(), 'slf'); fm.map = I.tex;
       const fi = new THREE.InstancedMesh(I.geo, fm, trees.length); fi.instanceMatrix.array.set(allM); if (allC) { fi.instanceColor = new THREE.InstancedBufferAttribute(allC.slice(), 3); }
-      fi.castShadow = true; fi.receiveShadow = true; fi.name = 'sl-trees-far'; fi.computeBoundingSphere(); root.add(fi);
+      fi.castShadow = true; fi.receiveShadow = true; fi.name = 'sl-trees-far'; fi.userData.noAO = true; fi.computeBoundingSphere(); root.add(fi);
       attachPool([ti, ci], allM, allC, ctx.camera); root.userData.slimp = { trees: trees.length, atlasBytes: I.bytes, near: FT_NEAR };
     }
     treeKit = { trunkG, crownG, trunkMat, crownMat };

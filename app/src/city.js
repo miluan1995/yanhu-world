@@ -406,7 +406,7 @@ function streetKit(Q) {
           q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
           M.compose(v, q, sc); im.setMatrixAt(i, M); im.setColorAt(i, farColour(cc, var_).multiplyScalar(forest ? 0.8 : 1)); vs[i] = var_; }
         im.castShadow = lod === 0; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'city-trees';
-        im.userData.ft = { m: im.instanceMatrix.array, v: vs, n };
+        im.userData.ft = { m: im.instanceMatrix.array, v: vs, n }; im.userData.noAO = true;   // impostor quads out of the GTAO prepass (alpha ignored there → dark boxes on GPU)
         const g = new THREE.Group(); g.name = 'city-trees'; g.add(im); return g; }
       const g = new THREE.Group(); g.name = 'city-trees'; const ims = tg.map(geo => new THREE.InstancedMesh(geo, treeMat, n));
       const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
