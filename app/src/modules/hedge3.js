@@ -16,6 +16,7 @@ import * as THREE from 'three';
 export const SPECIES = {
   jinsen_nvzhen: { leaf: [0x7f9a34, 0x96b040, 0x6a852c], tip: 0xc4cc56, core: 0x1f2a12, len: 0.055 },   // 金森女贞: yellow-green, small
   hongye_shinan: { leaf: [0x3f5a24, 0x4d6a2b, 0x34501f], tip: 0x9a2e1e, core: 0x1a2410, len: 0.075 },   // 红叶石楠: dark green, red new growth
+  jinye_nvzhen: { leaf: [0xb3a434, 0xc6b840, 0x968a2a], tip: 0xe2d562, core: 0x2a2a12, len: 0.055 },   // 金叶女贞: golden yellow (veg-kit-3)
   daye_huangyang: { leaf: [0x2f5124, 0x3b6129, 0x28461e], tip: 0x6f9136, core: 0x15200e, len: 0.06 },   // 大叶黄杨: deep glossy green
 };
 
@@ -23,7 +24,7 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 
 
 // ── leaf sprig atlas: 4 sprigs in a 2×2 grid, 512² RGBA, drawn once and shared ──────────────────────────────────────
 let ATLAS = null;
-function leafAtlas() {
+export function leafAtlas() {
   if (ATLAS) return ATLAS;
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), r = rng(7);
   const n = document.createElement('canvas'); n.width = n.height = S; const gn = n.getContext('2d');
