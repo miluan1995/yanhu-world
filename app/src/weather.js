@@ -48,7 +48,7 @@ export class Weather {
     this.mat = new THREE.PointsMaterial({ color: 0xdfe8f0, size: 0.08, transparent: true, opacity: 0.7, depthWrite: false });
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.visible = false; scene.add(this.pts);
     this.rainMap = null; this.snowMap = null;
-    if (!FROZEN && typeof document !== 'undefined') {
+    if (!FROZEN && typeof document !== 'undefined' && Q.get('yctex') === '1') {   // stab-1: AI weather atlas opt-in with ?yctex=1 (was player-default)
       const tl = new THREE.TextureLoader();
       tl.load((import.meta.env?.BASE_URL || './') + 'tex/city/yuncheng_weather_vfx_alpha_1024_v1.png', (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
