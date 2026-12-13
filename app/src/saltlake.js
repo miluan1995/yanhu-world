@@ -491,6 +491,13 @@ async function build(scene, ctx) {
     // colour + normal per grid vertex (full-res normals from central differences)
     const col = new Float32Array(nx * nz * 3), nrm = new Float32Array(nx * nz * 3), st = far.step;
     const Hf = (i, j) => FH[Math.min(Math.max(i, 0), nz - 1) * nx + Math.min(Math.max(j, 0), nx - 1)];
+    window.__slFarHeightAt = (x, z) => {
+      const fj = (x - far.x0) / st, fi = (z - far.z0) / st;
+      if (fj < 0 || fj > nx - 1 || fi < 0 || fi > nz - 1) return null;
+      const j0 = Math.min(Math.floor(fj), nx - 2), i0 = Math.min(Math.floor(fi), nz - 2);
+      const a = fj - j0, b = fi - i0;
+      return (Hf(i0, j0) * (1 - a) + Hf(i0, j0 + 1) * a) * (1 - b) + (Hf(i0 + 1, j0) * (1 - a) + Hf(i0 + 1, j0 + 1) * a) * b;
+    };
     for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j, gx = (Hf(i, j + 1) - Hf(i, j - 1)) / (2 * st), gz = (Hf(i + 1, j) - Hf(i - 1, j)) / (2 * st), L = Math.hypot(gx, 1, gz);
       nrm[k * 3] = -gx / L; nrm[k * 3 + 1] = 1 / L; nrm[k * 3 + 2] = -gz / L; }
     // round 1b: summer 中条山 palette from the 屿境 causeway stills (yj_02_6/03_4): olive farmland belt, teal-green

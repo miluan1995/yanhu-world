@@ -203,7 +203,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   const lmCam = q.get('lmcam') || '';
   const startSpot = q.get('spot') || '';
   const targetSpot = startSpot || (lmCam ? lmCam.split('_')[0] : '');
-  if (targetSpot === 'northstation' || targetSpot === 'airport' || (wantAll && !targetSpot)) {
+  if (targetSpot === 'northstation' || targetSpot === 'airport' || targetSpot === 'college' || (wantAll && !targetSpot)) {
     await loadDistDem();
   }
 
@@ -408,16 +408,17 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     return best;
   };
 
-  // 为主循环提供北部 DEM 高程兜底及玩家行动边界（DEM 未就绪前对地标周边 260m 返回安全托底高程，防止运城北站/机场掉虚空）
+  // 为主循环提供北部 DEM 高程兜底及玩家行动边界（DEM 未就绪前对地标及运城学院周边 260m 返回安全托底高程，防止掉虚空）
   window.__lmDistrictH = (x, z) => {
     const dy = distHeightAt(x, z);
     if (dy !== null) return dy;
     for (const lm of CITY_LANDMARKS) {
       if (Math.hypot(x - lm.x, z - lm.z) <= 260) return state.get(lm.id)?.y ?? lm.fallbackY;
     }
+    if (Math.hypot(x + 6167.9, z + 12111.0) <= 260) return 22.0;
     return null;
   };
-  window.__lmExtendBounds = () => ({ x0: -9000, x1: 11000, z0: -14000, z1: 5500 });
+  window.__lmExtendBounds = () => ({ x0: -18000, x1: 12000, z0: -15000, z1: 14000 });
 
   // 如 URL 带 ?spot= 或 ?lmcam= 则优先加载目标地标；仅在单独 ?lm6=1 时全量预载；其余随玩家移动 > 60 m 且进入 1150 m 内按需流式加载
   const spawnX = camera.position.x, spawnZ = camera.position.z;
@@ -435,7 +436,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     const cx = camera.position.x, cz = camera.position.z;
     const moved = Math.hypot(cx - spawnX, cz - spawnZ);
     const now = performance.now();
-    if ((cz < -6500 || forceSpotId === 'northstation' || forceSpotId === 'airport') && distDem === null) loadDistDem();
+    if ((cz < -6500 || forceSpotId === 'northstation' || forceSpotId === 'airport' || forceSpotId === 'college') && distDem === null) loadDistDem();
     for (const lm of CITY_LANDMARKS) {
       const d = Math.hypot(cx - lm.x, cz - lm.z);
       const rec = state.get(lm.id);

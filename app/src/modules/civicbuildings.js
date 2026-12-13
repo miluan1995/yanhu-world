@@ -20,6 +20,7 @@ const SPECS = {
 const CORE_LANDMARK_CENTERS = [
   [3240.8, -2653.8], // 运城博物馆
   [2976.6, -3139.5], // 运城万达广场
+  [3487.8, -2213.8], // 运城市中心医院
   [-546.5, -1291.0], // 运城站
   [643.6, -1437.9], // 南风广场
   [-1222.9, -9386.6], // 运城北站
@@ -194,6 +195,36 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
   };
 
   await Promise.all(Object.keys(SPECS).map(loadInstanced));
+
+  // 运城学院校区广场地坪托底（确保无 district DEM 的本地预览或流式加载前绝不掉虚空）
+  const collegePad = new THREE.Group();
+  collegePad.name = 'college_campus_pad';
+  const lawnMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(280, 0.4, 240),
+    new THREE.MeshStandardMaterial({ color: 0x5c7550, roughness: 0.95 })
+  );
+  lawnMesh.position.set(0, -0.24, 0);
+  lawnMesh.receiveShadow = true;
+  const plazaMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(180, 0.12, 130),
+    new THREE.MeshStandardMaterial({ color: 0xb8b2a8, roughness: 0.9 })
+  );
+  plazaMesh.position.set(0, -0.05, 10);
+  plazaMesh.receiveShadow = true;
+  const walkMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(16, 0.14, 150),
+    new THREE.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.88 })
+  );
+  walkMesh.position.set(0, -0.04, 20);
+  walkMesh.receiveShadow = true;
+  collegePad.add(lawnMesh, plazaMesh, walkMesh);
+  const syncCollegePad = () => {
+    collegePad.position.set(-6167.9, sampleY(-6167.9, -12111.0), -12138.0);
+  };
+  syncCollegePad();
+  updaters.push(syncCollegePad);
+  root.add(collegePad);
+
   lighting?.register?.(root);
 
   const suppressHeroWhiteBoxes = () => {

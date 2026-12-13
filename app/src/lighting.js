@@ -310,6 +310,9 @@ export class Lighting {
     // runs with skyView = 1 so ambient light stays calibrated to the irradiance table (?skyzl= ?skyview=)
     u.skyZL = { value: +(QS.get('skyzl') ?? (SL ? SL_SKY.zl : 1)) };
     u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : (_IS_SHOT ? 1 : 2.6))) };
+    this._baseSkyView = u.skyView.value; this._baseSkyHzn = u.skyHzn.value;
+    this.nightFill = !_IS_SHOT ? new THREE.HemisphereLight(0x607aa8, 0x2a2f3a, 0) : null;
+    if (this.nightFill) scene.add(this.nightFill);
     // r8 (?skycy=, 0 = r7): the causeway hero still's open sky is a deep cyan (sRGB 37/182/211, hue 190°) where Preetham +
     // haze gives a lavender-blue (122/169/206, hue 206°): the target camera's polariser / white balance strips red from the
     // blue sky. View-only like skyView (the env/IBL capture runs with 0, so ambient light is not tinted); its mirror image
@@ -484,9 +487,14 @@ export class Lighting {
     let T = P.T, hzv = this.hz0 ?? (this.hz0 = this.su.skyHaze.value);
     if (wx.aod != null && isFinite(wx.aod)) { const a = Math.max(wx.aod, 0.02); T = THREE.MathUtils.clamp(P.T * Math.sqrt(a / 0.25), 4, 22);
       hzv = THREE.MathUtils.clamp(this.hz0 + 0.7 * (a - 0.25), 0, 1); }
-    this.su.skyHaze.value = hzv;
+    const nightK = !_IS_SHOT ? THREE.MathUtils.smoothstep(-el, 0, 8) : 0;
+    this.su.skyHaze.value = hzv * (1 - nightK);
+    if (!_IS_SHOT) {
+      this.su.skyHzn.value = this._baseSkyHzn * (1 - nightK);
+      this.su.skyView.value = THREE.MathUtils.lerp(this._baseSkyView, 1.0, nightK);
+    }
     this.su.rayleigh.value = P.R + oc * 2; this.su.turbidity.value = T + oc * 8;
-    if (this.su.cloudCoverage) this.su.cloudCoverage.value = P.cc + oc * 0.7;
+    if (this.su.cloudCoverage) this.su.cloudCoverage.value = (P.cc + oc * 0.7) * (1 - nightK);
 
     // sky calibration + env (only when the sun moved or weather changed)
     const key = el.toFixed(1) + '|' + oc.toFixed(2) + '|' + T.toFixed(1);
@@ -511,9 +519,17 @@ export class Lighting {
     const E0 = SUN_I * Math.sin(Math.PI / 3) + lum(skyAt(60).sky) * K;   // noon-ish reference
     const Eeff = Math.pow(E, 0.55) * Math.pow(E0, 0.45);   // pass-1: 0.75 → 0.55, dusk exposure 19.8 → 7.9 (darker, like the photos)
     const maxExp = (!QS.get('shot') && el < -1) ? THREE.MathUtils.lerp(40, 9.5, THREE.MathUtils.smoothstep(-el, 1, 8)) : 40;
-    this.exposure = Math.min(EXPO * Math.PI / Eeff, maxExp);   // pass-1: 0.62 → 0.72; non-shot night capped to prevent blow-out
+    const wantExp = Math.min(EXPO * Math.PI / Eeff, maxExp);   // pass-1: 0.62 → 0.72; non-shot night capped to prevent blow-out
+    // While async sky/env PBO calibration is in flight (e.g. day->night click), hold previous exposure so daytime envRT is never multiplied by night exposure
+    if (!_IS_SHOT && this._calBusy && this._calExp !== undefined && wantExp > this._calExp * 1.35) {
+      this.exposure = this._calExp;
+    } else {
+      this.exposure = wantExp;
+      if (!this._calBusy) this._calExp = wantExp;
+    }
     this.renderer.toneMappingExposure = this.exposure;
     this.lampK = 1.2 / this.exposure;   // artificial lights/emissives are display-referred: tuned at exposure ≈1.2 【估】
+    if (this.nightFill) this.nightFill.intensity = THREE.MathUtils.smoothstep(4 - el, 0, 8) * 0.48 * this.lampK;
     // fog
     const k = 3.912 / Math.max(vis, 50);
     this.scene.fog.density = k;
@@ -528,7 +544,8 @@ export class Lighting {
     }
     // grade strength follows daylight: low sun is already warm and saturated, the full day push turned dusk mustard (r2)
     if (this.grade) { const w = THREE.MathUtils.smoothstep(el, 3, 20), g = this.grade.uniforms, B = this.gradeBase;
-      g.sat.value = 1 + (B.sat - 1) * (0.25 + 0.75 * w); g.vib.value = B.vib * w; g.olive.value = B.olive * w; }
+      g.sat.value = 1 + (B.sat - 1) * (0.25 + 0.75 * w); g.vib.value = B.vib * w; g.olive.value = B.olive * w;
+      if (!_IS_SHOT) g.lift.value = THREE.MathUtils.lerp(0.035, 0.004, nightK); }
     // atmo-grade-2: the AtmoGrade fit is a noon salt-lake look (8 屿境 pairs). In the city it drained the sky/facades (citywide
     // sat .25 → .16) and at dusk it washed out the warm light (sat .23 → .14), so its strength follows the camera into the
     // salt-lake band (z 1300 → 2000 m, the 池神庙 north shore → the brine) and daylight (sun 3° → 20°). ?agamt= forces it.
@@ -592,8 +609,13 @@ export class Lighting {
     const raw = Math.max(up, 1e-7);
     const target = skyE / Math.PI;                 // mean radiance that gives horizontal irradiance skyE
     const s = target / raw;
-    u.skyScale.value = s; u.skyMax.value = target * 12;   // sun disc ≈12× mean sky: still clips white after AgX
+    u.skyScale.value = s;
+    u.skyMax.value = (!_IS_SHOT && alt < -0.02) ? target * 3.5 : target * 12;   // sun disc ≈12× mean sky; night capped to avoid white dome
     this.horizon = new THREE.Color(hz[0] / hn * s, hz[1] / hn * s, hz[2] / hn * s);
+    if (!_IS_SHOT && alt < -0.02) {
+      const nCap = THREE.MathUtils.lerp(0.06, 0.008, THREE.MathUtils.smoothstep(-THREE.MathUtils.radToDeg(alt), 1, 8));
+      this.horizon.setRGB(Math.min(this.horizon.r, nCap * 0.7), Math.min(this.horizon.g, nCap * 0.85), Math.min(this.horizon.b, nCap));
+    }
     const g = GROUND_ALBEDO * (sunLum * Math.max(Math.sin(alt), 0) / Math.PI + target);
     this.groundMat.color.setRGB(g * 0.95, g * 0.92, g * 0.86);
     if (u.showSunDisc) u.showSunDisc.value = false;
