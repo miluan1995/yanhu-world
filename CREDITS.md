@@ -272,3 +272,9 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/s3/s3_estate_gate.glb`, `app/public/models/s3/s3_school_gate_court.glb`, `app/public/models/s3/s3_unit_canopy.glb`, `app/public/models/s3/s3_ebike_shed.glb`, `app/public/models/s3/s3_park_pavilion_set.glb`, `app/public/models/s3/s3_estate_wall_4m.glb` | 本项目自建 Blender 写实 PBR 资产（MIT / 无第三方限制；WebP 共享贴图瘦身 + `EXT_meshopt_compression` 压缩） | 运城主城区小区大门、学校大门+球场、单元雨棚、电动车棚、公园凉亭与围墙拼装段 |
 | `app/public/data/s3_campus_pack.json` | 本项目离线脱敏摆放表（MIT / 基于 OSM ODbL 路网、3D-GloBFP CC BY 4.0 楼廓与高德公开校址名称校准汇总，不含 POI ID 与原始经纬度） | 主城区 19 所学校、55 处小区、11 处公园广场及配套设施净空世界坐标 |
 | `app/public/data/s3_transit_signs.json` | 运城市公共交通公开线路站点与主干道指路牌汇总（事实数据引用，不含隐私与密钥） | 运城 1/2/3/6/8/18 路公交线路站点表与 24 处主干道跨路指路牌 |
+
+## veg-saltmarsh 盐湖盐生植物（碱蓬 / 芦苇，第5项，lab only）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/src/modules/saltmarsh.js`, `app/src/saltmarshlab.js`, `app/saltmarshlab.html`, `tools/shots/_saltmarsh_shots.mjs` | 本项目自写（MIT）；0 B 贴图文件，无照片像素：芦花图块为运行时 canvas 绘制，植株/芦苇丛卡片在加载时由近景程序化几何烘焙进运行时图集。方法参考（未拷贝代码）：Ghost of Tsushima GDC 2021 程序化草（Sucker Punch）、Horizon Zero Dawn GDC 2018 植被（Guerrilla）、Far Cry 5 GDC 2018 地形（Ubisoft）、Outerra 2012 程序化草、Unity Book of the Dead 博客、SpeedTree GPU 文档、UE Foliage / PCG / Nanite Foliage 文档、80.lv Malmquist 程序化草（均为公开讲稿/文档，仅借鉴方法）。不使用 `ve_luwei.glb` / `ve_jianpeng.glb`（pv2 AI 叶卡）及任何 Megascans / SpeedTree / Unity 资产 | 碱蓬（绿 / 红，含盐地碱蓬）与芦苇（含芦花）程序化盐生植物，近景几何 + 卡片 LOD + 抖动过渡 |
+| 尺寸与物候数据 | Flora of China（Suaeda salsa / S. glauca / Phragmites australis 描述）、张海燕等 2003《运城盐湖群落生物生态学特征研究》（植物研究 23(4)）、运城本地新闻图片说明（中国网 2017-10-30、人民网 2022-11-06 / 2026-10-08、运城日报 2026-10-21 / 2026-12-11）等事实数据引用，见 `work/veg-saltmarsh/RESEARCH.md`（工作区，不入库） | 预设高度、颜色、季相（估值标注【估】） |
