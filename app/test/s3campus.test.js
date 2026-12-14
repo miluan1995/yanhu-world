@@ -32,9 +32,6 @@ function segDist(x, z, ax, az, bx, bz) {
 
 test('S3 binary assets & packs exist within <= 0.7 MB total footprint', () => {
   const files = [
-    'tex/s3/s3_trim_c.webp',
-    'tex/s3/s3_trim_n.webp',
-    'tex/s3/s3_trim_mr.webp',
     ...Object.values(S3_MODEL_FILES),
     'data/s3_campus_pack.json',
     'data/s3_transit_signs.json',

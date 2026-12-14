@@ -1,6 +1,6 @@
 // M4 CC0-1.0 写实 Poly Haven PBR 市政设施套件（日常游玩默认开，门禁镜头默认关，?glbkit=0 关闭）
-// 仅保留 6 种写实 Poly Haven CC0 PBR 市政件（消防栓、公园长椅、混凝土防撞墩、施工锥筒、临街壁挂空调外机、安防泛光灯），
-// 已剔除风格冲突的卡通低模车辆与巴西低模植物/充电桩。
+// 保留 4 种写实 Poly Haven CC0 PBR 市政件（混凝土防撞墩、施工锥筒、临街壁挂空调外机、安防泛光灯），
+// 已剔除风格冲突的卡通低模车辆与巴西低模植物/充电桩；美式消防栓与室内风长椅 modkit-withdraw-1（2026-12-13，用户批准）撤出。
 // 全部布点均接入 modules/placement.js 统一空间匹配裁决：
 //   - 严禁悬空放置（空调外机与安防泛光灯仅挂载至真实临街墙体锚点，且避开公园/水系/盐湖）
 //   - 避让钟楼核心区 185 m（不与 props.js 叠罗汉）、信号/拓扑交叉口、建筑碰撞盒、桥下禁建区与候车亭
@@ -30,8 +30,6 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
   const DENY_PARK_BAD = ['WATER', 'SALT', 'AIR', 'IND'];
 
   const SPECS = {
-    hydrant: { file: 'hydrant.lite.glb', scale: 1.0, tag: 'prop', r: 0.7 },
-    bench: { file: 'bench-painted.glb', scale: 1.0, tag: 'prop', r: 1.2 },
     barrier: { file: 'barrier-concrete.lite.glb', scale: 1.0, tag: 'prop', r: 1.1 },
     aircon: { file: 'aircon-exterior.lite.glb', scale: 1.0, tag: 'wall_mount', r: 0.8 },
     floodlight: { file: 'floodlight-security.lite.glb', scale: 1.0, tag: 'wall_mount', r: 0.7 },
@@ -110,7 +108,6 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
     const P = PAIR.get(r.id);
     const hw = P ? Math.min(rawHw, P.sep * 0.5 - 0.3) : rawHw;
     const kerbOff = hw + 0.85;
-    const walkOff = hw + 2.4;
     for (let i = 0; i + 1 < r.p.length; i++) {
       const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
       const L = Math.hypot(bx - ax, bz - az);
@@ -122,14 +119,9 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
         const px = ax + ux * s, pz = az + uz * s;
         const side = P ? -P.side : ((idx % 2 === 0) ? 1 : -1);
         const kx = px + nx * kerbOff * side, kz = pz + nz * kerbOff * side;
-        const wx = px + nx * walkOff * side, wz = pz + nz * walkOff * side;
         const ky = heightAt(kx, kz) + 0.02;
-        const wy = heightAt(wx, wz) + 0.02;
         const kSafe = !hitsAnyRoad(kx, kz, 0.55) && !busStops?.near?.(kx, kz, 10);
-        const wSafe = !hitsAnyRoad(wx, wz, 0.75) && !busStops?.near?.(wx, wz, 10);
 
-        if (idx % 4 === 1 && kSafe) tryPush('hydrant', kx, ky, kz, yaw + (side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5), 56, { deniedZones: DENY_WATER_AIR });
-        if (idx % 5 === 2 && hw >= 4.5 && wSafe) tryPush('bench', wx, wy, wz, yaw + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), 36, { deniedZones: DENY_WATER_AIR });
         if (idx % 10 === 3 && kSafe) {
           const c1x = kx + ux * 1.4, c1z = kz + uz * 1.4;
           const c2x = kx - ux * 1.4, c2z = kz - uz * 1.4;
@@ -178,26 +170,7 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
     }
   }
 
-  // 2) 7 座公园/广场写实长椅与消防栓（已剔除低模树/灌木）
-  const PARKS = [
-    [-668.9, -309.0, 26],
-    [338.1, -2613.0, 32],
-    [4833.5, -3951.7, 36],
-    [3493.5, -2643.4, 34],
-    [-1302.2, 1473.7, 28],
-    [3098.2, -1044.7, 30],
-    [643.6, -1437.9, 28],
-  ];
-  for (const [px, pz, rad] of PARKS) {
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const bx = px + Math.cos(a) * rad, bz = pz + Math.sin(a) * rad;
-      tryPush('bench', bx, groundY(bx, bz) + 0.03, bz, a + Math.PI * 0.5, 96, { junctionClear: 10, deniedZones: DENY_PARK_BAD });
-    }
-    tryPush('hydrant', px + rad + 2, groundY(px + rad + 2, pz) + 0.03, pz, 0, 80, { junctionClear: 10, deniedZones: DENY_PARK_BAD });
-  }
-
-  // 3) 两大医院写实防撞墩、锥筒、长椅与消防栓（已剔除卡通急救车）
+  // 2) 两大医院写实防撞墩与锥筒（已剔除卡通急救车）
   const HOSPITALS = [
     [3487.8, -2213.8, 0.35],
     [-406.1, -614.3, 0.0],
@@ -214,13 +187,9 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
         }
       }
     }
-    const [bx, bz] = toW(-20, -13);
-    tryPush('bench', bx, groundY(bx, bz) + 0.03, bz, rot, 96, { junctionClear: 10, deniedZones: DENY_WATER_AIR, yPad: 0.03 });
-    const [hyx, hyz] = toW(-22, -11);
-    tryPush('hydrant', hyx, groundY(hyx, hyz) + 0.03, hyz, rot, 80, { junctionClear: 10, deniedZones: DENY_WATER_AIR, yPad: 0.03 });
   }
 
-  // 4) 中心汽车站写实防撞墩、锥筒、长椅与消防栓（已剔除卡通大巴与充电桩）
+  // 3) 中心汽车站写实防撞墩与锥筒（已剔除卡通大巴与充电桩）
   const BUS_HUB = [-1019.2, -3157.7];
   for (let i = -2; i <= 2; i++) {
     const bx = BUS_HUB[0] + i * 11, bz = BUS_HUB[1] + 24;
@@ -229,9 +198,6 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
       slots.cone.push([cx + 1.5, groundY(cx + 1.5, cz) + 0.02, cz, 0, 0.02, 1]);
     }
   }
-  tryPush('bench', BUS_HUB[0] - 18, groundY(BUS_HUB[0] - 18, BUS_HUB[1] + 18) + 0.03, BUS_HUB[1] + 18, 0, 100, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
-  tryPush('bench', BUS_HUB[0] + 18, groundY(BUS_HUB[0] + 18, BUS_HUB[1] + 18) + 0.03, BUS_HUB[1] + 18, 0, 100, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
-  tryPush('hydrant', BUS_HUB[0] + 22, groundY(BUS_HUB[0] + 22, BUS_HUB[1] + 20) + 0.03, BUS_HUB[1] + 20, 0, 88, { junctionClear: 10, deniedZones: DENY_WATER_AIR });
 
   const root = new THREE.Group();
   root.name = 'm4_glbkit';

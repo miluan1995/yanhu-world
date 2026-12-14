@@ -1,5 +1,5 @@
 // S3-M1: Campus, community, and park realistic entity streamer (?s3=1, off on render-gate shots).
-// Shares 1 PBR Trim Sheet material across 6 Meshopt GLBs (schools, estates, walls, canopies, ebike sheds, park pavilions).
+// Shares 1 procedural vertex-colour material across 6 Meshopt GLBs (schools, estates, walls, canopies, ebike sheds, park pavilions).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -58,24 +58,12 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
   const assetBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
   const dataBase = assetBase + 'data/';
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const texLoader = new THREE.TextureLoader();
-
-  const loadTex = (rel, srgb) => {
-    const t = texLoader.load(assetBase + rel);
-    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.flipY = false;
-    t.anisotropy = 4;
-    return t;
-  };
-
+  // modkit-withdraw-1 (2026-12-13, user-approved): the shared trim sheet (unclear provenance) is withdrawn. The kit has no
+  // earlier textured version (it arrived with the trim in 18f7fe2), so it falls back to a procedural, texture-free material:
+  // the GLBs' baked vertex colours (COLOR_0) with constant roughness / no metal. Loads no image files.
   const sharedMat = new THREE.MeshStandardMaterial({
-    map: loadTex('tex/s3/s3_trim_c.webp', true),
-    normalMap: loadTex('tex/s3/s3_trim_n.webp', false),
-    normalScale: new THREE.Vector2(0.85, 0.85),
-    roughnessMap: loadTex('tex/s3/s3_trim_mr.webp', false),
-    metalnessMap: loadTex('tex/s3/s3_trim_mr.webp', false),
-    roughness: 1.0,
-    metalness: 1.0,
+    roughness: 0.85,
+    metalness: 0.0,
     vertexColors: true,
     side: THREE.DoubleSide,
   });

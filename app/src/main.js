@@ -353,7 +353,7 @@ const _WANT_MAP = _IS_SHOT ? _QPLAY.get('map') === '1' : _QPLAY.get('map') !== '
 const _WANT_SL = _QPLAY.get('sl') === '1';   // stab-1: salt-lake/city world back to opt-in (?sl=1), as at 7af3c03
 const _WANT_BGRADE = _WANT_SL && _QPLAY.get('bgrade') === '1';   // stab-1: default off; ?sl=1&bgrade=1
 const _WANT_BUS = _QPLAY.get('busst') === '1' && !_WANT_BGRADE;   // stab-1: bus stops paused by user 12-08; opt-in only
-const _WANT_WAVE3 = _QPLAY.get('wave3') === '1';
+// modkit-withdraw-1 (2026-12-13, user-approved): Wave-3 civic buildings (?wave3=1, modules/civicbuildings.js) withdrawn; the flag is now ignored
 const _WANT_YCTEX = _QPLAY.get('yctex') === '1';   // stab-1: default off
 const _WANT_GLBKIT = _QPLAY.get('glbkit') === '1';   // stab-1: default off
 const _WANT_M3ALL = _QPLAY.get('m3all') === '1';   // stab-1: default off
@@ -363,13 +363,13 @@ let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0;
 const _parkVegPromise = _WANT_PVEG
   ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
   : Promise.resolve(null);
-const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT) ? await fetch(BASE + 'city_atlas.json').then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
-const placement = (_WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
+const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT) ? await fetch(BASE + 'city_atlas.json').then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
+const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
   ? (await import('./modules/placement.js')).createPlacement({ roads, colGrid, atlas: _CITY_ATLAS, landmarks })
   : null;
 if (placement) window.__yhPlacement = placement;
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
-if (_WANT_BUS) await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });   // M4 busstop: 运城现代公交候车亭（先于 civicbuildings/glbkit 占位）
+if (_WANT_BUS) await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });   // M4 busstop: 运城现代公交候车亭（先于 glbkit 占位）
 let _busStopIdx = null;
 if (_WANT_M3ALL) {
   try {
@@ -402,7 +402,6 @@ if (_WANT_M3ALL) {
   } catch {}
 }
 if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx);   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
-if (_WANT_WAVE3) await (await import('./modules/civicbuildings.js')).init(scene, { atlas: _CITY_ATLAS, heightAt, lighting, placement });   // Wave-3: 10 栋 CC0-1.0 公共与商业建筑全城部署（先占位再由街具避让）
 if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, skipWetlandVeg: _WANT_PVEG });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
 if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement, busStops: _busStopIdx });   // M4 glbkit: CC0 真实低模车流与市政街具
 if (placement) window.__yhPlacementStats = placement.stats();
@@ -657,7 +656,6 @@ const weather = new Weather(scene, isMobile);
     showToast(sp.name, sp.desc);
     const resnapSpot = () => {
       window.__syncGlbKitHeights?.();
-      window.__syncWave3Heights?.();
       window.__syncOuterFurniture?.();
       window.__syncCityAsm?.();
       window.__cityLandmarks?.tick?.(id);
