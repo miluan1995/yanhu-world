@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-13 CST (stab-1)",
+  "updated": "2026-12-14 CST (veg-kit-4)",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "f887184",
@@ -3656,11 +3656,11 @@
       "id": "ve.turf",
       "zh": "草坪/麦冬",
       "category": "草",
-      "version": "v5",
-      "status": "live_main",
-      "branch": "main",
-      "commit": "b5918ab",
-      "flag": "默认开 (defaults-on-1: R0 带亮度 + R1b 成簇草丛, 含 grass-2 视高草); 关闭 &gr4b=0 (或 ?gr4=0 / ?gr2=0) = 旧默认; ?gr4=1&gr4b=0 = 仅 R0; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl",
+      "version": "v6",
+      "status": "branch_only",
+      "branch": "veg-kit-4",
+      "commit": "cb0331f",
+      "flag": "v6 仅分支 veg-kit-4: ?gr5=1 (默认关) = 8–31 m 中环草丛 + 观景台花坛边缘麦冬 (ve.maidong); ?gr5=1&g4=1 城区 g4 草坪通道也长草 (未在 GPU 上测); 旋钮 gr5s0/gr5s1/gr5sp0/gr5sp1/gr5o0/gr5o1/gr5e/gr5wn/gr5wf. main 上仍为 v5 (默认开 gr4+gr4b; &gr4b=0 旧默认)",
       "live_version": "v5",
       "sources": [
         {
@@ -3669,7 +3669,10 @@
             "grassField",
             "coverageTexture",
             "salineCanvas",
-            "GR2"
+            "GR2",
+            "GR5",
+            "midRing",
+            "lawnSource"
           ]
         },
         {
@@ -3678,15 +3681,21 @@
             "vegGrade",
             "vgrParams"
           ]
+        },
+        {
+          "path": "app/src/city.js",
+          "functions": [
+            "build (lawnSource on LOD0 g4 ground tiles, ?gr5=1)"
+          ]
         }
       ],
-      "impl_note": "modules/grass.js, modules/veggrade.js",
+      "impl_note": "modules/grass.js (近环 + v6 中环 midRing), modules/veggrade.js; city.js 注册 g4 草坪源",
       "tris": {
         "hi": 299280,
         "lo": null,
-        "other": "blade ring ≤300k tris (grid 138, 7-vert/5-tri blades)"
+        "other": "近环 ≤300k tris (grid 138, 7-vert/5-tri blades); v6 中环 15,532 簇 × 3 tris = 46,596 tris, 1 draw (?gr5=1)"
       },
-      "draws": 1,
+      "draws": "1 (近环) + 1 (v6 中环, ?gr5=1)",
       "textures": [
         {
           "file": "app/public/data/saltlake/tex/grass_col.jpg + grass_nor.jpg",
@@ -3715,21 +3724,22 @@
           "lookdev_g1m_noon",
           "lookdev_g5m_noon",
           "lookdev_g30m_noon",
-          "lookdev_grass_noon",
-          "eye_noon"
+          "groundlab 1m/5m/15m/30m noon+dusk"
         ],
-        "latest_run": "det-grass-1 R1b d902991→83e6a62: R1b 47702452469 (&gr4=1&gr4b=1; belt L* 38.2, GL 0, tris 299,280) / R1b_R0ref 47702449321 (L* 39.98) / R1b_bl8 47702465061 (L* 38.58); no-break flag-off byte-identical shaders, push gate 47702437322 green",
-        "image": "ws:work/det-grass-1/shots/R1b/lookdev_g1m_noon.png (+ g5m/g30m/grass/eye in same dir; run 47702452469)"
+        "latest_run": "veg-kit-4 local SwiftShader 2026-12-14: 盐湖 off/on g1m 332→334 draws, 12.52M→12.58M tris; g5m 402→404, 11.79M→11.85M; g30m 403→405, 11.79M→11.85M; GL err 0; flag-off shaderdump byte-identical to main",
+        "image": "ws:work/veg-kit-4/veg_kit4_cmp.jpg (+ veg_kit4_g30m_zoom.jpg)"
       },
-      "research": "ws:work/det-grass-1/RESEARCH.md",
-      "report": "ws:work/det-grass-1/REPORT.md",
+      "research": "ws:work/veg-kit-4/RESEARCH.md",
+      "report": "ws:work/veg-kit-4/REPORT.md",
       "spec": [
-        "work/ref-grass-2/GRASS2.md (D1/13 视高照片 b* +37)"
+        "work/ref-grass-2/GRASS2.md (D1/13 视高照片 b* +37)",
+        "work/veg-kit-4/RESEARCH.md: 运城 草坪 冷季混播 早熟禾:高羊茅:黑麦草 7:2:1, 修剪 4–7 cm; 播种密度 1–2 万株/m² (山西省风景园林协会 团标) → 中环读作覆盖而非叶片"
       ],
       "gaps": [
-        "det-grass-1 G1–G11 余项: 7.8 m 环外无草; 城区无草层【推断】",
-        "grass-2 gate 结论 【待确认】",
-        "R1b 干草丛 (dryT .85 straw) 概率未调"
+        "v6 中环在盐湖镜头中几乎不可见 (草带稀疏, 只多出零星小簇); 6–30 m 地面颜色拉近未做",
+        "城区路径 (?gr5=1&g4=1) 未测, 需 GPU; g4 本身 opt-in",
+        "R1b 干草丛 (dryT .85 straw) 概率未调",
+        "grass-2 gate 结论 【待确认】"
       ],
       "kit_status": "exists",
       "history": [
@@ -3762,9 +3772,111 @@
           "date": "2026-12-07",
           "commit": "b5918ab",
           "what": "gr4+gr4b 默认开 (用户 12-07 18:29 批准, on/off 对比后); &gr4b=0 恢复旧默认"
+        },
+        {
+          "v": "v6",
+          "date": "2026-12-14",
+          "commit": "cb0331f",
+          "what": "veg-kit-4: 8–31 m 中环草丛 (?gr5=1, 默认关; 2 级网格 .3/.6 m, 3 tris/簇, 颜色收敛到地面) + 城区 g4 草坪源; 仅分支, flag 关时着色器与 main 字节一致"
         }
       ],
-      "next": "干草丛概率 under gr4b; 7.8 m 环外无草"
+      "next": "用户看对比图后决定是否合并 ?gr5=1; 城区 GPU 验证; 6–30 m 地面颜色拉近"
+    },
+    {
+      "id": "ve.maidong",
+      "zh": "麦冬(细叶麦冬, 树池/花坛边缘)",
+      "category": "草",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "veg-kit-4",
+      "commit": "cb0331f",
+      "flag": "仅分支 veg-kit-4: ?gr5=1 (默认关) 观景台花坛边缘; groundlab.html 树池 + 花坛边缘",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/maidong.js",
+          "functions": [
+            "makeMaidong",
+            "pitClumps",
+            "edgeClumps",
+            "MD"
+          ]
+        },
+        {
+          "path": "app/src/saltlake.js",
+          "functions": [
+            "build (MD_BEDS, ?gr5=1)"
+          ]
+        }
+      ],
+      "impl_note": "程序化: 无贴图, 不用旧 ve_maidong.glb 叶片卡",
+      "tris": {
+        "hi": 123534,
+        "lo": null,
+        "other": "groundlab 花坛+树池 2,379 簇: 101k–124k tris; 盐湖观景台 ≈10.6k tris (on−off 差减中环); 近 24 叶×3 段, 远 6 叶×2 段"
+      },
+      "draws": 2,
+      "textures": [
+        {
+          "file": "(无) 程序化顶点色",
+          "slot": "—",
+          "size": null,
+          "bytes": 0,
+          "licence": "own-procedural"
+        }
+      ],
+      "lod_m": [
+        14,
+        40,
+        150
+      ],
+      "dims": {
+        "leaf_len_m": [
+          0.16,
+          0.28
+        ],
+        "leaf_w_drawn_mm": 5.4,
+        "leaf_w_real_mm": 3,
+        "clump_grid_m": 0.13
+      },
+      "dims_source": "work/veg-kit-4/RESEARCH.md (FOC / 中国植物志 叶 1.5–3.5 mm, 49–81 丛/m² 采购清单); 绘制叶宽 5.4 mm 为用户批准的放宽 (叶更少, 读作覆盖) 【估】",
+      "variants": [
+        "pit",
+        "bed_edge"
+      ],
+      "lookdev": {
+        "shots": [
+          "groundlab md1m_noon",
+          "pit_noon",
+          "pit_dusk",
+          "bed_noon"
+        ],
+        "latest_run": "veg-kit-4 local SwiftShader 2026-12-14: lab md1m 55→58 draws, 301,660→471,178 tris; bed 100→103, 302,382→472,512; GL err 0",
+        "image": "ws:work/veg-kit-4/veg_kit4_cmp.jpg (行 树池麦冬 1 m / 树池 黄昏 / 花坛边缘麦冬)"
+      },
+      "research": "ws:work/veg-kit-4/RESEARCH.md",
+      "report": "ws:work/veg-kit-4/REPORT.md",
+      "spec": [
+        "运城 2024 绿化采购: 细叶麦冬 一级苗 (ccgp 公告, work/veg-kit-4/RESEARCH.md §1)",
+        "FOC: 叶 10–50 cm × 1.5–3.5 mm; 丛高 20–30 cm (MBG/NParks)",
+        "种植 49–81 丛/m², 3–5 芽/丛 (采购清单)",
+        "用户 2026-12-14 批准: 叶宽 5.4 mm (实际 ~3 mm), 叶数减少"
+      ],
+      "gaps": [
+        "城区麦冬未做 (边缘需从 g4 草坪图导出)",
+        "运城街道树池多为铁箅子, 麦冬树池是否普遍 【推断】",
+        "盐湖 lookdev 镜头未拍到观景台花坛"
+      ],
+      "kit_status": "partial",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-14",
+          "commit": "cb0331f",
+          "what": "新建: 程序化细叶麦冬 (树池 / 花坛边缘), 2 draws, 0 B 贴图; groundlab + 盐湖观景台 (?gr5=1)"
+        }
+      ],
+      "next": "用户确认后: 城区树池/花坛边缘接入; 盐湖观景台镜头"
     },
     {
       "id": "ve.lowpoly_far",

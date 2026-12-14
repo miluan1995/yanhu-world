@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-13 CST (stab-1) · 共 136 个资产 · main f887184
+更新: 2026-12-14 CST (veg-kit-4) · 共 137 个资产 · main f887184
 
-按类别: 小摆件 27 · 树木 21 · 特色建筑 19 · 建筑模块 17 · 纹理图集 17 · 道路断面 12 · 公共载具 10 · 地面 5 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 工具 1
+按类别: 小摆件 27 · 树木 21 · 特色建筑 19 · 建筑模块 17 · 纹理图集 17 · 道路断面 12 · 公共载具 10 · 地面 5 · 草 2 · 天空 2 · 道路 2 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 56 · main 上 flag 后（默认关） 48 · 仅分支 20 · 缺口 11 · 研究/未过 1
+按状态: main 已上线 55 · main 上 flag 后（默认关） 48 · 仅分支 22 · 缺口 11 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -39,6 +39,8 @@
 | [运城北站（可步入室内外一体）](lm.north_station.md) `lm.north_station` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 43664 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城站 + 站前关公雕塑广场（可步入候车室）](lm.station.md) `lm.station` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 30718 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城万达广场（可步入三层商业综合体）](lm.wanda.md) `lm.wanda` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 30878 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
+| [麦冬(细叶麦冬, 树池/花坛边缘)](ve.maidong.md) `ve.maidong` | 草 | v1 | 仅分支 | veg-kit-4 / 仅分支 veg-kit-4: ?gr5=1 (默认关) 观景台花坛边缘; groundlab.html 树池 + 花坛边缘 | 123534 / ? | 用户确认后: 城区树池/花坛边缘接入; 盐湖观景台镜头 |
+| [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v6 | 仅分支 | veg-kit-4 / v6 仅分支 veg-kit-4: ?gr5=1 (默认关) = 8–31 m 中环草丛 + 观景台花坛边缘麦冬 (ve.maidong); ?gr5=1&g4=1 城区 g4 草坪通道也长草 (未在 GPU 上测); 旋钮 gr5s0/gr5s1/gr5sp0/gr5sp1/gr5o0/gr5o1/gr5e/gr5wn/gr5wf. main 上仍为 v5 (默认开 gr4+gr4b; &gr4b=0 旧默认) | 299280 / ? | 用户看对比图后决定是否合并 ?gr5=1; 城区 GPU 验证; 6–30 m 地面颜色拉近 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
 | [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
@@ -133,7 +135,6 @@
 | [污渍/井盖贴花](tex.decals.md) `tex.decals` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
 | [立面材质图集](tex.fac.md) `tex.fac` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
 | [街道材质图集](tex.kit.md) `tex.kit` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
-| [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v5 | main 已上线 | main / 默认开 (defaults-on-1: R0 带亮度 + R1b 成簇草丛, 含 grass-2 视高草); 关闭 &gr4b=0 (或 ?gr4=0 / ?gr2=0) = 旧默认; ?gr4=1&gr4b=0 = 仅 R0; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl | 299280 / ? | 干草丛概率 under gr4b; 7.8 m 环外无草 |
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v4 | main 已上线 | main / ?rd5=1 (默认关; &rd5t=iq 手机 2-tap) | — | 默认开评估 (12-shot 无破坏 + 用户眼看) ; 封条 R5+ |
 | [道路标线](mat.road_marks.md) `mat.road_marks` | 道路 | v2 | main 已上线 | main / ?rd3=1 (默认关) | — | road-3 亮度中性封条 |
 | [中心线/双黄线](xs.centre_line.md) `xs.centre_line` | 道路断面 | v1 | main 已上线 | main / 默认 | — | — |
