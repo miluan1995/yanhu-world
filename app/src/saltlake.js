@@ -20,7 +20,7 @@ import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2Deta
 import { RD5 as RD5Q, makeRd5Tile, rd5HeadGLSL, rd5SurfaceGLSL, rd5RoughGLSL } from './modules/roadtile.js';   // det-road-1b: ?rd5=1 asphalt tile (default off)
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
-import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
+import { GR2, GR5, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
 import { hedgeStrip } from './modules/hedge3.js';   // det-hedge-3: ?hedge3=1 new clipped hedge (default off)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
@@ -31,6 +31,7 @@ const DET = Q.get('det') !== '0';
 // its warm haze (causeway_dusk .118) and the city view change (citywide .029). Like AtmoGrade it follows the camera into the salt-lake
 // band (z 1300 → 2000 m) and the sun (3° → 20°); ?lk4= forces the weight (0 = main's backdrop, 1 = full look-4)
 const LK4 = { value: 1 }, LK4_FIX = Q.get('lk4');
+const MD_BEDS = [];   // veg-kit-4 (?gr5=1): bed outlines for the 麦冬 edge band
 // veg-grade-1: foliage grade, default on (?vgr=0 off) (modules/veggrade.js); knobs ?vgrk= far gain ?vgrn= near gain ?vgrd0= ?vgrd1= (m) ?vgrs= chroma ?vgrr= red
 // ?vgrx= groups left out (crown,hedge,card,bank,grass,bed,dyke); ?vgrg= ground base gain ?vgrc= ?vgrcs= clump colour ?vgrh0= ?vgrh1= camera-height ramp
 const VGR = vgrParams(Q);
@@ -1579,6 +1580,7 @@ async function build(scene, ctx) {
     const bedGeos = [], kerbGeos = [], bedTrees = [];
     const bedArc = (a0, a1, r0, r1) => { const pts = []; for (let k = 0; k <= 16; k++) pts.push(at2(a0 + (a1 - a0) * k / 16, r1)); for (let k = 16; k >= 0; k--) pts.push(at2(a0 + (a1 - a0) * k / 16, r0));
       bedGeos.push(triPoly({ p: pts, h: [] }, y0 + 0.45)); kerbGeos.push(walls(pts, y0, y0 + 0.45));
+      if (GR5) MD_BEDS.push({ pts, y: y0 + 0.45 });   // veg-kit-4: 麦冬 edge band inside the bed kerb
       for (let k = 0; k < 4; k++) bedTrees.push(at2(a0 + (a1 - a0) * (k + 0.5) / 4, (r0 + r1) / 2)); };
     bedArc(0.25, 0.95, 0.66, 0.76); bedArc(2.2, 2.9, 0.66, 0.76); bedArc(1.25, 1.9, 0.30, 0.38);
     if (bedGeos.length) { const bm = new THREE.Mesh(mergeGeometries(bedGeos), bedMat); bm.receiveShadow = true; root.add(bm);
@@ -1997,6 +1999,11 @@ async function build(scene, ctx) {
   // grass-1 (?gr2=1): near lawn blades on every ground-cover material (belts/verge, beds, 七彩 dyke lawn/median/verge) within ~9 m
   // of a low camera (modules/grass.js); colour = the same veg-grade as the ground under them. ?grbench=N → window.__grbench (GPU ms with/without)
   let GRF = null; if (GR2 && Q.get('gr2blade') !== '0') try { GRF = grassField({ root, renderer, camera, V: VGR, LK: LK4, WL: meta.water_level, mirror }); } catch (e) { console.error('gr2 blades failed', e); }
+  // veg-kit-4 (?gr5=1): 麦冬 (modules/maidong.js, procedural, 2 draws) along the inside of the 观景台 bed kerbs (花坛边缘)
+  if (GR5 && MD_BEDS.length) try { const { makeMaidong, edgeClumps } = await import('./modules/maidong.js'); const cl = [];
+    MD_BEDS.forEach((b, k) => cl.push(...edgeClumps(b.pts.map(([x, z]) => [x, b.y, z]), 0.3, 0.04, k + 1, true, true)));
+    const MDG = makeMaidong({ clumps: cl, camera, renderer, mirror }); root.add(MDG.group);
+    const mdt = () => { MDG.update(); requestAnimationFrame(mdt); }; requestAnimationFrame(mdt); } catch (e) { console.error('maidong failed', e); }
   if (Q.get('grbench')) window.__grbench = () => { const objs = []; if (GRF) objs.push(GRF.mesh); root.traverse(o => { if (o.name === 'sl-vcards') objs.push(o); });
     const r = grassBench({ renderer, scene, camera, objs, N: +Q.get('grbench') > 1 ? +Q.get('grbench') : 20 });
     if (GRF) { const o2 = [GRF.mesh]; r.blades = grassBench({ renderer, scene, camera, objs: o2, N: r.n }); } return r; };

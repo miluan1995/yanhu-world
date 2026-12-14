@@ -20,6 +20,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { windSway } from './modules/vegetation.js';   // cloud-1
 import { g4On, g4Tile, g4Hook } from './modules/ground4.js';   // city-ground-g4 (M2 R0)
+import { GR5, lawnSource } from './modules/grass.js';   // veg-kit-4 (?gr5=1, needs ?g4=1): 小区 / park turf of the g4 map gets the lawn blades + mid ring
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
@@ -140,6 +141,7 @@ async function build(scene, { camera, base, mats }) {
         // (v = 0 is the top image row), so the raster lands z-mirrored inside each tile; flip the sampling back.
         if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = THREE.SRGBColorSpace; m.map.repeat.set(1, -1); m.map.offset.set(0, 1); }
         if (e.g4tex) g4Hook(m, e.g4tex, gDetail);
+        if (GR5 && lod === 0 && e.g4tex) lawnSource(o, e.g4tex);   // veg-kit-4: g4 green channel = turf → grass.js masks
         else if (gDetail) { m.onBeforeCompile = gDetail; m.userData.hookKey = 'city-ground-c5'; m.customProgramCacheKey = () => 'city-ground-c5'; }
         groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;
       } else if (name === 'city_vcw') {   // city-6/c8: LOD1 window grid uses per-building bay/floor in TEXCOORD_2
@@ -208,7 +210,7 @@ async function build(scene, { camera, base, mats }) {
     return false; };
   const show = (e) => { const lod = e.cur; hideMask[e.idx] = lod === 2 ? 0 : 1; e.obj.forEach((o, k) => { if (o) o.visible = k === lod; }); };
   const drop = (e, lod) => { const o = e.obj[lod]; if (!o) return; root.remove(o);
-    o.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (groundMats.has(m.material?.uuid)) { m.material.map?.dispose(); m.material.dispose(); groundMats.delete(m.material.uuid); } } });
+    o.traverse(m => { if (m.isMesh) { if (GR5) lawnSource(m, null, false); m.geometry.dispose(); if (groundMats.has(m.material?.uuid)) { m.material.map?.dispose(); m.material.dispose(); groundMats.delete(m.material.uuid); } } });
     e.obj[lod] = null; if (!e.obj[0] && !e.obj[1] && e.g4tex) { e.g4tex.dispose(); e.g4tex = null; } };
   let lastP = null;
   const update = () => {
