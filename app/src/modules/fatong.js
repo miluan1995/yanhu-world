@@ -279,7 +279,11 @@ const CROWN_LIGHT = (w = '1.0') => `
   #if NUM_DIR_LIGHTS > 0
   { vec3 Ld = directionalLights[0].direction, Lc = directionalLights[0].color, Vd = normalize(vViewPosition);
     float fs = pow(max(dot(Vd, -Ld), 0.0), 2.0), tr = max(dot(normal, -Ld), 0.0);
-    reflectedLight.indirectDiffuse += clW * diffuseColor.rgb * vec3(1.0, 1.08, 0.72) * Lc * (fs * 0.7 + tr * 0.22); }
+    // v3: under a warm low sun the glow read uniformly yellow / autumnal. Light through green leaves stays yellow-green, so for a
+    // warm sun (linear b/r < 0.7; noon 0xfff3e0 is ~0.75 → warm 0, unchanged) desaturate the light, tint greener and cut forward scatter by ~1/3.
+    float warm = 1.0 - smoothstep(0.3, 0.7, Lc.b / max(Lc.r, 1e-4));
+    vec3 Lt = mix(Lc, vec3(dot(Lc, vec3(0.2126, 0.7152, 0.0722))), 0.6 * warm) * mix(vec3(1.0, 1.08, 0.72), vec3(0.86, 1.08, 0.70), warm);
+    reflectedLight.indirectDiffuse += clW * diffuseColor.rgb * Lt * (fs * 0.7 * (1.0 - 0.33 * warm) + tr * 0.22); }
   #endif
   }`;
 const MIP_ALPHA = (sz) => `{ vec2 tq = vMapUv * ${sz}; float lod = 0.5 * log2(max(dot(dFdx(tq), dFdx(tq)), dot(dFdy(tq), dFdy(tq))));
@@ -295,7 +299,7 @@ export function leafMaterial(tex) {
         if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.32, 0.11), 0.35);`)
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replace('normal = normal * faceDirection;', ''))
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + CROWN_LIGHT()); };
-  m.customProgramCacheKey = () => 'fatong-leaf2';
+  m.customProgramCacheKey = () => 'fatong-leaf3';
   return m;
 }
 // impostor bake material for the crown: same mip-aware alpha boost as the near leaves (the 256² tiles sample the atlas ~5 mips
