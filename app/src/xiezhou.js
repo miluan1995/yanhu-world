@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
+import { SPOTS } from './core/spot_registry.js';
 
 const Q = new URLSearchParams(location.search);
 const xiezhouInitByScene = new WeakMap();
@@ -149,9 +150,10 @@ function buildFallbackTemple(scene) {
   const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
   m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao-fallback'; root.add(m);
   scene.add(root); window.__yhRegister?.(root);
-  const sp = at(-64, 0);
+  const sp = at(SPOTS.guandi.courtAxisD, 0);
   window.__xzHeightAt = (x, z) => (Math.abs(x - cx) < 210 && Math.abs(z - (cz - 20)) < 210 ? courtSurfaceY((cz - 140) - z, x - cx, Y) : null);
   window.__xz = { y0: Y, axis: u, fallback: true, spawn: { x: sp[0], z: sp[1], yaw: Math.atan2(-u[0], -u[1]) } };
+  window.__yhTerrain?.notifyRegionReady?.('xiezhou');
   console.log('xiezhou: procedural fallback temple built at y', Y.toFixed(1));
 }
 
@@ -306,12 +308,13 @@ async function build(scene, meta, B, renderer) {
     m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao'; root.add(m); }
   scene.add(root); window.__yhRegister?.(root);
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
-  const sp = at(-64, 0);
+  const sp = at(SPOTS.guandi.courtAxisD, 0);
   window.__xzHeightAt = (x, z) => {
     if (x < E.x0 || x > E.x1 || z < E.z0 || z > E.z1) return null;
     if (inCourt(x, z, 0)) { const [a, b] = local(x, z); return courtSurfaceY(a - C0(0), b, Y); }
     return hAt(x, z);
   };
   window.__xz = { y0: Y, axis: u, C0: C0(0), obb: o, spawn: { x: sp[0], z: sp[1], yaw: Math.atan2(-u[0], -u[1]) } };
+  window.__yhTerrain?.notifyRegionReady?.('xiezhou');
   console.log('xiezhou: buildings', bj.b.length, 'temple court y', Y.toFixed(1));
 }

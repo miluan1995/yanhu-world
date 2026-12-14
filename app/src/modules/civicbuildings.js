@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { SPOTS, pointInPad, clearGenericBoxes } from '../core/spot_registry.js';
 
 const SPECS = {
   universidade: { file: 'universidade_opt.glb', scale: 6.8, baseSpan: 6.0, r: 22.0 },
@@ -73,36 +74,22 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
     return Number.isFinite(sy) ? sy : by;
   };
 
-  const COLLEGE_SAMPLES = [
-    [-6167.9, -12111.0],
-    [-6167.9, -12155.7],
-    [-6228.0, -12150.0],
-    [-6112.0, -12150.0],
-    [-6167.9, -12138.0],
-  ];
-  const computeCollegePadY = () => Math.max(...COLLEGE_SAMPLES.map(([px, pz]) => sampleSurfaceOrBase(px, pz))) + 0.35;
-  const inCollegePad = (x, z) => Math.abs(x + 6167.9) <= 140 && Math.abs(z + 12138.0) <= 120;
+  const collegePadSpec = SPOTS.college.padSpec;
+  const computeCollegePadY = () => Math.max(...collegePadSpec.samples.map(([px, pz]) => sampleSurfaceOrBase(px, pz))) + collegePadSpec.lift;
+  const inCollegePad = (x, z) => pointInPad(collegePadSpec, x, z);
   let collegePadY = computeCollegePadY();
-  window.__collegePadHeightAt = (x, z) => (!_IS_SHOT && inCollegePad(x, z) ? collegePadY + 0.03 : null);
+  const collegePadHeightAt = (x, z) => (!_IS_SHOT && inCollegePad(x, z) ? collegePadY + collegePadSpec.walkLift : null);
+  window.__collegePadHeightAt = collegePadHeightAt;
+  window.__yhTerrain?.registerPad?.(collegePadSpec.id, collegePadHeightAt);
 
-  const HOSP_CX = 3478.0, HOSP_CZ = -2236.0, HOSP_ROT = 0.35;
-  const HOSP_COS = Math.cos(HOSP_ROT), HOSP_SIN = Math.sin(HOSP_ROT);
-  const inHospitalPad = (x, z) => {
-    const dx = x - HOSP_CX, dz = z - HOSP_CZ;
-    const lx = dx * HOSP_COS - dz * HOSP_SIN;
-    const lz = dx * HOSP_SIN + dz * HOSP_COS;
-    return Math.abs(lx) <= 42 && Math.abs(lz) <= 38;
-  };
-  const HOSP_SAMPLES = [
-    [3474.0, -2248.0],
-    [3483.6, -2221.7],
-    [3478.0, -2236.0],
-    [3455.0, -2244.0],
-    [3502.0, -2228.0],
-  ];
-  const computeHospitalPadY = () => Math.max(...HOSP_SAMPLES.map(([px, pz]) => sampleSurfaceOrBase(px, pz))) + 0.25;
+  const hospitalPadSpec = SPOTS.hospital.padSpec;
+  const HOSP_CX = hospitalPadSpec.cx, HOSP_CZ = hospitalPadSpec.cz, HOSP_ROT = hospitalPadSpec.rot;
+  const inHospitalPad = (x, z) => pointInPad(hospitalPadSpec, x, z);
+  const computeHospitalPadY = () => Math.max(...hospitalPadSpec.samples.map(([px, pz]) => sampleSurfaceOrBase(px, pz))) + hospitalPadSpec.lift;
   let hospitalPadY = computeHospitalPadY();
-  window.__hospitalPadHeightAt = (x, z) => (!_IS_SHOT && inHospitalPad(x, z) ? hospitalPadY + 0.03 : null);
+  const hospitalPadHeightAt = (x, z) => (!_IS_SHOT && inHospitalPad(x, z) ? hospitalPadY + hospitalPadSpec.walkLift : null);
+  window.__hospitalPadHeightAt = hospitalPadHeightAt;
+  window.__yhTerrain?.registerPad?.(hospitalPadSpec.id, hospitalPadHeightAt);
 
   const slots = Object.fromEntries(Object.keys(SPECS).map(k => [k, []]));
   const tryPlace = (key, x, z, yaw, scale, opts = {}) => {
@@ -265,7 +252,7 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
   collegePad.add(lawnMesh, plazaMesh, walkMesh);
   const syncCollegePad = () => {
     collegePadY = computeCollegePadY();
-    collegePad.position.set(-6167.9, collegePadY, -12138.0);
+    collegePad.position.set(collegePadSpec.cx, collegePadY, collegePadSpec.cz);
   };
   if (!_IS_SHOT) {
     syncCollegePad();
@@ -307,44 +294,12 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
   lighting?.register?.(root);
 
   const suppressHeroWhiteBoxes = () => {
-    if (_IS_SHOT) return;
-    const M4 = new THREE.Matrix4();
-    scene.traverse(o => {
-      if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position) return;
-      if (o.userData?.cityGround || o.userData?.cityKind) return;
-      const nm = o.name || '';
-      const isDistBld = nm === 'dist-bn' || nm === 'dist-bld';
-      const isCityBld = nm === 'city-l0' || nm === 'city-l1' || nm === 'city-l2' || nm === 'city-band' || !!o.userData?.cityWalls;
-      if (!isDistBld && !isCityBld) return;
-      const g = o.geometry, posAttr = g.attributes.position, idx = g.index;
-      o.updateMatrixWorld(true);
-      M4.copy(o.matrixWorld);
-      const e = M4.elements;
-      const toW = (vi) => {
-        const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
-        return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
-      };
-      let changed = false;
-      const cnt = idx ? idx.count : posAttr.count;
-      for (let t = 0; t + 2 < cnt; t += 3) {
-        const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
-        const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
-        const cx = (p0[0] + p1[0] + p2[0]) / 3, cz = (p0[1] + p1[1] + p2[1]) / 3;
-        const hitCollege = isDistBld && Math.hypot(cx + 6167.9, cz + 12155.7) < 88;
-        const hitHospital = isCityBld && Math.hypot(cx - 3474.0, cz + 2248.0) < 46;
-        if (hitCollege || hitHospital) {
-          posAttr.setY(i0, -250); posAttr.setY(i1, -250); posAttr.setY(i2, -250);
-          changed = true;
-        }
-      }
-      if (changed) { posAttr.needsUpdate = true; g.computeBoundingSphere(); }
-    });
+    if (!_IS_SHOT) clearGenericBoxes(scene, undefined, THREE.Matrix4);
   };
 
   const syncHeights = () => { if (!_IS_SHOT) { syncCollegePad(); syncHospitalPad(); } updaters.forEach(fn => fn()); suppressHeroWhiteBoxes(); };
   window.__syncWave3Heights = syncHeights;
-  setTimeout(syncHeights, 2000);
-  setTimeout(syncHeights, 6000);
+  window.__yhTerrain?.registerSync?.('civic_buildings', syncHeights);
 
   window.__wave3Stats = {
     byType: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.length])),

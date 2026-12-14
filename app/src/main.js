@@ -22,6 +22,8 @@ import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
 import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from './merge.js';
 import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
+import { createTerrainOracle } from './core/terrain_oracle.js';
+import { SPOTS } from './core/spot_registry.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -111,6 +113,13 @@ const heightAt = (x, z) => {
   const a = Hgrid[i0 * T.nx + j0], b = Hgrid[i0 * T.nx + j0 + 1], c = Hgrid[(i0 + 1) * T.nx + j0], d = Hgrid[(i0 + 1) * T.nx + j0 + 1];
   return tx + tz <= 1 ? a + (b - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (b - d) * (1 - tz);
 };
+const terrainOracle = createTerrainOracle({ isShot: _IS_SHOT0 });
+window.__yhTerrain = terrainOracle;
+terrainOracle.registerSource('n0', { priority: 10, heightAt });
+terrainOracle.registerSource('xiezhou', { priority: 45, excludeBounds: world.extent, heightAt: (x, z) => (window.__xzHeightAt ? window.__xzHeightAt(x, z) : null) });
+terrainOracle.registerSource('district', { priority: 40, excludeBounds: world.extent, heightAt: (x, z) => (window.__lmDistrictH ? window.__lmDistrictH(x, z) : null) });
+terrainOracle.registerSource('saltlake_far', { priority: 20, excludeBounds: world.extent, heightAt: (x, z) => (window.__slFarHeightAt ? window.__slFarHeightAt(x, z) : null) });
+terrainOracle.registerSource('saltlake_deck', { priority: 120, heightAt: (x, z) => (window.__slHeightAt ? window.__slHeightAt(x, z) : null) });
 
 // terrain mesh
 {
@@ -395,6 +404,7 @@ if (_WANT_SL) await (await import('./saltlake.js')).init(scene, { world, rendere
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); on by default with _WANT_SL, ?city=0 off
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
 { const q = new URLSearchParams(location.search); if ((q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
+if (CITY) terrainOracle.registerSource('city', { priority: 50, excludeBounds: world.extent, heightAt: (x, z) => CITY.heightAt(x, z) });
 if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC, roadsFallback: KITSKIP ? () => buildRoads(scene, roads.filter(r => KITSKIP.has(r.id)), heightAt, KITLAY) : null });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
 if (_WANT_SL) (await import('./xiezhou.js')).init(scene, { camera, base: BASE, renderer }).catch(e => console.warn('xiezhou', e));
@@ -609,25 +619,6 @@ const SPOT_PLACES = [];
     if (e.key === 'p' || e.key === 'P') togglePhoto();
     else if (e.key === 'Escape' && document.body.classList.contains('photo')) togglePhoto(false);
   });
-  // Verified coordinates: world.json / saltlake/features.json / tools/shots/shots.json
-  const SPOTS = {
-    zhonglou: { name: '运城钟楼广场', desc: '老城中轴原点 · 步行可达鼓楼与盬街', spawn: true, needSl: false },
-    platform: { name: '盐湖大道 · 圆形观景台', desc: '七彩盐池与天空之镜黄金观景点', wx: 1953.2, wz: 2561.2, yaw: 2.35, needSl: true },
-    rainbow:  { name: '盐湖彩虹门 · 七彩路', desc: '跨度 52.5 m 彩虹拱门与 50 m 跨湖堤路', wx: 2050.5, wz: 2504.2, yaw: -1.18, needSl: true },
-    temple:   { name: '池神庙（三大殿）', desc: '盐湖北岸全国重点文物保护单位', wx: 769.5, wz: 824.0, yaw: 0, needSl: true },
-    hongqi:   { name: '红旗街商业核心', desc: '1:1 实景配色商业街区与行道树带', wx: 545.0, wz: -556.0, yaw: -1.18, needSl: false },
-    guandi:   { name: '解州关帝庙', desc: '武庙之祖 · 御书楼与春秋楼中轴线', lx: -16550, lz: 6355, yaw: 0.5, needSl: true },
-    museum:   { name: '运城博物馆', desc: '可步入序厅 · 西周青铜圆鼎与《大河之东》', wx: 3188.1, wz: -2635.1, yaw: -1.23, needSl: true },
-    wanda:    { name: '运城万达广场', desc: '可步入三层挑空中庭 · 扶梯与商铺', wx: 2910.9, wz: -3122.0, yaw: -1.31, needSl: true },
-    station:  { name: '运城站（关公广场）', desc: '1987 经典站房 · 深古铜关公雕塑与候车室', wx: -535.6, wz: -1248.4, yaw: 0.25, needSl: false },
-    nanfeng:  { name: '南风广场主雕塑', desc: '城市中心地标 · 凤凰主题广场', wx: 652.3, wz: -1413.4, yaw: 0.34, needSl: false },
-    northstation: { name: '运城北站（大西高铁）', desc: '晋派重檐斗拱站房 · 12306 候车大厅', wx: -1210.7, wz: -9332.0, yaw: 0.22, needSl: true },
-    airport:  { name: '运城盐湖国际机场', desc: '展翅钛银航站楼 · 可步入出发大厅', wx: 4152.9, wz: -11297.9, yaw: 0.14, needSl: true },
-    hospital: { name: '运城市中心医院', desc: '河东急救医疗中心 · 救护车与防撞通道', wx: 3483.6, wz: -2221.7, yaw: 0.35, needSl: true },
-    peoplespark: { name: '运城人民公园', desc: '老城绿肺休闲广场 · 长椅与松林小径', wx: -668.9, wz: -309.0, yaw: 0.0, needSl: false },
-    busterminal: { name: '运城中心汽车站', desc: '城际客运枢纽 · 公交停靠区与长椅', wx: -1019.2, wz: -3157.7, yaw: 0.12, needSl: true },
-    college: { name: '运城学院', desc: '西北大学城主校区 · 教学楼与图书馆组团', wx: -6167.9, wz: -12111.0, yaw: 0.0, needSl: true }
-  };
   const zlRef = landmarks.find(l => l.kind === 'zhonglou');
   const toWorld = (lx, lz) => {
     if (!zlRef) return [lx, lz];
@@ -639,6 +630,34 @@ const SPOT_PLACES = [];
     else if (sp.wx !== undefined) SPOT_PLACES.push({ name: sp.name, x: sp.wx, z: sp.wz });
     else if (sp.lx !== undefined) { const [wx, wz] = toWorld(sp.lx, sp.lz); SPOT_PLACES.push({ name: sp.name, x: wx, z: wz }); }
   }
+  terrainOracle.registerSync('legacy_layers', () => {
+    window.__syncGlbKitHeights?.();
+    window.__syncOuterFurniture?.();
+    window.__syncCityAsm?.();
+    window.__syncBGradeHeights?.();
+  });
+  let activeSpot = null;
+  const resnapActivePlayer = () => {
+    if (!activeSpot) return;
+    const { id, wx, wz } = activeSpot;
+    if (id === 'guandi' && window.__xz?.spawn && Math.hypot(pos.x - wx, pos.z - wz) <= 6) {
+      const gs = window.__xz.spawn;
+      activeSpot.wx = gs.x; activeSpot.wz = gs.z;
+      ctl.yaw = gs.yaw; heading = ctl.yaw + Math.PI;
+      pos.set(gs.x, groundAtW(gs.x, gs.z) + 0.1, gs.z);
+      player.position.copy(pos); window.__snapCam = true;
+      return;
+    }
+    if (Math.hypot(pos.x - activeSpot.wx, pos.z - activeSpot.wz) < 1.5) {
+      const ny = groundAtW(pos.x, pos.z) + 0.1;
+      if (Math.abs(ny - pos.y) > 0.08 && Math.abs(ny - pos.y) < 200) {
+        pos.y = ny;
+        player.position.copy(pos);
+        window.__snapCam = true;
+      }
+    }
+  };
+  terrainOracle.registerSync('active_player', resnapActivePlayer);
   const goSpot = (id) => {
     const sp = SPOTS[id]; if (!sp) return;
     const hasSl = _WANT_SL;
@@ -661,48 +680,25 @@ const SPOT_PLACES = [];
     if (id === 'guandi' && window.__xz?.spawn) {
       wx = window.__xz.spawn.x; wz = window.__xz.spawn.z; ctl.yaw = window.__xz.spawn.yaw;
     }
+    activeSpot = { id, wx, wz };
     window.__cityLandmarks?.tick?.(id);
-    window.__syncWave3Heights?.();
-    if (_HERO_BLDGS) _HERO_BLDGS.update(wx, wz, true);
     pos.set(wx, groundAtW(wx, wz) + 0.1, wz); heading = ctl.yaw + Math.PI;
     player.position.copy(pos); window.__snapCam = true;
-    const snapGuandiSpawn = () => {
-      const gs = window.__xz?.spawn;
-      if (id !== 'guandi' || !gs || Math.hypot(pos.x - wx, pos.z - wz) > 6) return;
-      wx = gs.x; wz = gs.z; ctl.yaw = gs.yaw; heading = ctl.yaw + Math.PI;
-      pos.set(wx, groundAtW(wx, wz) + 0.1, wz); player.position.copy(pos); window.__snapCam = true;
-    };
+    if (_HERO_BLDGS?.ensureLoaded) {
+      _HERO_BLDGS.ensureLoaded(wx, wz).then(() => terrainOracle.notifyRegionReady('hero:' + id));
+    }
     if (id === 'guandi') {
       camera.position.set(wx, pos.y + 3, wz + 5);
-      const xzP = window.__xzEnsure?.(true);
-      if (xzP && typeof xzP.then === 'function') xzP.then(snapGuandiSpawn);
+      window.__xzEnsure?.(true);
     }
+    terrainOracle.notifyRegionReady('spot:' + id);
     const pe = document.getElementById('place'); if (pe) pe.textContent = sp.name;
     tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on');
     showToast(sp.name, sp.desc);
-    const resnapSpot = () => {
-      if (_HERO_BLDGS) _HERO_BLDGS.update(wx, wz, true);
-      window.__syncGlbKitHeights?.();
-      window.__syncWave3Heights?.();
-      window.__syncHeroHeights?.(groundAtW);
-      window.__syncOuterFurniture?.();
-      window.__syncCityAsm?.();
-      window.__syncBGradeHeights?.();
+    setTimeout(() => {
       window.__cityLandmarks?.tick?.(id);
-      snapGuandiSpawn();
-      if (Math.hypot(pos.x - wx, pos.z - wz) < 1.5) {
-        const ny = groundAtW(pos.x, pos.z) + 0.1;
-        if (Math.abs(ny - pos.y) > 0.08 && Math.abs(ny - pos.y) < 200) {
-          pos.y = ny;
-          player.position.copy(pos);
-          window.__snapCam = true;
-        }
-      }
-    };
-    setTimeout(resnapSpot, 400);
-    setTimeout(resnapSpot, 1400);
-    setTimeout(resnapSpot, 3400);
-    setTimeout(resnapSpot, 5500);
+      terrainOracle.notifyRegionReady('spot_settle:' + id);
+    }, 1200);
   };
   tpMenu?.addEventListener('click', (e) => { const b = e.target.closest('button[data-tp]'); if (b) goSpot(b.dataset.tp); });
   const initSpot = new URLSearchParams(location.search).get('spot');
@@ -843,8 +839,6 @@ function buildFarLOD() {
 // are resident): the player physics below (same speed, radius, gravity, ground and wall push-out as the frame loop) is stepped
 // at a fixed 50 ms for `dist` m along the shot camera's heading on the city tiles; every 10 m the collision ground is checked
 // against the rendered surface (downward ray onto the city meshes). Then the player is left at the end with the chase camera.
-const baseGroundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; const baseH = (CITY && !inN ? CITY.heightAt(x, z) : null) ?? (window.__xzHeightAt && !inN ? window.__xzHeightAt(x, z) : null) ?? (window.__lmDistrictH && !inN ? window.__lmDistrictH(x, z) : null) ?? (window.__slFarHeightAt && !inN ? window.__slFarHeightAt(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
-window.__yhBaseGroundAt = baseGroundAtW;
 const _surfRay = new THREE.Raycaster();
 _surfRay.layers.enable(5);
 _surfRay.layers.enable(6);
@@ -891,20 +885,13 @@ const surfaceGroundAtW = (x, z) => {
   _surfCache.set(key, { y: best, t: now });
   return best;
 };
+terrainOracle.registerSurfaceSampler(surfaceGroundAtW);
+const baseGroundAtW = (x, z) => terrainOracle.sampleBase(x, z);
+const groundAtW = (x, z) => terrainOracle.sample(x, z);
+window.__yhBaseGroundAt = baseGroundAtW;
 window.__yhSurfaceGroundAt = surfaceGroundAtW;
-const groundAtW = (x, z) => {
-  const cPad = window.__collegePadHeightAt ? window.__collegePadHeightAt(x, z) : null;
-  if (cPad !== null) return cPad;
-  const hPad = window.__hospitalPadHeightAt ? window.__hospitalPadHeightAt(x, z) : null;
-  if (hPad !== null) return hPad;
-  const baseH = baseGroundAtW(x, z);
-  if (!_IS_SHOT0) {
-    const surfH = surfaceGroundAtW(x, z);
-    if (surfH !== null && Number.isFinite(surfH) && Math.abs(surfH - baseH) <= 30) return Math.max(baseH, surfH);
-  }
-  return baseH;
-};
 window.__yhGroundAt = groundAtW;
+terrainOracle.notifyRegionReady('init');
 window.__walkTest = (kind = 'walk', dist = 200) => {
   if (!shotCam) return { err: 'no shot camera' }; if (!MODES[kind]) kind = 'walk';
   const Mo = MODES[kind], dx = shotCam.t.x - shotCam.p.x, dz = shotCam.t.z - shotCam.p.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;

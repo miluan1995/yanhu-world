@@ -289,6 +289,10 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     }
   };
 
+  const ensureLoaded = async (px, pz) => {
+    if (pendingOuter.length) await streamOuterNear(px, pz);
+  };
+
   const handle = {
     get count() { return mounted; },
     get lodEnabled() { return lodEnabled; },
@@ -296,11 +300,13 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     group,
     placements,
     update,
+    ensureLoaded,
   };
 
   if (typeof window !== 'undefined') {
     window.__wave1Hero = handle;
     window.__syncHeroHeights = syncHeights;
+    window.__yhTerrain?.registerSync?.('hero_buildings', (oracle) => syncHeights(oracle.sample));
   }
   return handle;
 }
