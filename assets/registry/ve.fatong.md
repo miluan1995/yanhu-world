@@ -8,9 +8,9 @@
 | 最新版本 | **v2** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | veg-fatong / ffbf5f3 |
-| 开关 | lab only: specieslab.html?sp=fatong&age=young|mature&cam=n10|s30|s120|a70|row|rowx&t=noon|dusk (未接入场景, 默认关; main 上 v1 props.js planeTree 不变) |
-| 面数 hi / lo | 12702 / 6 |
+| 分支 / 提交 | veg-fatong / 89a0c4f |
+| 开关 | lab only: specieslab.html?sp=fatong&age=young|mature&cam=n10|s30|s120|a70|row|rowx|bk&t=noon|dusk (未接入场景, 默认关; main 上 v1 props.js planeTree 不变) |
+| 面数 hi / lo | 12984 / 6 |
 | draws | 每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8 (含地面/路 + 阴影 pass) |
 | LOD 距离 (m) | [60, None] |
 | 尺寸 | {"young": {"dbh": 0.15, "clear_stem": 2.8, "height": 6.5, "crown": 3.5}, "mature": {"dbh": 0.5, "clear_stem": 3.2, "height": 15, "crown": "13【估】"}} |
@@ -21,7 +21,7 @@
 | 下一步 | 用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相 |
 
 ## 源文件
-- `app/src/modules/fatong.js` — FATONG, fatongSkeleton, fatongLeaves, fatongAtlas, barkMaterial, leafMaterial, fatongTree
+- `app/src/modules/fatong.js` — FATONG, fatongSkeleton, fatongLeaves, fatongAtlas, barkMaterial, leafMaterial, fatongTree, fatongBakeMat, fatongFar, FATONG_FAR_GAIN
 - `app/src/modules/species.js` — SPECIES.fatong, speciesTree
 - `app/src/modules/fartree.js` — bakeImpostor, ditherNear, ditherFar
 - `app/src/specieslab.js` — lookdev bench (sp=fatong)
@@ -33,9 +33,9 @@
 - (运行时烘焙) impostor 图集 · slot impostor · [1024, 256] · 1398101 B · 许可 own-procedural
 
 ## Lookdev
-- 镜头: young/mature × n10, s30, s120, a70, row, rowx (noon), mature n10/s30 dusk
-- 最新运行: local SwiftShader 2026-12-14 (ws:work/veg-fatong/shots/stats.json)
-- 图: ws:work/veg-fatong/veg_fatong.jpg
+- 镜头: young/mature × n10, s30, s120, a70, row, rowx (noon), mature n10/s30/bk dusk (bk = 侧逆光)
+- 最新运行: local SwiftShader 2026-12-14 fix pass (ws:work/veg-fatong/shots_v2/stats.json)
+- 图: ws:work/veg-fatong/veg_fatong_v2.jpg
 
 ## 真实规格/参照
 - 河东街 (人民路→学苑路) 213 株法桐 1988 年植, 2023-04 挂牌城市大树 (运城日报/智新云)
@@ -58,3 +58,4 @@
 |---|---|---|---|
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: partial; impl = main 现有代码 |
 | v2 | 2026-12-14 | ffbf5f3 | veg-fatong: 程序化法桐 young/mature 两预设 (杯状形骨架 + 5 裂叶图集 + Voronoi 迷彩树皮 + 共用替身/dither); lab only, main v1 未动 |
+| v2 | 2026-12-14 | 89a0c4f | veg-fatong fix pass (仍 v2 branch_only): 冠层提亮+逆光/透射, 替身色调与俯视条纹修正, 幼树冠加密下延, 成年冠幅收至 ~13 m; main v1 未动 |

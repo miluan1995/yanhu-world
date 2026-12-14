@@ -30,7 +30,7 @@
 | [M4 轻量公交亭备选低模（CC0）](fu.bus_stop_cc0.md) `fu.bus_stop_cc0` | 小摆件 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 480 / ? | 跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下 |
 | [M4 充电站低模（CC0）](fu.charge_station.md) `fu.charge_station` | 小摆件 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 636 / ? | 跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下 |
 | [白蜡](ve.baila.md) `ve.baila` | 树木 | v2 | 仅分支 | veg-kit-1 / lab only: specieslab.html?sp=baila&ft=1 (未接入场景, 默认关) | ? / 6 | 用户确认后接入魏风街等路段或 pv2 槽位 (flag) |
-| [法桐/悬铃木 (二球悬铃木 行道树)](ve.fatong.md) `ve.fatong` | 树木 | v2 | 仅分支 | veg-fatong / lab only: specieslab.html?sp=fatong&age=young|mature&cam=n10|s30|s120|a70|row|rowx&t=noon|dusk (未接入场景, 默认关; main 上 v1 props.js planeTree 不变) | 12702 / 6 | 用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相 |
+| [法桐/悬铃木 (二球悬铃木 行道树)](ve.fatong.md) `ve.fatong` | 树木 | v2 | 仅分支 | veg-fatong / lab only: specieslab.html?sp=fatong&age=young|mature&cam=n10|s30|s120|a70|row|rowx|bk&t=noon|dusk (未接入场景, 默认关; main 上 v1 props.js planeTree 不变) | 12984 / 6 | 用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相 |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [大叶女贞(常绿乔木)](ve.nvzhen_tree.md) `ve.nvzhen_tree` | 树木 | v2 | 仅分支 | veg-kit-1 / lab only: specieslab.html?sp=nvzhen&ft=1 (未接入场景, 默认关) | ? / 6 | 用户确认后接入魏风街等路段或 pv2 槽位 (flag) |
 | [M4 街边立体灌木丛低模（CC0）](ve.shrub_cc0.md) `ve.shrub_cc0` | 树木 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 200 / ? | 跑渲染门禁后合 main |
