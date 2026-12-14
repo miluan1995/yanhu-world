@@ -4,6 +4,7 @@
 // 大叶女贞 胸径 6–15 cm, 分枝点 2.0–2.5 m, 高 4.5–6 m, 冠幅 2.2–3.5 m, 浓密圆卵冠, 常绿革质有光泽, 深绿.
 import * as THREE from 'three';
 import { M2, treeTrunk, leafCrownLobed } from './vegetation.js';
+import { fatongTree, FATONG } from './fatong.js';
 
 const rng = (seed) => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
 function cardTex(cv, cov) { if (cov) return cov(cv, 0.5); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
@@ -37,10 +38,13 @@ export const SPECIES = {
   nvzhen: { zh: '大叶女贞', id: 've.nvzhen_tree', deciduous: false, roughness: 0.5,
     trunk: { seed: 23, height: 2.9, r0: 0.085, taper: 0.38, flare: 0.04, forkH: 2.2, limbs: 6, limbEl: 0.85, limbLen: 1.0, limbR: 0.05, twigs: 3 },
     crown: { cards: 190, cy: 4.0, rx: 1.55, ry: 1.45, seed: 43, spread: 0.7, size: [1.15, 0.55] }, colour: [0.31, 0.42, 0.14], card: ellipticCard },
+  // veg-fatong: 杯状形 三股六叉十二枝 skeleton + 5-lobed twig-cluster cards + Voronoi camouflage bark (own module, fatong.js)
+  fatong: { zh: '法桐', id: 've.fatong', deciduous: true, build: fatongTree, presets: FATONG },
 };
 
 // near tree for a preset: { trunk, crown, trunkMat, crownMat, box, crownCentre, colour }
-export function speciesTree(key, cov = null) {
+export function speciesTree(key, cov = null, opt = {}) {
+  if (SPECIES[key].build) return SPECIES[key].build(opt.age || 'mature');
   const S = SPECIES[key], T = { ...M2.trunk, ...S.trunk }, C = S.crown, TK = treeTrunk(T);
   const crown = leafCrownLobed(TK.tips, C.cards, C.cy, C.rx, C.ry, C.seed, [1, 1, 1], 1, C.spread, C.size);
   const trunkMat = new THREE.MeshStandardMaterial({ color: M2.bark.color, roughness: 0.9 });
