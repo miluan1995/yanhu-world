@@ -8,7 +8,7 @@
 | 最新版本 | **v1** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | veg-saltmarsh / 4c9248f |
+| 分支 / 提交 | veg-saltmarsh / 4c9248f+03d4ba1 |
 | 开关 | lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关 |
 | 面数 hi / lo | 182 / 6 |
 | draws | 2 |
@@ -29,8 +29,8 @@
 
 ## Lookdev
 - 镜头: saltmarshlab n2_noon, n2_dusk, m10_noon, m10_dusk, m30_noon, m30_dusk, f120_noon, f120_dusk, a70_noon, a70_dusk, n2_noon_winter, m10_noon_winter, m10_noon_summer
-- 最新运行: veg-saltmarsh local SwiftShader 2026-12-14 (13 shots, GL err 0): asset draws n2 +4 (incl. reed shadow) / m10 +2 / m30 +2 / f120 +2 / a70 +1; asset tris n2 644k / m10 302k / m30 129k / f120 88k / a70 44k (碱蓬+芦苇+卡片 combined)
-- 图: ws:work/veg-saltmarsh/veg_saltmarsh.jpg
+- 最新运行: veg-saltmarsh local SwiftShader 2026-12-14 r6 (03d4ba1, autumn noon, GL err 0): asset draws n2 +4 / m10 +2 / m30 +2; asset tris n2 521k (芦苇近景半径 8→6 m; 之前 644k) / m10 302k / m30 129k (碱蓬+芦苇+卡片 combined)
+- 图: ws:work/veg-saltmarsh/veg_saltmarsh_r6_cmp.jpg (+ veg_saltmarsh.jpg v1 全表)
 
 ## 真实规格/参照
 - FOC (efloras) Suaeda salsa / S. glauca 形态; 张海燕等 2003 植物研究 23(4) 运城盐湖群落: 翅碱蓬群落 4–7 cm (5 月), 盖度 20–30 %, 1 m² 1–2 优势种
@@ -47,3 +47,4 @@
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-14 | 4c9248f | 新建: 程序化碱蓬 (绿/红两区位 × 三季), 近景几何 + 烘焙卡片 LOD + 抖动过渡, 0 B 贴图文件; saltmarshlab |
+| v1 | 2026-12-14 | 03d4ba1 | 默认季相明确为 秋 (红盐地碱蓬; 用户批准); 共享图集中芦苇丛卡改 32 秆; 碱蓬几何/卡片不变 (n2 909 近株, m10 1,132, m30 190 不变). 仍 v1 branch_only |
