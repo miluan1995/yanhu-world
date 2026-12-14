@@ -8,7 +8,7 @@
 | 最新版本 | **v2** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | veg-fatong / 89a0c4f |
+| 分支 / 提交 | veg-fatong / 1503e39 |
 | 开关 | lab only: specieslab.html?sp=fatong&age=young|mature&cam=n10|s30|s120|a70|row|rowx|bk&t=noon|dusk (未接入场景, 默认关; main 上 v1 props.js planeTree 不变) |
 | 面数 hi / lo | 12984 / 6 |
 | draws | 每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8 (含地面/路 + 阴影 pass) |
@@ -59,3 +59,4 @@
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: partial; impl = main 现有代码 |
 | v2 | 2026-12-14 | ffbf5f3 | veg-fatong: 程序化法桐 young/mature 两预设 (杯状形骨架 + 5 裂叶图集 + Voronoi 迷彩树皮 + 共用替身/dither); lab only, main v1 未动 |
 | v2 | 2026-12-14 | 89a0c4f | veg-fatong fix pass (仍 v2 branch_only): 冠层提亮+逆光/透射, 替身色调与俯视条纹修正, 幼树冠加密下延, 成年冠幅收至 ~13 m; main v1 未动 |
+| v2 | 2026-12-14 | 1503e39 | 黄昏逆光透光调整 (仍 v2 branch_only): 暖色低太阳下透光去饱和、偏黄绿, 前向散射 −1/3, 不再显秋黄; 正午像素不变, 替身共用同一项; 对比图 ws:work/veg-fatong/veg_fatong_backlight_cmp.jpg; main v1 未动 |

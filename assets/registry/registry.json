@@ -3516,7 +3516,7 @@
       "version": "v2",
       "status": "branch_only",
       "branch": "veg-fatong",
-      "commit": "89a0c4f",
+      "commit": "1503e39",
       "flag": "lab only: specieslab.html?sp=fatong&age=young|mature&cam=n10|s30|s120|a70|row|rowx|bk&t=noon|dusk (未接入场景, 默认关; main 上 v1 props.js planeTree 不变)",
       "live_version": "v1",
       "sources": [
@@ -3673,6 +3673,12 @@
           "date": "2026-12-14",
           "commit": "89a0c4f",
           "what": "veg-fatong fix pass (仍 v2 branch_only): 冠层提亮+逆光/透射, 替身色调与俯视条纹修正, 幼树冠加密下延, 成年冠幅收至 ~13 m; main v1 未动"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-14",
+          "commit": "1503e39",
+          "what": "黄昏逆光透光调整 (仍 v2 branch_only): 暖色低太阳下透光去饱和、偏黄绿, 前向散射 −1/3, 不再显秋黄; 正午像素不变, 替身共用同一项; 对比图 ws:work/veg-fatong/veg_fatong_backlight_cmp.jpg; main v1 未动"
         }
       ],
       "next": "用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相",
