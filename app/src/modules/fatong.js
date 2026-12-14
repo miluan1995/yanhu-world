@@ -12,14 +12,18 @@ import * as THREE from 'three';
 export const FATONG = {
   // 济南冷水路 2026 / 新疆 2026 / 运城国槐参照: 胸径 15 cm, H 6.5 m, 分枝点 2.8 m, 冠幅 3.5 m
   young: { seed: 7, dbh: 0.15, clear: 2.8, H: 6.5, crown: 3.5, flare: 0.25, band: 0,
-    L: [0.7, 0.58, 0.48], el: [32, 27, 22], az2: 30, az3: 15, limbR: [0.055, 0.04, 0.03], knuckle: 1.25,
-    shoots: [2, 4], shootLen: [0.9, 1.7], shootEl: [4, 40], shootR: 0.016, droop: 0.08, sec: [1, 2], secLen: [0.35, 0.55], secR: 0.007,
-    card: [0.6, 0.8], cardsPerM: 4.6, contrast: 0.6, radial: [10, 7, 6, 5, 4, 3] },
+    L: [0.7, 0.58, 0.48], el: [28, 23, 19], az2: 30, az3: 15, limbR: [0.055, 0.04, 0.03], knuckle: 1.25,
+    shoots: [3, 4], shootLen: [0.85, 1.45], shootEl: [4, 34], shootR: 0.016, droop: 0.08, sec: [1, 2], secLen: [0.35, 0.55], secR: 0.007,
+    // v2 (fix "lollipop"): leafy twig clusters also along the upper L1 / L2 / L3 scaffolds (limbLeaf = start fraction per order,
+    // limbLeafK = density ×) so the crown reaches down toward the 2.8 m branch point; thinner radial counts pay for the cards
+    limbLeaf: [0.2, 0.1, 0.0], limbLeafK: 2.2,
+    card: [0.6, 0.8], cardsPerM: 7.2, contrast: 0.6, radial: [8, 6, 5, 3, 3, 3] },
   // 河东街 1988 法桐, ~38 a: 胸径 50 cm, H 15 m, 枝下高 3.2 m, 冠幅 13 m 【估】
   mature: { seed: 19, dbh: 0.5, clear: 3.2, H: 15, crown: 13, flare: 0.32, band: 1,
-    L: [1.55, 1.35, 1.15], el: [44, 37, 31], az2: 30, az3: 15, limbR: [0.19, 0.14, 0.105], knuckle: 1.55,
-    shoots: [4, 8], shootLen: [2.4, 8.6], shootEl: [6, 64], shootR: 0.06, droop: 0.32, sec: [3, 4], secLen: [1.3, 2.3], secR: 0.024,
-    card: [0.95, 1.25], cardsPerM: 2.6, contrast: 1, radial: [14, 9, 8, 4, 4, 3] },
+    // v2: scaffolds a little shorter / steeper and low shoots less flat → crown 13 m (was 14.6–15.1 m), H 15 kept
+    L: [1.4, 1.2, 1.0], el: [40, 33, 27], az2: 30, az3: 15, limbR: [0.19, 0.14, 0.105], knuckle: 1.55,
+    shoots: [4, 8], shootLen: [2.3, 8.4], shootEl: [6, 52], shootR: 0.06, droop: 0.26, sec: [3, 4], secLen: [1.3, 2.3], secR: 0.024,
+    card: [0.95, 1.25], cardsPerM: 2.8, contrast: 1, radial: [14, 9, 8, 4, 4, 3] },
 };
 
 const rng = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
@@ -78,14 +82,16 @@ export function fatongSkeleton(P) {
     const az1 = az0 + k * 120 + (rnd() - 0.5) * 16, d1 = fromAz(az1, P.el[0] + (rnd() - 0.5) * 6);
     const p1 = head.clone().add(V(0, -0.15 * rB * 4, 0)), L1 = P.L[0] * (0.9 + rnd() * 0.2);
     const pts1 = limbPath(rnd, p1, d1, L1, 4, V(0, 0.08, 0), 0.05); tube(B, pts1, taper(4, P.limbR[0], P.limbR[1] * 1.1, 0.25), R[1]);
+    if (P.limbLeaf && P.limbLeaf[0] != null) leafSegs.push({ pts: pts1, t0: P.limbLeaf[0], kind: 3 });
     for (const s2 of [-1, 1]) {
       const az2 = az1 + s2 * P.az2 + (rnd() - 0.5) * 8, d2 = fromAz(az2, P.el[1] + (rnd() - 0.5) * 6), L2 = P.L[1] * (0.85 + rnd() * 0.3);
       const pts2 = limbPath(rnd, pts1[4], d2, L2, 4, V(0, 0.06, 0), 0.06); tube(B, pts2, taper(4, P.limbR[1], P.limbR[2] * 1.1, 0.3), R[2]);
+      if (P.limbLeaf && P.limbLeaf[1] != null) leafSegs.push({ pts: pts2, t0: P.limbLeaf[1], kind: 3 });
       for (const s3 of [-1, 1]) {
         const az3 = az2 + s3 * P.az3 + (rnd() - 0.5) * 8, d3 = fromAz(az3, P.el[2] + (rnd() - 0.5) * 6), L3 = P.L[2] * (0.85 + rnd() * 0.3);
         const pts3 = limbPath(rnd, pts2[4], d3, L3, 4, V(0, 0.05, 0), 0.06);
         tube(B, pts3, taper(4, P.limbR[2], P.limbR[2] * 0.82, P.knuckle - 1), R[2]);
-        knuckles.push({ p: pts3[4], az: az3, d: d3 }); limbs.push(pts3); if (!P.band) leafSegs.push({ pts: pts3, t0: 0.3, kind: 1 });
+        knuckles.push({ p: pts3[4], az: az3, d: d3 }); limbs.push(pts3); if (!P.band) leafSegs.push({ pts: pts3, t0: P.limbLeaf ? P.limbLeaf[2] : 0.3, kind: 3 });
       }
     }
   }
@@ -124,7 +130,7 @@ export function fatongLeaves(P, S) {
   const rnd = rng(P.seed * 31 + 5), cards = [];
   for (const seg of S.leafSegs) {
     const n = seg.pts.length - 1; let len = 0; for (let i = 0; i < n; i++) len += seg.pts[i].distanceTo(seg.pts[i + 1]);
-    const cnt = Math.max(1, Math.round(len * (1 - seg.t0) * P.cardsPerM * (seg.kind === 2 ? 1.25 : 1)));
+    const cnt = Math.max(1, Math.round(len * (1 - seg.t0) * P.cardsPerM * (seg.kind === 2 ? 1.25 : seg.kind === 3 ? (P.limbLeafK ?? 1) : 1)));
     for (let k = 0; k < cnt; k++) {
       const t = seg.t0 + (1 - seg.t0) * (k + rnd()) / cnt, x = t * n, i0 = Math.min(n - 1, Math.floor(x)), f = x - i0;
       const p = seg.pts[i0].clone().lerp(seg.pts[i0 + 1], f), dir = seg.pts[i0 + 1].clone().sub(seg.pts[i0]).normalize();
@@ -145,7 +151,7 @@ export function fatongLeaves(P, S) {
     const corners = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]].map(([u, v]) => o.clone().addScaledVector(side, u * s).addScaledVector(up, v * s));
     const tile = Math.floor(k * 4) % 4, tu = (tile % 2) * 0.5, tv = Math.floor(tile / 2) * 0.5, flip = h > 0.5;
     const bent = radN.clone().multiplyScalar(0.8).add(nrm.clone().multiplyScalar(0.35)).add(V(0, 0.25, 0)).normalize();
-    const dr = Math.min(1, rad.length()), ao = 0.6 + 0.4 * THREE.MathUtils.smoothstep(dr, 0.35, 0.95) * (0.75 + 0.25 * Math.max(0, radN.y + 0.3));
+    const dr = Math.min(1, rad.length()), ao = 0.76 + 0.24 * THREE.MathUtils.smoothstep(dr, 0.3, 0.95) * (0.8 + 0.2 * Math.max(0, radN.y + 0.3));   // v2: interior AO floor 0.6 → 0.76
     const vlum = (0.86 + a * 0.28) * ao, hueShift = (b - 0.5) * 0.06;
     const base = Pp.length / 3;
     corners.forEach((q, j) => { Pp.push(q.x, q.y, q.z); Nn.push(bent.x, bent.y, bent.z);
@@ -263,24 +269,67 @@ export function barkMaterial(P) {
   m.userData.avg = new THREE.Color(0x8b8a6e);
   return m;
 }
-// leaves: alpha test with mip-aware coverage boost, both faces lit by the bent normal, paler felted underside, cheap back-light
+// shared crown light terms (near leaves + impostor), v2: crowns were near black-green on the shade side / interior / at dusk.
+//  · sky light scattered through the crown: indirect ×1.35 (leaves transmit ~10–20 %, the interior is lit by many bounces)
+//  · diffuse transmission: the sun lights the shaded side through the leaves (bent normal facing away from the sun), yellowed
+//  · forward scatter: sun behind the crown toward the eye (wide lobe), scaled by the card's AO (vertex colour) so rims glow most
+const CROWN_LIGHT = (w = '1.0') => `
+  { float clW = ${w};
+  reflectedLight.indirectDiffuse *= 1.0 + 0.35 * clW;
+  #if NUM_DIR_LIGHTS > 0
+  { vec3 Ld = directionalLights[0].direction, Lc = directionalLights[0].color, Vd = normalize(vViewPosition);
+    float fs = pow(max(dot(Vd, -Ld), 0.0), 2.0), tr = max(dot(normal, -Ld), 0.0);
+    reflectedLight.indirectDiffuse += clW * diffuseColor.rgb * vec3(1.0, 1.08, 0.72) * Lc * (fs * 0.7 + tr * 0.22); }
+  #endif
+  }`;
+const MIP_ALPHA = (sz) => `{ vec2 tq = vMapUv * ${sz}; float lod = 0.5 * log2(max(dot(dFdx(tq), dFdx(tq)), dot(dFdy(tq), dFdy(tq))));
+          diffuseColor.a *= 1.0 + 0.32 * max(lod, 0.0); }`;
+// leaves: alpha test with mip-aware coverage boost, both faces lit by the bent normal, paler felted underside, crown light terms
 export function leafMaterial(tex) {
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.78, vertexColors: true });
   const sz = (tex.userData.size || 512).toFixed(1);
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
-        { vec2 tq = vMapUv * ${sz}; float lod = 0.5 * log2(max(dot(dFdx(tq), dFdx(tq)), dot(dFdy(tq), dFdy(tq))));
-          diffuseColor.a *= 1.0 + 0.32 * max(lod, 0.0);
-          if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.32, 0.11), 0.35); }`)
+        ${MIP_ALPHA(sz)}
+        if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.32, 0.11), 0.35);`)
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replace('normal = normal * faceDirection;', ''))
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        #if NUM_DIR_LIGHTS > 0
-        { vec3 Vd = normalize(vViewPosition); float bl = pow(max(dot(Vd, -directionalLights[0].direction), 0.0), 3.0);
-          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 1.08, 0.7) * directionalLights[0].color * bl * 1.1; }
-        #endif`); };
-  m.customProgramCacheKey = () => 'fatong-leaf';
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + CROWN_LIGHT()); };
+  m.customProgramCacheKey = () => 'fatong-leaf2';
   return m;
+}
+// impostor bake material for the crown: same mip-aware alpha boost as the near leaves (the 256² tiles sample the atlas ~5 mips
+// down; without it the baked crown lost coverage → darker, stripier far cards). Passed to bakeImpostor as N.crownBakeMat.
+export function fatongBakeMat(tex) {
+  const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true });
+  const sz = (tex.userData.size || 512).toFixed(1);
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + MIP_ALPHA(sz)); };
+  m.customProgramCacheKey = () => 'fatong-bake';
+  return m;
+}
+// far impostor material (call on the clone before ditherFar): crown light terms like the near tree, tone gain to match it at the
+// cross-fade, and view-angle fade of each card (aFace = card plane normal) so edge-on cards do not draw as streaks from above.
+export const FATONG_FAR_GAIN = [1.3, 0.85];   // [vertical cards, top card], measured near vs far crown luminance (s120 side, a70 aerial)
+export function fatongFar(mat, geo, gain = FATONG_FAR_GAIN) {
+  if (!geo.attributes.aFace) { const F = [0, 0, 1, 1, 0, 0, 0, 1, 0], a = [];   // bakeImpostor card order: front (XY), side (ZY), top (XZ)
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) a.push(F[k * 3], F[k * 3 + 1], F[k * 3 + 2]);
+    geo.setAttribute('aFace', new THREE.Float32BufferAttribute(a, 3)); }
+  const prev = mat.onBeforeCompile, uG = { value: new THREE.Vector2(...(Array.isArray(gain) ? gain : [gain, gain])) };
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uFtGain = uG;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFace; varying float vFace; varying float vFaceY;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec4 fw = vec4(transformed, 1.0); vec3 fn = aFace;
+        #ifdef USE_INSTANCING
+        fw = instanceMatrix * fw; fn = mat3(instanceMatrix) * fn;
+        #endif
+        fw = modelMatrix * fw; fn = normalize(mat3(modelMatrix) * fn); vFace = abs(dot(fn, normalize(cameraPosition - fw.xyz))); vFaceY = abs(aFace.y); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFace; varying float vFaceY; uniform vec2 uFtGain;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float ftLeaf = smoothstep(0.004, 0.03, diffuseColor.g - diffuseColor.r);   // baked leaves are green-dominant, baked bark is not
+        diffuseColor.rgb *= mix(1.0, mix(uFtGain.x, uFtGain.y, vFaceY), ftLeaf); diffuseColor.a *= smoothstep(0.18, 0.45, vFace) * (1.0 + 0.6 * smoothstep(0.5, 0.95, vFace));`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + CROWN_LIGHT('ftLeaf')); };
+  const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => (pk ? pk.call(mat) : '') + 'fatongFar';
+  mat.userData.ftGain = uG; return mat;
 }
 
 // ── one tree per preset (cached): { trunk, crown, trunkMat, crownMat, box, crownCentre, colour, tris } — same shape as speciesTree ─
@@ -292,6 +341,6 @@ export function fatongTree(age = 'mature', atlasSize = 512) {
   const trunkMat = barkMaterial(P), crownMat = tex ? leafMaterial(tex) : null;
   S.bark.computeBoundingBox(); L.leaves.computeBoundingBox(); const box = S.bark.boundingBox.clone().union(L.leaves.boundingBox);
   const tris = { bark: S.bark.index.count / 3, leaves: L.leaves.index.count / 3 };
-  return (CACHE[age] = { trunk: S.bark, crown: L.leaves, trunkMat, crownMat, box, crownCentre: L.crownCentre, colour: [0.27, 0.33, 0.3], tris, cards: L.cards,
+  return (CACHE[age] = { trunk: S.bark, crown: L.leaves, trunkMat, crownMat, crownBakeMat: tex ? fatongBakeMat(tex) : null, box, crownCentre: L.crownCentre, colour: [0.27, 0.33, 0.3], tris, cards: L.cards,
     barkAvg: trunkMat.userData.avg, spec: P });
 }

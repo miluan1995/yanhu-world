@@ -61,7 +61,7 @@ export function bakeImpostor(N, renderer = null) {
   const S = 256, W = S * 4, box = N.box, size = box.getSize(new THREE.Vector3());
   const F = Math.max(size.y, size.x, size.z) * 1.04, cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
   const scene = new THREE.Scene(); scene.add(new THREE.AmbientLight(0xffffff, Math.PI));   // unlit albedo (Lambert ÷ π undone)
-  const cm = new THREE.MeshStandardMaterial({ map: N.crownMap, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: !!N.crown.attributes.color });
+  const cm = N.crownBakeMat || new THREE.MeshStandardMaterial({ map: N.crownMap, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: !!N.crown.attributes.color });   // optional caller bake material (veg-fatong: mip alpha boost)
   const tree = new THREE.Group(); tree.add(new THREE.Mesh(N.trunk, new THREE.MeshStandardMaterial({ color: N.barkColor, roughness: 1 })));
   const crownMesh = new THREE.Mesh(N.crown, cm); tree.add(crownMesh);
   if (N.tint) cm.color.copy(N.tint);   // white tint → the impostor's instance colour carries the hue (saltlake); city bakes the GUOHUAI tint in
