@@ -23,7 +23,7 @@ const pavReady = () => pavTex || (pavTex = new Promise((res, rej) => {
 export const g4On = (Q, man) => {
   if (!man?.g4 || Q.get('g4') === '0') return false;
   if (Q.get('g4') === '1') return true;
-  return false;   // stab-1: city G4 ground opt-in (?g4=1) until M2 is approved
+  return true;   // a1-one-view: main's player default (?g4=0 off)
 };
 
 /** Weight map of one tile. Not flipped: build_city.py writes the ground uv v-up, so the shader samples with 1 - v. */

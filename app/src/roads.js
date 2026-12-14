@@ -19,7 +19,7 @@ const _RQ = new URLSearchParams(location.search);
 const ST_Q = _RQ.get('st');
 export const ST1 = ST_Q === '1' || ST_Q === '3';   // stab-1: user approved ST1 merged default-off; ?st=1 / ?st=3
 export const ST3 = ST_Q === '3';
-const YCTEX = _RQ.get('yctex') === '1';   // stab-1: default off
+const YCTEX = _RQ.get('yctex') !== '0';   // a1-one-view: main's player default
 const ST_ALB = 0.12;
 function stPairs(roads) {   // id → { side: ±1 (partner side), sep: m }
   const out = new Map(), ow = roads.filter(r => r.oneway && r.n && SIDEWALK[r.c] && r.c !== 'residential');

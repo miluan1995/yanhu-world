@@ -30,7 +30,7 @@ const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/
 const lbar = document.getElementById('lbar'), lmsg = document.getElementById('lmsg');
 const prog = (p, m) => { if (lbar) lbar.style.width = (p * 100) + '%'; if (lmsg) lmsg.textContent = m; };
 const _Q0 = new URLSearchParams(location.search);
-const _WANT_CRUN = _Q0.get('crun') === '1';   // stab-1: new feature default off (rule 1); ?crun=1 on
+const _WANT_CRUN = _Q0.get('crun') !== '0';   // a1-one-view: main's player default
 
 // ---------- renderer / quality tier (3-tier graceful fallback) ----------
 prog(0.02, '初始化 WebGL 渲染引擎');
@@ -148,7 +148,7 @@ const heightAt = (x, z) => {
   };
   gmat.onBeforeCompile = baseGroundHook;
   const _qG = new URLSearchParams(location.search);
-  if (_qG.get('g4n0') === '1') {   // stab-1: N0 G4 ground default off until M2 is approved; ?g4n0=1 on
+  if (_qG.get('g4n0') === '1' || _qG.get('g4') !== '0') {   // a1-one-view: main's player default
     const { g4Tile, g4Hook } = await import('./modules/ground4.js');
     const n0G4Tex = await g4Tile(BASE, 'n0_g4.png').catch(() => null);
     if (n0G4Tex) { g4Hook(gmat, n0G4Tex, baseGroundHook, Math.max(span[0], span[1]), 'n0-ground-g4-7'); window.__n0G4 = true; }
@@ -174,7 +174,7 @@ let bI = -1;
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
 const _spMain = new URLSearchParams(location.search);
 const HIDE = new Set(R13 && _spMain.get('sl') === '1' ? (FB.hide || []) : []);
-const _n0BldgTags = _spMain.get('roadhide') === '1' ?   /* stab-1: default off; ?roadhide=1 on */ await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
+const _n0BldgTags = _spMain.get('roadhide') !== '0' ?   /* a1-one-view: main's player default */ await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
 const ROAD_HIDE = new Set(_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx) ? _n0BldgTags.road_hide_idx : []);
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
@@ -348,17 +348,19 @@ if (new URLSearchParams(location.search).get('fc') !== '0') {
 }
 window.__kitLay = KITLAY ? KITLAY.size : 0;
 buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heightAt, KITLAY);
-const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
-const _WANT_MAP = _IS_SHOT ? _QPLAY.get('map') === '1' : _QPLAY.get('map') !== '0';
-const _WANT_SL = _QPLAY.get('sl') === '1';   // stab-1: salt-lake/city world back to opt-in (?sl=1), as at 7af3c03
-const _WANT_BGRADE = _WANT_SL && _QPLAY.get('bgrade') === '1';   // stab-1: default off; ?sl=1&bgrade=1
-const _WANT_BUS = _QPLAY.get('busst') === '1' && !_WANT_BGRADE;   // stab-1: bus stops paused by user 12-08; opt-in only
+// a1-one-view: no shot-mode feature defaults. ?cam/?shot/?lookdev only fix the camera (+ wind.js FROZEN clock, hidden UI); every
+// feature below has ONE default, the player's.
+const _QPLAY = new URLSearchParams(location.search);
+const _WANT_MAP = _QPLAY.get('map') !== '0';   // minimap: player default on (review cameras load it too and only hide its DOM)
+const _WANT_SL = _QPLAY.get('sl') !== '0';   // a1-one-view: salt-lake world on for everyone (main's player default)
+const _WANT_BGRADE = _WANT_SL && _QPLAY.get('bgrade') !== '0';   // a1-one-view: main's player default
+const _WANT_BUS = _QPLAY.get('busst') === '1' || (_QPLAY.get('busst') !== '0' && !_WANT_BGRADE);   // a1-one-view: main's player expression
 // modkit-withdraw-1 (2026-12-13, user-approved): Wave-3 civic buildings (?wave3=1, modules/civicbuildings.js) withdrawn; the flag is now ignored
-const _WANT_YCTEX = _QPLAY.get('yctex') === '1';   // stab-1: default off
-const _WANT_GLBKIT = _QPLAY.get('glbkit') === '1';   // stab-1: default off
-const _WANT_M3ALL = _QPLAY.get('m3all') === '1';   // stab-1: default off
-const _WANT_PVEG = _QPLAY.get('pveg') === '1';   // stab-1: default off
-const _WANT_S3 = _QPLAY.get('s3') === '1';   // stab-1: default off
+const _WANT_YCTEX = _QPLAY.get('yctex') !== '0';   // a1-one-view: main's player default
+const _WANT_GLBKIT = _QPLAY.get('glbkit') !== '0';   // a1-one-view: main's player default
+const _WANT_M3ALL = _QPLAY.get('m3all') !== '0';   // a1-one-view: main's player default
+const _WANT_PVEG = _QPLAY.get('pveg') !== '0';   // a1-one-view: main's player default
+const _WANT_S3 = _QPLAY.get('s3') !== '0';   // a1-one-view: main's player default
 let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0;
 const _parkVegPromise = _WANT_PVEG
   ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
@@ -443,7 +445,7 @@ if (_WANT_SL) import('./ridge.js').then(m => m.init(scene, { base: BASE })).catc
 // city-10: 盐湖区 north of the far grid (district.js: GLO-30 band terrain + OSM roads; 舜帝陵 / 机场 / footprints near only); ?district=0 off
 if (_WANT_SL) import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
-if (_QPLAY.get('lm6') === '1') await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
+if (_QPLAY.get('lm6') !== '0') await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
@@ -531,7 +533,7 @@ const pos = new THREE.Vector3(world.spawn.x, 0, world.spawn.z); pos.y = heightAt
 let vy = 0, heading = Math.PI, onGround = true;
 const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
-const VEH = _IS_SHOT ? _QPLAY.get('veh') === '1' : _QPLAY.get('veh') !== '0'; let veh = null;
+const VEH = _QPLAY.get('veh') !== '0'; let veh = null;   // a1-one-view: same default under review cameras
 { const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = groundAtW(pos.x, pos.z); window.__snapCam = true; } }
 // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
 // module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road|furn (or &shot=lookdev_<name>) = fixed camera of review shot
@@ -550,7 +552,7 @@ let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.g
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
   const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
   document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();
-if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #topbar,body.shot #panel,body.shot #tpmenu,body.shot #toast,body.shot #photoexit,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump{display:none!important}'; document.head.appendChild(st); }
+if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #topbar,body.shot #panel,body.shot #tpmenu,body.shot #toast,body.shot #photoexit,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump,body.shot #yhMini,body.shot #yhMap{display:none!important}'; document.head.appendChild(st); }
 window.__frames = 0;
 // pass 2: probe-grid sky occlusion, baked once after the GLBs are in (?gi=0 off; ?gi=plaza → that grid only)
 // r8: off by default on the salt-lake strip (?sl=1): the probe grids cover only 钟楼广场 / 盬街 in the city, yet the bake
@@ -559,7 +561,7 @@ window.__frames = 0;
 const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || new URLSearchParams(location.search).get('sl') === '1' ? '0' : '1');
 window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the bake no longer blocks; __yhReady = bake finished (or gi=0)
 ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '2' || k === '3') veh.modeKey(k === '1' ? 'walk' : k === '2' ? 'ebike' : 'car'); else veh.key(k); } return; } if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
-// map-1 (?map=1, default off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
+// map-1 (default on, ?map=0 off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
 let MAPUI = null;
 if (_WANT_MAP) import('./map/minimap.js').then(m => m.initMap({ base: BASE, atlas: _CITY_ATLAS, landmarks, isMobile,
   getPos: () => (shotCam ? shotCam.t : pos),   // shot cameras: centre on the look-at point (aerial cams sit 300+ m back)

@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-const _WANT_RD5 = Q.get('rd5') === '1';   // stab-1: opt-in, as at 7af3c03
+const _WANT_RD5 = Q.get('rd5') !== '0';   // a1-one-view: main's player default
 export const RD5 = _WANT_RD5 ? {
   size: 256, tile: 1.0,                                   // texels, metres per repeat
   tier: Q.get('rd5t') || ((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 'iq' : 'hex'),

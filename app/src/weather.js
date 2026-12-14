@@ -48,7 +48,7 @@ export class Weather {
     this.mat = new THREE.PointsMaterial({ color: 0xdfe8f0, size: 0.08, transparent: true, opacity: 0.7, depthWrite: false });
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.visible = false; scene.add(this.pts);
     this.rainMap = null; this.snowMap = null;
-    if (!FROZEN && typeof document !== 'undefined' && Q.get('yctex') === '1') {   // stab-1: AI weather atlas opt-in with ?yctex=1 (was player-default)
+    if (typeof document !== 'undefined' && Q.get('yctex') !== '0') {   // a1-one-view: main's player default (AI weather atlas)
       const tl = new THREE.TextureLoader();
       tl.load((import.meta.env?.BASE_URL || './') + 'tex/city/yuncheng_weather_vfx_alpha_1024_v1.png', (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -105,7 +105,7 @@ export class Weather {
     // r9: ?oc= overrides the overcast fraction in any mode (the ?wx=haze preset: diffuse grey day under manual 晴)
     const qoc = Qv.get('oc'); if (qoc !== null) this.state.overcast = +qoc;
     this.pts.visible = k === 'rain' || k === 'snow';
-    const wantMap = !FROZEN ? (k === 'snow' ? this.snowMap : k === 'rain' ? this.rainMap : null) : null;
+    const wantMap = k === 'snow' ? this.snowMap : k === 'rain' ? this.rainMap : null;   // a1-one-view: same under review cameras
     if (this.mat.map !== wantMap) { this.mat.map = wantMap; this.mat.alphaTest = wantMap ? 0.05 : 0; this.mat.needsUpdate = true; }
     this.mat.size = k === 'snow' ? (wantMap ? 0.34 : 0.12) : (wantMap ? 0.24 : 0.05);
     this.mat.opacity = k === 'snow' ? 0.9 : (wantMap ? 0.75 : 0.55);
@@ -144,7 +144,7 @@ export class Weather {
     s.fogNear = vis < 1000 ? 10 : vis < 2500 ? 60 : vis < 5000 ? 150 : 600; s.fogFar = Math.max(220, vis * 0.25);
     // precipitation particles fade with c.rp (0–1); the kind (rain / snow) switches only while faded out
     const rk = c.rk || 0; this.pts.visible = c.rp > 0.01 && rk > 0;
-    const wantMap = !FROZEN ? (rk === 2 ? this.snowMap : rk === 1 ? this.rainMap : null) : null;
+    const wantMap = rk === 2 ? this.snowMap : rk === 1 ? this.rainMap : null;
     if (this.mat.map !== wantMap) { this.mat.map = wantMap; this.mat.alphaTest = wantMap ? 0.05 : 0; this.mat.needsUpdate = true; }
     this.mat.size = rk === 2 ? (wantMap ? 0.34 : 0.12) : (wantMap ? 0.24 : 0.05);
     this.mat.opacity = (rk === 2 ? 0.9 : (wantMap ? 0.75 : 0.55)) * c.rp;

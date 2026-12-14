@@ -486,7 +486,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   const clearCarriagewayConflicts = () => {
     if (!roads?.length) return 0;
     const _q = new URLSearchParams(location.search);
-    if (_q.get('lm6') !== '1') return 0;   // stab-1: opt-in only
+    if (_q.get('lm6') === '0') return 0;   // a1-one-view: main's player default
 
     const segs = [];
     const CELL = 64;

@@ -23,7 +23,7 @@ const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search 
 // modes: 'all' (every generic building, north world + city LOD0), 'slice' (only the vertical-slice street, user 14:57: test
 // in situ on one street first — 红旗街 F1, buildings within 40 m of its OSM centrelines), 'off' (r12 atlas = main).
 // r1 gate: street_noon / temple_noon main↔all .091 / .078 > .015 (the intended facade change itself) → 'all' is opt-in.
-export const KIT_DEFAULT = 'slice';   // stab-1: back to 7af3c03 default for everyone; ?kit=all opt-in   // 普通玩家默认全城启用模块立面，门禁镜头维持垂直切片不变
+export const KIT_DEFAULT = 'all';   // a1-one-view: main's player default for everyone (?kit=slice for the old F1 slice)   // 普通玩家默认全城启用模块立面，门禁镜头维持垂直切片不变
 const KL = Q.get('kit'), KQ = (Q.get('bkit') ?? (KL === 'slice' || KL === 'all' ? KL : null) ?? KIT_DEFAULT);
 export const KIT_MODE = KQ === '1' || KQ === 'all' ? 'all' : KQ === 'slice' ? 'slice' : 'off';
 export const KIT = KIT_MODE !== 'off';
