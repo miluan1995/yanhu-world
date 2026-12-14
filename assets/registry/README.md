@@ -4,7 +4,7 @@
 
 按类别: 小摆件 27 · 树木 21 · 特色建筑 19 · 建筑模块 17 · 纹理图集 17 · 道路断面 12 · 公共载具 10 · 地面 5 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 56 · main 上 flag 后（默认关） 48 · 仅分支 22 · 缺口 9 · 研究/未过 1
+按状态: main 已上线 55 · main 上 flag 后（默认关） 48 · 仅分支 23 · 缺口 9 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -30,6 +30,7 @@
 | [M4 轻量公交亭备选低模（CC0）](fu.bus_stop_cc0.md) `fu.bus_stop_cc0` | 小摆件 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 480 / ? | 跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下 |
 | [M4 充电站低模（CC0）](fu.charge_station.md) `fu.charge_station` | 小摆件 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 636 / ? | 跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下 |
 | [白蜡](ve.baila.md) `ve.baila` | 树木 | v2 | 仅分支 | veg-kit-1 / lab only: specieslab.html?sp=baila&ft=1 (未接入场景, 默认关) | ? / 6 | 用户确认后接入魏风街等路段或 pv2 槽位 (flag) |
+| [法桐/悬铃木 (二球悬铃木 行道树)](ve.fatong.md) `ve.fatong` | 树木 | v2 | 仅分支 | veg-fatong / lab only: specieslab.html?sp=fatong&age=young|mature&cam=n10|s30|s120|a70|row|rowx&t=noon|dusk (未接入场景, 默认关; main 上 v1 props.js planeTree 不变) | 12702 / 6 | 用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相 |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [大叶女贞(常绿乔木)](ve.nvzhen_tree.md) `ve.nvzhen_tree` | 树木 | v2 | 仅分支 | veg-kit-1 / lab only: specieslab.html?sp=nvzhen&ft=1 (未接入场景, 默认关) | ? / 6 | 用户确认后接入魏风街等路段或 pv2 槽位 (flag) |
 | [M4 街边立体灌木丛低模（CC0）](ve.shrub_cc0.md) `ve.shrub_cc0` | 树木 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 200 / ? | 跑渲染门禁后合 main |
@@ -118,7 +119,6 @@
 | [楼层带/滴水](bm.floor_band.md) `bm.floor_band` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
 | [屋顶部件](bm.roof_kit.md) `bm.roof_kit` | 建筑模块 | v1 | main 已上线 | main / 默认 | — | — |
 | [底商门头](bm.shop_bay.md) `bm.shop_bay` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
-| [法桐/悬铃木](ve.fatong.md) `ve.fatong` | 树木 | v1 | main 已上线 | main / 默认 | 900 / 40 | — |
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
 | [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v3 | main 已上线 | main / 默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移 | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |

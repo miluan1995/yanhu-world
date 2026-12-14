@@ -3511,57 +3511,144 @@
     },
     {
       "id": "ve.fatong",
-      "zh": "法桐/悬铃木",
+      "zh": "法桐/悬铃木 (二球悬铃木 行道树)",
       "category": "树木",
-      "version": "v1",
-      "status": "live_main",
-      "branch": "main",
-      "commit": "f887184",
-      "flag": null,
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "veg-fatong",
+      "commit": "ffbf5f3",
+      "flag": "lab only: specieslab.html?sp=fatong&age=young|mature&cam=n10|s30|s120|a70|row|rowx&t=noon|dusk (未接入场景, 默认关; main 上 v1 props.js planeTree 不变)",
       "live_version": "v1",
       "sources": [
         {
-          "path": "app/src/props.js",
-          "functions": []
+          "path": "app/src/modules/fatong.js",
+          "functions": [
+            "FATONG",
+            "fatongSkeleton",
+            "fatongLeaves",
+            "fatongAtlas",
+            "barkMaterial",
+            "leafMaterial",
+            "fatongTree"
+          ]
+        },
+        {
+          "path": "app/src/modules/species.js",
+          "functions": [
+            "SPECIES.fatong",
+            "speciesTree"
+          ]
+        },
+        {
+          "path": "app/src/modules/fartree.js",
+          "functions": [
+            "bakeImpostor",
+            "ditherNear",
+            "ditherFar"
+          ]
+        },
+        {
+          "path": "app/src/specieslab.js",
+          "functions": [
+            "lookdev bench (sp=fatong)"
+          ]
+        },
+        {
+          "path": "tools/shots/_fatong_shots.mjs",
+          "functions": [
+            "lab shots"
+          ]
         }
       ],
-      "impl_note": "app/src/props.js planeTree (钟楼广场 only)",
+      "impl_note": "程序化法桐 v2: 杯状形 三股六叉十二枝 (3 主枝 ~120°/~45° → 6 → 12, 中心通透), 成年树 12 个疙瘩头各发 4–8 根拱形枝 → 穹顶冠; 运行时 canvas 绘 5 裂掌状叶 2×2 小枝簇图集 (512²), 小枝簇卡 CPU 合并为一个几何; 冠内弯法线 + 顶点 AO + 简易逆光; 树皮 GLSL Voronoi 迷彩斑块 (奶白绿/橄榄灰/灰褐, 随枝径变细), 成年树干基部 ~1.3 m 暗粗带; 远景用 bakeImpostor 3 卡替身 + 60±6 m dither 交叉淡入。main 上 v1 (props.js planeTree, 钟楼广场) 未改动",
       "tris": {
-        "hi": 900,
-        "lo": 40,
-        "other": null
+        "hi": 12702,
+        "lo": 6,
+        "other": {
+          "young_near": "3,682 bark + 700 leaf = 4,382",
+          "mature_near": "8,590 bark + 4,112 leaf = 12,702",
+          "lab_mature_n10_174_trees": "713,404 (28 近景 + 146 替身, 含阴影)",
+          "lab_mature_s30": "357,748",
+          "lab_s120": "2,092 (全替身)"
+        }
       },
-      "draws": 3,
+      "draws": "每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8 (含地面/路 + 阴影 pass)",
       "textures": [
         {
-          "file": null,
-          "slot": "procedural lobes",
+          "file": "(运行时 canvas) fatongAtlas 5 裂叶小枝簇 512² (2×2)",
+          "slot": "crown card atlas",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 0,
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(GLSL) Voronoi 迷彩树皮",
+          "slot": "bark",
           "size": null,
           "bytes": 0,
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(运行时烘焙) impostor 图集",
+          "slot": "impostor",
+          "size": [
+            1024,
+            256
+          ],
+          "bytes": 1398101,
           "licence": "own-procedural"
         }
       ],
       "lod_m": [
-        55,
-        400
+        60,
+        null
       ],
-      "dims": {},
+      "dims": {
+        "young": {
+          "dbh": 0.15,
+          "clear_stem": 2.8,
+          "height": 6.5,
+          "crown": 3.5
+        },
+        "mature": {
+          "dbh": 0.5,
+          "clear_stem": 3.2,
+          "height": 15,
+          "crown": "13【估】"
+        }
+      },
       "variants": [
-        "pollarded",
+        "young",
         "mature"
       ],
       "lookdev": {
-        "shots": [],
-        "latest_run": null,
-        "image": null
+        "shots": [
+          "young/mature × n10, s30, s120, a70, row, rowx (noon)",
+          "mature n10/s30 dusk"
+        ],
+        "latest_run": "local SwiftShader 2026-12-14 (ws:work/veg-fatong/shots/stats.json)",
+        "image": "ws:work/veg-fatong/veg_fatong.jpg"
       },
-      "research": null,
-      "report": "ws:work/kit-1/REPORT.md",
+      "research": "ws:work/veg-fatong/RESEARCH.md",
+      "report": "ws:work/veg-fatong/REPORT.md",
       "spec": [
-        "运城城乡建设志: 工农路 1978–83 更新为法桐; 运临路法桐 (高志英等)"
+        "河东街 (人民路→学苑路) 213 株法桐 1988 年植, 2023-04 挂牌城市大树 (运城日报/智新云)",
+        "张宝晶《运城街头悬铃木》2022: 潞村街、人民路、河东街; 夏季树冠相接成绿色走廊",
+        "杯状形 三股六叉十二枝: 湖南/广东林业局, DB42/T 1834-2022, 南京悬铃木导则",
+        "叶 10–24 × 12–25 cm, 上部掌状 5 裂 (中国植物志 35(2)); 树皮大片块状脱落, 内皮淡绿白",
+        "CJJ/T 75-2023 §4.3.2 行道树株距 ≥ 6 m; 河东街老段 5–6 m【估】"
       ],
       "gaps": [
-        "kit-1 标记 partial: 仅部分场景实现"
+        "未接入城区场景 (lab only)",
+        "成年树冠幅实测 ~14.6–15 m (目标 13 m【估】), 略宽",
+        "叶冠在阴面偏暗; 逆光项在当前镜头中不明显; 替身比近景略暗, a70 能看出近/远色差",
+        "替身是 3 卡十字 (非八面体), 侧远 120 m 可接受, 俯视偏条纹",
+        "无风动画; 无果球; 无秋/冬季相 (冬季裸枝+宿存果球是法桐特征)",
+        "新植树冠稀, 呈'棒棒糖'; 枝节处有细缝线",
+        "未在真 GPU 上复核"
       ],
       "kit_status": "partial",
       "history": [
@@ -3570,9 +3657,16 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: partial; impl = main 现有代码"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-14",
+          "commit": "ffbf5f3",
+          "what": "veg-fatong: 程序化法桐 young/mature 两预设 (杯状形骨架 + 5 裂叶图集 + Voronoi 迷彩树皮 + 共用替身/dither); lab only, main v1 未动"
         }
       ],
-      "next": "—"
+      "next": "用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相",
+      "dims_source": "young: 济南冷水路 2026 招标 / 新疆 2026 竞价 / 运城 2024 国槐合同 (RESEARCH.md §2); mature: 【估】 由 1988 植、胸径≥20 cm 大树标准与常见生长外推; 实测 bbox mature 14.6×15.5×15.1 m, young 4.0×6.6×4.2 m"
     },
     {
       "id": "ve.nvzhen_tree",
