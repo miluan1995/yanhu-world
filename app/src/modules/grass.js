@@ -33,6 +33,8 @@ export const GR5 = GR2 && Q.get('gr5') === '1';
 // mid-ring knobs 【估, tuned in groundlab】: level-0 / level-1 tuft spacing m, level split m, outer fade m, mask (512², extent m), widen near→far
 export const GRP5 = { s0: num('gr5s0', 0.3), s1: num('gr5s1', 0.6), sp0: num('gr5sp0', 13.5), sp1: num('gr5sp1', 15.5), o0: num('gr5o0', 25), o1: num('gr5o1', 30.5),
   ext: num('gr5e', 96), wn: num('gr5wn', 2.2), wf: num('gr5wf', 4.0), nb: 3 };
+// ground pull 【估, tuned on sl lookdev_g5m/g30m】: strength, value ×, target albedo r/g, fade in m (g0 → g1), fade out m (g2 → g3); gr5gp=0 = off
+export const GRP5G = { p: num('gr5gp', 0.6), v: num('gr5gv', 0.7), rg: num('gr5gr', 0.5), g0: num('gr5g0', 6), g1: num('gr5g1', 9), g2: num('gr5g2', 24), g3: num('gr5g3', 32) };
 // R1b knobs (work/det-grass-1/RESEARCH.md; values marked 【估】 are estimates): tuft cell .24 m 【估】(Pesce tuft mottle .22 m), root pull .55 【估】,
 // blade root ×gr4br .38 → tip 1.05 (≥ 2.5×, skill F3) + root AO .62 to t .26 (field-grass), blades take √(belt lift) not the full lift (R1 read pale).
 const R1B = { ts: num('gr4ts', 0.24), pull: num('gr4tp', 0.55), root: num('gr4br', 0.38), tip: num('gr4bt', 1.05), bl: num('gr4bl', 0.5) };
@@ -256,6 +258,7 @@ export function grassField({ root, renderer, camera, V, LK, WL, mirror }) {
     U.uGrM.value.set(mc.x, mc.y, E, mref.value); maskOK = true; nMask++; U.uGrB.value.z = 1; geo.instanceCount = NI;
     if (typeof window !== 'undefined') window.__gr2 = { gr3: !!G3, gr4: !!(G3 && GR4), instances: NI, ring_m: +(N * GRP.s / 2).toFixed(2), tris: NI * (GR4B ? 15 : 9) * NB / 3, mats: mats.size, masks: nMask, centre: [+mc.x.toFixed(1), +mc.y.toFixed(1)] };
   };
+  if (GR5 && GRP5G.p > 0) for (const m of mats.keys()) groundPull(m);   // veg-kit-4: lawn ground 6–30 m → blade colour
   const MID = GR5 ? midRing({ root, renderer, camera, ground, mats, pal, pal2, pal3, U, V, LK, WL, G3, mirror, maskScene, mref, cityCode }) : null;
   const tick = () => { try { update(); } catch (e) { console.error('gr2 update', e); } requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
@@ -277,6 +280,32 @@ function srcSync(scene, ref, code, list) {
   for (const [m, t] of LAWN_SRC) if (!list.has(m)) { const p = new THREE.Mesh(m.geometry, new THREE.ShaderMaterial({ uniforms: { uRef: ref, uCode: { value: code }, uG4: { value: t } }, side: THREE.DoubleSide, vertexShader: maskVS, fragmentShader: maskFS }));
     p.matrixAutoUpdate = false; p.frustumCulled = false; scene.add(p); list.set(m, p); }
   for (const [m, p] of list) { m.updateMatrixWorld(); p.matrix.copy(m.matrixWorld); p.matrixWorld.copy(m.matrixWorld); }
+}
+
+// veg-kit-4 (?gr5=1) ground pull: on the belt / verge lawn ground (userData.veg 'grass' = the lawn mask's grass material; beds and
+// dyke ground untouched) the albedo moves toward the near blades' colour between GRP5G.g0 and g3 m (view distance), so the
+// 8–30 m band, where the blades are gone and the mid-ring tufts are sparse, reads as lawn instead of the dry khaki sward.
+// Target = the grass-2 green lamina the blades are coloured from (veggrade.js v3: chroma target × mottle × belt lift, BEFORE the
+// straw dry-patch mix), its red/green set to GRP5G.rg and its luminance × GRP5G.v. Measured on sl lookdev_g5m_noon (gr5=1): rendered
+// blades linear r/g .61, Y ≈ .07 vs ground r/g 1.04, Y ≈ .26 (blades see less sun, more sky + canopy bounce), so on the sun-lit floor
+// the lamina's own albedo chroma (belt r/g .80) barely moves it (first pass: ≤ 1/255 change); the floor needs an albedo r/g ≈ .80 × .61
+// / 1.04 ≈ .47 to render as the blades do. A full match would paint a dark band, so the pull is partial (GRP5G.p). Weighted by LK (veg-grade's salt-lake-band × daylight)
+// and grass-2's eye-level weight, so drone / city / dusk shots and flag off are untouched. Wraps veggrade.js vegGrade's shader.
+function groundPull(mat) {
+  if (mat.userData.veg !== 'grass' || mat.userData.g5pull) return; mat.userData.g5pull = true;
+  const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat), straw = 'v3 = mix(v3, dot(v3, vec3(0.2126, 0.7152, 0.0722)) * 1.15 * G3STRAW, wd);',
+    end = 'diffuseColor.rgb = mix(vc, vg, clamp(uVgrW, 0.0, 1.0)); }';
+  mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r);
+    const fs = sh.fragmentShader; if (!fs.includes(straw) || !fs.includes(end)) { console.warn('gr5 ground pull: anchor missing', mat.name || mat.type); return; }
+    sh.uniforms.uG5g = { value: new THREE.Vector4(GRP5G.p, GRP5G.v, GRP5G.g0, GRP5G.g1) }; sh.uniforms.uG5g2 = { value: new THREE.Vector3(GRP5G.g2, GRP5G.g3, GRP5G.rg) };
+    sh.fragmentShader = 'uniform vec4 uG5g; uniform vec3 uG5g2; vec3 g5T = vec3( 0.0 ); float g5w = 0.0;\n' + fs
+      .replace(straw, 'g5T = v3; g5w = vg3w;   // veg-kit-4: green lamina before the straw mix\n        ' + straw)
+      .replace(end, `diffuseColor.rgb = mix(vc, vg, clamp(uVgrW, 0.0, 1.0));
+      { float d5 = length(vViewPosition), w5 = uG5g.x * g5w * clamp(uVgrW, 0.0, 1.0) * smoothstep(uG5g.z, uG5g.w, d5) * (1.0 - smoothstep(uG5g2.x, uG5g2.y, d5));
+        vec3 t5 = g5T; float y5 = dot(t5, vec3(0.2126, 0.7152, 0.0722)); t5.r = t5.g * uG5g2.z; t5 *= y5 * uG5g.y / max(dot(t5, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, t5, w5); } }   // veg-kit-4 (?gr5=1): lawn ground 6–30 m pulled toward the blade colour`);
+  };
+  mat.customProgramCacheKey = () => pk() + ':g5p'; mat.needsUpdate = true;
 }
 
 // Mid ring 8–30 m (FC5 last grass LOD = simple quads matching terrain height / colour; Unity-Grass normal → ground + colour → ground
