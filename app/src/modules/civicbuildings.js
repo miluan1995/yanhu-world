@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { SPOTS, pointInPad, clearGenericBoxes } from '../core/spot_registry.js';
+import { cloneBakedGeometry } from '../core/geometry_utils.js';
 
 const SPECS = {
   universidade: { file: 'universidade_opt.glb', scale: 6.8, baseSpan: 6.0, r: 22.0 },
@@ -177,9 +178,10 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
       const parts = [];
       gltf.scene.traverse(o => {
         if (o.isMesh) {
-          const g = o.geometry.clone();
-          g.applyMatrix4(o.matrixWorld);
-          if (yOffset) g.translate(0, yOffset, 0);
+          const g = cloneBakedGeometry(o.geometry, o.matrixWorld, {
+            yOffset,
+            BufferAttributeCtor: THREE.BufferAttribute,
+          });
           parts.push({ geo: g, mat: o.material });
         }
       });

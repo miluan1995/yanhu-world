@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 import { createTerrainOracle } from '../src/core/terrain_oracle.js';
 import { SPOTS, pointInPad, getAllClearZones, clearGenericBoxes } from '../src/core/spot_registry.js';
+import * as THREE from 'three';
 import { classifyNightMaterial, attachNightFacade, syncNightFacade } from '../src/core/night_facade.js';
+import { cloneBakedGeometry, promoteQuantizedAttributes } from '../src/core/geometry_utils.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, '..');
@@ -278,4 +280,68 @@ test('NightFacade: real Wanda & landmark GLBs classify night materials cleanly a
   syncNightFacade(playHandle, 0);
   assert.equal(mGlass.emissiveIntensity, 0);
   assert.equal(playHandle.lights[0].light.intensity, 0);
+});
+
+test('GeometryUtils: cloneBakedGeometry promotes quantized Uint16/Int8 GLB attributes before applyMatrix4 (prevents 65535 slab wrap-around)', () => {
+  const srcGeo = new THREE.BufferGeometry();
+  // Simulate KHR_mesh_quantization + EXT_meshopt_compression: Uint16 position + normalized Int8 normal
+  const qPos = new Uint16Array([
+    0, 0, 0,
+    1000, 0, 0,
+    1000, 500, 1000,
+    0, 500, 1000,
+  ]);
+  const qNorm = new Int8Array([
+    0, 127, 0,
+    0, 127, 0,
+    0, 127, 0,
+    0, 127, 0,
+  ]);
+  srcGeo.setAttribute('position', new THREE.BufferAttribute(qPos, 3, false));
+  srcGeo.setAttribute('normal', new THREE.BufferAttribute(qNorm, 3, true));
+
+  // Node matrixWorld that translates & scales quantized coords into negative world-local space (like universidade_opt.glb)
+  const mat = new THREE.Matrix4().compose(
+    new THREE.Vector3(-3.0, -0.5, -2.5),
+    new THREE.Quaternion(),
+    new THREE.Vector3(0.006, 0.006, 0.005)
+  );
+
+  // Confirm the raw Three.js bug exists without promotion (negative float wraps in Uint16Array to 65533+)
+  const rawBuggy = srcGeo.clone();
+  rawBuggy.applyMatrix4(mat);
+  rawBuggy.computeBoundingBox();
+  assert.ok(
+    rawBuggy.boundingBox.max.x > 60000,
+    'control check: unpromoted Uint16Array applyMatrix4 should underflow to ~65535'
+  );
+
+  // Now bake via cloneBakedGeometry
+  const baked = cloneBakedGeometry(srcGeo, mat, {
+    yOffset: 0.5,
+    BufferAttributeCtor: THREE.BufferAttribute,
+  });
+  const posAttr = baked.getAttribute('position');
+  const normAttr = baked.getAttribute('normal');
+
+  assert.ok(posAttr.array instanceof Float32Array, 'baked position must be Float32Array');
+  assert.ok(normAttr.array instanceof Float32Array, 'baked normal must be Float32Array');
+  assert.equal(normAttr.normalized, false, 'baked normal must be denormalized float32');
+  assert.ok(srcGeo.getAttribute('position').array instanceof Uint16Array, 'source geometry must not be mutated');
+
+  // Bounds must stay realistic (~6m x 3m x 5m), negative coordinates preserved, yOffset applied
+  const spanX = baked.boundingBox.max.x - baked.boundingBox.min.x;
+  const spanY = baked.boundingBox.max.y - baked.boundingBox.min.y;
+  const spanZ = baked.boundingBox.max.z - baked.boundingBox.min.z;
+  assert.ok(Math.abs(baked.boundingBox.min.x - (-3.0)) < 1e-4, `expected min.x=-3.0, got ${baked.boundingBox.min.x}`);
+  assert.ok(Math.abs(baked.boundingBox.min.y - 0.0) < 1e-4, `expected min.y=0.0 after yOffset, got ${baked.boundingBox.min.y}`);
+  assert.ok(Math.abs(spanX - 6.0) < 1e-4 && spanX < 50, `expected spanX=6.0, got ${spanX}`);
+  assert.ok(Math.abs(spanY - 3.0) < 1e-4, `expected spanY=3.0, got ${spanY}`);
+  assert.ok(Math.abs(spanZ - 5.0) < 1e-4, `expected spanZ=5.0, got ${spanZ}`);
+  assert.ok(Math.abs(normAttr.getY(0) - 1.0) < 1e-3, `expected unit Y normal, got ${normAttr.getY(0)}`);
+
+  // promoteQuantizedAttributes is idempotent on already-Float32 geometry
+  const prevArr = posAttr.array;
+  promoteQuantizedAttributes(baked, THREE.BufferAttribute);
+  assert.equal(baked.getAttribute('position').array, prevArr, 'already-Float32 attributes should not be reallocated');
 });

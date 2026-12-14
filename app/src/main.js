@@ -116,7 +116,7 @@ const heightAt = (x, z) => {
 const terrainOracle = createTerrainOracle({ isShot: _IS_SHOT0 });
 window.__yhTerrain = terrainOracle;
 terrainOracle.registerSource('n0', { priority: 10, heightAt });
-terrainOracle.registerSource('xiezhou', { priority: 45, excludeBounds: world.extent, heightAt: (x, z) => (window.__xzHeightAt ? window.__xzHeightAt(x, z) : null) });
+terrainOracle.registerSource('xiezhou', { priority: 60, excludeBounds: world.extent, heightAt: (x, z) => (window.__xzHeightAt ? window.__xzHeightAt(x, z) : null) });
 terrainOracle.registerSource('district', { priority: 40, excludeBounds: world.extent, heightAt: (x, z) => (window.__lmDistrictH ? window.__lmDistrictH(x, z) : null) });
 terrainOracle.registerSource('saltlake_far', { priority: 20, excludeBounds: world.extent, heightAt: (x, z) => (window.__slFarHeightAt ? window.__slFarHeightAt(x, z) : null) });
 terrainOracle.registerSource('saltlake_deck', { priority: 120, heightAt: (x, z) => (window.__slHeightAt ? window.__slHeightAt(x, z) : null) });
@@ -640,9 +640,9 @@ const SPOT_PLACES = [];
   const resnapActivePlayer = () => {
     if (!activeSpot) return;
     const { id, wx, wz } = activeSpot;
-    if (id === 'guandi' && window.__xz?.spawn && Math.hypot(pos.x - wx, pos.z - wz) <= 6) {
+    if (id === 'guandi' && window.__xz?.spawn && !activeSpot.snapped && Math.hypot(pos.x - wx, pos.z - wz) <= 12) {
       const gs = window.__xz.spawn;
-      activeSpot.wx = gs.x; activeSpot.wz = gs.z;
+      activeSpot.wx = gs.x; activeSpot.wz = gs.z; activeSpot.snapped = true;
       ctl.yaw = gs.yaw; heading = ctl.yaw + Math.PI;
       pos.set(gs.x, groundAtW(gs.x, gs.z) + 0.1, gs.z);
       player.position.copy(pos); window.__snapCam = true;
@@ -680,7 +680,7 @@ const SPOT_PLACES = [];
     if (id === 'guandi' && window.__xz?.spawn) {
       wx = window.__xz.spawn.x; wz = window.__xz.spawn.z; ctl.yaw = window.__xz.spawn.yaw;
     }
-    activeSpot = { id, wx, wz };
+    activeSpot = { id, wx, wz, snapped: Boolean(id === 'guandi' && window.__xz?.spawn) };
     window.__cityLandmarks?.tick?.(id);
     pos.set(wx, groundAtW(wx, wz) + 0.1, wz); heading = ctl.yaw + Math.PI;
     player.position.copy(pos); window.__snapCam = true;
@@ -689,7 +689,10 @@ const SPOT_PLACES = [];
     }
     if (id === 'guandi') {
       camera.position.set(wx, pos.y + 3, wz + 5);
-      window.__xzEnsure?.(true);
+      const xzP = window.__xzEnsure?.(true);
+      if (xzP && typeof xzP.then === 'function') {
+        xzP.then(() => terrainOracle.notifyRegionReady('xiezhou:ensure'));
+      }
     }
     terrainOracle.notifyRegionReady('spot:' + id);
     const pe = document.getElementById('place'); if (pe) pe.textContent = sp.name;

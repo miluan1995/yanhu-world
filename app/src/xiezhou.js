@@ -159,37 +159,59 @@ function buildFallbackTemple(scene) {
 
 async function initOnce(scene, { camera, base, renderer }) {
   const B = base + 'xiezhou/';
+  const metaPromise = fetchJSON(B + 'meta.json').catch(() => null);
   let meta = null;
-  try {
-    meta = await fetchJSON(B + 'meta.json');
-  } catch {
-    meta = null;
-  }
-  const hasMeta = !!(meta?.extent && meta?.terrain?.file && Number.isInteger(meta.terrain.n) && Number.isFinite(meta.terrain.step));
-  const cx = hasMeta ? (meta.extent.x0 + meta.extent.x1) / 2 : -13522.34;
-  const cz = hasMeta ? (meta.extent.z0 + meta.extent.z1) / 2 : 11464.51;
-  const R = +(Q.get('xzr') || 7000);
-  let done = false, attempts = 0, retryAt = 0;
-  const tick = async (force = false) => {
-    if (done || (!force && Date.now() < retryAt)) return;
-    const p = camera.position;
-    if (!force && Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
-    window.__cityBusy = (window.__cityBusy || 0) + 1;
-    try {
-      if (hasMeta) await build(scene, meta, B, renderer);
-      else buildFallbackTemple(scene);
-      done = true;
+  let metaLoaded = false;
+  let hasMeta = false;
+  let cx = -13522.34;
+  let cz = 11464.51;
+  const ensureMeta = async () => {
+    if (metaLoaded) return;
+    meta = await metaPromise;
+    hasMeta = !!(meta?.extent && meta?.terrain?.file && Number.isInteger(meta.terrain.n) && Number.isFinite(meta.terrain.step));
+    if (hasMeta) {
+      cx = (meta.extent.x0 + meta.extent.x1) / 2;
+      cz = (meta.extent.z0 + meta.extent.z1) / 2;
     }
-    catch (e) {
-      if (e?.retryable === true && attempts < 5) {
-        attempts++;
-        retryAt = Date.now() + Math.min(30000, 1000 * (2 ** (attempts - 1)));
-        console.warn('xiezhou: retry scheduled', attempts, e);
-      } else { buildFallbackTemple(scene); done = true; console.warn('xiezhou: using fallback temple', e); }
-    } finally { window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1); }
+    metaLoaded = true;
   };
-  const iv = setInterval(() => { if (done) clearInterval(iv); else tick(); }, 300);
+  const R = +(Q.get('xzr') || 7000);
+  let done = false, attempts = 0, retryAt = 0, inFlight = null, forceRequested = false;
+  const tick = (force = false) => {
+    if (done) return Promise.resolve();
+    if (force) forceRequested = true;
+    if (inFlight) return inFlight;
+    if (!force && !forceRequested && Date.now() < retryAt) return Promise.resolve();
+    inFlight = (async () => {
+      await ensureMeta();
+      if (done) return;
+      const shouldForce = force || forceRequested;
+      const p = camera.position;
+      if (!shouldForce && Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
+      window.__cityBusy = (window.__cityBusy || 0) + 1;
+      try {
+        if (hasMeta) await build(scene, meta, B, renderer);
+        else buildFallbackTemple(scene);
+        done = true;
+      } catch (e) {
+        if (e?.retryable === true && attempts < 5) {
+          attempts++;
+          retryAt = Date.now() + Math.min(30000, 1000 * (2 ** (attempts - 1)));
+          console.warn('xiezhou: retry scheduled', attempts, e);
+        } else {
+          buildFallbackTemple(scene);
+          done = true;
+          console.warn('xiezhou: using fallback temple', e);
+        }
+      } finally {
+        window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1);
+      }
+    })().finally(() => { inFlight = null; });
+    return inFlight;
+  };
   if (typeof window !== 'undefined') window.__xzEnsure = (force = false) => tick(force);
+  const iv = setInterval(() => { if (done) clearInterval(iv); else tick(); }, 300);
+  await ensureMeta();
   return { meta };
 }
 

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { cloneBakedGeometry } from '../core/geometry_utils.js';
 
 export async function init(scene, { roads, heightAt, lighting, placement }) {
   if (!roads?.length) return null;
@@ -208,9 +209,10 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
       const parts = [];
       gltf.scene.traverse(o => {
         if (o.isMesh) {
-          const g = o.geometry.clone();
-          g.applyMatrix4(o.matrixWorld);
-          if (yOffset) g.translate(0, yOffset, 0);
+          const g = cloneBakedGeometry(o.geometry, o.matrixWorld, {
+            yOffset,
+            BufferAttributeCtor: THREE.BufferAttribute,
+          });
           parts.push({ geo: g, mat: o.material });
         }
       });
@@ -262,8 +264,7 @@ export async function init(scene, { roads, heightAt, lighting, placement }) {
   lighting?.register?.(root);
   const syncHeights = () => updaters.forEach(fn => fn());
   window.__syncGlbKitHeights = syncHeights;
-  setTimeout(syncHeights, 2000);
-  setTimeout(syncHeights, 5000);
+  window.__yhTerrain?.registerSync?.('glbkit', syncHeights);
   window.__glbKitStats = Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.length]));
   return window.__glbKitStats;
 }
