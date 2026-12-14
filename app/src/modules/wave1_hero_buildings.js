@@ -238,6 +238,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     try {
       await fetchModels(due, { needLod1: true, castShadow: true });
       mountHeroBatch(due);
+      syncHeights(heightAt);
       if (typeof window !== 'undefined') window.__yhRegister?.(heroGroup);
     } finally {
       outerStreaming = false;
@@ -263,7 +264,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   let lastKitVis = true;
   let lastSyncX = 0, lastSyncZ = 0, lastSyncT = 0;
   let lastStreamCheckT = 0;
-  const update = (px, pz) => {
+  const update = (px, pz, force = false) => {
     // Hide N0 instanced kit automatically when player travels far away (e.g. Salt Lake / Xiezhou / Airport)
     const nearCore = px > -2200 && px < 2200 && pz > -2200 && pz < 1800;
     if (nearCore !== lastKitVis) {
@@ -271,7 +272,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       lastKitVis = nearCore;
     }
     const now = performance.now();
-    if (pendingOuter.length && now - lastStreamCheckT > 600) {
+    if (pendingOuter.length && (force || now - lastStreamCheckT > 600)) {
       lastStreamCheckT = now;
       streamOuterNear(px, pz);
     }

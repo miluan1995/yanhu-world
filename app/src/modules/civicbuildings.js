@@ -48,6 +48,8 @@ const HERO_ANCHORS = [
 export async function init(scene, { atlas = null, heightAt, lighting, placement } = {}) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const M4B = import.meta.env.BASE_URL + 'models/m4/buildings/';
+  const _Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  const _IS_SHOT = !!(_Q && (_Q.get('cam') || _Q.get('lookdev') || _Q.get('shot')));
 
   const sampleY = (x, z) => {
     const by = window.__yhBaseGroundAt?.(x, z);
@@ -64,9 +66,43 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
     return Number.isFinite(hy) ? hy : 0;
   };
 
+  const sampleSurfaceOrBase = (x, z) => {
+    const by = sampleY(x, z);
+    const sy = !_IS_SHOT ? window.__yhSurfaceGroundAt?.(x, z) : null;
+    if (Number.isFinite(sy) && Number.isFinite(by) && Math.abs(sy - by) < 35) return Math.max(sy, by);
+    return Number.isFinite(sy) ? sy : by;
+  };
+
+  const COLLEGE_SAMPLES = [
+    [-6167.9, -12111.0],
+    [-6167.9, -12155.7],
+    [-6228.0, -12150.0],
+    [-6112.0, -12150.0],
+    [-6167.9, -12138.0],
+  ];
+  const computeCollegePadY = () => Math.max(...COLLEGE_SAMPLES.map(([px, pz]) => sampleSurfaceOrBase(px, pz))) + 0.35;
   const inCollegePad = (x, z) => Math.abs(x + 6167.9) <= 140 && Math.abs(z + 12138.0) <= 120;
-  let collegePadY = sampleY(-6167.9, -12111.0);
-  window.__collegePadHeightAt = (x, z) => (inCollegePad(x, z) ? collegePadY : null);
+  let collegePadY = computeCollegePadY();
+  window.__collegePadHeightAt = (x, z) => (!_IS_SHOT && inCollegePad(x, z) ? collegePadY + 0.03 : null);
+
+  const HOSP_CX = 3478.0, HOSP_CZ = -2236.0, HOSP_ROT = 0.35;
+  const HOSP_COS = Math.cos(HOSP_ROT), HOSP_SIN = Math.sin(HOSP_ROT);
+  const inHospitalPad = (x, z) => {
+    const dx = x - HOSP_CX, dz = z - HOSP_CZ;
+    const lx = dx * HOSP_COS - dz * HOSP_SIN;
+    const lz = dx * HOSP_SIN + dz * HOSP_COS;
+    return Math.abs(lx) <= 42 && Math.abs(lz) <= 38;
+  };
+  const HOSP_SAMPLES = [
+    [3474.0, -2248.0],
+    [3483.6, -2221.7],
+    [3478.0, -2236.0],
+    [3455.0, -2244.0],
+    [3502.0, -2228.0],
+  ];
+  const computeHospitalPadY = () => Math.max(...HOSP_SAMPLES.map(([px, pz]) => sampleSurfaceOrBase(px, pz))) + 0.25;
+  let hospitalPadY = computeHospitalPadY();
+  window.__hospitalPadHeightAt = (x, z) => (!_IS_SHOT && inHospitalPad(x, z) ? hospitalPadY + 0.03 : null);
 
   const slots = Object.fromEntries(Object.keys(SPECS).map(k => [k, []]));
   const tryPlace = (key, x, z, yaw, scale, opts = {}) => {
@@ -205,14 +241,14 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
 
   await Promise.all(Object.keys(SPECS).map(loadInstanced));
 
-  // 运城学院校区广场地坪托底（确保无 district DEM 的本地预览或流式加载前绝不掉虚空）
+  // 运城学院校区广场地坪托底（多点取最高地面并加 12m 裙边，确保绝不被粗糙 dist-ground 倾斜三角面掩埋）
   const collegePad = new THREE.Group();
   collegePad.name = 'college_campus_pad';
   const lawnMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(280, 0.4, 240),
+    new THREE.BoxGeometry(280, 12, 240),
     new THREE.MeshStandardMaterial({ color: 0x5c7550, roughness: 0.95 })
   );
-  lawnMesh.position.set(0, -0.24, 0);
+  lawnMesh.position.set(0, -6.08, 0);
   lawnMesh.receiveShadow = true;
   const plazaMesh = new THREE.Mesh(
     new THREE.BoxGeometry(180, 0.12, 130),
@@ -228,20 +264,58 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
   walkMesh.receiveShadow = true;
   collegePad.add(lawnMesh, plazaMesh, walkMesh);
   const syncCollegePad = () => {
-    collegePadY = sampleY(-6167.9, -12111.0);
+    collegePadY = computeCollegePadY();
     collegePad.position.set(-6167.9, collegePadY, -12138.0);
   };
-  syncCollegePad();
-  root.add(collegePad);
+  if (!_IS_SHOT) {
+    syncCollegePad();
+    root.add(collegePad);
+  }
+
+  // 运城市中心医院干爽花岗岩前广场地坪（带 10m 裙边，防止与周边地形/路网高差穿插）
+  const hospitalPad = new THREE.Group();
+  hospitalPad.name = 'hospital_forecourt_pad';
+  const hospBase = new THREE.Mesh(
+    new THREE.BoxGeometry(84, 10, 76),
+    new THREE.MeshStandardMaterial({ color: 0xc2bcb2, roughness: 0.9 })
+  );
+  hospBase.position.set(0, -5.0, 0);
+  hospBase.receiveShadow = true;
+  const hospPlaza = new THREE.Mesh(
+    new THREE.BoxGeometry(76, 0.06, 68),
+    new THREE.MeshStandardMaterial({ color: 0xd0cbc2, roughness: 0.88 })
+  );
+  hospPlaza.position.set(0, 0.0, 0);
+  hospPlaza.receiveShadow = true;
+  const hospWalk = new THREE.Mesh(
+    new THREE.BoxGeometry(10, 0.08, 34),
+    new THREE.MeshStandardMaterial({ color: 0xb0aba2, roughness: 0.86 })
+  );
+  hospWalk.position.set(0, 0.0, 14);
+  hospWalk.receiveShadow = true;
+  hospitalPad.add(hospBase, hospPlaza, hospWalk);
+  hospitalPad.rotation.y = HOSP_ROT;
+  const syncHospitalPad = () => {
+    hospitalPadY = computeHospitalPadY();
+    hospitalPad.position.set(HOSP_CX, hospitalPadY, HOSP_CZ);
+  };
+  if (!_IS_SHOT) {
+    syncHospitalPad();
+    root.add(hospitalPad);
+  }
 
   lighting?.register?.(root);
 
   const suppressHeroWhiteBoxes = () => {
+    if (_IS_SHOT) return;
     const M4 = new THREE.Matrix4();
     scene.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position) return;
+      if (o.userData?.cityGround || o.userData?.cityKind) return;
       const nm = o.name || '';
-      if (nm !== 'dist-bn' && nm !== 'dist-bld') return;
+      const isDistBld = nm === 'dist-bn' || nm === 'dist-bld';
+      const isCityBld = nm === 'city-l0' || nm === 'city-l1' || nm === 'city-l2' || nm === 'city-band' || !!o.userData?.cityWalls;
+      if (!isDistBld && !isCityBld) return;
       const g = o.geometry, posAttr = g.attributes.position, idx = g.index;
       o.updateMatrixWorld(true);
       M4.copy(o.matrixWorld);
@@ -256,7 +330,9 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
         const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
         const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
         const cx = (p0[0] + p1[0] + p2[0]) / 3, cz = (p0[1] + p1[1] + p2[1]) / 3;
-        if (Math.hypot(cx + 6167.9, cz + 12155.7) < 88) {
+        const hitCollege = isDistBld && Math.hypot(cx + 6167.9, cz + 12155.7) < 88;
+        const hitHospital = isCityBld && Math.hypot(cx - 3474.0, cz + 2248.0) < 46;
+        if (hitCollege || hitHospital) {
           posAttr.setY(i0, -250); posAttr.setY(i1, -250); posAttr.setY(i2, -250);
           changed = true;
         }
@@ -265,7 +341,7 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
     });
   };
 
-  const syncHeights = () => { syncCollegePad(); updaters.forEach(fn => fn()); suppressHeroWhiteBoxes(); };
+  const syncHeights = () => { if (!_IS_SHOT) { syncCollegePad(); syncHospitalPad(); } updaters.forEach(fn => fn()); suppressHeroWhiteBoxes(); };
   window.__syncWave3Heights = syncHeights;
   setTimeout(syncHeights, 2000);
   setTimeout(syncHeights, 6000);

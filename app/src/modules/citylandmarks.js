@@ -179,6 +179,8 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       const ix = await (await fetch(base + 'district/index.json')).json();
       const buf = await (await fetch(base + 'district/' + ix.file)).arrayBuffer();
       distDem = { ix, H: new Int16Array(buf) };
+      window.__syncWave3Heights?.();
+      if (window.__yhGroundAt) window.__syncHeroHeights?.(window.__yhGroundAt);
     } catch {
       distDem = false;
     }
@@ -199,6 +201,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
 
   // 如果存在北部地标或用户已处于/前往北部，提前读一次轻量索引
   const q = new URLSearchParams(location.search);
+  const _isShot = !!(q.get('cam') || q.get('lookdev') || q.get('shot'));
   const wantAll = q.get('lm6') === '1';
   const lmCam = q.get('lmcam') || '';
   const startSpot = q.get('spot') || '';
@@ -227,7 +230,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       if (res.length) hits.push(res[0].point.y);
     }
     if (!hits.length) return null;
-    return Math.min(...hits);
+    return Math.max(...hits);
   };
 
   const baseHeight = (x, z, fb) => {
@@ -365,13 +368,35 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       rec.yOffset = yOffset;
       grp.position.set(lm.x, y + yOffset, lm.z);
       grp.rotation.y = lm.rot || 0;
+      const wandaMats = [];
+      const seenMats = new Set();
       grp.traverse(o => {
         if (o.isMesh) {
           o.castShadow = true;
           o.receiveShadow = true;
           if (o.material?.map) o.material.map.anisotropy = 8;
+          if (lm.id === 'w516653665' && !_isShot) {
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of mats) {
+              if (!m || seenMats.has(m)) continue;
+              seenMats.add(m);
+              const mn = m.name || '';
+              if (/WandaWhiteAlum/i.test(mn)) wandaMats.push({ mat: m, color: 0xffe8c8, maxI: 0.32 });
+              else if (/WandaBoldYellow/i.test(mn)) wandaMats.push({ mat: m, color: 0xffd070, maxI: 0.42 });
+              else if (/MallCurtainGlass/i.test(mn)) wandaMats.push({ mat: m, color: 0xffd89e, maxI: 0.48 });
+              else if (/DarkCharcoal|ChampagneMetal|MallSteel/i.test(mn)) wandaMats.push({ mat: m, color: 0xd8c6a8, maxI: 0.22 });
+            }
+          }
         }
       });
+      if (lm.id === 'w516653665' && !_isShot) {
+        const ul1 = new THREE.PointLight(0xffe4b8, 0, 85, 1.4);
+        ul1.position.set(-22, 12, 34);
+        const ul2 = new THREE.PointLight(0xffe4b8, 0, 85, 1.4);
+        ul2.position.set(22, 12, 34);
+        grp.add(ul1, ul2);
+        rec.wandaNight = { lights: [ul1, ul2], mats: wandaMats };
+      }
       rootGroup.add(grp);
       lighting?.register?.(grp);
       if (lm.replacesPlaceholder) {
@@ -380,6 +405,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       }
       rec.group = grp;
       rec.loading = false;
+      syncWandaNight(rec);
       clearN0Collision(lm);
       suppressGenericBoxes(lm);
       window.__yhPending--;
@@ -389,6 +415,17 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       window.__yhPending--;
       console.warn('citylandmarks load failed:', lm.file, err?.message || err);
     });
+  };
+
+  const syncWandaNight = (rec) => {
+    const wn = rec?.wandaNight;
+    if (!wn) return;
+    const n = Math.max(0, Math.min(1, window.__yhNight || 0));
+    for (const l of wn.lights) l.intensity = n * 65;
+    for (const entry of wn.mats) {
+      if (entry.mat.emissive) entry.mat.emissive.setHex(entry.color);
+      entry.mat.emissiveIntensity = n * entry.maxI;
+    }
   };
 
   // 链式挂载可步入台基与室内地板高程
@@ -408,10 +445,14 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     return best;
   };
 
-  // 为主循环提供北部 DEM 高程兜底及玩家行动边界（DEM 未就绪前对地标及运城学院周边 260m 返回安全托底高程，防止掉虚空）
+  // 为主循环提供北部 DEM 高程兜底及玩家行动边界（优先 distDem → 已渲染地面网格 → far.bin，避免返回过低写死高度导致陷入地下）
   window.__lmDistrictH = (x, z) => {
     const dy = distHeightAt(x, z);
     if (dy !== null) return dy;
+    const gy = sampleGroundMeshY(x, z);
+    if (gy !== null && Number.isFinite(gy)) return gy;
+    const sy = window.__slFarHeightAt?.(x, z);
+    if (Number.isFinite(sy)) return sy;
     for (const lm of CITY_LANDMARKS) {
       if (Math.hypot(x - lm.x, z - lm.z) <= 260) return state.get(lm.id)?.y ?? lm.fallbackY;
     }
@@ -440,6 +481,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     for (const lm of CITY_LANDMARKS) {
       const d = Math.hypot(cx - lm.x, cz - lm.z);
       const rec = state.get(lm.id);
+      if (rec?.wandaNight) syncWandaNight(rec);
       if (!rec && (forceSpotId === lm.spot || (moved > 60 && d < 1150))) {
         loadLandmark(lm);
       } else if (rec?.group && d < 2200 && (forceSpotId === lm.spot || now - rec.supTick > 1500)) {

@@ -148,6 +148,7 @@ const heightAt = (x, z) => {
         : '#include <map_fragment>\n{ vec3 d = texture2D(detailMap, vMapUv * detailScale).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }');
   };
   const m = new THREE.Mesh(g, gmat);
+  m.name = 'n0-ground';
   m.receiveShadow = true; scene.add(m);
 }
 
@@ -622,7 +623,7 @@ const SPOT_PLACES = [];
     nanfeng:  { name: '南风广场主雕塑', desc: '城市中心地标 · 凤凰主题广场', wx: 652.3, wz: -1413.4, yaw: 0.34, needSl: false },
     northstation: { name: '运城北站（大西高铁）', desc: '晋派重檐斗拱站房 · 12306 候车大厅', wx: -1210.7, wz: -9332.0, yaw: 0.22, needSl: true },
     airport:  { name: '运城盐湖国际机场', desc: '展翅钛银航站楼 · 可步入出发大厅', wx: 4152.9, wz: -11297.9, yaw: 0.14, needSl: true },
-    hospital: { name: '运城市中心医院', desc: '河东急救医疗中心 · 救护车与防撞通道', wx: 3481.5, wz: -2227.3, yaw: 0.35, needSl: true },
+    hospital: { name: '运城市中心医院', desc: '河东急救医疗中心 · 救护车与防撞通道', wx: 3483.6, wz: -2221.7, yaw: 0.35, needSl: true },
     peoplespark: { name: '运城人民公园', desc: '老城绿肺休闲广场 · 长椅与松林小径', wx: -668.9, wz: -309.0, yaw: 0.0, needSl: false },
     busterminal: { name: '运城中心汽车站', desc: '城际客运枢纽 · 公交停靠区与长椅', wx: -1019.2, wz: -3157.7, yaw: 0.12, needSl: true },
     college: { name: '运城学院', desc: '西北大学城主校区 · 教学楼与图书馆组团', wx: -6167.9, wz: -12111.0, yaw: 0.0, needSl: true }
@@ -662,7 +663,7 @@ const SPOT_PLACES = [];
     }
     window.__cityLandmarks?.tick?.(id);
     window.__syncWave3Heights?.();
-    if (_HERO_BLDGS) _HERO_BLDGS.update(wx, wz);
+    if (_HERO_BLDGS) _HERO_BLDGS.update(wx, wz, true);
     pos.set(wx, groundAtW(wx, wz) + 0.1, wz); heading = ctl.yaw + Math.PI;
     player.position.copy(pos); window.__snapCam = true;
     const snapGuandiSpawn = () => {
@@ -680,6 +681,7 @@ const SPOT_PLACES = [];
     tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on');
     showToast(sp.name, sp.desc);
     const resnapSpot = () => {
+      if (_HERO_BLDGS) _HERO_BLDGS.update(wx, wz, true);
       window.__syncGlbKitHeights?.();
       window.__syncWave3Heights?.();
       window.__syncHeroHeights?.(groundAtW);
@@ -693,13 +695,14 @@ const SPOT_PLACES = [];
         if (Math.abs(ny - pos.y) > 0.08 && Math.abs(ny - pos.y) < 200) {
           pos.y = ny;
           player.position.copy(pos);
+          window.__snapCam = true;
         }
       }
     };
     setTimeout(resnapSpot, 400);
     setTimeout(resnapSpot, 1400);
     setTimeout(resnapSpot, 3400);
-    setTimeout(() => window.__cityLandmarks?.tick?.(id), 5500);
+    setTimeout(resnapSpot, 5500);
   };
   tpMenu?.addEventListener('click', (e) => { const b = e.target.closest('button[data-tp]'); if (b) goSpot(b.dataset.tp); });
   const initSpot = new URLSearchParams(location.search).get('spot');
@@ -842,7 +845,65 @@ function buildFarLOD() {
 // against the rendered surface (downward ray onto the city meshes). Then the player is left at the end with the chase camera.
 const baseGroundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; const baseH = (CITY && !inN ? CITY.heightAt(x, z) : null) ?? (window.__xzHeightAt && !inN ? window.__xzHeightAt(x, z) : null) ?? (window.__lmDistrictH && !inN ? window.__lmDistrictH(x, z) : null) ?? (window.__slFarHeightAt && !inN ? window.__slFarHeightAt(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
 window.__yhBaseGroundAt = baseGroundAtW;
-const groundAtW = (x, z) => { const padH = window.__collegePadHeightAt ? window.__collegePadHeightAt(x, z) : null; return padH !== null ? padH : baseGroundAtW(x, z); };
+const _surfRay = new THREE.Raycaster();
+_surfRay.layers.enable(5);
+_surfRay.layers.enable(6);
+const _surfOrigin = new THREE.Vector3();
+const _surfDown = new THREE.Vector3(0, -1, 0);
+let _surfMeshes = [];
+let _surfMeshesAt = 0;
+const _surfCache = new Map();
+const surfaceGroundAtW = (x, z) => {
+  if (_IS_SHOT0) return null;
+  const now = performance.now();
+  const key = Math.round(x * 2) + ',' + Math.round(z * 2);
+  const hit = _surfCache.get(key);
+  if (hit && now - hit.t < 250) return hit.y;
+  if (now - _surfMeshesAt > 1000) {
+    _surfMeshesAt = now;
+    const list = [];
+    scene.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.visible) return;
+      const nm = o.name || '';
+      const ck = o.userData?.cityKind || o.material?.userData?.cityKind || '';
+      if (nm === 'n0-ground' || nm === 'dist-ground' || nm === 'dist-roads' || o.userData?.isRoadSurface || o.userData?.cityGround || ck === 'road' || ck === 'walk' || nm === 'city_road' || nm === 'city_walk') {
+        list.push(o);
+      }
+    });
+    _surfMeshes = list;
+  }
+  let best = null;
+  if (_surfMeshes.length) {
+    _surfOrigin.set(x, 240, z);
+    _surfRay.set(_surfOrigin, _surfDown);
+    _surfRay.far = 420;
+    for (let i = 0; i < _surfMeshes.length; i++) {
+      const m = _surfMeshes[i];
+      if (!m.visible || !m.parent) continue;
+      const res = _surfRay.intersectObject(m, false);
+      if (res.length) {
+        const py = res[0].point.y;
+        if (Number.isFinite(py) && py >= -80 && py <= 180) best = best === null ? py : Math.max(best, py);
+      }
+    }
+  }
+  if (_surfCache.size > 256) _surfCache.clear();
+  _surfCache.set(key, { y: best, t: now });
+  return best;
+};
+window.__yhSurfaceGroundAt = surfaceGroundAtW;
+const groundAtW = (x, z) => {
+  const cPad = window.__collegePadHeightAt ? window.__collegePadHeightAt(x, z) : null;
+  if (cPad !== null) return cPad;
+  const hPad = window.__hospitalPadHeightAt ? window.__hospitalPadHeightAt(x, z) : null;
+  if (hPad !== null) return hPad;
+  const baseH = baseGroundAtW(x, z);
+  if (!_IS_SHOT0) {
+    const surfH = surfaceGroundAtW(x, z);
+    if (surfH !== null && Number.isFinite(surfH) && Math.abs(surfH - baseH) <= 30) return Math.max(baseH, surfH);
+  }
+  return baseH;
+};
 window.__yhGroundAt = groundAtW;
 window.__walkTest = (kind = 'walk', dist = 200) => {
   if (!shotCam) return { err: 'no shot camera' }; if (!MODES[kind]) kind = 'walk';
