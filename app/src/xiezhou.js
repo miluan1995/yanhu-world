@@ -102,6 +102,21 @@ export function init(scene, context) {
   return task;
 }
 
+function courtSurfaceY(d, b, Y) {
+  const ab = Math.abs(b);
+  let h = Y + 0.12;
+  if (Math.abs(d + 88) <= 12.5 && ab <= 17.5) h = Math.max(h, Y + 2.0);
+  else if (Math.abs(d + 107) <= 9.2 && ab <= 15.2) h = Math.max(h, Y + 1.6);
+  else if (Math.abs(d) <= 13.2 && ab <= 17.2) h = Math.max(h, Y + 1.8);
+  else if (Math.abs(d + 165) <= 11.2 && ab <= 16.4) h = Math.max(h, Y + 1.4);
+  else if (Math.abs(d + 130) <= 9.2 && ab <= 10.2) h = Math.max(h, Y + 1.2);
+  else if (Math.abs(d + 140.5) <= 4.7 && ab <= 4.2) h = Math.max(h, Y + 1.2);
+  else if (Math.abs(d + 119.5) <= 4.7 && ab <= 8.2) h = Math.max(h, Y + 1.2);
+  else if (Math.abs(d + 205) <= 5.9 && ab <= 8.6) h = Math.max(h, Y + 1.2);
+  else if (Math.abs(d + 32) <= 6.7 && Math.abs(ab - 26) <= 6.7) h = Math.max(h, Y + 1.2);
+  return h;
+}
+
 function buildFallbackTemple(scene) {
   const cx = -13522.34, cz = 11464.51;
   const Y = (typeof window !== 'undefined' && window.__slFarHeightAt?.(cx, cz)) ?? -17.64;
@@ -134,8 +149,9 @@ function buildFallbackTemple(scene) {
   const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
   m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao-fallback'; root.add(m);
   scene.add(root); window.__yhRegister?.(root);
-  window.__xzHeightAt = (x, z) => (Math.abs(x - cx) < 210 && Math.abs(z - (cz - 20)) < 210 ? Y + 0.12 : null);
-  window.__xz = { y0: Y, axis: u, fallback: true };
+  const sp = at(-186, 0);
+  window.__xzHeightAt = (x, z) => (Math.abs(x - cx) < 210 && Math.abs(z - (cz - 20)) < 210 ? courtSurfaceY((cz - 140) - z, x - cx, Y) : null);
+  window.__xz = { y0: Y, axis: u, fallback: true, spawn: { x: sp[0], z: sp[1], yaw: Math.atan2(-u[0], -u[1]) } };
   console.log('xiezhou: procedural fallback temple built at y', Y.toFixed(1));
 }
 
@@ -290,7 +306,12 @@ async function build(scene, meta, B, renderer) {
     m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao'; root.add(m); }
   scene.add(root); window.__yhRegister?.(root);
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
-  window.__xzHeightAt = (x, z) => (x >= E.x0 && x <= E.x1 && z >= E.z0 && z <= E.z1 ? (inCourt(x, z, 0) ? Y + 0.12 : hAt(x, z)) : null);
-  window.__xz = { y0: Y, axis: u, C0: C0(0), obb: o };
+  const sp = at(-186, 0);
+  window.__xzHeightAt = (x, z) => {
+    if (x < E.x0 || x > E.x1 || z < E.z0 || z > E.z1) return null;
+    if (inCourt(x, z, 0)) { const [a, b] = local(x, z); return courtSurfaceY(a - C0(0), b, Y); }
+    return hAt(x, z);
+  };
+  window.__xz = { y0: Y, axis: u, C0: C0(0), obb: o, spawn: { x: sp[0], z: sp[1], yaw: Math.atan2(-u[0], -u[1]) } };
   console.log('xiezhou: buildings', bj.b.length, 'temple court y', Y.toFixed(1));
 }

@@ -311,8 +311,10 @@ export class Lighting {
     u.skyZL = { value: +(QS.get('skyzl') ?? (SL ? SL_SKY.zl : 1)) };
     u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : (_IS_SHOT ? 1 : 2.6))) };
     this._baseSkyView = u.skyView.value; this._baseSkyHzn = u.skyHzn.value;
-    this.nightFill = !_IS_SHOT ? new THREE.HemisphereLight(0x607aa8, 0x2a2f3a, 0) : null;
+    this.nightFill = !_IS_SHOT ? new THREE.HemisphereLight(0x88a8dc, 0x3c4556, 0) : null;
     if (this.nightFill) scene.add(this.nightFill);
+    this.nightMoon = !_IS_SHOT ? new THREE.DirectionalLight(0x9ab8e8, 0) : null;
+    if (this.nightMoon) { this.nightMoon.position.set(-40, 70, 50); scene.add(this.nightMoon); }
     // r8 (?skycy=, 0 = r7): the causeway hero still's open sky is a deep cyan (sRGB 37/182/211, hue 190°) where Preetham +
     // haze gives a lavender-blue (122/169/206, hue 206°): the target camera's polariser / white balance strips red from the
     // blue sky. View-only like skyView (the env/IBL capture runs with 0, so ambient light is not tinted); its mirror image
@@ -529,7 +531,8 @@ export class Lighting {
     }
     this.renderer.toneMappingExposure = this.exposure;
     this.lampK = 1.2 / this.exposure;   // artificial lights/emissives are display-referred: tuned at exposure ≈1.2 【估】
-    if (this.nightFill) this.nightFill.intensity = THREE.MathUtils.smoothstep(4 - el, 0, 8) * 0.48 * this.lampK;
+    if (this.nightFill) this.nightFill.intensity = THREE.MathUtils.smoothstep(4 - el, 0, 8) * 1.9 * this.lampK;
+    if (this.nightMoon) this.nightMoon.intensity = THREE.MathUtils.smoothstep(2 - el, 0, 8) * 0.85 * this.lampK;
     // fog
     const k = 3.912 / Math.max(vis, 50);
     this.scene.fog.density = k;

@@ -50,15 +50,23 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
   const M4B = import.meta.env.BASE_URL + 'models/m4/buildings/';
 
   const sampleY = (x, z) => {
+    const by = window.__yhBaseGroundAt?.(x, z);
+    if (Number.isFinite(by)) return by;
     const cy = window.__city?.heightAt?.(x, z);
     if (Number.isFinite(cy)) return cy;
     if (z < -6500) {
       const dy = window.__lmDistrictH?.(x, z);
       if (Number.isFinite(dy)) return dy;
     }
+    const sy = window.__slFarHeightAt?.(x, z);
+    if (Number.isFinite(sy)) return sy;
     const hy = typeof heightAt === 'function' ? heightAt(x, z) : 0;
     return Number.isFinite(hy) ? hy : 0;
   };
+
+  const inCollegePad = (x, z) => Math.abs(x + 6167.9) <= 140 && Math.abs(z + 12138.0) <= 120;
+  let collegePadY = sampleY(-6167.9, -12111.0);
+  window.__collegePadHeightAt = (x, z) => (inCollegePad(x, z) ? collegePadY : null);
 
   const slots = Object.fromEntries(Object.keys(SPECS).map(k => [k, []]));
   const tryPlace = (key, x, z, yaw, scale, opts = {}) => {
@@ -81,7 +89,8 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
       });
       if (!res.ok) return false;
     }
-    slots[key].push({ x, y: sampleY(x, z) - 0.05, z, yaw, scale: sc });
+    const baseY = inCollegePad(x, z) ? collegePadY : sampleY(x, z);
+    slots[key].push({ x, y: baseY - 0.05, z, yaw, scale: sc });
     return true;
   };
 
@@ -173,8 +182,8 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
       updaters.push(() => {
         for (let i = 0; i < list.length; i++) {
           const rec = list[i];
-          const ny = sampleY(rec.x, rec.z) - 0.05;
-          if (Math.abs(ny - rec.y) > 0.08 && Math.abs(ny - rec.y) < 120) {
+          const ny = (inCollegePad(rec.x, rec.z) ? collegePadY : sampleY(rec.x, rec.z)) - 0.05;
+          if (Math.abs(ny - rec.y) > 0.05 && Math.abs(ny - rec.y) < 200) {
             rec.y = ny;
             dummy.position.set(rec.x, rec.y, rec.z);
             dummy.rotation.set(0, rec.yaw, 0);
@@ -219,10 +228,10 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
   walkMesh.receiveShadow = true;
   collegePad.add(lawnMesh, plazaMesh, walkMesh);
   const syncCollegePad = () => {
-    collegePad.position.set(-6167.9, sampleY(-6167.9, -12111.0), -12138.0);
+    collegePadY = sampleY(-6167.9, -12111.0);
+    collegePad.position.set(-6167.9, collegePadY, -12138.0);
   };
   syncCollegePad();
-  updaters.push(syncCollegePad);
   root.add(collegePad);
 
   lighting?.register?.(root);
@@ -256,7 +265,7 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
     });
   };
 
-  const syncHeights = () => { updaters.forEach(fn => fn()); suppressHeroWhiteBoxes(); };
+  const syncHeights = () => { syncCollegePad(); updaters.forEach(fn => fn()); suppressHeroWhiteBoxes(); };
   window.__syncWave3Heights = syncHeights;
   setTimeout(syncHeights, 2000);
   setTimeout(syncHeights, 6000);

@@ -622,7 +622,7 @@ const SPOT_PLACES = [];
     nanfeng:  { name: '南风广场主雕塑', desc: '城市中心地标 · 凤凰主题广场', wx: 652.3, wz: -1413.4, yaw: 0.34, needSl: false },
     northstation: { name: '运城北站（大西高铁）', desc: '晋派重檐斗拱站房 · 12306 候车大厅', wx: -1210.7, wz: -9332.0, yaw: 0.22, needSl: true },
     airport:  { name: '运城盐湖国际机场', desc: '展翅钛银航站楼 · 可步入出发大厅', wx: 4152.9, wz: -11297.9, yaw: 0.14, needSl: true },
-    hospital: { name: '运城市中心医院', desc: '河东急救医疗中心 · 救护车与防撞通道', wx: 3487.8, wz: -2213.8, yaw: 0.35, needSl: true },
+    hospital: { name: '运城市中心医院', desc: '河东急救医疗中心 · 救护车与防撞通道', wx: 3481.5, wz: -2227.3, yaw: 0.35, needSl: true },
     peoplespark: { name: '运城人民公园', desc: '老城绿肺休闲广场 · 长椅与松林小径', wx: -668.9, wz: -309.0, yaw: 0.0, needSl: false },
     busterminal: { name: '运城中心汽车站', desc: '城际客运枢纽 · 公交停靠区与长椅', wx: -1019.2, wz: -3157.7, yaw: 0.12, needSl: true },
     college: { name: '运城学院', desc: '西北大学城主校区 · 教学楼与图书馆组团', wx: -6167.9, wz: -12111.0, yaw: 0.0, needSl: true }
@@ -657,11 +657,25 @@ const SPOT_PLACES = [];
     if (sp.spawn) { wx = world.spawn.x; wz = world.spawn.z; ctl.yaw = world.spawn.yaw ?? 0; }
     else if (sp.wx !== undefined) { wx = sp.wx; wz = sp.wz; ctl.yaw = sp.yaw ?? 0; }
     else { [wx, wz] = toWorld(sp.lx, sp.lz); ctl.yaw = sp.yaw ?? 0; }
+    if (id === 'guandi' && window.__xz?.spawn) {
+      wx = window.__xz.spawn.x; wz = window.__xz.spawn.z; ctl.yaw = window.__xz.spawn.yaw;
+    }
     window.__cityLandmarks?.tick?.(id);
+    window.__syncWave3Heights?.();
     if (_HERO_BLDGS) _HERO_BLDGS.update(wx, wz);
     pos.set(wx, groundAtW(wx, wz) + 0.1, wz); heading = ctl.yaw + Math.PI;
     player.position.copy(pos); window.__snapCam = true;
-    if (id === 'guandi') { camera.position.set(wx, pos.y + 3, wz + 5); window.__xzEnsure?.(true); }
+    const snapGuandiSpawn = () => {
+      const gs = window.__xz?.spawn;
+      if (id !== 'guandi' || !gs || Math.hypot(pos.x - wx, pos.z - wz) > 6) return;
+      wx = gs.x; wz = gs.z; ctl.yaw = gs.yaw; heading = ctl.yaw + Math.PI;
+      pos.set(wx, groundAtW(wx, wz) + 0.1, wz); player.position.copy(pos); window.__snapCam = true;
+    };
+    if (id === 'guandi') {
+      camera.position.set(wx, pos.y + 3, wz + 5);
+      const xzP = window.__xzEnsure?.(true);
+      if (xzP && typeof xzP.then === 'function') xzP.then(snapGuandiSpawn);
+    }
     const pe = document.getElementById('place'); if (pe) pe.textContent = sp.name;
     tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on');
     showToast(sp.name, sp.desc);
@@ -673,14 +687,16 @@ const SPOT_PLACES = [];
       window.__syncCityAsm?.();
       window.__syncBGradeHeights?.();
       window.__cityLandmarks?.tick?.(id);
+      snapGuandiSpawn();
       if (Math.hypot(pos.x - wx, pos.z - wz) < 1.5) {
         const ny = groundAtW(pos.x, pos.z) + 0.1;
-        if (Math.abs(ny - pos.y) > 0.12 && Math.abs(ny - pos.y) < 120) {
+        if (Math.abs(ny - pos.y) > 0.08 && Math.abs(ny - pos.y) < 200) {
           pos.y = ny;
           player.position.copy(pos);
         }
       }
     };
+    setTimeout(resnapSpot, 400);
     setTimeout(resnapSpot, 1400);
     setTimeout(resnapSpot, 3400);
     setTimeout(() => window.__cityLandmarks?.tick?.(id), 5500);
@@ -824,7 +840,10 @@ function buildFarLOD() {
 // are resident): the player physics below (same speed, radius, gravity, ground and wall push-out as the frame loop) is stepped
 // at a fixed 50 ms for `dist` m along the shot camera's heading on the city tiles; every 10 m the collision ground is checked
 // against the rendered surface (downward ray onto the city meshes). Then the player is left at the end with the chase camera.
-const groundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; const baseH = (CITY && !inN ? CITY.heightAt(x, z) : null) ?? (window.__xzHeightAt && !inN ? window.__xzHeightAt(x, z) : null) ?? (window.__lmDistrictH && !inN ? window.__lmDistrictH(x, z) : null) ?? (window.__slFarHeightAt && !inN ? window.__slFarHeightAt(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
+const baseGroundAtW = (x, z) => { const E = world.extent, inN = x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1; const baseH = (CITY && !inN ? CITY.heightAt(x, z) : null) ?? (window.__xzHeightAt && !inN ? window.__xzHeightAt(x, z) : null) ?? (window.__lmDistrictH && !inN ? window.__lmDistrictH(x, z) : null) ?? (window.__slFarHeightAt && !inN ? window.__slFarHeightAt(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
+window.__yhBaseGroundAt = baseGroundAtW;
+const groundAtW = (x, z) => { const padH = window.__collegePadHeightAt ? window.__collegePadHeightAt(x, z) : null; return padH !== null ? padH : baseGroundAtW(x, z); };
+window.__yhGroundAt = groundAtW;
 window.__walkTest = (kind = 'walk', dist = 200) => {
   if (!shotCam) return { err: 'no shot camera' }; if (!MODES[kind]) kind = 'walk';
   const Mo = MODES[kind], dx = shotCam.t.x - shotCam.p.x, dz = shotCam.t.z - shotCam.p.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
@@ -874,7 +893,7 @@ renderer.setAnimationLoop(() => {
   const M = MODES[mode];
   const bgradeMounted = !!(bgrade && bgrade.isMounted && bgrade.isMounted());
   const E = world.extent, inN = (x, z) => x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1;
-  const groundAt = (x, z) => { const baseH = (CITY && !inN(x, z) ? CITY.heightAt(x, z) : null) ?? (window.__xzHeightAt && !inN(x, z) ? window.__xzHeightAt(x, z) : null) ?? (window.__lmDistrictH && !inN(x, z) ? window.__lmDistrictH(x, z) : null) ?? (window.__slFarHeightAt && !inN(x, z) ? window.__slFarHeightAt(x, z) : null) ?? heightAt(x, z); const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null; return slH !== null ? Math.max(baseH, slH) : baseH; };
+  const groundAt = groundAtW;
   // movement (paused when seated inside a B-grade bus/taxi so pos is not pulled against seatNode)
   if (!bgradeMounted) {
     const { fwd, side, run, jump } = MAPUI && MAPUI.open ? { fwd: 0, side: 0, run: false, jump: false } : ctl.input();   // map-1: full map open = game input paused
