@@ -24,13 +24,16 @@ on:
       flag_shots: { description: 'comma list of shot ids rendered with the flags on (layer b); empty = gate.json shots, else the layer-a list', required: false, default: '' }
       runner: { description: 'runs-on JSON for the render job; empty = ["self-hosted","gpu3070"]', required: false, default: '' }
   push:
-    branches: ['stab-*', 'merge-train-*']
+    # gate-v2 is listed only so that GitHub registers this workflow while it lives on a non-default branch (a dispatch
+    # needs a registered workflow); a push to gate-v2 itself skips every job (see plan.if)
+    branches: ['stab-*', 'merge-train-*', 'gate-v2']
 permissions: { contents: read, actions: read }
 concurrency: { group: "gatev2-${{ inputs.candidate || github.ref }}", cancel-in-progress: true }
 env:
   GATE_SHOTS: 'causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon,causeway_dusk,temple_noon,street_noon,citywide_noon'
 jobs:
   plan:
+    if: github.event_name != 'push' || github.ref_name != 'gate-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
