@@ -21,7 +21,7 @@
 // Draws (one material each, all instanced, CPU-partitioned when the camera moved > 1 m):
 //   1  碱蓬 near   (≤ SM.jp.near ± band): procedural plant per instance — stem + ≤6 ascending branches + 82 terete leaves (camera-
 //                  facing ribbons, ≥ 0.8 px wide), 208 tris; colour from zone (inland bushy ↔ brine sparse) × season.
-//   2  芦苇 near   (≤ SM.lw.near ± band): one culm per instance — culm ribbon + 8 two-ranked drooping blades (flat, twisted,
+//   2  芦苇 near   (≤ SM.lw.near ± band = 6 ± 1.8 m, fade on the clump-centre distance like the clump card): one culm per instance — culm ribbon + 8 two-ranked drooping blades (flat, twisted,
 //                  filiform tips), 76 tris; wind sway ∝ t² (repo wind.js); casts shadows (the only caster).
 //   3  cards       one draw for everything else: 碱蓬 plant cards (mid/far), 芦苇 clump cards (mid/far), plumes on near culms. A card
 //                  = 2 crossed vertical quads + 1 horizontal (top view) quad, picked by view elevation; atlas tiles baked from the
@@ -36,9 +36,9 @@ const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search)
 const num = (k, d) => (Q.get(k) !== null && Q.get(k) !== '' ? +Q.get(k) : d);
 export const SM = {
   jp: { near: num('smjn', 4.5), band: 1.0, cardMax: num('smjc', 420) },
-  lw: { near: num('smln', 8), band: 1.6, cardMax: num('smlc', 600) },
+  lw: { near: num('smln', 6), band: num('smlb', 1.8), cardMax: num('smlc', 600) },
   keep0: num('smk0', 12), keepL0: num('smk1', 400), keepExp: 1.3,                  // distance thinning: keep (keep0/d)^exp beyond keep0
-  season: ({ summer: 0, autumn: 1, winter: 2 })[Q.get('season') || 'autumn'] ?? 1,
+  season: ({ summer: 0, autumn: 1, winter: 2 })[Q.get('season') || 'autumn'] ?? 1,   // default autumn (red 盐地碱蓬 + 芦花; user 2026-12-14)
   wind: Q.get('smwind') !== '0', shadow: Q.get('smshadow') !== '0',
 };
 const SEASON_NAME = ['summer', 'autumn', 'winter'];
@@ -248,11 +248,12 @@ function lwTemplate() {
   g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7); return { g, tris: I.length / 3 };
 }
 const LW_BODY = /* glsl */`
-attribute vec2 aE; attribute vec3 aP; attribute vec3 aS;   // aS = (seed, H, lean angle)
-uniform vec4 uSmLw;   // (near radius, band, clump-centre distance is approximated by the culm's own, -)
+attribute vec2 aE; attribute vec3 aP; attribute vec3 aS; attribute vec3 aC;   // aS = (seed, H, lean angle); aC = clump centre
+uniform vec4 uSmLw;   // (near radius, band, -, -)
 void smCompute( out vec3 P, out vec3 N, out vec3 C, out float F ) {
   float t = position.x, sd = position.y, type = aE.x, k = aE.y, s = aS.x * 97.0, H = aS.y, la = aS.z, d = length( aP - uSmCam );
-  F = 1.0 - smoothstep( uSmLw.x - uSmLw.y, uSmLw.x + uSmLw.y, d ); if ( uSmBake > 0.5 ) F = 1.0;
+  // near↔card fade on the CLUMP-centre distance (same as the clump card) so each clump crossfades as one unit — no density step
+  F = 1.0 - smoothstep( uSmLw.x - uSmLw.y, uSmLw.x + uSmLw.y, length( aC - uSmCam ) ); if ( uSmBake > 0.5 ) F = 1.0;
   float wpx = smWpx( d ), alive = F > 0.0 ? 1.0 : 0.0;
   if ( type < 0.5 ) {   // culm: camera-facing ribbon, Ø ~6 mm tapering
     vec3 A = smCulm( aP, H, la, s, t ), A2 = smCulm( aP, H, la, s, min( t + 0.02, 1.0 ) ), T = normalize( A2 - A + vec3( 0.0, 1e-4, 0.0 ) );
@@ -298,7 +299,7 @@ function cardTemplate() {
 const CARD_VS = /* glsl */`
 attribute vec3 aP; attribute vec4 aA; attribute vec4 aB;
 // kind 0/1 (碱蓬 plant / 芦苇 clump): aA = (seed, scale, tint, -), aB = (tile side, tile top, kind, -)
-// kind 2 (plume on a near culm):      aA = (seed, H, lean angle, -),  aB = (tile, -, 2, -)
+// kind 2 (plume on a near culm):      aA = (seed, H, lean angle, -),  aB = (tile, clump x, 2, clump z)
 uniform vec4 uSmCardF[ 16 ];   // per tile: (frame size m, top-quad height frac, plume h, plume w)
 uniform vec4 uSmJp; uniform vec4 uSmLw; uniform vec3 uSmKeep;   // (碱蓬 keep0, exp, 芦苇 keep0)
 varying vec2 vSmUv; varying float vSmFade; varying float vSmView; varying float vSmKind; varying float vSmTint;
@@ -317,7 +318,7 @@ void smCard( out vec3 P, out vec3 N ) {
     P = tip - ax * ph * 0.10 + ax * ( v * ph ) + sideH * u * pw;   // base of the panicle just below the tip
     N = normalize( vec3( u * sideH.x, 0.6, u * sideH.z ) + ax * 0.3 );
     vSmUv = smTileUv( aB.x, vec2( u + 0.5, v ) );
-    vSmFade = 1.0 - smoothstep( uSmLw.x - uSmLw.y, uSmLw.x + uSmLw.y, d );   // plume follows its near culm
+    vSmFade = 1.0 - smoothstep( uSmLw.x - uSmLw.y, uSmLw.x + uSmLw.y, length( vec3( aB.y, aP.y, aB.w ) - uSmCam ) );   // plume follows its near culm (clump-centre distance)
     vSmView = 1.0; return; }
   // plant / clump card
   float tile = q > 1.5 ? aB.y : aB.x; vec4 f = uSmCardF[ int( aB.x ) ];
@@ -433,14 +434,16 @@ function bakeAtlas(renderer, ctx) {
     setJp(zone, seeds[i], 1); const fr = jpH(zone) * (zone < 0.5 ? 1.5 : 1.45);
     shoot(ts, fr, false, 0.6); shoot(tt, fr, true, 0.6); F[ts].y = 0.62 * jpH(zone) / fr; F[tt].copy(F[ts]); });
   F[12].set(1, 0, 0.30, 0.12); F[13].set(1, 0, 0.26, 0.10); bakeU.uSmCardF.value[12].copy(F[12]); bakeU.uSmCardF.value[13].copy(F[13]);
-  // 芦苇 clump tiles: 20 culms in r 0.42 m, heights 0.75–1.0 of 1.6 m (card scale = clump H / 1.6)
+  // 芦苇 clump tiles: 32 culms in r 0.40 m (= the scatterLuwei mean, 31.4 culms / clump in the lab; 20 made the cards read thinner
+  // than the near culms — a density step at the near/card boundary), heights 0.68–1.0 of 1.6 m, shorter toward the clump edge as
+  // scatterLuwei does (card scale = clump H / 1.6)
   none(jpM);
   T.lw.forEach(([ts, tt], i) => { SEED = 777 + i * 31; const cul = [], plu = []; const lean = rnd() * 6.28;
-    for (let k = 0; k < 20; k++) { const a = rnd() * 6.2832, rr = 0.42 * Math.sqrt(rnd()), H = 1.6 * (0.72 + 0.28 * rnd()), s = rnd(), la = lean + (rnd() - 0.5) * 1.2;
+    for (let k = 0; k < 32; k++) { const a = rnd() * 6.2832, rr = 0.40 * Math.sqrt(rnd()), H = 1.6 * (0.68 + 0.32 * rnd()) * (1 - 0.25 * rr / 0.40), s = rnd(), la = lean + (rnd() - 0.5) * 1.2;
       cul.push(Math.cos(a) * rr, 0, Math.sin(a) * rr, s, H, la); plu.push([Math.cos(a) * rr, 0, Math.sin(a) * rr, s, H, la, 12 + (k % 2)]); }
     const ga = lwM.geometry, n = cul.length / 6, aP = new Float32Array(n * 3), aS = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) { aP.set(cul.slice(k * 6, k * 6 + 3), k * 3); aS.set(cul.slice(k * 6 + 3, k * 6 + 6), k * 3); }
-    ga.setAttribute('aP', new THREE.InstancedBufferAttribute(aP, 3)); ga.setAttribute('aS', new THREE.InstancedBufferAttribute(aS, 3)); ga.instanceCount = n;
+    ga.setAttribute('aP', new THREE.InstancedBufferAttribute(aP, 3)); ga.setAttribute('aS', new THREE.InstancedBufferAttribute(aS, 3)); ga.setAttribute('aC', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); ga.instanceCount = n;
     const gc = pcM.geometry, cP = new Float32Array(n * 3), cA = new Float32Array(n * 4), cB = new Float32Array(n * 4);
     plu.forEach((p, k) => { cP.set(p.slice(0, 3), k * 3); cA.set([p[3], p[4], p[5], 0], k * 4); cB.set([p[6], 0, 2, 0], k * 4); });
     gc.setAttribute('aP', new THREE.InstancedBufferAttribute(cP, 3)); gc.setAttribute('aA', new THREE.InstancedBufferAttribute(cA, 4)); gc.setAttribute('aB', new THREE.InstancedBufferAttribute(cB, 4)); gc.instanceCount = SM.season === 0 ? n : n;
@@ -484,7 +487,7 @@ export function makeSaltmarsh({ jp = [], lw = [], camera, renderer }) {
   // instance buffers
   const mk = (g, defs, n) => { const out = {}; for (const [k, s] of defs) { const a = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); out[k] = a; } return out; };
   const nCulms = lw.reduce((s, c) => s + c.culms.length, 0);
-  const JB = mk(JT.g, [['aP', 3], ['aS', 3]], jp.length), LB = mk(LT.g, [['aP', 3], ['aS', 3]], nCulms);
+  const JB = mk(JT.g, [['aP', 3], ['aS', 3]], jp.length), LB = mk(LT.g, [['aP', 3], ['aS', 3], ['aC', 3]], nCulms);
   const cardCap = jp.length + lw.length + nCulms, CB = mk(CT.g, [['aP', 3], ['aA', 4], ['aB', 4]], cardCap);
   const mJ = new THREE.Mesh(JT.g, jpN.m), mL = new THREE.Mesh(LT.g, lwN.m), mC = new THREE.Mesh(CT.g, cardM);
   if (lwN.d) mL.customDepthMaterial = lwN.d;
@@ -512,12 +515,12 @@ export function makeSaltmarsh({ jp = [], lw = [], camera, renderer }) {
         const z = p[5], set = z < 0.3 ? T.jpIn : z > 0.7 ? T.jpBr : T.jpMid, tl = set[Math.floor(p[3] * 7919) % set.length];
         card(p[0], p[1], p[2], p[3], p[4], fract(p[3] * 13.7), tl[0], tl[1], 0); cj++; } }
     for (let i = 0; i < lw.length; i++) { const cl_ = lw[i], d2 = (cl_.x - c.x) ** 2 + (cl_.y - c.y) ** 2 + (cl_.z - c.z) ** 2;
-      if (d2 < lR0) for (const u of cl_.culms) { LB.aP.array.set([u[0], u[1], u[2]], nl * 3); LB.aS.array.set([u[3], u[4], u[5]], nl * 3); nl++;
-        card(u[0], u[1], u[2], u[3], u[4], u[5], T.plume[Math.floor(u[3] * 1000) % 2], 0, 2); np++; }
+      if (d2 < lR0) for (const u of cl_.culms) { LB.aP.array.set([u[0], u[1], u[2]], nl * 3); LB.aS.array.set([u[3], u[4], u[5]], nl * 3); LB.aC.array.set([cl_.x, cl_.y, cl_.z], nl * 3); nl++;
+        card(u[0], u[1], u[2], u[3], u[4], u[5], T.plume[Math.floor(u[3] * 1000) % 2], cl_.x, 2); CB.aB.array[(nc - 1) * 4 + 3] = cl_.z; np++; }
       if (d2 > lR1 && d2 < lC) { const d = Math.sqrt(d2), ih = fract(Math.sin((cl_.seed * 97 * 0.917 + 0.31) * 127.1 + 311.7) * 43758.5453);
         if (ih > keepAt(d, SM.keepL0) + 0.05) continue;
         const tl = T.lw[Math.floor(cl_.seed * 7919) % 2]; card(cl_.x, cl_.y, cl_.z, cl_.seed, cl_.H / 1.6, fract(cl_.seed * 7.3), tl[0], tl[1], 1); cl++; } }
-    for (const a of [JB.aP, JB.aS, LB.aP, LB.aS, CB.aP, CB.aA, CB.aB]) a.needsUpdate = true;
+    for (const a of [JB.aP, JB.aS, LB.aP, LB.aS, LB.aC, CB.aP, CB.aA, CB.aB]) a.needsUpdate = true;
     JT.g.instanceCount = nj; LT.g.instanceCount = nl; CT.g.instanceCount = nc; mJ.visible = nj > 0; mL.visible = nl > 0; mC.visible = nc > 0;
     Object.assign(stats, { jpNear: nj, lwNear: nl, jpCards: cj, lwCards: cl, plumes: np, tris: nj * JT.tris + nl * LT.tris + nc * CT.tris });
     if (typeof window !== 'undefined') window.__saltmarsh = { ...stats };

@@ -1,6 +1,6 @@
 // veg-saltmarsh lookdev bench (own code, MIT): 运城盐湖 brine pool + shore — 芦苇 belt along the water, red 碱蓬 carpet on the wet
 // crust nearest the brine, green/yellow 碱蓬 patches on the drier crust behind, an earth dyke. Lab only, not a scene.
-// ?cam=n2|m10|m30|f120|a70  ?t=noon|dusk  ?season=summer|autumn|winter  ?sm=0 (asset off)  ?smwind=0  ?smshadow=0  (SM knobs: smjn smln smk0 smjc smlc)
+// ?cam=n2|m10|m30|f120|a70  ?t=noon|dusk  ?season=summer|autumn|winter (default autumn)  ?sm=0 (asset off)  ?smwind=0  ?smshadow=0  (SM knobs: smjn smln smlb smk0 smjc smlc)
 import * as THREE from 'three';
 import { makeSaltmarsh, scatterJianpeng, scatterLuwei, voronoi, paintGroundTint, hash2, SM } from './modules/saltmarsh.js';
 const q = new URLSearchParams(location.search), cam = q.get('cam') || 'm10', T = q.get('t') || 'noon', ON = q.get('sm') !== '0';
