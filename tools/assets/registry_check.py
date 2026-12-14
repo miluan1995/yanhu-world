@@ -7,6 +7,9 @@
                      (sources[].path or textures[].file; stab-1, 2026-12-13)
   --ws DIR   project workspace root for 'ws:' paths (default $YW_WS, else skipped)
 Exit 1 on schema errors or missing commits/files.
+withdrawn (modkit-withdraw-1, 2026-12-13): assets the user withdrew leave `assets` for the top-level `withdrawn` list.
+Each keeps its record plus `withdrawn: {date, by, reason}` and a final history entry; its card is still generated
+(with a withdrawal banner) and README lists it under 已撤出. Its files are not checked (they were deleted).
 dims rule (rules-checks-2): an entry whose `dims` holds any number must say where the numbers come from:
 a `dims_source` field, a 【估】/【待确认】/【推断】 tag in dims or spec, or a spec line citing a source
 (standard code, URL, file, report, named document). Grandfathered ids: tools/assets/dims-allow.txt (<id> <reason>).
@@ -17,7 +20,8 @@ REG = os.path.join(ROOT, 'assets', 'registry')
 REQ = ['id', 'zh', 'category', 'version', 'status', 'branch', 'commit', 'flag', 'sources', 'tris', 'draws', 'textures',
        'lod_m', 'lookdev', 'research', 'report', 'spec', 'gaps', 'history', 'next']
 STAT = {'live_main', 'live_flag', 'branch_only', 'research', 'gap'}
-ZH = {'live_main': 'main 已上线', 'live_flag': 'main 上 flag 后（默认关）', 'branch_only': '仅分支', 'research': '研究/未过', 'gap': '缺口'}
+ZH = {'live_main': 'main 已上线', 'live_flag': 'main 上 flag 后（默认关）', 'branch_only': '仅分支', 'research': '研究/未过', 'gap': '缺口',
+      'withdrawn': '已撤出'}   # withdrawn: only in the top-level `withdrawn` list, never in `assets`
 
 def git(*a):
     return subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True)
@@ -89,6 +93,20 @@ def check(d, ws):
                     if not os.path.exists(os.path.join(ws, p)): miss.append(f'{i}: {k} {p} missing in workspace')
     for k in allow:
         if k not in ids: errs.append(f'dims-allow.txt: {k} is not an asset id (delete the line)')
+    wids = set()
+    for a in d.get('withdrawn', []):
+        i = a.get('id', '?')
+        for k in REQ + ['withdrawn']:
+            if k not in a: errs.append(f'withdrawn {i}: missing field {k}')
+        if a.get('status') != 'withdrawn': errs.append(f'withdrawn {i}: status must be withdrawn')
+        w = a.get('withdrawn') or {}
+        for k in ('date', 'by', 'reason'):
+            if not w.get(k): errs.append(f'withdrawn {i}: withdrawn.{k} missing')
+        h = a.get('history') or []
+        if not h or h[-1].get('v') != a.get('version'): errs.append(f'withdrawn {i}: history last v != version {a.get("version")}')
+        if i in ids: errs.append(f'withdrawn {i}: also listed in assets')
+        if i in wids: errs.append(f'withdrawn {i}: duplicate id')
+        wids.add(i)
     return errs, miss
 
 BIN = re.compile(r'\.(glb|gltf|ktx2|png|jpe?g|webp)$', re.I)
@@ -117,7 +135,9 @@ def tris(a):
     return f'{t.get("hi") if t.get("hi") is not None else "?"} / {t.get("lo") if t.get("lo") is not None else "?"}'
 
 def card(a):
+    w = a.get('withdrawn') if a.get('status') == 'withdrawn' else None
     L = [f'# {a["zh"]} · `{a["id"]}`', '', '> 本卡由 `tools/assets/registry_check.py --write` 从 registry.json 生成；改 JSON，不要手改此卡。', '',
+         *([f'> **已撤出** · {w["date"]} · 批准人 {w["by"]} · 原因：{w["reason"]}', ''] if w else []),
          '| 字段 | 值 |', '|---|---|',
          f'| 类别 | {a["category"]} |', f'| 最新版本 | **{a["version"]}** |', f'| 状态 | {ZH[a["status"]]} (`{a["status"]}`) |',
          f'| main 上版本 | {a.get("live_version") or "—"} |', f'| 分支 / 提交 | {a.get("branch") or "—"} / {a.get("commit") or "—"} |',
@@ -157,6 +177,12 @@ def readme(d):
     order = {'branch_only': 0, 'research': 1, 'live_flag': 2, 'live_main': 3, 'gap': 4}
     for a in sorted(A, key=lambda a: (order[a['status']], a['category'], a['id'])):
         L.append(f'| [{a["zh"]}]({a["id"]}.md) `{a["id"]}` | {a["category"]} | {a["version"]} | {ZH[a["status"]]} | {a.get("branch") or "—"} / {a.get("flag") or "默认"} | {tris(a)} | {a.get("next")} |')
+    W = d.get('withdrawn', [])
+    if W:
+        L += ['', f'## 已撤出（{len(W)}）', '', '| 资产 | 类别 | 版本 | 日期 | 批准人 | 原因 |', '|---|---|---|---|---|---|']
+        for a in sorted(W, key=lambda a: (a['category'], a['id'])):
+            w = a['withdrawn']
+            L.append(f'| [{a["zh"]}]({a["id"]}.md) `{a["id"]}` | {a["category"]} | {a["version"]} | {w["date"]} | {w["by"]} | {w["reason"]} |')
     return '\n'.join(L) + '\n'
 
 def main():
@@ -169,11 +195,11 @@ def main():
     for m in miss: print('MISSING', m)
     un = unregistered(d) if '--unregistered' in sys.argv else []
     for u in un: print('UNREGISTERED', u)
-    print(f'{len(d["assets"])} assets · {len(errs)} errors · {len(miss)} missing' + (f' · {len(un)} unregistered' if '--unregistered' in sys.argv else ''))
+    print(f'{len(d["assets"])} assets' + (f' (+{len(d["withdrawn"])} withdrawn)' if d.get('withdrawn') else '') + f' · {len(errs)} errors · {len(miss)} missing' + (f' · {len(un)} unregistered' if '--unregistered' in sys.argv else ''))
     if '--write' in sys.argv and not errs:
         open(os.path.join(REG, 'README.md'), 'w', encoding='utf-8').write(readme(d))
-        for a in d['assets']: open(os.path.join(REG, a['id'] + '.md'), 'w', encoding='utf-8').write(card(a))
-        print('wrote README.md +', len(d['assets']), 'cards')
+        for a in d['assets'] + d.get('withdrawn', []): open(os.path.join(REG, a['id'] + '.md'), 'w', encoding='utf-8').write(card(a))
+        print('wrote README.md +', len(d['assets']) + len(d.get('withdrawn', [])), 'cards')
     sys.exit(1 if errs or miss or un else 0)
 
 if __name__ == '__main__': main()

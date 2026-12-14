@@ -261,7 +261,7 @@ Python 移植），均为本仓库自写代码。
 撤出原因：kayquer kit-cidade 为巴西低模玩具风（建筑代码里放大 6.5–7 倍），与运城写实 1:1 不符；Poly Haven 长椅像室内长凳、消火栓为美式造型（与国标 SS100 不符）；S3 Trim 贴图来源不明、疑似照片像素。二进制已从仓库删除，代码引用已清除（槽位跳过）。登记见 `assets/registry/registry.json` 的 `withdrawn` 段。
 | 文件 | 原来源（原许可） | 处理 |
 |---|---|---|
-| app/public/models/m4/buildings 下 10 个 *_opt.glb（hospital / escola / universidade / biblioteca / bombeiros / posto_saude / prefeitura / shopping / mercado / loja_esquina） | kayquer/kit-cidade-lowpoly（CC0-1.0） | 已删除；`?wave3=1` 与 `modules/civicbuildings.js` 一并移除（bm.w3_*） |
+| app/public/models/m4/buildings 下 10 个 GLB（hospital、escola、universidade、biblioteca、bombeiros、posto_saude、prefeitura、shopping、mercado、loja_esquina 各一，文件名后缀 _opt） | kayquer/kit-cidade-lowpoly（CC0-1.0） | 已删除；`?wave3=1` 与 `modules/civicbuildings.js` 一并移除（bm.w3_ 开头的 10 件） |
 | `app/public/models/m4/posto_recarga_opt.glb`、`arbustos_opt.glb`、`araucaria_opt.glb` | kayquer/kit-cidade-lowpoly（CC0-1.0） | 已删除（fu.charge_station / ve.shrub_cc0 / ve.tree_cc0；代码早已不加载） |
 | `app/public/models/m4/ponto_onibus_opt.glb`（stab-1 中本无此文件） | kayquer/kit-cidade-lowpoly（CC0-1.0） | 仅撤登记（fu.bus_stop_cc0） |
 | `app/public/models/m4/bench-painted.glb`、`hydrant.lite.glb` | Poly Haven / StarAtNyte1 aether-assets（CC0-1.0） | 已删除；`?glbkit=1` 不再摆放长椅与消火栓（fu.w2_bench_painted / fu.w2_hydrant） |
