@@ -153,6 +153,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PACK_NAME: gatev2-pack-${{ github.run_id }}
       GATE_OUT: ${{ github.workspace }}/gatev2-out
+      NODE_USE_ENV_PROXY: '1'   # node fetch honours HTTPS_PROXY / NO_PROXY if the runner .env sets them (no-op otherwise)
     steps:
       - uses: actions/setup-node@v4
         timeout-minutes: 5

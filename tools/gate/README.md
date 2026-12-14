@@ -45,9 +45,9 @@ e.g. to test a branch that must not be edited.
 
 * `workflow_dispatch`: `base` (default `stab-1`), `candidate` (default: the ref the workflow runs on), `shots` (layer a,
   default = the 12 gate shots), `flags`, `flag_shots`, `runner` (runs-on JSON, default `["self-hosted","gpu3070"]`).
-* `push` to `stab-*` (base = that branch's previous tip) and `merge-train-*` (base = `stab-1`).
-  (`gate-v2` is in the push list only to register the workflow; a push there skips every job.) The workflow must exist on
-  the pushed branch for a push to trigger it. Ordinary development branches are not rendered on push.
+* `push` to `stab-*` (base = that branch's previous tip) and `merge-train-*` (base = `stab-1`). The workflow must exist on
+  the pushed branch for a push to trigger it. Ordinary development branches are not rendered on push. (`gate-v2` is in
+  the push list only so GitHub registers the workflow while it is not on the default branch; a push there skips every job.)
 
 ## Slow link on the 3070 PC
 
