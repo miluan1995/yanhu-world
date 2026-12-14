@@ -1,0 +1,251 @@
+{
+  "version": "blender_l4_park_veg_v2",
+  "atlas_size": [
+    2048,
+    2048
+  ],
+  "tile_size": [
+    512,
+    512
+  ],
+  "color_grade_alignment": "main f2f61a2 veggrade.js (summer olive-green / deep blue-grey shadow tone, no midday washout)",
+  "maps": {
+    "albedo_alpha": "park_veg_v2_c.png",
+    "normal": "park_veg_v2_n.png",
+    "thickness": "park_veg_v2_t.png",
+    "roughness": "park_veg_v2_r.png",
+    "bark_albedo": "bark_pbr_c.png",
+    "bark_normal": "bark_pbr_n.png",
+    "bark_roughness": "bark_pbr_r.png"
+  },
+  "slots": [
+    {
+      "id": "ve.guohuai",
+      "zh_name": "国槐(羽状复叶/行道主树)",
+      "kind": "pinnate_olive",
+      "tree_type": "tree_broad",
+      "grid": {
+        "col": 0,
+        "row": 0
+      },
+      "uv_rect_gltf": {
+        "u0": 0.0,
+        "v0": 0.75,
+        "u1": 0.25,
+        "v1": 1.0
+      },
+      "target_height_m": 8.5,
+      "target_crown_radius_m": 3.4,
+      "glb_file": "glb/ve_guohuai.glb"
+    },
+    {
+      "id": "ve.baila",
+      "zh_name": "白蜡(羽状复叶/清润橄榄)",
+      "kind": "pinnate_ash",
+      "tree_type": "tree_upright",
+      "grid": {
+        "col": 1,
+        "row": 0
+      },
+      "uv_rect_gltf": {
+        "u0": 0.25,
+        "v0": 0.75,
+        "u1": 0.5,
+        "v1": 1.0
+      },
+      "target_height_m": 8.0,
+      "target_crown_radius_m": 3.0,
+      "glb_file": "glb/ve_baila.glb"
+    },
+    {
+      "id": "ve.fatong",
+      "zh_name": "法桐/悬铃木(掌状阔叶)",
+      "kind": "palmate_plane",
+      "tree_type": "tree_wide",
+      "grid": {
+        "col": 2,
+        "row": 0
+      },
+      "uv_rect_gltf": {
+        "u0": 0.5,
+        "v0": 0.75,
+        "u1": 0.75,
+        "v1": 1.0
+      },
+      "target_height_m": 9.5,
+      "target_crown_radius_m": 4.0,
+      "glb_file": "glb/ve_fatong.glb"
+    },
+    {
+      "id": "ve.nvzhen_tree",
+      "zh_name": "大叶女贞(常绿深青乔木)",
+      "kind": "ovate_evergreen",
+      "tree_type": "tree_dense",
+      "grid": {
+        "col": 3,
+        "row": 0
+      },
+      "uv_rect_gltf": {
+        "u0": 0.75,
+        "v0": 0.75,
+        "u1": 1.0,
+        "v1": 1.0
+      },
+      "target_height_m": 6.5,
+      "target_crown_radius_m": 2.6,
+      "glb_file": "glb/ve_nvzhen_tree.glb"
+    },
+    {
+      "id": "ve.chuiliu",
+      "zh_name": "垂柳(滨水垂丝细叶)",
+      "kind": "willow_drape",
+      "tree_type": "tree_weeping",
+      "grid": {
+        "col": 0,
+        "row": 1
+      },
+      "uv_rect_gltf": {
+        "u0": 0.0,
+        "v0": 0.5,
+        "u1": 0.25,
+        "v1": 0.75
+      },
+      "target_height_m": 7.5,
+      "target_crown_radius_m": 3.2,
+      "glb_file": "glb/ve_chuiliu.glb"
+    },
+    {
+      "id": "ve.yinxing",
+      "zh_name": "银杏(夏绿扇形叶簇)",
+      "kind": "ginkgo_fan",
+      "tree_type": "tree_pyramidal",
+      "grid": {
+        "col": 1,
+        "row": 1
+      },
+      "uv_rect_gltf": {
+        "u0": 0.25,
+        "v0": 0.5,
+        "u1": 0.5,
+        "v1": 0.75
+      },
+      "target_height_m": 8.5,
+      "target_crown_radius_m": 2.8,
+      "glb_file": "glb/ve_yinxing.glb"
+    },
+    {
+      "id": "ve.xuesong",
+      "zh_name": "雪松/油松(水平深青针叶盘)",
+      "kind": "cedar_needle",
+      "tree_type": "tree_conifer",
+      "grid": {
+        "col": 2,
+        "row": 1
+      },
+      "uv_rect_gltf": {
+        "u0": 0.5,
+        "v0": 0.5,
+        "u1": 0.75,
+        "v1": 0.75
+      },
+      "target_height_m": 9.0,
+      "target_crown_radius_m": 3.1,
+      "glb_file": "glb/ve_xuesong.glb"
+    },
+    {
+      "id": "ve.hongye_shinan",
+      "zh_name": "红叶石楠(暗红新梢+深橄榄绿篱)",
+      "kind": "photinia_hedge",
+      "tree_type": "shrub_hedge",
+      "grid": {
+        "col": 3,
+        "row": 1
+      },
+      "uv_rect_gltf": {
+        "u0": 0.75,
+        "v0": 0.5,
+        "u1": 1.0,
+        "v1": 0.75
+      },
+      "target_height_m": 1.1,
+      "target_crown_radius_m": 0.75,
+      "glb_file": "glb/ve_hongye_shinan.glb"
+    },
+    {
+      "id": "ve.jinsen_nvzhen",
+      "zh_name": "金森女贞(暗金橄榄绿篱/球)",
+      "kind": "ligustrum_gold",
+      "tree_type": "shrub_ball",
+      "grid": {
+        "col": 0,
+        "row": 2
+      },
+      "uv_rect_gltf": {
+        "u0": 0.0,
+        "v0": 0.25,
+        "u1": 0.25,
+        "v1": 0.5
+      },
+      "target_height_m": 1.0,
+      "target_crown_radius_m": 0.72,
+      "glb_file": "glb/ve_jinsen_nvzhen.glb"
+    },
+    {
+      "id": "ve.maidong",
+      "zh_name": "麦冬(林下深翠弓形线叶丛)",
+      "kind": "maidong_clump",
+      "tree_type": "ground_clump",
+      "grid": {
+        "col": 1,
+        "row": 2
+      },
+      "uv_rect_gltf": {
+        "u0": 0.25,
+        "v0": 0.25,
+        "u1": 0.5,
+        "v1": 0.5
+      },
+      "target_height_m": 0.42,
+      "target_crown_radius_m": 0.45,
+      "glb_file": "glb/ve_maidong.glb"
+    },
+    {
+      "id": "ve.luwei",
+      "zh_name": "盐湖芦苇(灰绿长叶+枯黄羽穗)",
+      "kind": "wetland_reed",
+      "tree_type": "wetland_reed",
+      "grid": {
+        "col": 2,
+        "row": 2
+      },
+      "uv_rect_gltf": {
+        "u0": 0.5,
+        "v0": 0.25,
+        "u1": 0.75,
+        "v1": 0.5
+      },
+      "target_height_m": 2.2,
+      "target_crown_radius_m": 0.85,
+      "glb_file": "glb/ve_luwei.glb"
+    },
+    {
+      "id": "ve.jianpeng",
+      "zh_name": "盐湖碱蓬(耐盐暗紫红+橄榄丛)",
+      "kind": "suaeda_salsa",
+      "tree_type": "wetland_shrub",
+      "grid": {
+        "col": 3,
+        "row": 2
+      },
+      "uv_rect_gltf": {
+        "u0": 0.75,
+        "v0": 0.25,
+        "u1": 1.0,
+        "v1": 0.5
+      },
+      "target_height_m": 0.55,
+      "target_crown_radius_m": 0.52,
+      "glb_file": "glb/ve_jianpeng.glb"
+    }
+  ]
+}

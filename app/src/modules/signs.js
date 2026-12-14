@@ -168,9 +168,12 @@ export function cityFurniture(root, roads, heightAt, lighting) {
 // ---------- 全城 N0 主次干道/支路国标街具全覆盖（单挑/双挑路灯 + 110mm 人行护栏 + 阻车桩） ----------
 // 跳过 JF 已覆盖的解放路 800 m 切片与钟楼 185 m 核心区，自动继承 ?propd=1 与 ?kitv=2 几何与磨损着色器。
 // 拆分 lampKit (400 m 块、保留日影) 与 railKit (300 m 块、关日影以防细竖杆锯齿与压帧率)，靠 FurnKit LOD 均匀覆盖全部 75.4 km 路网。
-export function cityStreetFurniture(root, roads, heightAt, lighting, placement = null, kitLay = null) {
+import { computeOnewayPairs } from './road_pairs.js';
+
+export function cityStreetFurniture(root, roads, heightAt, lighting, placement = null, kitLay = null, busStops = null) {
   if (!Array.isArray(roads) || !roads.length) return null;
   const jfSkip = new Set([JF.a, ...JF.b]);
+  const PAIR = computeOnewayPairs(roads);
   const unrle = (v, n) => {
     const o = new Float32Array(n);
     let i = 0;
@@ -189,8 +192,9 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
 
   let lamps = 0, railBays = 0, bollards = 0;
   const MAX_LAMPS = 6000, MAX_RAILS = 14000, MAX_BOLLARDS = 4000;
-  const canPlacePoint = (x, z, r = 0.75, jClear = 16) => {
+  const canPlacePoint = (x, z, r = 0.75, jClear = 16, busClear = 0) => {
     if (Math.hypot(x, z) < 185) return false;
+    if (busClear > 0 && busStops?.near?.(x, z, busClear)) return false;
     if (!placement) return true;
     return placement.claim({
       x, z, r, tag: 'prop', owner: 'signs.js', allowCore: false, junctionClear: jClear,
@@ -199,6 +203,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
   };
   const canPlaceRail = (mx, mz) => {
     if (Math.hypot(mx, mz) < 185) return false;
+    if (busStops?.near?.(mx, mz, 12)) return false;
     if (!placement) return true;
     const lu = placement.zoneAt?.(mx, mz);
     if (lu && DENY_Z.has(lu)) return false;
@@ -235,7 +240,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
           if (off > pv - 0.35) continue;
           const [x, y, z, tx, tz] = W.at(s), rx = -tz * sd, rz = tx * sd;
           const lx = x + rx * off, lz = z + rz * off;
-          if (canPlacePoint(lx, lz, 0.75, 16)) {
+          if (canPlacePoint(lx, lz, 0.75, 16, 7)) {
             lampKit.add(lamp10, lx, y, lz, Math.atan2(-rz, rx));
             lamps++;
           }
@@ -261,7 +266,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
             if (ob <= pArr[i0] - 0.3) {
               const [x0, y0, z0, tx0, tz0] = W.at(s);
               const bx = x0 + (-tz0 * sd) * ob, bz = z0 + (tx0 * sd) * ob;
-              if (canPlacePoint(bx, bz, 0.55, 14)) {
+              if (canPlacePoint(bx, bz, 0.55, 14, 10)) {
                 lampKit.add(bol, bx, y0, bz, 0);
                 bollards++;
               }
@@ -288,11 +293,13 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
       continue;
     }
 
-    // 非 KITLAY 道路：单行线与支路仅布右侧外缘，防止双幅单行线内侧掉入对向车道
+    // 非 KITLAY 道路：按 roads.js ST1 同一公式夹紧双向单行道并仅布在外侧人行道，防护栏/路灯落入人行道中后部或压站台
     const isMain = r.c === 'trunk' || r.c === 'primary';
     const isSec = r.c === 'secondary';
-    const hw = r.oneway && (r.pw ?? r.w) >= 16 ? 7.5 : ((r.pw ?? r.w) || 10) * 0.5;
-    const sides = (r.oneway || r.c === 'tertiary') ? [1] : [1, -1];
+    const rawHw = ((r.pw ?? r.w) || 10) * 0.5;
+    const P = PAIR.get(r.id);
+    const hw = P ? Math.min(rawHw, P.sep * 0.5 - 0.3) : rawHw;
+    const sides = P ? [-P.side] : ((r.oneway || r.c === 'tertiary') ? [1] : [1, -1]);
     const lampSp = isMain ? 28 : isSec ? 30 : 28;
     const lampItem = (isMain || isSec) ? lamp10 : lamp8;
 
@@ -301,7 +308,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
       for (let s = 16 + ph; s <= W.len - 16 && lamps < MAX_LAMPS; s += lampSp) {
         const [x, y, z, tx, tz] = W.at(s), rx = -tz * sd, rz = tx * sd;
         const lx = x + rx * (hw + 0.48), lz = z + rz * (hw + 0.48);
-        if (canPlacePoint(lx, lz, 0.75, 16)) {
+        if (canPlacePoint(lx, lz, 0.75, 16, 7)) {
           lampKit.add(lampItem, lx, y, lz, Math.atan2(-rz, rx));
           lamps++;
         }
@@ -321,7 +328,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
           } else if ((rel === 18 || rel === 28) && bollards < MAX_BOLLARDS) {
             const [x0, y0, z0, tx0, tz0] = W.at(s);
             const bx = x0 + (-tz0 * sd) * (hw + 0.42), bz = z0 + (tx0 * sd) * (hw + 0.42);
-            if (canPlacePoint(bx, bz, 0.55, 14)) {
+            if (canPlacePoint(bx, bz, 0.55, 14, 10)) {
               lampKit.add(bol, bx, y0, bz, 0);
               bollards++;
             }
@@ -331,7 +338,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
         for (let s = 20; s <= W.len - 20 && bollards < MAX_BOLLARDS; s += 60) {
           const [x0, y0, z0, tx0, tz0] = W.at(s);
           const bx = x0 + (-tz0 * sd) * (hw + 0.42), bz = z0 + (tx0 * sd) * (hw + 0.42);
-          if (canPlacePoint(bx, bz, 0.55, 14)) {
+          if (canPlacePoint(bx, bz, 0.55, 14, 10)) {
             lampKit.add(bol, bx, y0, bz, 0);
             bollards++;
           }

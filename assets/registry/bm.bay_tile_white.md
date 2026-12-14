@@ -9,7 +9,7 @@
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
 | 分支 / 提交 | det-bldg-1 / 520c202 |
-| 开关 | ?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2; merge-train-7) |
+| 开关 | ?bldg2=1 (默认关; R3 &bage=1, R4 &bage=2; merge-train-7); R5 & bage=3 (58c0301, main) |
 | 面数 hi / lo | 0 / 0 |
 | draws | 0 |
 | LOD 距离 (m) | facade_detail_px |

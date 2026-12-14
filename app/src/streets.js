@@ -20,7 +20,8 @@ import { KIT2, loadKitManifest, unifyStreetTemplates, kitStreetLife } from './mo
 import { ITEMS as FURN_ITEMS, FurnKit } from './modules/furniture.js';   // streets-2: CC0 street kit + facade detail (?kit=0 off)
 
 const Q = new URLSearchParams(location.search);
-export const STREETS = Q.get('streets') === '1';
+const _IS_SHOT = !!(Q.get('cam') || Q.get('lookdev') || Q.get('shot'));
+export const STREETS = Q.get('streets') === '1' || (!_IS_SHOT && Q.get('streets') !== '0');
 
 export async function manifest(base) {
   if (!STREETS) return null;

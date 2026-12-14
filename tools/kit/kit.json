@@ -3,24 +3,56 @@
   "about": "运城 modular kit manifest (kit-1). One record per reusable piece: dimensions, variants, texture slot, LOD, triangle/draw budget, where it is implemented today (impl) or 'gap'. Archetype rows say which pieces each street archetype (tools/streets/archetypes.py ARCH) uses. Numbers marked 【估】 are our estimates; every other number names its source in src. Data only — nothing in app/ reads this file yet (kit-2 wires it in behind a flag).",
   "units": "metres, triangles, draw calls",
   "grid": {
-    "src": ["GB/T 50002-2013 §3.1.1 1M=100 mm, §3.1.2 扩大模数 2M/3M/6M…, 分模数 M/10 M/5 M/2, §3.2.2 开间/进深/洞口宜 2nM 3nM, §3.2.3 层高宜 nM", "GB 50352-2019 §3.5.2 (same rule)", "Burgess GDC2013: footprints must be multiples of each other; snap as large as possible; don't tile on all axes"],
+    "src": [
+      "GB/T 50002-2013 §3.1.1 1M=100 mm, §3.1.2 扩大模数 2M/3M/6M…, 分模数 M/10 M/5 M/2, §3.2.2 开间/进深/洞口宜 2nM 3nM, §3.2.3 层高宜 nM",
+      "GB 50352-2019 §3.5.2 (same rule)",
+      "Burgess GDC2013: footprints must be multiples of each other; snap as large as possible; don't tile on all axes"
+    ],
     "M": 0.1,
     "building_h": 0.3,
     "building_v": 0.1,
     "trim": 0.01,
     "street_station": 2.0,
     "street_station_src": "streetkit.js resample(r.p, 2) — every along-street placement already runs on 2 m stations",
-    "bays": [3.3, 3.6, 3.9],
+    "bays": [
+      3.3,
+      3.6,
+      3.9
+    ],
     "bay_legacy": 3.4,
     "bay_legacy_note": "bldgkit / vcwMat / clutter use 3.4 m (not a 3M multiple). Switching to 3.3/3.6 changes every facade → only behind a flag with the street/f1 gate (kit-6).",
-    "storey_res": [2.8, 2.9, 3.0],
+    "storey_res": [
+      2.8,
+      2.9,
+      3.0
+    ],
     "storey_res_note": "住宅层高 ~2.8–3.0 m common, not re-verified (skill realistic-buildings-webgl); code uses 3.0",
-    "storey_shop": [3.9, 4.2, 4.5],
+    "storey_shop": [
+      3.9,
+      4.2,
+      4.5
+    ],
     "storey_shop_note": "【估】 底商 storey; nM rule only"
   },
   "lod": {
     "src": "modules/furniture.js FURN.lod (hi→lo, lo→hidden, m) — kept as the kit standard",
-    "lamp": [140, 2600], "small": [60, 400], "fence": [90, 900], "tree": [55, 400], "facade_detail_px": 2.5
+    "lamp": [
+      140,
+      2600
+    ],
+    "small": [
+      60,
+      400
+    ],
+    "fence": [
+      90,
+      900
+    ],
+    "tree": [
+      55,
+      400
+    ],
+    "facade_detail_px": 2.5
   },
   "budgets": {
     "src": "measured: tiers-1/perf.json MAIN-deaad12 (street_noon 192 calls / 8.68 M tris, f1eye shots 172–274 draws in street-merge-1); streetkit.buildProps segment budget 40 k tris",
@@ -32,83 +64,1658 @@
     "note": "per-100 m caps are kit-1 proposals 【估】 to be confirmed by the first kit-2 GPU run; phone tier (tiers-1 手机) numbers are still pending"
   },
   "atlases": {
-    "kit": {"file": "app/public/tex/streets/kit_c.webp + kit_n.webp", "size": 1024, "status": "exists", "src": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)", "slots": ["road", "paving", "granite", "tact5", "tact3", "steel", "ac", "conc"]},
-    "fac": {"file": "app/public/tex/streets/fac_c.webp + fac_n.webp", "size": 1024, "status": "exists", "src": "CC0 luminance+normal only (white-tiles-03, long-tiles-02, stucco-wall-01, corrugated-metal-panel-01)", "slots": ["tile_w", "tile_l", "stucco", "steel_c"]},
-    "decals": {"file": "app/public/tex/aging/decals_cc0.webp", "size": [1024, 256], "status": "exists", "slots": ["leak1", "leak8", "manhole", "grate"]},
-    "trim": {"file": "app/public/tex/kit/trim_c.ktx2 + trim_n.ktx2", "size": 1024, "status": "gap",
-      "src": ["Olsen GDC2015 Ultimate Trim: one standardized strip layout + 45° normal-map bevels, every material = trim + tileable", "ModKit (CC0): 1.2 cm bevel, 2 m per UV repeat, uniform texel density"],
+    "kit": {
+      "file": "app/public/tex/streets/kit_c.webp + kit_n.webp",
+      "size": 1024,
+      "status": "exists",
+      "src": "CC0 CGBookcase/ambientCG photo tiles (CREDITS streets-2)",
+      "slots": [
+        "road",
+        "paving",
+        "granite",
+        "tact5",
+        "tact3",
+        "steel",
+        "ac",
+        "conc"
+      ]
+    },
+    "fac": {
+      "file": "app/public/tex/streets/fac_c.webp + fac_n.webp",
+      "size": 1024,
+      "status": "exists",
+      "src": "CC0 luminance+normal only (white-tiles-03, long-tiles-02, stucco-wall-01, corrugated-metal-panel-01)",
+      "slots": [
+        "tile_w",
+        "tile_l",
+        "stucco",
+        "steel_c"
+      ]
+    },
+    "decals": {
+      "file": "app/public/tex/aging/decals_cc0.webp",
+      "size": [
+        1024,
+        256
+      ],
+      "status": "exists",
+      "slots": [
+        "leak1",
+        "leak8",
+        "manhole",
+        "grate"
+      ]
+    },
+    "trim": {
+      "file": "app/public/tex/kit/trim_c.ktx2 + trim_n.ktx2",
+      "size": 1024,
+      "status": "gap",
+      "src": [
+        "Olsen GDC2015 Ultimate Trim: one standardized strip layout + 45° normal-map bevels, every material = trim + tileable",
+        "ModKit (CC0): 1.2 cm bevel, 2 m per UV repeat, uniform texel density"
+      ],
       "texel_density_px_per_m": 256,
       "generator": "tools/kit/trim.py (own numpy code, procedural only; kit-3) → KTX2 (basisu/toktx on the GPU runner; transcoder already in app/public/basis)",
-      "rows_px": [["coping", 48], ["slab_band", 32], ["sill", 32], ["tile_45x95", 96], ["tile_45x145", 96], ["mosaic_25", 64], ["brick_red", 96], ["brick_grey", 96], ["render", 96], ["corrugated", 96], ["shutter", 96], ["sign_band", 64], ["bars_011", 64], ["details", 64]]}
+      "rows_px": [
+        [
+          "coping",
+          48
+        ],
+        [
+          "slab_band",
+          32
+        ],
+        [
+          "sill",
+          32
+        ],
+        [
+          "tile_45x95",
+          96
+        ],
+        [
+          "tile_45x145",
+          96
+        ],
+        [
+          "mosaic_25",
+          64
+        ],
+        [
+          "brick_red",
+          96
+        ],
+        [
+          "brick_grey",
+          96
+        ],
+        [
+          "render",
+          96
+        ],
+        [
+          "corrugated",
+          96
+        ],
+        [
+          "shutter",
+          96
+        ],
+        [
+          "sign_band",
+          64
+        ],
+        [
+          "bars_011",
+          64
+        ],
+        [
+          "details",
+          64
+        ]
+      ]
+    }
   },
   "pieces": {
-    "xs.lane": {"cat": "xsec", "zh": "机动车道", "dims": {"w": [3.25, 3.5, 3.75]}, "variants": ["asphalt", "asphalt_patched", "concrete_loc"], "tex": "kit:road", "lod": "ribbon", "tris": {"per_2m": 2}, "draws": 0, "status": "exists", "impl": "app/src/streetkit.js buildSurfaces ribbon('road'); roads.js; markings analytic (saltlake.js detail-1, modules/road.js M1MARKS)", "src": ["CJJ 37 表5.3.2"]},
-    "xs.centre_line": {"cat": "xsec", "zh": "中心线/双黄线", "dims": {"w": [0.15, 0.3]}, "variants": ["double_yellow", "yellow_dash_4_6"], "tex": "analytic", "lod": "shader", "tris": {}, "draws": 0, "status": "partial", "impl": "modules/road.js marksGLSL (盐湖大道 only); city streets: roads.js shader lines", "src": ["GB 5768.3-2009 §4"]},
-    "xs.kerb": {"cat": "xsec", "zh": "路缘石", "dims": {"h": [0.10, 0.20], "profile": "CN 150×300 half-battered"}, "variants": ["walk_side_0.15", "median_0.18"], "tex": "kit:granite", "lod": "sweep", "tris": {"per_2m": 6}, "draws": 0, "status": "exists", "impl": "streetkit.js kerbSweep KERB; joints modules/road.js kerbJointGLSL", "src": ["CJJ 193 §5.5.2"]},
-    "xs.walk": {"cat": "xsec", "zh": "人行道(透水砖)", "dims": {"w": [2.0, 5.0]}, "variants": ["paver_grey", "paver_red_old", "granite_slab"], "tex": "kit:paving", "lod": "ribbon", "tris": {"per_2m": 2}, "draws": 0, "status": "exists", "impl": "streetkit.js ribbon('paving')", "src": ["CJJ 37 表5.3.4"]},
-    "xs.tactile": {"cat": "xsec", "zh": "盲道", "dims": {"w": 0.6, "warn_len": 1.2}, "variants": ["guide", "warning"], "tex": "kit:tact5|tact3", "lod": "ribbon", "tris": {"per_2m": 2}, "draws": 0, "status": "exists", "impl": "streetkit.js ribbon('tact5'/'tact3') 【估 placement】", "src": ["streetkit.js 【估】"]},
-    "xs.forecourt": {"cat": "xsec", "zh": "建筑前区铺装", "dims": {"w": [0, 12]}, "variants": ["paver"], "tex": "kit:paving", "lod": "ribbon", "tris": {"per_2m": 2}, "draws": 0, "status": "exists", "impl": "streetkit.js layout() p > 0 (gen_block.kit_layout)", "src": ["archetypes.PROPS fc_max 12"]},
-    "xs.median": {"cat": "xsec", "zh": "中央分隔带(硬质)", "dims": {"w": [2.0, 6.0]}, "variants": ["concrete_top"], "tex": "kit:conc", "lod": "ribbon", "tris": {"per_2m": 2}, "draws": 0, "status": "exists", "impl": "streetkit.js ribbon('conc') on p < 0", "src": ["CJJ 37 表5.3.5"]},
-    "xs.median_green": {"cat": "xsec", "zh": "中央分车绿带", "dims": {"w": [1.5, 6.0]}, "variants": ["hedge_only", "hedge_trees"], "tex": "procedural turf (veg-grade) + ve.hedge", "lod": "ribbon+cards", "tris": {"per_2m": 2}, "draws": 0, "status": "gap", "impl": "saltlake.js 七彩 median uses M2 hedge cards — not on city streets", "src": ["CJJ 75 §4.2 (<1.5 m → shrubs only)", "运城城管局 2024-10: 机非隔离带/渠化岛 = 红叶石楠/金森女贞绿篱"]},
-    "xs.side_sep": {"cat": "xsec", "zh": "两侧分车带(机非隔离带)", "dims": {"w": [2.0, 4.0]}, "variants": ["hedge_trees"], "tex": "as xs.median_green", "lod": "ribbon+cards", "tris": {"per_2m": 2}, "draws": 0, "status": "gap", "impl": "—", "src": ["CJJ 37 表5.3.5", "CJJ 193 §5.2.4"]},
-    "xs.bike": {"cat": "xsec", "zh": "非机动车道", "dims": {"w": [2.5, 4.5]}, "variants": ["asphalt_marked"], "tex": "kit:road", "lod": "ribbon", "tris": {"per_2m": 2}, "draws": 0, "status": "gap", "impl": "reuse xs.lane ribbon + edge line", "src": ["CJJ 37 §5.3.3", "CJJ 193 §5.3.2"]},
-    "xs.tree_pit": {"cat": "xsec", "zh": "树池", "dims": {"w": 1.2, "offset_from_kerb": [0.75, 1.2]}, "variants": ["cast_iron_grate", "frp_ring"], "tex": "kit:steel", "lod": {"hi": "mesh", "lo": "decal"}, "tris": {"hi": 482, "lo": 2}, "draws": 0, "status": "exists", "impl": "kit_props.glb 'grate' (482 tris — heaviest small prop) via streetkit.buildProps", "src": ["CJJ 75 §4.2 (trunk ≥0.75 m from kerb)", "运城国土空间生态修复规划: 玻璃钢树围 (垣曲) → frp_ring variant"]},
-    "xs.paving_ped": {"cat": "xsec", "zh": "步行街整铺", "dims": {"w": [6, 15]}, "variants": ["granite_slab", "brick_herringbone"], "tex": "trim/kit", "lod": "ribbon", "tris": {"per_2m": 2}, "draws": 0, "status": "gap", "impl": "钟楼广场/盬街 use roads.js + large_grey_tiles", "src": ["archetypes PED"]},
-
-    "fu.lamp_cobra": {"cat": "furniture", "zh": "单挑路灯", "dims": {"h": [8, 10, 12], "arm": 2.45}, "variants": ["h8", "h10", "h12"], "tex": "material colour", "lod": "lamp", "tris": {"hi": 880, "lo": 40}, "draws": 2, "status": "exists", "impl": "modules/furniture.js cobraLamp({ h, arm }) (kit-2 h parameter; default 10.7 = detail-1); det-prop-1 ?propd=1 cobraLampPD (Ø190→80 conical pole, 350×350×18 plate, 4×M24, 24-seg concrete plinth); hi 880 = det-prop-1 R3 propd geometry (R2 832 + 24-seg plinth +48), default-off path still 532", "src": ["CJJ 45-2015 §5.1 布置; S ≤ 3H 截光型"]},
-    "fu.lamp_double": {"cat": "furniture", "zh": "双挑路灯(中央分隔带)", "dims": {"h": [10, 12], "arm": 2.45}, "variants": ["h10", "h12"], "tex": "material colour", "lod": "lamp", "tris": {"hi": 892, "lo": 52}, "draws": 2, "status": "exists", "impl": "modules/furniture.js cobraLamp({ h, double: true }) (kit-2: mirrored arm + head; tris measured in kit-2 REPORT)", "src": ["CJJ 45 中心对称 for 两幅/四幅"]},
-    "fu.lamp_lantern": {"cat": "furniture", "zh": "宫灯杆", "dims": {"h": 10.0}, "variants": ["causeway"], "tex": "vertex colour", "lod": "lamp", "tris": {"hi": 508, "lo": 60}, "draws": 2, "status": "exists", "impl": "modules/furniture.js lanternLamp (盐湖大道)", "src": ["豆包 D2_road/05 measured proportions"]},
-    "fu.lamp_garden": {"cat": "furniture", "zh": "庭院/步行街灯", "dims": {"h": [4, 6]}, "variants": ["post_top", "仿古"], "tex": "material colour", "lod": "small", "tris": {"hi": 300, "lo": 24}, "draws": 2, "status": "gap", "impl": "—", "src": ["CJJ 45 居住区人行道灯 H ≥3.5 m", "archetypes PED lamp_h 4–6"]},
-    "fu.signal_cantilever": {"cat": "furniture", "zh": "悬臂信号灯", "dims": {"h": [6.5, 7.0], "arm": [7, 9]}, "variants": ["arm7", "arm9"], "tex": "material colour", "lod": "lamp", "tris": {"hi": 100, "lo": 24}, "draws": 2, "status": "exists", "impl": "modules/furniture.js signalPole", "src": ["【估】 module-m3c"]},
-    "fu.signal_ped": {"cat": "furniture", "zh": "人行信号灯", "dims": {"h": 3.0}, "variants": ["post"], "tex": "material colour", "lod": "small", "tris": {"hi": 80, "lo": 16}, "draws": 2, "status": "gap", "impl": "—", "src": ["【估】"]},
-    "fu.sign_post": {"cat": "furniture", "zh": "单柱标志", "dims": {"y0": 2.2, "disc": 0.8, "tri": 0.9}, "variants": ["warn", "prohib", "speed", "mand", "guide"], "tex": "canvas faces (GB 5768.2 layout)", "lod": "small", "tris": {"hi": 136, "lo": 40}, "draws": 2, "status": "exists", "impl": "modules/signs.js signPost", "src": ["GB 5768.2-2009"]},
-    "fu.sign_F": {"cat": "furniture", "zh": "悬臂指路标志", "dims": {"clr": 5.5, "panel": [4.0, 2.2]}, "variants": ["guide", "guideG", "tour"], "tex": "canvas", "lod": "lamp", "tris": {"hi": 140, "lo": 26}, "draws": 2, "status": "exists", "impl": "modules/signs.js signF", "src": ["GB 5768.2-2009"]},
-    "fu.sign_gantry": {"cat": "furniture", "zh": "门架标志", "dims": {"span": [20, 40], "clr": 5.5}, "variants": ["guideG"], "tex": "canvas", "lod": "lamp", "tris": {"hi": 400, "lo": 40}, "draws": 2, "status": "gap", "impl": "—", "src": ["GB 5768.2 【估 span】"]},
-    "fu.rail_median": {"cat": "furniture", "zh": "市政隔离护栏", "dims": {"h": 1.1, "panel": 2.5}, "variants": ["champagne_gold_caps"], "tex": "vertex colour", "lod": {"hi": "mesh", "mid": "alpha card (gap)", "lo": "mesh"}, "tris": {"hi": 584, "lo": 36}, "draws": 1, "status": "exists", "impl": "modules/signs.js medianRail (解放路 photo)", "src": ["豆包 F3 解放路/04 measured proportions"], "note": "584 tris per 2.5 m panel = 23 k tris per 100 m → needs a picket alpha-card mid LOD before city-wide use"},
-    "fu.rail_ped": {"cat": "furniture", "zh": "人行道护栏", "dims": {"panel": 2.0, "h": 1.05, "bar": 0.13}, "variants": ["galvanized"], "tex": "kit:steel", "lod": "fence", "tris": {"hi": 216, "lo": 12}, "draws": 0, "status": "exists", "impl": "kit_props.glb 'guardrail' (streetkit merged mesh); also modules/furniture.js railBay 228/24", "src": ["The Base Mesh (CC0)"], "note": "kit-2 ?kitv=2: ONE piece = furniture.js railBay with these dims (216 tris; bar 0.13 = clear gap 110 mm per SJG 166 §15.2.2 / DB11/T 500-2024 §5.1.1.4 (det-prop-1 R3, was 0.16 【估】 / 180 tris), h = the old glb panel), used by streetkit and FurnKit; glb guardrail (189) / railBay default (228) still served when the flag is off"},
-    "fu.wbeam": {"cat": "furniture", "zh": "波形梁护栏", "dims": {"post_sp": 4.0, "beam": [0.31, 0.085]}, "variants": ["Gr-B"], "tex": "vertex colour", "lod": [120, 1200], "tris": {"hi": 152, "lo": 24}, "draws": 1, "status": "exists", "impl": "modules/signs.js wBeam", "src": ["JTG D81 / GB/T 31439.1"]},
-    "fu.bollard": {"cat": "furniture", "zh": "石墩/阻车桩", "dims": {"h": 0.9, "r": 0.1}, "variants": ["concrete", "steel_band"], "tex": "kit:conc", "lod": "small", "tris": {"hi": 150, "lo": 16}, "draws": 0, "status": "exists", "impl": "modules/furniture.js bollard (150/16) and kit_props.glb 'bollard' (262)", "src": ["【估】"], "note": "kit-2 ?kitv=2: ONE piece = furniture.js bollard (150) also in the streetkit merged mesh; glb bollard (262, 0.45×0.6 block) still served when the flag is off (removal after the A/B)"},
-    "fu.fence_xiaoqu": {"cat": "furniture", "zh": "小区围墙栅栏", "dims": {"h": 1.8, "wall": 0.5, "bay": 3.0}, "variants": ["brick_iron"], "tex": "material colour", "lod": "fence", "tris": {"hi": 348, "lo": 24}, "draws": 2, "status": "exists", "impl": "modules/furniture.js fenceBay", "src": ["运城 2019 市政府令第2号 §14 透景围栏", "【估 dims】"]},
-    "fu.bus_stop": {"cat": "furniture", "zh": "公交站亭", "dims": {"l": [6, 12], "h": 2.6}, "variants": ["shelter_6", "shelter_12"], "tex": "trim", "lod": "small", "tris": {"hi": 1200, "lo": 40}, "draws": 2, "status": "gap", "impl": "—", "src": ["【估】 (OSM bus_stop: 2 nodes in bbox)"]},
-    "fu.bin": {"cat": "furniture", "zh": "分类垃圾桶", "dims": {"w": 0.9, "h": 1.0}, "variants": ["pair_green_grey"], "tex": "material colour", "lod": "small", "tris": {"hi": 200, "lo": 12}, "draws": 1, "status": "gap", "impl": "—", "src": ["【估】"]},
-    "fu.planter": {"cat": "furniture", "zh": "花箱", "dims": {"l": [1.2, 2.0]}, "variants": ["stone"], "tex": "material colour", "lod": "small", "tris": {"hi": 60, "lo": 12}, "draws": 1, "status": "exists", "impl": "props.js (钟楼广场 only)", "src": ["【估】"]},
-    "fu.manhole": {"cat": "furniture", "zh": "井盖/雨水箅", "dims": {"d": 0.7}, "variants": ["manhole", "grate"], "tex": "decals:manhole|grate", "lod": "small", "tris": {"hi": 2, "lo": 2}, "draws": 1, "status": "partial", "impl": "decals.js (盬街 only)", "src": ["ambientCG CC0"]},
-
-    "bm.bay_slab": {"cat": "building", "zh": "板楼标准开间", "dims": {"bay": "grid.bays", "storey": "grid.storey_res"}, "variants": ["paint", "tile_45x95", "tile_45x145", "mosaic_25"], "tex": "analytic (bldgkit KIT_GLSL) → trim rows (kit-3)", "lod": "facade_detail_px", "tris": {"per_bay": 0}, "draws": 0, "status": "exists", "impl": "app/src/bldgkit.js slab", "src": ["skill realistic-buildings-webgl B5 tile formats"]},
-    "bm.bay_balcony": {"cat": "building", "zh": "封闭阳台开间", "dims": {"bay": "grid.bays"}, "variants": ["glazed_band"], "tex": "analytic", "lod": "facade_detail_px", "tris": {"per_bay": 0}, "draws": 0, "status": "exists", "impl": "bldgkit.js slab balcony columns", "src": ["豆包 F photos (numbers only)"]},
-    "bm.bay_low_brick": {"cat": "building", "zh": "老式红砖/青砖低层", "dims": {"floors": [1, 4]}, "variants": ["red_brick", "grey_brick", "render"], "tex": "analytic → trim rows brick_red/brick_grey", "lod": "facade_detail_px", "tris": {"per_bay": 0}, "draws": 0, "status": "exists", "impl": "bldgkit.js low", "src": ["KIT_PAL.low (k-means of local photos)"]},
-    "bm.bay_tile_white": {"cat": "building", "zh": "2000s 白瓷砖住宅", "dims": {"tile": [0.045, 0.095]}, "variants": ["white", "cream"], "tex": "fac:tile_w → trim tile rows", "lod": "facade_detail_px", "tris": {"per_bay": 0}, "draws": 0, "status": "partial", "impl": "streetkit.streetDetail aDet=1 (street blocks only)", "src": ["skill B5"]},
-    "bm.shop_bay": {"cat": "building", "zh": "底商门头", "dims": {"sign_h_max": 2.0, "sign_zone": "一层门楣以上、二层窗下"}, "variants": ["glass_front", "shutter"], "tex": "analytic sign band (no text)", "lod": "facade_detail_px", "tris": {"per_bay": 0}, "draws": 0, "status": "exists", "impl": "bldgkit.js shop; facades.js shop row; clutter.js sign boards", "src": ["运城市政府令第2号(2019) §12 牌匾平行立面、宽不超两侧墙、门楣以下不设", "运城 2018 公报征求意见稿 §14 牌面高 ≤2 m (draft)"]},
-    "bm.floor_band": {"cat": "building", "zh": "楼层带/滴水", "dims": {"h": [0.1, 0.3]}, "variants": ["paint", "tile"], "tex": "trim:slab_band", "lod": "facade_detail_px", "tris": {"per_bay": 0}, "draws": 0, "status": "exists", "impl": "bldgkit.js floor-slab bands", "src": ["Olsen trim / skill B4 1–2 cm lit edge"]},
-    "bm.corner_run": {"cat": "building", "zh": "墙段转角规则", "dims": {"n": "round(L/bay)"}, "variants": [], "tex": "—", "lod": "LOD0=LOD1 same u", "tris": {}, "draws": 0, "status": "gap", "impl": "skill A6 (streets-gl WallsBuilder rule), not in code", "src": ["skill realistic-buildings-webgl A6"]},
-    "bm.burglar_bar": {"cat": "building", "zh": "防盗窗", "dims": {"bar_sp": 0.11, "proj": [0, 0.15]}, "variants": ["flush_inset", "cage_015"], "tex": "shader bars + instanced cage near", "lod": "2 px fade", "tris": {"hi_cage": 300}, "draws": 1, "status": "partial", "impl": "bldgkit.js low paints 6 bars/0.4 bay (wrong spacing)", "src": ["skill A5 (GB 50352 ≤0.11 m)", "运城市政府令第2号(2019) §11(二) 防盗网平镶内嵌或隐形 → main streets flush (inferred)"]},
-    "bm.ac_unit": {"cat": "building", "zh": "空调外机", "dims": {"w": [0.78, 0.95], "h": [0.54, 0.7], "d": [0.24, 0.41]}, "variants": ["1p", "2p", "cover_box"], "tex": "kit:ac", "lod": "camera ring (KIT_R 220 m)", "tris": {"hi": 467, "lo": 12}, "draws": 1, "status": "exists", "impl": "bldgkit.js kitProps (instanced boxes) + kit_props.glb 'ac' (streets)", "src": ["skill Chinese residential numbers", "运城市政府令第2号(2019) §11(三) 空调外机统一样式美化遮挡 → cover_box variant (inferred)"]},
-    "bm.roof_kit": {"cat": "building", "zh": "屋顶部件", "dims": {}, "variants": ["parapet", "gable_硬山", "gable_悬山", "stair_house", "water_tank", "solar_heater", "lift_room", "steel_shed_彩钢"], "tex": "roofs.js aRoof", "lod": "merged in roof chunk", "tris": {}, "draws": 0, "status": "partial", "impl": "app/src/roofs.js (彩钢 shed missing, skill B2)", "src": ["roofs.js r13", "skill B2"]},
-    "bm.clutter": {"cat": "building", "zh": "立面杂物(落水管/招牌/雨棚/电线)", "dims": {}, "variants": ["downpipe", "sign_board", "awning", "cable"], "tex": "colour", "lod": "R 260 m around 钟楼", "tris": {}, "draws": 4, "status": "exists", "impl": "app/src/clutter.js (钟楼 only)", "src": ["【估】"]},
-
-    "ve.guohuai": {"cat": "vegetation", "zh": "国槐(行道树)", "dims": {"dbh": 0.15, "clear_stem": 2.8, "crown": 3.0}, "variants": ["young_dbh15", "mature"], "tex": "M2 crown cards + bark", "lod": "tree", "tris": {"hi": 308, "lo": 0}, "draws": 2, "status": "partial", "impl": "modules/kitv.js kitTrees under ?kitv=2 (vegetation.js treeTrunk + leafCrownLobed with the 2024 spec; own leaf card)", "src": ["运城园林绿化服务中心 2024 补栽采购(ccgp 2024-11-27): 国槐 胸径15cm 分枝点2.8m 冠幅3m", "跨湖大道 2700 株国槐 (运城晚报 2023-04, 转载)", "运城学院学报 2011 摘要: main street trees Sophora japonica, Platanus orientalis, Ligustrum lucidum…"]},
-    "ve.baila": {"cat": "vegetation", "zh": "白蜡", "dims": {"clear_stem": [2.5, 2.8]}, "variants": ["young"], "tex": "M2", "lod": "tree", "tris": {"hi": 350, "lo": 24}, "draws": 3, "status": "gap", "impl": "M2 preset", "src": ["魏风街绿化 2024-04 (运城晚报): 国槐、白蜡、大叶女贞、红叶石楠", "高志英等(运城农职院) 16 种行道树含白蜡 (摘要)"]},
-    "ve.fatong": {"cat": "vegetation", "zh": "法桐/悬铃木", "dims": {}, "variants": ["pollarded", "mature"], "tex": "procedural lobes", "lod": "tree", "tris": {"hi": 900, "lo": 40}, "draws": 3, "status": "partial", "impl": "app/src/props.js planeTree (钟楼广场 only)", "src": ["运城城乡建设志: 工农路 1978–83 更新为法桐; 运临路法桐 (高志英等)"]},
-    "ve.nvzhen_tree": {"cat": "vegetation", "zh": "大叶女贞(常绿乔木)", "dims": {}, "variants": ["single", "multi_stem"], "tex": "M2", "lod": "tree", "tris": {"hi": 350, "lo": 24}, "draws": 3, "status": "gap", "impl": "M2 preset", "src": ["运城城管局 2024-10-14 补栽: 大叶女贞树、红叶石楠树…", "运城学院学报 2011 Ligustrum lucidum"]},
-    "ve.hedge": {"cat": "vegetation", "zh": "绿篱(红叶石楠/金森女贞)", "dims": {"h": [0.6, 1.0]}, "variants": ["hongye_shinan", "jinsen_nvzhen", "ball_1m"], "tex": "M2 hedgeCard", "lod": [70, 120], "tris": {"per_m": 40}, "draws": 1, "status": "partial", "impl": "modules/vegetation.js M2.hedgeCard (causeway)", "src": ["运城城管局 2024-10-14: 红叶石楠绿篱、金森女贞绿篱、球类", "ccgp 2024: 红叶石楠 高60cm 冠幅25cm; 红叶石楠球 冠幅1–1.2 m"]},
-    "ve.turf": {"cat": "vegetation", "zh": "草坪/麦冬", "dims": {"cut": [0.04, 0.07]}, "variants": ["lawn_mix", "maidong"], "tex": "grass.js + veg-grade", "lod": "≤9 m blades", "tris": {}, "draws": 1, "status": "exists", "impl": "modules/grass.js, modules/veggrade.js", "src": ["research/nature-refs/VEG.md §5"]},
-    "ve.lowpoly_far": {"cat": "vegetation", "zh": "远景低模树", "dims": {}, "variants": [], "tex": "vertex colour", "lod": "city LOD0 tiles", "tris": {"hi": 30}, "draws": 2, "status": "exists", "impl": "app/src/city.js streetKit trees (5-sided trunk + 20-face crown)", "src": ["city-4"]}
+    "xs.lane": {
+      "cat": "xsec",
+      "zh": "机动车道",
+      "dims": {
+        "w": [
+          3.25,
+          3.5,
+          3.75
+        ]
+      },
+      "variants": [
+        "asphalt",
+        "asphalt_patched",
+        "concrete_loc"
+      ],
+      "tex": "kit:road",
+      "lod": "ribbon",
+      "tris": {
+        "per_2m": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "app/src/streetkit.js buildSurfaces ribbon('road'); roads.js; markings analytic (saltlake.js detail-1, modules/road.js M1MARKS)",
+      "src": [
+        "CJJ 37 表5.3.2"
+      ]
+    },
+    "xs.centre_line": {
+      "cat": "xsec",
+      "zh": "中心线/双黄线",
+      "dims": {
+        "w": [
+          0.15,
+          0.3
+        ]
+      },
+      "variants": [
+        "double_yellow",
+        "yellow_dash_4_6"
+      ],
+      "tex": "analytic",
+      "lod": "shader",
+      "tris": {},
+      "draws": 0,
+      "status": "partial",
+      "impl": "modules/road.js marksGLSL (盐湖大道 only); city streets: roads.js shader lines",
+      "src": [
+        "GB 5768.3-2009 §4"
+      ]
+    },
+    "xs.kerb": {
+      "cat": "xsec",
+      "zh": "路缘石",
+      "dims": {
+        "h": [
+          0.1,
+          0.2
+        ],
+        "profile": "CN 150×300 half-battered"
+      },
+      "variants": [
+        "walk_side_0.15",
+        "median_0.18"
+      ],
+      "tex": "kit:granite",
+      "lod": "sweep",
+      "tris": {
+        "per_2m": 6
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "streetkit.js kerbSweep KERB; joints modules/road.js kerbJointGLSL",
+      "src": [
+        "CJJ 193 §5.5.2"
+      ]
+    },
+    "xs.walk": {
+      "cat": "xsec",
+      "zh": "人行道(透水砖)",
+      "dims": {
+        "w": [
+          2.0,
+          5.0
+        ]
+      },
+      "variants": [
+        "paver_grey",
+        "paver_red_old",
+        "granite_slab"
+      ],
+      "tex": "kit:paving",
+      "lod": "ribbon",
+      "tris": {
+        "per_2m": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "streetkit.js ribbon('paving')",
+      "src": [
+        "CJJ 37 表5.3.4"
+      ]
+    },
+    "xs.tactile": {
+      "cat": "xsec",
+      "zh": "盲道",
+      "dims": {
+        "w": 0.6,
+        "warn_len": 1.2
+      },
+      "variants": [
+        "guide",
+        "warning"
+      ],
+      "tex": "kit:tact5|tact3",
+      "lod": "ribbon",
+      "tris": {
+        "per_2m": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "streetkit.js ribbon('tact5'/'tact3') 【估 placement】",
+      "src": [
+        "streetkit.js 【估】"
+      ]
+    },
+    "xs.forecourt": {
+      "cat": "xsec",
+      "zh": "建筑前区铺装",
+      "dims": {
+        "w": [
+          0,
+          12
+        ]
+      },
+      "variants": [
+        "paver"
+      ],
+      "tex": "kit:paving",
+      "lod": "ribbon",
+      "tris": {
+        "per_2m": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "streetkit.js layout() p > 0 (gen_block.kit_layout)",
+      "src": [
+        "archetypes.PROPS fc_max 12"
+      ]
+    },
+    "xs.median": {
+      "cat": "xsec",
+      "zh": "中央分隔带(硬质)",
+      "dims": {
+        "w": [
+          2.0,
+          6.0
+        ]
+      },
+      "variants": [
+        "concrete_top"
+      ],
+      "tex": "kit:conc",
+      "lod": "ribbon",
+      "tris": {
+        "per_2m": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "streetkit.js ribbon('conc') on p < 0",
+      "src": [
+        "CJJ 37 表5.3.5"
+      ]
+    },
+    "xs.median_green": {
+      "cat": "xsec",
+      "zh": "中央分车绿带",
+      "dims": {
+        "w": [
+          1.5,
+          6.0
+        ]
+      },
+      "variants": [
+        "hedge_only",
+        "hedge_trees"
+      ],
+      "tex": "procedural turf (veg-grade) + ve.hedge",
+      "lod": "ribbon+cards",
+      "tris": {
+        "per_2m": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "app/src/modules/xsec_kit.js + streetkit.js (turf + hedgeBand)",
+      "src": [
+        "CJJ 75 §4.2 (<1.5 m → shrubs only)",
+        "运城城管局 2024-10: 机非隔离带/渠化岛 = 红叶石楠/金森女贞绿篱"
+      ]
+    },
+    "xs.side_sep": {
+      "cat": "xsec",
+      "zh": "两侧分车带(机非隔离带)",
+      "dims": {
+        "w": [
+          2.0,
+          4.0
+        ]
+      },
+      "variants": [
+        "hedge_trees"
+      ],
+      "tex": "as xs.median_green",
+      "lod": "ribbon+cards",
+      "tris": {
+        "per_2m": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "app/src/modules/xsec_kit.js + streetkit.js (sep + dual kerb + hedge)",
+      "src": [
+        "CJJ 37 表5.3.5",
+        "CJJ 193 §5.2.4"
+      ]
+    },
+    "xs.bike": {
+      "cat": "xsec",
+      "zh": "非机动车道",
+      "dims": {
+        "w": [
+          2.5,
+          4.5
+        ]
+      },
+      "variants": [
+        "asphalt_marked"
+      ],
+      "tex": "kit:road",
+      "lod": "ribbon",
+      "tris": {
+        "per_2m": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "app/src/modules/xsec_kit.js + streetkit.js (marked bike ribbon)",
+      "src": [
+        "CJJ 37 §5.3.3",
+        "CJJ 193 §5.3.2"
+      ]
+    },
+    "xs.tree_pit": {
+      "cat": "xsec",
+      "zh": "树池",
+      "dims": {
+        "w": 1.2,
+        "offset_from_kerb": [
+          0.75,
+          1.2
+        ]
+      },
+      "variants": [
+        "cast_iron_grate",
+        "frp_ring"
+      ],
+      "tex": "kit:steel",
+      "lod": {
+        "hi": "mesh",
+        "lo": "decal"
+      },
+      "tris": {
+        "hi": 482,
+        "lo": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "kit_props.glb 'grate' (482 tris — heaviest small prop) via streetkit.buildProps",
+      "src": [
+        "CJJ 75 §4.2 (trunk ≥0.75 m from kerb)",
+        "运城国土空间生态修复规划: 玻璃钢树围 (垣曲) → frp_ring variant"
+      ]
+    },
+    "xs.paving_ped": {
+      "cat": "xsec",
+      "zh": "步行街整铺",
+      "dims": {
+        "w": [
+          6,
+          15
+        ]
+      },
+      "variants": [
+        "granite_slab",
+        "brick_herringbone"
+      ],
+      "tex": "trim/kit",
+      "lod": "ribbon",
+      "tris": {
+        "per_2m": 2
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "app/src/modules/xsec_kit.js + streetkit.js (granite_slab / brick_herringbone)",
+      "src": [
+        "archetypes PED"
+      ]
+    },
+    "fu.lamp_cobra": {
+      "cat": "furniture",
+      "zh": "单挑路灯",
+      "dims": {
+        "h": [
+          8,
+          10,
+          12
+        ],
+        "arm": 2.45
+      },
+      "variants": [
+        "h8",
+        "h10",
+        "h12"
+      ],
+      "tex": "material colour",
+      "lod": "lamp",
+      "tris": {
+        "hi": 880,
+        "lo": 40
+      },
+      "draws": 2,
+      "status": "exists",
+      "impl": "modules/furniture.js cobraLamp({ h, arm }) (kit-2 h parameter; default 10.7 = detail-1); det-prop-1 ?propd=1 cobraLampPD (Ø190→80 conical pole, 350×350×18 plate, 4×M24, 24-seg concrete plinth); hi 880 = det-prop-1 R3 propd geometry (R2 832 + 24-seg plinth +48), default-off path still 532",
+      "src": [
+        "CJJ 45-2015 §5.1 布置; S ≤ 3H 截光型"
+      ]
+    },
+    "fu.lamp_double": {
+      "cat": "furniture",
+      "zh": "双挑路灯(中央分隔带)",
+      "dims": {
+        "h": [
+          10,
+          12
+        ],
+        "arm": 2.45
+      },
+      "variants": [
+        "h10",
+        "h12"
+      ],
+      "tex": "material colour",
+      "lod": "lamp",
+      "tris": {
+        "hi": 892,
+        "lo": 52
+      },
+      "draws": 2,
+      "status": "exists",
+      "impl": "modules/furniture.js cobraLamp({ h, double: true }) (kit-2: mirrored arm + head; tris measured in kit-2 REPORT)",
+      "src": [
+        "CJJ 45 中心对称 for 两幅/四幅"
+      ]
+    },
+    "fu.lamp_lantern": {
+      "cat": "furniture",
+      "zh": "宫灯杆",
+      "dims": {
+        "h": 10.0
+      },
+      "variants": [
+        "causeway"
+      ],
+      "tex": "vertex colour",
+      "lod": "lamp",
+      "tris": {
+        "hi": 508,
+        "lo": 60
+      },
+      "draws": 2,
+      "status": "exists",
+      "impl": "modules/furniture.js lanternLamp (盐湖大道)",
+      "src": [
+        "豆包 D2_road/05 measured proportions"
+      ]
+    },
+    "fu.lamp_garden": {
+      "cat": "furniture",
+      "zh": "庭院/步行街灯",
+      "dims": {
+        "h": [
+          4,
+          6
+        ]
+      },
+      "variants": [
+        "post_top",
+        "仿古"
+      ],
+      "tex": "material colour",
+      "lod": "small",
+      "tris": {
+        "hi": 300,
+        "lo": 24
+      },
+      "draws": 2,
+      "status": "gap",
+      "impl": "—",
+      "src": [
+        "CJJ 45 居住区人行道灯 H ≥3.5 m",
+        "archetypes PED lamp_h 4–6"
+      ]
+    },
+    "fu.signal_cantilever": {
+      "cat": "furniture",
+      "zh": "悬臂信号灯",
+      "dims": {
+        "h": [
+          6.5,
+          7.0
+        ],
+        "arm": [
+          7,
+          9
+        ]
+      },
+      "variants": [
+        "arm7",
+        "arm9"
+      ],
+      "tex": "material colour",
+      "lod": "lamp",
+      "tris": {
+        "hi": 100,
+        "lo": 24
+      },
+      "draws": 2,
+      "status": "exists",
+      "impl": "modules/furniture.js signalPole",
+      "src": [
+        "【估】 module-m3c"
+      ]
+    },
+    "fu.signal_ped": {
+      "cat": "furniture",
+      "zh": "人行信号灯",
+      "dims": {
+        "h": 3.0
+      },
+      "variants": [
+        "post"
+      ],
+      "tex": "material colour",
+      "lod": "small",
+      "tris": {
+        "hi": 80,
+        "lo": 16
+      },
+      "draws": 2,
+      "status": "gap",
+      "impl": "—",
+      "src": [
+        "【估】"
+      ]
+    },
+    "fu.sign_post": {
+      "cat": "furniture",
+      "zh": "单柱标志",
+      "dims": {
+        "y0": 2.2,
+        "disc": 0.8,
+        "tri": 0.9
+      },
+      "variants": [
+        "warn",
+        "prohib",
+        "speed",
+        "mand",
+        "guide"
+      ],
+      "tex": "canvas faces (GB 5768.2 layout)",
+      "lod": "small",
+      "tris": {
+        "hi": 136,
+        "lo": 40
+      },
+      "draws": 2,
+      "status": "exists",
+      "impl": "modules/signs.js signPost",
+      "src": [
+        "GB 5768.2-2009"
+      ]
+    },
+    "fu.sign_F": {
+      "cat": "furniture",
+      "zh": "悬臂指路标志",
+      "dims": {
+        "clr": 5.5,
+        "panel": [
+          4.0,
+          2.2
+        ]
+      },
+      "variants": [
+        "guide",
+        "guideG",
+        "tour"
+      ],
+      "tex": "canvas",
+      "lod": "lamp",
+      "tris": {
+        "hi": 140,
+        "lo": 26
+      },
+      "draws": 2,
+      "status": "exists",
+      "impl": "modules/signs.js signF",
+      "src": [
+        "GB 5768.2-2009"
+      ]
+    },
+    "fu.sign_gantry": {
+      "cat": "furniture",
+      "zh": "门架标志",
+      "dims": {
+        "span": [
+          20,
+          40
+        ],
+        "clr": 5.5
+      },
+      "variants": [
+        "guideG"
+      ],
+      "tex": "canvas",
+      "lod": "lamp",
+      "tris": {
+        "hi": 400,
+        "lo": 40
+      },
+      "draws": 2,
+      "status": "gap",
+      "impl": "—",
+      "src": [
+        "GB 5768.2 【估 span】"
+      ]
+    },
+    "fu.rail_median": {
+      "cat": "furniture",
+      "zh": "市政隔离护栏",
+      "dims": {
+        "h": 1.1,
+        "panel": 2.5
+      },
+      "variants": [
+        "champagne_gold_caps"
+      ],
+      "tex": "vertex colour",
+      "lod": {
+        "hi": "mesh",
+        "mid": "alpha card (gap)",
+        "lo": "mesh"
+      },
+      "tris": {
+        "hi": 584,
+        "lo": 36
+      },
+      "draws": 1,
+      "status": "exists",
+      "impl": "modules/signs.js medianRail (解放路 photo)",
+      "src": [
+        "豆包 F3 解放路/04 measured proportions"
+      ],
+      "note": "584 tris per 2.5 m panel = 23 k tris per 100 m → needs a picket alpha-card mid LOD before city-wide use"
+    },
+    "fu.rail_ped": {
+      "cat": "furniture",
+      "zh": "人行道护栏",
+      "dims": {
+        "panel": 2.0,
+        "h": 1.05,
+        "bar": 0.13
+      },
+      "variants": [
+        "galvanized"
+      ],
+      "tex": "kit:steel",
+      "lod": "fence",
+      "tris": {
+        "hi": 216,
+        "lo": 12
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "kit_props.glb 'guardrail' (streetkit merged mesh); also modules/furniture.js railBay 228/24",
+      "src": [
+        "The Base Mesh (CC0)"
+      ],
+      "note": "kit-2 ?kitv=2: ONE piece = furniture.js railBay with these dims (216 tris; bar 0.13 = clear gap 110 mm per SJG 166 §15.2.2 / DB11/T 500-2024 §5.1.1.4 (det-prop-1 R3, was 0.16 【估】 / 180 tris), h = the old glb panel), used by streetkit and FurnKit; glb guardrail (189) / railBay default (228) still served when the flag is off"
+    },
+    "fu.wbeam": {
+      "cat": "furniture",
+      "zh": "波形梁护栏",
+      "dims": {
+        "post_sp": 4.0,
+        "beam": [
+          0.31,
+          0.085
+        ]
+      },
+      "variants": [
+        "Gr-B"
+      ],
+      "tex": "vertex colour",
+      "lod": [
+        120,
+        1200
+      ],
+      "tris": {
+        "hi": 152,
+        "lo": 24
+      },
+      "draws": 1,
+      "status": "exists",
+      "impl": "modules/signs.js wBeam",
+      "src": [
+        "JTG D81 / GB/T 31439.1"
+      ]
+    },
+    "fu.bollard": {
+      "cat": "furniture",
+      "zh": "石墩/阻车桩",
+      "dims": {
+        "h": 0.9,
+        "r": 0.1
+      },
+      "variants": [
+        "concrete",
+        "steel_band"
+      ],
+      "tex": "kit:conc",
+      "lod": "small",
+      "tris": {
+        "hi": 150,
+        "lo": 16
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "modules/furniture.js bollard (150/16) and kit_props.glb 'bollard' (262)",
+      "src": [
+        "【估】"
+      ],
+      "note": "kit-2 ?kitv=2: ONE piece = furniture.js bollard (150) also in the streetkit merged mesh; glb bollard (262, 0.45×0.6 block) still served when the flag is off (removal after the A/B)"
+    },
+    "fu.fence_xiaoqu": {
+      "cat": "furniture",
+      "zh": "小区围墙栅栏",
+      "dims": {
+        "h": 1.8,
+        "wall": 0.5,
+        "bay": 3.0
+      },
+      "variants": [
+        "brick_iron"
+      ],
+      "tex": "material colour",
+      "lod": "fence",
+      "tris": {
+        "hi": 348,
+        "lo": 24
+      },
+      "draws": 2,
+      "status": "exists",
+      "impl": "modules/furniture.js fenceBay",
+      "src": [
+        "运城 2019 市政府令第2号 §14 透景围栏",
+        "【估 dims】"
+      ]
+    },
+    "fu.bus_stop": {
+      "cat": "furniture",
+      "zh": "公交站亭",
+      "dims": {
+        "l": [
+          6,
+          12
+        ],
+        "h": 2.6
+      },
+      "variants": [
+        "shelter_6",
+        "shelter_12"
+      ],
+      "tex": "trim",
+      "lod": "small",
+      "tris": {
+        "hi": 1200,
+        "lo": 40
+      },
+      "draws": 2,
+      "status": "gap",
+      "impl": "—",
+      "src": [
+        "【估】 (OSM bus_stop: 2 nodes in bbox)"
+      ]
+    },
+    "fu.bin": {
+      "cat": "furniture",
+      "zh": "分类垃圾桶",
+      "dims": {
+        "w": 0.9,
+        "h": 1.0
+      },
+      "variants": [
+        "pair_green_grey"
+      ],
+      "tex": "material colour",
+      "lod": "small",
+      "tris": {
+        "hi": 200,
+        "lo": 12
+      },
+      "draws": 1,
+      "status": "gap",
+      "impl": "—",
+      "src": [
+        "【估】"
+      ]
+    },
+    "fu.planter": {
+      "cat": "furniture",
+      "zh": "花箱",
+      "dims": {
+        "l": [
+          1.2,
+          2.0
+        ]
+      },
+      "variants": [
+        "stone"
+      ],
+      "tex": "material colour",
+      "lod": "small",
+      "tris": {
+        "hi": 60,
+        "lo": 12
+      },
+      "draws": 1,
+      "status": "exists",
+      "impl": "props.js (钟楼广场 only)",
+      "src": [
+        "【估】"
+      ]
+    },
+    "fu.manhole": {
+      "cat": "furniture",
+      "zh": "井盖/雨水箅",
+      "dims": {
+        "d": 0.7
+      },
+      "variants": [
+        "manhole",
+        "grate"
+      ],
+      "tex": "decals:manhole|grate",
+      "lod": "small",
+      "tris": {
+        "hi": 2,
+        "lo": 2
+      },
+      "draws": 1,
+      "status": "partial",
+      "impl": "decals.js (盬街 only)",
+      "src": [
+        "ambientCG CC0"
+      ]
+    },
+    "bm.bay_slab": {
+      "cat": "building",
+      "zh": "板楼标准开间",
+      "dims": {
+        "bay": "grid.bays",
+        "storey": "grid.storey_res"
+      },
+      "variants": [
+        "paint",
+        "tile_45x95",
+        "tile_45x145",
+        "mosaic_25"
+      ],
+      "tex": "analytic (bldgkit KIT_GLSL) → trim rows (kit-3)",
+      "lod": "facade_detail_px",
+      "tris": {
+        "per_bay": 0
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "app/src/bldgkit.js slab",
+      "src": [
+        "skill realistic-buildings-webgl B5 tile formats"
+      ]
+    },
+    "bm.bay_balcony": {
+      "cat": "building",
+      "zh": "封闭阳台开间",
+      "dims": {
+        "bay": "grid.bays"
+      },
+      "variants": [
+        "glazed_band"
+      ],
+      "tex": "analytic",
+      "lod": "facade_detail_px",
+      "tris": {
+        "per_bay": 0
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "bldgkit.js slab balcony columns",
+      "src": [
+        "豆包 F photos (numbers only)"
+      ]
+    },
+    "bm.bay_low_brick": {
+      "cat": "building",
+      "zh": "老式红砖/青砖低层",
+      "dims": {
+        "floors": [
+          1,
+          4
+        ]
+      },
+      "variants": [
+        "red_brick",
+        "grey_brick",
+        "render"
+      ],
+      "tex": "analytic → trim rows brick_red/brick_grey",
+      "lod": "facade_detail_px",
+      "tris": {
+        "per_bay": 0
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "bldgkit.js low",
+      "src": [
+        "KIT_PAL.low (k-means of local photos)"
+      ]
+    },
+    "bm.bay_tile_white": {
+      "cat": "building",
+      "zh": "2000s 白瓷砖住宅",
+      "dims": {
+        "tile": [
+          0.045,
+          0.095
+        ]
+      },
+      "variants": [
+        "white",
+        "cream"
+      ],
+      "tex": "fac:tile_w → trim tile rows",
+      "lod": "facade_detail_px",
+      "tris": {
+        "per_bay": 0
+      },
+      "draws": 0,
+      "status": "partial",
+      "impl": "streetkit.streetDetail aDet=1 (street blocks only)",
+      "src": [
+        "skill B5"
+      ]
+    },
+    "bm.shop_bay": {
+      "cat": "building",
+      "zh": "底商门头",
+      "dims": {
+        "sign_h_max": 2.0,
+        "sign_zone": "一层门楣以上、二层窗下"
+      },
+      "variants": [
+        "glass_front",
+        "shutter"
+      ],
+      "tex": "analytic sign band (no text)",
+      "lod": "facade_detail_px",
+      "tris": {
+        "per_bay": 0
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "bldgkit.js shop; facades.js shop row; clutter.js sign boards",
+      "src": [
+        "运城市政府令第2号(2019) §12 牌匾平行立面、宽不超两侧墙、门楣以下不设",
+        "运城 2018 公报征求意见稿 §14 牌面高 ≤2 m (draft)"
+      ]
+    },
+    "bm.floor_band": {
+      "cat": "building",
+      "zh": "楼层带/滴水",
+      "dims": {
+        "h": [
+          0.1,
+          0.3
+        ]
+      },
+      "variants": [
+        "paint",
+        "tile"
+      ],
+      "tex": "trim:slab_band",
+      "lod": "facade_detail_px",
+      "tris": {
+        "per_bay": 0
+      },
+      "draws": 0,
+      "status": "exists",
+      "impl": "bldgkit.js floor-slab bands",
+      "src": [
+        "Olsen trim / skill B4 1–2 cm lit edge"
+      ]
+    },
+    "bm.corner_run": {
+      "cat": "building",
+      "zh": "墙段转角规则",
+      "dims": {
+        "n": "round(L/bay)"
+      },
+      "variants": [],
+      "tex": "—",
+      "lod": "LOD0=LOD1 same u",
+      "tris": {},
+      "draws": 0,
+      "status": "exists",
+      "impl": "app/src/modules/corner_run.js (wired in main.js)",
+      "src": [
+        "skill realistic-buildings-webgl A6"
+      ]
+    },
+    "bm.burglar_bar": {
+      "cat": "building",
+      "zh": "防盗窗",
+      "dims": {
+        "bar_sp": 0.11,
+        "proj": [
+          0,
+          0.15
+        ]
+      },
+      "variants": [
+        "flush_inset",
+        "cage_015"
+      ],
+      "tex": "shader bars + instanced cage near",
+      "lod": "2 px fade",
+      "tris": {
+        "hi_cage": 300
+      },
+      "draws": 1,
+      "status": "partial",
+      "impl": "bldgkit.js low paints 6 bars/0.4 bay (wrong spacing)",
+      "src": [
+        "skill A5 (GB 50352 ≤0.11 m)",
+        "运城市政府令第2号(2019) §11(二) 防盗网平镶内嵌或隐形 → main streets flush (inferred)"
+      ]
+    },
+    "bm.ac_unit": {
+      "cat": "building",
+      "zh": "空调外机",
+      "dims": {
+        "w": [
+          0.78,
+          0.95
+        ],
+        "h": [
+          0.54,
+          0.7
+        ],
+        "d": [
+          0.24,
+          0.41
+        ]
+      },
+      "variants": [
+        "1p",
+        "2p",
+        "cover_box"
+      ],
+      "tex": "kit:ac",
+      "lod": "camera ring (KIT_R 220 m)",
+      "tris": {
+        "hi": 467,
+        "lo": 12
+      },
+      "draws": 1,
+      "status": "exists",
+      "impl": "bldgkit.js kitProps (instanced boxes) + kit_props.glb 'ac' (streets)",
+      "src": [
+        "skill Chinese residential numbers",
+        "运城市政府令第2号(2019) §11(三) 空调外机统一样式美化遮挡 → cover_box variant (inferred)"
+      ]
+    },
+    "bm.roof_kit": {
+      "cat": "building",
+      "zh": "屋顶部件",
+      "dims": {},
+      "variants": [
+        "parapet",
+        "gable_硬山",
+        "gable_悬山",
+        "stair_house",
+        "water_tank",
+        "solar_heater",
+        "lift_room",
+        "steel_shed_彩钢"
+      ],
+      "tex": "roofs.js aRoof",
+      "lod": "merged in roof chunk",
+      "tris": {},
+      "draws": 0,
+      "status": "partial",
+      "impl": "app/src/roofs.js (彩钢 shed missing, skill B2)",
+      "src": [
+        "roofs.js r13",
+        "skill B2"
+      ]
+    },
+    "bm.clutter": {
+      "cat": "building",
+      "zh": "立面杂物(落水管/招牌/雨棚/电线)",
+      "dims": {},
+      "variants": [
+        "downpipe",
+        "sign_board",
+        "awning",
+        "cable"
+      ],
+      "tex": "colour",
+      "lod": "R 260 m around 钟楼",
+      "tris": {},
+      "draws": 4,
+      "status": "exists",
+      "impl": "app/src/clutter.js (钟楼 only)",
+      "src": [
+        "【估】"
+      ]
+    },
+    "ve.guohuai": {
+      "cat": "vegetation",
+      "zh": "国槐(行道树)",
+      "dims": {
+        "dbh": 0.15,
+        "clear_stem": 2.8,
+        "crown": 3.0
+      },
+      "variants": [
+        "young_dbh15",
+        "mature"
+      ],
+      "tex": "M2 crown cards + bark",
+      "lod": "tree",
+      "tris": {
+        "hi": 308,
+        "lo": 0
+      },
+      "draws": 2,
+      "status": "partial",
+      "impl": "modules/kitv.js kitTrees under ?kitv=2 (vegetation.js treeTrunk + leafCrownLobed with the 2024 spec; own leaf card)",
+      "src": [
+        "运城园林绿化服务中心 2024 补栽采购(ccgp 2024-11-27): 国槐 胸径15cm 分枝点2.8m 冠幅3m",
+        "跨湖大道 2700 株国槐 (运城晚报 2023-04, 转载)",
+        "运城学院学报 2011 摘要: main street trees Sophora japonica, Platanus orientalis, Ligustrum lucidum…"
+      ]
+    },
+    "ve.baila": {
+      "cat": "vegetation",
+      "zh": "白蜡",
+      "dims": {
+        "clear_stem": [
+          2.5,
+          2.8
+        ]
+      },
+      "variants": [
+        "young"
+      ],
+      "tex": "M2",
+      "lod": "tree",
+      "tris": {
+        "hi": 350,
+        "lo": 24
+      },
+      "draws": 3,
+      "status": "gap",
+      "impl": "M2 preset",
+      "src": [
+        "魏风街绿化 2024-04 (运城晚报): 国槐、白蜡、大叶女贞、红叶石楠",
+        "高志英等(运城农职院) 16 种行道树含白蜡 (摘要)"
+      ]
+    },
+    "ve.fatong": {
+      "cat": "vegetation",
+      "zh": "法桐/悬铃木",
+      "dims": {},
+      "variants": [
+        "pollarded",
+        "mature"
+      ],
+      "tex": "procedural lobes",
+      "lod": "tree",
+      "tris": {
+        "hi": 900,
+        "lo": 40
+      },
+      "draws": 3,
+      "status": "partial",
+      "impl": "app/src/props.js planeTree (钟楼广场 only)",
+      "src": [
+        "运城城乡建设志: 工农路 1978–83 更新为法桐; 运临路法桐 (高志英等)"
+      ]
+    },
+    "ve.nvzhen_tree": {
+      "cat": "vegetation",
+      "zh": "大叶女贞(常绿乔木)",
+      "dims": {},
+      "variants": [
+        "single",
+        "multi_stem"
+      ],
+      "tex": "M2",
+      "lod": "tree",
+      "tris": {
+        "hi": 350,
+        "lo": 24
+      },
+      "draws": 3,
+      "status": "gap",
+      "impl": "M2 preset",
+      "src": [
+        "运城城管局 2024-10-14 补栽: 大叶女贞树、红叶石楠树…",
+        "运城学院学报 2011 Ligustrum lucidum"
+      ]
+    },
+    "ve.hedge": {
+      "cat": "vegetation",
+      "zh": "绿篱(红叶石楠/金森女贞)",
+      "dims": {
+        "h": [
+          0.6,
+          1.0
+        ]
+      },
+      "variants": [
+        "hongye_shinan",
+        "jinsen_nvzhen",
+        "ball_1m"
+      ],
+      "tex": "M2 hedgeCard",
+      "lod": [
+        70,
+        120
+      ],
+      "tris": {
+        "per_m": 40
+      },
+      "draws": 1,
+      "status": "partial",
+      "impl": "modules/vegetation.js M2.hedgeCard (causeway)",
+      "src": [
+        "运城城管局 2024-10-14: 红叶石楠绿篱、金森女贞绿篱、球类",
+        "ccgp 2024: 红叶石楠 高60cm 冠幅25cm; 红叶石楠球 冠幅1–1.2 m"
+      ]
+    },
+    "ve.turf": {
+      "cat": "vegetation",
+      "zh": "草坪/麦冬",
+      "dims": {
+        "cut": [
+          0.04,
+          0.07
+        ]
+      },
+      "variants": [
+        "lawn_mix",
+        "maidong"
+      ],
+      "tex": "grass.js + veg-grade",
+      "lod": "≤9 m blades",
+      "tris": {},
+      "draws": 1,
+      "status": "exists",
+      "impl": "modules/grass.js, modules/veggrade.js",
+      "src": [
+        "research/nature-refs/VEG.md §5"
+      ]
+    },
+    "ve.lowpoly_far": {
+      "cat": "vegetation",
+      "zh": "远景低模树",
+      "dims": {},
+      "variants": [],
+      "tex": "vertex colour",
+      "lod": "city LOD0 tiles",
+      "tris": {
+        "hi": 30
+      },
+      "draws": 2,
+      "status": "exists",
+      "impl": "app/src/city.js streetKit trees (5-sided trunk + 20-face crown)",
+      "src": [
+        "city-4"
+      ]
+    }
   },
-  "road_map": {"src": "tools/streets/archetypes.py GRADE + classify(): paired oneway carriageways (manifest kit[].pair) → two-幅 variant; 辅路/三幅 detection not available in the app → ART4 only via override", "grade": {"motorway": "EXP", "motorway_link": "EXP", "trunk": "ART", "trunk_link": "ART", "primary": "ART", "primary_link": "ART", "secondary": "COL", "secondary_link": "COL", "tertiary": "LOC", "tertiary_link": "LOC", "unclassified": "LOC", "residential": "LOC", "living_street": "LOC", "service": "LOC", "pedestrian": "PED"}, "single": {"ART": "ART1", "COL": "COL1"}, "paired": {"ART": "ART2", "COL": "COL2"}},
-  "placement": {"src": ["CJJ 45-2015 表5.1.3 截光型 S ≤ 3H → lamp_s = round(0.85·3·lamp_h) (archetypes.params; 0.85 margin 【估】)", "CJJ 75 §4.2.2 株距 ≥4 m (default 6, practice 6–8), trunk ≥0.75 m from kerb → tree_s / tree_off", "CJJ 45 §5.2.13 树/灯错开 → trees start half a tree spacing off the lamp stations, none within 2 m of a lamp 【估】"], "lamp_setback": 0.5, "lamp_setback_note": "pole axis behind the kerb line 【估】", "garden_arm": 0.35, "garden_note": "fu.lamp_garden is a gap: cobraLamp h 5 with a 0.35× arm 【估】", "end_clear": 15, "end_clear_note": "no lamp / tree within 15 m of a kit carriageway end (junction) 【估】 (signs.js lampGap)", "tree_pits": true, "tree_pits_note": "?kitv=2: 树池 grates sit at the tree stations (one pit per tree) instead of the fixed 10 m rhythm"},
+  "road_map": {
+    "src": "tools/streets/archetypes.py GRADE + classify(): paired oneway carriageways (manifest kit[].pair) → two-幅 variant; 辅路/三幅 detection not available in the app → ART4 only via override",
+    "grade": {
+      "motorway": "EXP",
+      "motorway_link": "EXP",
+      "trunk": "ART",
+      "trunk_link": "ART",
+      "primary": "ART",
+      "primary_link": "ART",
+      "secondary": "COL",
+      "secondary_link": "COL",
+      "tertiary": "LOC",
+      "tertiary_link": "LOC",
+      "unclassified": "LOC",
+      "residential": "LOC",
+      "living_street": "LOC",
+      "service": "LOC",
+      "pedestrian": "PED"
+    },
+    "single": {
+      "ART": "ART1",
+      "COL": "COL1"
+    },
+    "paired": {
+      "ART": "ART2",
+      "COL": "COL2"
+    }
+  },
+  "placement": {
+    "src": [
+      "CJJ 45-2015 表5.1.3 截光型 S ≤ 3H → lamp_s = round(0.85·3·lamp_h) (archetypes.params; 0.85 margin 【估】)",
+      "CJJ 75 §4.2.2 株距 ≥4 m (default 6, practice 6–8), trunk ≥0.75 m from kerb → tree_s / tree_off",
+      "CJJ 45 §5.2.13 树/灯错开 → trees start half a tree spacing off the lamp stations, none within 2 m of a lamp 【估】"
+    ],
+    "lamp_setback": 0.5,
+    "lamp_setback_note": "pole axis behind the kerb line 【估】",
+    "garden_arm": 0.35,
+    "garden_note": "fu.lamp_garden is a gap: cobraLamp h 5 with a 0.35× arm 【估】",
+    "end_clear": 15,
+    "end_clear_note": "no lamp / tree within 15 m of a kit carriageway end (junction) 【估】 (signs.js lampGap)",
+    "tree_pits": true,
+    "tree_pits_note": "?kitv=2: 树池 grates sit at the tree stations (one pit per tree) instead of the fixed 10 m rhythm"
+  },
   "xsec_map": {
-    "lane": ["xs.lane"], "centre_line": ["xs.centre_line"], "median": ["xs.median", "xs.median_green", "xs.kerb"],
-    "side_sep": ["xs.side_sep", "xs.kerb"], "bike": ["xs.bike"], "walk": ["xs.walk", "xs.kerb", "xs.tactile", "xs.tree_pit"],
-    "paving": ["xs.paving_ped"]
+    "lane": [
+      "xs.lane"
+    ],
+    "centre_line": [
+      "xs.centre_line"
+    ],
+    "median": [
+      "xs.median",
+      "xs.median_green",
+      "xs.kerb"
+    ],
+    "side_sep": [
+      "xs.side_sep",
+      "xs.kerb"
+    ],
+    "bike": [
+      "xs.bike"
+    ],
+    "walk": [
+      "xs.walk",
+      "xs.kerb",
+      "xs.tactile",
+      "xs.tree_pit"
+    ],
+    "paving": [
+      "xs.paving_ped"
+    ]
   },
   "archetypes": {
-    "EXP":  {"lamp": "fu.lamp_double", "lamp_h": 12, "lamp_layout": "中心对称", "lamp_s": 31, "tree_s": 0, "tree_off": 1.0, "tree_species": null, "furniture": ["fu.wbeam", "fu.sign_gantry", "fu.sign_F"], "trees": [], "hedge": "ve.hedge", "frontage": [], "evidence_needed": ["是否有人行道 (OSM 0 %)"]},
-    "ART4": {"lamp": "fu.lamp_cobra", "lamp_center": "fu.lamp_double", "lamp_h": 12, "lamp_layout": "双侧对称+中心", "lamp_s": 31, "tree_s": 6, "tree_off": 1.0, "tree_species": "ve.guohuai", "furniture": ["fu.signal_cantilever", "fu.signal_ped", "fu.sign_F", "fu.sign_post", "fu.rail_ped", "fu.bus_stop", "fu.bin", "fu.bollard"], "trees": ["ve.guohuai", "ve.baila", "ve.nvzhen_tree"], "hedge": "ve.hedge", "frontage": ["bm.bay_slab", "bm.shop_bay", "bm.bay_tile_white", "bm.ac_unit", "bm.roof_kit"], "evidence_needed": ["中央/两侧带宽 (正射)", "树种 (照片)"]},
-    "ART2": {"lamp": "fu.lamp_double", "lamp_h": 12, "lamp_layout": "中心对称", "lamp_s": 31, "tree_s": 6, "tree_off": 1.0, "tree_species": "ve.guohuai", "furniture": ["fu.signal_cantilever", "fu.signal_ped", "fu.sign_F", "fu.sign_post", "fu.rail_ped", "fu.rail_median", "fu.bus_stop", "fu.bin", "fu.bollard"], "trees": ["ve.guohuai"], "hedge": "ve.hedge", "frontage": ["bm.bay_slab", "bm.shop_bay", "bm.bay_tile_white", "bm.bay_low_brick", "bm.ac_unit", "bm.burglar_bar", "bm.roof_kit", "bm.clutter"], "evidence_needed": ["rail_median only where a photo shows it (解放路 /04)", "中央带宽 (正射)"]},
-    "ART1": {"lamp": "fu.lamp_cobra", "lamp_h": 10, "lamp_layout": "双侧对称", "lamp_s": 26, "tree_s": 6, "tree_off": 1.0, "tree_species": "ve.guohuai", "furniture": ["fu.signal_cantilever", "fu.signal_ped", "fu.sign_post", "fu.rail_ped", "fu.bus_stop", "fu.bin", "fu.bollard"], "trees": ["ve.guohuai", "ve.fatong"], "hedge": null, "frontage": ["bm.bay_slab", "bm.shop_bay", "bm.bay_low_brick", "bm.ac_unit", "bm.burglar_bar", "bm.roof_kit", "bm.clutter"], "evidence_needed": ["双黄线 vs 护栏 (照片)"]},
-    "COL2": {"lamp": "fu.lamp_double", "lamp_h": 10, "lamp_layout": "中心对称", "lamp_s": 26, "tree_s": 6, "tree_off": 1.0, "tree_species": "ve.guohuai", "furniture": ["fu.signal_cantilever", "fu.sign_post", "fu.rail_ped", "fu.bus_stop", "fu.bin", "fu.bollard"], "trees": ["ve.guohuai", "ve.baila"], "hedge": "ve.hedge", "frontage": ["bm.bay_slab", "bm.shop_bay", "bm.bay_tile_white", "bm.ac_unit", "bm.burglar_bar", "bm.roof_kit"], "evidence_needed": ["中央带宽 (正射)"]},
-    "COL1": {"lamp": "fu.lamp_cobra", "lamp_h": 10, "lamp_layout": "双侧交错", "lamp_s": 26, "tree_s": 6, "tree_off": 1.0, "tree_species": "ve.guohuai", "furniture": ["fu.signal_cantilever", "fu.sign_post", "fu.bin", "fu.bollard"], "trees": ["ve.guohuai", "ve.fatong"], "hedge": null, "frontage": ["bm.bay_slab", "bm.shop_bay", "bm.bay_low_brick", "bm.ac_unit", "bm.burglar_bar", "bm.roof_kit", "bm.clutter"], "evidence_needed": ["灯型 (照片)"]},
-    "LOC":  {"lamp": "fu.lamp_cobra", "lamp_h": 8, "lamp_layout": "单侧", "lamp_s": 20, "tree_s": 6, "tree_off": 0.75, "tree_species": "ve.guohuai", "furniture": ["fu.bin", "fu.fence_xiaoqu", "fu.manhole"], "trees": ["ve.guohuai", "ve.baila"], "hedge": null, "frontage": ["bm.bay_low_brick", "bm.bay_slab", "bm.shop_bay", "bm.ac_unit", "bm.burglar_bar", "bm.roof_kit", "bm.clutter"], "evidence_needed": ["是否单侧人行道"]},
-    "PED":  {"lamp": "fu.lamp_garden", "lamp_h": 5, "lamp_layout": "单侧/双侧装饰", "lamp_s": 13, "tree_s": 8, "tree_off": 1.5, "tree_species": "ve.guohuai", "furniture": ["fu.bin", "fu.planter", "fu.bollard", "fu.manhole"], "trees": ["ve.fatong", "ve.guohuai"], "hedge": null, "frontage": ["bm.shop_bay", "bm.bay_low_brick", "bm.roof_kit", "bm.clutter"], "evidence_needed": ["盬街/古街照片 (仿古门头)"]}
+    "EXP": {
+      "lamp": "fu.lamp_double",
+      "lamp_h": 12,
+      "lamp_layout": "中心对称",
+      "lamp_s": 31,
+      "tree_s": 0,
+      "tree_off": 1.0,
+      "tree_species": null,
+      "furniture": [
+        "fu.wbeam",
+        "fu.sign_gantry",
+        "fu.sign_F"
+      ],
+      "trees": [],
+      "hedge": "ve.hedge",
+      "frontage": [],
+      "evidence_needed": [
+        "是否有人行道 (OSM 0 %)"
+      ]
+    },
+    "ART4": {
+      "lamp": "fu.lamp_cobra",
+      "lamp_center": "fu.lamp_double",
+      "lamp_h": 12,
+      "lamp_layout": "双侧对称+中心",
+      "lamp_s": 31,
+      "tree_s": 6,
+      "tree_off": 1.0,
+      "tree_species": "ve.guohuai",
+      "furniture": [
+        "fu.signal_cantilever",
+        "fu.signal_ped",
+        "fu.sign_F",
+        "fu.sign_post",
+        "fu.rail_ped",
+        "fu.bus_stop",
+        "fu.bin",
+        "fu.bollard"
+      ],
+      "trees": [
+        "ve.guohuai",
+        "ve.baila",
+        "ve.nvzhen_tree"
+      ],
+      "hedge": "ve.hedge",
+      "frontage": [
+        "bm.bay_slab",
+        "bm.shop_bay",
+        "bm.bay_tile_white",
+        "bm.ac_unit",
+        "bm.roof_kit"
+      ],
+      "evidence_needed": [
+        "中央/两侧带宽 (正射)",
+        "树种 (照片)"
+      ]
+    },
+    "ART2": {
+      "lamp": "fu.lamp_double",
+      "lamp_h": 12,
+      "lamp_layout": "中心对称",
+      "lamp_s": 31,
+      "tree_s": 6,
+      "tree_off": 1.0,
+      "tree_species": "ve.guohuai",
+      "furniture": [
+        "fu.signal_cantilever",
+        "fu.signal_ped",
+        "fu.sign_F",
+        "fu.sign_post",
+        "fu.rail_ped",
+        "fu.rail_median",
+        "fu.bus_stop",
+        "fu.bin",
+        "fu.bollard"
+      ],
+      "trees": [
+        "ve.guohuai"
+      ],
+      "hedge": "ve.hedge",
+      "frontage": [
+        "bm.bay_slab",
+        "bm.shop_bay",
+        "bm.bay_tile_white",
+        "bm.bay_low_brick",
+        "bm.ac_unit",
+        "bm.burglar_bar",
+        "bm.roof_kit",
+        "bm.clutter"
+      ],
+      "evidence_needed": [
+        "rail_median only where a photo shows it (解放路 /04)",
+        "中央带宽 (正射)"
+      ]
+    },
+    "ART1": {
+      "lamp": "fu.lamp_cobra",
+      "lamp_h": 10,
+      "lamp_layout": "双侧对称",
+      "lamp_s": 26,
+      "tree_s": 6,
+      "tree_off": 1.0,
+      "tree_species": "ve.guohuai",
+      "furniture": [
+        "fu.signal_cantilever",
+        "fu.signal_ped",
+        "fu.sign_post",
+        "fu.rail_ped",
+        "fu.bus_stop",
+        "fu.bin",
+        "fu.bollard"
+      ],
+      "trees": [
+        "ve.guohuai",
+        "ve.fatong"
+      ],
+      "hedge": null,
+      "frontage": [
+        "bm.bay_slab",
+        "bm.shop_bay",
+        "bm.bay_low_brick",
+        "bm.ac_unit",
+        "bm.burglar_bar",
+        "bm.roof_kit",
+        "bm.clutter"
+      ],
+      "evidence_needed": [
+        "双黄线 vs 护栏 (照片)"
+      ]
+    },
+    "COL2": {
+      "lamp": "fu.lamp_double",
+      "lamp_h": 10,
+      "lamp_layout": "中心对称",
+      "lamp_s": 26,
+      "tree_s": 6,
+      "tree_off": 1.0,
+      "tree_species": "ve.guohuai",
+      "furniture": [
+        "fu.signal_cantilever",
+        "fu.sign_post",
+        "fu.rail_ped",
+        "fu.bus_stop",
+        "fu.bin",
+        "fu.bollard"
+      ],
+      "trees": [
+        "ve.guohuai",
+        "ve.baila"
+      ],
+      "hedge": "ve.hedge",
+      "frontage": [
+        "bm.bay_slab",
+        "bm.shop_bay",
+        "bm.bay_tile_white",
+        "bm.ac_unit",
+        "bm.burglar_bar",
+        "bm.roof_kit"
+      ],
+      "evidence_needed": [
+        "中央带宽 (正射)"
+      ]
+    },
+    "COL1": {
+      "lamp": "fu.lamp_cobra",
+      "lamp_h": 10,
+      "lamp_layout": "双侧交错",
+      "lamp_s": 26,
+      "tree_s": 6,
+      "tree_off": 1.0,
+      "tree_species": "ve.guohuai",
+      "furniture": [
+        "fu.signal_cantilever",
+        "fu.sign_post",
+        "fu.bin",
+        "fu.bollard"
+      ],
+      "trees": [
+        "ve.guohuai",
+        "ve.fatong"
+      ],
+      "hedge": null,
+      "frontage": [
+        "bm.bay_slab",
+        "bm.shop_bay",
+        "bm.bay_low_brick",
+        "bm.ac_unit",
+        "bm.burglar_bar",
+        "bm.roof_kit",
+        "bm.clutter"
+      ],
+      "evidence_needed": [
+        "灯型 (照片)"
+      ]
+    },
+    "LOC": {
+      "lamp": "fu.lamp_cobra",
+      "lamp_h": 8,
+      "lamp_layout": "单侧",
+      "lamp_s": 20,
+      "tree_s": 6,
+      "tree_off": 0.75,
+      "tree_species": "ve.guohuai",
+      "furniture": [
+        "fu.bin",
+        "fu.fence_xiaoqu",
+        "fu.manhole"
+      ],
+      "trees": [
+        "ve.guohuai",
+        "ve.baila"
+      ],
+      "hedge": null,
+      "frontage": [
+        "bm.bay_low_brick",
+        "bm.bay_slab",
+        "bm.shop_bay",
+        "bm.ac_unit",
+        "bm.burglar_bar",
+        "bm.roof_kit",
+        "bm.clutter"
+      ],
+      "evidence_needed": [
+        "是否单侧人行道"
+      ]
+    },
+    "PED": {
+      "lamp": "fu.lamp_garden",
+      "lamp_h": 5,
+      "lamp_layout": "单侧/双侧装饰",
+      "lamp_s": 13,
+      "tree_s": 8,
+      "tree_off": 1.5,
+      "tree_species": "ve.guohuai",
+      "furniture": [
+        "fu.bin",
+        "fu.planter",
+        "fu.bollard",
+        "fu.manhole"
+      ],
+      "trees": [
+        "ve.fatong",
+        "ve.guohuai"
+      ],
+      "hedge": null,
+      "frontage": [
+        "bm.shop_bay",
+        "bm.bay_low_brick",
+        "bm.roof_kit",
+        "bm.clutter"
+      ],
+      "evidence_needed": [
+        "盬街/古街照片 (仿古门头)"
+      ]
+    }
   }
 }

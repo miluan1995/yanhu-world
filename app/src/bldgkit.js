@@ -255,7 +255,7 @@ uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
 // the cell is divided by that mean → a distribution change, facade mean L* kept (far = unchanged).
 // 0 texture bytes, 0 draws, 0 tris. aging.js skips its own (misaligned) sill drips + ground splash on kit pixels (gKitAg).
 const _bageRaw = Q.get('bage');
-const _bage = _bageRaw !== null ? _bageRaw : (_IS_SHOT ? '' : '1');
+const _bage = _bageRaw !== null ? _bageRaw : (_IS_SHOT ? '' : '2');
 export const BAGE = BLDG2 && ['1', '2', '3'].includes(_bage) && Q.get('age') !== '0';
 // det-bldg-1 R4 (?bldg2=1&bage=2, default off; user 12-08 00:33「太干净，两版没啥差别」): visibly 20–30-year-old 运城 blocks at 15 m.
 // The mean-preserving rule of R3 is dropped (facade allowed a few L* darker / yellow-greyer). bage=1 stays R3 byte for byte.

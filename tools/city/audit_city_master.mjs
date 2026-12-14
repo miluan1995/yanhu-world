@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clampN0PairWidths } from './road_pair_clamp.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -88,7 +89,7 @@ function main() {
   const icGeo = readJson(path.join(ROOT, 'data', 'plan', 'interchanges.geojson'));
   const specs = readJson(path.join(ROOT, 'tools', 'city', 'city_master_plan_specs.json'));
   const atlas = readJson(path.join(ROOT, 'app', 'public', 'data', 'city_atlas.json'));
-  const roadsN0 = readJson(path.join(ROOT, 'app', 'public', 'data', 'roads.json'));
+  const roadsN0 = clampN0PairWidths(readJson(path.join(ROOT, 'app', 'public', 'data', 'roads.json')));
   const bldgsN0 = readJson(path.join(ROOT, 'app', 'public', 'data', 'buildings.json')).b || [];
   const n0Sem = readJson(path.join(ROOT, 'tools', 'city', 'n0_building_semantics_v1.json')).items || [];
 
@@ -146,21 +147,26 @@ function main() {
     return 'RES';
   };
 
-  // 2) 重建道路、立交与建筑禁区
+  // 2) 重建道路、立交与建筑禁区（按真实道路半宽，不设 11.5 m 人为上限）
+  const FOOT_CLASSES = new Set(['footway', 'path', 'steps', 'cycleway', 'track']);
   const roadHash = makeHash(64);
   const icPolyHash = makeHash(200);
   const rampHash = makeHash(80);
   const juncHash = makeHash(80);
   const topoDeg = new Map();
+  let maxRoadHw = 16;
 
   const regRoad = (r) => {
     if (!Array.isArray(r.p) || r.p.length < 2) return;
-    const w = Number(r.w || 10), hw = Math.max(3.5, Math.min(11.5, w * 0.5));
+    const w = Number(r.w || 10);
+    const hw = FOOT_CLASSES.has(r.c) ? Math.max(1.2, w * 0.5) : Math.max(2.5, w * 0.5);
+    if (hw > maxRoadHw) maxRoadHw = hw;
+    const bPad = Math.max(14, hw + 2);
     const isLink = /_link$/.test(r.c || '');
     const rad = isLink ? 28 : Math.max(14, Math.min(40, w * 1.5));
     for (let i = 0; i + 1 < r.p.length; i++) {
       const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
-      roadHash.addBox([Math.min(ax, bx) - 14, Math.min(az, bz) - 14, Math.max(ax, bx) + 14, Math.max(az, bz) + 14], [ax, az, bx, bz, hw]);
+      roadHash.addBox([Math.min(ax, bx) - bPad, Math.min(az, bz) - bPad, Math.max(ax, bx) + bPad, Math.max(az, bz) + bPad], [ax, az, bx, bz, hw]);
       if (isLink) rampHash.addBox([Math.min(ax, bx) - 20, Math.min(az, bz) - 20, Math.max(ax, bx) + 20, Math.max(az, bz) + 20], [ax, az, bx, bz]);
     }
     if (isLink) {
@@ -233,7 +239,11 @@ function main() {
   for (const cell of Object.values(master.cells || {})) {
     for (const [cat, arr] of Object.entries(cell)) {
       for (const o of arr) {
-        if (o.x !== undefined) {
+        if (cat === 'gantries') {
+          checkPoints.push({ cat, x: o.ax, z: o.az });
+          checkPoints.push({ cat, x: o.bx, z: o.bz });
+          checkPoints.push({ cat: 'gantry_span', x: o.x, z: o.z });
+        } else if (o.x !== undefined) {
           checkPoints.push({ cat, x: o.x, z: o.z });
           if (cat === 'lamps') { allLamps.push(o); lampHash.addPoint(o.x, o.z, o); }
           if (cat === 'utility_poles') { allPoles.push(o); poleHash.addPoint(o.x, o.z, o); }
@@ -249,6 +259,7 @@ function main() {
 
   const violations = {
     on_carriageway_violations: 0,
+    off_carriageway_vehicle_violations: 0,
     in_interchange_flare_violations: 0,
     inside_building_violations: 0,
     blocking_entrance_violations: 0,
@@ -260,12 +271,23 @@ function main() {
 
   for (const pt of checkPoints) {
     const { cat, x, z } = pt;
-    for (const s of roadHash.queryBox(x, z, 15)) {
-      const lim = s[4] + 0.25;
-      if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < lim * lim) {
-        violations.on_carriageway_violations++;
-        if (samples.length < 10) samples.push({ type: 'carriageway', cat, x, z });
-        break;
+    if (cat === 'bus_bays' || cat === 'taxi_stands') {
+      let onRoad = false;
+      for (const s of roadHash.queryBox(x, z, Math.max(15, maxRoadHw + 1))) {
+        if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < s[4] * s[4]) { onRoad = true; break; }
+      }
+      if (!onRoad) {
+        violations.off_carriageway_vehicle_violations++;
+        if (samples.length < 10) samples.push({ type: 'off_road_veh', cat, x, z });
+      }
+    } else if (cat !== 'gantry_span') {
+      for (const s of roadHash.queryBox(x, z, Math.max(15, maxRoadHw + 1))) {
+        const lim = s[4] + 0.25;
+        if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < lim * lim) {
+          violations.on_carriageway_violations++;
+          if (samples.length < 10) samples.push({ type: 'carriageway', cat, x, z });
+          break;
+        }
       }
     }
     if (cat !== 'signals') {

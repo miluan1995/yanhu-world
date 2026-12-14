@@ -6,6 +6,36 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { attachNightFacade, syncNightFacade } from '../core/night_facade.js';
 
+/**
+ * Evaluate each building footprint vertex range [start[i], start[i+1]) by its 2D world centroid.
+ * Sinks either ALL vertices of a matched building or NONE — prevents slicing single wall triangles diagonally.
+ */
+export function clearBuildingsByCentroid(posAttr, start, e, hitsPredicate) {
+  if (!posAttr || !start?.length) return 0;
+  let cleared = 0;
+  const totalV = posAttr.count;
+  for (let bi = 0; bi < start.length; bi++) {
+    const v0 = start[bi];
+    const v1 = bi + 1 < start.length ? start[bi + 1] : totalV;
+    if (v1 <= v0) continue;
+    let sx = 0, sz = 0, alive = 0;
+    for (let vi = v0; vi < v1; vi++) {
+      const y = posAttr.getY(vi);
+      if (y <= -200) continue;
+      const x = posAttr.getX(vi), z = posAttr.getZ(vi);
+      sx += e[0] * x + e[4] * y + e[8] * z + e[12];
+      sz += e[2] * x + e[6] * y + e[10] * z + e[14];
+      alive++;
+    }
+    if (!alive) continue;
+    if (hitsPredicate(sx / alive, sz / alive)) {
+      for (let vi = v0; vi < v1; vi++) posAttr.setY(vi, -250);
+      cleared++;
+    }
+  }
+  return cleared;
+}
+
 export const CITY_LANDMARKS = [
   {
     id: 'w514262736',
@@ -325,19 +355,23 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
       };
       let changed = false;
-      const cnt = idx ? idx.count : posAttr.count;
-      for (let t = 0; t + 2 < cnt; t += 3) {
-        const i0 = idx ? idx.getX(t) : t;
-        const i1 = idx ? idx.getX(t + 1) : t + 1;
-        const i2 = idx ? idx.getX(t + 2) : t + 2;
-        const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
-        const cx = (p0[0] + p1[0] + p2[0]) / 3;
-        const cz = (p0[1] + p1[1] + p2[1]) / 3;
-        if (hitLocal(cx, cz) || hitLocal(p0[0], p0[1]) || hitLocal(p1[0], p1[1]) || hitLocal(p2[0], p2[1])) {
-          posAttr.setY(i0, -250);
-          posAttr.setY(i1, -250);
-          posAttr.setY(i2, -250);
-          changed = true;
+      if (o.userData?.bldg?.start) {
+        if (clearBuildingsByCentroid(posAttr, o.userData.bldg.start, e, hitLocal) > 0) changed = true;
+      } else {
+        const cnt = idx ? idx.count : posAttr.count;
+        for (let t = 0; t + 2 < cnt; t += 3) {
+          const i0 = idx ? idx.getX(t) : t;
+          const i1 = idx ? idx.getX(t + 1) : t + 1;
+          const i2 = idx ? idx.getX(t + 2) : t + 2;
+          const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
+          const cx = (p0[0] + p1[0] + p2[0]) / 3;
+          const cz = (p0[1] + p1[1] + p2[1]) / 3;
+          if (hitLocal(cx, cz)) {
+            posAttr.setY(i0, -250);
+            posAttr.setY(i1, -250);
+            posAttr.setY(i2, -250);
+            changed = true;
+          }
         }
       }
       if (changed) {
@@ -582,14 +616,22 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
       };
       let changed = false;
-      const cnt = idx ? idx.count : posAttr.count;
-      for (let t = 0; t + 2 < cnt; t += 3) {
-        const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
-        const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
-        if (hitsRoad((p0[0] + p1[0] + p2[0]) / 3, (p0[1] + p1[1] + p2[1]) / 3)) {
-          posAttr.setY(i0, -250); posAttr.setY(i1, -250); posAttr.setY(i2, -250);
+      if (o.userData?.bldg?.start) {
+        const nC = clearBuildingsByCentroid(posAttr, o.userData.bldg.start, e, hitsRoad);
+        if (nC > 0) {
           changed = true;
-          clearedTris++;
+          clearedTris += nC;
+        }
+      } else {
+        const cnt = idx ? idx.count : posAttr.count;
+        for (let t = 0; t + 2 < cnt; t += 3) {
+          const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
+          const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
+          if (hitsRoad(p0[0], p0[1]) && hitsRoad(p1[0], p1[1]) && hitsRoad(p2[0], p2[1])) {
+            posAttr.setY(i0, -250); posAttr.setY(i1, -250); posAttr.setY(i2, -250);
+            changed = true;
+            clearedTris++;
+          }
         }
       }
       if (changed) {

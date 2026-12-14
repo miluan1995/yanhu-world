@@ -7,7 +7,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: app/public/data/city
-        key: city-tiles-v2-${{ hashFiles('pipeline/build_city.py', 'pipeline/city/**', 'tools/facades/gen_facades.py', 'app/public/data/world.json', 'app/public/data/ground.jpg', 'app/public/data/terrain.bin', 'app/public/data/saltlake/far.*', 'app/public/data/saltlake/face.*', 'app/public/data/saltlake/meta.json', 'app/public/data/saltlake/terrain.bin') }}
+        key: city-tiles-v3-${{ hashFiles('pipeline/build_city.py', 'pipeline/city/**', 'tools/city/**', 'data/plan/**', 'tools/facades/gen_facades.py', 'app/public/data/world.json', 'app/public/data/ground.jpg', 'app/public/data/terrain.bin', 'app/public/data/saltlake/far.*', 'app/public/data/saltlake/face.*', 'app/public/data/saltlake/meta.json', 'app/public/data/saltlake/terrain.bin') }}
     - if: steps.tiles.outputs.cache-hit != 'true'
       uses: actions/cache@v4
       with:
@@ -26,7 +26,7 @@ runs:
         (cd ~/city-src && echo "$CITY_SRC_SHA256  $CITY_SRC_FILE" | sha256sum -c - && tar xzf $CITY_SRC_FILE)
         pip install -q numpy pillow shapely mapbox-earcut
         nproc; free -m
-        time bash pipeline/city/build.sh ~/city-src
+        time CITY_G4=1 bash pipeline/city/build.sh ~/city-src
     # city-plan-m1: the ?plan=1 tile set (CITY_PLAN=1: roads / zoning / keep-outs from data/plan/) → app/public/data/city_p, own cache
     - id: ptiles
       uses: actions/cache@v4
@@ -51,7 +51,7 @@ runs:
         (cd ~/city-src && echo "$CITY_SRC_SHA256  $CITY_SRC_FILE" | sha256sum -c - && { [ -f osm_city.json ] || tar xzf $CITY_SRC_FILE; })
         pip install -q numpy pillow shapely mapbox-earcut
         python3 tools/city/plan_validate.py
-        time CITY_PLAN=1 CITY_OUT=$PWD/app/public/data/city_p bash pipeline/city/build.sh ~/city-src
+        time CITY_PLAN=1 CITY_G4=1 CITY_OUT=$PWD/app/public/data/city_p bash pipeline/city/build.sh ~/city-src
         ls -la app/public/data/city_p/plan_roads.json; du -sh app/public/data/city_p
     - shell: bash
       run: ls -la app/public/data/city | sed -n 1,5p; du -sh app/public/data/city   # gate-1: `| head` + pipefail failed the job on SIGPIPE (ls: write error: Broken pipe, run 47249499758)

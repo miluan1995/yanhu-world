@@ -86,13 +86,14 @@ function car() { // generic Chinese family sedan/SUV silhouette, 4.6 × 1.8 m
   return { body: merge(body), dark: merge(dark) };
 }
 
-function planter() {
+function planter(potOnly = false) {
   const pot = new THREE.CylinderGeometry(0.62, 0.5, 0.75, 14); pot.translate(0, 0.375, 0); paint(pot, 0x6e5a48);
+  if (potOnly) return pot;
   const bush = new THREE.IcosahedronGeometry(0.75, 1); bush.scale(1, 0.85, 1); bush.translate(0, 1.25, 0); paint(bush, 0x4d6a30);
   return merge([pot, bush]);
 }
 
-export function buildProps(scene, L, mobile) {
+export function buildProps(scene, L, mobile, { pveg = false } = {}) {
   const grp = new THREE.Group(); grp.position.set(L.x, L.y, L.z); grp.rotation.y = L.rot || 0; scene.add(grp);
   const r = rng(11);
   const month = new Date(Date.now() + 8 * 3600e3).getUTCMonth() + 1; // 北京时间
@@ -109,9 +110,11 @@ export function buildProps(scene, L, mobile) {
   for (let x = -60; x <= 64; x += 8.5) T.push({ x, z: 85 });
   for (let x = -14; x <= 14; x += 9.5) if (Math.abs(x) > 6) T.push({ x, z: -58 });
   T.forEach(t => { t.ry = r() * 6.28; t.s = 0.85 + r() * 0.35; });
-  const tree = planeTree(season);
-  inst(tree.trunk, vc({ roughness: 0.9 }), T);
-  if (tree.crown) inst(tree.crown, vc({ roughness: 0.85 }), T);
+  if (!pveg) {
+    const tree = planeTree(season);
+    inst(tree.trunk, vc({ roughness: 0.9 }), T);
+    if (tree.crown) inst(tree.crown, vc({ roughness: 0.85 }), T);
+  }
   // ---- 路灯 along the same streets, between trees
   const Lp = [];
   for (let z = -44; z <= 76; z += 25.5) { Lp.push({ x: 69.5, z, ry: -Math.PI / 2 }); Lp.push({ x: -65.5, z: z + 6, ry: Math.PI / 2 }); }
@@ -122,7 +125,7 @@ export function buildProps(scene, L, mobile) {
   // ---- 花箱 planters on the south approach (正南 frame shows rows of large pots) 【估】
   const P = [];
   for (const x of [-9, -5, 5, 9]) for (const z of [24, 32]) P.push({ x, z, ry: r() * 6, s: 0.9 + r() * 0.2 });
-  inst(planter(), vc({ roughness: 0.85 }), P);
+  inst(planter(pveg), vc({ roughness: 0.85 }), P);
   // ---- parked e-bikes: rows in front of the west block shops and the east block 【估】
   const EB = [], cols = [0xe8e6e0, 0x2a5aa8, 0xc23b3b, 0x9ea3a8, 0x2b2b2b, 0xf0c419, 0x7bb3d6, 0xe7a1b3];
   const _isShotEB = typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('shot');
@@ -142,13 +145,18 @@ export function buildProps(scene, L, mobile) {
   // (emissive), and only a fixed pool of the 8 lamps nearest the camera are real PointLights (decay 2, finite
   // distance; fixed count so materials never recompile). Replaces the player-following streetGlow.
   grp.updateMatrixWorld(true);
+  const toAnchor = (t) => {
+    const v = grp.localToWorld(new THREE.Vector3(t.x, t.y || 0.04, t.z));
+    return { x: v.x, y: v.y, z: v.z, ry: (t.ry || 0) + (L.rot || 0), s: t.s || 1 };
+  };
+  const pvegAnchors = { trees: T.map(toAnchor), planters: P.map(toAnchor) };
   const heads = Lp.map(t => { const v = new THREE.Vector3(Math.sin(t.ry) * 1.75, 8.7, Math.cos(t.ry) * 1.75).add(new THREE.Vector3(t.x, 0.04, t.z)); return grp.localToWorld(v); });
   const _isShotP = typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('shot');
   const POOL = mobile ? 0 : 8, pool = [];
   for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffc58a, 0, _isShotP ? 16 : 28, _isShotP ? 2 : 1.6); scene.add(l); pool.push(l); }   // ≈2700 K 【估】 (盬街 2026-11 night frame: warm white heads)
   let poolT = 0;
   return {
-    group: grp, season, heads,
+    group: grp, season, heads, pvegAnchors,
     update(day, k = 1, cam = null, dt = 0) {
       const n = 1 - day;
       glowMat.emissiveIntensity = n * 6 * k;

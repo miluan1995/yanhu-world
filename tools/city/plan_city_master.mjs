@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clampN0PairWidths } from './road_pair_clamp.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -122,7 +123,7 @@ function main() {
   const icGeo = readJson(path.join(ROOT, 'data', 'plan', 'interchanges.geojson'));
   const kit = readJson(path.join(ROOT, 'app', 'public', 'data', 'kit.json'));
   const atlas = readJson(path.join(ROOT, 'app', 'public', 'data', 'city_atlas.json'));
-  const roadsN0 = readJson(path.join(ROOT, 'app', 'public', 'data', 'roads.json'));
+  const roadsN0 = clampN0PairWidths(readJson(path.join(ROOT, 'app', 'public', 'data', 'roads.json')));
   const bldgsN0 = readJson(path.join(ROOT, 'app', 'public', 'data', 'buildings.json')).b || [];
   const n0Sem = readJson(path.join(ROOT, 'tools', 'city', 'n0_building_semantics_v1.json')).items || [];
 
@@ -237,25 +238,33 @@ function main() {
     return 'RES';
   };
 
-  // 2) 全量路网车道掩膜 + 立交展宽禁区（roads.json 无论是否重叠均写入掩膜与交叉口拓扑度）
+  // 2) 全量路网车道掩膜 + 立交展宽禁区（优先以真实渲染的 roads.json 为准，按真实半宽不设 11.5 m 上限，杜绝人民南路/中银南路宽路物件落进车道）
+  const SKIP_ROAD_CLASSES = new Set(['footway', 'path', 'steps', 'cycleway', 'track', 'service']);
+  const FOOT_CLASSES = new Set(['footway', 'path', 'steps', 'cycleway', 'track']);
   const roadSegHash = makeSpatialHash(64);
+  const n0SegHash = makeSpatialHash(64);
   const rampHash = makeSpatialHash(80);
   const juncHash = makeSpatialHash(80);
   const icPolyHash = makeSpatialHash(200);
   const topoDeg = new Map();
   const allRoads = [];
   const junctions = [];
+  let maxRoadHw = 16;
 
-  const registerRoadGeometry = (r, idxForPlacement) => {
+  const registerRoadGeometry = (r, idxForPlacement, isN0 = false) => {
     if (!Array.isArray(r.p) || r.p.length < 2) return 0;
     const w = Number(r.w || 10);
-    const hw = Math.max(3.5, Math.min(11.5, w * 0.5));
+    const hw = FOOT_CLASSES.has(r.c) ? Math.max(1.2, w * 0.5) : Math.max(2.5, w * 0.5);
+    if (hw > maxRoadHw) maxRoadHw = hw;
+    const boxPad = Math.max(16, hw + 2);
     const isLink = /_link$/.test(r.c || '');
     const rad = isLink ? 28 : Math.max(14, Math.min(40, w * 1.5));
     for (let i = 0; i + 1 < r.p.length; i++) {
       const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
-      const bb = [Math.min(ax, bx) - 16, Math.min(az, bz) - 16, Math.max(ax, bx) + 16, Math.max(az, bz) + 16];
-      roadSegHash.addBox(bb, [ax, az, bx, bz, hw, idxForPlacement]);
+      const bb = [Math.min(ax, bx) - boxPad, Math.min(az, bz) - boxPad, Math.max(ax, bx) + boxPad, Math.max(az, bz) + boxPad];
+      const rec = [ax, az, bx, bz, hw, idxForPlacement];
+      roadSegHash.addBox(bb, rec);
+      if (isN0) n0SegHash.addBox(bb, rec);
       if (isLink) {
         rampHash.addBox([Math.min(ax, bx) - 20, Math.min(az, bz) - 20, Math.max(ax, bx) + 20, Math.max(az, bz) + 20], [ax, az, bx, bz]);
       }
@@ -277,28 +286,32 @@ function main() {
     return hw;
   };
 
-  for (const r of atlas.roads || []) {
-    if (!Array.isArray(r.p) || r.p.length < 2) continue;
-    const idx = allRoads.length;
-    const hw = registerRoadGeometry(r, idx);
-    allRoads.push({ ...r, hw, idx });
-  }
   let n0Added = 0;
   for (const r of roadsN0 || []) {
     if (!Array.isArray(r.p) || r.p.length < 2) continue;
-    const mid = r.p[Math.floor(r.p.length * 0.5)];
-    let overlap = false;
-    for (const s of roadSegHash.queryBox(mid[0], mid[1], 8)) {
-      if (segDistSq(mid[0], mid[1], s[0], s[1], s[2], s[3]) < 36) { overlap = true; break; }
+    const idx = allRoads.length;
+    const hw = registerRoadGeometry(r, idx, true);
+    allRoads.push({ ...r, hw, idx, isN0: true });
+    n0Added++;
+  }
+  const nearN0Road = (x, z, extraPad = 4) => {
+    for (const s of n0SegHash.queryBox(x, z, Math.max(15, maxRoadHw) + extraPad)) {
+      const lim = s[4] + extraPad;
+      if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < lim * lim) return true;
     }
-    if (overlap) {
-      // 即使重叠去重，仍把其更宽车道掩膜/交叉口拓扑写入保护网
-      registerRoadGeometry(r, -2);
+    return false;
+  };
+  for (const r of atlas.roads || []) {
+    if (!Array.isArray(r.p) || r.p.length < 2) continue;
+    const mid = r.p[Math.floor(r.p.length * 0.5)];
+    const p0 = r.p[0], p1 = r.p[r.p.length - 1];
+    const allNearN0 = nearN0Road(p0[0], p0[1], 6) && nearN0Road(mid[0], mid[1], 6) && nearN0Road(p1[0], p1[1], 6);
+    if (allNearN0) {
+      registerRoadGeometry(r, -2, false);
     } else {
       const idx = allRoads.length;
-      const hw = registerRoadGeometry(r, idx);
-      allRoads.push({ ...r, hw, idx });
-      n0Added++;
+      const hw = registerRoadGeometry(r, idx, false);
+      allRoads.push({ ...r, hw, idx, fromAtlas: true });
     }
   }
   for (const f of icGeo.features || []) {
@@ -345,7 +358,7 @@ function main() {
   };
 
   const hitsCarriageway = (x, z, extraPad = 0.35) => {
-    for (const s of roadSegHash.queryBox(x, z, 15 + extraPad)) {
+    for (const s of roadSegHash.queryBox(x, z, Math.max(15, maxRoadHw) + extraPad + 1)) {
       const lim = s[4] + extraPad;
       if (segDistSq(x, z, s[0], s[1], s[2], s[3]) < lim * lim) return true;
     }
@@ -463,7 +476,7 @@ function main() {
   const preparedRoads = [];
   const byArchetypeStats = {};
   for (const r of allRoads) {
-    if (/_link$/.test(r.c || '')) continue;
+    if (/_link$/.test(r.c || '') || SKIP_ROAD_CLASSES.has(r.c)) continue;
     const archKey = pickArchetype(r);
     const pts = resamplePolyline(r.p, 2);
     if (pts.length < 2) continue;
@@ -482,14 +495,41 @@ function main() {
   // 全局空间哈希表
   const signalHash = makeSpatialHash(64);
   const busHash = makeSpatialHash(120);
+  const gantryHash = makeSpatialHash(260);
+  const gantryColHash = makeSpatialHash(64);
   const lampHash = makeSpatialHash(64);
   const poleHash = makeSpatialHash(64);
   const treeHash = makeSpatialHash(64);
+  const hedgeHash = makeSpatialHash(64);
+  const railHash = makeSpatialHash(64);
+  const bollardHash = makeSpatialHash(64);
+  const vehBayHash = makeSpatialHash(120);
+
+  const namedRoadHash = makeSpatialHash(320);
+  for (const { r, F } of preparedRoads) {
+    const rn = r.n && String(r.n).trim();
+    if (!rn) continue;
+    for (let s = 20; s <= F.len - 20; s += 120) {
+      const [rx, rz] = F.at(s);
+      namedRoadHash.addPoint(rx, rz, { x: rx, z: rz, name: rn });
+    }
+  }
+  const findCrossStreet = (x, z, selfName) => {
+    let best = null, bestD2 = 1e9;
+    for (const c of namedRoadHash.queryBox(x, z, 480)) {
+      if (!c.name || c.name === selfName) continue;
+      const d2 = (c.x - x) ** 2 + (c.z - z) ** 2;
+      if (d2 < bestD2) { bestD2 = d2; best = c.name; }
+    }
+    return best || '前方交叉口';
+  };
 
   const items = {
-    signals: [], bus_stops: [], lamps: [], utility_poles: [],
+    signals: [], bus_stops: [], gantries: [], lamps: [], utility_poles: [],
     trees: [], hedges: [], rails_ped: [], bollards: [], bins: [], fences_xiaoqu: [],
+    bus_bays: [], taxi_stands: [],
   };
+  const busStopMeta = [];
   const byAreaCounts = {};
   const bumpArea = (x, z, cat) => {
     const a = areaAt(x, z);
@@ -519,22 +559,67 @@ function main() {
     bumpArea(sx, sz, 'signals');
   }
 
+  const stationOwnedByN0 = (r, x, z) => !!r.fromAtlas && nearN0Road(x, z, 6);
+
   for (const { r, archKey, F } of preparedRoads) {
     if (!['ART4', 'ART2', 'ART1', 'COL2'].includes(archKey) || F.len < 120) continue;
     for (let s = 180; s <= F.len - 180; s += 450) {
       for (const sd of [1, -1]) {
         const [x, z, tx, tz] = F.at(s);
+        if (stationOwnedByN0(r, x, z)) continue;
         const effHw = localEffHw(x, z, r.hw);
         const rx = -tz * sd, rz = tx * sd;
-        const bx = x + rx * (effHw + 1.45), bz = z + rz * (effHw + 1.45);
+        const stopOff = archKey === 'COL2' ? effHw + 1.95 : effHw + 2.10;
+        const bx = x + rx * stopOff, bz = z + rz * stopOff;
         if (hitsInterchangeOrJunction(bx, bz, 12) || !isPointLegal(bx, bz)) continue;
         if (busHash.hasNearPoint(bx, bz, SPECS.clearances_m.busstop_busstop_min)) continue;
         const obj = { x: Number(bx.toFixed(2)), z: Number(bz.toFixed(2)), yaw: Number(Math.atan2(rx, rz).toFixed(3)), kind: 'fu.bus_stop', road: r.n || '' };
         items.bus_stops.push(obj);
         busHash.addPoint(bx, bz, obj);
+        busStopMeta.push({ x: bx, z: bz, roadX: x, roadZ: z, tx, tz, rx, rz, sd, effHw, road: r.n || '' });
         bumpArea(bx, bz, 'bus_stops');
         break;
       }
+    }
+  }
+
+  // =========================================================================
+  // Pass 1b：全局排布主干道跨路指示门架（仅限 ART4/ART2/ART1，双柱脚严格避让车道/立交/建筑/保护区）
+  // =========================================================================
+  for (const { r, archKey, F } of preparedRoads) {
+    if (!['ART4', 'ART2', 'ART1'].includes(archKey) || F.len < 240) continue;
+    for (let s = 120; s <= F.len - 120; s += 260) {
+      const [x, z, tx, tz] = F.at(s);
+      if (stationOwnedByN0(r, x, z)) continue;
+      if (hitsInterchangeOrJunction(x, z, 32) || hitsProtectedZone(x, z)) continue;
+      if (gantryHash.hasNearPoint(x, z, 260) || signalHash.hasNearPoint(x, z, 24) || busHash.hasNearPoint(x, z, 24)) continue;
+      const effHw = localEffHw(x, z, r.hw);
+      const rx = -tz, rz = tx;
+      const off = effHw + 1.25;
+      const ax = x + rx * off, az = z + rz * off;
+      const bx = x - rx * off, bz = z - rz * off;
+      if (!isPointLegal(ax, az) || !isPointLegal(bx, bz)) continue;
+      if (signalHash.hasNearPoint(ax, az, 12) || signalHash.hasNearPoint(bx, bz, 12)) continue;
+      if (busHash.hasNearPoint(ax, az, 12) || busHash.hasNearPoint(bx, bz, 12)) continue;
+      const roadName = (r.n && String(r.n).trim()) || '市区主干道';
+      const crossName = findCrossStreet(x, z, roadName);
+      const obj = {
+        x: Number(x.toFixed(2)),
+        z: Number(z.toFixed(2)),
+        ax: Number(ax.toFixed(2)),
+        az: Number(az.toFixed(2)),
+        bx: Number(bx.toFixed(2)),
+        bz: Number(bz.toFixed(2)),
+        yaw: Number(Math.atan2(tx, tz).toFixed(3)),
+        span: Number((2 * off).toFixed(2)),
+        road: roadName,
+        cross: crossName,
+      };
+      items.gantries.push(obj);
+      gantryHash.addPoint(x, z, obj);
+      gantryColHash.addPoint(ax, az, obj);
+      gantryColHash.addPoint(bx, bz, obj);
+      bumpArea(x, z, 'gantries');
     }
   }
 
@@ -550,12 +635,13 @@ function main() {
       const phase = (arch.lamp_layout === '双侧交错' && sd < 0) ? lampSp * 0.5 : 0;
       for (let s = 18 + phase; s <= F.len - 18; s += lampSp) {
         const [x, z, tx, tz] = F.at(s);
+        if (stationOwnedByN0(r, x, z)) continue;
         const effHw = localEffHw(x, z, r.hw);
         const rx = -tz * sd, rz = tx * sd;
-        const lx = x + rx * (effHw + 0.70), lz = z + rz * (effHw + 0.70);
+        const lx = x + rx * (effHw + 0.55), lz = z + rz * (effHw + 0.55);
         if (!isPointLegal(lx, lz)) continue;
         if (lampHash.hasNearPoint(lx, lz, SPECS.clearances_m.lamp_lamp_min)) continue;
-        if (signalHash.hasNearPoint(lx, lz, 6) || busHash.hasNearPoint(lx, lz, 8)) continue;
+        if (signalHash.hasNearPoint(lx, lz, 6) || busHash.hasNearPoint(lx, lz, 8) || gantryColHash.hasNearPoint(lx, lz, 4.0)) continue;
         const obj = { x: Number(lx.toFixed(2)), z: Number(lz.toFixed(2)), yaw: Number(Math.atan2(-rz, rx).toFixed(3)), kind: lampKind, h: lampH };
         items.lamps.push(obj);
         lampHash.addPoint(lx, lz, obj);
@@ -576,12 +662,13 @@ function main() {
     const sd = -1;
     for (let s = 22; s <= F.len - 22; s += SPECS.utility_pole_spec.spacing_m) {
       const [x, z, tx, tz] = F.at(s);
+      if (stationOwnedByN0(r, x, z)) continue;
       const effHw = localEffHw(x, z, r.hw);
       const rx = -tz * sd, rz = tx * sd;
       const px = x + rx * (effHw + SPECS.utility_pole_spec.setback_from_kerb_m), pz = z + rz * (effHw + SPECS.utility_pole_spec.setback_from_kerb_m);
       if (!isPointLegal(px, pz)) continue;
       if (lampHash.hasNearPoint(px, pz, SPECS.clearances_m.pole_lamp_min)) continue;
-      if (signalHash.hasNearPoint(px, pz, 4) || busHash.hasNearPoint(px, pz, 6)) continue;
+      if (signalHash.hasNearPoint(px, pz, 4) || busHash.hasNearPoint(px, pz, 6) || gantryColHash.hasNearPoint(px, pz, 4.0)) continue;
       if (poleHash.hasNearPoint(px, pz, 14)) continue;
       const obj = { x: Number(px.toFixed(2)), z: Number(pz.toFixed(2)), yaw: Number(Math.atan2(tx, tz).toFixed(3)), run: runId, seq: runIdx++ };
       items.utility_poles.push(obj);
@@ -600,13 +687,15 @@ function main() {
       for (const sd of sides) {
         for (let s = 18 + treeSp * 0.5; s <= F.len - 18; s += treeSp) {
           const [x, z, tx, tz] = F.at(s);
+          if (stationOwnedByN0(r, x, z)) continue;
           const effHw = localEffHw(x, z, r.hw);
           const rx = -tz * sd, rz = tx * sd;
-          const vx = x + rx * (effHw + 1.15), vz = z + rz * (effHw + 1.15);
+          const vx = x + rx * (effHw + 0.90), vz = z + rz * (effHw + 0.90);
+          if (hitsCarriageway(vx, vz, 0.85)) continue;
           if (!isPointLegal(vx, vz, { treeBuf: true })) continue;
           if (lampHash.hasNearPoint(vx, vz, SPECS.clearances_m.lamp_tree_min)) continue;
           if (poleHash.hasNearPoint(vx, vz, SPECS.clearances_m.pole_tree_min)) continue;
-          if (signalHash.hasNearPoint(vx, vz, 5) || busHash.hasNearPoint(vx, vz, 7)) continue;
+          if (signalHash.hasNearPoint(vx, vz, 5) || busHash.hasNearPoint(vx, vz, 14) || gantryColHash.hasNearPoint(vx, vz, 4.0)) continue;
           if (treeHash.hasNearPoint(vx, vz, SPECS.clearances_m.tree_tree_min)) continue;
 
           const ar = areaAt(vx, vz);
@@ -624,10 +713,11 @@ function main() {
       }
     }
 
-    if (arch.hedge && F.len >= 40) {
+    if (arch.hedge && archKey === 'EXP' && F.len >= 40) {
       for (const sd of [1, -1]) {
         for (let s = 26; s + 6 <= F.len - 26; s += 16) {
           const [x0_, z0_, tx0, tz0] = F.at(s), [x1_, z1_, tx1, tz1] = F.at(s + 4);
+          if (stationOwnedByN0(r, x0_, z0_)) continue;
           const effHw = localEffHw(x0_, z0_, r.hw);
           const hOff = effHw + 0.60;
           const ax = x0_ + (-tz0 * sd) * hOff, az = z0_ + (tx0 * sd) * hOff;
@@ -636,6 +726,7 @@ function main() {
           if (!isPointLegal(ax, az) || !isPointLegal(bx, bz) || !isPointLegal(mxp, mzp)) continue;
           if (busHash.hasNearPoint(mxp, mzp, 7)) continue;
           items.hedges.push({ ax: Number(ax.toFixed(2)), az: Number(az.toFixed(2)), bx: Number(bx.toFixed(2)), bz: Number(bz.toFixed(2)), kind: 've.hedge' });
+          hedgeHash.addPoint(mxp, mzp, { x: mxp, z: mzp });
           bumpArea(mxp, mzp, 'hedges');
         }
       }
@@ -652,6 +743,7 @@ function main() {
         const rel = (s - 20) % 32;
         if (rel < 20) {
           const [x0_, z0_, tx0, tz0] = F.at(s), [x1_, z1_, tx1, tz1] = F.at(s + 2);
+          if (stationOwnedByN0(r, x0_, z0_)) continue;
           const effHw = localEffHw(x0_, z0_, r.hw);
           const railOff = effHw + 0.42;
           const ax = x0_ + (-tz0 * sd) * railOff, az = z0_ + (tx0 * sd) * railOff;
@@ -659,21 +751,25 @@ function main() {
           const mxp = (ax + bx) * 0.5, mzp = (az + bz) * 0.5;
           if (Math.hypot(bx - ax, bz - az) > 3.2) continue;
           if (!isPointLegal(ax, az) || !isPointLegal(bx, bz) || !isPointLegal(mxp, mzp)) continue;
-          if (busHash.hasNearPoint(mxp, mzp, 8)) continue;
+          if (busHash.hasNearPoint(mxp, mzp, 12)) continue;
           items.rails_ped.push({ ax: Number(ax.toFixed(2)), az: Number(az.toFixed(2)), bx: Number(bx.toFixed(2)), bz: Number(bz.toFixed(2)) });
+          railHash.addPoint(mxp, mzp, { x: mxp, z: mzp });
           bumpArea(mxp, mzp, 'rails_ped');
         } else if (rel === 20 || rel === 30) {
           const [x0_, z0_, tx0, tz0] = F.at(s);
+          if (stationOwnedByN0(r, x0_, z0_)) continue;
           const effHw = localEffHw(x0_, z0_, r.hw);
           const bolOff = effHw + 0.60;
           const bx = x0_ + (-tz0 * sd) * bolOff, bz = z0_ + (tx0 * sd) * bolOff;
           if (!isPointLegal(bx, bz)) continue;
           items.bollards.push({ x: Number(bx.toFixed(2)), z: Number(bz.toFixed(2)) });
+          bollardHash.addPoint(bx, bz, { x: bx, z: bz });
           bumpArea(bx, bz, 'bollards');
         }
       }
       for (let s = 35; s <= F.len - 35; s += 120) {
         const [x0_, z0_, tx0, tz0] = F.at(s);
+        if (stationOwnedByN0(r, x0_, z0_)) continue;
         const effHw = localEffHw(x0_, z0_, r.hw);
         const gx = x0_ + (-tz0 * sd) * (effHw + 1.25), gz = z0_ + (tx0 * sd) * (effHw + 1.25);
         if (!isPointLegal(gx, gz)) continue;
@@ -697,7 +793,7 @@ function main() {
         const bx = a[0] + (b[0] - a[0]) * t1, bz = a[1] + (b[1] - a[1]) * t1;
         const mxp = (ax + bx) * 0.5, mzp = (az + bz) * 0.5;
         let minRoadD2 = 1e9;
-        for (const s of roadSegHash.queryBox(mxp, mzp, 18)) {
+        for (const s of roadSegHash.queryBox(mxp, mzp, Math.max(18, maxRoadHw + 6))) {
           const d2 = segDistSq(mxp, mzp, s[0], s[1], s[2], s[3]);
           if (d2 < minRoadD2) minRoadD2 = d2;
         }
@@ -709,6 +805,96 @@ function main() {
       }
     }
   }
+
+  // =========================================================================
+  // Pass 5b：基于真实公交站点与路缘泊位解算全城公交停靠区与出租车临停区（位于外侧机动车道贴边，严禁压占人行道/树池/站亭）
+  // =========================================================================
+  const HUB_CENTERS = [
+    [0, 0], [305, -60], [643.6, -1437.9], [-546.5, -1291.0],
+    [2976.6, -3139.5], [3240.8, -2653.8], [-1222.9, -9386.6], [4145.9, -11347.4],
+  ];
+  const hubScore = (x, z) => {
+    let best = 1e9;
+    for (const [hx, hz] of HUB_CENTERS) {
+      const d = Math.hypot(x - hx, z - hz);
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  const pointNonCarriageClear = (px, pz) => {
+    if (hitsInterchangeOrJunction(px, pz, 20)) return false;
+    if (hitsBuilding(px, pz, 1.5)) return false;
+    if (blocksEntrance(px, pz)) return false;
+    if (hitsProtectedZone(px, pz)) return false;
+    return true;
+  };
+  const bayClear = (vx, vz, tx, tz, halfLen, latOff, checkBusDist) => {
+    const fpx = vx + tx * halfLen, fpz = vz + tz * halfLen;
+    const rpx = vx - tx * halfLen, rpz = vz - tz * halfLen;
+    if (!hitsCarriageway(vx, vz, -0.05)) return false;
+    if (!pointNonCarriageClear(vx, vz) || !pointNonCarriageClear(fpx, fpz) || !pointNonCarriageClear(rpx, rpz)) return false;
+    if (signalHash.hasNearPoint(vx, vz, 12) || gantryColHash.hasNearPoint(vx, vz, 6.0)) return false;
+    if (lampHash.hasNearPoint(vx, vz, 1.5) || treeHash.hasNearPoint(vx, vz, 2.2) || poleHash.hasNearPoint(vx, vz, 1.8)) return false;
+    if (checkBusDist > 0 && busHash.hasNearPoint(vx, vz, checkBusDist)) return false;
+    if (vehBayHash.hasNearPoint(vx, vz, latOff)) return false;
+    return true;
+  };
+
+  for (const bs of busStopMeta) {
+    if (bs.effHw < 4.5) continue;
+    let placed = null;
+    for (const dS of [0, 4.0, -4.0]) {
+      const vx = bs.roadX + bs.tx * dS + bs.rx * (bs.effHw - 1.65);
+      const vz = bs.roadZ + bs.tz * dS + bs.rz * (bs.effHw - 1.65);
+      if (!bayClear(vx, vz, bs.tx, bs.tz, 4.8, 35, 0)) continue;
+      placed = {
+        x: Number(vx.toFixed(2)),
+        z: Number(vz.toFixed(2)),
+        yaw: Number(Math.atan2(-bs.tx * bs.sd, -bs.tz * bs.sd).toFixed(3)),
+        road: bs.road || '市区公交站',
+        enterable: 0,
+      };
+      break;
+    }
+    if (placed) {
+      items.bus_bays.push(placed);
+      vehBayHash.addPoint(placed.x, placed.z, placed);
+      bumpArea(placed.x, placed.z, 'bus_bays');
+    }
+  }
+  const busEnterRank = items.bus_bays.map((b, idx) => ({ idx, s: hubScore(b.x, b.z) })).sort((a, b) => a.s - b.s);
+  for (const r of busEnterRank.slice(0, 24)) items.bus_bays[r.idx].enterable = 1;
+
+  for (const { r, archKey, F } of preparedRoads) {
+    if (!['ART4', 'ART2', 'ART1', 'COL2', 'COL1'].includes(archKey) || F.len < 120) continue;
+    for (let s = 88; s <= F.len - 88; s += 220) {
+      let picked = null;
+      for (const sd of [1, -1]) {
+        const [x, z, tx, tz] = F.at(s);
+        if (stationOwnedByN0(r, x, z)) continue;
+        const effHw = localEffHw(x, z, r.hw);
+        if (effHw < 4.0) continue;
+        const rx = -tz * sd, rz = tx * sd;
+        const vx = x + rx * (effHw - 1.15), vz = z + rz * (effHw - 1.15);
+        if (!bayClear(vx, vz, tx, tz, 2.3, 180, 20)) continue;
+        picked = {
+          x: Number(vx.toFixed(2)),
+          z: Number(vz.toFixed(2)),
+          yaw: Number(Math.atan2(-tx * sd, -tz * sd).toFixed(3)),
+          road: r.n || '市区道路',
+          enterable: 0,
+        };
+        break;
+      }
+      if (picked) {
+        items.taxi_stands.push(picked);
+        vehBayHash.addPoint(picked.x, picked.z, picked);
+        bumpArea(picked.x, picked.z, 'taxi_stands');
+      }
+    }
+  }
+  const taxiEnterRank = items.taxi_stands.map((t, idx) => ({ idx, s: hubScore(t.x, t.z) })).sort((a, b) => a.s - b.s);
+  for (const r of taxiEnterRank.slice(0, 30)) items.taxi_stands[r.idx].enterable = 1;
 
   // 按 500 m 切片写入本地缓存清单
   const cells = {};

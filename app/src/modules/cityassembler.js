@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { FurnKit } from './furniture.js';
 import { M2, treeTrunk, leafCrownLobed, barkDetail, windSway } from './vegetation.js';
+import { computeSegmentSlope } from './terrain_snap.js';
 
 const CELL = 500;
 const ACTIVE_R = 1;       // 相机周边 ±1 格（1.5 km × 1.5 km，与 800 ms 节流均衡稳帧）
@@ -76,8 +77,8 @@ function makeHedgeGeo() {
   g.translate(0, 0.425, 0.5);
   const pos = g.attributes.position;
   const col = new Float32Array(pos.count * 3);
-  const topC = new THREE.Color(0x5f3e2e);
-  const midC = new THREE.Color(0x465c2b);
+  const topC = new THREE.Color(0x467336);
+  const midC = new THREE.Color(0x2e5226);
   for (let i = 0; i < pos.count; i++) {
     const t = pos.getY(i) / 0.85;
     const c = t > 0.72 ? topC : midC;
@@ -102,7 +103,8 @@ function disposeCellGroup(grp) {
   for (const m of mats) m.dispose?.();
 }
 
-export async function init(scene, { bdata, heightAt, camera, lighting, base = './data/', worldExtent, bgradeOn = false } = {}) {
+export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, bgradeOn = false, skipBGradeOverlap = false, hiddenBldgs = null, parkVeg = null } = {}) {
+  const _skipBGrade = bgradeOn || skipBGradeOverlap;
   if (!scene || !camera) return null;
   const dataBase = /(^|\/)data\/?$/.test(base)
     ? (base.endsWith('/') ? base : base + '/')
@@ -121,12 +123,24 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
   const inN0 = (x, z) => x >= n0x0 && x <= n0x1 && z >= n0z0 && z <= n0z1;
 
   const sampleY = (x, z) => {
-    if (inN0(x, z) && typeof heightAt === 'function') {
-      const hy = heightAt(x, z);
-      if (Number.isFinite(hy)) return hy;
+    if (inN0(x, z)) {
+      if (typeof groundAt === 'function') {
+        const gy = groundAt(x, z);
+        if (Number.isFinite(gy)) return gy;
+      }
+      if (typeof heightAt === 'function') {
+        const hy = heightAt(x, z);
+        if (Number.isFinite(hy)) return hy;
+      }
     }
     const cy = window.__city?.heightAt?.(x, z);
-    if (Number.isFinite(cy)) return cy;
+    if (Number.isFinite(cy)) {
+      if (typeof groundAt === 'function') {
+        const gy = groundAt(x, z);
+        if (Number.isFinite(gy)) return gy;
+      }
+      return cy;
+    }
     if (z < -6500) {
       const dy = window.__lmDistrictH?.(x, z);
       if (Number.isFinite(dy)) return dy;
@@ -152,31 +166,49 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
   windSway(leafMat, 'crown');
   leafMat.userData.shared = true;
 
+  const SPECIES_SLOTS = ['ve.guohuai', 've.fatong', 've.baila', 've.nvzhen_tree'];
+  const SPECIES_SCALES = [0.74, 0.68, 0.76, 0.76];
+  const makeAsmSpecies = (idx, fallbackSpec) => {
+    const pv = parkVeg?.bySlot?.get(SPECIES_SLOTS[idx]);
+    if (pv?.trunkGeo && pv?.crownGeo) {
+      return {
+        trunkGeo: pv.trunkGeo,
+        crownGeo: pv.crownGeo,
+        trunkMat: pv.trunkMat,
+        leafMat: pv.leafMat,
+        hsl: fallbackSpec.hsl,
+        isParkVeg: true,
+        scaleMul: SPECIES_SCALES[idx],
+      };
+    }
+    return makeSpeciesAsset(fallbackSpec, trunkMat, leafMat);
+  };
+
   const SPECIES_ASSETS = [
     // 0: ve.guohuai 国槐
-    makeSpeciesAsset({
+    makeAsmSpecies(0, {
       trunk: { seed: 5, height: 3.3, r0: 0.095, forkH: 2.75, limbs: 4, limbLen: 0.85 },
       crown: { cards: 52, cy: 4.15, rx: 1.55, ry: 1.35, seed: 29, spread: 0.52, size: [0.85, 0.42] },
       hsl: [0.26, 0.40, 0.21],
-    }, trunkMat, leafMat),
+    }),
     // 1: ve.fatong 法桐/悬铃木（冠幅更宽展）
-    makeSpeciesAsset({
+    makeAsmSpecies(1, {
       trunk: { seed: 13, height: 3.6, r0: 0.13, forkH: 2.95, limbs: 5, limbLen: 1.15 },
       crown: { cards: 64, cy: 4.85, rx: 2.25, ry: 1.75, seed: 47, spread: 0.68, size: [1.05, 0.48] },
       hsl: [0.23, 0.38, 0.23],
-    }, trunkMat, leafMat),
+    }),
     // 2: ve.baila 白蜡
-    makeSpeciesAsset({
+    makeAsmSpecies(2, {
       trunk: { seed: 21, height: 3.2, r0: 0.09, forkH: 2.6, limbs: 4, limbLen: 0.82 },
       crown: { cards: 48, cy: 4.05, rx: 1.45, ry: 1.45, seed: 59, spread: 0.48, size: [0.82, 0.40] },
       hsl: [0.22, 0.44, 0.24],
-    }, trunkMat, leafMat),
+    }),
     // 3: ve.nvzhen_tree 大叶女贞（常绿深青）
-    makeSpeciesAsset({
+    makeAsmSpecies(3, {
       trunk: { seed: 37, height: 2.6, r0: 0.085, forkH: 2.05, limbs: 4, limbLen: 0.72 },
       crown: { cards: 48, cy: 3.45, rx: 1.35, ry: 1.30, seed: 73, spread: 0.45, size: [0.78, 0.36] },
       hsl: [0.29, 0.42, 0.18],
-    }, trunkMat, leafMat),
+    }),
   ];
 
   const hedgeGeo = makeHedgeGeo();
@@ -347,7 +379,7 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
     // 关闭 bgrade 时由本模块兜底生成，并对 busstop.js 手工站点执行 12 m 排斥去重。
     const manualStops = window.__busStops || [];
     const nearManualStop = (x, z) => manualStops.some(s => (s.x - x) * (s.x - x) + (s.z - z) * (s.z - z) < 144);
-    if (!bgradeOn && cellData?.bs?.length) {
+    if (!_skipBGrade && cellData?.bs?.length) {
       const BS = cellData.bs;
       for (let i = 0; i + 2 < BS.length; i += 3) {
         const x = BS[i] * 0.1, z = BS[i + 1] * 0.1, yaw = BS[i + 2] * 0.01 - Math.PI * 0.5;
@@ -361,7 +393,8 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
       }
     }
 
-    if (!bgradeOn && cellData?.s?.length) {
+    // 3) 交叉口悬臂信号灯
+    if (!_skipBGrade && cellData?.s?.length) {
       const S = cellData.s;
       for (let i = 0; i + 2 < S.length; i += 3) {
         const x = S[i] * 0.1, z = S[i + 1] * 0.1, yaw = S[i + 2] * 0.01;
@@ -373,7 +406,8 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
       }
     }
 
-    if (!bgradeOn && cellData?.b?.length) {
+    // 4) 分类垃圾桶
+    if (!_skipBGrade && cellData?.b?.length) {
       const B = cellData.b;
       for (let i = 0; i + 2 < B.length; i += 3) {
         const x = B[i] * 0.1, z = B[i + 1] * 0.1, yaw = B[i + 2] * 0.01 - Math.PI * 0.5;
@@ -400,25 +434,61 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
       }
     }
 
-    // 6) 绿篱（红叶石楠/金森女贞）
+    // 6) 绿篱（接入 8C 时升级为红叶石楠/金森女贞真 3D 灌木沿坡点种，否则回退绿篱方条）
     if (cellData?.h?.length) {
       const H = cellData.h;
+      const pvHongye = parkVeg?.bySlot?.get('ve.hongye_shinan');
+      const pvJinsen = parkVeg?.bySlot?.get('ve.jinsen_nvzhen');
+      const use3DHedge = !!(pvHongye?.crownGeo && pvJinsen?.crownGeo);
       const validH = [];
       for (let i = 0; i + 3 < H.length; i += 4) {
         const ax = H[i] * 0.1, az = H[i + 1] * 0.1, bx = H[i + 2] * 0.1, bz = H[i + 3] * 0.1;
-        const L = Math.hypot(bx - ax, bz - az);
-        if (L < 1.0 || L > 8.0) continue;
-        const ym = sampleY((ax + bx) * 0.5, (az + bz) * 0.5);
-        if (ym === null) continue;
+        const slope = computeSegmentSlope(sampleY, ax, az, bx, bz, 0.30);
+        if (!slope || slope.horizLen < 1.0 || slope.horizLen > 8.0) continue;
         sawValidY = true;
-        validH.push([ax, ym, az, Math.atan2(bx - ax, bz - az), L]);
+        validH.push([ax, slope.ya, az, bx, slope.yb, bz, slope.yaw, slope.pitch, slope.slopeLen]);
       }
-      if (validH.length) {
-        const imH = new THREE.InstancedMesh(hedgeGeo, hedgeMat, validH.length);
+      if (validH.length && use3DHedge) {
+        const ptsA = [], ptsB = [];
+        validH.forEach(([ax, ya, az, bx, yb, bz, yaw, _pitch, slopeLen], segIdx) => {
+          const nShrub = Math.max(1, Math.round(slopeLen / 1.35));
+          const bucket = segIdx % 2 === 0 ? ptsA : ptsB;
+          for (let k = 0; k < nShrub; k++) {
+            const t = (k + 0.5) / nShrub;
+            bucket.push([ax + (bx - ax) * t, ya + (yb - ya) * t, az + (bz - az) * t, yaw + ((k & 1) ? 0.8 : -0.4), 0.66]);
+          }
+        });
         const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Yax = new THREE.Vector3(0, 1, 0);
+        const pos = new THREE.Vector3(), scl = new THREE.Vector3(), colS = new THREE.Color();
+        const hashS = (n) => {
+          const v = Math.sin((n + 1) * 12.9898 + key.length * 78.233) * 43758.5453;
+          return v - Math.floor(v);
+        };
+        for (const [asset, pts] of [[pvHongye, ptsA], [pvJinsen, ptsB]]) {
+          if (!pts.length) continue;
+          const imS = new THREE.InstancedMesh(asset.crownGeo, asset.leafMat, pts.length);
+          imS.userData.noAO = true;
+          pts.forEach(([x, y, z, yaw, sc], idx) => {
+            q.setFromAxisAngle(Yax, yaw);
+            M.compose(pos.set(x, y, z), q, scl.set(sc, sc, sc));
+            imS.setMatrixAt(idx, M);
+            const h1 = hashS(idx * 3), h2 = hashS(idx * 3 + 1), h3 = hashS(idx * 3 + 2);
+            imS.setColorAt(idx, colS.setRGB(0.93 + h1 * 0.14, 0.93 + h2 * 0.14, 0.90 + h3 * 0.14));
+          });
+          imS.receiveShadow = true;
+          imS.instanceMatrix.needsUpdate = true;
+          if (imS.instanceColor) imS.instanceColor.needsUpdate = true;
+          imS.computeBoundingSphere();
+          grp.add(imS);
+        }
+        cnt.hedges += validH.length;
+      } else if (validH.length) {
+        const imH = new THREE.InstancedMesh(hedgeGeo, hedgeMat, validH.length);
+        const M = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
         const pos = new THREE.Vector3(), sc = new THREE.Vector3();
-        validH.forEach(([x, y, z, yaw, len], i) => {
-          q.setFromAxisAngle(Yax, yaw);
+        validH.forEach(([x, y, z, _bx, _yb, _bz, yaw, pitch, len], i) => {
+          eu.set(pitch, yaw, 0);
+          q.setFromEuler(eu);
           M.compose(pos.set(x, y, z), q, sc.set(1, 1, len));
           imH.setMatrixAt(i, M);
         });
@@ -461,15 +531,23 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
         const imT = new THREE.InstancedMesh(asset.trunkGeo, asset.trunkMat, list.length);
         const imC = new THREE.InstancedMesh(asset.crownGeo, asset.leafMat, list.length);
         const [hh, ss, ll] = asset.hsl;
+        const mul = asset.scaleMul || 1;
         list.forEach(([x, y, z, yaw, sc], idx) => {
+          const fs = sc * mul;
           q.setFromAxisAngle(Yax, yaw);
-          M.compose(pos.set(x, y, z), q, scl.set(sc, sc, sc));
+          M.compose(pos.set(x, y, z), q, scl.set(fs, fs, fs));
           imT.setMatrixAt(idx, M);
           imC.setMatrixAt(idx, M);
-          imC.setColorAt(idx, col.setHSL(hh + (rnd() - 0.5) * 0.03, ss, ll * (0.9 + rnd() * 0.2)));
+          if (!asset.isParkVeg) {
+            imC.setColorAt(idx, col.setHSL(hh + (rnd() - 0.5) * 0.03, ss, ll * (0.9 + rnd() * 0.2)));
+          } else {
+            imC.setColorAt(idx, col.setRGB(0.92 + rnd() * 0.18, 0.93 + rnd() * 0.16, 0.88 + rnd() * 0.14));
+          }
         });
         imT.receiveShadow = true;
         imC.receiveShadow = true;
+        imC.userData.noAO = true;
+        if (imC.instanceColor) imC.instanceColor.needsUpdate = true;
         imT.computeBoundingSphere();
         imC.computeBoundingSphere();
         grp.add(imT, imC);
@@ -485,8 +563,10 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
 
       for (const entry of bList) {
         const { b, cx, cz, entEdge, floors, useCode, clutterCode } = entry;
+        if (hiddenBldgs && b.id && hiddenBldgs.has(b.id)) continue;
         const pts = b.p;
         const baseY = Number(b.y || 0);
+        const maxWallY = baseY + Math.max(0, Number(b.h || 0) - 1.0);
         const fh = floors > 0 ? Math.max(2.6, Math.min(4.2, Number(b.h || 6) / floors)) : 3.0;
         const isShopBldg = useCode === 1 || useCode === 2;
         const wantClutter = clutterCode >= 2;
@@ -530,6 +610,7 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
                 if (srnd() > (clutterCode === 3 ? 0.42 : 0.26)) continue;
                 const wx = p0[0] + tx * u + nx * 0.04, wz = p0[1] + tz * u + nz * 0.04;
                 const wy = baseY + fl * fh + 0.45;
+                if (wy > maxWallY) continue;
                 fk.add(kAc, wx, wy, wz, yaw);
                 cnt.acUnits++;
               }
@@ -537,9 +618,11 @@ export async function init(scene, { bdata, heightAt, camera, lighting, base = '.
                 const maxCageF = Math.min(floors, 3);
                 for (let fl = 1; fl < maxCageF; fl++) {
                   if (srnd() > 0.45) continue;
+                  const cy = baseY + fl * fh + 0.85;
+                  if (cy > maxWallY) continue;
                   const cxp = p0[0] + tx * (bi + 0.35) * (len / bays) + nx * 0.02;
                   const czp = p0[1] + tz * (bi + 0.35) * (len / bays) + nz * 0.02;
-                  fk.add(kCage, cxp, baseY + fl * fh + 0.85, czp, yaw);
+                  fk.add(kCage, cxp, cy, czp, yaw);
                   cnt.cages++;
                 }
               }

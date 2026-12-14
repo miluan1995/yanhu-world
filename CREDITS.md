@@ -242,3 +242,26 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/buildings/shopping_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/shopping.glb，CC0-1.0，归底+Meshopt） | Wave-3 商业综合体副楼（CC0-1.0） |
 | `app/public/models/m4/buildings/mercado_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/mercado.glb，CC0-1.0，归底+Meshopt） | Wave-3 城区生鲜超市（CC0-1.0） |
 | `app/public/models/m4/buildings/loja_esquina_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/loja_esquina.glb，CC0-1.0，归底+Meshopt） | Wave-3 街角商业底商楼（CC0-1.0） |
+| `app/public/data/n0_g4.png` | 由 `tools/city/gen_n0_g4.mjs` 基于仓库 `data/plan/plan.geojson`、`app/public/data/buildings.json`、`roads.json` 与 `saltlake/water.json` 编译生成（MIT / ODbL） | 中心城区 N0 统一 G4 地面材质权重图（paving_grey / ve.turf / bare_soil + 车行道与水面挖空） |
+
+## S2 街道标准里程碑 1（`s2-street-standard-r1`：做旧 trim 图集与 v2 做旧街道家具）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/tex/kit/trim_c.webp`, `app/public/tex/kit/trim_n.webp` | 本项目自写程序生成（`tools/kit/trim.py` + `trim_manifest.json`，MIT / 无第三方限制） | 街道做旧建材/沿街铺装与建筑立面标准 Trim Sheet（1024×1024 颜色与法线） |
+| `app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb`, `app/public/models/furniture/fu_bin_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_sign_gantry_rig.glb`, `app/public/models/furniture/fu_signal_ped_rig.glb` | 本项目自研程序化重构与运城街头做旧 PBR 材质包（`furniture_v2_hunyuan3d` v2 做旧定型版，MIT / 无第三方限制） | 运城街道标准化 5 件做旧写实街道家具（公交站亭、分类垃圾桶、庭院步行灯、龙门架与人行/车行信号灯） |
+
+## S2 城市写实植被与生态包（`s2-park-veg-v2`，G任务8C）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/tex/veg/bark_pbr_c.webp`, `app/public/tex/veg/bark_pbr_n.webp` | 本项目自研程序化植被纹理生成（MIT / 无第三方限制；由 `repack_park_veg.py` 抽离为全城共享 512 px WebP 贴图） | 全城 7 乔木树皮共享反照率与法线 PBR 贴图 |
+| `app/public/models/veg/ve_guohuai.glb`, `app/public/models/veg/ve_baila.glb`, `app/public/models/veg/ve_fatong.glb`, `app/public/models/veg/ve_nvzhen_tree.glb`, `app/public/models/veg/ve_chuiliu.glb`, `app/public/models/veg/ve_yinxing.glb`, `app/public/models/veg/ve_xuesong.glb` | 本项目自建写实 3D 植物几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城行道树与城市公园 7 大乔木槽位（国槐、白蜡、法桐、大叶女贞、垂柳、银杏、雪松） |
+| `app/public/models/veg/ve_hongye_shinan.glb`, `app/public/models/veg/ve_jinsen_nvzhen.glb`, `app/public/models/veg/ve_maidong.glb`, `app/public/models/veg/ve_luwei.glb`, `app/public/models/veg/ve_jianpeng.glb` | 本项目自建写实 3D 灌木草本几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城沿街绿篱（红叶石楠、金森女贞）、林下麦冬及盐湖湿地（芦苇、碱蓬）5 大灌草槽位 |
+| `app/public/data/park_veg_v2_meta.json` | 本项目自生成元数据（MIT / 无第三方限制） | 12 槽位写实植物包尺寸与图集校验清单 |
+
+## S3 校园社区公园与公交指路牌（`s3-m1`，G任务8A/9A v3/9E）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/tex/s3/s3_trim_c.webp`, `app/public/tex/s3/s3_trim_n.webp`, `app/public/tex/s3/s3_trim_mr.webp` | 本项目自研程序化 PBR Trim Sheet 生成（MIT / 无第三方限制；由 `repack_s3_kit.py` 从 `9A v3` 抽离为全城共享 1K WebP 贴图） | S3 校园/社区/公园 6 件拼装资产共享反照率、OpenGL 法线与 ORM 贴图 |
+| `app/public/models/s3/s3_estate_gate.glb`, `app/public/models/s3/s3_school_gate_court.glb`, `app/public/models/s3/s3_unit_canopy.glb`, `app/public/models/s3/s3_ebike_shed.glb`, `app/public/models/s3/s3_park_pavilion_set.glb`, `app/public/models/s3/s3_estate_wall_4m.glb` | 本项目自建 Blender 写实 PBR 资产（MIT / 无第三方限制；WebP 共享贴图瘦身 + `EXT_meshopt_compression` 压缩） | 运城主城区小区大门、学校大门+球场、单元雨棚、电动车棚、公园凉亭与围墙拼装段 |
+| `app/public/data/s3_campus_pack.json` | 本项目离线脱敏摆放表（MIT / 基于 OSM ODbL 路网、3D-GloBFP CC BY 4.0 楼廓与高德公开校址名称校准汇总，不含 POI ID 与原始经纬度） | 主城区 19 所学校、55 处小区、11 处公园广场及配套设施净空世界坐标 |
+| `app/public/data/s3_transit_signs.json` | 运城市公共交通公开线路站点与主干道指路牌汇总（事实数据引用，不含隐私与密钥） | 运城 1/2/3/6/8/18 路公交线路站点表与 24 处主干道跨路指路牌 |
