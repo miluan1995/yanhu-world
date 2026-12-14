@@ -97,7 +97,7 @@ export class Weather {
     // meteorological visibility (m) → Koschmieder fog in lighting.js. Clear-day default 15 km 【估】 (运城 haze).
     // r6: ?vis= (m) overrides the clear-day value; the salt-lake strip's summer hero day is clearer (the reference stills keep
     // 中条山 dark teal and contrasty at 10–12 km → visibility ≳ 30 km 【估】)
-    const Qv = Q, CLR = +(Qv.get('vis') || (Qv.get('sl') === '1' ? 30000 : 15000));
+    const Qv = Q, CLR = +(Qv.get('vis') || (Qv.get('sl') !== '0' ? 30000 : 15000));
     this.state.vis = k === 'fog' ? 300 : k === 'snow' ? 1500 : k === 'rain' ? 4000 : (vis || CLR);
     // r7: aerosol optical depth at 550 nm (null = hero day). ?aod= overrides in any mode (tests). ci-gate-1: an ?aod= ≥ 10 is a
     // legacy GTAO prepass distance in metres (now ?aodist=, merge.js), not an aerosol depth — ignored here.
@@ -115,7 +115,7 @@ export class Weather {
   // (oc .35, aod .7, vis 14 km → here ≤ 8 km because it only triggers on a reported haze)
   applyLive(L) {
     const cond = classify(L, this.aq), cc = cl((L.cloud_cover ?? 20) / 100, 0, 1), v = L.visibility ?? null;
-    const aodL = this.aq?.aerosol_optical_depth ?? null, CLR = +(Q.get('vis') || (Q.get('sl') === '1' ? 30000 : 15000));
+    const aodL = this.aq?.aerosol_optical_depth ?? null, CLR = +(Q.get('vis') || (Q.get('sl') !== '0' ? 30000 : 15000));
     // research/nature-refs ENV.md: haze is driven by the aerosol optical depth — haze extinction ≈ AOD ÷ 1.2 km (scale height)
     // → Koschmieder visibility 3.912 · 1200 / AOD m (运城/汾渭 summer AOD ≈ .32 → 14.7 km; hazy .5–.8 → 9.4–5.9 km). Same fog
     // (state.vis → scene.fog density) and sky (state.aod → turbidity / milky veil) uniforms as before, no new haze layer.

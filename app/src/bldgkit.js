@@ -189,7 +189,7 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
 `;
 // det-bldg-1 (?bldg2=1, default off; off = KIT_GLSL1 byte for byte): R1 = G10 sill height, G4 45×95 tile, G1 window recess + sill;
 // R2 = reveal faces by ray exit depth + head shadow + contact AO (near only), tile joints box-filtered + per-axis fwidth fade
-export const BLDG2 = Q.get('bldg2') === '1';   // stab-1: opt-in, as at 7af3c03
+export const BLDG2 = Q.get('bldg2') !== '0';   // a1b-defaults: on (user 12-08 02:15「还行」for R4); ?bldg2=0 off
 const KIT_GLSL2 = KIT_GLSL1.replace(`uniform vec3 uKitAcc[8];`, `vec3 gKitPx = vec3(0.0);   // det-bldg-1: set per pixel before kitFacade (facades.js)
 // R2: box-filtered periodic pulse [a, b] over a footprint fw (periods) — exact pixel-area coverage, no grazing moiré
 float kPI(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x), a, b) - a; }
@@ -254,7 +254,7 @@ uniform vec3 uKitAcc[8];`).replace(`    float tw = dfu.x * 3.4 / 0.2 + 1e-4;
 // the cell is divided by that mean → a distribution change, facade mean L* kept (far = unchanged).
 // 0 texture bytes, 0 draws, 0 tris. aging.js skips its own (misaligned) sill drips + ground splash on kit pixels (gKitAg).
 const _bageRaw = Q.get('bage');
-const _bage = _bageRaw !== null ? _bageRaw : '';   // stab-1: no default ageing
+const _bage = _bageRaw !== null ? _bageRaw : '2';   // a1b-defaults: R4 ageing by default (user 12-08 02:15); ?bage=1 R3, ?age=0 off
 export const BAGE = BLDG2 && ['1', '2', '3'].includes(_bage) && Q.get('age') !== '0';
 // det-bldg-1 R4 (?bldg2=1&bage=2, default off; user 12-08 00:33「太干净，两版没啥差别」): visibly 20–30-year-old 运城 blocks at 15 m.
 // The mean-preserving rule of R3 is dropped (facade allowed a few L* darker / yellow-greyer). bage=1 stays R3 byte for byte.

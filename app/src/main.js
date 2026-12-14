@@ -136,7 +136,7 @@ const heightAt = (x, z) => {
   const detail = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.jpg');
   detail.wrapS = detail.wrapT = THREE.RepeatWrapping; detail.colorSpace = THREE.SRGBColorSpace; detail.anisotropy = 8;
   const gmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
-  const SEAMB = new URLSearchParams(location.search).get('cseam') !== '0' && new URLSearchParams(location.search).get('sl') === '1';
+  const SEAMB = new URLSearchParams(location.search).get('cseam') !== '0' && new URLSearchParams(location.search).get('sl') !== '0';
   const span = [G.x1 - G.x0, G.z1 - G.z0];
   const baseGroundHook = (sh) => {
     sh.uniforms.detailMap = { value: detail }; sh.uniforms.detailScale = { value: new THREE.Vector2(span[0] / 3, span[1] / 3) };
@@ -173,7 +173,7 @@ let bI = -1;
 // r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
 const _spMain = new URLSearchParams(location.search);
-const HIDE = new Set(R13 && _spMain.get('sl') === '1' ? (FB.hide || []) : []);
+const HIDE = new Set(R13 && _spMain.get('sl') !== '0' ? (FB.hide || []) : []);
 const _n0BldgTags = _spMain.get('roadhide') !== '0' ?   /* a1-one-view: main's player default */ await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
 const ROAD_HIDE = new Set(_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx) ? _n0BldgTags.road_hide_idx : []);
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
@@ -329,7 +329,7 @@ prog(0.85, '路面（OSM 路网）');
 const roads = await fetchJSON('roads.json');
 // city-plan-m1: ?plan=1 → the N0 ribbons take carriageway / walk width / walk side from the plan (plan_n0.json, compiled from
 // data/plan/ by tools/city/plan_freeze.py); r.w itself is kept (lift, furniture). Default off: no fetch, roads.json as before.
-if (new URLSearchParams(location.search).get('plan') === '1') {
+if (new URLSearchParams(location.search).get('plan') !== '0') {   // a1b-defaults: plan on by default (user 12-08 11:28「合」); ?plan=0 off
   const pn = await fetch(BASE + 'plan_n0.json').then(r => r.ok ? r.json() : null).catch(() => null);
   if (pn) for (const r of roads) { const q = pn.roads[r.id]; if (q) { r.pw = q.w; r.sw = q.sw; r.ws = q.ws; } }
   window.__planN0 = pn ? Object.keys(pn.roads).length : -1;
@@ -558,7 +558,7 @@ window.__frames = 0;
 // r8: off by default on the salt-lake strip (?sl=1): the probe grids cover only 钟楼广场 / 盬街 in the city, yet the bake
 // (3345 probes) reset the far LOD and ran behind the strip view — run g1: 803 draws/frame (main 450) while baking, 4 probes
 // done after 209 s in SwiftShader. ?gi=1 still forces it.
-const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || new URLSearchParams(location.search).get('sl') === '1' ? '0' : '1');
+const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || new URLSearchParams(location.search).get('sl') !== '0' ? '0' : '1');
 window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the bake no longer blocks; __yhReady = bake finished (or gi=0)
 ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '2' || k === '3') veh.modeKey(k === '1' ? 'walk' : k === '2' ? 'ebike' : 'car'); else veh.key(k); } return; } if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
 // map-1 (default on, ?map=0 off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
@@ -633,7 +633,7 @@ const weather = new Weather(scene, isMobile);
   };
   const goSpot = (id) => {
     const sp = SPOTS[id]; if (!sp) return;
-    const hasSl = new URLSearchParams(location.search).get('sl') === '1';
+    const hasSl = new URLSearchParams(location.search).get('sl') !== '0';
     if (sp.needSl && !hasSl) {
       const u = new URL(location.href); u.searchParams.set('sl', '1'); u.searchParams.set('spot', id);
       showToast(sp.name, '正在加载盐湖与全城扩展区块，即将直达…');
@@ -698,7 +698,7 @@ weather.setMode('auto');
 // r5: the salt-lake strip's hero look is the summer 屿境 stills, but the fixed noon/dusk/night modes kept today's date —
 // a December sun (≈31° at noon, N faces of 中条山 in shadow) under a summer scene. With ?sl=1 the fixed modes now use a
 // mid-summer date (?date=MM-DD, ?date=now keeps today); dusk follows the summer sunset (19:40 北京, sun ≈3° up).
-const SLQ = new URLSearchParams(location.search), SL_DATE = SLQ.get('sl') === '1' && (SLQ.get('season') || 'summer') === 'summer' && SLQ.get('date') !== 'now'
+const SLQ = new URLSearchParams(location.search), SL_DATE = SLQ.get('sl') !== '0' && (SLQ.get('season') || 'summer') === 'summer' && SLQ.get('date') !== 'now'
   ? (SLQ.get('date') || '07-15').split('-').map(Number) : null;
 let simEpoch = null;
 function simDate() {

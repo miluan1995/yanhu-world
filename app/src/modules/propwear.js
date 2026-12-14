@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 
 const _QP = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
-export const PROPD = _QP.get('propd') === '1';   // stab-1: opt-in, as at 7af3c03
+export const PROPD = _QP.get('propd') !== '0';   // a1b-defaults: on (user 12-07 22:48 / 12-08 04:52); ?propd=0 off
 
 // per material key: dirt amount, band height (m), rust amount, edge wear, weld heights (item frame, m)
 const CFG = {

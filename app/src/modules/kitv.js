@@ -16,7 +16,7 @@ const _QK = (() => { try { return new URLSearchParams(location.search); } catch 
 export const KITV = (() => {
   const raw = _QK.get('kitv');
   if (raw !== null) return Number(raw) | 0;
-  return 0;   // stab-1: ?kitv=2 opt-in, as at 7af3c03
+  return 2;   // a1b-defaults: kit-2 street archetypes by default (user 12-08 04:52「做好的就合」); ?kitv=0 off
 })();
 export const KIT2 = KITV >= 2;
 

@@ -87,7 +87,7 @@ const GradeShader = {
     }` };
 const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
-const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1';
+const QS = new URLSearchParams(location.search), SL = QS.get('sl') !== '0';
 // r4 picks (runs sA/sB/sC/V1/V2/xE/xN/xV, see work notes): haze .8, horizon band .7, view gain 3.5 on the anti-solar side,
 // exposure 1.1, grade saturation 1.25 (platform sat .35 → target .18)
 // r7: hero day = the causeway target (user rule; platform/junction stills are a hazier day — live haze now comes from the AOD,

@@ -29,7 +29,7 @@ async function build(scene, { camera, base, mats }) {
   const Q = new URLSearchParams(location.search);
   // city-plan-m1: ?plan=1 → tiles built with CITY_PLAN=1 (road class / width / cross-section, zoning, keep-outs from data/plan/,
   // data/city_p/); default off = main tiles
-  const B = base + (Q.get('plan') === '1' ? 'city_p/' : 'city/');
+  const B = base + (Q.get('plan') !== '0' ? 'city_p/' : 'city/');
   const man = await (await fetch(B + 'manifest.json')).json();
   const G4 = g4On(Q, man);   // city-ground-g4 (M2 R0): on when the tiles carry manifest.g4 (both sets do now); ?g4=0 off
   const root = new THREE.Group(); root.name = 'city'; scene.add(root);
