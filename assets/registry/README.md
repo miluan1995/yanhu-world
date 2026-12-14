@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-14 CST (veg-kit-4) · 共 137 个资产 · main f887184
+更新: 2026-12-14 CST (veg-saltmarsh) · 共 139 个资产 · main f887184
 
-按类别: 小摆件 27 · 树木 21 · 特色建筑 19 · 建筑模块 17 · 纹理图集 17 · 道路断面 12 · 公共载具 10 · 地面 5 · 草 2 · 天空 2 · 道路 2 · 水 1 · 山 1 · 工具 1
+按类别: 小摆件 27 · 树木 21 · 特色建筑 19 · 建筑模块 17 · 纹理图集 17 · 道路断面 12 · 公共载具 10 · 地面 5 · 草 4 · 天空 2 · 道路 2 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 55 · main 上 flag 后（默认关） 48 · 仅分支 22 · 缺口 11 · 研究/未过 1
+按状态: main 已上线 55 · main 上 flag 后（默认关） 48 · 仅分支 24 · 缺口 11 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -39,6 +39,8 @@
 | [运城北站（可步入室内外一体）](lm.north_station.md) `lm.north_station` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 43664 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城站 + 站前关公雕塑广场（可步入候车室）](lm.station.md) `lm.station` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 30718 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城万达广场（可步入三层商业综合体）](lm.wanda.md) `lm.wanda` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 30878 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
+| [碱蓬(盐地碱蓬 红 / 碱蓬 绿, 盐湖盐生植物)](ve.jianpeng.md) `ve.jianpeng` | 草 | v1 | 仅分支 | veg-saltmarsh / lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关 | 182 / 6 | 用户确认后: 盐湖落位 (卤水边红碱蓬带 / 堤埝内绿碱蓬斑块) 并接入地面 tint; Colab GPU 复核 |
+| [芦苇(含芦花, 盐湖湿地芦苇荡)](ve.luwei.md) `ve.luwei` | 草 | v1 | 仅分支 | veg-saltmarsh / lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关 | 76 / 6 | 用户确认后: 盐湖落位 (卤水边/畦沟/鸭子池芦苇带); Colab GPU 复核阴影与性能 |
 | [麦冬(细叶麦冬, 树池/花坛边缘)](ve.maidong.md) `ve.maidong` | 草 | v1 | 仅分支 | veg-kit-4 / 仅分支 veg-kit-4: ?gr5=1 (默认关) 观景台花坛边缘; groundlab.html 树池 + 花坛边缘 | 123534 / ? | 用户确认后: 城区树池/花坛边缘接入; 盐湖观景台镜头 |
 | [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v6 | 仅分支 | veg-kit-4 / v6 仅分支 veg-kit-4: ?gr5=1 (默认关) = 8–31 m 中环草丛 + 观景台花坛边缘麦冬 (ve.maidong); ?gr5=1&g4=1 城区 g4 草坪通道也长草 (未在 GPU 上测); 旋钮 gr5s0/gr5s1/gr5sp0/gr5sp1/gr5o0/gr5o1/gr5e/gr5wn/gr5wf; 地面拉色 gr5gp/gr5gv/gr5gr/gr5g0–g3 (gr5gp=0 关). main 上仍为 v5 (默认开 gr4+gr4b; &gr4b=0 旧默认) | 299280 / ? | 用户看对比图 (veg_kit4_groundpull.jpg) 后决定是否合并 ?gr5=1 / 拉色强度; 城区 GPU 验证 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |

@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-14 CST (veg-kit-4)",
+  "updated": "2026-12-14 CST (veg-saltmarsh)",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "f887184",
@@ -9922,6 +9922,235 @@
         }
       ],
       "next": "用户确认后合批并接入公园/路口节点 (flag)"
+    },
+    {
+      "id": "ve.jianpeng",
+      "zh": "碱蓬(盐地碱蓬 红 / 碱蓬 绿, 盐湖盐生植物)",
+      "category": "草",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "veg-saltmarsh",
+      "commit": "4c9248f",
+      "flag": "lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关",
+      "live_version": null,
+      "research": "ws:work/veg-saltmarsh/RESEARCH.md",
+      "report": "ws:work/veg-saltmarsh/REPORT.md",
+      "kit_status": "partial",
+      "sources": [
+        {
+          "path": "app/src/modules/saltmarsh.js",
+          "functions": [
+            "makeSaltmarsh",
+            "scatterJianpeng",
+            "paintGroundTint",
+            "JP_BODY",
+            "bakeAtlas",
+            "SM"
+          ]
+        },
+        {
+          "path": "app/src/saltmarshlab.js",
+          "functions": [
+            "lab: brine pool, red carpet / green patches, cams"
+          ]
+        }
+      ],
+      "impl_note": "程序化: 每株 = 茎 + ≤7 上升枝 + 74 片肉质半圆柱叶 (朝相机带, ≥1.1 px), 182 tris; 区位 zone (内陆丛生绿 ↔ 卤水边稀疏红) × 季相 (summer/autumn/winter); 中远景为由近景几何烘焙的十字卡 + 顶视卡 (共享卡片 draw), 距离稀疏 (12/d)^1.3 + 加宽; 远处颜色交给地面 tint (paintGroundTint). 不用旧 ve_jianpeng.glb",
+      "tris": {
+        "hi": 182,
+        "lo": 6,
+        "other": "近景 182 tris/株 (≤4.5±1 m); 卡片 6 tris (2 竖 + 1 顶); m10 视角 1,132 近株 + 14.7k 卡"
+      },
+      "draws": 2,
+      "textures": [
+        {
+          "file": "(无文件) 运行时图集 1024² (烘焙 + canvas)",
+          "slot": "card atlas (共享 ve.luwei)",
+          "size": 1024,
+          "bytes": 0,
+          "licence": "own-procedural"
+        }
+      ],
+      "lod_m": [
+        4.5,
+        12,
+        420
+      ],
+      "dims": {
+        "h_inland_m": 0.48,
+        "h_brine_m": 0.24,
+        "leaf_len_m": [
+          0.018,
+          0.055
+        ],
+        "leaf_w_drawn_mm": [
+          4.2,
+          5.5
+        ]
+      },
+      "dims_source": "work/veg-saltmarsh/RESEARCH.md: FOC S. salsa 20–80 cm, 叶 1–2.5 cm × 1–2 mm; 潮间带生态型 20–30 cm 红紫; S. glauca ≤1 m, 叶 1.5–5 cm; 预设高度与绘制叶宽为【估】",
+      "variants": [
+        "inland_green (S. glauca / 潮上型)",
+        "brine_red (盐地碱蓬 潮间型)",
+        "season summer/autumn/winter"
+      ],
+      "lookdev": {
+        "shots": [
+          "saltmarshlab n2_noon",
+          "n2_dusk",
+          "m10_noon",
+          "m10_dusk",
+          "m30_noon",
+          "m30_dusk",
+          "f120_noon",
+          "f120_dusk",
+          "a70_noon",
+          "a70_dusk",
+          "n2_noon_winter",
+          "m10_noon_winter",
+          "m10_noon_summer"
+        ],
+        "latest_run": "veg-saltmarsh local SwiftShader 2026-12-14 (13 shots, GL err 0): asset draws n2 +4 (incl. reed shadow) / m10 +2 / m30 +2 / f120 +2 / a70 +1; asset tris n2 644k / m10 302k / m30 129k / f120 88k / a70 44k (碱蓬+芦苇+卡片 combined)",
+        "image": "ws:work/veg-saltmarsh/veg_saltmarsh.jpg"
+      },
+      "spec": [
+        "FOC (efloras) Suaeda salsa / S. glauca 形态; 张海燕等 2003 植物研究 23(4) 运城盐湖群落: 翅碱蓬群落 4–7 cm (5 月), 盖度 20–30 %, 1 m² 1–2 优势种",
+        "运城: 霜降后 由绿变黄→渐粉→转红→血红 (中国网 2017-10-30); 2026-10-07/10-18 盐湖湿地碱蓬草连片泛红 (人民网 / 运城日报)",
+        "高度 / 颜色 / 绘制叶宽 4–5.5 mm 为【估】(实际 1–2 mm, 放宽以读作肉质)"
+      ],
+      "gaps": [
+        "未接入盐湖场景 (落位计划在后)",
+        "近景 2 m 仍偏\"珊瑚枝\"状, 叶量少于真实植株 (预算所限)",
+        "秋季红色区位只按到卤水距离, 未按实测土壤盐分",
+        "dusk 镜头整体偏暗 (lab 光照, 非资产)"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-14",
+          "commit": "4c9248f",
+          "what": "新建: 程序化碱蓬 (绿/红两区位 × 三季), 近景几何 + 烘焙卡片 LOD + 抖动过渡, 0 B 贴图文件; saltmarshlab"
+        }
+      ],
+      "next": "用户确认后: 盐湖落位 (卤水边红碱蓬带 / 堤埝内绿碱蓬斑块) 并接入地面 tint; Colab GPU 复核"
+    },
+    {
+      "id": "ve.luwei",
+      "zh": "芦苇(含芦花, 盐湖湿地芦苇荡)",
+      "category": "草",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "veg-saltmarsh",
+      "commit": "4c9248f",
+      "flag": "lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关",
+      "live_version": null,
+      "research": "ws:work/veg-saltmarsh/RESEARCH.md",
+      "report": "ws:work/veg-saltmarsh/REPORT.md",
+      "kit_status": "partial",
+      "sources": [
+        {
+          "path": "app/src/modules/saltmarsh.js",
+          "functions": [
+            "makeSaltmarsh",
+            "scatterLuwei",
+            "LW_BODY",
+            "plumeCanvas",
+            "bakeAtlas",
+            "smCulm",
+            "SM"
+          ]
+        },
+        {
+          "path": "app/src/saltmarshlab.js",
+          "functions": [
+            "lab: reed belt along the brine edge + 畦沟 line"
+          ]
+        }
+      ],
+      "impl_note": "程序化: 每秆 = 秆 (朝相机带, Ø≈6 mm) + 8 片二列下垂叶 (常曲率闭式, 丝状叶尖, 扭转), 76 tris; 风摆 ∝ t² (wind.js uWind); 芦花 = 运行时 canvas 圆锥花序卡 (随秆尖); 中远景 = 20 秆芦苇丛烘焙卡; 近景秆投影 (唯一投影者). 不用旧 ve_luwei.glb",
+      "tris": {
+        "hi": 76,
+        "lo": 6,
+        "other": "近景 76 tris/秆 (≤8±1.6 m) + 芦花卡 6 tris; 丛卡 6 tris; n2 视角 2,459 近秆 (+阴影 pass)"
+      },
+      "draws": 2,
+      "textures": [
+        {
+          "file": "(无文件) 运行时图集 1024² (烘焙 + canvas 芦花)",
+          "slot": "card atlas (共享 ve.jianpeng)",
+          "size": 1024,
+          "bytes": 0,
+          "licence": "own-procedural"
+        }
+      ],
+      "lod_m": [
+        8,
+        400,
+        600
+      ],
+      "dims": {
+        "culm_h_m": [
+          1.0,
+          2.2
+        ],
+        "culm_d_mm": 6,
+        "leaf_len_m": [
+          0.22,
+          0.48
+        ],
+        "leaf_w_m": [
+          0.012,
+          0.022
+        ],
+        "plume_h_m": [
+          0.26,
+          0.3
+        ],
+        "density_culms_m2": 45
+      },
+      "dims_source": "work/veg-saltmarsh/RESEARCH.md: FOC 秆 ≥2 m Ø~6 mm, 叶 ≤50 × 1–3 cm, 圆锥花序 20–50 × ~10 cm; 运城 2003: 芦苇群落 60–100 cm (5 月) 盖度 60–80 %; 盐生芦苇 21–310 秆/m² 文献范围; 预设值【估】",
+      "variants": [
+        "season summer (绿叶, 紫褐幼穗) / autumn (黄绿叶, 银褐芦花) / winter (金黄秆叶, 灰白芦花)"
+      ],
+      "lookdev": {
+        "shots": [
+          "saltmarshlab n2_noon",
+          "n2_dusk",
+          "m10_noon",
+          "m10_dusk",
+          "m30_noon",
+          "m30_dusk",
+          "f120_noon",
+          "f120_dusk",
+          "a70_noon",
+          "a70_dusk",
+          "n2_noon_winter",
+          "m10_noon_winter",
+          "m10_noon_summer"
+        ],
+        "latest_run": "veg-saltmarsh local SwiftShader 2026-12-14 (13 shots, GL err 0): asset draws n2 +4 (incl. reed shadow) / m10 +2 / m30 +2 / f120 +2 / a70 +1; asset tris n2 644k / m10 302k / m30 129k / f120 88k / a70 44k (碱蓬+芦苇+卡片 combined)",
+        "image": "ws:work/veg-saltmarsh/veg_saltmarsh.jpg"
+      },
+      "spec": [
+        "FOC (efloras) Phragmites australis; 中国植物志 芦苇 秆 1–3(8) m, 叶 30×2 cm, 圆锥花序 20–40 cm",
+        "运城: 鸭子池 8 万 m² 芦苇表流湿地 (运城文明网 2024-05-08); 18 号堤埝以东畦沟野生芦苇保留 (2022-03-08); 2026-12-09 盐湖湿地 金黄的芦苇 (运城晚报)",
+        "密度 45 秆/m² 与高度为【估】(预算所限, 文献 21–570 秆/m²)"
+      ],
+      "gaps": [
+        "未接入盐湖场景",
+        "近景 2 m 视角 644k tris (含阴影), 超过 300k 目标; 10/30 m 视角在预算内",
+        "\"中银大道 芦苇\" 未找到来源, 落位待用户确认",
+        "芦苇丛卡与近景秆在 8 m 处有轻微密度变化"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-14",
+          "commit": "4c9248f",
+          "what": "新建: 程序化芦苇 + 芦花 (三季), 近景秆几何 + 投影, 烘焙丛卡 LOD + 抖动, 0 B 贴图文件; saltmarshlab"
+        }
+      ],
+      "next": "用户确认后: 盐湖落位 (卤水边/畦沟/鸭子池芦苇带); Colab GPU 复核阴影与性能"
     }
   ]
 }

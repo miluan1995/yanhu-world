@@ -1,0 +1,49 @@
+# 芦苇(含芦花, 盐湖湿地芦苇荡) · `ve.luwei`
+
+> 本卡由 `tools/assets/registry_check.py --write` 从 registry.json 生成；改 JSON，不要手改此卡。
+
+| 字段 | 值 |
+|---|---|
+| 类别 | 草 |
+| 最新版本 | **v1** |
+| 状态 | 仅分支 (`branch_only`) |
+| main 上版本 | — |
+| 分支 / 提交 | veg-saltmarsh / 4c9248f |
+| 开关 | lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关 |
+| 面数 hi / lo | 76 / 6 |
+| draws | 2 |
+| LOD 距离 (m) | [8, 400, 600] |
+| 尺寸 | {"culm_h_m": [1.0, 2.2], "culm_d_mm": 6, "leaf_len_m": [0.22, 0.48], "leaf_w_m": [0.012, 0.022], "plume_h_m": [0.26, 0.3], "density_culms_m2": 45} |
+| 尺寸来源 | work/veg-saltmarsh/RESEARCH.md: FOC 秆 ≥2 m Ø~6 mm, 叶 ≤50 × 1–3 cm, 圆锥花序 20–50 × ~10 cm; 运城 2003: 芦苇群落 60–100 cm (5 月) 盖度 60–80 %; 盐生芦苇 21–310 秆/m² 文献范围; 预设值【估】 |
+| 变体 | season summer (绿叶, 紫褐幼穗) / autumn (黄绿叶, 银褐芦花) / winter (金黄秆叶, 灰白芦花) |
+| 研究 | ws:work/veg-saltmarsh/RESEARCH.md |
+| 报告 | ws:work/veg-saltmarsh/REPORT.md |
+| 下一步 | 用户确认后: 盐湖落位 (卤水边/畦沟/鸭子池芦苇带); Colab GPU 复核阴影与性能 |
+
+## 源文件
+- `app/src/modules/saltmarsh.js` — makeSaltmarsh, scatterLuwei, LW_BODY, plumeCanvas, bakeAtlas, smCulm, SM
+- `app/src/saltmarshlab.js` — lab: reed belt along the brine edge + 畦沟 line
+
+## 纹理
+- (无文件) 运行时图集 1024² (烘焙 + canvas 芦花) · slot card atlas (共享 ve.jianpeng) · 1024 · 0 B · 许可 own-procedural
+
+## Lookdev
+- 镜头: saltmarshlab n2_noon, n2_dusk, m10_noon, m10_dusk, m30_noon, m30_dusk, f120_noon, f120_dusk, a70_noon, a70_dusk, n2_noon_winter, m10_noon_winter, m10_noon_summer
+- 最新运行: veg-saltmarsh local SwiftShader 2026-12-14 (13 shots, GL err 0): asset draws n2 +4 (incl. reed shadow) / m10 +2 / m30 +2 / f120 +2 / a70 +1; asset tris n2 644k / m10 302k / m30 129k / f120 88k / a70 44k (碱蓬+芦苇+卡片 combined)
+- 图: ws:work/veg-saltmarsh/veg_saltmarsh.jpg
+
+## 真实规格/参照
+- FOC (efloras) Phragmites australis; 中国植物志 芦苇 秆 1–3(8) m, 叶 30×2 cm, 圆锥花序 20–40 cm
+- 运城: 鸭子池 8 万 m² 芦苇表流湿地 (运城文明网 2024-05-08); 18 号堤埝以东畦沟野生芦苇保留 (2022-03-08); 2026-12-09 盐湖湿地 金黄的芦苇 (运城晚报)
+- 密度 45 秆/m² 与高度为【估】(预算所限, 文献 21–570 秆/m²)
+
+## 已知缺口
+- 未接入盐湖场景
+- 近景 2 m 视角 644k tris (含阴影), 超过 300k 目标; 10/30 m 视角在预算内
+- "中银大道 芦苇" 未找到来源, 落位待用户确认
+- 芦苇丛卡与近景秆在 8 m 处有轻微密度变化
+
+## 历史
+| 版本 | 日期 | 提交 | 变化 |
+|---|---|---|---|
+| v1 | 2026-12-14 | 4c9248f | 新建: 程序化芦苇 + 芦花 (三季), 近景秆几何 + 投影, 烘焙丛卡 LOD + 抖动, 0 B 贴图文件; saltmarshlab |
