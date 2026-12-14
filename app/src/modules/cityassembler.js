@@ -562,8 +562,8 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
       const srnd = () => ((sSeed = (sSeed * 16807) % 2147483647) / 2147483647);
 
       for (const entry of bList) {
-        const { b, cx, cz, entEdge, floors, useCode, clutterCode } = entry;
-        if (hiddenBldgs && b.id && hiddenBldgs.has(b.id)) continue;
+        const { idx, b, cx, cz, entEdge, floors, useCode, clutterCode } = entry;
+        if (hiddenBldgs && (hiddenBldgs.has(idx) || (b.id && hiddenBldgs.has(b.id)))) continue;
         const pts = b.p;
         const baseY = Number(b.y || 0);
         const maxWallY = baseY + Math.max(0, Number(b.h || 0) - 1.0);

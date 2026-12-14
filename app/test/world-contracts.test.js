@@ -147,6 +147,36 @@ test('SpotRegistry: all 16 Yuncheng spots have valid metadata, DEM elevations, a
   assert.ok(pointInPad(SPOTS.college.padSpec, SPOTS.college.wx, SPOTS.college.wz), 'college spawn must sit inside college pad');
   assert.ok(pointInPad(SPOTS.college.padSpec, SPOTS.college.heroTarget.x, SPOTS.college.heroTarget.z), 'college hero must sit inside college pad');
 
+  // Outer landmark & civic pads contain both spawn and heroTarget
+  for (const spotId of ['museum', 'wanda', 'northstation', 'airport', 'peoplespark', 'busterminal']) {
+    const sp = SPOTS[spotId];
+    assert.ok(sp.padSpec, `${spotId} must define padSpec`);
+    assert.ok(pointInPad(sp.padSpec, sp.wx, sp.wz), `${spotId} spawn must sit inside ${sp.padSpec.id}`);
+    assert.ok(pointInPad(sp.padSpec, sp.heroTarget.x, sp.heroTarget.z), `${spotId} heroTarget must sit inside ${sp.padSpec.id}`);
+  }
+
+  // Nanfeng pavilion (W4_04_02) must clear central Phoenix sculpture (>= 35m)
+  const nanfengPav = (w4.placements || []).find((p) => p.slot_id === 'W4_04_02');
+  assert.ok(nanfengPav, 'W4_04_02 nanfeng pavilion must exist');
+  assert.ok(
+    Math.hypot(nanfengPav.x - SPOTS.nanfeng.heroTarget.x, nanfengPav.z - SPOTS.nanfeng.heroTarget.z) >= 35,
+    'W4_04_02 pavilion must clear Nanfeng main sculpture center by >= 35m'
+  );
+
+  // Peoplespark spawn must sit outside W4_04_01 pavilion (>= 12m)
+  const parkPav = (w4.placements || []).find((p) => p.slot_id === 'W4_04_01');
+  assert.ok(parkPav, 'W4_04_01 peoplespark pavilion must exist');
+  assert.ok(
+    Math.hypot(SPOTS.peoplespark.wx - parkPav.x, SPOTS.peoplespark.wz - parkPav.z) >= 12,
+    'peoplespark spawn must sit outside W4_04_01 pavilion by >= 12m'
+  );
+
+  // Rainbow arch spawn must stand back >= 15m from arch center (2050.51, 2504.23)
+  assert.ok(
+    Math.hypot(SPOTS.rainbow.wx - 2050.51, SPOTS.rainbow.wz - 2504.23) >= 15,
+    'rainbow spawn must stand back >= 15m from arch center'
+  );
+
   // Guandi Temple sightline invariant: spawn at courtAxisD sits in open courtyard between 崇宁殿 (-77.2) and 气肃千秋坊 (-50)
   const d = SPOTS.guandi.courtAxisD;
   assert.ok(d > -77.2 + 10 && d < -50 - 10, `guandi courtAxisD=${d} must have >10m sightline clearance from Chongning Hall & Paifang`);

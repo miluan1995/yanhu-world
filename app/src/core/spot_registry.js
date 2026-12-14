@@ -17,13 +17,13 @@ export const SPOTS = {
   rainbow: {
     name: '盐湖彩虹门 · 七彩路',
     desc: '跨度 52.5 m 彩虹拱门与 50 m 跨湖堤路',
-    wx: 2050.5, wz: 2504.2, yaw: -1.18,
+    wx: 2024.6, wz: 2514.7, yaw: -1.18,
     needSl: true,
   },
   temple: {
     name: '池神庙（三大殿）',
     desc: '盐湖北岸全国重点文物保护单位',
-    wx: 769.5, wz: 824.0, yaw: 0,
+    wx: 782.2, wz: 848.0, yaw: 0.0,
     needSl: true,
   },
   hongqi: {
@@ -45,6 +45,22 @@ export const SPOTS = {
     wx: 3188.1, wz: -2635.1, yaw: -1.23,
     needSl: true,
     heroTarget: { x: 3240.8, z: -2653.8, maxDist: 65 },
+    padSpec: {
+      id: 'museum_forecourt_pad',
+      cx: 3223.8, cz: -2647.8, rot: -1.23,
+      halfX: 62, halfZ: 68,
+      lift: 0.35, walkLift: 0.03,
+      samples: [
+        [3240.8, -2653.8],
+        [3188.1, -2635.1],
+        [3223.8, -2647.8],
+        [3208.0, -2690.0],
+        [3256.0, -2610.0],
+      ],
+    },
+    clearZones: [
+      { id: 'museum_plaza', cx: 3228.0, cz: -2649.0, r: 78, kind: 'city' },
+    ],
   },
   wanda: {
     name: '运城万达广场',
@@ -52,13 +68,29 @@ export const SPOTS = {
     wx: 2910.9, wz: -3122.0, yaw: -1.31,
     needSl: true,
     heroTarget: { x: 2976.6, z: -3139.5, maxDist: 75 },
+    padSpec: {
+      id: 'wanda_forecourt_pad',
+      cx: 2955.3, cz: -3133.8, rot: -1.31,
+      halfX: 90, halfZ: 84,
+      lift: 0.35, walkLift: 0.03,
+      samples: [
+        [2976.6, -3139.5],
+        [2910.9, -3122.0],
+        [2955.3, -3133.8],
+        [2945.0, -3195.0],
+        [2988.0, -3080.0],
+      ],
+    },
+    clearZones: [
+      { id: 'wanda_plaza', cx: 2955.0, cz: -3134.0, r: 105, kind: 'city' },
+    ],
   },
   station: {
     name: '运城站（关公广场）',
     desc: '1987 经典站房 · 深古铜关公雕塑与候车室',
-    wx: -535.6, wz: -1248.4, yaw: 0.25,
+    wx: -534.1, wz: -1242.6, yaw: 0.25,
     needSl: false,
-    heroTarget: { x: -546.5, z: -1291.0, maxDist: 55 },
+    heroTarget: { x: -546.5, z: -1291.0, maxDist: 60 },
   },
   nanfeng: {
     name: '南风广场主雕塑',
@@ -73,6 +105,22 @@ export const SPOTS = {
     wx: -1210.7, wz: -9332.0, yaw: 0.22,
     needSl: true,
     heroTarget: { x: -1222.9, z: -9386.6, maxDist: 65 },
+    padSpec: {
+      id: 'northstation_forecourt_pad',
+      cx: -1219.0, cz: -9369.0, rot: 0.22,
+      halfX: 88, halfZ: 72,
+      lift: 0.45, walkLift: 0.03,
+      samples: [
+        [-1222.9, -9386.6],
+        [-1210.7, -9332.0],
+        [-1219.0, -9369.0],
+        [-1285.0, -9375.0],
+        [-1155.0, -9360.0],
+      ],
+    },
+    clearZones: [
+      { id: 'northstation_plaza', cx: -1219.0, cz: -9369.0, r: 95, kind: 'dist' },
+    ],
   },
   airport: {
     name: '运城盐湖国际机场',
@@ -80,6 +128,22 @@ export const SPOTS = {
     wx: 4152.9, wz: -11297.9, yaw: 0.14,
     needSl: true,
     heroTarget: { x: 4145.9, z: -11347.4, maxDist: 60 },
+    padSpec: {
+      id: 'airport_forecourt_pad',
+      cx: 4148.0, cz: -11333.0, rot: 0.14,
+      halfX: 90, halfZ: 68,
+      lift: 0.45, walkLift: 0.03,
+      samples: [
+        [4145.9, -11347.4],
+        [4152.9, -11297.9],
+        [4148.0, -11333.0],
+        [4080.0, -11340.0],
+        [4215.0, -11325.0],
+      ],
+    },
+    clearZones: [
+      { id: 'airport_plaza', cx: 4148.0, cz: -11333.0, r: 98, kind: 'dist' },
+    ],
   },
   hospital: {
     name: '运城市中心医院',
@@ -107,14 +171,44 @@ export const SPOTS = {
   peoplespark: {
     name: '运城人民公园',
     desc: '老城绿肺休闲广场 · 长椅与松林小径',
-    wx: -668.9, wz: -309.0, yaw: 0.0,
+    wx: -668.9, wz: -292.0, yaw: 0.0,
     needSl: false,
+    heroTarget: { x: -668.9, z: -309.0, maxDist: 30 },
+    padSpec: {
+      id: 'peoplespark_plaza_pad',
+      cx: -668.9, cz: -302.0, rot: 0,
+      halfX: 46, halfZ: 42,
+      lift: 0.12, walkLift: 0.03,
+      samples: [
+        [-668.9, -309.0],
+        [-668.9, -292.0],
+        [-695.0, -302.0],
+        [-642.0, -302.0],
+      ],
+    },
   },
   busterminal: {
     name: '运城中心汽车站',
-    desc: '城际客运枢纽 · 公交停靠区与长椅',
+    desc: '城际客运枢纽 · 候车大楼与公交停靠区',
     wx: -1019.2, wz: -3157.7, yaw: 0.12,
     needSl: true,
+    heroTarget: { x: -1024.0, z: -3196.0, maxDist: 50 },
+    padSpec: {
+      id: 'busterminal_plaza_pad',
+      cx: -1021.0, cz: -3176.0, rot: 0.12,
+      halfX: 54, halfZ: 46,
+      lift: 0.30, walkLift: 0.03,
+      samples: [
+        [-1019.2, -3157.7],
+        [-1024.0, -3196.0],
+        [-1021.0, -3176.0],
+        [-1060.0, -3176.0],
+        [-982.0, -3176.0],
+      ],
+    },
+    clearZones: [
+      { id: 'busterminal_plaza', cx: -1021.0, cz: -3176.0, r: 62, kind: 'city' },
+    ],
   },
   college: {
     name: '运城学院',

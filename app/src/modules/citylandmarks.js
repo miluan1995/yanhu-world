@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { attachNightFacade, syncNightFacade } from '../core/night_facade.js';
+import { SPOTS, pointInPad } from '../core/spot_registry.js';
 
 /**
  * Evaluate each building footprint vertex range [start[i], start[i+1]) by its 2D world centroid.
@@ -69,7 +70,7 @@ export const CITY_LANDMARKS = [
     z: -3139.5,
     rot: -1.31,
     fallbackY: 4.35,
-    clearRect: [-80, 80, -52, 62],
+    clearRect: [-98, 98, -66, 92],
     walkY(lx, lz) {
       if (Math.abs(lx) <= 52 && Math.abs(lz) <= 29) return 0.73;
       if (Math.abs(lx) <= 78 && lz >= -48 && lz <= 60) return 0.06;
@@ -97,7 +98,7 @@ export const CITY_LANDMARKS = [
       if (Math.abs(lx) <= 46 && lz >= -20 && lz <= 35) return 0.62;
       return null;
     },
-    tpLocal: [0, 44],
+    tpLocal: [0, 50],
     tpYaw: 0,
   },
   {
@@ -289,6 +290,72 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   rootGroup.name = 'citylandmarks';
   scene.add(rootGroup);
 
+  // 为带 padSpec 的核心地标（博物馆/万达/北站/机场）构建齐平广场垫层，彻底消除周边 DEM 坡地掩埋建筑或前广场塌陷坑
+  const landmarkPads = new Map();
+  const computeLandmarkPadY = (lm, padSpec) => {
+    const vals = [];
+    for (const [px, pz] of padSpec.samples || [[lm.x, lm.z]]) {
+      const gy = sampleGroundMeshY(px, pz);
+      const cy = window.__city?.heightAt?.(px, pz);
+      const dy = pz < -6500 ? distHeightAt(px, pz) : null;
+      const fy = window.__slFarHeightAt?.(px, pz);
+      const candidates = [gy, cy, dy, fy].filter((v) => Number.isFinite(v));
+      if (candidates.length) vals.push(Math.max(...candidates));
+      else vals.push(baseHeight(px, pz, lm.fallbackY));
+    }
+    const best = vals.length ? Math.max(...vals) : baseHeight(lm.x, lm.z, lm.fallbackY);
+    return best + (padSpec.lift || 0.35);
+  };
+  const ensureLandmarkPad = (lm) => {
+    if (_isShot) return null;
+    const padSpec = SPOTS[lm.spot]?.padSpec;
+    if (!padSpec) return null;
+    let padRec = landmarkPads.get(lm.spot);
+    if (!padRec) {
+      const grp = new THREE.Group();
+      grp.name = padSpec.id;
+      const w = padSpec.halfX * 2, d = padSpec.halfZ * 2;
+      const skirt = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 16, d),
+        new THREE.MeshStandardMaterial({ color: 0xbbb6ad, roughness: 0.92 })
+      );
+      skirt.position.set(0, -8.02, 0);
+      skirt.receiveShadow = true;
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(w - 2, 0.08, d - 2),
+        new THREE.MeshStandardMaterial({ color: 0xcbc6bc, roughness: 0.88 })
+      );
+      deck.position.set(0, -0.02, 0);
+      deck.receiveShadow = true;
+      grp.add(skirt, deck);
+      grp.rotation.y = padSpec.rot || 0;
+      rootGroup.add(grp);
+      lighting?.register?.(grp);
+      padRec = { spec: padSpec, group: grp, y: computeLandmarkPadY(lm, padSpec) };
+      grp.position.set(padSpec.cx, padRec.y, padSpec.cz);
+      landmarkPads.set(lm.spot, padRec);
+      window.__yhTerrain?.registerPad?.(padSpec.id, (x, z) => (!_isShot && pointInPad(padSpec, x, z) ? padRec.y + (padSpec.walkLift || 0.03) : null));
+    }
+    return padRec;
+  };
+  const syncLandmarkPad = (lm) => {
+    const padRec = ensureLandmarkPad(lm);
+    if (!padRec) return null;
+    const ny = computeLandmarkPadY(lm, padRec.spec);
+    const changed = Math.abs(ny - padRec.y) > 0.08 && Math.abs(ny - padRec.y) < 300;
+    if (changed) {
+      padRec.y = ny;
+      padRec.group.position.set(padRec.spec.cx, ny, padRec.spec.cz);
+    }
+    const rec = state.get(lm.id);
+    if (rec?.group && Math.abs(padRec.y - rec.y) > 0.05) {
+      rec.y = padRec.y;
+      rec.group.position.y = padRec.y + (rec.yOffset || 0);
+    }
+    if (changed) window.__yhTerrain?.notifyRegionReady?.('landmark_pad:' + lm.spot);
+    return padRec.y;
+  };
+
   // 清除 N0 碰撞网格中落在某地标净空矩形内的旧碰撞体，确保大门可直接走入
   const clearN0Collision = (lm) => {
     if (!colGrid) return;
@@ -390,7 +457,8 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     loader.load(modelsBase + lm.file, (gltf) => {
       const grp = gltf.scene;
       grp.name = 'lm_' + lm.id;
-      const y = baseHeight(lm.x, lm.z, lm.fallbackY);
+      const padY = syncLandmarkPad(lm);
+      const y = Number.isFinite(padY) ? padY : baseHeight(lm.x, lm.z, lm.fallbackY);
       rec.y = y;
       if (lm.targetHeight) {
         const rawBox = new THREE.Box3().setFromObject(grp);
@@ -429,6 +497,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       syncNightFacade(rec.nightFacade, window.__yhNight || 0);
       clearN0Collision(lm);
       suppressGenericBoxes(lm);
+      if (Number.isFinite(padY)) window.__yhTerrain?.notifyRegionReady?.('landmark_loaded:' + lm.spot);
       window.__yhPending--;
       console.log('citylandmarks: loaded', lm.name, 'y=', y.toFixed(2));
     }, undefined, (err) => {
@@ -496,10 +565,13 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         loadLandmark(lm);
       } else if (rec?.group && d < 2200 && (forceSpotId === lm.spot || now - rec.supTick > 1500)) {
         rec.supTick = now;
-        const gy = baseHeight(lm.x, lm.z, rec.y);
-        if (Math.abs(gy - rec.y) > 0.08 && Math.abs(gy - rec.y) < 35) {
-          rec.y = gy;
-          rec.group.position.y = gy + (rec.yOffset || 0);
+        const padY = syncLandmarkPad(lm);
+        if (!Number.isFinite(padY)) {
+          const gy = baseHeight(lm.x, lm.z, rec.y);
+          if (Math.abs(gy - rec.y) > 0.08 && Math.abs(gy - rec.y) < 300) {
+            rec.y = gy;
+            rec.group.position.y = gy + (rec.yOffset || 0);
+          }
         }
         suppressGenericBoxes(lm);
       }
@@ -507,6 +579,11 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     if (activeShotCam) activeShotCam.sync?.();
     lastReproject = now;
   };
+  window.__yhTerrain?.registerSync?.('city_landmarks', () => {
+    for (const lm of CITY_LANDMARKS) {
+      if (state.get(lm.id)?.group && SPOTS[lm.spot]?.padSpec) syncLandmarkPad(lm);
+    }
+  });
   // 支持 ?lm6=1&lmcam=museum_ext|museum_in|wanda_ext|wanda_in|station_ext|station_in|nanfeng_ext|northstation_ext|northstation_in|airport_ext|airport_in 返回局部-转-世界摄影机位
   const LMVIEWS = {
     museum_ext: [-26, 12, 70, 0, 9, 0, 50],

@@ -30,14 +30,16 @@ const CORE_LANDMARK_CENTERS = [
 ];
 
 const HERO_ANCHORS = [
-  // P8 运城学院大学城组团（传送落地在正前方 (-6167.9, -12111.0)，正面朝北望向三栋教学与图书馆建筑）
-  { key: 'universidade', x: -6167.9, z: -12155.7, yaw: 0, scale: 6.8, r: 22 },
-  { key: 'escola', x: -6228.0, z: -12150.0, yaw: 0, scale: 6.2, r: 14 },
-  { key: 'biblioteca', x: -6112.0, z: -12150.0, yaw: 0, scale: 6.8, r: 9 },
+  // P8 运城学院大学城组团（正立面旋转 180° 朝南面向校区广场与玩家出生点 (-6167.9, -12111.0)）
+  { key: 'universidade', x: -6167.9, z: -12155.7, yaw: Math.PI, scale: 6.8, r: 22 },
+  { key: 'escola', x: -6228.0, z: -12150.0, yaw: Math.PI, scale: 6.2, r: 14 },
+  { key: 'biblioteca', x: -6112.0, z: -12150.0, yaw: Math.PI, scale: 6.8, r: 9 },
   // P5 运城市中心医院主楼已由 Wave 4 W4_02 (3474, -2248) 接管，仅保留东侧社区服务站避免重影穿模
   { key: 'posto_saude', x: 3522.0, z: -2236.0, yaw: 0.35, scale: 6.4, r: 8.5 },
   // N0 盐湖区人民医院（位于急救车与防撞通道北后方 26 m）
   { key: 'hospital', x: -406.1, z: -640.0, yaw: 0, scale: 5.6, r: 13 },
+  // P4 运城中心汽车站客运站房主楼（正立面朝南面向站前广场 (-1019.2, -3157.7)）
+  { key: 'prefeitura', x: -1024.0, z: -3196.0, yaw: Math.PI + 0.12, scale: 7.2, r: 16 },
   // P5 万达广场周边商业组团（严格避让万达与博物馆净空区）
   { key: 'shopping', x: 2850.0, z: -3150.0, yaw: -1.31, scale: 6.8, r: 15.5 },
   { key: 'mercado', x: 2910.0, z: -3255.0, yaw: -1.31, scale: 6.8, r: 8.5 },
@@ -92,6 +94,20 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
   window.__hospitalPadHeightAt = hospitalPadHeightAt;
   window.__yhTerrain?.registerPad?.(hospitalPadSpec.id, hospitalPadHeightAt);
 
+  const peoplesparkPadSpec = SPOTS.peoplespark.padSpec;
+  const inPeoplesparkPad = (x, z) => pointInPad(peoplesparkPadSpec, x, z);
+  const computePeoplesparkPadY = () => Math.max(...peoplesparkPadSpec.samples.map(([px, pz]) => sampleSurfaceOrBase(px, pz))) + peoplesparkPadSpec.lift;
+  let peoplesparkPadY = computePeoplesparkPadY();
+  const peoplesparkPadHeightAt = (x, z) => (!_IS_SHOT && inPeoplesparkPad(x, z) ? peoplesparkPadY + peoplesparkPadSpec.walkLift : null);
+  window.__yhTerrain?.registerPad?.(peoplesparkPadSpec.id, peoplesparkPadHeightAt);
+
+  const busterminalPadSpec = SPOTS.busterminal.padSpec;
+  const inBusterminalPad = (x, z) => pointInPad(busterminalPadSpec, x, z);
+  const computeBusterminalPadY = () => Math.max(...busterminalPadSpec.samples.map(([px, pz]) => sampleSurfaceOrBase(px, pz))) + busterminalPadSpec.lift;
+  let busterminalPadY = computeBusterminalPadY();
+  const busterminalPadHeightAt = (x, z) => (!_IS_SHOT && inBusterminalPad(x, z) ? busterminalPadY + busterminalPadSpec.walkLift : null);
+  window.__yhTerrain?.registerPad?.(busterminalPadSpec.id, busterminalPadHeightAt);
+
   const slots = Object.fromEntries(Object.keys(SPECS).map(k => [k, []]));
   const tryPlace = (key, x, z, yaw, scale, opts = {}) => {
     const spec = SPECS[key];
@@ -113,7 +129,7 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
       });
       if (!res.ok) return false;
     }
-    const baseY = inCollegePad(x, z) ? collegePadY : sampleY(x, z);
+    const baseY = inCollegePad(x, z) ? collegePadY : (inBusterminalPad(x, z) ? busterminalPadY : sampleY(x, z));
     slots[key].push({ x, y: baseY - 0.05, z, yaw, scale: sc });
     return true;
   };
@@ -207,7 +223,7 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
       updaters.push(() => {
         for (let i = 0; i < list.length; i++) {
           const rec = list[i];
-          const ny = (inCollegePad(rec.x, rec.z) ? collegePadY : sampleY(rec.x, rec.z)) - 0.05;
+          const ny = (inCollegePad(rec.x, rec.z) ? collegePadY : (inBusterminalPad(rec.x, rec.z) ? busterminalPadY : sampleY(rec.x, rec.z))) - 0.05;
           if (Math.abs(ny - rec.y) > 0.05 && Math.abs(ny - rec.y) < 200) {
             rec.y = ny;
             dummy.position.set(rec.x, rec.y, rec.z);
@@ -293,13 +309,76 @@ export async function init(scene, { atlas = null, heightAt, lighting, placement 
     root.add(hospitalPad);
   }
 
+  // 运城人民公园草坪与休闲石板广场地坪
+  const peoplesparkPad = new THREE.Group();
+  peoplesparkPad.name = 'peoplespark_plaza_pad';
+  const parkLawn = new THREE.Mesh(
+    new THREE.BoxGeometry(92, 6, 84),
+    new THREE.MeshStandardMaterial({ color: 0x567247, roughness: 0.96 })
+  );
+  parkLawn.position.set(0, -3.04, 0);
+  parkLawn.receiveShadow = true;
+  const parkStone = new THREE.Mesh(
+    new THREE.BoxGeometry(44, 0.08, 44),
+    new THREE.MeshStandardMaterial({ color: 0xc2bcb0, roughness: 0.9 })
+  );
+  parkStone.position.set(0, -0.02, -4);
+  parkStone.receiveShadow = true;
+  const parkWalk = new THREE.Mesh(
+    new THREE.BoxGeometry(10, 0.1, 68),
+    new THREE.MeshStandardMaterial({ color: 0xd0c9bc, roughness: 0.88 })
+  );
+  parkWalk.position.set(0, -0.01, 4);
+  parkWalk.receiveShadow = true;
+  peoplesparkPad.add(parkLawn, parkStone, parkWalk);
+  const syncPeoplesparkPad = () => {
+    peoplesparkPadY = computePeoplesparkPadY();
+    peoplesparkPad.position.set(peoplesparkPadSpec.cx, peoplesparkPadY, peoplesparkPadSpec.cz);
+  };
+  if (!_IS_SHOT) {
+    syncPeoplesparkPad();
+    root.add(peoplesparkPad);
+  }
+
+  // 运城中心汽车站站前客运广场与发车坪
+  const busterminalPad = new THREE.Group();
+  busterminalPad.name = 'busterminal_plaza_pad';
+  const busBase = new THREE.Mesh(
+    new THREE.BoxGeometry(108, 12, 92),
+    new THREE.MeshStandardMaterial({ color: 0x676a6e, roughness: 0.92 })
+  );
+  busBase.position.set(0, -6.02, 0);
+  busBase.receiveShadow = true;
+  const busApron = new THREE.Mesh(
+    new THREE.BoxGeometry(98, 0.08, 52),
+    new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.9 })
+  );
+  busApron.position.set(0, -0.02, 14);
+  busApron.receiveShadow = true;
+  const busPlatform = new THREE.Mesh(
+    new THREE.BoxGeometry(92, 0.14, 34),
+    new THREE.MeshStandardMaterial({ color: 0xc9c3b8, roughness: 0.88 })
+  );
+  busPlatform.position.set(0, 0.02, -22);
+  busPlatform.receiveShadow = true;
+  busterminalPad.add(busBase, busApron, busPlatform);
+  busterminalPad.rotation.y = busterminalPadSpec.rot || 0;
+  const syncBusterminalPad = () => {
+    busterminalPadY = computeBusterminalPadY();
+    busterminalPad.position.set(busterminalPadSpec.cx, busterminalPadY, busterminalPadSpec.cz);
+  };
+  if (!_IS_SHOT) {
+    syncBusterminalPad();
+    root.add(busterminalPad);
+  }
+
   lighting?.register?.(root);
 
   const suppressHeroWhiteBoxes = () => {
     if (!_IS_SHOT) clearGenericBoxes(scene, undefined, THREE.Matrix4);
   };
 
-  const syncHeights = () => { if (!_IS_SHOT) { syncCollegePad(); syncHospitalPad(); } updaters.forEach(fn => fn()); suppressHeroWhiteBoxes(); };
+  const syncHeights = () => { if (!_IS_SHOT) { syncCollegePad(); syncHospitalPad(); syncPeoplesparkPad(); syncBusterminalPad(); } updaters.forEach(fn => fn()); suppressHeroWhiteBoxes(); };
   window.__syncWave3Heights = syncHeights;
   window.__yhTerrain?.registerSync?.('civic_buildings', syncHeights);
 
