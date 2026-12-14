@@ -1,5 +1,5 @@
 // veg-kit-2 lookdev bench (own code). ?sp=baila|nvzhen|fatong  ?ft=0 old pv2 glb | 1 new procedural tree (near ≤60 m + baked impostor)
-// ?cam=n10|n4|s30|s120|a70 (+ fatong: row = 5 trees a side seen down the street, rowx = the same row from the side)
+// ?cam=n10|n4|s30|s120|a70 (fatong: s120 = side view of the avenue from 120 m, a70 = 70 m up, near pool + impostors; row = 5 trees a side seen down the street, rowx = the same row from the side)
 // fatong (veg-fatong): ?age=young|mature  ?t=noon|dusk  ?gap=6 (m between trees)  ?n=… trees a side; street: carriageway 10 m,
 // trees 6.5 m off the centre line (河东街-like 【估】). fatong is always the new procedural tree (ft ignored).
 import * as THREE from 'three';
@@ -25,7 +25,7 @@ pts.forEach(([x, z, s, v]) => { Qn.setFromAxisAngle(Y, v * 6.283); sv.set(s, FAT
 const C = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 3000);
 const H = FAT ? (age === 'young' ? 6.5 : 15) : 6;
 const P = FAT ? { n10: [[X - 10, 1.7, Z0 + 2.5], [X, H * (age === 'young' ? 0.42 : 0.47), Z0]], s30: [[-1.5, 1.7, Z0 + GAP * 3 + 30], [0.5, H * 0.35, -60]],
-  s120: [[0, 1.7, Z0 + GAP * 3 + 120], [0, H * 0.4, 0]], a70: [[-70, 70, 60], [0, 0, -40]],
+  s120: [[-120, 6, Z0 - 50], [X, H * 0.45, Z0 - 50]], a70: [[-40, 70, 40], [0, 0, -25]],
   row: [[-1.2, 1.7, Z0 + 12], [0.8, H * 0.38, Z0 - 4 * GAP]], rowx: [[-X - 22, 4, Z0 + 16], [X, H * 0.4, Z0 - 2 * GAP]] }[cam]
   : { s30: [[-3, 1.7, 40], [-1, 3, -60]], s120: [[0, 1.7, 130], [0, 3, 0]], a70: [[-90, 70, 60], [0, 0, -80]], n10: [[1, 1.7, 8], [9, 3.6, -1]], n4: [[5.5, 1.6, 3], [9, 3.4, -1]] }[cam];
 C.position.set(...P[0]); C.lookAt(...P[1]); sun.target.position.set(C.position.x, 0, C.position.z - (near0 ? 10 : 60));

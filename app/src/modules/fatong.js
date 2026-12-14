@@ -14,12 +14,12 @@ export const FATONG = {
   young: { seed: 7, dbh: 0.15, clear: 2.8, H: 6.5, crown: 3.5, flare: 0.25, band: 0,
     L: [0.7, 0.58, 0.48], el: [32, 27, 22], az2: 30, az3: 15, limbR: [0.055, 0.04, 0.03], knuckle: 1.25,
     shoots: [2, 4], shootLen: [0.9, 1.7], shootEl: [4, 40], shootR: 0.016, droop: 0.08, sec: [1, 2], secLen: [0.35, 0.55], secR: 0.007,
-    card: [0.55, 0.72], cardsPerM: 4.2, radial: [10, 7, 6, 5, 4, 3] },
+    card: [0.6, 0.8], cardsPerM: 4.6, contrast: 0.6, radial: [10, 7, 6, 5, 4, 3] },
   // 河东街 1988 法桐, ~38 a: 胸径 50 cm, H 15 m, 枝下高 3.2 m, 冠幅 13 m 【估】
   mature: { seed: 19, dbh: 0.5, clear: 3.2, H: 15, crown: 13, flare: 0.32, band: 1,
     L: [1.55, 1.35, 1.15], el: [44, 37, 31], az2: 30, az3: 15, limbR: [0.19, 0.14, 0.105], knuckle: 1.55,
     shoots: [4, 8], shootLen: [2.4, 8.6], shootEl: [6, 64], shootR: 0.06, droop: 0.32, sec: [3, 4], secLen: [1.3, 2.3], secR: 0.024,
-    card: [0.95, 1.25], cardsPerM: 2.6, radial: [14, 9, 8, 4, 4, 3] },
+    card: [0.95, 1.25], cardsPerM: 2.6, contrast: 1, radial: [14, 9, 8, 4, 4, 3] },
 };
 
 const rng = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
@@ -85,7 +85,7 @@ export function fatongSkeleton(P) {
         const az3 = az2 + s3 * P.az3 + (rnd() - 0.5) * 8, d3 = fromAz(az3, P.el[2] + (rnd() - 0.5) * 6), L3 = P.L[2] * (0.85 + rnd() * 0.3);
         const pts3 = limbPath(rnd, pts2[4], d3, L3, 4, V(0, 0.05, 0), 0.06);
         tube(B, pts3, taper(4, P.limbR[2], P.limbR[2] * 0.82, P.knuckle - 1), R[2]);
-        knuckles.push({ p: pts3[4], az: az3, d: d3 }); limbs.push(pts3); if (!P.band) leafSegs.push({ pts: pts3, t0: 0.55, kind: 1 });
+        knuckles.push({ p: pts3[4], az: az3, d: d3 }); limbs.push(pts3); if (!P.band) leafSegs.push({ pts: pts3, t0: 0.3, kind: 1 });
       }
     }
   }
@@ -145,7 +145,7 @@ export function fatongLeaves(P, S) {
     const corners = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]].map(([u, v]) => o.clone().addScaledVector(side, u * s).addScaledVector(up, v * s));
     const tile = Math.floor(k * 4) % 4, tu = (tile % 2) * 0.5, tv = Math.floor(tile / 2) * 0.5, flip = h > 0.5;
     const bent = radN.clone().multiplyScalar(0.8).add(nrm.clone().multiplyScalar(0.35)).add(V(0, 0.25, 0)).normalize();
-    const dr = Math.min(1, rad.length()), ao = 0.5 + 0.5 * THREE.MathUtils.smoothstep(dr, 0.35, 0.95) * (0.75 + 0.25 * Math.max(0, radN.y + 0.3));
+    const dr = Math.min(1, rad.length()), ao = 0.6 + 0.4 * THREE.MathUtils.smoothstep(dr, 0.35, 0.95) * (0.75 + 0.25 * Math.max(0, radN.y + 0.3));
     const vlum = (0.86 + a * 0.28) * ao, hueShift = (b - 0.5) * 0.06;
     const base = Pp.length / 3;
     corners.forEach((q, j) => { Pp.push(q.x, q.y, q.z); Nn.push(bent.x, bent.y, bent.z);
@@ -231,7 +231,7 @@ vec3 ftVor(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0, i
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 gq = vec2(float(x), float(y)); vec2 r = gq + ftH22(i + gq) - f; float d = dot(r, r);
     if (d < d1) { d2 = d1; d1 = d; id = ftH22(i + gq + 17.0).x; } else if (d < d2) d2 = d; }
   return vec3(sqrt(d1), sqrt(d2), id); }
-uniform vec3 uBkCream, uBkOlive, uBkOld, uBkRim, uBkBase, uBkTwig, uBkRed; uniform float uBkBand;
+uniform vec3 uBkCream, uBkOlive, uBkOld, uBkRim, uBkBase, uBkTwig, uBkRed; uniform float uBkBand, uBkCon;
 varying vec2 vBkUv; varying float vBkR; varying float vBkY;
 vec3 ftBark(out float rough){
   float r = vBkR, cell = clamp(r * 0.55, 0.03, 0.13);
@@ -240,7 +240,7 @@ vec3 ftBark(out float rough){
   vec3 v = ftVor(p), v2 = ftVor(p * 0.38 + 11.0);
   float id = v.z; vec3 col = id < 0.42 ? uBkCream : (id < 0.74 ? uBkOlive : uBkOld);
   col = mix(col, uBkOld, step(0.62, v2.z) * 0.45);                       // big plates of older bark
-  col *= 0.92 + 0.16 * ftVN(p * 3.1);
+  col = mix(uBkOlive * 1.05, col, uBkCon); col *= 0.92 + 0.16 * ftVN(p * 3.1);
   float e = v.y - v.x; col = mix(col, uBkRim, (1.0 - smoothstep(0.0, 0.035, e)) * (0.35 + 0.5 * step(0.5, fract(id * 7.0)))); // lifted plate rims
   float aa = clamp(length(fwidth(p)) * 0.9 - 0.15, 0.0, 1.0); col = mix(col, (uBkCream + uBkOlive + uBkOld * 1.6) / 3.6, aa);
   col = mix(uBkTwig, col, smoothstep(0.018, 0.04, r)); col = mix(uBkRed, col, smoothstep(0.007, 0.016, r));
@@ -252,14 +252,14 @@ vec3 ftBark(out float rough){
 export function barkMaterial(P) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
   const U = { uBkCream: 0xdcd9b4, uBkOlive: 0xa7a885, uBkOld: 0x7f7a66, uBkRim: 0x4a473c, uBkBase: 0x6a6152, uBkTwig: 0x8a8d6c, uBkRed: 0x7a5642 };
-  const unis = Object.fromEntries(Object.entries(U).map(([k, v]) => [k, { value: new THREE.Color(v) }])); unis.uBkBand = { value: P.band };
+  const unis = Object.fromEntries(Object.entries(U).map(([k, v]) => [k, { value: new THREE.Color(v) }])); unis.uBkBand = { value: P.band }; unis.uBkCon = { value: P.contrast ?? 1 };
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, unis);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aR; varying vec2 vBkUv; varying float vBkR; varying float vBkY;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBkUv = uv; vBkR = aR; vBkY = position.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + BARK_GLSL)
       .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'float bkRough; vec4 diffuseColor = vec4( diffuse * ftBark(bkRough), opacity );')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = bkRough;'); };
-  m.customProgramCacheKey = () => 'fatong-bark';
+  m.customProgramCacheKey = () => 'fatong-bark2';
   m.userData.avg = new THREE.Color(0x8b8a6e);
   return m;
 }
@@ -276,8 +276,8 @@ export function leafMaterial(tex) {
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replace('normal = normal * faceDirection;', ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
-        { vec3 Vd = normalize(vViewPosition); float bl = pow(max(dot(Vd, -directionalLights[0].direction), 0.0), 4.0);
-          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 1.08, 0.7) * directionalLights[0].color * bl * 0.35; }
+        { vec3 Vd = normalize(vViewPosition); float bl = pow(max(dot(Vd, -directionalLights[0].direction), 0.0), 3.0);
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 1.08, 0.7) * directionalLights[0].color * bl * 1.1; }
         #endif`); };
   m.customProgramCacheKey = () => 'fatong-leaf';
   return m;
