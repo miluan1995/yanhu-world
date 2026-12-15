@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { windSway } from './modules/vegetation.js';   // cloud-1
+import { FT2, FT_NEAR, impostor, farMaterial, farColour, nearPool } from './modules/fartree.js';   // det-fartree-1: ?ftree2=1 near 国槐 + baked impostor (default off)
 import { g4On, g4Tile, g4Hook } from './modules/ground4.js';   // city-ground-g4 (M2 R0)
 
 export async function init(scene, ctx) {
@@ -258,7 +259,24 @@ async function build(scene, { camera, base, mats }) {
     if (CP) for (const e of tiles.values()) { const o = e.obj[0]; if (!o || !o.userData.cast) continue;
       const on = e.d < CSD; if (on !== o.userData.castOn) { o.userData.castOn = on; for (const m of o.userData.cast) m.castShadow = on; }
       const lvl = e.d < TSD ? 2 : e.d < TTD ? 1 : 0;   // 2: trees cast, 1: no tree shadows, 0: crowns only
-      if (lvl !== o.userData.treeLvl) { o.userData.treeLvl = lvl; o.userData.trees.forEach((im, k) => { im.castShadow = lvl === 2; if (k === 0) im.visible = lvl > 0; }); } }
+      if (lvl !== o.userData.treeLvl) { o.userData.treeLvl = lvl; o.userData.trees.forEach((im, k) => { im.castShadow = lvl === 2; if (k === 0 && !FT2) im.visible = lvl > 0; }); } }
+    if (FT2) ftNear();
+  };
+  // det-fartree-1: the near pool takes every city tree within FT_NEAR + 8 m of the camera (dither band 54–66 m), max 600
+  let ftPool = null, ftLast = null;
+  const ftNear = () => { if (!ftPool) { ftPool = nearPool(600); ftPool.traverse(o => o.layers.set(LAYER)); root.add(ftPool); }
+    // refresh when the camera moved ≥ 2 m OR the set of loaded tile objects changed (GPU run4: the first call ran before any tile
+    // had loaded, out = [], and a static camera never refilled the pool → no near trees in the shots)
+    let key = 0; for (const e of tiles.values()) if (e.obj[e.cur]) key += 1 + e.cur * 1000;
+    const p = camera.position; if (ftLast && ftLast.key === key && Math.hypot(p.x - ftLast.x, p.z - ftLast.z) < 2) return; ftLast = p.clone(); ftLast.key = key;
+    const R = FT_NEAR + 8, out = []; let dT = 0, dF = 0;
+    for (const e of tiles.values()) { const o = e.obj[e.cur]; if (!o) continue;
+      // plain tile-box distance (e.d subtracts the north-world hole and the view bias → GPU run: ftNear = 0 at citystreet)
+      const bx = Math.max(e.t.x0 - p.x, 0, p.x - e.t.x0 - T), bz = Math.max(e.t.z0 - p.z, 0, p.z - e.t.z0 - T); if (bx * bx + bz * bz > R * R) continue;
+      dT++; for (const im of o.userData.trees || []) { const L = im.userData.ft; if (!L) continue; dF++;
+        for (let i = 0; i < L.n; i++) { const dx = L.m[i * 16 + 12] - p.x, dz = L.m[i * 16 + 14] - p.z; if (dx * dx + dz * dz < R * R) out.push([L.m.subarray(i * 16, i * 16 + 16), L.v[i]]); } } }
+    ftPool.userData.set(out); window.__cityStats.ftNear = out.length;
+    const dbg = window.__cityStats.ftDbg = window.__cityStats.ftDbg || { calls: 0 }; dbg.calls++; Object.assign(dbg, { key, tilesNear: dT, ftMeshes: dF, out: out.length, cam: [+p.x.toFixed(1), +p.z.toFixed(1)], first: out[0] ? [+out[0][0][12].toFixed(1), +out[0][0][14].toFixed(1)] : null, rootPos: root.position.toArray() });
   };
   update(); setInterval(update, 300);
   console.log('city: tiles', tiles.size, 'buildings', man.tiles.reduce((s, t) => s + t.nb, 0));
@@ -373,6 +391,7 @@ function streetKit(Q) {
     for (const g of [t2, c2]) g.computeVertexNormals(); return [t2, c2]; })();
   const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true });
   windSway(treeMat, 'city');   // cloud-1: city trees sway with the live wind (?treesway=0 off)
+  let ftMat = null;   // det-fartree-1 impostor material (built on first use)
   return {
     mat(o) { if (off && /^city_(road|walk|water)$/.test(o.material?.name || '')) { o.visible = false; return true; }
       const nm = o.material?.name, g = o.geometry;
@@ -386,6 +405,17 @@ function streetKit(Q) {
       return false; },
     trees(pts, lod) { if (off || Q.get('ctrees') === '0') return null;
       const P = pts.geometry.attributes.position, C = pts.geometry.attributes.color, n = P.count; if (!n) return null;
+      if (FT2) {   // det-fartree-1: one impostor instance per tree (6 tris, 1 draw per tile); matrices kept for the near pool
+        if (!ftMat) { ftMat = farMaterial(); }
+        const I = impostor(), im = new THREE.InstancedMesh(I.geo, ftMat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+        const vs = new Float32Array(n);
+        for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld);
+          const s = C ? C.getX(i) : 1, var_ = C ? C.getY(i) : 0.5, forest = C ? C.getZ(i) > 0.5 : false;
+          q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
+          M.compose(v, q, sc); im.setMatrixAt(i, M); im.setColorAt(i, farColour(cc, var_).multiplyScalar(forest ? 0.8 : 1)); vs[i] = var_; }
+        im.castShadow = lod === 0; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'city-trees';
+        im.userData.ft = { m: im.instanceMatrix.array, v: vs, n }; im.userData.noAO = true;   // impostor quads out of the GTAO prepass (alpha ignored there → dark boxes on GPU)
+        const g = new THREE.Group(); g.name = 'city-trees'; g.add(im); return g; }
       const g = new THREE.Group(); g.name = 'city-trees'; const ims = tg.map(geo => new THREE.InstancedMesh(geo, treeMat, n));
       const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
       for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld);

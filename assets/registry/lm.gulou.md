@@ -9,7 +9,7 @@
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
 | 分支 / 提交 | main / 834ad7d |
-| 开关 | ?sl=1 |
+| 开关 | 默认开 (!?cam/lookdev/shot; ?sl=0 关) |
 | 面数 hi / lo | — |
 | draws | — |
 | LOD 距离 (m) | — |
@@ -21,6 +21,7 @@
 
 ## 源文件
 - `app/public/models/landmarks/lm_gulou_yuncheng_pbr.glb` — lm_gulou_yuncheng_pbr
+- `app/src/modules/citylandmarks.js` — LM02
 
 ## 纹理
 - 无
