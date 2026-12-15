@@ -8,8 +8,8 @@
 | 最新版本 | **v1** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | veg-kit-1 / e66be75 |
-| 开关 | ?slimp=1 (盐湖大道 4 排国槐; 城区同套件 ?ftree2=1) |
+| 分支 / 提交 | veg-integrate / e66be75 |
+| 开关 | veg-integrate: ?slimp / ?ftree2 默认开 (?veg2; =0 关) — 盐湖大道 4 排国槐替身 + 城区瓦片国槐近景池/替身; 另给 pv2 国槐 glb 套替身 (公园/城区) |
 | 面数 hi / lo | ? / 6 |
 | draws | cwroad +7 (399→406), aerial −7 (315→308) |
 | LOD 距离 (m) | [60, None] |
@@ -44,4 +44,4 @@
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
-| v1 | 2026-12-13 | e66be75 | ftree2 抽成通用套件, 套到盐湖大道国槐 ?slimp=1 |
+| v1 | 2026-12-13 | e66be75 | ftree2 抽成通用套件, 套到盐湖大道国槐 ?slimp=1 · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变) |

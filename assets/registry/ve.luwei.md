@@ -8,8 +8,8 @@
 | 最新版本 | **v1** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | veg-saltmarsh / 4c9248f+03d4ba1 |
-| 开关 | lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关 |
+| 分支 / 提交 | veg-integrate / 4c9248f+03d4ba1 |
+| 开关 | veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.luwei 点与 yctex AI 芦苇卡, 共享 saltmarsh 实例, 默认秋季; lab: saltmarshlab.html |
 | 面数 hi / lo | 76 / 6 |
 | draws | 2 |
 | LOD 距离 (m) | [6, 400, 600] |
@@ -47,4 +47,4 @@
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-14 | 4c9248f | 新建: 程序化芦苇 + 芦花 (三季), 近景秆几何 + 投影, 烘焙丛卡 LOD + 抖动, 0 B 贴图文件; saltmarshlab |
-| v1 | 2026-12-14 | 03d4ba1 | 近景半径 8→6 m (过渡带 1.6→1.8 m, ?smlb), 近景/芦花淡出改用丛中心距离与丛卡一致, 丛卡烘焙 20→32 秆 → 边界无密度台阶; 默认季相 秋. n2 资产 644k→521k tris, draws 4 不变; m10/m30 不变 (302k/129k). 仍 v1 branch_only |
+| v1 | 2026-12-14 | 03d4ba1 | 近景半径 8→6 m (过渡带 1.6→1.8 m, ?smlb), 近景/芦花淡出改用丛中心距离与丛卡一致, 丛卡烘焙 20→32 秆 → 边界无密度台阶; 默认季相 秋. n2 资产 644k→521k tris, draws 4 不变; m10/m30 不变 (302k/129k). 仍 v1 branch_only · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变) |

@@ -3354,9 +3354,9 @@
       "category": "树木",
       "version": "v2",
       "status": "branch_only",
-      "branch": "veg-kit-1",
+      "branch": "veg-integrate",
       "commit": "b1b4fab",
-      "flag": "lab only: specieslab.html?sp=baila&ft=1 (未接入场景, 默认关)",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.baila 槽 (公园组团) 与 cityassembler 白蜡行道树; lab: specieslab.html?sp=baila&ft=1",
       "live_version": null,
       "sources": [
         {
@@ -3465,7 +3465,7 @@
           "v": "v2",
           "date": "2026-12-14",
           "commit": "b1b4fab",
-          "what": "程序化白蜡 + 共用远景替身套件; lab 新旧对比"
+          "what": "程序化白蜡 + 共用远景替身套件; lab 新旧对比 · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户确认后接入魏风街等路段或 pv2 槽位 (flag)"
@@ -3476,9 +3476,9 @@
       "category": "树木",
       "version": "v2",
       "status": "branch_only",
-      "branch": "veg-fatong",
+      "branch": "veg-integrate",
       "commit": "1503e39",
-      "flag": "lab only: specieslab.html?sp=fatong&age=young|mature&cam=n10|s30|s120|a70|row|rowx|bk&t=noon|dusk (未接入场景, 默认关; main 上 v1 props.js planeTree 不变)",
+      "flag": "veg-integrate: 默认开 (?veg2, ?veg2=0 关) — 替换 pv2 ve.fatong 槽 (钟楼广场锚点, mature, 近景 ≤38 m + 替身) 与 cityassembler 法桐行道树 (?m3all=1, young, 每格 1 draw 替身 + 全局近景池); lab: specieslab.html?sp=fatong",
       "live_version": "v1",
       "sources": [
         {
@@ -3639,7 +3639,7 @@
           "v": "v2",
           "date": "2026-12-14",
           "commit": "1503e39",
-          "what": "黄昏逆光透光调整 (仍 v2 branch_only): 暖色低太阳下透光去饱和、偏黄绿, 前向散射 −1/3, 不再显秋黄; 正午像素不变, 替身共用同一项; 对比图 ws:work/veg-fatong/veg_fatong_backlight_cmp.jpg; main v1 未动"
+          "what": "黄昏逆光透光调整 (仍 v2 branch_only): 暖色低太阳下透光去饱和、偏黄绿, 前向散射 −1/3, 不再显秋黄; 正午像素不变, 替身共用同一项; 对比图 ws:work/veg-fatong/veg_fatong_backlight_cmp.jpg; main v1 未动 · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相",
@@ -3651,9 +3651,9 @@
       "category": "树木",
       "version": "v2",
       "status": "branch_only",
-      "branch": "veg-kit-1",
+      "branch": "veg-integrate",
       "commit": "b1b4fab",
-      "flag": "lab only: specieslab.html?sp=nvzhen&ft=1 (未接入场景, 默认关)",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.nvzhen_tree 槽与 cityassembler 女贞行道树; lab: specieslab.html?sp=nvzhen&ft=1",
       "live_version": null,
       "sources": [
         {
@@ -3763,7 +3763,7 @@
           "v": "v2",
           "date": "2026-12-14",
           "commit": "b1b4fab",
-          "what": "程序化大叶女贞(常绿乔木) + 共用远景替身套件; lab 新旧对比"
+          "what": "程序化大叶女贞(常绿乔木) + 共用远景替身套件; lab 新旧对比 · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户确认后接入魏风街等路段或 pv2 槽位 (flag)"
@@ -3848,9 +3848,9 @@
       "category": "草",
       "version": "v6",
       "status": "branch_only",
-      "branch": "veg-kit-4",
+      "branch": "veg-integrate",
       "commit": "cb0331f+7b78a86",
-      "flag": "v6 仅分支 veg-kit-4: ?gr5=1 (默认关) = 8–31 m 中环草丛 + 观景台花坛边缘麦冬 (ve.maidong); ?gr5=1&g4=1 城区 g4 草坪通道也长草 (未在 GPU 上测); 旋钮 gr5s0/gr5s1/gr5sp0/gr5sp1/gr5o0/gr5o1/gr5e/gr5wn/gr5wf; 地面拉色 gr5gp/gr5gv/gr5gr/gr5g0–g3 (gr5gp=0 关). main 上仍为 v5 (默认开 gr4+gr4b; &gr4b=0 旧默认)",
+      "flag": "veg-integrate: ?gr5 默认开 (?veg2; ?gr5=0 关) = 8–31 m 中环草丛 + 地面拉色 (gr5gp 默认 0.6) + 观景台麦冬; 城区 ?g4=1 草坪通道 (未在 GPU 上测)",
       "live_version": "v5",
       "sources": [
         {
@@ -3974,7 +3974,7 @@
           "v": "v6",
           "date": "2026-12-14",
           "commit": "7b78a86",
-          "what": "veg-kit-4 地面拉色 (?gr5=1 下): 草带/路肩草地 6→9 m 渐入, 24→32 m 渐出, 地面反照率拉向叶片绿 (r/g .5, 亮度 ×.7, 强度 .6); 苗床/堤路地面不动; 无新 draw/三角形; flag 关时着色器与 main 字节一致"
+          "what": "veg-kit-4 地面拉色 (?gr5=1 下): 草带/路肩草地 6→9 m 渐入, 24→32 m 渐出, 地面反照率拉向叶片绿 (r/g .5, 亮度 ×.7, 强度 .6); 苗床/堤路地面不动; 无新 draw/三角形; flag 关时着色器与 main 字节一致 · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户看对比图 (veg_kit4_groundpull.jpg) 后决定是否合并 ?gr5=1 / 拉色强度; 城区 GPU 验证"
@@ -6846,9 +6846,9 @@
       "category": "树木",
       "version": "v1",
       "status": "branch_only",
-      "branch": "veg-kit-1",
+      "branch": "veg-integrate",
       "commit": "e66be75",
-      "flag": "?slimp=1 (盐湖大道 4 排国槐; 城区同套件 ?ftree2=1)",
+      "flag": "veg-integrate: ?slimp / ?ftree2 默认开 (?veg2; =0 关) — 盐湖大道 4 排国槐替身 + 城区瓦片国槐近景池/替身; 另给 pv2 国槐 glb 套替身 (公园/城区)",
       "live_version": null,
       "sources": [
         {
@@ -6929,7 +6929,7 @@
           "v": "v1",
           "date": "2026-12-13",
           "commit": "e66be75",
-          "what": "ftree2 抽成通用套件, 套到盐湖大道国槐 ?slimp=1"
+          "what": "ftree2 抽成通用套件, 套到盐湖大道国槐 ?slimp=1 · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户确认后: 套到法桐/其它树种; GPU 实景复核"
@@ -6940,9 +6940,9 @@
       "category": "树木",
       "version": "v2",
       "status": "branch_only",
-      "branch": "veg-trees6",
+      "branch": "veg-integrate",
       "commit": "d034cb2",
-      "flag": "lab only: trees6lab.html?sp=xuesong&age=young|mature&cam=n10|s30|d45|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树)",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.xuesong 槽 (公园组团, mature, 近景 ≤38 m); lab: trees6lab.html?sp=xuesong",
       "live_version": null,
       "sources": [
         {
@@ -7108,7 +7108,7 @@
           "v": "v2",
           "date": "2026-12-15",
           "commit": "d034cb2",
-          "what": "veg-trees6 fix: mature 老雪松层台形 (宽平不对称层+层间空隙, 低层枝端下垂, 顶部小层+点头主梢, 柔和灰蓝绿), 11,614 tris; 远景 coverage mips + 增益 [0.80, 0.68] (实测 s120 远/近); young 不变"
+          "what": "veg-trees6 fix: mature 老雪松层台形 (宽平不对称层+层间空隙, 低层枝端下垂, 顶部小层+点头主梢, 柔和灰蓝绿), 11,614 tris; 远景 coverage mips + 增益 [0.80, 0.68] (实测 s120 远/近); young 不变 · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户审片后: 接入烈士陵园/机关前庭 (flag); 如需更修长的喜马拉雅雪松感可再减层宽/增层数; 补 L1 中景",
@@ -7120,9 +7120,9 @@
       "category": "树木",
       "version": "v2",
       "status": "branch_only",
-      "branch": "veg-trees6",
+      "branch": "veg-integrate",
       "commit": "d034cb2",
-      "flag": "lab only: trees6lab.html?sp=chuiliu&age=young|mature&season=summer|autumn&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树)",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.chuiliu 槽 (公园 + 盐湖东岸 ≤12, mature, 近景 ≤38 m); lab: trees6lab.html?sp=chuiliu",
       "live_version": null,
       "sources": [
         {
@@ -7291,7 +7291,7 @@
           "v": "v2",
           "date": "2026-12-15",
           "commit": "d034cb2",
-          "what": "veg-trees6 fix: 专用远景替身 (coverage mips + 帘状法线 + mip bias + 下暗上亮, 增益实测) 保留垂帘轮廓; 成年树高 9.6→11.0 m, 14,444 tris"
+          "what": "veg-trees6 fix: 专用远景替身 (coverage mips + 帘状法线 + mip bias + 下暗上亮, 增益实测) 保留垂帘轮廓; 成年树高 9.6→11.0 m, 14,444 tris · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户审片后: 接入禹都湖/涑水河岸 (flag); 秋季替身复测; 补 L1 中景",
@@ -7303,9 +7303,9 @@
       "category": "树木",
       "version": "v1",
       "status": "branch_only",
-      "branch": "veg-trees6",
+      "branch": "veg-integrate",
       "commit": "4636663",
-      "flag": "lab only: trees6lab.html?sp=yinxing&age=young|mature&season=summer|autumn&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树)",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.yinxing 槽 (公园组团, mature, 近景 ≤38 m); lab: trees6lab.html?sp=yinxing",
       "live_version": null,
       "sources": [
         {
@@ -7461,7 +7461,7 @@
           "v": "v1",
           "date": "2026-12-15",
           "commit": "4636663",
-          "what": "veg-trees6: 程序化银杏 young/mature × summer/autumn; 运行时图集 0 B; 3 draws/池; lab only"
+          "what": "veg-trees6: 程序化银杏 young/mature × summer/autumn; 运行时图集 0 B; 3 draws/池; lab only · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身",
@@ -7473,9 +7473,9 @@
       "category": "草",
       "version": "v1",
       "status": "branch_only",
-      "branch": "veg-kit-4",
+      "branch": "veg-integrate",
       "commit": "cb0331f",
-      "flag": "仅分支 veg-kit-4: ?gr5=1 (默认关) 观景台花坛边缘; groundlab.html 树池 + 花坛边缘",
+      "flag": "veg-integrate: 默认开 (?veg2; ?gr5=0 关观景台花坛) — 观景台花坛边缘 + 替换 pv2 ve.maidong 点 (每点一小块簇); groundlab.html",
       "live_version": null,
       "sources": [
         {
@@ -7558,7 +7558,7 @@
           "v": "v1",
           "date": "2026-12-14",
           "commit": "cb0331f",
-          "what": "新建: 程序化细叶麦冬 (树池 / 花坛边缘), 2 draws, 0 B 贴图; groundlab + 盐湖观景台 (?gr5=1)"
+          "what": "新建: 程序化细叶麦冬 (树池 / 花坛边缘), 2 draws, 0 B 贴图; groundlab + 盐湖观景台 (?gr5=1) · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户确认后: 城区树池/花坛边缘接入; 盐湖观景台镜头"
@@ -7569,9 +7569,9 @@
       "category": "树木",
       "version": "v1",
       "status": "branch_only",
-      "branch": "veg-kit-3",
+      "branch": "veg-integrate",
       "commit": "16fca46",
-      "flag": "lab only: topiarylab.html (未接入场景, 默认关)",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.hongye_shinan / ve.jinsen_nvzhen 单丛 (钟楼花盆 + 公园): 红叶石楠球 / 金叶女贞球, 实例化 (每种 3 draws); lab: topiarylab.html",
       "live_version": "v1",
       "sources": [
         {
@@ -7662,7 +7662,7 @@
           "v": "v1",
           "date": "2026-12-14",
           "commit": "16fca46",
-          "what": "新建: hedge3 枝叶壳 + 球形, 3 种, lab"
+          "what": "新建: hedge3 枝叶壳 + 球形, 3 种, lab · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户确认后合批并接入公园/路口节点 (flag)"
@@ -7673,9 +7673,9 @@
       "category": "草",
       "version": "v1",
       "status": "branch_only",
-      "branch": "veg-saltmarsh",
+      "branch": "veg-integrate",
       "commit": "4c9248f+03d4ba1",
-      "flag": "lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.jianpeng 点与 yctex AI 碱蓬卡 (?yctex=1&sl=1), 共享一个 saltmarsh 实例 (3 draws), 默认秋季; lab: saltmarshlab.html",
       "live_version": null,
       "research": "ws:work/veg-saltmarsh/RESEARCH.md",
       "report": "ws:work/veg-saltmarsh/REPORT.md",
@@ -7779,7 +7779,7 @@
           "v": "v1",
           "date": "2026-12-14",
           "commit": "03d4ba1",
-          "what": "默认季相明确为 秋 (红盐地碱蓬; 用户批准); 共享图集中芦苇丛卡改 32 秆; 碱蓬几何/卡片不变 (n2 909 近株, m10 1,132, m30 190 不变). 仍 v1 branch_only"
+          "what": "默认季相明确为 秋 (红盐地碱蓬; 用户批准); 共享图集中芦苇丛卡改 32 秆; 碱蓬几何/卡片不变 (n2 909 近株, m10 1,132, m30 190 不变). 仍 v1 branch_only · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户确认后: 盐湖落位 (卤水边红碱蓬带 / 堤埝内绿碱蓬斑块) 并接入地面 tint; Colab GPU 复核"
@@ -7790,9 +7790,9 @@
       "category": "草",
       "version": "v1",
       "status": "branch_only",
-      "branch": "veg-saltmarsh",
+      "branch": "veg-integrate",
       "commit": "4c9248f+03d4ba1",
-      "flag": "lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.luwei 点与 yctex AI 芦苇卡, 共享 saltmarsh 实例, 默认秋季; lab: saltmarshlab.html",
       "live_version": null,
       "research": "ws:work/veg-saltmarsh/RESEARCH.md",
       "report": "ws:work/veg-saltmarsh/REPORT.md",
@@ -7903,7 +7903,7 @@
           "v": "v1",
           "date": "2026-12-14",
           "commit": "03d4ba1",
-          "what": "近景半径 8→6 m (过渡带 1.6→1.8 m, ?smlb), 近景/芦花淡出改用丛中心距离与丛卡一致, 丛卡烘焙 20→32 秆 → 边界无密度台阶; 默认季相 秋. n2 资产 644k→521k tris, draws 4 不变; m10/m30 不变 (302k/129k). 仍 v1 branch_only"
+          "what": "近景半径 8→6 m (过渡带 1.6→1.8 m, ?smlb), 近景/芦花淡出改用丛中心距离与丛卡一致, 丛卡烘焙 20→32 秆 → 边界无密度台阶; 默认季相 秋. n2 资产 644k→521k tris, draws 4 不变; m10/m30 不变 (302k/129k). 仍 v1 branch_only · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
         }
       ],
       "next": "用户确认后: 盐湖落位 (卤水边/畦沟/鸭子池芦苇带); Colab GPU 复核阴影与性能"

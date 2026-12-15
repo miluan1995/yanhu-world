@@ -8,8 +8,8 @@
 | 最新版本 | **v1** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | veg-saltmarsh / 4c9248f+03d4ba1 |
-| 开关 | lab only: saltmarshlab.html (?cam=n2|m10|m30|f120|a70&t=noon|dusk&season=summer|autumn|winter); 未接入任何场景, 默认关 |
+| 分支 / 提交 | veg-integrate / 4c9248f+03d4ba1 |
+| 开关 | veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.jianpeng 点与 yctex AI 碱蓬卡 (?yctex=1&sl=1), 共享一个 saltmarsh 实例 (3 draws), 默认秋季; lab: saltmarshlab.html |
 | 面数 hi / lo | 182 / 6 |
 | draws | 2 |
 | LOD 距离 (m) | [4.5, 12, 420] |
@@ -47,4 +47,4 @@
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-14 | 4c9248f | 新建: 程序化碱蓬 (绿/红两区位 × 三季), 近景几何 + 烘焙卡片 LOD + 抖动过渡, 0 B 贴图文件; saltmarshlab |
-| v1 | 2026-12-14 | 03d4ba1 | 默认季相明确为 秋 (红盐地碱蓬; 用户批准); 共享图集中芦苇丛卡改 32 秆; 碱蓬几何/卡片不变 (n2 909 近株, m10 1,132, m30 190 不变). 仍 v1 branch_only |
+| v1 | 2026-12-14 | 03d4ba1 | 默认季相明确为 秋 (红盐地碱蓬; 用户批准); 共享图集中芦苇丛卡改 32 秆; 碱蓬几何/卡片不变 (n2 909 近株, m10 1,132, m30 190 不变). 仍 v1 branch_only · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变) |

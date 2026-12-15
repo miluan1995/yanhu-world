@@ -8,8 +8,8 @@
 | 最新版本 | **v1** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | veg-kit-3 / 16fca46 |
-| 开关 | lab only: topiarylab.html (未接入场景, 默认关) |
+| 分支 / 提交 | veg-integrate / 16fca46 |
+| 开关 | veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.hongye_shinan / ve.jinsen_nvzhen 单丛 (钟楼花盆 + 公园): 红叶石楠球 / 金叶女贞球, 实例化 (每种 3 draws); lab: topiarylab.html |
 | 面数 hi / lo | 2388 / 224 |
 | draws | 2 近 / 1 远 每球 (lab 未合批) |
 | LOD 距离 (m) | [35, None] |
@@ -43,4 +43,4 @@
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
-| v1 | 2026-12-14 | 16fca46 | 新建: hedge3 枝叶壳 + 球形, 3 种, lab |
+| v1 | 2026-12-14 | 16fca46 | 新建: hedge3 枝叶壳 + 球形, 3 种, lab · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变) |

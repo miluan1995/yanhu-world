@@ -93,7 +93,9 @@ function makeHedgeGeo() {
 
 function disposeCellGroup(grp) {
   const mats = new Set();
+  grp.userData.onDispose?.();   // veg-integrate: drop this cell's hedge3 pieces
   grp.traverse((o) => {
+    o.userData?.veg2Release?.();   // veg-integrate: drop this cell's trees from the species near pool
     if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
     if (o.material && !o.material.userData?.shared) {
       if (Array.isArray(o.material)) o.material.forEach(m => { if (!m.userData?.shared) mats.add(m); });
@@ -103,7 +105,7 @@ function disposeCellGroup(grp) {
   for (const m of mats) m.dispose?.();
 }
 
-export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, bgradeOn = false, skipBGradeOverlap = false, hiddenBldgs = null, parkVeg = null } = {}) {
+export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, bgradeOn = false, skipBGradeOverlap = false, hiddenBldgs = null, parkVeg = null, veg2 = null, renderer = null } = {}) {   // veg-integrate: veg2 = modules/veg2.js when ?veg2 is on
   const _skipBGrade = bgradeOn || skipBGradeOverlap;
   if (!scene || !camera) return null;
   const dataBase = /(^|\/)data\/?$/.test(base)
@@ -168,7 +170,23 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
 
   const SPECIES_SLOTS = ['ve.guohuai', 've.fatong', 've.baila', 've.nvzhen_tree'];
   const SPECIES_SCALES = [0.74, 0.68, 0.76, 0.76];
+  // veg-integrate (?veg2): 法桐 / 白蜡 / 女贞 → our procedural trees, 国槐 → the pv2 glb + our impostor; per cell 1 far draw per species,
+  // one global near pool per species (2 draws). Sizes: pv2's own height × SPECIES_SCALES, i.e. the pv2 street-tree rule unchanged.
+  const V2_SP = [null, 'fatong', 'baila', 'nvzhen'];
+  const v2root = veg2 ? new THREE.Group() : null; if (v2root) { v2root.name = 'city-assembler-veg2'; scene.add(v2root); }
+  const makeVeg2Species = (idx) => {
+    if (!veg2) return null;
+    try {
+      const slot = SPECIES_SLOTS[idx], targetH = veg2.PV2_H[slot] * SPECIES_SCALES[idx];
+      const K = idx === 0 ? veg2.pv2GlbKit(parkVeg?.bySlot?.get(slot), slot, renderer) : veg2.treeKit(V2_SP[idx], veg2.pickAge(slot, targetH), renderer);
+      if (!K) return null;
+      K.I.geo.userData.shared = true; K.farMat.userData.shared = true;
+      return { veg2Pool: new veg2.CityPool(K, camera, v2root), scaleMul: K.pv2 ? SPECIES_SCALES[idx] : targetH / K.H, hsl: [0, 0, 0] };
+    } catch (e) { console.warn('veg2 city species failed:', SPECIES_SLOTS[idx], e); return null; }
+  };
+  let v2Hedge = null;
   const makeAsmSpecies = (idx, fallbackSpec) => {
+    const v2 = makeVeg2Species(idx); if (v2) return v2;
     const pv = parkVeg?.bySlot?.get(SPECIES_SLOTS[idx]);
     if (pv?.trunkGeo && pv?.crownGeo) {
       return {
@@ -439,7 +457,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
       const H = cellData.h;
       const pvHongye = parkVeg?.bySlot?.get('ve.hongye_shinan');
       const pvJinsen = parkVeg?.bySlot?.get('ve.jinsen_nvzhen');
-      const use3DHedge = !!(pvHongye?.crownGeo && pvJinsen?.crownGeo);
+      const use3DHedge = !veg2 && !!(pvHongye?.crownGeo && pvJinsen?.crownGeo);   // veg-integrate: under ?veg2 the box stays as the hedge3 core
       const validH = [];
       for (let i = 0; i + 3 < H.length; i += 4) {
         const ax = H[i] * 0.1, az = H[i + 1] * 0.1, bx = H[i + 2] * 0.1, bz = H[i + 3] * 0.1;
@@ -483,6 +501,8 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
         }
         cnt.hedges += validH.length;
       } else if (validH.length) {
+        if (veg2) { const hk = key, rows = validH; (v2Hedge ||= veg2.cityHedge(v2root, camera)).then(h => h.add(hk, rows)).catch(e => console.warn('veg2 city hedge', e));
+          grp.userData.onDispose = () => v2Hedge?.then(h => h.remove(hk)); }
         const imH = new THREE.InstancedMesh(hedgeGeo, hedgeMat, validH.length);
         const M = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
         const pos = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -528,6 +548,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
         const list = buckets[spIdx];
         if (!list.length) continue;
         const asset = SPECIES_ASSETS[spIdx];
+        if (asset.veg2Pool) { grp.add(asset.veg2Pool.cell(key + ':' + spIdx, list, asset.scaleMul)); cnt.trees += list.length; continue; }   // veg-integrate
         const imT = new THREE.InstancedMesh(asset.trunkGeo, asset.trunkMat, list.length);
         const imC = new THREE.InstancedMesh(asset.crownGeo, asset.leafMat, list.length);
         const [hh, ss, ll] = asset.hsl;

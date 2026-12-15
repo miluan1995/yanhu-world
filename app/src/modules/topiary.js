@@ -47,7 +47,8 @@ export function makeBall(kind = 'hongye_shinan', seed = 1, density = 1) {
     for (let s = 0; s < st; s++) place(p.clone().addScaledVector(out, len * (s + 0.3) / st), out, 0, 0.75 + r() * 0.3, s === st - 1); }
   im.count = k; im.frustumCulled = false; near.add(im);
   const mean = new THREE.Color(); base.forEach(c => mean.add(c)); mean.multiplyScalar(0.21 / base.length); mean.offsetHSL(0, 0.12, 0);   // cards are ~0.6 luminance × shell AO → far shell ≈ 0.3 × palette mean (lab farall=1 match)
-  const fg = new THREE.SphereGeometry(1, 14, 9);   // smooth (icosa non-indexed read faceted) fg.scale(rx, ry, rx); fg.translate(0, ry, 0);
+  const fg = new THREE.SphereGeometry(1, 14, 9);   // smooth (icosa non-indexed read faceted)
+  fg.scale(rx, ry, rx); fg.translate(0, ry, 0);   // veg-integrate fix: these two calls had slipped into the comment above → far LOD was a unit sphere at the foot
   const fp = fg.attributes.position, vc = new Float32Array(fp.count * 3);
   for (let i = 0; i < fp.count; i++) { const y = fp.getY(i), v = (0.66 + 0.4 * Math.pow(Math.max(y / B.h, 0), 0.8)) * (0.85 + 0.3 * Math.abs(Math.sin(fp.getX(i) * 23 + y * 17) * Math.cos(fp.getZ(i) * 19))); vc.set([mean.r * v, mean.g * v, mean.b * v], i * 3); }
   fg.setAttribute('color', new THREE.BufferAttribute(vc, 3)); fg.computeVertexNormals();

@@ -26,6 +26,7 @@ import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from '.
 import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
 import { createTerrainOracle } from './core/terrain_oracle.js';
 import { SPOTS } from './core/spot_registry.js';
+import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -399,8 +400,11 @@ const _WANT_M3ALL = _QPLAY.get('m3all') === '1' || (!_IS_SHOT && _QPLAY.get('m3a
 const _WANT_PVEG = _QPLAY.get('pveg') === '1' || (!_IS_SHOT && _QPLAY.get('pveg') !== '0');
 const _WANT_S3 = _QPLAY.get('s3') === '1' || (!_IS_SHOT && _QPLAY.get('s3') !== '0');
 let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0;
+// veg-integrate (?veg2, default on): our procedural kit replaces every pv2 slot but 国槐 (glb kept as the near tree + our impostor) → those glbs are not fetched
+const _V2SKIP = VEG2 ? new Set(['ve.baila', 've.fatong', 've.nvzhen_tree', 've.chuiliu', 've.yinxing', 've.xuesong', 've.hongye_shinan', 've.jinsen_nvzhen', 've.maidong', 've.luwei', 've.jianpeng']) : null;
+const _veg2Promise = VEG2 ? import('./modules/veg2.js').catch(e => { console.warn('veg2 load failed:', e); return null; }) : null;
 const _parkVegPromise = _WANT_PVEG
-  ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
+  ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL, { skip: _V2SKIP }); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
   : Promise.resolve(null);
 const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT) ? await fetch(BASE + 'city_atlas.json').then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
 const placement = (_WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
@@ -450,7 +454,9 @@ if (_WANT_M3ALL) {
 }
 if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx);   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
 if (_WANT_WAVE3) await (await import('./modules/civicbuildings.js')).init(scene, { atlas: _CITY_ATLAS, heightAt, lighting, placement });   // Wave-3: 10 栋 CC0-1.0 公共与商业建筑全城部署（先占位再由街具避让）
-if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, skipWetlandVeg: _WANT_PVEG });   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
+const _veg2 = _veg2Promise ? await _veg2Promise : null;
+if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, skipWetlandVeg: _WANT_PVEG,
+  wetlandVeg: _veg2 ? (reeds, suaeda) => { reeds.forEach(([x, y, z, , s], i) => _veg2.queueReed(x, y, z, s, 9001 + i)); suaeda.forEach(([x, y, z, , s], i) => _veg2.queueSuaeda(x, y, z, s, 9501 + i)); } : null });   // veg-integrate: AI reed / 碱蓬 cards → saltmarsh.js   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
 if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement, busStops: _busStopIdx });   // M4 glbkit: CC0 真实低模车流与市政街具
 if (placement) window.__yhPlacementStats = placement.stats();
 prog(0.92, '行道树 / 路灯 / 车辆');
@@ -481,9 +487,11 @@ if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
 }
 _parkVegProto = await _parkVegPromise;
 if (_parkVegProto && _parkVegMod) {
-  await _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL, roads, base: BASE });
+  await _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL, roads, base: BASE,
+    slotBuilders: _veg2 ? _veg2.parkSlotBuilders({ camera, renderer, prototypes: _parkVegProto }) : null });
 }
-if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
+if (_veg2) await _veg2.flushSaltmarsh(scene, camera, renderer).catch(e => console.warn('veg2 saltmarsh failed:', e));
+if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto, veg2: _veg2, renderer });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
 if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > world.extent.x0 && p.x < world.extent.x1 && p.z > world.extent.z0 && p.z < world.extent.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
 let s3campus = null;

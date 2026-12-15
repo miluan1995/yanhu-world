@@ -15,6 +15,7 @@ import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { SKY2, S2, S2K, S2_PRE, S2_POST } from './skylut.js';   // sky-1: LUT aerial perspective replaces the backdrop veil / deck fog / mist under its weight
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
+import { vflag } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on)
 import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool, ungate } from './modules/fartree.js';   // veg-kit-1: ?slimp=1 near pool + baked impostor (default off)
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL, RD3, RD3U, rd3Wetness, rd3HeadGLSL, rd3SurfaceGLSL, rd3MarksGLSL, rd3RoughGLSL, rd3NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
@@ -1349,7 +1350,7 @@ async function build(scene, ctx) {
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + BH, z + rz * o), q, new THREE.Vector3(f, f, f));
       ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, LEAF7 ? col.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.2, 0.15 + rnd() * 0.07) : col.setHSL(0.2 + rnd() * 0.06, 0.38 + rnd() * 0.15, 0.2 + rnd() * 0.07)); });
     for (const m of [ti, ci]) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-trees'; root.add(m); }
-    if (Q.get('slimp') === '1') {   // veg-kit-1: trees beyond FT_NEAR m become a 6-tri impostor baked from this very tree; near ones stay real
+    if (vflag('slimp')) {   // veg-integrate: default on with ?veg2 (?slimp=0 off)   // veg-kit-1: trees beyond FT_NEAR m become a 6-tri impostor baked from this very tree; near ones stay real
       const allM = ti.instanceMatrix.array.slice(), allC = ci.instanceColor ? ci.instanceColor.array.slice() : null;
       ditherNear(trunkMat, 'slt'); ditherNear(crownMat, 'slc');
       crownG.computeBoundingBox(); trunkG.computeBoundingBox(); const box = crownG.boundingBox.clone().union(trunkG.boundingBox);
@@ -1409,32 +1410,33 @@ async function build(scene, ctx) {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
     // detail-4 (?hb=0 = detail-3): the belt hedge body was a near-black blue-green box (eye-level 盐湖大道 photo: hedge L 25 a* −8 b* +12.8,
     // render L 21–23 a* −10 b* +4) → yellower albedo, sunlit lighter/yellower top face, darker base (interior shade), leaf-clump normals
-    const H3 = Q.get('hedge3') === '1';   // det-hedge-3 (default off): leaf-sprig hedge from modules/hedge3.js; the box below becomes its woody core
+    const H3 = vflag('hedge3');   // veg-integrate: default on with ?veg2 (?hedge3=0 off)   // det-hedge-3 (default off): leaf-sprig hedge from modules/hedge3.js; the box below becomes its woody core
     const HB = H3 ? null : HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 }); hedgeMat.userData.veg = 'hedge';
     if (EYER && !H3) worldDetail(hedgeMat, 'hedge');
     if (HB && EYER) hedgeBody(hedgeMat, HB);   // needs worldDetail's vWdP / vWdN / wdN
     const hm = (b0 + b1) / 2, HW = H3 ? 0.49 : 0.55, HH = H3 ? 0.85 : 0.9;
-    let h3 = null;
-    if (H3) { h3 = hedgeStrip({ height: 0.9, width: 1.1, seg: 6, maxSegs: 36 });
+    let h3 = null; const H3W = +(Q.get('h3w') || 48);   // veg-integrate: card window ± m (det-hedge-3: 48; ?h3w=30 = planner budget option)
+    if (H3) { h3 = hedgeStrip({ height: 0.9, width: 1.1, seg: 6, maxSegs: Math.ceil(H3W / 6) * 2 * 2 + 4 });
       // core: dark wood inside the cards up close, the cards' mean colour past the card window (36–48 m fade)
       hedgeMat.color.copy(h3.userData.coreColor); const fc = h3.userData.farColor;
       hedgeMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${fc.r.toFixed(4)}, ${fc.g.toFixed(4)}, ${fc.b.toFixed(4)}), smoothstep(34.0, 48.0, length(vViewPosition)));`); };
-      hedgeMat.customProgramCacheKey = () => 'hedge3core'; }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${fc.r.toFixed(4)}, ${fc.g.toFixed(4)}, ${fc.b.toFixed(4)}), smoothstep(${(H3W - 14).toFixed(1)}, ${H3W.toFixed(1)}, length(vViewPosition)));`); };
+      hedgeMat.customProgramCacheKey = () => 'hedge3core' + (H3W === 48 ? '' : H3W); }
     const hOffs = [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
       [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], hGeos = ribbon(cl, cy, hOffs, { flipWalls: false });
     if (HB) hGeos.forEach((g, k) => { const [, d0, , d1] = hOffs[k], n = g.attributes.position.count, a = new Float32Array(n);   // aH: 0 at the hedge foot, 1 at the top
       for (let i = 0; i < n; i++) a[i] = ((i % 2 ? d1 : d0) - BH) / HH; g.setAttribute('aH', new THREE.BufferAttribute(a, 1)); });
     add(hGeos, hedgeMat, true).material.side = THREE.DoubleSide;
     if (H3) {   // sliding 6 m-segment window (±48 m of arc around the camera, both belts), rebuilt when the camera moves > 3 m along the arc
-      cardFade(h3.material, 36, 48, false); h3.material.userData.veg = 'card'; h3.castShadow = true; h3.receiveShadow = true; h3.name = 'sl-hedge3'; h3.userData.noAO = true;
+      if (Q.get('v2at')) h3.material.alphaTest = +Q.get('v2at');   // veg-integrate: leaf-card alpha test trial (?v2at=0.56–0.58), default unchanged
+      cardFade(h3.material, H3W - 12, H3W, false); h3.material.userData.veg = 'card'; h3.castShadow = true; h3.receiveShadow = true; h3.name = 'sl-hedge3'; h3.userData.noAO = true;
       const samp = []; for (let s2 = 0; s2 <= cw.length; s2 += 2) samp.push([s2, at(s2)]);
       const v = new THREE.Vector3(); let lastS = -1e9;
       h3.onBeforeRender = (rnd, sc, cam) => { if (!cam.isPerspectiveCamera) return; v.setFromMatrixPosition(cam.matrixWorld); root.worldToLocal(v);
         let best = 0, bd = 1e18; for (const [s2, p] of samp) { const d = (p[0] - v.x) ** 2 + (p[2] - v.z) ** 2; if (d < bd) { bd = d; best = s2; } }
         if (Math.sqrt(bd) > 140 || Math.abs(best - lastS) < 3) return; lastS = best;
-        const segs = [], s0 = Math.max(0, Math.floor((best - 48) / 6) * 6);
-        for (let s2 = s0; s2 < Math.min(cw.length - 6, best + 48); s2 += 6) { const [x, y, z, tx, tz] = at(s2 + 3), yaw = Math.atan2(-tz, tx);
+        const segs = [], s0 = Math.max(0, Math.floor((best - H3W) / 6) * 6);
+        for (let s2 = s0; s2 < Math.min(cw.length - 6, best + H3W); s2 += 6) { const [x, y, z, tx, tz] = at(s2 + 3), yaw = Math.atan2(-tz, tx);
           for (const o of [hm, -hm]) segs.push([x - tz * o, y + BH, z + tx * o, yaw]); }
         h3.userData.place(segs); };
       root.add(h3); mirror.hide.push(h3);

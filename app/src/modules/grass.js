@@ -17,6 +17,7 @@
 //  · G2 cards (tufts, salt-lake halophytes): coverage-preserving mips (coverageTexture) + hash thinning at the far fade (cardFade thin).
 import * as THREE from 'three';
 import { WIND } from '../wind.js';
+import { vflag } from './vegflags.js';
 import { G3LIB, G3BOUNCE, g3Mat, gr4On } from './veggrade.js';   // grass-2 (?gr3=1): shared eye-level ground-cover look (noise, dry field, chroma targets)
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
@@ -29,7 +30,7 @@ export const GR4B = GR4 && Q.get('gr4b') !== '0';   // det-grass-1 R1b (default 
 // 8–30 m (low-poly widened tufts on a second, coarser ground mask; colour = the same ground palette + veg-grade, converging to the
 // ground with distance) + city 小区 turf (city.js registers LOD0 ground tiles that carry the g4 weight map; turf = its green channel).
 // work/veg-kit-4/RESEARCH.md (运城 lawn 早熟禾:高羊茅:黑麦草 7:2:1, cut 4–7 cm; city g4 turf = plan RES/PARK/GRN 【估】).
-export const GR5 = GR2 && Q.get('gr5') === '1';
+export const GR5 = GR2 && vflag('gr5');   // veg-integrate: default on with ?veg2 (?gr5=0 off)
 // mid-ring knobs 【估, tuned in groundlab】: level-0 / level-1 tuft spacing m, level split m, outer fade m, mask (512², extent m), widen near→far
 export const GRP5 = { s0: num('gr5s0', 0.3), s1: num('gr5s1', 0.6), sp0: num('gr5sp0', 13.5), sp1: num('gr5sp1', 15.5), o0: num('gr5o0', 25), o1: num('gr5o1', 30.5),
   ext: num('gr5e', 96), wn: num('gr5wn', 2.2), wf: num('gr5wf', 4.0), nb: 3 };

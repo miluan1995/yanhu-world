@@ -8,8 +8,8 @@
 | 最新版本 | **v2** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | veg-trees6 / d034cb2 |
-| 开关 | lab only: trees6lab.html?sp=chuiliu&age=young|mature&season=summer|autumn&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树) |
+| 分支 / 提交 | veg-integrate / d034cb2 |
+| 开关 | veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.chuiliu 槽 (公园 + 盐湖东岸 ≤12, mature, 近景 ≤38 m); lab: trees6lab.html?sp=chuiliu |
 | 面数 hi / lo | 14444 / 6 |
 | draws | 每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8–9 (含地面/路/水 + 阴影 pass) |
 | LOD 距离 (m) | [60, None] |
@@ -59,4 +59,4 @@
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-15 | 4636663 | veg-trees6: 程序化垂柳 young/mature × summer/autumn; 运行时图集 0 B; 3 draws/池; lab only |
-| v2 | 2026-12-15 | d034cb2 | veg-trees6 fix: 专用远景替身 (coverage mips + 帘状法线 + mip bias + 下暗上亮, 增益实测) 保留垂帘轮廓; 成年树高 9.6→11.0 m, 14,444 tris |
+| v2 | 2026-12-15 | d034cb2 | veg-trees6 fix: 专用远景替身 (coverage mips + 帘状法线 + mip bias + 下暗上亮, 增益实测) 保留垂帘轮廓; 成年树高 9.6→11.0 m, 14,444 tris · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变) |

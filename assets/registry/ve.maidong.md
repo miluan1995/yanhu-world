@@ -8,8 +8,8 @@
 | 最新版本 | **v1** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | veg-kit-4 / cb0331f |
-| 开关 | 仅分支 veg-kit-4: ?gr5=1 (默认关) 观景台花坛边缘; groundlab.html 树池 + 花坛边缘 |
+| 分支 / 提交 | veg-integrate / cb0331f |
+| 开关 | veg-integrate: 默认开 (?veg2; ?gr5=0 关观景台花坛) — 观景台花坛边缘 + 替换 pv2 ve.maidong 点 (每点一小块簇); groundlab.html |
 | 面数 hi / lo | 123534 / ? |
 | draws | 2 |
 | LOD 距离 (m) | [14, 40, 150] |
@@ -46,4 +46,4 @@
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
-| v1 | 2026-12-14 | cb0331f | 新建: 程序化细叶麦冬 (树池 / 花坛边缘), 2 draws, 0 B 贴图; groundlab + 盐湖观景台 (?gr5=1) |
+| v1 | 2026-12-14 | cb0331f | 新建: 程序化细叶麦冬 (树池 / 花坛边缘), 2 draws, 0 B 贴图; groundlab + 盐湖观景台 (?gr5=1) · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变) |

@@ -517,7 +517,7 @@ function normalizeCleanGeo(srcGeo, worldMat) {
   return g;
 }
 
-export async function loadParkVegPrototypes(base = './') {
+export async function loadParkVegPrototypes(base = './', { skip = null } = {}) {   // veg-integrate: skip = slots our procedural kit replaces (placeholder entry, glb not fetched)
   const cleanBase = base.endsWith('/') ? base : base + '/';
   const texLoader = new THREE.TextureLoader();
   const gltfLoader = new GLTFLoader();
@@ -548,6 +548,7 @@ export async function loadParkVegPrototypes(base = './') {
   const foliageMats = [];
 
   await Promise.all(PARK_VEG_SLOTS.map(async (spec) => {
+    if (skip && skip.has(spec.slot)) { bySlot.set(spec.slot, { slot: spec.slot, name: spec.name, procedural: true, trunkGeo: null, trunkMat: null, crownGeo: null, leafMat: null }); return; }
     try {
       const gltf = await gltfLoader.loadAsync(cleanBase + 'models/veg/' + spec.file);
       gltf.scene.updateMatrixWorld(true);
@@ -733,6 +734,7 @@ export async function initParkBiome(scene, {
   slEnabled = false,
   roads = null,
   base = './data/',
+  slotBuilders = null,   // veg-integrate (?veg2): Map slot → async (root, pts) builder; returns false to fall back to the pv2 glb
 } = {}) {
   if (!scene || !prototypes?.bySlot) return null;
   const root = new THREE.Group();
@@ -923,6 +925,12 @@ export async function initParkBiome(scene, {
   for (const [slotName, pts] of buckets.entries()) {
     const asset = prototypes.bySlot.get(slotName);
     if (!asset || !pts.length) continue;
+    if (slotBuilders?.has(slotName)) {
+      let ok = true;
+      try { ok = (await slotBuilders.get(slotName)(root, pts)) !== false; } catch (e) { console.warn('veg2 slot failed:', slotName, e); ok = false; }
+      if (ok) { bySlotCounts[slotName] = pts.length; totalInstances += pts.length; continue; }
+      if (!asset.crownGeo) continue;
+    }
     if (asset.trunkGeo && asset.trunkMat) {
       const imT = new THREE.InstancedMesh(asset.trunkGeo, asset.trunkMat, pts.length);
       imT.name = `pveg-${slotName}-trunk`;

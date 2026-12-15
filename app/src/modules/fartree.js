@@ -9,19 +9,21 @@
 //   · 54–66 m: screen-door dither cross-fade (same hash on both sides), so the switch has no pop.
 // Sizes: the near tree is scaled by FT_SCALE so its crown matches the old lollipop's footprint (≈ 4.6 m × 5.9 m before instance scale).
 import * as THREE from 'three';
+import { vflag } from './vegflags.js';
 import { M2, treeTrunk, leafCrownLobed, barkDetail } from './vegetation.js';
 import { GUOHUAI, leafCard } from './kitv.js';
 
-export const FT2 = (() => { try { return new URLSearchParams(location.search).get('ftree2') === '1'; } catch { return false; } })();
+export const FT2 = vflag('ftree2');   // veg-integrate: default on with ?veg2 (?ftree2=0 off)
 export const FT_NEAR = (() => { try { return +(new URLSearchParams(location.search).get('ftnear') || 60); } catch { return 60; } })();
 export const FT_SCALE = [1.4, 1.1, 1.4];   // xz, y: crown ≈ 4.2 m wide × 6 m top, near the lollipop's 4.6 m × 5.9 m (keeps the city's green mass)
 const BAND = 6;   // ± m of the dither band around FT_NEAR
 
 // same screen-door hash on both sides of the cross-fade
-const DITHER = (keep) => `{ float ftH = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  float ftF = smoothstep(${(FT_NEAR - BAND).toFixed(1)}, ${(FT_NEAR + BAND).toFixed(1)}, vFtD);
-  if (${keep === 'far' ? 'ftH > ftF' : 'ftH <= ftF'}) discard; }`;
-function ditherMat(mat, keep, key) {
+const DITHER = (keep, near = FT_NEAR) => { const band = Math.min(BAND, near * 0.15); return `{ float ftH = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float ftF = smoothstep(${(near - band).toFixed(1)}, ${(near + band).toFixed(1)}, vFtD);
+  if (${keep === 'far' ? 'ftH > ftF' : 'ftH <= ftF'}) discard; }`; };
+// veg-integrate: optional per-material switch distance `near` (m; default FT_NEAR) — big mature trees switch at ~38 m (?v2near=)
+function ditherMat(mat, keep, key, near = FT_NEAR) {
   const prev = mat.onBeforeCompile, gate = mat.userData.ftGate = { value: 1 };   // uFtGate 0 → no dither (other meshes sharing this material, ungate())
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uFtGate = gate;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFtD;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -30,9 +32,9 @@ function ditherMat(mat, keep, key) {
         ip = instanceMatrix[3].xyz;
         #endif
         vFtD = distance((modelMatrix * vec4(ip, 1.0)).xz, cameraPosition.xz); }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFtD;\nuniform float uFtGate;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uFtGate > 0.5) {\n' + DITHER(keep) + '\n}');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFtD;\nuniform float uFtGate;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uFtGate > 0.5) {\n' + DITHER(keep, near) + '\n}');
     if (keep === 'far') sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replace('normal = normal * faceDirection;', '')); };
-  const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => (pk ? pk.call(mat) : '') + 'ft2' + key + FT_NEAR; return mat;
+  const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => (pk ? pk.call(mat) : '') + 'ft2' + key + near; return mat;
 }
 
 // ── near tree (the existing 国槐 street tree) ──────────────────────────────────────────────────────────────────────────
@@ -129,8 +131,8 @@ export function coverageMips(px, W, H, tile, ref = 0.5) {
 
 // materials with the cross-fade (impostor keeps the far side, the near pool the near side)
 export function farMaterial(renderer = null) { const I = impostor(renderer), m = I.mat.clone(); m.map = I.tex; return ditherMat(m, 'far', 'f'); }
-export function ditherNear(mat, key) { return ditherMat(mat, 'near', key); }
-export function ditherFar(mat, key) { return ditherMat(mat, 'far', key); }
+export function ditherNear(mat, key, near = FT_NEAR) { return ditherMat(mat, 'near', key, near); }
+export function ditherFar(mat, key, near = FT_NEAR) { return ditherMat(mat, 'far', key, near); }
 export function nearMaterials() { const N = nearTree(); return { trunk: ditherMat(N.trunkMat.clone(), 'near', 'nt'), crown: ditherMat(N.crownMat.clone(), 'near', 'nc') }; }
 
 // global near pool: 2 instanced draws; set(list) takes [[matrixArray16, r, g, b], …] (city instance matrices)
@@ -153,8 +155,8 @@ export function farColour(c, v) { const [h, s, l] = nearTree().colour; return c.
 
 // generic near pool on existing instanced trunk/crown meshes (saltlake ?slimp=1): the meshes keep their materials (dither added),
 // their instance buffers become a pool refilled with the trees within FT_NEAR + 8 m whenever the camera moved ≥ 2 m.
-export function attachPool(meshes, allM, allC, camera) {
-  const n = allM.length / 16, R = FT_NEAR + 8; let last = null;
+export function attachPool(meshes, allM, allC, camera, near = FT_NEAR) {
+  const n = allM.length / 16, R = near + Math.min(8, near * 0.2); let last = null;
   for (const m of meshes) { m.count = 0; m.frustumCulled = false; }
   const tick = () => { const p = camera.position;
     if (!last || Math.hypot(p.x - last.x, p.z - last.z) >= 2) { last = p.clone(); let k = 0;
