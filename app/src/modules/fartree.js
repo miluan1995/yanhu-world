@@ -62,7 +62,7 @@ export function bakeImpostor(N, renderer = null) {
   const F = Math.max(size.y, size.x, size.z) * 1.04, cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
   const scene = new THREE.Scene(); scene.add(new THREE.AmbientLight(0xffffff, Math.PI));   // unlit albedo (Lambert ÷ π undone)
   const cm = N.crownBakeMat || new THREE.MeshStandardMaterial({ map: N.crownMap, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: !!N.crown.attributes.color });   // optional caller bake material (veg-fatong: mip alpha boost)
-  const tree = new THREE.Group(); tree.add(new THREE.Mesh(N.trunk, new THREE.MeshStandardMaterial({ color: N.barkColor, roughness: 1 })));
+  const tree = new THREE.Group(); tree.add(new THREE.Mesh(N.trunk, N.barkBakeMat || new THREE.MeshStandardMaterial({ color: N.barkColor, roughness: 1 })));   // optional caller bark bake material (veg-trees6: marks bark texels with alpha 0.8)
   const crownMesh = new THREE.Mesh(N.crown, cm); tree.add(crownMesh);
   if (N.tint) cm.color.copy(N.tint);   // white tint → the impostor's instance colour carries the hue (saltlake); city bakes the GUOHUAI tint in
   scene.add(tree);
@@ -78,7 +78,7 @@ export function bakeImpostor(N, renderer = null) {
     rt.viewport.set(k * S, 0, S, S); rt.scissor.set(k * S, 0, S, S); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.render(scene, cam); });
   const px = new Uint8Array(W * S * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, S, px);
   renderer.setRenderTarget(prev.rt); renderer.toneMapping = prev.tm; renderer.setClearColor(prev.cc, prev.ca); renderer.autoClear = prev.as;
-  rt.dispose(); cm.dispose(); if (own) renderer.dispose();
+  rt.dispose(); cm.dispose(); if (N.barkBakeMat) N.barkBakeMat.dispose(); if (own) renderer.dispose();
   // dilate colour into the transparent texels (8 passes) so mips do not pull in black fringes
   const A = (i) => px[i * 4 + 3];
   for (let it = 0; it < 8; it++) { const src = px.slice();

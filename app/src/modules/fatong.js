@@ -273,7 +273,7 @@ export function barkMaterial(P) {
 //  · sky light scattered through the crown: indirect ×1.35 (leaves transmit ~10–20 %, the interior is lit by many bounces)
 //  · diffuse transmission: the sun lights the shaded side through the leaves (bent normal facing away from the sun), yellowed
 //  · forward scatter: sun behind the crown toward the eye (wide lobe), scaled by the card's AO (vertex colour) so rims glow most
-const CROWN_LIGHT = (w = '1.0') => `
+export const CROWN_LIGHT = (w = '1.0') => `
   { float clW = ${w};
   reflectedLight.indirectDiffuse *= 1.0 + 0.35 * clW;
   #if NUM_DIR_LIGHTS > 0
@@ -286,7 +286,7 @@ const CROWN_LIGHT = (w = '1.0') => `
     reflectedLight.indirectDiffuse += clW * diffuseColor.rgb * Lt * (fs * 0.7 * (1.0 - 0.33 * warm) + tr * 0.22); }
   #endif
   }`;
-const MIP_ALPHA = (sz) => `{ vec2 tq = vMapUv * ${sz}; float lod = 0.5 * log2(max(dot(dFdx(tq), dFdx(tq)), dot(dFdy(tq), dFdy(tq))));
+export const MIP_ALPHA = (sz) => `{ vec2 tq = vMapUv * ${sz}; float lod = 0.5 * log2(max(dot(dFdx(tq), dFdx(tq)), dot(dFdy(tq), dFdy(tq))));
           diffuseColor.a *= 1.0 + 0.32 * max(lod, 0.0); }`;
 // leaves: alpha test with mip-aware coverage boost, both faces lit by the bent normal, paler felted underside, crown light terms
 export function leafMaterial(tex) {
