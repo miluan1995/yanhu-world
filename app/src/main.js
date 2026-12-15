@@ -496,6 +496,10 @@ let _VIADUCTS = null;
 if (_QPLAY.get('viaduct') !== '0') {
   _VIADUCTS = await (await import('./modules/viaducts.js')).initViaducts(scene, { base: BASE, lighting, camera, terrainOracle }).catch(e => { console.warn('viaducts', e); return null; });
 }
+let _HIGHRISE10F = null;
+if (_QPLAY.get('hr10f') !== '0') {
+  import('./modules/highrise_skyline.js').then(m => m.initHighriseSkyline({ scene, base: BASE, camera, lighting, terrainOracle })).then(h => { _HIGHRISE10F = h; }).catch(e => console.warn('highrise10f', e));
+}
 if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC, roadsFallback: KITSKIP ? () => buildRoads(scene, roads.filter(r => KITSKIP.has(r.id)), heightAt, KITLAY) : null });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
 if (_WANT_SL) (await import('./xiezhou.js')).init(scene, { camera, base: BASE, renderer }).catch(e => console.warn('xiezhou', e));
@@ -888,7 +892,7 @@ function buildFarLOD() {
   const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
   const cityRoot = scene.getObjectByName('city'); if (cityRoot) cityRoot.traverse(o => skip.add(o));   // city-1 tiles carry their own LODs
   const shp = scene.getObjectByName('shproxy'); if (shp) shp.traverse(o => skip.add(o));   // city-5: depth-only shadow proxies (were copied in as white speckles)
-  for (const name of ['Wave1_AAA_Hero_Buildings', 'bus-stops', 'amap_storefronts', 'ViaductsRoot', 'MobilityNpcRoot', 'veh-parked-v2']) { const r = scene.getObjectByName(name); if (r) r.traverse(o => skip.add(o)); }
+  for (const name of ['Wave1_AAA_Hero_Buildings', 'bus-stops', 'amap_storefronts', 'ViaductsRoot', 'MobilityNpcRoot', 'veh-parked-v2', 'HighriseSkylineRoot']) { const r = scene.getObjectByName(name); if (r) r.traverse(o => skip.add(o)); }
   window.__yhCull?.reset(); scene.updateMatrixWorld(true);
   const texMean = new Map(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const g2 = cv.getContext('2d', { willReadFrequently: true });
   const meanOf = (t) => { if (!t) return null; if (texMean.has(t)) return texMean.get(t); let c = null;
@@ -1098,6 +1102,7 @@ renderer.setAnimationLoop(() => {
   }
   if (s3campus) s3campus.update(dt);
   if (_VIADUCTS) _VIADUCTS.update(camera, window.__yhNight || 0);
+  if (_HIGHRISE10F) _HIGHRISE10F.update(camera, window.__yhNight || 0);
   if (mobilityNpc) mobilityNpc.update(dt, { speed: ((fwd || side) && !(veh && veh.busy) && !bgradeMounted) ? speed : 0, run, mode, pos });
   player.position.copy(pos); player.rotation.y = heading;
   if (veh) veh.post(dt);
@@ -1144,7 +1149,7 @@ renderer.setAnimationLoop(() => {
   // the far-city LOD copies them; ?nmerge=0 off
   if (!nMerged && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
-    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2')];
+    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2'), scene.getObjectByName('HighriseSkylineRoot')];
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player, ...dynRoots], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
     // city-5: depth-only shadow proxies per 200 m cell for the static casters (merge.js shadowProxies), before the distance

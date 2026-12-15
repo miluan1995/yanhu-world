@@ -2,6 +2,7 @@
 // 数据来源：data/plan/interchanges.geojson → tools/city/build_viaducts.py → public/data/viaducts.json
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { addLampPool } from './lightpool.js';
 
 const CELL = 1600;
 const LOAD_R = 2600;
@@ -530,6 +531,8 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     return s;
   };
 
+  const pooledCells = new Set();
+
   const disposeCell = (cell) => {
     if (!cell.grp) return;
     cell.grp.traverse((o) => {
@@ -678,8 +681,9 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
               const rx = right[i][0] + (right[i + 1][0] - right[i][0]) * t;
               const rz = right[i][1] + (right[i + 1][1] - right[i][1]) * t;
               const sideX = half - 0.22;
-              lampPts.push([px + rx * sideX, py, pz + rz * sideX, yaw]);
-              if (sp.w >= 15.0) lampPts.push([px - rx * sideX, py, pz - rz * sideX, yaw + Math.PI]);
+              const poolH = Math.min(7.5, Math.max(4.5, sp.w * 0.42));
+              lampPts.push([px + rx * sideX, py, pz + rz * sideX, yaw, poolH]);
+              if (sp.w >= 15.0) lampPts.push([px - rx * sideX, py, pz - rz * sideX, yaw + Math.PI, poolH]);
             }
             nextLamp += 38;
           }
@@ -816,6 +820,13 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
       imPole.instanceMatrix.needsUpdate = true;
       imHead.instanceMatrix.needsUpdate = true;
       grp.add(imPole, imHead);
+      if (!pooledCells.has(cell.key)) {
+        pooledCells.add(cell.key);
+        for (let i = 0; i < lampPts.length; i++) {
+          const [lx, ly, lz, lyaw, poolH] = lampPts[i];
+          addLampPool(lx, ly - 0.86, lz, lyaw, { reach: 1.55, h: poolH || 5.8, k: 0.9 });
+        }
+      }
     }
 
     root.add(grp);
