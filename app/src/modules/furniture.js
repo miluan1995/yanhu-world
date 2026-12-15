@@ -13,6 +13,7 @@
 //   wall — the causeway's west white retaining wall + 0.9 m parapet (r6, unchanged profile);
 //   railing / fence / bollard / sign — generic CN municipal items, placed only where photos / OSM show them.
 import * as THREE from 'three';
+import { addLampPool } from './lightpool.js';   // look-1
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KIT2, KIT_DIMS } from './kitv.js';   // kit-2: ?kitv=2 canonical piece dims (off: unused)
 import { PROPD, propWear, smoothAz } from './propwear.js';   // det-prop-1: ?propd=1 wear shader + smooth-shaded round parts (off: unused)
@@ -290,6 +291,11 @@ export class FurnKit {
         lod.addLevel(level(G.hi), 0); lod.addLevel(level(G.lo), G.lod[0] + rad); lod.addLevel(new THREE.Object3D(), G.lod[1] + rad);
         root.add(lod); this.stats.items += ts.length;
       }
+      // look-1: every lamp this kit places lights the ground at night (lightpool.js: one instanced draw for all pools, hidden by day)
+      const key = id.replace(/\W.*/, '');
+      if (key === 'cobra' || key === 'lantern') { let o = {}; try { o = JSON.parse(id.slice(key.length) || '{}'); } catch { o = {}; }
+        const P = key === 'cobra' ? { reach: 2.45 * (o.arm ?? 1), h: o.h ?? 10.7, double: !!o.double } : { reach: 1.2, h: 9.0 };
+        for (const t of list) addLampPool(t[0], t[1], t[2], t[3], P); }
     }
     return this.stats;
   }

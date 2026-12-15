@@ -67,6 +67,8 @@ try {
 }
 window.__yhRegister = (root) => lighting.register(root);
 if (PROPD) window.__yhLighting = lighting;   // det-prop-1 R2: kitv.js 夜间路灯亮灭联动（普通玩家默认开，门禁镜头默认关）
+// look-1: street-lamp light pools on the ground at night (one instanced draw, hidden by day; ?lpool=0 off) — lamps register from FurnKit.build
+import('./modules/lightpool.js').then(m => m.initLightPool(scene, lighting)).catch(e => console.warn('lightpool', e));
 // material-id mask pass (?matid=1): every pixel of a frame is attributed to the surface it belongs
 // to, so a shot's palette error can be split per surface instead of judged as one number
 // (tools/cine/qa/palette_attrib.py). Opt-in + dynamic import: the default bundle, the default

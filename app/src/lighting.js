@@ -161,7 +161,7 @@ if (HFOG > 0) {
 export const ATMO_ON = SL && QS.get('atmo') !== '0';
 export const ATMO = { on: ATMO_ON, horizon: { value: new THREE.Color(0.6, 0.65, 0.7) }, farTint: { value: new THREE.Color(0.24, 0.27, 0.28) },
   sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunScat: { value: new THREE.Color(0, 0, 0) }, scatG: { value: +(QS.get('ascatg') ?? 6) },
-  scat: +(QS.get('ascat') ?? 0.35), farMix: +(QS.get('afarmix') ?? 0.35), mist: +(QS.get('amist') ?? 0.14) };
+  scat: +(QS.get('ascat') ?? 0.35), farMix: +(QS.get('afarmix') ?? 1), mist: +(QS.get('amist') ?? 0.14) };
 if (typeof window !== 'undefined') window.__yhAtmo = ATMO;
 if (ATMO_ON) {
   THREE.ShaderChunk.fog_pars_vertex = THREE.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vAtmoDir;');
@@ -521,6 +521,7 @@ export class Lighting {
     if (ATMO_ON) {   // atmo-grade-1: every haze consumer reads these (one source = the metered horizon)
       const hz = this.scene.fog.color; ATMO.horizon.value.copy(hz); ATMO.sunDir.value.copy(sunDir);
       ATMO.sunScat.value.copy(sunCol).multiplyScalar(ATMO.scat * lum([hz.r, hz.g, hz.b]) * THREE.MathUtils.smoothstep(el, -2, 6));
+      // look-1: afarmix 0.35 → 1 — the veil is the horizon's own colour (Frostbite/UE: fog coloured by the sky at the horizon, RESEARCH.md A3/A7)
       // backdrop veil: the r3 teal (#5f8f93, ≈.24 luminance in the far shader's units) pulled toward the horizon's own hue
       const hl = Math.max(lum([hz.r, hz.g, hz.b]), 1e-5), tl = 0.24;
       ATMO.farTint.value.setRGB(0.1144, 0.2747, 0.2918).lerp(new THREE.Color(hz.r / hl * tl, hz.g / hl * tl, hz.b / hl * tl), ATMO.farMix);
