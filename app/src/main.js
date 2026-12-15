@@ -1144,7 +1144,7 @@ renderer.setAnimationLoop(() => {
   // the far-city LOD copies them; ?nmerge=0 off
   if (!nMerged && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
-    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('city-assembler-m4')];
+    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2')];
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player, ...dynRoots], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
     // city-5: depth-only shadow proxies per 200 m cell for the static casters (merge.js shadowProxies), before the distance
