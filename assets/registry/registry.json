@@ -8664,7 +8664,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "feat/viaducts-and-10b-mobility",
-      "commit": "fd6083f",
+      "commit": "8cbb5d9",
       "flag": "默认开（?npc10b=0 回退）",
       "live_version": "v1",
       "sources": [
@@ -8724,7 +8724,7 @@
         {
           "v": "v1",
           "date": "2026-12-15",
-          "commit": "fd6083f",
+          "commit": "8cbb5d9",
           "what": "接入 10B 共享电驴「小蓝」v2 实车模型并替换玩家座驾与停靠点实例"
         }
       ],
@@ -8737,7 +8737,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "feat/viaducts-and-10b-mobility",
-      "commit": "fd6083f",
+      "commit": "8cbb5d9",
       "flag": "默认开（?npc10b=0 回退）",
       "live_version": "v1",
       "sources": [
@@ -8790,7 +8790,7 @@
         {
           "v": "v1",
           "date": "2026-12-15",
-          "commit": "fd6083f",
+          "commit": "8cbb5d9",
           "what": "接入 10B 家用三厢轿车替换玩家汽车模式方块白盒"
         }
       ],
@@ -8803,7 +8803,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "feat/viaducts-and-10b-mobility",
-      "commit": "fd6083f",
+      "commit": "8cbb5d9",
       "flag": "默认开（?npc10b=0 回退）",
       "live_version": "v1",
       "sources": [
@@ -8858,7 +8858,7 @@
         {
           "v": "v1",
           "date": "2026-12-15",
-          "commit": "fd6083f",
+          "commit": "8cbb5d9",
           "what": "接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 青年男"
         }
       ],
@@ -8871,7 +8871,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "feat/viaducts-and-10b-mobility",
-      "commit": "fd6083f",
+      "commit": "8cbb5d9",
       "flag": "默认开（?npc10b=0 回退）",
       "live_version": "v1",
       "sources": [
@@ -8926,7 +8926,7 @@
         {
           "v": "v1",
           "date": "2026-12-15",
-          "commit": "fd6083f",
+          "commit": "8cbb5d9",
           "what": "接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 青年女"
         }
       ],
@@ -8939,7 +8939,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "feat/viaducts-and-10b-mobility",
-      "commit": "fd6083f",
+      "commit": "8cbb5d9",
       "flag": "默认开（?npc10b=0 回退）",
       "live_version": "v1",
       "sources": [
@@ -8994,7 +8994,7 @@
         {
           "v": "v1",
           "date": "2026-12-15",
-          "commit": "fd6083f",
+          "commit": "8cbb5d9",
           "what": "接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 长者"
         }
       ],
@@ -9007,7 +9007,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "feat/viaducts-and-10b-mobility",
-      "commit": "fd6083f",
+      "commit": "8cbb5d9",
       "flag": "默认开（?npc10b=0 回退）",
       "live_version": "v1",
       "sources": [
@@ -9062,7 +9062,7 @@
         {
           "v": "v1",
           "date": "2026-12-15",
-          "commit": "fd6083f",
+          "commit": "8cbb5d9",
           "what": "接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 学生"
         }
       ],

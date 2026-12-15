@@ -8,7 +8,7 @@
 | 最新版本 | **v1** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | feat/viaducts-and-10b-mobility / fd6083f |
+| 分支 / 提交 | feat/viaducts-and-10b-mobility / 8cbb5d9 |
 | 开关 | 默认开（?npc10b=0 回退） |
 | 面数 hi / lo | 8146 / ? |
 | draws | — |
@@ -41,4 +41,4 @@
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
-| v1 | 2026-12-15 | fd6083f | 接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 学生 |
+| v1 | 2026-12-15 | 8cbb5d9 | 接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 学生 |
