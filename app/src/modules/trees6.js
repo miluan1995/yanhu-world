@@ -4,8 +4,11 @@
 //  · 雪松: straight excurrent trunk, whorl-like tiers of near-horizontal limbs (cone envelope), limbs sag then turn up at the tip,
 //    flat spray plates (needle-mass cards, tilted 10°→30° with height) on the limbs and their laterals + hanging spray cards at
 //    lateral / limb tips (小枝常下垂), nodding leader; evergreen grey/blue-green.
+//    mature (v2, xuesongShelf): old-deodar form — few wide flat asymmetric shelves with sky gaps, drooping low tips, clothed apex
+//    and long nodding leader, softer glaucous blue-green; far stand-in with coverage-preserving mips.
 //  · 垂柳: short trunk → 3–5 ascending-arching limbs → arching twigs; long hanging "frond" ribbons (strips of lanceolate leaves on a
 //    gravity-hung spine, 0.6–4.5 m) in an outer + inner layer; strand pendulum wind (aSw = hang distance, phase); late-autumn mix.
+//    v2: mature H 11 m; own far stand-in (coverage mips, curtain normals, mip bias −1, bottom-dark ramp) keeps the weeping outline.
 //  · 银杏: straight leader, loose whorls of stiff straight (jinked) laterals angled up; spur-cluster cards (fan leaves radiating
 //    from short shoots); young narrow cone, mature broad ovoid; autumn butter yellow per card (a minority still yellow-green).
 // Output per preset: bark geometry (tube sweeps, aR = radius) + foliage geometry (cards/ribbons merged on the CPU: position,
@@ -18,13 +21,15 @@ export const TREES6 = {
     // new school / plaza planting: H 5.5, crown 3.0, skirt 0.5 (疏除树干 50 cm 以下主枝), 地径 10 cm 【估 mid of 绛县 nursery sizes】
     young: { seed: 5, H: 5.5, W: 3.0, skirt: 0.5, dbh: 0.11, gap: 0.4, whorl: [4, 6], limbR: 0.022, nod: 0.55, card: [0.45, 0.68], plateM: 6.0, latGap: 0.12, latTube: false, hangK: 0.9, radial: [9, 3, 3] },
     // 机关 / 陵园 tree planted ~1980s–90s: H 15, crown 9, lowest limbs 1.2, DBH 45 【估】
-    mature: { seed: 11, H: 15, W: 9.0, skirt: 1.2, dbh: 0.45, gap: 0.92, whorl: [4, 6], limbR: 0.085, nod: 1.0, card: [0.9, 1.35], plateM: 3.6, latGap: 0.3, latTube: true, hangK: 0.85, radial: [14, 5, 3] },
+    // v2 (trees6-fix): old-deodar "shelf" form — few wide flat tiers with gaps, drooping lower tips, asymmetric, long nodding leader
+    mature: { seed: 11, shelf: true, H: 15, W: 9.2, skirt: 2.2, dbh: 0.45, gap: 1.8, tierN: [9, 6], envK: 0.45, limbR: 0.085, nod: 1.4, card: [0.95, 1.45], plateM: 4.0, latGap: 0.5, hangK: 0.95, radial: [14, 5, 3] },
   },
   chuiliu: {
     // park replant ~5 a: H 5.5, crown 4, branch point 2.2, DBH 12, curtains to ~1.0 m 【估】
     young: { seed: 3, H: 5.5, W: 4.0, trunkH: 2.2, dbh: 0.13, limbs: [4, 5], skirt: 1.0, strandGap: 0.23, strandW: 0.32, L1: 2.3, el1: [8, 22], el2: [8, 30], L2: 0.62, arch: 2.6, radial: [10, 6, 4, 3] },
     // 盐湖 / 禹都湖 / 涑水河 bank ~25 a: H 11, crown 11, branch point 2.0 (3–5 big limbs), DBH 45, curtains to 0.3–1.0 m 【估】
-    mature: { seed: 17, H: 11, W: 11, trunkH: 2.0, dbh: 0.45, limbs: [5, 6], skirt: 0.5, strandGap: 0.215, strandW: 0.44, L1: 6.0, el1: [6, 18], el2: [8, 30], L2: 0.62, arch: 2.6, radial: [14, 8, 5, 3] },
+    mature: { seed: 17, H: 11, W: 11, trunkH: 2.3, dbh: 0.45, limbs: [5, 6], skirt: 0.5, strandGap: 0.245, strandW: 0.44, L1: 6.9,   // v2: limbs 6.0→6.9, trunk 2.0→2.3 → H 9.6→11.0 m; strand gap 0.215→0.245 keeps ≤15k tris
+      el1: [6, 18], el2: [8, 30], L2: 0.62, arch: 2.6, radial: [14, 8, 5, 3] },
   },
   yinxing: {
     // 2024 tender: 胸径 10, 冠幅 2.5–3, 实生雄株 → narrow cone; H 6.5, clear 2.2 【估】
@@ -119,6 +124,7 @@ function seasonCol(sp, season, r, hf, outside) {
 
 // ════════════════════════════ 雪松 ══════════════════════════════════════════════════════════════════════════════════════
 function xuesong(P, season) {
+  if (P.shelf) return xuesongShelf(P, season);
   const rnd = rng(P.seed), B = { P: [], N: [], UV: [], R: [], I: [] }, plates = [], hangs = [];
   const rB = P.dbh / 2, Ht = P.H - P.nod * 0.55, R0 = P.radial;
   // trunk: straight, slight flare; the leader nods over in its top P.nod metres
@@ -182,6 +188,89 @@ function xuesong(P, season) {
     const { bent, ao, rad } = bentAO(E, c.p, nrm, 0.2, 0.72);
     const col = seasonCol('xuesong', season, r2(), c.hf, Math.min(1, rad.length())).multiplyScalar(ao * 0.95);
     const rect = TILE(2 + Math.floor(r2() * 2)); card(F, c.p.clone().addScaledVector(up, -c.s * 0.08), up, side, c.s, c.s * 0.7, [rect[0], rect[3], rect[2], rect[1]], r2() > 0.5, bent, col);
+  }
+  return { bark: geoOf(B), leaves: geoOf(F), cards: F.n, crownCentre: E.c };
+}
+
+// 雪松 mature v2 "shelf" form (old 机关 / 陵园 deodar): the v1 whorl-cone read as a dense spruce. Here the crown is built from a few
+// wide, flat, near-horizontal tiers (shelves) with sky gaps between them; each tier is asymmetric (skew + random long / missing
+// limbs), lower tiers broad with limb and lateral tips drooping, upper ones short and slightly up-swept; plates lie flat on the upper
+// side (a thin second layer gives the shelf an edge), hanging sprays only at the fringe; the leader is long and nods over.
+const PAL_OLD = { any: [lin(0x62807a), lin(0x6c8a82), lin(0x78968c)], tip: lin(0x9cb3a6) };   // softer glaucous blue-green
+function xuesongShelf(P, season) {
+  const rnd = rng(P.seed), B = { P: [], N: [], UV: [], R: [], I: [] }, plates = [], hangs = [];
+  const rB = P.dbh / 2, Ht = P.H - P.nod * 0.45, R0 = P.radial;
+  const nodAz = rnd() * 6.283, nodD = V(Math.cos(nodAz), 0, Math.sin(nodAz)), tp = [], tr = [], tn = 16;
+  for (let i = 0; i <= tn; i++) { const t = i / tn, y = t * Ht; tp.push(V(Math.sin(t * 5 + 1) * 0.04 + nodD.x * 0.12 * t * t, y, Math.cos(t * 4) * 0.04 + nodD.z * 0.12 * t * t));
+    tr.push(Math.max(0.008, rB * Math.pow(1 - t * 0.96, 1.1) * (1 + 0.28 * Math.exp(-y / 0.35)))); }
+  tube(B, tp, tr, R0[0]);
+  const top = tp[tn], lead = path(rnd, top, V(0, 1, 0).addScaledVector(nodD, 0.3), P.nod, 6, (t) => nodD.clone().multiplyScalar(1.5).add(V(0, -2.4 * t, 0)));
+  tube(B, lead, taper(6, tr[tn], 0.004), 4);
+  for (let i = 0; i < 11; i++) { const a = at(lead, 0.08 + i / 12); for (let k = 0; k < 2; k++) { const o = V(Math.cos(i * 2.4 + k * 3.1), 0, Math.sin(i * 2.4 + k * 3.1)).addScaledVector(nodD, 0.6).normalize();
+    hangs.push({ p: a.p, out: o, s: P.card[0] * (0.45 + 0.03 * i), hf: 1, o: 0, lead: 1 }); } }
+  for (let i = 0; i < 9; i++) { const a = at(lead, i / 10), o = V(Math.cos(i * 2.2), 0, Math.sin(i * 2.2));   // small plates clothe the nodding leader
+    plates.push({ p: a.p, d: o.clone().addScaledVector(nodD, 0.8), out: o, s: P.card[0] * (0.75 - 0.04 * i), hf: 1, o: 0.5, k: 0 }); }
+  for (let y = Ht - 1.2; y < Ht; y += 0.3) for (let j = 0; j < 3; j++) { const o = V(Math.cos(y * 5 + j * 2.1), 0, Math.sin(y * 5 + j * 2.1));
+    plates.push({ p: V(top.x, y, top.z).addScaledVector(o, 0.2), d: o, out: o, s: P.card[0] * 0.8, hf: 1, o: 0.5, k: 0 }); }
+  // tiers
+  let h = P.skirt; const tiers = [];
+  while (h < Ht - 0.9) { const f = (h - P.skirt) / (Ht - P.skirt); tiers.push([h, f]);
+    let g = P.gap * (1 - 0.3 * f) * (0.75 + rnd() * 0.5); if (rnd() < 0.2 && f < 0.75) g *= 1.45; h += g; }
+  // apex: small close tiers up to the leader, so the narrow top is clothed into the nod (no bare stick between the last shelf and the leader)
+  let yA = tiers.length ? tiers[tiers.length - 1][0] + 0.55 : Ht - 2; const apex = [];
+  while (yA < Ht - 0.15) { apex.push(yA); yA += 0.42 + rnd() * 0.12; }
+  for (const [yT, f] of tiers) {
+    const k = 1 - f, Rt = Math.max(1.3, P.W / 2 * Math.pow(1 - f, P.envK) * (0.82 + rnd() * 0.3)), rT = rB * Math.pow(1 - yT / Ht * 0.96, 1.1);
+    const n = Math.round(P.tierN[0] + (P.tierN[1] - P.tierN[0]) * f + (rnd() - 0.5) * 2), az0 = rnd() * 360, azT = rnd() * 360, skew = 0.1 + rnd() * 0.16;
+    for (let j = 0; j < n; j++) {
+      if (rnd() < 0.12) continue;   // a missing limb: a notch in the shelf
+      const az = az0 + j * 360 / n + (rnd() - 0.5) * 34, mult = (1 + skew * Math.cos((az - azT) * Math.PI / 180) + (rnd() - 0.5) * 0.34) * (rnd() < 0.15 ? 1.22 : 1);
+      const reach = Rt * mult, el = 85 + 3 * k - 12 * f * f + (rnd() - 0.5) * 6, d = fromAz(az, el), out = V(d.x, 0, d.z).normalize();
+      const L = reach / Math.sin(el * Math.PI / 180), p0 = V(tp[0].x, yT + (rnd() - 0.5) * 0.5, tp[0].z).addScaledVector(out, rT * 0.6);
+      const dro = 0.05 + 0.3 * k * k - 0.18 * f;   // low tiers droop at the tip, top tiers turn slightly up
+      const lp = path(rnd, p0, d, L, 5, (t) => V(0, -dro * 2 * t, 0), 0.035).map(q => (q.y = Math.max(q.y, 1.1), q)), Ll = plen(lp), side = V().crossVectors(out, UP).normalize();
+      const lr = Math.max(0.008, P.limbR * Math.pow(Math.min(1, reach / (P.W / 2)), 0.7));
+      tube(B, lp, taper(5, lr, lr * 0.15), reach > 1.4 ? R0[1] : 4);
+      const nl = Math.max(1, Math.round(Ll * 0.7 * P.plateM));
+      for (let i = 0; i < nl; i++) { const t = 0.3 + 0.7 * (i + rnd()) / nl, a = at(lp, t); plates.push({ p: a.p, d: a.d, out, s: P.card[0] + rnd() * (P.card[1] - P.card[0]), hf: f, o: t, k }); }
+      for (let t = 0.2 + rnd() * 0.08, s = rnd() < 0.5 ? 1 : -1; t < 0.92; t += P.latGap / Ll * (0.8 + rnd() * 0.5), s = -s) {   // flat fan of laterals in the tier plane
+        const a = at(lp, t), lat = Math.min(0.5 * reach, 2.0) * (1 - 0.55 * Math.abs(t - 0.62) / 0.42) * (0.7 + rnd() * 0.5);   // laterals longest in the outer half: the shelf is fullest out there, thin by the trunk
+        if (lat < 0.3) continue;
+        const ld = V(a.d.x, 0, a.d.z).normalize().multiplyScalar(0.5).addScaledVector(side, s * 0.87).normalize();
+        const tip = a.p.clone().addScaledVector(ld, lat).add(V(0, -(0.04 + 0.16 * k * k) * lat, 0));
+        if (lat > 0.7) tube(B, [a.p, tip], [lr * 0.3 * (1 - t * 0.6), 0.004], R0[2]);
+        const np = Math.max(1, Math.round(lat * P.plateM));
+        for (let i = 0; i < np; i++) { const u = (i + 0.3 + rnd() * 0.5) / np * 0.82; plates.push({ p: a.p.clone().lerp(tip, u), d: ld, out: ld, s: (P.card[0] + rnd() * (P.card[1] - P.card[0])) * 0.85, hf: f, o: 0.6 + 0.4 * u * t, k }); }
+        if (rnd() < P.hangK) hangs.push({ p: tip, out: ld, s: (P.card[0] + rnd() * (P.card[1] - P.card[0])) * (0.48 + 0.35 * k), hf: f, o: 1 });
+      }
+      hangs.push({ p: lp[5], out, s: P.card[1] * (0.45 + 0.4 * k), hf: f, o: 1 });
+      if (k > 0.4) { const a = at(lp, 0.82); hangs.push({ p: a.p, out, s: P.card[0] * (0.5 + 0.4 * k), hf: f, o: 0.9 }); }
+    }
+  }
+  for (const yA of apex) { const fA = (Ht - yA) / Math.max(0.5, Ht - (tiers.length ? tiers[tiers.length - 1][0] : Ht - 2)), n = 3 + Math.floor(rnd() * 2), a0 = rnd() * 360;
+    for (let j = 0; j < n; j++) { const out = fromAz(a0 + j * 360 / n + (rnd() - 0.5) * 40, 90); out.y = 0; out.normalize(); const L = 0.35 + 1.0 * fA * (0.75 + rnd() * 0.5);
+      const p0 = V(top.x * (yA / Ht), yA, top.z * (yA / Ht)), tip = p0.clone().addScaledVector(out, L).add(V(0, -0.12 * L, 0));
+      tube(B, [p0, tip], [0.012 + 0.012 * fA, 0.003], 3);
+      const np = Math.max(1, Math.round(L * P.plateM * 0.9)); for (let i = 0; i < np; i++) plates.push({ p: p0.clone().lerp(tip, (i + 0.5) / np), d: out, out, s: P.card[0] * (0.6 + 0.25 * fA), hf: 0.95, o: 0.6, k: 0 });
+      hangs.push({ p: tip, out, s: P.card[0] * (0.45 + 0.25 * fA), hf: 0.95, o: 1 }); } }
+  const F = FB(), E = envelope([...plates, ...hangs].map(c => c.p)), r2 = rng(P.seed * 7 + 1);
+  const col = (r, outside, ao) => { const c = PAL_OLD.any[Math.floor(r * 3) % 3].clone(); if (outside > 0.8 && r2() > 0.45) c.lerp(PAL_OLD.tip, 0.55); return c.multiplyScalar(ao); };
+  const plate = (c, dy, sc, yawJ, tilt0 = 0) => {
+    const tilt = (tilt0 || 5 + 12 * c.hf + (r2() - 0.5) * 12) * Math.PI / 180, droop = Math.max(0, c.o - 0.55) * (c.k || 0) * 0.75;   // rad, outer end lower on low tiers
+    const dh = V(c.d.x, 0, c.d.z).normalize(); if (!isFinite(dh.x)) dh.copy(c.out); dh.applyAxisAngle(UP, yawJ);
+    const up = dh.clone().multiplyScalar(Math.cos(droop)).add(V(0, -Math.sin(droop), 0)).normalize();
+    let nrm = UP.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(c.out, Math.sin(tilt)); nrm.sub(up.clone().multiplyScalar(nrm.dot(up))).normalize();
+    const sd = V().crossVectors(up, nrm).normalize(), p = c.p.clone().add(V(0, dy, 0)), s = c.s * sc;
+    const { bent, ao, rad } = bentAO(E, p, nrm.clone().add(V(0, 0.8, 0)).normalize(), 0.5, 0.7);
+    card(F, p.addScaledVector(up, -s * 0.3), up, sd, s, s * 0.95, TILE(Math.floor(r2() * 2)), r2() > 0.5, bent, col(r2(), Math.min(1, rad.length()), ao * (0.92 + r2() * 0.16) * (dy < 0 ? 0.85 : 1)));
+  };
+  for (const c of plates) { plate(c, 0.06, 1, (r2() - 0.5) * 0.5); if (r2() < 0.7) plate(c, -0.2 - r2() * 0.15, 0.85, (r2() - 0.5) * 1.6, c.o > 0.45 ? 32 + r2() * 26 : 0);   // outer: rolled out to face sideways → the shelf edge reads from the side
+    if (c.o > 0.4 && r2() < 0.3) plate(c, -0.42 - r2() * 0.12, 0.7, (r2() - 0.5) * 2.0, 45 + r2() * 25); }
+  for (const c of hangs) {
+    c.s = Math.min(c.s, Math.max(0.15, c.p.y - 0.35)); const yaw = (r2() - 0.5) * 0.9, out = c.out.clone().applyAxisAngle(UP, yaw), up = V(0, -1, 0).addScaledVector(out, 0.3).normalize();
+    const sd = V().crossVectors(up, out).normalize(), nrm = V().crossVectors(sd, up).normalize();
+    const { bent, ao, rad } = bentAO(E, c.p, nrm, 0.2, 0.7);
+    const rect = TILE(2 + Math.floor(r2() * 2)); card(F, c.p.clone().addScaledVector(up, -c.s * 0.08), up, sd, c.s, c.s * 0.75, [rect[0], rect[3], rect[2], rect[1]], r2() > 0.5, bent, col(r2(), c.lead ? 0 : Math.min(1, rad.length()), ao * (c.lead ? 0.85 : 0.93)));
   }
   return { bark: geoOf(B), leaves: geoOf(F), cards: F.n, crownCentre: E.c };
 }
@@ -445,8 +534,22 @@ export function barkMat6(sp, age) {
 }
 // far impostor material (on the clone before ditherFar): crown light on leaf texels (alpha 1; bark baked at 0.8), tone gain to
 // match the near crown at the cross-fade, per-card view-angle fade (aFace) so edge-on cards do not streak.
-export const TREES6_FAR_GAIN = { xuesong: [1.25, 0.85], chuiliu: [1.25, 0.85], yinxing: [1.25, 0.85] };
-export function trees6Far(mat, geo, gain = [1.25, 0.85]) {
+export const TREES6_FAR_GAIN = { xuesong: [0.8, 0.68], chuiliu: [0.42, 0.4], yinxing: [1.25, 0.85] };   // v2 (trees6-fix): 雪松 / 垂柳 re-measured s120 far vs all-near (?ftnear=300) crown mean, with coverage mips (+ 垂柳 curtain normals / bias)
+// per-species far stand-in options (yinxing: fartree defaults). coverageMips rescales alpha, so the bark-at-0.8 marker no longer holds →
+// leaves are told from bark by colour instead: 'sat' (green / yellow willow vs grey bark), 'green' (blue-green cedar: g/r vs grey-brown bark)
+export const TREES6_FAR = {
+  chuiliu: { coverageMips: 0.5, boost: 0.15, lodBias: -1.0, cyl: true, leafBy: 'sat', noRecv: true },
+  xuesong: { coverageMips: 0.5, boost: 0.2, leafBy: 'green' },   // v2: the thin upper shelves melted away in the mips (bands + a floating top at 120 m)
+};   // per-species far stand-in options (others: fartree defaults)
+// opts (TREES6_FAR[sp]): boost = face-on alpha boost (default 0.6); lodBias = mip bias on the atlas (−: sharper, keeps strand streaks);
+// cyl = curtain normals: the vertical cards light like a hanging cylinder (horizontal normals low, rounding only at the top) instead of a ball,
+//   plus a bottom-dark / top-light ramp on the leaves (the near curtain's self-shadow) and darker bark
+export function trees6Far(mat, geo, gain = [1.25, 0.85], opts = {}) {
+  const boost = opts.boost ?? 0.6, bias = opts.lodBias || 0;
+  if (opts.cyl && !geo.userData.cyl) { geo.userData.cyl = true; const p = geo.attributes.position, n = geo.attributes.normal; let y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < 8; i++) { y0 = Math.min(y0, p.getY(i)); y1 = Math.max(y1, p.getY(i)); }
+    for (let i = 0; i < 8; i++) { const h = (p.getY(i) - y0) / (y1 - y0), v = new THREE.Vector3(n.getX(i), 0, n.getZ(i)).normalize().multiplyScalar(1 - 0.5 * h).add(new THREE.Vector3(0, 0.12 + 0.75 * h, 0)).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+    n.needsUpdate = true; }
   if (!geo.attributes.aFace) { const F = [0, 0, 1, 1, 0, 0, 0, 1, 0], a = []; for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) a.push(F[k * 3], F[k * 3 + 1], F[k * 3 + 2]);
     geo.setAttribute('aFace', new THREE.Float32BufferAttribute(a, 3)); }
   const prev = mat.onBeforeCompile, uG = { value: new THREE.Vector2(...gain) };
@@ -459,11 +562,11 @@ export function trees6Far(mat, geo, gain = [1.25, 0.85]) {
         #endif
         fw = modelMatrix * fw; fn = normalize(mat3(modelMatrix) * fn); vFace = abs(dot(fn, normalize(cameraPosition - fw.xyz))); vFaceY = abs(aFace.y); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFace; varying float vFaceY; uniform vec2 uT6Gain;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        float ftLeaf = smoothstep(0.84, 0.94, diffuseColor.a);   // leaves baked opaque (1), bark at 0.8
-        diffuseColor.rgb *= mix(1.0, mix(uT6Gain.x, uT6Gain.y, vFaceY), ftLeaf); diffuseColor.a *= smoothstep(0.18, 0.45, vFace) * (1.0 + 0.6 * smoothstep(0.5, 0.95, vFace));`)
+      .replace('#include <map_fragment>', `${bias ? '#ifdef USE_MAP\n diffuseColor *= texture2D(map, vMapUv, ' + bias.toFixed(2) + ');\n#endif' : '#include <map_fragment>'}
+        float ftLeaf = ${opts.leafBy === 'sat' ? 'smoothstep(0.35, 0.55, (max(diffuseColor.r, diffuseColor.g) - diffuseColor.b) / max(diffuseColor.g, 1e-3))' : opts.leafBy === 'green' ? 'smoothstep(1.1, 1.3, diffuseColor.g / max(diffuseColor.r, 1e-3))' : 'smoothstep(0.84, 0.94, diffuseColor.a)'};   // leaves baked opaque (1), bark at 0.8; coverage mips rescale alpha → tell green / yellow leaves from grey bark by saturation
+        diffuseColor.rgb *= mix(1.0, mix(uT6Gain.x, uT6Gain.y, vFaceY), ftLeaf);${opts.cyl ? ' diffuseColor.rgb *= mix(0.3, mix(0.68, 1.12, smoothstep(0.12, 0.85, vMapUv.y)), ftLeaf);' : ''} diffuseColor.a *= smoothstep(0.18, 0.45, vFace) * (1.0 + ${boost.toFixed(2)} * smoothstep(0.5, 0.95, vFace));`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + CROWN_LIGHT('ftLeaf')); };
-  const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => (pk ? pk.call(mat) : '') + 'trees6Far'; return mat;
+  const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => (pk ? pk.call(mat) : '') + 'trees6Far' + boost + '_' + bias + (opts.cyl ? 'c' : '') + (opts.leafBy || ''); return mat;
 }
 
 // ── one tree per (species, age, season), cached: same shape as speciesTree / fatongTree ─────────────────────────────────────

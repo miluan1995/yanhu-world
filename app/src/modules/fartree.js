@@ -90,6 +90,7 @@ export function bakeImpostor(N, renderer = null) {
   void A;
   const tex = new THREE.DataTexture(px, W, S, THREE.RGBAFormat); tex.colorSpace = THREE.LinearSRGBColorSpace; tex.flipY = false;   // RT rows are bottom-up = GL uv
   tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4; tex.needsUpdate = true;
+  if (N.coverageMips) { tex.mipmaps = coverageMips(px, W, S, S, N.coverageMips); tex.generateMipmaps = false; }   // opt-in (veg-trees6 垂柳): thin strands keep their coverage far away
   // cards: front (XY plane, tile 0), side (ZY plane, tile 1), top (XZ plane at the crown centre, tile 2); u/v into the atlas
   const y0 = box.min.y, y1 = y0 + F, c = N.crownCentre, P = [], NN = [], UV = [], I = [];
   const quad = (pts, u0) => { const b = P.length / 3;
@@ -102,6 +103,28 @@ export function bakeImpostor(N, renderer = null) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); geo.setIndex(I);
   const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.88 });
   return { geo, mat, tex, bytes: W * S * 4 * 4 / 3, F };
+}
+
+// coverage-preserving mip chain (Castaño 2010 idea): box-filter each level from the previous one, then per tile scale its alpha so the
+// share of texels passing the alpha test (≥ ref) equals that of level 0 — thin, sparse detail (willow strands) no longer melts away
+// in the mips, so the far card keeps its outline and its see-through gaps instead of shrinking to the dense core.
+export function coverageMips(px, W, H, tile, ref = 0.5) {
+  const levels = [{ data: px, width: W, height: H }], R = ref * 255, nT = Math.max(1, Math.round(W / tile));
+  const cov = (d, w, h, x0, tw, s) => { let n = 0; for (let y = 0; y < h; y++) for (let x = x0; x < x0 + tw; x++) if (d[(y * w + x) * 4 + 3] * s >= R) n++; return n / (tw * h); };
+  const ref0 = []; for (let t = 0; t < nT; t++) ref0.push(cov(px, W, H, t * tile, tile, 1));
+  let src = px, w = W, h = H, tl = tile;
+  while (w > 1 || h > 1) {
+    const w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1), raw = new Uint8Array(w2 * h2 * 4);
+    for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) for (let c = 0; c < 4; c++) { let v = 0, n = 0;
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const xx = Math.min(w - 1, x * 2 + dx), yy = Math.min(h - 1, y * 2 + dy); v += src[(yy * w + xx) * 4 + c]; n++; }
+      raw[(y * w2 + x) * 4 + c] = v / n; }
+    const out = raw.slice(); tl = tl >> 1;
+    if (tl >= 2) for (let t = 0; t < nT; t++) { const x0 = t * tl, target = ref0[t]; if (target <= 0) continue; let lo = 0.5, hi = 6;
+      for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (cov(raw, w2, h2, x0, tl, m) < target) lo = m; else hi = m; }
+      const sc = (lo + hi) / 2; for (let y = 0; y < h2; y++) for (let x = x0; x < x0 + tl; x++) { const i = (y * w2 + x) * 4 + 3; out[i] = Math.min(255, raw[i] * sc); } }
+    levels.push({ data: out, width: w2, height: h2 }); src = raw; w = w2; h = h2;
+  }
+  return levels;
 }
 
 // materials with the cross-fade (impostor keeps the far side, the near pool the near side)
