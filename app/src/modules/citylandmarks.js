@@ -96,6 +96,10 @@ export const CITY_LANDMARKS = [
       }
       if (Math.abs(lx) <= 38 && lz >= -19.5 && lz <= 12.2) return 1.47;
       if (Math.abs(lx) <= 46 && lz >= -20 && lz <= 35) return 0.62;
+      if (Math.abs(lx) <= 16 && lz > 35 && lz <= 38.6) {
+        const t = Math.max(0, Math.min(1, (38.6 - lz) / 3.6));
+        return t * 0.62;
+      }
       return null;
     },
     tpLocal: [0, 50],
@@ -481,6 +485,34 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           if (o.material?.map) o.material.map.anisotropy = 8;
         }
       });
+      if (lm.spot === 'station' && !_isShot) {
+        const steps = new THREE.Group();
+        steps.name = 'station_front_steps';
+        const stepMat = new THREE.MeshStandardMaterial({ color: 0xc8c3ba, roughness: 0.86 });
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0xb6b0a6, roughness: 0.9 });
+        const nSteps = 5;
+        const stepDepth = 3.6 / nSteps;
+        const stepWidth = 32;
+        const skirtBottom = -0.45;
+        for (let i = 0; i < nSteps; i++) {
+          const topY = ((nSteps - i) / nSteps) * 0.62;
+          const h = topY - skirtBottom;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(stepWidth, h, stepDepth + 0.04), stepMat);
+          m.position.set(0, skirtBottom + h * 0.5, 35.0 + (i + 0.5) * stepDepth);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          steps.add(m);
+        }
+        for (const sx of [-16.25, 16.25]) {
+          const h = 0.66 - skirtBottom;
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 3.8), curbMat);
+          curb.position.set(sx, skirtBottom + h * 0.5, 36.8);
+          curb.castShadow = true;
+          curb.receiveShadow = true;
+          steps.add(curb);
+        }
+        grp.add(steps);
+      }
       rec.nightFacade = attachNightFacade(grp, {
         isShot: _isShot,
         PointLightCtor: THREE.PointLight,

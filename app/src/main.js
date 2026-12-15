@@ -416,7 +416,12 @@ const _allHeroPlacements = [
   ...(_w4HeroData?.placements || []), ...(_w5HeroData?.placements || []), ...(_w6KitData?.placements || []),
   ...(_w7LmData?.placements || []), ...(_w8KitData?.placements || []),
 ];
-const _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements }) : null;
+const _initSpotKey = !_IS_SHOT ? _QPLAY.get('spot') : null;
+const _initSpotObj = _initSpotKey ? SPOTS[_initSpotKey] : null;
+const _heroInitialFocus = (_initSpotObj && Number.isFinite(_initSpotObj.wx) && Number.isFinite(_initSpotObj.wz))
+  ? { x: _initSpotObj.wx, z: _initSpotObj.wz }
+  : null;
+const _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus }) : null;
 let _busStopIdx = null;
 if (_WANT_M3ALL) {
   try {
