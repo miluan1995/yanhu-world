@@ -472,11 +472,11 @@ test('SpotRegistry: platform spawn and default chase camera clear the salt-lake 
 test('CityLandmarks: Yuncheng Station front plaza provides a continuous walkable ramp from 0.62m down to ground', () => {
   const station = CITY_LANDMARKS.find((l) => l.spot === 'station');
   assert.ok(station, 'station landmark must exist');
-  assert.equal(station.walkY(0, 35.0), 0.62);
-  const yMid = station.walkY(0, 36.8);
+  assert.equal(station.walkY(0, 37.0), 0.62);
+  const yMid = station.walkY(0, 38.8);
   assert.ok(Math.abs(yMid - 0.31) < 1e-6, `expected midpoint ramp height 0.31, got ${yMid}`);
-  assert.ok(station.walkY(0, 35.5) > yMid && yMid > station.walkY(0, 38.0));
-  assert.equal(station.walkY(0, 38.6), 0);
-  assert.equal(station.walkY(0, 39.0), null);
-  assert.equal(station.walkY(20, 36.8), null);
+  assert.ok(station.walkY(0, 37.5) > yMid && yMid > station.walkY(0, 40.0));
+  assert.equal(station.walkY(0, 40.6), 0);
+  assert.equal(station.walkY(0, 41.0), null);
+  assert.equal(station.walkY(20, 38.8), null);
 });

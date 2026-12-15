@@ -88,16 +88,16 @@ export const CITY_LANDMARKS = [
     z: -1291.0,
     rot: 0.25,
     fallbackY: 0.87,
-    clearRect: [-50, 50, -24, 38],
+    clearRect: [-50, 50, -24, 42],
     walkY(lx, lz) {
       if (Math.abs(lx) <= 11 && lz >= 11.5 && lz <= 14.2) {
         const t = Math.max(0, Math.min(1, (14.2 - lz) / 2.7));
         return 0.65 + t * 0.82;
       }
       if (Math.abs(lx) <= 38 && lz >= -19.5 && lz <= 12.2) return 1.47;
-      if (Math.abs(lx) <= 46 && lz >= -20 && lz <= 35) return 0.62;
-      if (Math.abs(lx) <= 16 && lz > 35 && lz <= 38.6) {
-        const t = Math.max(0, Math.min(1, (38.6 - lz) / 3.6));
+      if (Math.abs(lx) <= 46 && lz >= -20 && lz <= 37.0) return 0.62;
+      if (Math.abs(lx) <= 16 && lz > 37.0 && lz <= 40.6) {
+        const t = Math.max(0, Math.min(1, (40.6 - lz) / 3.6));
         return t * 0.62;
       }
       return null;
@@ -493,12 +493,12 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         const nSteps = 5;
         const stepDepth = 3.6 / nSteps;
         const stepWidth = 32;
-        const skirtBottom = -0.45;
+        const skirtBottom = -0.50;
         for (let i = 0; i < nSteps; i++) {
           const topY = ((nSteps - i) / nSteps) * 0.62;
           const h = topY - skirtBottom;
           const m = new THREE.Mesh(new THREE.BoxGeometry(stepWidth, h, stepDepth + 0.04), stepMat);
-          m.position.set(0, skirtBottom + h * 0.5, 35.0 + (i + 0.5) * stepDepth);
+          m.position.set(0, skirtBottom + h * 0.5, 37.0 + (i + 0.5) * stepDepth);
           m.castShadow = true;
           m.receiveShadow = true;
           steps.add(m);
@@ -506,7 +506,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         for (const sx of [-16.25, 16.25]) {
           const h = 0.66 - skirtBottom;
           const curb = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 3.8), curbMat);
-          curb.position.set(sx, skirtBottom + h * 0.5, 36.8);
+          curb.position.set(sx, skirtBottom + h * 0.5, 38.8);
           curb.castShadow = true;
           curb.receiveShadow = true;
           steps.add(curb);
