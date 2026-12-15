@@ -4,6 +4,7 @@
 export function createTerrainOracle({ isShot = false } = {}) {
   const sources = new Map();   // id -> { priority, heightAt, bounds }
   const pads = new Map();      // id -> { heightAt }
+  const decks = new Map();     // id -> (x, z, refY, groundY) => number | null
   const syncers = new Map();   // id -> (oracle) => void
   let surfaceSampler = null;
   let syncing = false;
@@ -18,6 +19,10 @@ export function createTerrainOracle({ isShot = false } = {}) {
   const registerPad = (id, heightAt) => {
     if (typeof heightAt !== 'function') return;
     pads.set(id, { heightAt });
+  };
+
+  const registerDeck = (id, fn) => {
+    if (typeof fn === 'function') decks.set(id, fn);
   };
 
   const registerSurfaceSampler = (fn) => {
@@ -54,21 +59,35 @@ export function createTerrainOracle({ isShot = false } = {}) {
     return Number.isFinite(h) ? h : null;
   };
 
-  const sample = (x, z) => {
+  const sample = (x, z, refY = null) => {
+    let groundY = null;
     if (!isShot) {
       for (const p of pads.values()) {
         const ph = p.heightAt(x, z);
-        if (Number.isFinite(ph)) return ph;
+        if (Number.isFinite(ph)) { groundY = ph; break; }
       }
     }
-    const baseH = sampleBase(x, z);
-    if (!isShot) {
-      const surfH = sampleSurface(x, z);
-      if (surfH !== null && surfH >= -80 && surfH <= 180 && Math.abs(surfH - baseH) <= 30) {
-        return Math.max(baseH, surfH);
+    if (groundY === null) {
+      const baseH = sampleBase(x, z);
+      groundY = baseH;
+      if (!isShot) {
+        const surfH = sampleSurface(x, z);
+        if (surfH !== null && surfH >= -80 && surfH <= 180 && Math.abs(surfH - baseH) <= 30) {
+          groundY = Math.max(baseH, surfH);
+        }
       }
     }
-    return baseH;
+    if (Number.isFinite(refY) && decks.size) {
+      let bestDeck = null;
+      for (const fn of decks.values()) {
+        const dy = fn(x, z, refY, groundY);
+        if (Number.isFinite(dy) && dy > groundY && dy <= refY + 2.2) {
+          if (bestDeck === null || dy > bestDeck) bestDeck = dy;
+        }
+      }
+      if (bestDeck !== null) return bestDeck;
+    }
+    return groundY;
   };
 
   const notifyRegionReady = (region = 'unknown') => {
@@ -87,6 +106,7 @@ export function createTerrainOracle({ isShot = false } = {}) {
     isShot,
     registerSource,
     registerPad,
+    registerDeck,
     registerSurfaceSampler,
     registerSync,
     sampleBase,

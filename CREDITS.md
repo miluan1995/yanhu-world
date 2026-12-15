@@ -282,3 +282,13 @@ Python 移植），均为本仓库自写代码。
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
 | `app/src/modules/veg2.js`, `app/src/modules/vegflags.js`, `app/src/modules/fartree.js`, `app/src/modules/fatong.js`, `app/src/modules/species.js`, `app/src/modules/topiary.js`, `app/src/modules/maidong.js`, `app/src/modules/hedge3.js` | 本项目自写代码（MIT，与仓库相同）；0 B 新文件，所有图集运行时绘制/烘焙 | 将法桐/白蜡/女贞/银杏/垂柳/雪松/芦苇/碱蓬/石楠球/金森球/麦冬/绿篱接入 parkveg.js、cityassembler.js、saltlake.js 与 yctex.js；国槐使用 ProcThreeTree GLB（`ve_guohuai.glb`）作为近景树并配 fartree 远景替身 |
+
+## 10B 写实交通工具与骨骼行人（`feat/viaducts-and-10b-mobility`）
+| 文件 / 资产 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/models/veh/veh_xiaolan_v2.glb` | 本项目自研程序化 Blender PBR 资产（MIT / 无第三方限制；对齐 `app/src/veh/presets.js`） | 共享电驴「小蓝」v2 实车模型（带 `wheel_front`/`wheel_rear` 与车座/停靠锚点，10B） |
+| `app/public/models/veh/veh_sedan_family.glb` | Scitizia Rally Fleet 64 stock shell（CC0 1.0 Universal），经本项目民用汽车 UV 贴图与清漆 PBR 升级重制（10B） | 家用三厢轿车玩家驾驶模型（含 4 个独立旋转车轮节点） |
+| `app/public/models/npc/npc_youth_male.glb` | Microsoft Rocketbox Avatar Library（MIT License, Copyright (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox） | 夏季写实骨骼行人（青年男，含 `Idle`/`Walk` 骨骼动画；兼作玩家步行与电驴骑手模型，10B） |
+| `app/public/models/npc/npc_youth_female.glb` | Microsoft Rocketbox Avatar Library（MIT License, Copyright (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox） | 夏季写实骨骼行人（青年女，含 `Idle`/`Walk` 骨骼动画，10B） |
+| `app/public/models/npc/npc_elder.glb` | Microsoft Rocketbox Avatar Library（MIT License, Copyright (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox） | 夏季写实骨骼行人（长者，含 `Idle`/`Walk` 骨骼动画，10B） |
+| `app/public/models/npc/npc_student.glb` | Microsoft Rocketbox Avatar Library（MIT License, Copyright (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox） | 夏季写实骨骼行人（学生，含 `Idle`/`Walk` 骨骼动画，10B） |
