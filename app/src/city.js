@@ -29,7 +29,7 @@ async function build(scene, { camera, base, mats }) {
   const Q = new URLSearchParams(location.search);
   // city-plan-m1: ?plan=1 → tiles built with CITY_PLAN=1 (road class / width / cross-section, zoning, keep-outs from data/plan/,
   // data/city_p/); default off = main tiles
-  const B = base + (Q.get('plan') === '1' ? 'city_p/' : 'city/');
+  const B = base + (Q.get('plan') !== '0' ? 'city_p/' : 'city/');
   const man = await (await fetch(B + 'manifest.json')).json();
   const G4 = g4On(Q, man);   // city-ground-g4 (M2 R0): on when the tiles carry manifest.g4 (both sets do now); ?g4=0 off
   const root = new THREE.Group(); root.name = 'city'; scene.add(root);
@@ -264,7 +264,6 @@ async function build(scene, { camera, base, mats }) {
   console.log('city: tiles', tiles.size, 'buildings', man.tiles.reduce((s, t) => s + t.nb, 0));
   // city-4: ground height + building collision for the player outside the north world (LOD0 grid, else LOD1)
   const RSURF = Q.get('rsurf') !== '0';
-  const _IS_SHOT_CITY = !!(Q.get('shot') || Q.get('cam') || Q.get('lookdev'));
   const tileAt = (x, z) => tiles.get(Math.floor((z - man.z0) / T) + ',' + Math.floor((x - man.x0) / T));
   const colOf = (x, z) => { const e = tileAt(x, z); if (!e) return null; return (e.obj[0] && e.obj[0].userData.col) || (e.obj[1] && e.obj[1].userData.col) || null; };
   const api = { root, manifest: man, extent: { x0: man.x0, x1: man.x1, z0: man.z0, z1: man.z1 },
@@ -274,7 +273,7 @@ async function build(scene, { camera, base, mats }) {
       if (!(a > -1e8 && b > -1e8 && cc > -1e8 && d > -1e8)) return null;
       const hg = (a * (1 - tx) + b * tx) * (1 - tz) + (cc * (1 - tx) + d * tx) * tz;
       if (c.RS && RSURF) { const rj = Math.floor((x - c.x0) / c.rs), ri = Math.floor((z - c.z0) / c.rs);   // city-5: road / sidewalk / water surface
-        const maxLift = _IS_SHOT_CITY ? 1.5 : 4.0;
+        const maxLift = 4.0;
         if (rj >= 0 && ri >= 0 && rj < c.rn && ri < c.rn) { const r = c.RS[ri * c.rn + rj]; if (r > hg && r < hg + maxLift) return r; } }
       return hg; },
     pushOut(pos, r, feetY) { const c = colOf(pos.x, pos.z); if (!c || !c.seg) return; const list = c.seg.get(Math.floor(pos.x / 20) + ',' + Math.floor(pos.z / 20)); if (!list) return;

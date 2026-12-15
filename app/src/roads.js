@@ -16,11 +16,10 @@ const LIFT = { gujie: 0.09, footway: 0.06, path: 0.06, steps: 0.06, pedestrian: 
 //      world-space macro variation (≈ 25–90 m, ±7 %) against the 4 m tile repeat. No new texture.
 // street-tex-3 ST3 (?st=3 = ST1 + GB 51038 markings as one vertex-coloured mesh, stmark.js; replaces the dash/double texture ribbons)
 const _RQ = new URLSearchParams(location.search);
-const _RIS_SHOT = !!(_RQ.get('cam') || _RQ.get('lookdev') || _RQ.get('shot'));
 const ST_Q = _RQ.get('st');
-export const ST1 = ST_Q === '1' || ST_Q === '3' || (!_RIS_SHOT && ST_Q !== '0');
+export const ST1 = ST_Q !== '0';   // a1b-defaults: ST1 by default (user 12-08 15:40「合」); ?st=3 adds ST3, ?st=0 off
 export const ST3 = ST_Q === '3';
-const YCTEX = _RQ.get('yctex') === '1' || (!_RIS_SHOT && _RQ.get('yctex') !== '0');
+const YCTEX = _RQ.get('yctex') !== '0';   // a1-one-view: main's player default
 const ST_ALB = 0.12;
 function stPairs(roads) {   // id → { side: ±1 (partner side), sep: m }
   const out = new Map(), ow = roads.filter(r => r.oneway && r.n && SIDEWALK[r.c] && r.c !== 'residential');

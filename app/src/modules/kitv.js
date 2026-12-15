@@ -13,11 +13,10 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PROPD } from './propwear.js';
 
 const _QK = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
-const _IS_SHOT_K = !!(_QK.get('cam') || _QK.get('lookdev') || _QK.get('shot'));
 export const KITV = (() => {
   const raw = _QK.get('kitv');
   if (raw !== null) return Number(raw) | 0;
-  return _IS_SHOT_K ? 0 : 2;
+  return 2;   // a1b-defaults: kit-2 street archetypes by default (user 12-08 04:52「做好的就合」); ?kitv=0 off
 })();
 export const KIT2 = KITV >= 2;
 
@@ -104,6 +103,9 @@ export function kitPlan(r, pts, F, Ly) {
   }
   return out;
 }
+// a1b-defaults: the kit carriageways whose median double lamps kitStreetLife places (KIT2 + street manifest loaded + ?kit≠0, the same
+// condition streets.js uses to call it). signs.js cityStreetFurniture skips its own median row on these, so each median has one owner.
+export function kitMedianLampOwners(stm, kitOn = true) { return KIT2 && kitOn && stm && (stm.kit || []).length ? new Set(stm.kit.map(k => k.id)) : null; }
 export function kitTreePits() { return KIT2 && ({ ...PLACE_FALLBACK, ...(manifest?.placement || {}) }).tree_pits; }
 
 // 国槐 young street tree, 运城园林绿化服务中心 2024 补栽 spec: 胸径 15 cm (r 0.075 m at 1.3 m), 分枝点 2.8 m, 冠幅 3 m

@@ -240,7 +240,6 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
 
   // 如果存在北部地标或用户已处于/前往北部，提前读一次轻量索引
   const q = new URLSearchParams(location.search);
-  const _isShot = !!(q.get('cam') || q.get('lookdev') || q.get('shot'));
   const wantAll = q.get('lm6') === '1';
   const lmCam = q.get('lmcam') || '';
   const startSpot = q.get('spot') || '';
@@ -311,7 +310,6 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     return best + (padSpec.lift || 0.35);
   };
   const ensureLandmarkPad = (lm) => {
-    if (_isShot) return null;
     const padSpec = SPOTS[lm.spot]?.padSpec;
     if (!padSpec) return null;
     let padRec = landmarkPads.get(lm.spot);
@@ -338,7 +336,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       padRec = { spec: padSpec, group: grp, y: computeLandmarkPadY(lm, padSpec) };
       grp.position.set(padSpec.cx, padRec.y, padSpec.cz);
       landmarkPads.set(lm.spot, padRec);
-      window.__yhTerrain?.registerPad?.(padSpec.id, (x, z) => (!_isShot && pointInPad(padSpec, x, z) ? padRec.y + (padSpec.walkLift || 0.03) : null));
+      window.__yhTerrain?.registerPad?.(padSpec.id, (x, z) => (pointInPad(padSpec, x, z) ? padRec.y + (padSpec.walkLift || 0.03) : null));
     }
     return padRec;
   };
@@ -485,7 +483,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           if (o.material?.map) o.material.map.anisotropy = 8;
         }
       });
-      if (lm.spot === 'station' && !_isShot) {
+      if (lm.spot === 'station') {
         const steps = new THREE.Group();
         steps.name = 'station_front_steps';
         const stepMat = new THREE.MeshStandardMaterial({ color: 0xc8c3ba, roughness: 0.86 });
@@ -514,7 +512,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         grp.add(steps);
       }
       rec.nightFacade = attachNightFacade(grp, {
-        isShot: _isShot,
+        isShot: false,
         PointLightCtor: THREE.PointLight,
         uplights: lm.id === 'w516653665' ? [{ x: -22, y: 12, z: 34 }, { x: 22, y: 12, z: 34 }] : [],
       });
@@ -654,8 +652,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   const clearCarriagewayConflicts = () => {
     if (!roads?.length) return 0;
     const _q = new URLSearchParams(location.search);
-    const _isShot = !!(_q.get('cam') || _q.get('lookdev') || _q.get('shot'));
-    if (_q.get('lm6') !== '1' && (_isShot || _q.get('lm6') === '0')) return 0;
+    if (_q.get('lm6') === '0') return 0;   // a1-one-view: main's player default
 
     const segs = [];
     const CELL = 64;

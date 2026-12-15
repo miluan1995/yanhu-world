@@ -136,8 +136,7 @@ export const rd2NormalGLSL = 'normal = normalize(normal - mat3(viewMatrix) * vRd
 //   wheel ruts + gutter + patch edges; causeway = new AC → few) roughness .028 with the normal flattened ×.08. Paint is smooth: it
 //   is NOT darkened when wet (contrast rises), takes the film specular (roughness → .22) and is drowned ×.7 under puddles.
 //   No planar road mirror (phone budget): wet gloss reflects the PMREM sky. ?rd3wet=0..1 forces the wetness (tests).
-const _RIS_SHOT = !!(RQ.get('cam') || RQ.get('lookdev') || RQ.get('shot'));
-export const RD3 = (RQ.get('rd3') === '1' || (!_RIS_SHOT && RQ.get('rd3') !== '0')) ? {
+export const RD3 = RQ.get('rd3') !== '0' ? {
   white: +(RQ.get('rd3w') ?? 0.45),       // new white linear albedo (.40–.55)
   yellowY: +(RQ.get('rd3y') ?? 0.30),     // new yellow luminance factor
   dirt: [0.10, 0.25],                     // dirt film albedo loss range 【估】

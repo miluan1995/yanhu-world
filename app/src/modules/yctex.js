@@ -117,8 +117,7 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
   }
 
   // 2) 盐湖芦苇 / 碱蓬（v2 原生 RGBA，仅盐湖场景开启；接入 8C 3D 植物时跳过防重影）
-  const _isShot = !!(Q.get('cam') || Q.get('lookdev') || Q.get('shot'));
-  if ((_isShot ? Q.get('sl') === '1' : Q.get('sl') !== '0') && !skipWetlandVeg) {
+  if (Q.get('sl') !== '0' && !skipWetlandVeg) {
     const vegTex = loader.load(B + 'zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png');
     vegTex.colorSpace = THREE.SRGBColorSpace;
     vegTex.anisotropy = 4;

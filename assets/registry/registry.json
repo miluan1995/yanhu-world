@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-11 CST",
+  "updated": "2026-12-13 CST (modkit-withdraw-1)",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "f887184",
@@ -10,7 +10,8 @@
     "live_main": "main 上可见 (默认或旗标)",
     "branch_only": "最新版只在分支",
     "research": "仅研究/未通过 gate",
-    "gap": "未实现"
+    "gap": "未实现",
+    "withdrawn": "已撤出（只在 withdrawn 段，不在 assets）"
   },
   "assets": [
     {
@@ -1098,12 +1099,12 @@
       "id": "fu.lamp_garden",
       "zh": "庭院/步行街灯",
       "category": "小摆件",
-      "version": "v2",
-      "status": "live_main",
+      "version": "v3",
+      "status": "live_flag",
       "branch": "main",
-      "commit": "834ad7d",
-      "flag": "?sl=1",
-      "live_version": "v2",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb",
@@ -1112,7 +1113,7 @@
           ]
         }
       ],
-      "impl_note": "Task6 PBR 重烘焙并清理多余底座的步行街/庭院灯成品 GLB，贴地 z=0，可批量复用",
+      "impl_note": "Blender 3.4 程序化 v2 做旧版（作者待核），贴地 z=0，可批量复用",
       "tris": {
         "hi": 300,
         "lo": 24,
@@ -1153,7 +1154,9 @@
         "CJJ 45 居住区人行道灯 H ≥3.5 m",
         "archetypes PED lamp_h 4–6"
       ],
-      "gaps": [],
+      "gaps": [
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）"
+      ],
       "kit_status": "live_main",
       "history": [
         {
@@ -1167,9 +1170,15 @@
           "date": "2026-12-10",
           "commit": "834ad7d",
           "what": "运城庭院/步行街灯 PBR 清理版入库上线 (fu_lamp_garden_yuncheng_pbr_clean.glb)"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-13",
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "已入库上线，按全城规划点位挂接复用"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.signal_cantilever",
@@ -1247,12 +1256,12 @@
       "id": "fu.signal_ped",
       "zh": "人行信号灯",
       "category": "小摆件",
-      "version": "v2",
-      "status": "live_main",
+      "version": "v3",
+      "status": "live_flag",
       "branch": "main",
-      "commit": "b2f8558",
-      "flag": "?sl=1",
-      "live_version": "v2",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_signal_ped_rig.glb",
@@ -1307,6 +1316,7 @@
         "【估】"
       ],
       "gaps": [
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）",
         "待接入全城斑马线相位同步"
       ],
       "kit_status": "live_main",
@@ -1322,9 +1332,15 @@
           "date": "2026-12-10",
           "commit": "b2f8558",
           "what": "B档可控亮灯行人红绿灯入库：灯罩内嵌独立倒计时/红人/绿人发光面与遮光底盘，接入43秒红绿倒计时循环"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-13",
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "合并 main 后按路口斑马线批量布设"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.sign_post",
@@ -1470,12 +1486,12 @@
       "id": "fu.sign_gantry",
       "zh": "门架标志",
       "category": "小摆件",
-      "version": "v2",
-      "status": "live_main",
+      "version": "v3",
+      "status": "live_flag",
       "branch": "main",
-      "commit": "b2f8558",
-      "flag": "?sl=1",
-      "live_version": "v2",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_sign_gantry_rig.glb",
@@ -1535,6 +1551,7 @@
         "GB 5768.2 【估 span】"
       ],
       "gaps": [
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）",
         "待按全城主干道路口表批量布设"
       ],
       "kit_status": "live_main",
@@ -1550,9 +1567,15 @@
           "date": "2026-12-10",
           "commit": "b2f8558",
           "what": "B档动态换字龙门架入库：保留镀锌立柱、重做干净桁架、拆分独立SignBoard_L/R并接入CanvasTexture换字脚本"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-13",
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "合并 main 后按路口路名表批量挂接"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.rail_median",
@@ -2062,12 +2085,12 @@
       "id": "fu.bus_stop",
       "zh": "公交站亭",
       "category": "小摆件",
-      "version": "v2",
-      "status": "live_main",
+      "version": "v3",
+      "status": "live_flag",
       "branch": "main",
-      "commit": "834ad7d",
-      "flag": "?sl=1",
-      "live_version": "v2",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb",
@@ -2076,7 +2099,7 @@
           ]
         }
       ],
-      "impl_note": "Task6 PBR 重烘焙运城现代公交站亭成品 GLB，贴地 z=0，可沿公交线路站点批量复用",
+      "impl_note": "Blender 3.4 程序化 v2 做旧版（作者待核），贴地 z=0，可沿公交线路站点批量复用",
       "tris": {
         "hi": 1200,
         "lo": 40,
@@ -2117,7 +2140,10 @@
       "spec": [
         "【估】 (OSM bus_stop: 2 nodes in bbox)"
       ],
-      "gaps": [],
+      "gaps": [
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）",
+        "公交站受用户 12-08 暂停令约束，保持默认关"
+      ],
       "kit_status": "live_main",
       "history": [
         {
@@ -2131,20 +2157,26 @@
           "date": "2026-12-10",
           "commit": "834ad7d",
           "what": "运城公交站亭 PBR 成品入库上线 (fu_bus_stop_yuncheng_pbr.glb)"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-13",
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "已入库上线，按全城规划点位挂接复用"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.bin",
       "zh": "分类垃圾桶",
       "category": "小摆件",
-      "version": "v2",
-      "status": "live_main",
+      "version": "v3",
+      "status": "live_flag",
       "branch": "main",
-      "commit": "834ad7d",
-      "flag": "?sl=1",
-      "live_version": "v2",
+      "commit": "da3de30",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/furniture/fu_bin_yuncheng_pbr_clean.glb",
@@ -2153,7 +2185,7 @@
           ]
         }
       ],
-      "impl_note": "Task6 PBR 重烘焙并清理多余底板的两分类垃圾桶成品 GLB，贴地 z=0，单 draw-call 可全城复用",
+      "impl_note": "Blender 3.4 程序化 v2 做旧版（作者待核），贴地 z=0，单 draw-call 可全城复用",
       "tris": {
         "hi": 200,
         "lo": 12,
@@ -2190,7 +2222,9 @@
       "spec": [
         "【估】"
       ],
-      "gaps": [],
+      "gaps": [
+        "来源：Blender 3.4 程序化（Khronos Blender I/O v3.4.50，多部件命名网格），作者待核、贴图来源待核、许可待作者确认（asset-audit-1213）"
+      ],
       "kit_status": "live_main",
       "history": [
         {
@@ -2204,9 +2238,15 @@
           "date": "2026-12-10",
           "commit": "834ad7d",
           "what": "运城两分类垃圾桶 PBR 清理版入库上线 (fu_bin_yuncheng_pbr_clean.glb)"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-13",
+          "commit": "da3de30",
+          "what": "da3de30 换入的 v2 做旧版（Blender 3.4 程序化，md5 = Drive weathered_glb）；stab-1 更正登记：来源为 Blender 3.4 程序化，作者待核，flag 后默认关"
         }
       ],
-      "next": "已入库上线，按全城规划点位挂接复用"
+      "next": "补作者与贴图来源；用户审片后再决定是否默认开"
     },
     {
       "id": "fu.planter",
@@ -4454,23 +4494,17 @@
       "id": "lm.gulou",
       "zh": "运城鼓楼",
       "category": "特色建筑",
-      "version": "v1",
-      "status": "live_main",
-      "branch": "main",
-      "commit": "834ad7d",
-      "flag": "默认开 (!?cam/lookdev/shot; ?sl=0 关)",
-      "live_version": "v1",
+      "version": "v2",
+      "status": "gap",
+      "branch": "stab-1",
+      "commit": "—",
+      "flag": "—（文件已撤出）",
+      "live_version": null,
       "sources": [
         {
           "path": "app/public/models/landmarks/lm_gulou_yuncheng_pbr.glb",
           "functions": [
             "lm_gulou_yuncheng_pbr"
-          ]
-        },
-        {
-          "path": "app/src/modules/citylandmarks.js",
-          "functions": [
-            "LM02"
           ]
         }
       ],
@@ -4497,7 +4531,9 @@
         "清式斗口规则 (梁思成 卷二十八 等, 摘要)",
         "大同鼓楼 (比例参照)"
       ],
-      "gaps": [],
+      "gaps": [
+        "stab-1 撤出：v1 文件为 Hunyuan3D-2.1 产物（Muse 任务6/9 邮件为证），不符合许可规则；git 历史仍有原文件，是否改写历史由用户决定"
+      ],
       "kit_status": "live_main",
       "history": [
         {
@@ -4511,9 +4547,15 @@
           "date": "2026-12-10",
           "commit": "834ad7d",
           "what": "运城鼓楼 PBR 地标成品入库上线 (lm_gulou_yuncheng_pbr.glb)"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "stab-1",
+          "what": "撤出 Hunyuan3D 产物（许可），状态改为 gap；运行时该槽位跳过加载；鼓楼回落到 7af3c03 程序化模型"
         }
       ],
-      "next": "已入库上线，按全城规划点位挂接复用"
+      "next": "用自研（Blender 程序化或 CC0）版本重做后再登记"
     },
     {
       "id": "lm.xiezhou",
@@ -4867,10 +4909,10 @@
       "next": "—"
     },
     {
-      "status": "live_main",
+      "status": "live_flag",
       "branch": "main",
       "commit": "b2f8558",
-      "flag": "?sl=1",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
       "live_version": "v2",
       "sources": [
         {
@@ -4957,6 +4999,7 @@
         "参考: REF.md 公交 19 张 (4 张 © chinabuses 仅本地); BLUEPRINTS.md; 大运无客车外观专利 (PATENTS.md)"
       ],
       "gaps": [
+        "【待核】b_grade GLB 来源：Blender 5.3 多部件，无原始 .blend；未见 Hunyuan 证据",
         "待接入真实公交线路巡航与报站"
       ],
       "history": [
@@ -4982,10 +5025,10 @@
       "next": "合并 main 并接入1路/6路沿线停靠载客"
     },
     {
-      "status": "live_main",
+      "status": "live_flag",
       "branch": "main",
       "commit": "b2f8558",
-      "flag": "?sl=1",
+      "flag": "?sl=1&bgrade=1 (默认关, stab-1)",
       "live_version": "v2",
       "sources": [
         {
@@ -5081,6 +5124,7 @@
         "交互: 地图点目的地, 默认后排车窗视角, 计价器常显, 跳过同价/×4; 限速≈60 km/h【估】"
       ],
       "gaps": [
+        "【待核】b_grade GLB 来源：Blender 5.3 多部件，无原始 .blend；未见 Hunyuan 证据",
         "待接入招手打车目的地寻路与计价跳表"
       ],
       "history": [
@@ -5208,12 +5252,12 @@
       "id": "veh.bus_pbr_v1",
       "zh": "运城公交 大运纯电客车(上一版PBR外观)",
       "category": "公共载具",
-      "version": "v1",
-      "status": "live_main",
-      "branch": "main",
-      "commit": "b2f8558",
-      "flag": "?sl=1",
-      "live_version": "v1",
+      "version": "v2",
+      "status": "gap",
+      "branch": "stab-1",
+      "commit": "—",
+      "flag": "—（文件已撤出）",
+      "live_version": null,
       "sources": [
         {
           "path": "app/public/models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb",
@@ -5262,6 +5306,7 @@
         "上一版 Task6 PBR 清理外观单壳，单 draw-call 适合远景/静态车队复用；近景可上车交互请用 veh.bus v2"
       ],
       "gaps": [
+        "stab-1 撤出：v1 文件为 Hunyuan3D-2.1 产物（Muse 任务6/9 邮件为证），不符合许可规则；git 历史仍有原文件，是否改写历史由用户决定",
         "单壳无内饰/不可开门（已由 veh.bus v2 补齐）"
       ],
       "kit_status": "live_main",
@@ -5271,20 +5316,26 @@
           "date": "2026-12-10",
           "commit": "b2f8558",
           "what": "上一版 Task6 PBR 清理外观大运公交入库登记，供静态/远景复用"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "stab-1",
+          "what": "撤出 Hunyuan3D 产物（许可），状态改为 gap；运行时该槽位跳过加载"
         }
       ],
-      "next": "按需挂接远景车队或静态停放点"
+      "next": "用自研（Blender 程序化或 CC0）版本重做后再登记"
     },
     {
       "id": "veh.taxi_pbr_v1",
       "zh": "运城出租 比亚迪秦EV(上一版PBR外观)",
       "category": "公共载具",
-      "version": "v1",
-      "status": "live_main",
-      "branch": "main",
-      "commit": "b2f8558",
-      "flag": "?sl=1",
-      "live_version": "v1",
+      "version": "v2",
+      "status": "gap",
+      "branch": "stab-1",
+      "commit": "—",
+      "flag": "—（文件已撤出）",
+      "live_version": null,
       "sources": [
         {
           "path": "app/public/models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb",
@@ -5333,6 +5384,7 @@
         "上一版 Task6 PBR 清理外观单壳，单 draw-call 适合远景/静态停放复用；近景可上车交互请用 veh.taxi v2"
       ],
       "gaps": [
+        "stab-1 撤出：v1 文件为 Hunyuan3D-2.1 产物（Muse 任务6/9 邮件为证），不符合许可规则；git 历史仍有原文件，是否改写历史由用户决定",
         "单壳无内饰/不可开门（已由 veh.taxi v2 补齐）"
       ],
       "kit_status": "live_main",
@@ -5342,9 +5394,15 @@
           "date": "2026-12-10",
           "commit": "b2f8558",
           "what": "上一版 Task6 PBR 清理外观比亚迪秦EV出租车入库登记，供静态/远景复用"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "stab-1",
+          "what": "撤出 Hunyuan3D 产物（许可），状态改为 gap；运行时该槽位跳过加载"
         }
       ],
-      "next": "按需挂接远景车流或静态停放点"
+      "next": "用自研（Blender 程序化或 CC0）版本重做后再登记"
     },
     {
       "id": "mat.paving_grey",
@@ -6524,13 +6582,2091 @@
       "next": "跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属"
     },
     {
-      "id": "fu.bus_stop_cc0",
-      "zh": "M4 轻量公交亭备选低模（CC0）",
-      "category": "小摆件",
+      "id": "veh.bus_cc0",
+      "zh": "M4 城市公交车低模（CC0）",
+      "category": "公共载具",
       "version": "v1",
       "status": "branch_only",
       "branch": "city-landmarks-glb-1209",
       "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/onibus_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 5.2, 上限 36 辆; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 616,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/onibus_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 40016,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main"
+    },
+    {
+      "id": "veh.car_cc0",
+      "zh": "M4 家用轿车低模（CC0）",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/carro_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 4.8, 上限 80 辆; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 464,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/carro_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 28376,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main"
+    },
+    {
+      "id": "veh.ev_cc0",
+      "zh": "M4 新能源车低模（CC0）",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/carro_eletrico_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 4.8, 上限 48 辆; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 488,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/carro_eletrico_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 31760,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main"
+    },
+    {
+      "id": "veh.taxi_cc0",
+      "zh": "M4 出租车低模（CC0）",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "city-landmarks-glb-1209",
+      "commit": "5a526bf",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/taxi_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 4.8, 上限 56 辆; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 520,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/taxi_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 33648,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        }
+      ],
+      "next": "跑渲染门禁后合 main"
+    },
+    {
+      "id": "fu.w2_aircon_exterior",
+      "zh": "Wave-2 室外空调外机（CC0）",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "1627f07",
+      "flag": "?glbkit=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/aircon-exterior.lite.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1993,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/aircon-exterior.lite.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 193288,
+          "licence": "Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:226 · Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+      ],
+      "gaps": [
+        "【待核】上游具体文件 URL 未写入 CREDITS（只写了仓库名）",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "1627f07",
+          "what": "随 1627f07 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "fu.w2_barrier_concrete",
+      "zh": "Wave-2 混凝土防撞墩（CC0）",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "1627f07",
+      "flag": "?glbkit=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/barrier-concrete.lite.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1998,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/barrier-concrete.lite.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 61440,
+          "licence": "Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:227 · Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+      ],
+      "gaps": [
+        "【待核】上游具体文件 URL 未写入 CREDITS（只写了仓库名）",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "1627f07",
+          "what": "随 1627f07 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "fu.w2_floodlight_security",
+      "zh": "Wave-2 安防泛光灯（CC0）",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "1627f07",
+      "flag": "?glbkit=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/floodlight-security.lite.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 741,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/floodlight-security.lite.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 78040,
+          "licence": "Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:230 · Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+      ],
+      "gaps": [
+        "【待核】上游具体文件 URL 未写入 CREDITS（只写了仓库名）",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "1627f07",
+          "what": "随 1627f07 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "fu.w2_construction_cone",
+      "zh": "Wave-2 交通锥（CC0）",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "1627f07",
+      "flag": "?glbkit=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/construction-cone.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 66,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/construction-cone.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 16012,
+          "licence": "Kenney / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:232 · Kenney / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+      ],
+      "gaps": [
+        "【待核】上游具体文件 URL 未写入 CREDITS（只写了仓库名）",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "1627f07",
+          "what": "随 1627f07 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "veh.w2_ambulance",
+      "zh": "Wave-2 救护车（CC0）",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "1627f07",
+      "flag": "无（代码未引用） (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/ambulance.glb",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 2804,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/ambulance.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 92536,
+          "licence": "Kenney / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:231 · Kenney / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+      ],
+      "gaps": [
+        "【待核】上游具体文件 URL 未写入 CREDITS",
+        "app/src 无引用：死文件，建议删除或接入",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "1627f07",
+          "what": "随 1627f07 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "bm.s3_estate_gate",
+      "zh": "S3 小区大门",
+      "category": "建筑模块",
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?s3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/s3/s3_estate_gate.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 856,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/s3/s3_estate_gate.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 22620,
+          "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:272 · 本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+      ],
+      "gaps": [
+        "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
+        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
+        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-13",
+          "commit": "18f7fe2",
+          "what": "随 18f7fe2 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        }
+      ],
+      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+    },
+    {
+      "id": "bm.s3_school_gate_court",
+      "zh": "S3 校门与门前广场",
+      "category": "建筑模块",
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?s3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/s3/s3_school_gate_court.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 732,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/s3/s3_school_gate_court.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 18896,
+          "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:272 · 本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+      ],
+      "gaps": [
+        "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
+        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
+        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-13",
+          "commit": "18f7fe2",
+          "what": "随 18f7fe2 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        }
+      ],
+      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+    },
+    {
+      "id": "bm.s3_unit_canopy",
+      "zh": "S3 单元门雨棚",
+      "category": "建筑模块",
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?s3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/s3/s3_unit_canopy.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 724,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/s3/s3_unit_canopy.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 19876,
+          "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:272 · 本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+      ],
+      "gaps": [
+        "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
+        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
+        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-13",
+          "commit": "18f7fe2",
+          "what": "随 18f7fe2 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        }
+      ],
+      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+    },
+    {
+      "id": "bm.s3_ebike_shed",
+      "zh": "S3 电动车棚",
+      "category": "建筑模块",
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?s3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/s3/s3_ebike_shed.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 932,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/s3/s3_ebike_shed.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 25928,
+          "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:272 · 本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+      ],
+      "gaps": [
+        "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
+        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
+        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-13",
+          "commit": "18f7fe2",
+          "what": "随 18f7fe2 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        }
+      ],
+      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+    },
+    {
+      "id": "bm.s3_park_pavilion_set",
+      "zh": "S3 公园亭廊组",
+      "category": "建筑模块",
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?s3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/s3/s3_park_pavilion_set.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1704,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/s3/s3_park_pavilion_set.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 46532,
+          "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:272 · 本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+      ],
+      "gaps": [
+        "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
+        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
+        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-13",
+          "commit": "18f7fe2",
+          "what": "随 18f7fe2 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        }
+      ],
+      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+    },
+    {
+      "id": "bm.s3_estate_wall_4m",
+      "zh": "S3 小区围墙 4 m 段",
+      "category": "建筑模块",
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?s3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/s3/s3_estate_wall_4m.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 672,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/s3/s3_estate_wall_4m.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 19092,
+          "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:272 · 本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+      ],
+      "gaps": [
+        "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
+        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
+        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-13",
+          "commit": "18f7fe2",
+          "what": "随 18f7fe2 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        }
+      ],
+      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+    },
+    {
+      "id": "ve.pv2_guohuai",
+      "zh": "parkveg v2 国槐",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_guohuai.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1594,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_guohuai.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 88824,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:264 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_baila",
+      "zh": "parkveg v2 白蜡",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_baila.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1594,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_baila.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 91992,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:264 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_fatong",
+      "zh": "parkveg v2 法桐",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_fatong.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 2284,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_fatong.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 110108,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:264 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_nvzhen_tree",
+      "zh": "parkveg v2 大叶女贞",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_nvzhen_tree.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1930,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_nvzhen_tree.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 95396,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:264 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_chuiliu",
+      "zh": "parkveg v2 垂柳",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_chuiliu.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1594,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_chuiliu.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 93904,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:264 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_yinxing",
+      "zh": "parkveg v2 银杏",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_yinxing.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1594,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_yinxing.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 82692,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:264 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_xuesong",
+      "zh": "parkveg v2 雪松",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_xuesong.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 3920,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_xuesong.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 186696,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:264 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_hongye_shinan",
+      "zh": "parkveg v2 红叶石楠",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_hongye_shinan.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 352,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_hongye_shinan.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 27884,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:265 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_jinsen_nvzhen",
+      "zh": "parkveg v2 金森女贞",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_jinsen_nvzhen.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 352,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_jinsen_nvzhen.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 28336,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:265 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_maidong",
+      "zh": "parkveg v2 麦冬",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_maidong.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 192,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_maidong.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 23608,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:265 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_luwei",
+      "zh": "parkveg v2 芦苇",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_luwei.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 160,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_luwei.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 25284,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:265 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "ve.pv2_jianpeng",
+      "zh": "parkveg v2 碱蓬",
+      "category": "树木",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_jianpeng.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 192,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veg/ve_jianpeng.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 26548,
+          "licence": "本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:265 · 本项目自建 3D 植物几何 + Nano Banana 3 AI 叶卡 Alpha（CREDITS 登记 MIT；G任务8C）"
+      ],
+      "gaps": [
+        "【待核】AI 叶卡是否用过照片做图生图输入",
+        "【待核】几何“自建”无原始文件",
+        "pveg 会替换行道树原型（变相替换原树），需用户裁定",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "tex.n0_g4",
+      "zh": "N0 G4 地面权重图",
+      "category": "地面",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "2bd27d4",
+      "flag": "?g4n0=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/data/n0_g4.png",
+          "functions": []
+        },
+        {
+          "path": "app/src/main.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/data/n0_g4.png",
+          "slot": "—",
+          "size": null,
+          "bytes": 110763,
+          "licence": "tools/city/gen_n0_g4.mjs 由仓库 plan/buildings/roads/water 数据编译（MIT / ODbL）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:245 · tools/city/gen_n0_g4.mjs 由仓库 plan/buildings/roads/water 数据编译（MIT / ODbL）"
+      ],
+      "gaps": [
+        "M2 地面未获用户审片批准"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "2bd27d4",
+          "what": "随 2bd27d4 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "tex.kit_trim_v1",
+      "zh": "街道做旧 Trim Sheet（webp）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "da3de30",
+      "flag": "?s3=1（s3campus 引用） (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/tex/kit/trim_c.webp",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/kit/trim_n.webp",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/kit/trim_c.webp",
+          "slot": "—",
+          "size": null,
+          "bytes": 40204,
+          "licence": "tools/kit/trim.py 程序生成（MIT）"
+        },
+        {
+          "file": "app/public/tex/kit/trim_n.webp",
+          "slot": "—",
+          "size": null,
+          "bytes": 93532,
+          "licence": "tools/kit/trim.py 程序生成（MIT）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:250 · tools/kit/trim.py 程序生成（MIT）",
+        "运行时引用：app/src/modules/s3campus.js（18f7fe2 起）"
+      ],
+      "gaps": [
+        "与 tex.trim（计划 ktx2 版，gap）关系待理清"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "da3de30",
+          "what": "随 da3de30 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "tex.veg_bark",
+      "zh": "parkveg 共享树皮（c/n）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "466f1d8",
+      "flag": "?pveg=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/tex/veg/bark_pbr_c.webp",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/veg/bark_pbr_n.webp",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/veg/bark_pbr_c.webp",
+          "slot": "—",
+          "size": null,
+          "bytes": 9888,
+          "licence": "CREDITS 称程序化生成（repack_park_veg.py，MIT）"
+        },
+        {
+          "file": "app/public/tex/veg/bark_pbr_n.webp",
+          "slot": "—",
+          "size": null,
+          "bytes": 63878,
+          "licence": "CREDITS 称程序化生成（repack_park_veg.py，MIT）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:263 · CREDITS 称程序化生成（repack_park_veg.py，MIT）"
+      ],
+      "gaps": [
+        "【待核】repack_park_veg.py 不在仓库，无法复核"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-12",
+          "commit": "466f1d8",
+          "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "tex.ground_decals_ai",
+      "zh": "运城路面贴花 RGBA 图集（AI）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "c99fe7a",
+      "flag": "?yctex=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/yctex.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png",
+          "slot": "—",
+          "size": null,
+          "bytes": 1578766,
+          "licence": "Nano Banana 3 AI 生成（CREDITS 登记 MIT，2026-12-09）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:204 · Nano Banana 3 AI 生成（CREDITS 登记 MIT，2026-12-09）"
+      ],
+      "gaps": [
+        "【待核】生成时是否用了抖音/小红书/豆包照片做输入；若用过须撤出"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "c99fe7a",
+          "what": "随 c99fe7a 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "tex.weather_vfx_ai",
+      "zh": "雨雪雾光晕 RGBA 精灵图集（AI）",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_flag",
+      "branch": "main",
+      "commit": "4e627c2",
+      "flag": "?yctex=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.png",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/yctex.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.png",
+          "slot": "—",
+          "size": null,
+          "bytes": 1216896,
+          "licence": "Nano Banana 3 AI 生成（CREDITS 登记 MIT，2026-12-10）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:205 · Nano Banana 3 AI 生成（CREDITS 登记 MIT，2026-12-10）"
+      ],
+      "gaps": [
+        "【待核】生成时是否用了照片做输入；若用过须撤出",
+        "weather.js 也引用，需确认其开关"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "4e627c2",
+          "what": "随 4e627c2 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        }
+      ],
+      "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    }
+  ],
+  "withdrawn": [
+    {
+      "id": "fu.bus_stop_cc0",
+      "zh": "M4 轻量公交亭备选低模（CC0）",
+      "category": "小摆件",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
       "flag": "?glbkit=1 (默认关)",
       "live_version": null,
       "sources": [
@@ -6584,9 +8720,1217 @@
           "date": "2026-12-09",
           "commit": "5a526bf",
           "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 玩具风低模，与运城写实不符（stab-1 中本无 GLB 文件，只撤登记与引用）。处理：撤登记；stab-1 无文件、无代码引用"
         }
       ],
-      "next": "跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下"
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 玩具风低模，与运城写实不符（stab-1 中本无 GLB 文件，只撤登记与引用）"
+      }
+    },
+    {
+      "id": "fu.charge_station",
+      "zh": "M4 充电站低模（CC0）",
+      "category": "小摆件",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/posto_recarga_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "已入库并署名, 但 glbkit 没有 SPECS 条目; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 636,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/posto_recarga_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 46660,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载",
+        "glbkit 无 SPECS 条目 → 从不挂载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 玩具风低模，与运城写实不符。处理：删除 GLB（代码早已不加载）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 玩具风低模，与运城写实不符"
+      }
+    },
+    {
+      "id": "ve.shrub_cc0",
+      "zh": "M4 街边立体灌木丛低模（CC0）",
+      "category": "树木",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/arbustos_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 2.3, 上限 90 丛; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 200,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/arbustos_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 19180,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 玩具风低模，与运城写实不符。处理：删除 GLB（代码早已不加载）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 玩具风低模，与运城写实不符"
+      }
+    },
+    {
+      "id": "ve.tree_cc0",
+      "zh": "M4 公园乔木低模（CC0）",
+      "category": "树木",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?glbkit=1 (默认关)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/m4/araucaria_opt.glb",
+          "functions": []
+        }
+      ],
+      "impl_note": "glbkit SPECS scale 3.6, 但 slots.araucaria 从未被 push, loadInstanced 因 list 为空直接返回; GLB 无贴图无顶点色 (POSITION+NORMAL, 纯 baseColorFactor), 无 glTF 扩展",
+      "tris": {
+        "hi": 548,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/araucaria_opt.glb",
+          "slot": "无贴图",
+          "size": null,
+          "bytes": 32712,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:215-222 · kayquer/kit-cidade-lowpoly CC0-1.0（经 tools/blender/blender_m4_optimize_glb.py 归底优化）"
+      ],
+      "gaps": [
+        "分支未合 main, 渲染门禁未跑",
+        "面数为 GLB accessor 实测, 仓库无记载",
+        "glbkit 的 slots.araucaria 从未填充 → 已入库已署名但从不渲染"
+      ],
+      "kit_status": null,
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "5a526bf",
+          "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 玩具风低模，与运城写实不符。处理：删除 GLB（代码早已不加载）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 玩具风低模，与运城写实不符"
+      }
+    },
+    {
+      "id": "bm.w3_biblioteca",
+      "zh": "Wave-3 公共图书馆（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/biblioteca_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 812,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/biblioteca_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 17800,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:238 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "bm.w3_bombeiros",
+      "zh": "Wave-3 消防站（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/bombeiros_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 670,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/bombeiros_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 14100,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:239 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "bm.w3_escola",
+      "zh": "Wave-3 学校（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/escola_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1328,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/escola_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 22936,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:236 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "bm.w3_hospital",
+      "zh": "Wave-3 医院（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/hospital_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1224,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/hospital_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 22268,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:235 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "bm.w3_loja_esquina",
+      "zh": "Wave-3 街角底商楼（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/loja_esquina_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 652,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/loja_esquina_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 15736,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:244 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "bm.w3_mercado",
+      "zh": "Wave-3 生鲜超市（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/mercado_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 512,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/mercado_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 12576,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:243 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "bm.w3_posto_saude",
+      "zh": "Wave-3 社区卫生站（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/posto_saude_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 724,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/posto_saude_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 17868,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:240 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "bm.w3_prefeitura",
+      "zh": "Wave-3 市政办公楼（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/prefeitura_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1146,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/prefeitura_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 21728,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:241 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "bm.w3_shopping",
+      "zh": "Wave-3 商业综合体副楼（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/shopping_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 796,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/shopping_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 19232,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:242 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "bm.w3_universidade",
+      "zh": "Wave-3 大学楼（CC0）",
+      "category": "特色建筑",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?wave3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/buildings/universidade_opt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/civicbuildings.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1352,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/buildings/universidade_opt.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 23836,
+          "licence": "kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:237 · kayquer/kit-cidade-lowpoly CC0-1.0（CREDITS 写明上游 URL，归底+Meshopt）"
+      ],
+      "gaps": [
+        "CC0 巴西低模风格，与运城写实不一致；按 12-11 决定等自研模块替换",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-10",
+          "commit": "dc7a262",
+          "what": "随 dc7a262 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符。处理：删除 GLB；?wave3=1 与 modules/civicbuildings.js 一并移除（flag 现被忽略）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符"
+      }
+    },
+    {
+      "id": "fu.w2_bench_painted",
+      "zh": "Wave-2 公园长椅（CC0）",
+      "category": "小摆件",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?glbkit=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/bench-painted.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 630,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/bench-painted.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 403400,
+          "licence": "Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:228 · Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+      ],
+      "gaps": [
+        "【待核】上游具体文件 URL 未写入 CREDITS（只写了仓库名）",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "1627f07",
+          "what": "随 1627f07 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：Poly Haven 长椅像室内长凳，不像运城街道/公园长椅。处理：删除 GLB；glbkit.js 去掉 bench 槽位与全部摆放点（?glbkit=1 不再摆长椅）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "Poly Haven 长椅像室内长凳，不像运城街道/公园长椅"
+      }
+    },
+    {
+      "id": "fu.w2_hydrant",
+      "zh": "Wave-2 消防栓（CC0）",
+      "category": "小摆件",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?glbkit=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/m4/hydrant.lite.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/glbkit.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": 1238,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/m4/hydrant.lite.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 70264,
+          "licence": "Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:229 · Poly Haven / StarAtNyte1 aether-assets，CC0-1.0（CREDITS 登记）"
+      ],
+      "gaps": [
+        "【待核】上游具体文件 URL 未写入 CREDITS（只写了仓库名）",
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-09",
+          "commit": "1627f07",
+          "what": "随 1627f07 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：Poly Haven 美式消火栓，与国标 SS100 室外地上消火栓不符。处理：删除 GLB；glbkit.js 去掉 hydrant 槽位与全部摆放点（?glbkit=1 不再摆消火栓）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "Poly Haven 美式消火栓，与国标 SS100 室外地上消火栓不符"
+      }
+    },
+    {
+      "id": "tex.s3_trim",
+      "zh": "S3 共享 Trim（c/n/mr）",
+      "category": "纹理图集",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "modkit-withdraw-1",
+      "commit": "33eb572",
+      "flag": "?s3=1 (默认关, stab-1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/tex/s3/s3_trim_c.webp",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/s3/s3_trim_n.webp",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/s3/s3_trim_mr.webp",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": []
+        }
+      ],
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/s3/s3_trim_c.webp",
+          "slot": "—",
+          "size": null,
+          "bytes": 122442,
+          "licence": "CREDITS 称程序化生成（repack_s3_kit.py，MIT）"
+        },
+        {
+          "file": "app/public/tex/s3/s3_trim_n.webp",
+          "slot": "—",
+          "size": null,
+          "bytes": 84530,
+          "licence": "CREDITS 称程序化生成（repack_s3_kit.py，MIT）"
+        },
+        {
+          "file": "app/public/tex/s3/s3_trim_mr.webp",
+          "slot": "—",
+          "size": null,
+          "bytes": 11746,
+          "licence": "CREDITS 称程序化生成（repack_s3_kit.py，MIT）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md:271 · CREDITS 称程序化生成（repack_s3_kit.py，MIT）"
+      ],
+      "gaps": [
+        "【待核】repack_s3_kit.py 不在仓库，无法复核"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-13",
+          "commit": "18f7fe2",
+          "what": "随 18f7fe2 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-13",
+          "commit": "33eb572",
+          "what": "撤出（用户 2026-12-13 批准）：来源不明（repack_s3_kit.py 不在仓库），疑似照片像素。处理：删除 3 张 webp；S3 6 件 GLB 内嵌的同名 38 B 占位图去掉；s3campus.js 材质回落为无贴图程序化顶点色（该套件无 trim 之前的版本）"
+        }
+      ],
+      "next": "已撤出；如需同类件，按写实 1:1 自研或另找合规来源，重新登记",
+      "withdrawn": {
+        "date": "2026-12-13",
+        "by": "用户",
+        "reason": "来源不明（repack_s3_kit.py 不在仓库），疑似照片像素"
+      }
     }
   ]
 }
