@@ -166,7 +166,7 @@ async function build(scene, { camera, base, mats }) {
   // r1b perf: the 64 LOD2 tile meshes are merged into ONE draw (world-space float copy + per-vertex tile id); a tile whose
   // LOD1/LOD0 is shown is dropped in the vertex shader (uniform mask) → 1 draw in the main pass and 1 in the mirror.
   const tiles = new Map();   // key r,c → { t, idx, cur, obj: [l0, l1], want, loading }
-  man.tiles.forEach((t, i) => tiles.set(t.r + ',' + t.c, { t, idx: i, cur: 2, obj: [null, null], want: 2, loading: false, failures: 0, retryAfter: 0, bandFailures: 0, bandRetryAfter: 0 }));
+  man.tiles.forEach((t, i) => tiles.set(t.r + ',' + t.c, { t, idx: i, cur: 2, obj: [null, null], want: 2, loading: false, lodFailures: [0, 0], lodRetryAfter: [0, 0], bandFailures: 0, bandRetryAfter: 0 }));
   const l2s = await Promise.all(man.lod2.map(f => fetchGLB(f)));
   const parts = [];
   for (const g of l2s) { g.scene.updateMatrixWorld(true);
@@ -243,12 +243,12 @@ async function build(scene, { camera, base, mats }) {
       if (e.obj[e.want]) { if (e.cur !== e.want) { e.cur = e.want; show(e); } continue; }
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
       const alt = e.obj[e.want === 0 ? 1 : 0]; if (alt && e.cur !== (e.want === 0 ? 1 : 0)) { e.cur = e.want === 0 ? 1 : 0; show(e); }
-      if (!e.loading && Date.now() >= e.retryAfter && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
+      if (!e.loading && Date.now() >= e.lodRetryAfter[e.want] && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
         fetchGLB(e.t.files[lod]).then(async g => {
           if (G4 && lod < 2 && e.t.g4 && !e.g4tex) e.g4tex = await g4Tile(B, e.t.g4, window.__cityStats).catch(() => null);
           const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s;
-          e.failures = 0; e.retryAfter = 0; })
-          .catch(err => { e.failures++; e.retryAfter = Date.now() + Math.min(30000, 1000 * (2 ** Math.min(e.failures - 1, 5))); console.warn('city tile', e.t.files[lod], err); })
+          e.lodFailures[lod] = 0; e.lodRetryAfter[lod] = 0; })
+          .catch(err => { e.lodFailures[lod]++; e.lodRetryAfter[lod] = Date.now() + Math.min(30000, 1000 * (2 ** Math.min(e.lodFailures[lod] - 1, 5))); console.warn('city tile', e.t.files[lod], err); })
           .finally(() => { e.loading = false; inflight--; }); }
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)
