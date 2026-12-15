@@ -90,3 +90,14 @@ test('fetchJSON retries a transient network rejection and reports exhaustion', a
   await assert.rejects(fetchJSON('/offline.json', { attempts: 2 }), error => error.retryable === true && error.attempts === 2);
   assert.equal(calls, 2);
 });
+
+
+test('fetchArrayBuffer retries a transient 503 and returns the binary payload', async () => {
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return calls === 1 ? new Response('busy', { status: 503 }) : new Response(new Uint8Array([4, 5, 6]), { status: 200 });
+  };
+  assert.deepEqual([...new Uint8Array(await fetchArrayBuffer('/retry.bin', { attempts: 2 }))], [4, 5, 6]);
+  assert.equal(calls, 2);
+});
