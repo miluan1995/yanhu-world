@@ -1,0 +1,264 @@
+// veg-integrate · ?veg2 (default ON): our procedural vegetation replaces the pv2 (G任务8C / parkveg.js) AI-card glbs while keeping
+// pv2's placement points and rules. Own code, MIT like the repo; 0 B new files (every atlas is drawn / baked at runtime).
+//   · parkveg.js initParkBiome(slotBuilders): each pv2 slot's instance list [[x, y, z, yaw, scale], …] goes to a builder here
+//       ve.fatong → fatong.js · ve.baila / ve.nvzhen_tree → species.js · ve.yinxing / ve.chuiliu / ve.xuesong → trees6.js
+//       (near procedural tree ≤ near m + baked impostor beyond, fartree.js bakeImpostor / ditherNear / ditherFar / attachPool)
+//       ve.guohuai → the pv2 国槐 glb kept as the near tree + our impostor kit (bakeImpostor / attachPool)
+//       ve.hongye_shinan / ve.jinsen_nvzhen → topiary.js balls (instanced: shared card shell near ≤ 35 m, ellipsoid beyond)
+//       ve.maidong → maidong.js clump patches · ve.luwei / ve.jianpeng → saltmarsh.js (one shared instance, flushSaltmarsh)
+//   · cityassembler.js street-tree swap: per-cell far impostor meshes + one global near pool per species (CityPool)
+//   · cityassembler.js hedges: box core kept + hedge3 leaf-sprig cards in a camera window (cityHedge)
+// Sizes: each procedural preset is scaled to pv2's own target height × pv2's placement scale (pv2 rules unchanged).
+import * as THREE from 'three';
+import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool } from './fartree.js';
+import { speciesTree } from './species.js';
+import { fatongFar } from './fatong.js';
+import { trees6Far, TREES6_FAR_GAIN, TREES6_FAR } from './trees6.js';
+import { BIG_NEAR } from './vegflags.js';
+
+const Q = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(''); } })();
+const TREE_SEASON = Q.get('season') === 'autumn' ? 'autumn' : 'summer';   // trees keep their default (summer); saltmarsh keeps its own (autumn)
+// optional leaf-card alpha test for OUR leaf cards only (backup raised pv2 / saltlake crowns to 0.56–0.58); default: unchanged
+const LEAF_AT = Q.get('v2at') ? +Q.get('v2at') : null;
+export const V2_STATS = { slots: {}, city: {}, bakeMs: 0, atlasBytes: 0 };
+if (typeof window !== 'undefined') window.__veg2 = V2_STATS;
+
+// pv2 target heights (park_veg_v2_meta.json target_height_m) — pv2 placement scales were tuned against these
+export const PV2_H = { 've.guohuai': 8.5, 've.baila': 8.0, 've.fatong': 9.5, 've.nvzhen_tree': 6.5, 've.chuiliu': 7.5, 've.yinxing': 8.5, 've.xuesong': 9.0 };
+// slot → species key + age choice (the preset whose height is closest to pv2's target) + near switch distance
+const SLOT_SP = {
+  've.fatong': { sp: 'fatong', ages: { young: 6.5, mature: 15 } },
+  've.baila': { sp: 'baila' }, 've.nvzhen_tree': { sp: 'nvzhen' },
+  've.yinxing': { sp: 'yinxing', ages: { young: 6.5, mature: 13 } },
+  've.chuiliu': { sp: 'chuiliu', ages: { young: 5.5, mature: 11 } },
+  've.xuesong': { sp: 'xuesong', ages: { young: 5.5, mature: 15 } },
+};
+export const pickAge = (slot, targetH) => { const a = SLOT_SP[slot]?.ages; if (!a) return null;
+  return Math.abs(a.young - targetH) <= Math.abs(a.mature - targetH) ? 'young' : 'mature'; };
+
+const _kits = new Map();
+const tintOf = (c) => new THREE.Color().setHSL(c[0], c[1], c[2]);
+/** procedural near tree + baked impostor for a species preset; cached per (species, age, near). */
+export function treeKit(sp, age, renderer, near = null) {
+  const big = age === 'mature' && sp !== 'baila' && sp !== 'nvzhen';
+  near = near ?? (big ? Math.min(BIG_NEAR, FT_NEAR) : FT_NEAR);
+  const key = sp + '|' + (age || '-') + '|' + near; if (_kits.has(key)) return _kits.get(key);
+  const FAT = sp === 'fatong', T6 = sp === 'xuesong' || sp === 'chuiliu' || sp === 'yinxing';
+  const N = speciesTree(sp, null, { age: age || 'mature', season: TREE_SEASON });
+  const tint = FAT || T6 ? new THREE.Color(1, 1, 1) : tintOf(N.colour);
+  const t0 = performance.now();
+  const I = bakeImpostor({ trunk: N.trunk, crown: N.crown, crownMap: N.crownMat.map, crownBakeMat: N.crownBakeMat, barkBakeMat: T6 ? N.barkBakeMat() : undefined,
+    barkColor: N.barkAvg || N.trunkMat.color, tint, box: N.box, crownCentre: N.crownCentre, coverageMips: T6 ? (TREES6_FAR[sp] || {}).coverageMips : undefined }, renderer);
+  V2_STATS.bakeMs += performance.now() - t0; V2_STATS.atlasBytes += I.bytes;
+  const fm0 = I.mat.clone();
+  if (FAT) fatongFar(fm0, I.geo); else if (T6) trees6Far(fm0, I.geo, TREES6_FAR_GAIN[sp], TREES6_FAR[sp] || {});
+  const k = 'v2' + sp + (age || '') + TREE_SEASON;
+  const farMat = ditherFar(fm0, k + 'f', near); farMat.map = I.tex;
+  if (LEAF_AT && N.crownMat) N.crownMat.alphaTest = LEAF_AT;
+  const crownMat = ditherNear(N.crownMat, k + 'c', near); if (!FAT && !T6) crownMat.color.copy(tint);
+  const trunkMat = ditherNear(N.trunkMat, k + 't', near);
+  const H = N.box.max.y - Math.min(0, N.box.min.y);
+  const vc = (c, v) => FAT || T6 ? c.setRGB(0.94 + 0.12 * v, 0.97 + 0.06 * (1 - v), 0.93 + 0.08 * v) : c.setRGB(0.92 + 0.16 * v, 0.95 + 0.1 * (1 - v), 0.9 + 0.1 * v);
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const K = { sp, age, near, N, I, farMat, crownMat, trunkMat, H, vc, noRecvFar: !!(TREES6_FAR[sp] || {}).noRecv,
+    trisNear: tris(N.trunk) + tris(N.crown) };
+  _kits.set(key, K); return K;
+}
+
+/** the pv2 国槐 glb as the near tree + our impostor baked from it (pv2 materials kept near, dithered). */
+export function pv2GlbKit(asset, slot, renderer, near = FT_NEAR) {
+  const key = 'pv2|' + slot + '|' + near; if (_kits.has(key)) return _kits.get(key);
+  if (!asset?.trunkGeo || !asset?.crownGeo) return null;
+  const map = asset.leafMat?.map || asset.leafMat?.userData?.map || null;
+  asset.trunkGeo.computeBoundingBox(); asset.crownGeo.computeBoundingBox();
+  const box = asset.trunkGeo.boundingBox.clone().union(asset.crownGeo.boundingBox);
+  const tintArr = asset.grade?.tint || [1.05, 1.02, 0.95];
+  const bakeMul = tintArr[0] > 1.5 ? 0.36 : 0.95;
+  // bake the crown with a plain alpha-tested material carrying the slot's albedo tint (ProcThreeTree normal albedo vs legacy dark AI card)
+  const crownBakeMat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, color: new THREE.Color(tintArr[0] * bakeMul, tintArr[1] * bakeMul, tintArr[2] * bakeMul) });
+  const t0 = performance.now();
+  const I = bakeImpostor({ trunk: asset.trunkGeo, crown: asset.crownGeo, crownMap: map, crownBakeMat, barkColor: new THREE.Color(0x6b6256), tint: null, box,
+    crownCentre: asset.crownGeo.boundingBox.getCenter(new THREE.Vector3()) }, renderer);
+  V2_STATS.bakeMs += performance.now() - t0; V2_STATS.atlasBytes += I.bytes;
+  const farMat = ditherFar(I.mat.clone(), 'v2pv' + slot + 'f', near); farMat.map = I.tex;
+  const crownMat = ditherNear(asset.leafMat, 'v2pv' + slot + 'c', near), trunkMat = ditherNear(asset.trunkMat, 'v2pv' + slot + 't', near);
+  const N = { trunk: asset.trunkGeo, crown: asset.crownGeo };
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const K = { sp: slot, age: 'pv2', near, N, I, farMat, crownMat, trunkMat, H: box.max.y - Math.min(0, box.min.y), pv2: true,
+    vc: (c) => c.setRGB(0.92 + Math.random() * 0.18, 0.93 + Math.random() * 0.16, 0.88 + Math.random() * 0.14), trisNear: tris(N.trunk) + tris(N.crown) };
+  _kits.set(key, K); return K;
+}
+
+const _M = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
+function matsOf(K, pts, mul) {
+  const n = pts.length, allM = new Float32Array(n * 16), allC = new Float32Array(n * 3);
+  pts.forEach(([x, y, z, yaw, sc], i) => { const f = sc * mul; _q.setFromAxisAngle(_Y, yaw); _M.compose(_p.set(x, y, z), _q, _s.set(f, f, f)); _M.toArray(allM, i * 16);
+    K.vc(_c, ((i * 0.618034) % 1)); allC[i * 3] = _c.r; allC[i * 3 + 1] = _c.g; allC[i * 3 + 2] = _c.b; });
+  return { allM, allC };
+}
+/** one site's trees: far impostors for all (1 draw) + near trunk / crown pool (2 draws) refilled around the camera. */
+export function treeGroup(K, pts, camera, { mul = 1, name = 'veg2-trees' } = {}) {
+  const n = pts.length, g = new THREE.Group(); g.name = name; if (!n) return g;
+  const { allM, allC } = matsOf(K, pts, mul);
+  const far = new THREE.InstancedMesh(K.I.geo, K.farMat, n); far.instanceMatrix.array.set(allM); far.instanceColor = new THREE.InstancedBufferAttribute(allC.slice(), 3);
+  far.castShadow = true; far.receiveShadow = !K.noRecvFar; far.userData.noAO = true; far.name = name + '-far'; far.computeBoundingSphere();
+  const it = new THREE.InstancedMesh(K.N.trunk, K.trunkMat, n), ic = new THREE.InstancedMesh(K.N.crown, K.crownMat, n);
+  ic.instanceColor = new THREE.InstancedBufferAttribute(allC.slice(), 3);
+  for (const m of [it, ic]) { m.castShadow = m.receiveShadow = true; m.name = name + '-near'; }
+  ic.userData.noAO = true; g.add(far, it, ic);
+  attachPool([it, ic], allM, allC, camera, K.near);
+  g.userData.veg2 = { trees: n, near: K.near, trisNear: K.trisNear, sp: K.sp, age: K.age };
+  return g;
+}
+
+// ── topiary balls, instanced: one shell of sprig cards per kind (from topiary.js makeBall) copied onto every ball within BALL_FAR,
+//    a dark core sphere under the near shells, and the far ellipsoid (mean leaf colour) beyond — 3 draws per kind, not 2 per ball ──
+let _topi = null;
+async function topiaryMod() { return (_topi ||= import('./topiary.js')); }
+const _balls = new Map();
+async function ballKit(kind) {
+  if (_balls.has(kind)) return _balls.get(kind);
+  const { makeBall, BALL_FAR, BALLS } = await topiaryMod();
+  const lod = makeBall(kind, 3), near = lod.levels[0].object, farMesh = lod.levels[1].object;
+  let cards = null, core = null; near.traverse(o => { if (o.isInstancedMesh) cards = o; else if (o.isMesh) core = o; });
+  const n = cards.count, loc = cards.instanceMatrix.array.slice(0, n * 16), col = cards.instanceColor.array.slice(0, n * 3);
+  if (LEAF_AT) cards.material.alphaTest = LEAF_AT;
+  const coreLocal = new THREE.Matrix4().compose(core.position, core.quaternion, core.scale);
+  const K = { kind, far: BALL_FAR, cards, loc, col, n, core, coreLocal, farMesh, B: BALLS[kind], tris: n * 2 };
+  _balls.set(kind, K); return K;
+}
+export async function ballGroup(kind, pts, camera, { mul = 1, maxNear = 48 } = {}) {
+  const K = await ballKit(kind), g = new THREE.Group(); g.name = 'veg2-topiary-' + kind; if (!pts.length) return g;
+  const n = pts.length, all = pts.map(([x, y, z, yaw, sc]) => { _q.setFromAxisAngle(_Y, yaw); return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), _q.clone(), new THREE.Vector3(sc * mul, sc * mul, sc * mul)); });
+  const farMat = ditherFar(K.farMesh.material.clone(), 'v2ball' + kind + 'f', K.far);
+  const far = new THREE.InstancedMesh(K.farMesh.geometry, farMat, n); all.forEach((m, i) => far.setMatrixAt(i, m)); far.castShadow = far.receiveShadow = true; far.computeBoundingSphere();
+  const shellMat = ditherNear(K.cards.material, 'v2ball' + kind + 'c', K.far);
+  const shell = new THREE.InstancedMesh(K.cards.geometry, shellMat, K.n * maxNear); shell.count = 0; shell.frustumCulled = false; shell.castShadow = shell.receiveShadow = true; shell.userData.noAO = true;
+  const C = new Float32Array(K.n * maxNear * 3); for (let k = 0; k < maxNear; k++) C.set(K.col, k * K.n * 3); shell.instanceColor = new THREE.InstancedBufferAttribute(C, 3);
+  const core = new THREE.InstancedMesh(K.core.geometry, ditherNear(K.core.material, 'v2ball' + kind + 'k', K.far), maxNear); core.count = 0; core.frustumCulled = false; core.castShadow = core.receiveShadow = true;
+  g.add(far, shell, core);
+  const A = new THREE.Matrix4(), B = new THREE.Matrix4(), out = shell.instanceMatrix.array, R = K.far + 6; let last = null;
+  const tick = () => { const p = camera.position;
+    if (!last || Math.hypot(p.x - last.x, p.z - last.z) >= 1.5) { last = p.clone(); let c = 0, k = 0;
+      for (const m of all) { const e = m.elements; if ((e[12] - p.x) ** 2 + (e[14] - p.z) ** 2 > R * R || k >= maxNear) continue;
+        for (let i = 0; i < K.n; i++) { B.fromArray(K.loc, i * 16).premultiply(m); B.toArray(out, (c + i) * 16); } c += K.n;
+        A.multiplyMatrices(m, K.coreLocal); core.setMatrixAt(k, A); k++; }
+      shell.count = c; core.count = k; shell.instanceMatrix.needsUpdate = true; core.instanceMatrix.needsUpdate = true;
+      V2_STATS.slots['topiary-' + kind] = { balls: n, near: k }; }
+    requestAnimationFrame(tick); };
+  tick();
+  return g;
+}
+
+// ── 麦冬: a pv2 clump point becomes a small patch of our procedural clumps (maidong.js pitClumps without a trunk hole) ──
+export async function maidongGroup(pts, camera, renderer) {
+  const { makeMaidong, pitClumps } = await import('./maidong.js'); const cl = [];
+  pts.forEach(([x, y, z, yaw, sc], i) => { for (const c of pitClumps(x, y, z, 0.95 * sc, 0, 101 + i, yaw)) cl.push(c); });
+  const MDG = makeMaidong({ clumps: cl, camera, renderer });
+  const loop = () => { MDG.update(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  V2_STATS.slots['ve.maidong'] = { points: pts.length, clumps: cl.length };
+  return MDG.group;
+}
+
+// ── 芦苇 / 碱蓬: every source (pv2 wetland slots, yctex reed / 碱蓬 card points) is queued and built as ONE saltmarsh instance ──
+const SMQ = { jp: [], lw: [] };
+const h1 = (a) => { const x = Math.sin(a * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+/** pv2 reed clump point (clump ≈ 2.2 m × scale) → one saltmarsh reed clump (culms within ~0.45 m). */
+export function queueReed(x, y, z, sc = 1, seed = 1) {
+  const n = 9 + Math.floor(h1(seed) * 8), r = 0.32 + 0.14 * h1(seed + 1), Hc = 1.5 * sc * (0.85 + 0.3 * h1(seed + 2)), lean = h1(seed + 3) * 6.2832, culms = []; let Hm = 0;
+  for (let k = 0; k < n; k++) { const a = h1(seed * 13 + k) * 6.2832, rr = r * Math.sqrt(h1(seed * 17 + k)), H = Hc * (0.7 + 0.35 * h1(seed * 19 + k)) * (1 - 0.25 * rr / r);
+    culms.push([x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, h1(seed * 23 + k), H, lean + (h1(seed * 29 + k) - 0.5) * 1.2]); Hm = Math.max(Hm, H); }
+  SMQ.lw.push({ x, y, z, r, H: Hm, culms, seed: h1(seed + 7) });
+}
+/** pv2 碱蓬 point (0.55 m bush × scale) → a small patch of 6–11 plants within ~0.5 m; zone = 0 inland … 1 brine (red in autumn). */
+export function queueSuaeda(x, y, z, sc = 1, seed = 1, zone = 0.6) {
+  const n = 6 + Math.floor(h1(seed) * 6);
+  for (let k = 0; k < n; k++) { const a = h1(seed * 31 + k) * 6.2832, rr = 0.5 * Math.sqrt(h1(seed * 37 + k));
+    SMQ.jp.push([x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, h1(seed * 41 + k), sc * (0.75 + 0.5 * h1(seed * 43 + k)), Math.min(1, Math.max(0, zone + (h1(seed * 47 + k) - 0.5) * 0.3))]); }
+}
+let _sm = null;
+export async function flushSaltmarsh(scene, camera, renderer) {
+  if (_sm || (!SMQ.jp.length && !SMQ.lw.length)) return _sm;
+  const { makeSaltmarsh } = await import('./saltmarsh.js');
+  _sm = makeSaltmarsh({ jp: SMQ.jp, lw: SMQ.lw, camera, renderer }); scene.add(_sm.group);
+  const loop = () => { _sm.update(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  V2_STATS.slots.saltmarsh = { jp: SMQ.jp.length, lwClumps: SMQ.lw.length, bakeMs: _sm.stats.bakeMs };
+  return _sm;
+}
+
+// ── parkveg.js slot builders ──
+export function parkSlotBuilders({ camera, renderer, prototypes }) {
+  const B = new Map();
+  const treeSlot = (slot) => async (root, pts) => {
+    // park / plaza / bank sites (钟楼广场, park clusters, 盐湖东岸): the MATURE preset (old trees), scaled to pv2's target height → near ≤ BIG_NEAR m;
+    // white-wax / privet have one preset. City street swap (cityassembler) picks the preset closest to the street height instead (pickAge).
+    const age = SLOT_SP[slot].ages ? 'mature' : null, K = treeKit(SLOT_SP[slot].sp, age, renderer);
+    const mul = Math.min(1.35, Math.max(0.6, PV2_H[slot] / K.H));
+    root.add(treeGroup(K, pts, camera, { mul, name: 'veg2-' + slot }));
+    V2_STATS.slots[slot] = { trees: pts.length, sp: K.sp, age: K.age, near: K.near, mul: +mul.toFixed(2), trisNear: K.trisNear };
+  };
+  for (const s of Object.keys(SLOT_SP)) B.set(s, treeSlot(s));
+  B.set('ve.guohuai', async (root, pts) => { const a = prototypes?.bySlot?.get('ve.guohuai'), K = pv2GlbKit(a, 've.guohuai', renderer);
+    if (!K) return false; root.add(treeGroup(K, pts, camera, { name: 'veg2-ve.guohuai' })); V2_STATS.slots['ve.guohuai'] = { trees: pts.length, pv2glb: true, near: K.near }; });
+  // pv2 shrub (1.0–1.1 m crown, placed with +0.56 m lift in planters) → clipped balls of the same species family
+  const ball = (kind) => async (root, pts) => root.add(await ballGroup(kind, pts, camera, { mul: 0.95 }));
+  B.set('ve.hongye_shinan', ball('hongye_shinan'));
+  B.set('ve.jinsen_nvzhen', ball('jinye_nvzhen'));
+  B.set('ve.maidong', async (root, pts) => root.add(await maidongGroup(pts, camera, renderer)));
+  B.set('ve.luwei', async (root, pts) => { pts.forEach(([x, y, z, , sc], i) => queueReed(x, y + 0.3, z, sc, 1 + i)); V2_STATS.slots['ve.luwei'] = { points: pts.length }; });
+  B.set('ve.jianpeng', async (root, pts) => { pts.forEach(([x, y, z, , sc], i) => queueSuaeda(x, y, z, sc, 501 + i)); V2_STATS.slots['ve.jianpeng'] = { points: pts.length }; });
+  return B;
+}
+
+// ── cityassembler street trees: per-cell far impostors + one global near pool per species ──
+export class CityPool {
+  constructor(K, camera, root, max = 260) {
+    this.K = K; this.sets = new Map(); this.dirty = true; this.last = null;
+    const it = this.it = new THREE.InstancedMesh(K.N.trunk, K.trunkMat, max), ic = this.ic = new THREE.InstancedMesh(K.N.crown, K.crownMat, max);
+    ic.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    for (const m of [it, ic]) { m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.name = 'veg2-city-near'; root.add(m); }
+    ic.userData.noAO = true; this.max = max;
+    const R = K.near + Math.min(8, K.near * 0.2);
+    const tick = () => { const p = camera.position;
+      if (this.dirty || !this.last || Math.hypot(p.x - this.last.x, p.z - this.last.z) >= 2) { this.dirty = false; this.last = p.clone(); let k = 0;
+        for (const { m, c, n } of this.sets.values()) for (let i = 0; i < n && k < max; i++) { const dx = m[i * 16 + 12] - p.x, dz = m[i * 16 + 14] - p.z; if (dx * dx + dz * dz > R * R) continue;
+          it.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceColor.array.set(c.subarray(i * 3, i * 3 + 3), k * 3); k++; }
+        it.count = ic.count = k; it.instanceMatrix.needsUpdate = ic.instanceMatrix.needsUpdate = ic.instanceColor.needsUpdate = true;
+        V2_STATS.city[K.sp + (K.age || '')] = { sets: this.sets.size, near: k }; }
+      requestAnimationFrame(tick); };
+    tick();
+  }
+  /** build one cell's far mesh (1 draw) and register its matrices with the near pool; returns the mesh (dispose → remove(id)). */
+  cell(id, list, mul) {
+    const { allM, allC } = matsOf(this.K, list, mul), n = list.length;
+    const far = new THREE.InstancedMesh(this.K.I.geo, this.K.farMat, n); far.instanceMatrix.array.set(allM); far.instanceColor = new THREE.InstancedBufferAttribute(allC, 3);
+    far.receiveShadow = !this.K.noRecvFar; far.castShadow = false; far.userData.noAO = true; far.name = 'veg2-city-far'; far.computeBoundingSphere();
+    this.sets.set(id, { m: allM, c: allC, n }); this.dirty = true;
+    far.userData.veg2Release = () => { this.sets.delete(id); this.dirty = true; };
+    return far;
+  }
+}
+
+// ── cityassembler hedges (master_plan `h`, 1–8 m segments along 小区 walls): the box core stays; hedge3 leaf-sprig cards are copied
+//    onto the 2 m pieces within ±W m of the camera (1 draw, half density) ──
+export async function cityHedge(root, camera, { W = 30, maxSegs = 64 } = {}) {
+  const { hedgeStrip } = await import('./hedge3.js');
+  const strip = hedgeStrip({ height: 0.92, width: 0.86, seg: 2, maxSegs, species: 'jinsen_nvzhen' })   /* wraps the 0.75 × 0.85 m box core */;
+  if (LEAF_AT) strip.material.alphaTest = LEAF_AT;
+  strip.name = 'veg2-city-hedge3'; strip.castShadow = false; strip.receiveShadow = true; strip.userData.noAO = true; root.add(strip);
+  const segs = new Map(); let dirty = true, last = null;
+  const tick = () => { const p = camera.position;
+    if (dirty || !last || Math.hypot(p.x - last.x, p.z - last.z) >= 3) { dirty = false; last = p.clone(); const out = [];
+      for (const list of segs.values()) for (const s of list) { const d2 = (s[0] - p.x) ** 2 + (s[2] - p.z) ** 2; if (d2 < W * W) out.push([d2, s]); }
+      out.sort((a, b) => a[0] - b[0]); strip.userData.place(out.slice(0, maxSegs).map(o => o[1])); V2_STATS.city.hedge3 = { cells: segs.size, near: Math.min(out.length, maxSegs) }; }
+    requestAnimationFrame(tick); };
+  tick();
+  return {
+    // validH rows: [ax, ya, az, bx, yb, bz, yaw(atan2(dx, dz)), pitch, len] → 2 m pieces, local +X along the segment
+    add(id, rows) { const list = [];
+      for (const [ax, ya, az, bx, yb, bz] of rows) { const L = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.round(L / 2)), yaw = Math.atan2(-(bz - az), bx - ax);
+        for (let j = 0; j < k; j++) { const t = (j + 0.5) / k; list.push([ax + (bx - ax) * t, ya + (yb - ya) * t, az + (bz - az) * t, yaw]); } }
+      segs.set(id, list); dirty = true; },
+    remove(id) { if (segs.delete(id)) dirty = true; },
+  };
+}

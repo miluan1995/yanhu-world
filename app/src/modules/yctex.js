@@ -50,7 +50,7 @@ function addInstanced(root, geo, mat, pts, { castShadow = false, receiveShadow =
   return im;
 }
 
-export async function init(scene, { roads, heightAt, placement, skipWetlandVeg = false } = {}) {
+export async function init(scene, { roads, heightAt, placement, skipWetlandVeg = false, wetlandVeg = null } = {}) {   // veg-integrate: wetlandVeg(reedPts, suaedaPts) takes the points instead of the AI cards
   const Q = new URLSearchParams(location.search);
   const B = (import.meta.env?.BASE_URL || './') + 'tex/city/';
   const root = new THREE.Group();
@@ -117,7 +117,14 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
   }
 
   // 2) 盐湖芦苇 / 碱蓬（v2 原生 RGBA，仅盐湖场景开启；接入 8C 3D 植物时跳过防重影）
-  if (Q.get('sl') !== '0' && !skipWetlandVeg) {
+  if (Q.get('sl') !== '0' && !skipWetlandVeg && wetlandVeg) {   // veg-integrate (?veg2): same points → saltmarsh.js
+    let seed = 42;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const reedPts = [], suaedaPts = [];
+    for (let k = 0; k < 64; k++) { const ang = rnd() * Math.PI * 2, dist = 42 + rnd() * 26; reedPts.push([1953.2 + Math.cos(ang) * dist, -43.9, 2561.2 + Math.sin(ang) * dist, rnd() * 6.28, 0.75 + rnd() * 0.65]); }
+    for (let k = 0; k < 48; k++) { const ang = rnd() * Math.PI * 2, dist = 30 + rnd() * 20; suaedaPts.push([1953.2 + Math.cos(ang) * dist, -43.95, 2561.2 + Math.sin(ang) * dist, rnd() * 6.28, 0.7 + rnd() * 0.5]); }
+    wetlandVeg(reedPts, suaedaPts); stats.reeds = reedPts.length; stats.suaeda = suaedaPts.length;
+  } else if (Q.get('sl') !== '0' && !skipWetlandVeg) {
     const vegTex = loader.load(B + 'zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png');
     vegTex.colorSpace = THREE.SRGBColorSpace;
     vegTex.anisotropy = 4;

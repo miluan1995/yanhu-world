@@ -266,3 +266,19 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/ponto_onibus_opt.glb`（stab-1 中本无此文件） | kayquer/kit-cidade-lowpoly（CC0-1.0） | 仅撤登记（fu.bus_stop_cc0） |
 | `app/public/models/m4/bench-painted.glb`、`hydrant.lite.glb` | Poly Haven / StarAtNyte1 aether-assets（CC0-1.0） | 已删除；`?glbkit=1` 不再摆放长椅与消火栓（fu.w2_bench_painted / fu.w2_hydrant） |
 | app/public/tex/s3 下 3 张 Trim 贴图（c / n / mr） | 原称本项目程序化生成（`repack_s3_kit.py` 不在仓库，无法复核） | 已删除；S3 6 件 GLB 内嵌的同名占位图（各 3×38 B）一并去掉；`?s3=1` 材质回落为无贴图的程序化顶点色（tex.s3_trim） |
+
+## 程序化雪松 / 垂柳 / 银杏（`veg-trees6`）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/src/modules/trees6.js`, `app/src/trees6lab.js`, `app/trees6lab.html` | 本项目自写代码（MIT，与仓库相同）。骨架、叶带、针叶/柳叶/扇叶图集均在运行时用 canvas 绘制，树皮为 GLSL 噪声：0 B 纹理文件，无照片像素，无 AI 生成资产。技术思路参考 SpeedTree 文档、Ghost of Tsushima GDC 2021、Unity Book of the Dead 博客等公开资料，仅借鉴方法，未复制任何代码或资产 | 雪松（分层平展喷枝板 + 下垂小枝 + 点头主梢）、垂柳（下垂柳丝叶带 + 钟摆摆动）、银杏（短枝扇叶簇，秋黄）young/mature 程序化树；远景替身运行时由近景树烘焙 |
+
+## veg-saltmarsh 盐湖盐生植物（碱蓬 / 芦苇）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/src/modules/saltmarsh.js`, `app/src/saltmarshlab.js`, `app/saltmarshlab.html` | 本项目自写（MIT）；0 B 贴图文件，无照片像素：芦花图块为运行时 canvas 绘制，植株/芦苇丛卡片在加载时由近景程序化几何烘焙进运行时图集。方法参考（未拷贝代码）：Ghost of Tsushima GDC 2021、Horizon Zero Dawn GDC 2018、Far Cry 5 GDC 2018、Outerra 2012、Unity Book of the Dead、SpeedTree GPU、UE Foliage 等公开讲稿/文档 | 碱蓬（绿 / 红，含盐地碱蓬）与芦苇（含芦花）程序化盐生植物，近景几何 + 卡片 LOD + 抖动过渡 |
+| 尺寸与物候数据 | Flora of China（Suaeda salsa / S. glauca / Phragmites australis 描述）、张海燕等 2003《运城盐湖群落生物生态学特征研究》（植物研究 23(4)）及运城本地公开报道事实数据引用 | 预设高度、颜色、季相（估值标注【估】） |
+
+## veg-integrate（?veg2 默认开：程序化植被系统集成）
+| 文件 / 数据 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/src/modules/veg2.js`, `app/src/modules/vegflags.js`, `app/src/modules/fartree.js`, `app/src/modules/fatong.js`, `app/src/modules/species.js`, `app/src/modules/topiary.js`, `app/src/modules/maidong.js`, `app/src/modules/hedge3.js` | 本项目自写代码（MIT，与仓库相同）；0 B 新文件，所有图集运行时绘制/烘焙 | 将法桐/白蜡/女贞/银杏/垂柳/雪松/芦苇/碱蓬/石楠球/金森球/麦冬/绿篱接入 parkveg.js、cityassembler.js、saltlake.js 与 yctex.js；国槐使用 ProcThreeTree GLB（`ve_guohuai.glb`）作为近景树并配 fartree 远景替身 |

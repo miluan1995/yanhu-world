@@ -15,12 +15,15 @@ import { volumetricCumulus } from './vcloud.js';
 import { ATMO } from './lighting.js';   // atmo-grade-1: shared atmosphere uniforms
 import { SKY2, S2, S2K, S2_PRE, S2_POST } from './skylut.js';   // sky-1: LUT aerial perspective replaces the backdrop veil / deck fog / mist under its weight
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
+import { vflag } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on)
+import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool, ungate } from './modules/fartree.js';   // veg-kit-1: ?slimp=1 near pool + baked impostor (default off)
 import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL, RD3, RD3U, rd3Wetness, rd3HeadGLSL, rd3SurfaceGLSL, rd3MarksGLSL, rd3RoughGLSL, rd3NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
 import { RD5 as RD5Q, makeRd5Tile, rd5HeadGLSL, rd5SurfaceGLSL, rd5RoughGLSL } from './modules/roadtile.js';   // det-road-1b: ?rd5=1 asphalt tile (default off)
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
-import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
+import { GR2, GR5, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
+import { hedgeStrip } from './modules/hedge3.js';   // det-hedge-3: ?hedge3=1 new clipped hedge (default off)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
 const Q = new URLSearchParams(location.search);
@@ -30,6 +33,7 @@ const DET = Q.get('det') !== '0';
 // its warm haze (causeway_dusk .118) and the city view change (citywide .029). Like AtmoGrade it follows the camera into the salt-lake
 // band (z 1300 → 2000 m) and the sun (3° → 20°); ?lk4= forces the weight (0 = main's backdrop, 1 = full look-4)
 const LK4 = { value: 1 }, LK4_FIX = Q.get('lk4');
+const MD_BEDS = [];   // veg-kit-4 (?gr5=1): bed outlines for the 麦冬 edge band
 // veg-grade-1: foliage grade, default on (?vgr=0 off) (modules/veggrade.js); knobs ?vgrk= far gain ?vgrn= near gain ?vgrd0= ?vgrd1= (m) ?vgrs= chroma ?vgrr= red
 // ?vgrx= groups left out (crown,hedge,card,bank,grass,bed,dyke); ?vgrg= ground base gain ?vgrc= ?vgrcs= clump colour ?vgrh0= ?vgrh1= camera-height ramp
 const VGR = vgrParams(Q);
@@ -1346,6 +1350,16 @@ async function build(scene, ctx) {
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); M.compose(new THREE.Vector3(x + rx * o, y + BH, z + rz * o), q, new THREE.Vector3(f, f, f));
       ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, LEAF7 ? col.setHSL(0.24 + rnd() * 0.07, 0.42 + rnd() * 0.2, 0.15 + rnd() * 0.07) : col.setHSL(0.2 + rnd() * 0.06, 0.38 + rnd() * 0.15, 0.2 + rnd() * 0.07)); });
     for (const m of [ti, ci]) { m.castShadow = true; m.receiveShadow = true; m.name = 'sl-trees'; root.add(m); }
+    if (vflag('slimp')) {   // veg-integrate: default on with ?veg2 (?slimp=0 off)   // veg-kit-1: trees beyond FT_NEAR m become a 6-tri impostor baked from this very tree; near ones stay real
+      const allM = ti.instanceMatrix.array.slice(), allC = ci.instanceColor ? ci.instanceColor.array.slice() : null;
+      ditherNear(trunkMat, 'slt'); ditherNear(crownMat, 'slc');
+      crownG.computeBoundingBox(); trunkG.computeBoundingBox(); const box = crownG.boundingBox.clone().union(trunkG.boundingBox);
+      const I = bakeImpostor({ trunk: trunkG, crown: crownG, crownMap: leafTex, barkColor: trunkMat.color, tint: null, box, crownCentre: crownG.boundingBox.getCenter(new THREE.Vector3()) });
+      const fm = ditherFar(I.mat.clone(), 'slf'); fm.map = I.tex;
+      const fi = new THREE.InstancedMesh(I.geo, fm, trees.length); fi.instanceMatrix.array.set(allM); if (allC) { fi.instanceColor = new THREE.InstancedBufferAttribute(allC.slice(), 3); }
+      fi.castShadow = true; fi.receiveShadow = true; fi.name = 'sl-trees-far'; fi.userData.noAO = true; fi.computeBoundingSphere(); root.add(fi);
+      attachPool([ti, ci], allM, allC, ctx.camera); root.userData.slimp = { trees: trees.length, atlasBytes: I.bytes, near: FT_NEAR };
+    }
     treeKit = { trunkG, crownG, trunkMat, crownMat };
     // r8 · walkers on both causeway walks (target stills: a few strollers / cyclists along the walk; the r7 eye shot had an
     // empty 1.6 km walk). Same instanced figures as the 观景台 visitors (no extra draws), ≈1 per 40 m per side 【估】 (?walkers=)
@@ -1396,15 +1410,37 @@ async function build(scene, ctx) {
     // r4 · hedges: a clipped 0.9 m hedge down the middle of each green belt (offline reference) 【估 size】
     // detail-4 (?hb=0 = detail-3): the belt hedge body was a near-black blue-green box (eye-level 盐湖大道 photo: hedge L 25 a* −8 b* +12.8,
     // render L 21–23 a* −10 b* +4) → yellower albedo, sunlit lighter/yellower top face, darker base (interior shade), leaf-clump normals
-    const HB = HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 }); hedgeMat.userData.veg = 'hedge';
-    if (EYER) worldDetail(hedgeMat, 'hedge');
+    const H3 = vflag('hedge3');   // veg-integrate: default on with ?veg2 (?hedge3=0 off)   // det-hedge-3 (default off): leaf-sprig hedge from modules/hedge3.js; the box below becomes its woody core
+    const HB = H3 ? null : HEDGEB(), hedgeMat = new THREE.MeshStandardMaterial({ color: HB ? HB.col : 0x3a5224, roughness: 0.95 }); hedgeMat.userData.veg = 'hedge';
+    if (EYER && !H3) worldDetail(hedgeMat, 'hedge');
     if (HB && EYER) hedgeBody(hedgeMat, HB);   // needs worldDetail's vWdP / vWdN / wdN
-    const hm = (b0 + b1) / 2, HW = 0.55, HH = 0.9;
+    const hm = (b0 + b1) / 2, HW = H3 ? 0.49 : 0.55, HH = H3 ? 0.85 : 0.9;
+    let h3 = null; const H3W = +(Q.get('h3w') || 48);   // veg-integrate: card window ± m (det-hedge-3: 48; ?h3w=30 = planner budget option)
+    if (H3) { h3 = hedgeStrip({ height: 0.9, width: 1.1, seg: 6, maxSegs: Math.ceil(H3W / 6) * 2 * 2 + 4 });
+      // core: dark wood inside the cards up close, the cards' mean colour past the card window (36–48 m fade)
+      hedgeMat.color.copy(h3.userData.coreColor); const fc = h3.userData.farColor;
+      hedgeMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${fc.r.toFixed(4)}, ${fc.g.toFixed(4)}, ${fc.b.toFixed(4)}), smoothstep(${(H3W - 14).toFixed(1)}, ${H3W.toFixed(1)}, length(vViewPosition)));`); };
+      hedgeMat.customProgramCacheKey = () => 'hedge3core' + (H3W === 48 ? '' : H3W); }
     const hOffs = [[hm - HW, BH + HH, hm + HW, BH + HH], [-hm - HW, BH + HH, -hm + HW, BH + HH], [hm - HW, BH, hm - HW, BH + HH], [hm + HW, BH + HH, hm + HW, BH],
       [-hm - HW, BH, -hm - HW, BH + HH], [-hm + HW, BH + HH, -hm + HW, BH]], hGeos = ribbon(cl, cy, hOffs, { flipWalls: false });
     if (HB) hGeos.forEach((g, k) => { const [, d0, , d1] = hOffs[k], n = g.attributes.position.count, a = new Float32Array(n);   // aH: 0 at the hedge foot, 1 at the top
       for (let i = 0; i < n; i++) a[i] = ((i % 2 ? d1 : d0) - BH) / HH; g.setAttribute('aH', new THREE.BufferAttribute(a, 1)); });
     add(hGeos, hedgeMat, true).material.side = THREE.DoubleSide;
+    if (H3) {   // sliding 6 m-segment window (±48 m of arc around the camera, both belts), rebuilt when the camera moves > 3 m along the arc
+      if (Q.get('v2at')) h3.material.alphaTest = +Q.get('v2at');   // veg-integrate: leaf-card alpha test trial (?v2at=0.56–0.58), default unchanged
+      cardFade(h3.material, H3W - 12, H3W, false); h3.material.userData.veg = 'card'; h3.castShadow = true; h3.receiveShadow = true; h3.name = 'sl-hedge3'; h3.userData.noAO = true;
+      const samp = []; for (let s2 = 0; s2 <= cw.length; s2 += 2) samp.push([s2, at(s2)]);
+      const v = new THREE.Vector3(); let lastS = -1e9;
+      h3.onBeforeRender = (rnd, sc, cam) => { if (!cam.isPerspectiveCamera) return; v.setFromMatrixPosition(cam.matrixWorld); root.worldToLocal(v);
+        let best = 0, bd = 1e18; for (const [s2, p] of samp) { const d = (p[0] - v.x) ** 2 + (p[2] - v.z) ** 2; if (d < bd) { bd = d; best = s2; } }
+        if (Math.sqrt(bd) > 140 || Math.abs(best - lastS) < 3) return; lastS = best;
+        const segs = [], s0 = Math.max(0, Math.floor((best - H3W) / 6) * 6);
+        for (let s2 = s0; s2 < Math.min(cw.length - 6, best + H3W); s2 += 6) { const [x, y, z, tx, tz] = at(s2 + 3), yaw = Math.atan2(-tz, tx);
+          for (const o of [hm, -hm]) segs.push([x - tz * o, y + BH, z + tx * o, yaw]); }
+        h3.userData.place(segs); };
+      root.add(h3); mirror.hide.push(h3);
+    }
     // detail-1 · roadside vegetation as alpha cards (插片): grass tufts on both green belts and the east verge, leaf cards
     // breaking the clipped hedges' box outline. Instanced (2 draws), shrunk to nothing past 70–120 m (vertex stage), kept
     // out of the mirror and AO passes. Density / sizes 【估】. ?vcard=0 off.
@@ -1428,7 +1464,7 @@ async function build(scene, ctx) {
       const lt = leafTex || leafTexture(); const hq = new THREE.PlaneGeometry(0.42, 0.42);
       const hedgeCardMat = cardFade(new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, color: DET2 ? M2.hedgeCard.color : 0x3c5426 }), M2.hedgeCard.near, M2.hedgeCard.far, false);   // detail-2: lighter (r2 cards read as near-black clumps)
       tuftMat.userData.veg = 'card'; hedgeCardMat.userData.veg = 'card';
-      const hc = []; for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
+      const hc = []; if (!H3) for (const c of [hm, -hm]) for (let s2 = 0.2; s2 < cw.length; s2 += 0.35) {
         hc.push([c - HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), -1]); hc.push([c + HW, s2 + vr() * 0.3, 0.1 + vr() * (HH - 0.1), 1]);
         hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); hc.push([c + (vr() - 0.5) * 2 * HW, s2 + vr() * 0.3, HH, 0]); }
       const him = new THREE.InstancedMesh(hq, hedgeCardMat, hc.length), eu = new THREE.Euler(), Yv = new THREE.Vector3(0, 1, 0);
@@ -1565,6 +1601,7 @@ async function build(scene, ctx) {
     const bedGeos = [], kerbGeos = [], bedTrees = [];
     const bedArc = (a0, a1, r0, r1) => { const pts = []; for (let k = 0; k <= 16; k++) pts.push(at2(a0 + (a1 - a0) * k / 16, r1)); for (let k = 16; k >= 0; k--) pts.push(at2(a0 + (a1 - a0) * k / 16, r0));
       bedGeos.push(triPoly({ p: pts, h: [] }, y0 + 0.45)); kerbGeos.push(walls(pts, y0, y0 + 0.45));
+      if (GR5) MD_BEDS.push({ pts, y: y0 + 0.45 });   // veg-kit-4: 麦冬 edge band inside the bed kerb
       for (let k = 0; k < 4; k++) bedTrees.push(at2(a0 + (a1 - a0) * (k + 0.5) / 4, (r0 + r1) / 2)); };
     bedArc(0.25, 0.95, 0.66, 0.76); bedArc(2.2, 2.9, 0.66, 0.76); bedArc(1.25, 1.9, 0.30, 0.38);
     if (bedGeos.length) { const bm = new THREE.Mesh(mergeGeometries(bedGeos), bedMat); bm.receiveShadow = true; root.add(bm);
@@ -1622,7 +1659,7 @@ async function build(scene, ctx) {
     let rs = 31; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
     platformTrees.forEach(([x, y, z], i) => { const f = 0.55 + rnd() * 0.2; q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
       M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(f, f * 1.1, f)); ti.setMatrixAt(i, M); ci.setMatrixAt(i, M); ci.setColorAt(i, col.setHSL(0.21 + rnd() * 0.05, 0.4, 0.2 + rnd() * 0.06)); });
-    for (const m of [ti, ci]) { m.castShadow = m.receiveShadow = true; root.add(m); }
+    for (const m of [ti, ci]) { m.castShadow = m.receiveShadow = true; root.add(m); ungate(m); }   // veg-kit-1: no-op unless ?slimp=1
   }
   // visitors on the 观景台: simple instanced figures (legs, torso, head), varied summer clothing 【估 count】 (?people=0 off)
   if (platformInfo && Q.get('people') !== '0') {
@@ -2014,6 +2051,11 @@ async function build(scene, ctx) {
   // grass-1 (?gr2=1): near lawn blades on every ground-cover material (belts/verge, beds, 七彩 dyke lawn/median/verge) within ~9 m
   // of a low camera (modules/grass.js); colour = the same veg-grade as the ground under them. ?grbench=N → window.__grbench (GPU ms with/without)
   let GRF = null; if (GR2 && Q.get('gr2blade') !== '0') try { GRF = grassField({ root, renderer, camera, V: VGR, LK: LK4, WL: meta.water_level, mirror }); } catch (e) { console.error('gr2 blades failed', e); }
+  // veg-kit-4 (?gr5=1): 麦冬 (modules/maidong.js, procedural, 2 draws) along the inside of the 观景台 bed kerbs (花坛边缘)
+  if (GR5 && MD_BEDS.length) try { const { makeMaidong, edgeClumps } = await import('./modules/maidong.js'); const cl = [];
+    MD_BEDS.forEach((b, k) => cl.push(...edgeClumps(b.pts.map(([x, z]) => [x, b.y, z]), 0.3, 0.04, k + 1, true, true)));
+    const MDG = makeMaidong({ clumps: cl, camera, renderer, mirror }); root.add(MDG.group);
+    const mdt = () => { MDG.update(); requestAnimationFrame(mdt); }; requestAnimationFrame(mdt); } catch (e) { console.error('maidong failed', e); }
   if (Q.get('grbench')) window.__grbench = () => { const objs = []; if (GRF) objs.push(GRF.mesh); root.traverse(o => { if (o.name === 'sl-vcards') objs.push(o); });
     const r = grassBench({ renderer, scene, camera, objs, N: +Q.get('grbench') > 1 ? +Q.get('grbench') : 20 });
     if (GRF) { const o2 = [GRF.mesh]; r.blades = grassBench({ renderer, scene, camera, objs: o2, N: r.n }); } return r; };

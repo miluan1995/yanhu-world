@@ -111,7 +111,7 @@ export function kitTreePits() { return KIT2 && ({ ...PLACE_FALLBACK, ...(manifes
 // 国槐 young street tree, 运城园林绿化服务中心 2024 补栽 spec: 胸径 15 cm (r 0.075 m at 1.3 m), 分枝点 2.8 m, 冠幅 3 m
 export const GUOHUAI = { trunk: { height: 3.4, r0: 0.09, taper: 0.42, flare: 0.03, forkH: 2.8, limbs: 4, limbEl: 0.95, limbLen: 0.75, limbR: 0.05, twigs: 3 },
   crown: { cards: 56, cy: 4.15, rx: 1.5, ry: 1.3, seed: 29, spread: 0.5, size: [0.8, 0.4] }, colour: [0.27, 0.42, 0.2] };   // HSL 【估】 summer 国槐 dark green
-function leafCard(size = 128, seed = 41, cov = null) {   // own procedural compound-leaf card (国槐 small ovate leaflets), luminance only
+export function leafCard(size = 128, seed = 41, cov = null) {   // own procedural compound-leaf card (国槐 small ovate leaflets), luminance only
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   g.clearRect(0, 0, size, size);
   for (let k = 0; k < 260; k++) { const a = r() * 6.283, d = Math.pow(r(), 0.6) * size * 0.42, x = size / 2 + Math.cos(a) * d, y = size / 2 + Math.sin(a) * d, L = (150 + r() * 100) | 0;
