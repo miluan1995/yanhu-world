@@ -246,8 +246,8 @@ Python 移植），均为本仓库自写代码。
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
 | `app/public/tex/veg/bark_pbr_c.webp`, `app/public/tex/veg/bark_pbr_n.webp` | 本项目自研程序化植被纹理生成（MIT / 无第三方限制；由 `repack_park_veg.py` 抽离为全城共享 512 px WebP 贴图） | 全城 7 乔木树皮共享反照率与法线 PBR 贴图 |
-| `app/public/models/veg/ve_guohuai.glb`, `app/public/models/veg/ve_baila.glb`, `app/public/models/veg/ve_fatong.glb`, `app/public/models/veg/ve_nvzhen_tree.glb`, `app/public/models/veg/ve_chuiliu.glb`, `app/public/models/veg/ve_yinxing.glb`, `app/public/models/veg/ve_xuesong.glb` | 本项目自建写实 3D 植物几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城行道树与城市公园 7 大乔木槽位（国槐、白蜡、法桐、大叶女贞、垂柳、银杏、雪松） |
-| `app/public/models/veg/ve_hongye_shinan.glb`, `app/public/models/veg/ve_jinsen_nvzhen.glb`, `app/public/models/veg/ve_maidong.glb`, `app/public/models/veg/ve_luwei.glb`, `app/public/models/veg/ve_jianpeng.glb` | 本项目自建写实 3D 灌木草本几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城沿街绿篱（红叶石楠、金森女贞）、林下麦冬及盐湖湿地（芦苇、碱蓬）5 大灌草槽位 |
+| `app/public/models/veg/ve_guohuai.glb`, `app/public/models/veg/ve_baila.glb`, `app/public/models/veg/ve_fatong.glb`, `app/public/models/veg/ve_chuiliu.glb`, `app/public/models/veg/ve_yinxing.glb`, `app/public/models/veg/ve_xuesong.glb`, `app/public/models/veg/ve_luwei.glb`, `app/public/models/veg/ve_jianpeng.glb` | SamG-Coder/ProcThreeTree（https://github.com/SamG-Coder/ProcThreeTree ，MIT，Three.js r187 程序化植物生成；经离线 Meshopt + WebP 压缩及运城城市尺度归高） | 运城行道树、公园乔木与盐湖湿地植物 8 大核心槽位（国槐、白蜡、法桐、垂柳、银杏、雪松、芦苇、碱蓬） |
+| `app/public/models/veg/ve_nvzhen_tree.glb`, `app/public/models/veg/ve_hongye_shinan.glb`, `app/public/models/veg/ve_jinsen_nvzhen.glb`, `app/public/models/veg/ve_maidong.glb` | 本项目自建写实 3D 灌木草本几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城大叶女贞、沿街绿篱（红叶石楠、金森女贞）及林下麦冬 4 大保留槽位 |
 | `app/public/data/park_veg_v2_meta.json` | 本项目自生成元数据（MIT / 无第三方限制） | 12 槽位写实植物包尺寸与图集校验清单 |
 
 ## S3 校园社区公园与公交指路牌（`s3-m1`，G任务8A/9A v3/9E）

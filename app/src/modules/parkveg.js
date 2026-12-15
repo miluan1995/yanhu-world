@@ -20,18 +20,18 @@ export const PARK_VEG_SLOTS = [
 ];
 
 export const SLOT_GRADE = {
-  've.guohuai': { tint: [2.75, 2.35, 1.05], trans: [0.95, 1.10, 0.50], fill: 0.78, herb: false },
-  've.baila': { tint: [2.50, 2.15, 0.98], trans: [0.95, 1.12, 0.50], fill: 0.78, herb: false },
-  've.fatong': { tint: [2.65, 2.25, 1.02], trans: [0.95, 1.10, 0.50], fill: 0.78, herb: false },
-  've.yinxing': { tint: [2.55, 2.20, 0.95], trans: [1.05, 1.12, 0.45], fill: 0.80, herb: false },
+  've.guohuai': { tint: [1.05, 1.02, 0.95], trans: [0.95, 1.10, 0.50], fill: 0.78, herb: false },
+  've.baila': { tint: [1.05, 1.02, 0.95], trans: [0.95, 1.12, 0.50], fill: 0.78, herb: false },
+  've.fatong': { tint: [1.05, 1.02, 0.95], trans: [0.95, 1.10, 0.50], fill: 0.78, herb: false },
+  've.yinxing': { tint: [1.08, 1.04, 0.92], trans: [1.05, 1.12, 0.45], fill: 0.80, herb: false },
   've.nvzhen_tree': { tint: [2.95, 2.45, 1.25], trans: [0.85, 1.05, 0.55], fill: 0.76, herb: false },
-  've.xuesong': { tint: [3.40, 2.95, 1.65], trans: [0.80, 1.02, 0.60], fill: 0.75, herb: false },
+  've.xuesong': { tint: [1.05, 1.02, 0.96], trans: [0.80, 1.02, 0.60], fill: 0.75, herb: false },
   've.hongye_shinan': { tint: [2.35, 1.75, 1.15], trans: [1.15, 0.72, 0.42], fill: 0.76, herb: true },
   've.jinsen_nvzhen': { tint: [2.30, 2.00, 0.95], trans: [1.10, 1.08, 0.45], fill: 0.80, herb: true },
   've.maidong': { tint: [2.50, 2.15, 1.05], trans: [0.90, 1.08, 0.50], fill: 0.78, herb: true },
-  've.chuiliu': { tint: [1.05, 0.98, 0.65], trans: [0.95, 1.12, 0.45], fill: 0.84, herb: false },
-  've.luwei': { tint: [1.02, 0.98, 0.78], trans: [1.02, 1.08, 0.52], fill: 0.82, herb: true },
-  've.jianpeng': { tint: [1.08, 1.00, 0.82], trans: [1.08, 0.85, 0.50], fill: 0.78, herb: true },
+  've.chuiliu': { tint: [1.05, 1.02, 0.95], trans: [0.95, 1.12, 0.45], fill: 0.84, herb: false },
+  've.luwei': { tint: [1.02, 1.00, 0.92], trans: [1.02, 1.08, 0.52], fill: 0.82, herb: true },
+  've.jianpeng': { tint: [1.08, 1.00, 0.90], trans: [1.08, 0.85, 0.50], fill: 0.78, herb: true },
 };
 
 /**
@@ -554,6 +554,7 @@ export async function loadParkVegPrototypes(base = './') {
       const trunkParts = [];
       const foliageParts = [];
       let foliageMap = null;
+      let foliageNormalMap = null;
 
       gltf.scene.traverse((o) => {
         if (!o.isMesh || !o.geometry?.attributes?.position) return;
@@ -568,6 +569,12 @@ export async function loadParkVegPrototypes(base = './') {
             foliageMap.colorSpace = THREE.SRGBColorSpace;
             foliageMap.anisotropy = 4;
             foliageMap.needsUpdate = true;
+          }
+          if (!foliageNormalMap && m?.normalMap) {
+            foliageNormalMap = m.normalMap;
+            foliageNormalMap.colorSpace = THREE.NoColorSpace;
+            foliageNormalMap.anisotropy = 4;
+            foliageNormalMap.needsUpdate = true;
           }
           foliageParts.push(cleaned);
         }
@@ -598,10 +605,9 @@ export async function loadParkVegPrototypes(base = './') {
         encodeCrownAttributes(crownGeo, center.y, radius, 0.84, { isHerb: grade.herb });
         crownGeo.computeBoundingSphere();
         crownGeo.userData.shared = true;
-        const botMaps = createBotanicalMaps(spec.slot);
         leafMat = createParkFoliageMaterial({
-          map: botMaps?.map || foliageMap,
-          normalMap: botMaps?.normalMap || null,
+          map: foliageMap,
+          normalMap: foliageNormalMap || null,
           albedoTint: grade.tint,
           translucencyColor: grade.trans,
           zenithFill: grade.fill,
