@@ -170,7 +170,10 @@ export function cityFurniture(root, roads, heightAt, lighting) {
 // 拆分 lampKit (400 m 块、保留日影) 与 railKit (300 m 块、关日影以防细竖杆锯齿与压帧率)，靠 FurnKit LOD 均匀覆盖全部 75.4 km 路网。
 import { computeOnewayPairs } from './road_pairs.js';
 
-export function cityStreetFurniture(root, roads, heightAt, lighting, placement = null, kitLay = null, busStops = null) {
+// a1b-defaults: kitMedianIds = ids of the kit carriageways whose median double lamps kitv.js kitStreetLife already places
+// (?kitv=2 with the street kit on, see kitMedianLampOwners). Those medians are skipped here so one system owns them (no doubled
+// poles 30 m / 31 m apart on 红旗街); outer-walk lamps, railings and bollards are unchanged. null → as before.
+export function cityStreetFurniture(root, roads, heightAt, lighting, placement = null, kitLay = null, busStops = null, kitMedianIds = null) {
   if (!Array.isArray(roads) || !roads.length) return null;
   const jfSkip = new Set([JF.a, ...JF.b]);
   const PAIR = computeOnewayPairs(roads);
@@ -275,7 +278,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
         }
       }
       // 中央分隔带（p < 0，单对双幅仅放一次）双挑路灯
-      if (!K.pair || String(r.id) < String(K.pair)) {
+      if ((!K.pair || String(r.id) < String(K.pair)) && !(kitMedianIds && (kitMedianIds.has(r.id) || (K.pair && kitMedianIds.has(K.pair))))) {
         for (let s = 18; s <= W.len - 18 && lamps < MAX_LAMPS; s += 30) {
           for (const [sd, pArr] of [[1, pP], [-1, pM]]) {
             const i = atIdx(s), pv = pArr[i];
@@ -349,7 +352,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
 
   const stL = lampKit.build(root);
   const stR = railKit.build(root);
-  window.__m3city = { lamps, railBays, bollards, lampStats: stL, railStats: stR };
+  window.__m3city = { lamps, railBays, bollards, lampStats: stL, railStats: stR, medianKitSkip: kitMedianIds ? kitMedianIds.size : 0 };
   const tick = () => { lampKit.night(lighting?.su?.sunPosition?.value); requestAnimationFrame(tick); };
   tick();
   return { lampKit, railKit };
