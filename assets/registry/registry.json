@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-13 CST (modkit-withdraw-1)",
+  "updated": "2026-12-16",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "f887184",
@@ -6027,16 +6027,12 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "bb99df3",
+      "commit": "780ae81",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
         {
-          "path": "app/src/modules/yctex.js",
-          "functions": []
-        },
-        {
-          "path": "app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.png",
+          "path": "app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.webp",
           "functions": []
         }
       ],
@@ -6049,11 +6045,11 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.png",
-          "slot": "manhole decal",
+          "file": "app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.webp",
+          "slot": "asphalt,markings,manhole",
           "size": 1024,
-          "bytes": 2525298,
-          "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:203"
+          "bytes": 410722,
+          "licence": "MIT (project-owned AI asset)"
         }
       ],
       "lod_m": null,
@@ -9067,6 +9063,3182 @@
         }
       ],
       "next": "已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main"
+    },
+    {
+      "id": "bm.wave1_w1_01_oldtown_mixed",
+      "zh": "老城混合商住建筑母模 (W1-01)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave1/W1_01_oldtown_mixed_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave1/W1_01_oldtown_mixed_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 4999,
+        "lo": 1050,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W1_01_oldtown_mixed)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave1_w1_02_gujie_3f",
+      "zh": "盬街三层仿古商铺建筑母模 (W1-02)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave1/W1_02_gujie_3f_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave1/W1_02_gujie_3f_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W1_02_gujie_3f)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave1_w1_03_oldres_6f_brick",
+      "zh": "老城区六层红砖住宅母模 (W1-03)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave1/W1_03_oldres_6f_brick_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave1/W1_03_oldres_6f_brick_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1050,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W1_03_oldres_6f_brick)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave1_w1_04_oldres_5f_pitched",
+      "zh": "老城区五层坡顶住宅母模 (W1-04)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave1/W1_04_oldres_5f_pitched_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave1/W1_04_oldres_5f_pitched_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1237,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W1_04_oldres_5f_pitched)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave2_w2_01_village_3f",
+      "zh": "城郊三层村居建筑母模 (W2-01)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave2/W2_01_village_3f_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave2/W2_01_village_3f_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W2_01_village_3f)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave2_w2_02_newres_12f_tower",
+      "zh": "新城区十二层塔楼住宅母模 (W2-02)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave2/W2_02_newres_12f_tower_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave2/W2_02_newres_12f_tower_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W2_02_newres_12f_tower)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave2_w2_03_civic_school_hospital",
+      "zh": "科教医疗公建母模 (W2-03)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave2/W2_03_civic_school_hospital_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave2/W2_03_civic_school_hospital_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W2_03_civic_school_hospital)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "lm.wave2_w2_04_saltlake_cultural_pavilion",
+      "zh": "盐湖文化展馆地标母模 (W2-04)",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave2/W2_04_saltlake_cultural_pavilion_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave2/W2_04_saltlake_cultural_pavilion_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 4884,
+        "lo": 1147,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W2_04_saltlake_cultural_pavilion)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave3_w3_01_mall_plaza_4f",
+      "zh": "四层商业综合体建筑母模 (W3-01)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave3/W3_01_mall_plaza_4f_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave3/W3_01_mall_plaza_4f_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W3_01_mall_plaza_4f)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave3_w3_02_cbd_office_10f",
+      "zh": "十层商务办公塔楼母模 (W3-02)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave3/W3_02_cbd_office_10f_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave3/W3_02_cbd_office_10f_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W3_02_cbd_office_10f)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave3_w3_03_industrial_factory",
+      "zh": "工业园区标准厂房母模 (W3-03)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave3/W3_03_industrial_factory_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave3/W3_03_industrial_factory_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1165,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W3_03_industrial_factory)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "lm.wave3_w3_04_hedong_grand_theater",
+      "zh": "河东大剧院核心地标母模 (W3-04)",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave3/W3_04_hedong_grand_theater_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave3/W3_04_hedong_grand_theater_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W3_04_hedong_grand_theater)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave4_w4_01_jinnan_courtyard",
+      "zh": "晋南传统合院建筑母模 (W4-01)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave4/W4_01_jinnan_courtyard_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave4/W4_01_jinnan_courtyard_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1152,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W4_01_jinnan_courtyard)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave4_w4_02_civic_hospital_6f",
+      "zh": "六层综合医院建筑母模 (W4-02)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave4/W4_02_civic_hospital_6f_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave4/W4_02_civic_hospital_6f_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 4980,
+        "lo": 1170,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W4_02_civic_hospital_6f)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave4_w4_03_gas_ev_station",
+      "zh": "加油充换电站场馆母模 (W4-03)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave4/W4_03_gas_ev_station_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave4/W4_03_gas_ev_station_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1143,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W4_03_gas_ev_station)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "lm.wave4_w4_04_park_octagon_pavilion",
+      "zh": "园林八角亭地标母模 (W4-04)",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave4/W4_04_park_octagon_pavilion_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave4/W4_04_park_octagon_pavilion_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 3664,
+        "lo": 852,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W4_04_park_octagon_pavilion)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave5_w5_01_newres_gate_house",
+      "zh": "新住区门卫大门建筑母模 (W5-01)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave5/W5_01_newres_gate_house_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave5/W5_01_newres_gate_house_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1147,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W5_01_newres_gate_house)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave5_w5_02_highway_toll_gate",
+      "zh": "高速收费站大棚母模 (W5-02)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave5/W5_02_highway_toll_gate_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave5/W5_02_highway_toll_gate_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1129,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W5_02_highway_toll_gate)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave5_w5_03_agri_greenhouse",
+      "zh": "农田连栋温室大棚母模 (W5-03)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave5/W5_03_agri_greenhouse_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave5/W5_03_agri_greenhouse_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5328,
+        "lo": 1062,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W5_03_agri_greenhouse)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave5_w5_04_construction_site_kit",
+      "zh": "工地塔吊围挡施工套件 (W5-04)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave5/W5_04_construction_site_kit_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave5/W5_04_construction_site_kit_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 4973,
+        "lo": 1004,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W5_04_construction_site_kit)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave6_w6_01_old_balcony_cage",
+      "zh": "老旧防盗网外挂组件 (W6-01)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave6/W6_01_old_balcony_cage_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave6/W6_01_old_balcony_cage_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 4238,
+        "lo": 995,
+        "other": null
+      },
+      "draws": 1,
+      "textures": [],
+      "lod_m": "InstancedMesh N0 核心内",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W6_01_old_balcony_cage)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave6_w6_02_uv_roof_steel",
+      "zh": "屋顶钢结构棚架外挂组件 (W6-02)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave6/W6_02_uv_roof_steel_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave6/W6_02_uv_roof_steel_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 4356,
+        "lo": 1023,
+        "other": null
+      },
+      "draws": 1,
+      "textures": [],
+      "lod_m": "InstancedMesh N0 核心内",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W6_02_uv_roof_steel)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave6_w6_03_shop_sign_awning",
+      "zh": "沿街商铺雨棚招牌外挂组件 (W6-03)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave6/W6_03_shop_sign_awning_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave6/W6_03_shop_sign_awning_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 1130,
+        "lo": 265,
+        "other": null
+      },
+      "draws": 1,
+      "textures": [],
+      "lod_m": "InstancedMesh N0 核心内",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W6_03_shop_sign_awning)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave6_w6_04_old_ac_unit",
+      "zh": "老式外立面空调外机组件 (W6-04)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave6/W6_04_old_ac_unit_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave6/W6_04_old_ac_unit_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 1808,
+        "lo": 424,
+        "other": null
+      },
+      "draws": 1,
+      "textures": [],
+      "lod_m": "InstancedMesh N0 核心内",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W6_04_old_ac_unit)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "lm.wave7_w7_01_sp_chishenmiao",
+      "zh": "池神庙核心古建地标母模 (W7-01)",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave7/W7_01_sp_chishenmiao_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave7/W7_01_sp_chishenmiao_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W7_01_sp_chishenmiao)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "lm.wave7_w7_02_sp_gujie_kit",
+      "zh": "盬街核心文旅街区套件 (W7-02)",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave7/W7_02_sp_gujie_kit_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave7/W7_02_sp_gujie_kit_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W7_02_sp_gujie_kit)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "lm.wave7_w7_03_sp_saltlake_deck",
+      "zh": "盐湖观景水榭挑台套件 (W7-03)",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave7/W7_03_sp_saltlake_deck_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave7/W7_03_sp_saltlake_deck_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 3532,
+        "lo": 830,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W7_03_sp_saltlake_deck)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "lm.wave7_w7_04_sp_guandimiao",
+      "zh": "解州关帝庙核心建筑套件 (W7-04)",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave7/W7_04_sp_guandimiao_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave7/W7_04_sp_guandimiao_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 5000,
+        "lo": 1175,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "LOD0 110m / LOD1 520m (地标 950m)",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W7_04_sp_guandimiao)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave8_w8_01_old_stair_entry",
+      "zh": "老小区单元楼梯入口构件 (W8-01)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave8/W8_01_old_stair_entry_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave8/W8_01_old_stair_entry_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 328,
+        "lo": 77,
+        "other": null
+      },
+      "draws": 1,
+      "textures": [],
+      "lod_m": "InstancedMesh N0 核心内",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W8_01_old_stair_entry)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave8_w8_02_uv_alley_kit",
+      "zh": "城中村背街小巷杂物套件 (W8-02)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave8/W8_02_uv_alley_kit_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave8/W8_02_uv_alley_kit_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 944,
+        "lo": 221,
+        "other": null
+      },
+      "draws": 1,
+      "textures": [],
+      "lod_m": "InstancedMesh N0 核心内",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W8_02_uv_alley_kit)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave8_w8_03_fu_bench",
+      "zh": "城区休憩长椅市政构件 (W8-03)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave8/W8_03_fu_bench_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave8/W8_03_fu_bench_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 524,
+        "lo": 123,
+        "other": null
+      },
+      "draws": 1,
+      "textures": [],
+      "lod_m": "InstancedMesh N0 核心内",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W8_03_fu_bench)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave8_w8_04_new_podium_balcony",
+      "zh": "现代裙楼与悬挑阳台构件 (W8-04)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave8/W8_04_new_podium_balcony_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave8/W8_04_new_podium_balcony_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 406,
+        "lo": 95,
+        "other": null
+      },
+      "draws": 1,
+      "textures": [],
+      "lod_m": "InstancedMesh N0 核心内",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W8_04_new_podium_balcony)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "bm.wave8_w8_05_new_roof_crown",
+      "zh": "高层屋顶装饰冠构架 (W8-05)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "72da226",
+      "flag": null,
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/wave8/W8_05_new_roof_crown_hero.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/wave8/W8_05_new_roof_crown_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "app/src/modules/wave1_hero_buildings.js: Wave1-8 opt_v22_clean Meshopt GLB，W6/W8 实例化绘制，其余 3 级 THREE.LOD (0..110m LOD0 / 110..520m LOD1)",
+      "tris": {
+        "hi": 312,
+        "lo": 73,
+        "other": null
+      },
+      "draws": 1,
+      "textures": [],
+      "lod_m": "InstancedMesh N0 核心内",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "Wave 1-8 opt_v22_clean 运城主城建筑与构件包（G 助理产线输出，已合入 main）"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "72da226",
+          "what": "主分支 Wave1-8 opt_v22_clean 资产补齐正式台账登记 (W8_05_new_roof_crown)"
+        }
+      ],
+      "next": "按 S4/S5 规划持续完善外立面与城区覆盖"
+    },
+    {
+      "id": "tex.window_interior_10d_comm",
+      "zh": "10D 运城商圈办公盬街夜景 4x4 室内视差图集",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/city-phase2-night-commerce-skyline",
+      "commit": "efcbde7",
+      "flag": "?iwin10d=0 关闭",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/tex/windows/comm_interior_night.webp",
+          "functions": []
+        },
+        {
+          "path": "app/src/windows.js",
+          "functions": [
+            "interiorWindows"
+          ]
+        }
+      ],
+      "impl_note": "app/src/windows.js 懒加载 10D 4x4 夜景室内图集并按楼层/平面哈希映射视差深房间 (?iwin10d=0 回落程序室内)",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/windows/comm_interior_night.webp",
+          "slot": "interior_night_4x4",
+          "size": 1024,
+          "bytes": 203216,
+          "licence": "MIT (G10-10D project asset)"
+        }
+      ],
+      "lod_m": "按 windows.js far LOD 自动切换均值",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G10-10D yuncheng_night_lighting_spec.json 4x4 昼夜像素对齐视差窗景图集规范"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "efcbde7",
+          "what": "接入 10D 运城夜景 4x4 室内视差窗景图集并替代程序噪点房间"
+        }
+      ],
+      "next": "按白昼反光效果评估是否联动日间图集"
+    },
+    {
+      "id": "tex.window_interior_10d_res",
+      "zh": "10D 运城住宅夜景 4x4 室内视差图集",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/city-phase2-night-commerce-skyline",
+      "commit": "efcbde7",
+      "flag": "?iwin10d=0 关闭",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/tex/windows/res_interior_night.webp",
+          "functions": []
+        },
+        {
+          "path": "app/src/windows.js",
+          "functions": [
+            "interiorWindows"
+          ]
+        }
+      ],
+      "impl_note": "app/src/windows.js 懒加载 10D 4x4 夜景室内图集并按楼层/平面哈希映射视差深房间 (?iwin10d=0 回落程序室内)",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/tex/windows/res_interior_night.webp",
+          "slot": "interior_night_4x4",
+          "size": 1024,
+          "bytes": 146698,
+          "licence": "MIT (G10-10D project asset)"
+        }
+      ],
+      "lod_m": "按 windows.js far LOD 自动切换均值",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G10-10D yuncheng_night_lighting_spec.json 4x4 昼夜像素对齐视差窗景图集规范"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "efcbde7",
+          "what": "接入 10D 运城夜景 4x4 室内视差窗景图集并替代程序噪点房间"
+        }
+      ],
+      "next": "按白昼反光效果评估是否联动日间图集"
+    },
+    {
+      "id": "rd.viaducts_3d",
+      "zh": "运城 3D 高架桥与立交路灯系统",
+      "category": "道路",
+      "version": "v2",
+      "status": "live_main",
+      "branch": "feat/city-phase2-night-commerce-skyline",
+      "commit": "efcbde7",
+      "flag": "默认开（?via=0 回退）",
+      "live_version": "v2",
+      "sources": [
+        {
+          "path": "app/src/modules/viaducts.js",
+          "functions": [
+            "initViaducts"
+          ]
+        },
+        {
+          "path": "app/src/modules/lightpool.js",
+          "functions": [
+            "addLampPool"
+          ]
+        },
+        {
+          "path": "app/public/data/viaducts.json",
+          "functions": []
+        }
+      ],
+      "impl_note": "PR #38 合入 3D 高架桥桥面/匝道/护栏/路灯，Phase 2 接入桥面高程钳制 addLampPool 夜间路灯光斑",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "策略": "分段程序化网格流式装配 + InstancedMesh 桥灯与光斑"
+        }
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": "按 chunk 距离流式加载与裁剪",
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "app/public/data/viaducts.json：盐湖区核心高架与立交矢量走廊",
+        "Phase 2 (efcbde7)：按 cell.key 去重，沿桥面高程 ly-0.86 投放暖光斑"
+      ],
+      "gaps": [
+        "2060S 实拍验图对比高架夜间光斑前/后"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "8cbb5d9",
+          "what": "PR #38 合入 3D 高架桥几何、匝道连接与护栏性能优化"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-15",
+          "commit": "efcbde7",
+          "what": "Phase 2 将高架桥路灯接入 lightpool.js 夜间地面/桥面光斑"
+        }
+      ],
+      "next": "2060S p2_02 同机位实拍验图后随 Phase 2 分支并入主线"
+    },
+    {
+      "id": "fu.shop_signs_9d",
+      "zh": "9D 运城分街区 200 条本土商铺招牌",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/city-phase2-night-commerce-skyline",
+      "commit": "efcbde7",
+      "flag": "默认开启",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/storefronts.js",
+          "functions": [
+            "classifyCorridor",
+            "pickCorridorSign",
+            "init"
+          ]
+        },
+        {
+          "path": "app/public/data/yanhu_shop_signs_200.json",
+          "functions": []
+        }
+      ],
+      "impl_note": "按 5 类运城街区走廊（老街餐饮/现代商圈/生活居住/文教办公/工业医药）确定性选配 200 条无真实商标招匾，支持副标题换行与夜间自发光联动",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "数据集": "200 条（5 街区×40 条）"
+        }
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务9D 产出：67,836 B 去敏本土商铺文案与配色库"
+      ],
+      "gaps": [
+        "待 2060S p2_03 实拍核对夜间自发光色温与街区区分度"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "efcbde7",
+          "what": "接入 yanhu_shop_signs_200.json 与 storefronts.js 分街区选配与双行渲染"
+        }
+      ],
+      "next": "2060S 实拍验证商圈与老街招牌视觉差异"
+    },
+    {
+      "id": "bm.s3_10e_anchors",
+      "zh": "10E 脱敏清洗公园/小区/雨棚/车棚 625 处锚点包",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/city-phase2-night-commerce-skyline",
+      "commit": "efcbde7",
+      "flag": "默认开启",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "initS3Campus"
+          ]
+        },
+        {
+          "path": "app/public/data/s3_campus_pack.json",
+          "functions": []
+        },
+        {
+          "path": "tools/city/merge_10e_anchors.mjs",
+          "functions": []
+        }
+      ],
+      "impl_note": "在 S3-M1 既有 266 处锚点基础上，经路网净空/建筑碰撞/南风禁区校验与去 source_poi_id 清洗后合并 359 处 10E 锚点，总计 625 处且包体控制在 <=0.7 MB",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "总锚点": "625（原 266 + 10E 359）"
+        }
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "分布：estate_gate 96 / park_pavilion_set 26 / ebike_shed 61 / unit_canopy 61 / estate_wall_4m 362 / school_gate_court 19"
+      ],
+      "gaps": [
+        "待 2060S p2_04 实拍复核小区大门/围墙地面贴合"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "efcbde7",
+          "what": "运行 merge_10e_anchors.mjs 合并清洗后 359 处 10E 锚点并通过 s3campus.test.js 5/5 测试"
+        }
+      ],
+      "next": "2060S 实拍验图核对围墙、雨棚与公园亭贴地情况"
+    },
+    {
+      "id": "bm.highrise_skyline_10f",
+      "zh": "10F 盐湖区核心高层真层数天际线校准",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/city-phase2-night-commerce-skyline",
+      "commit": "efcbde7",
+      "flag": "默认开启（?hr10f=0 回退）",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/highrise_skyline.js",
+          "functions": [
+            "isHighrise10fEnabled",
+            "initHighriseSkyline"
+          ]
+        },
+        {
+          "path": "app/public/data/highrise_skyline_10f.json",
+          "functions": []
+        },
+        {
+          "path": "tools/city/calibrate_highrise_10f.mjs",
+          "functions": []
+        }
+      ],
+      "impl_note": "依据 10F 双轨真层数表校准 N0 12 栋楼高（facades 数量不变），并在 N0 外圈实例化生成 87 栋真高度高层轮廓塔楼（29,999 B 零隐私数据）",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "校准栋数": "N0 12 栋 + 外圈 87 栋高层"
+        }
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10F 双轨表校准；钟楼 200 m 范围内严格过滤以保护门禁基准视角"
+      ],
+      "gaps": [
+        "待 2060S p2_05 实拍城市天际线与 p2_06 钟楼零偏移验图"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "efcbde7",
+          "what": "生成 highrise_skyline_10f.json 并接入 HighriseSkylineRoot 与 FarLOD 隔离"
+        }
+      ],
+      "next": "2060S 验证 p2_05 天际线提升与 p2_06 钟楼画面差异 <2%"
+    },
+    {
+      "id": "bm.f1_b03533_sample",
+      "zh": "F1 历史单栋实验楼 B03533 v5 (已归档分支)",
+      "category": "建筑模块",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "origin/feat/f1-b03533-current-main-1211",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "impl_note": "全仓库 170 远端分支盘点唯一未入 main 建筑 GLB：app/public/models/f1/B03533_sample_v5.glb（PR #32 归档），已被 Wave 1-8 与 S4/S5 体系替代",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "仅保留于远端归档分支 feat/f1-b03533-current-main-1211，不合入主干"
+      ],
+      "gaps": [
+        "已由 Wave1-8 与 10A/9C 接替"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "全仓 170 分支盘点补录历史实验建筑 B03533_sample_v5.glb"
+        }
+      ],
+      "next": "仅作历史归档留痕，无需迁移"
+    },
+    {
+      "id": "tex.brick_wall_10_ref",
+      "zh": "红砖墙实拍对比基准贴图组 (real-vs-render 分支)",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "origin/real-vs-render-colour",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "impl_note": "远端分支 real-vs-render-colour 中的 3 张 brick_wall_10_{0,1,2}.jpg 实拍采样对照图，已转为线上一体化青砖/红砖 WebP 材质",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "全仓 170 分支盘点独有实拍对照源图"
+      ],
+      "gaps": [
+        "无需上线，仅作色度对照参考"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "全仓 170 分支盘点补录 real-vs-render-colour 对照贴图"
+        }
+      ],
+      "next": "保留分支历史溯源即可"
+    },
+    {
+      "id": "tex.legacy_m3_png_archive",
+      "zh": "M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "origin/main~historical",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "impl_note": "早期分支中的 3 张原 PNG（yuncheng_asphalt_road_markings_manhole_1024_ai.png / facade_decals / street_trees）及 7 个旧 JS 原型模块（bldgwin/civicbuildings/roadbake/winlight/quality/terrain1/vclouds），主干已全面 WebP 化与模块化重构",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "主干对应替代：tex.city_asphalt_manhole / tex.ground_decals_ai / parkveg 写实贴图"
+      ],
+      "gaps": [
+        "历史原文件仅留存于早期分支，禁止回流主线以免包体膨胀"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "全仓 170 分支盘点确认均已 WebP 化或模块化替换并归档登记"
+        }
+      ],
+      "next": "维持当前主线 WebP 实现，不再启用旧 PNG"
+    },
+    {
+      "id": "lm.10a_yudu_park_gate",
+      "zh": "10A 禹都公园主大门牌楼+水景廊亭",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 6688,
+        "lo": 1336,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 29.6,
+        "h": 9.72,
+        "d": 8.0
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10A 交付（lod0 380.7 KB / lod1 292.6 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
+      ],
+      "gaps": [
+        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "S4 核对真实坐落朝向后压缩接入城区",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "lm.10a_central_hospital",
+      "zh": "10A 运城中心医院主楼",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 3048,
+        "lo": 608,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 38.0,
+        "h": 48.9,
+        "d": 22.4
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10A 交付（lod0 284.0 KB / lod1 255.2 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
+      ],
+      "gaps": [
+        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "S4 核对真实坐落朝向后压缩接入城区",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "lm.10a_yuncheng_school",
+      "zh": "10A 运城/康杰中学主教学楼",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 4224,
+        "lo": 844,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 42.0,
+        "h": 27.02,
+        "d": 20.6
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10A 交付（lod0 300.7 KB / lod1 262.7 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
+      ],
+      "gaps": [
+        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "S4 核对真实坐落朝向后压缩接入城区",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "lm.10a_commercial_mall",
+      "zh": "10A 星河/吾悦商业综合体",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 2016,
+        "lo": 402,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 44.0,
+        "h": 25.78,
+        "d": 26.3
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10A 交付（lod0 266.7 KB / lod1 249.7 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
+      ],
+      "gaps": [
+        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "S4 核对真实坐落朝向后压缩接入城区",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "lm.10a_gujie_archway_kit",
+      "zh": "10A 盬街仿古木构牌坊+门楼套件",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 5424,
+        "lo": 1084,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 20.7,
+        "h": 11.22,
+        "d": 6.2
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10A 交付（lod0 334.6 KB / lod1 281.1 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
+      ],
+      "gaps": [
+        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "S4 核对真实坐落朝向后压缩接入城区",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "lm.10a_saltlake_east_gate",
+      "zh": "10A 盐湖景区东侧入口牌楼+驿站",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 4472,
+        "lo": 894,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 32.0,
+        "h": 9.37,
+        "d": 12.25
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10A 交付（lod0 316.0 KB / lod1 271.9 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
+      ],
+      "gaps": [
+        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "S4 核对真实坐落朝向后压缩接入城区",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "fu.10c_parcel_locker",
+      "zh": "10C 小区无商标智能快递柜",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 72,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 3.3,
+        "h": 2.27,
+        "d": 0.96
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（84.5 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "待按人行道与小区门口锚点接入实例化"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "fu.10c_shared_bike_dock",
+      "zh": "10C 共享电驴/单车停车排架",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 388,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 3.4,
+        "h": 1.2,
+        "d": 0.42
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（90.3 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "待按人行道与小区门口锚点接入实例化"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "fu.10c_ac_outdoor_unit",
+      "zh": "10C 老城空调外机与护罩",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 104,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 0.94,
+        "h": 0.73,
+        "d": 0.59
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（85.2 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "扇叶共享 Trim UV 贴图错位待微调后上线"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "fu.10c_power_transformer",
+      "zh": "10C 市政箱式变电站/配电箱",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 96,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 2.52,
+        "h": 2.4,
+        "d": 1.62
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（84.9 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "箱门共享 Trim UV 贴图错位待微调后上线"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "fu.10c_fire_hydrant_cn",
+      "zh": "10C 国标地上式红色消火栓",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 364,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 0.48,
+        "h": 0.92,
+        "d": 0.48
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（90.5 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "待按人行道与小区门口锚点接入实例化"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "fu.10c_bench_bin_combo",
+      "zh": "10C 站台组合座椅与分类垃圾桶",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 180,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 2.65,
+        "h": 1.0,
+        "d": 0.48
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（86.4 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "待按人行道与小区门口锚点接入实例化"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "fu.10c_curb_bollard_set",
+      "zh": "10C 花岗岩车止石与防撞柱组",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 616,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 2.3,
+        "h": 0.86,
+        "d": 0.5
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（95.3 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "石墩共享 Trim UV 贴图错位待微调后上线"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "fu.10c_street_kiosk",
+      "zh": "10C 街角无商标便民服务亭",
+      "category": "小摆件",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 120,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 3.3,
+        "h": 2.64,
+        "d": 2.6
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（85.4 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "待按人行道与小区门口锚点接入实例化"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        }
+      ],
+      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+    },
+    {
+      "id": "bm.9c_modular_house_kit",
+      "zh": "9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)",
+      "category": "建筑模块",
+      "version": "v3",
+      "status": "branch_only",
+      "branch": "drive:G/out/s5_modular_house_kit_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "8件LOD0合计": "17,608 tris",
+          "8件LOD1合计": "1,116 tris"
+        }
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务9C (kit_specs_v3.json): 16 GLBs (Meshopt+WebP, zip 3,375.4 KB)",
+        "80s 红砖(3872/216)、90s 灰预制(3820/192)、00s 白瓷砖(3102/80)、10s 真石漆(2520/72)、现代幕墙(608/144)、老城商铺(674/80)、郊区自建(788/180)、屋顶阳台件(224/152)"
+      ],
+      "gaps": [
+        "s5_kit_v3_qa_sheet.jpg 目检通过，待 S5 阶段接入 7 大谱系程序化拼装"
+      ],
+      "history": [
+        {
+          "v": "v3",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 9C kit_specs_v3.json 全量盘点建档"
+        }
+      ],
+      "next": "S5 阶段按街区建筑年代谱系动态实例化装配"
+    },
+    {
+      "id": "tex.9f_seamless_pbr_kit",
+      "zh": "9F S5 运城写实四边无缝 PBR 贴图组 (7套×1024 WebP)",
+      "category": "纹理图集",
+      "version": "v2",
+      "status": "branch_only",
+      "branch": "drive:G/out/s5_seamless_pbr_tex_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "套数": "7 套 × 3 通道 (albedo/normal/roughness)"
+        }
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务9F (manifest_v2.json): 1024×1024 WebP 四边无缝 PBR 贴图包",
+        "包含：jinnan_weathered_blue_brick / era8090_pebble_dash / era2000_white_ceramic_tile / north_summer_dusty_asphalt / yanhu_salt_crust_mud / oldtown_shutter_dado / night_warm_curtain_windows"
+      ],
+      "gaps": [
+        "tiling_qa_v2.png 接缝与物理粗糙度目检通过，待按 S5 模块化墙面材质接入"
+      ],
+      "history": [
+        {
+          "v": "v2",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 9F manifest_v2.json 验收补录进总台账"
+        }
+      ],
+      "next": "S5 接入 9C 建筑母模与老城立面材质替换"
+    },
+    {
+      "id": "tex.window_interior_10d_day",
+      "zh": "10D 运城昼间 4x4 室内视差窗景备份图集 (住宅+商圈)",
+      "category": "纹理图集",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "drive:G/out/s5_window_interior_night_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "res_interior_day.webp (149,812 B) + comm_interior_day.webp (206,180 B)",
+        "与夜间版 res_interior_night.webp / comm_interior_night.webp 格位像素级严丝合缝"
+      ],
+      "gaps": [
+        "主线当前已启用夜间亮灯图集供夜间视差渲染，昼间版留存云盘作日照反射补充"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10D 昼间 4x4 图集补录归档"
+        }
+      ],
+      "next": "后续可按需接入昼夜混合窗反射通道"
     }
   ],
   "withdrawn": [

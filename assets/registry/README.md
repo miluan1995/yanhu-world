@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-13 CST (modkit-withdraw-1) · 共 124 个资产 · main f887184
+更新: 2026-12-16 · 共 183 个资产 · main f887184
 
-按类别: 小摆件 23 · 树木 18 · 建筑模块 17 · 纹理图集 16 · 道路断面 12 · 公共载具 12 · 特色建筑 9 · 地面 5 · 行人 4 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 工具 1
+按类别: 建筑模块 47 · 小摆件 32 · 特色建筑 22 · 纹理图集 22 · 树木 18 · 道路断面 12 · 公共载具 12 · 地面 5 · 行人 4 · 道路 3 · 天空 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 62 · main 上 flag 后（默认关） 29 · 仅分支 21 · 缺口 11 · 研究/未过 1
+按状态: main 已上线 101 · 仅分支 41 · main 上 flag 后（默认关） 29 · 缺口 11 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -27,6 +27,16 @@
 | [城市铺装灰（规划地面）](mat.paving_grey.md) `mat.paving_grey` | 地面 | v2 | 仅分支 | city-ground-g4-r1 / 默认开（?g4=0 关；city/ 与 city_p/ 两套瓦片均以 CITY_G4=1 构建） | — | R2: 道路/地块边界裁切（步行道/路缘带）; 实拍照片复核颜色; 评估默认开 |
 | [草地底色（规划地面）](mat.turf.md) `mat.turf` | 地面 | v1 | 仅分支 | city-ground-g4-1 / 默认开（?g4=0 关；city/ 与 city_p/ 两套瓦片均以 CITY_G4=1 构建） | — | R1: 与 ve.turf 草叶衔接; 实拍照片复核颜色 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | 仅分支 | sky-1e / ?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0) | — | F1 s2apfix gate |
+| [10C 老城空调外机与护罩](fu.10c_ac_outdoor_unit.md) `fu.10c_ac_outdoor_unit` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 104 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [10C 站台组合座椅与分类垃圾桶](fu.10c_bench_bin_combo.md) `fu.10c_bench_bin_combo` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 180 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [10C 花岗岩车止石与防撞柱组](fu.10c_curb_bollard_set.md) `fu.10c_curb_bollard_set` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 616 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [10C 国标地上式红色消火栓](fu.10c_fire_hydrant_cn.md) `fu.10c_fire_hydrant_cn` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 364 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [10C 小区无商标智能快递柜](fu.10c_parcel_locker.md) `fu.10c_parcel_locker` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 72 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [10C 市政箱式变电站/配电箱](fu.10c_power_transformer.md) `fu.10c_power_transformer` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 96 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [10C 共享电驴/单车停车排架](fu.10c_shared_bike_dock.md) `fu.10c_shared_bike_dock` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 388 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | 仅分支 | drive:G/out/s5_modular_house_kit_v1 / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | S5 阶段按街区建筑年代谱系动态实例化装配 |
+| [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
 | [S3 电动车棚](bm.s3_ebike_shed.md) `bm.s3_ebike_shed` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 932 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
 | [S3 小区大门](bm.s3_estate_gate.md) `bm.s3_estate_gate` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 856 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
 | [S3 小区围墙 4 m 段](bm.s3_estate_wall_4m.md) `bm.s3_estate_wall_4m` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 672 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
@@ -34,12 +44,22 @@
 | [S3 校门与门前广场](bm.s3_school_gate_court.md) `bm.s3_school_gate_court` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 732 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
 | [S3 单元门雨棚](bm.s3_unit_canopy.md) `bm.s3_unit_canopy` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 724 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
+| [10A 运城中心医院主楼](lm.10a_central_hospital.md) `lm.10a_central_hospital` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 3048 / 608 | S4 核对真实坐落朝向后压缩接入城区 |
+| [10A 星河/吾悦商业综合体](lm.10a_commercial_mall.md) `lm.10a_commercial_mall` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 2016 / 402 | S4 核对真实坐落朝向后压缩接入城区 |
+| [10A 盬街仿古木构牌坊+门楼套件](lm.10a_gujie_archway_kit.md) `lm.10a_gujie_archway_kit` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 5424 / 1084 | S4 核对真实坐落朝向后压缩接入城区 |
+| [10A 盐湖景区东侧入口牌楼+驿站](lm.10a_saltlake_east_gate.md) `lm.10a_saltlake_east_gate` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 4472 / 894 | S4 核对真实坐落朝向后压缩接入城区 |
+| [10A 禹都公园主大门牌楼+水景廊亭](lm.10a_yudu_park_gate.md) `lm.10a_yudu_park_gate` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 6688 / 1336 | S4 核对真实坐落朝向后压缩接入城区 |
+| [10A 运城/康杰中学主教学楼](lm.10a_yuncheng_school.md) `lm.10a_yuncheng_school` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 4224 / 844 | S4 核对真实坐落朝向后压缩接入城区 |
 | [运城盐湖国际机场航站楼（可步入出发大厅）](lm.airport.md) `lm.airport` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 26308 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城博物馆（可步入室内外一体）](lm.museum.md) `lm.museum` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 56392 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [南风广场主雕塑](lm.nanfeng.md) `lm.nanfeng` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 5396 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城北站（可步入室内外一体）](lm.north_station.md) `lm.north_station` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 43664 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城站 + 站前关公雕塑广场（可步入候车室）](lm.station.md) `lm.station` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 30718 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城万达广场（可步入三层商业综合体）](lm.wanda.md) `lm.wanda` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 30878 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
+| [9F S5 运城写实四边无缝 PBR 贴图组 (7套×1024 WebP)](tex.9f_seamless_pbr_kit.md) `tex.9f_seamless_pbr_kit` | 纹理图集 | v2 | 仅分支 | drive:G/out/s5_seamless_pbr_tex_v1 / 默认 | 套数 7 套 × 3 通道 (albedo/normal/roughness) | S5 接入 9C 建筑母模与老城立面材质替换 |
+| [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
+| [M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)](tex.legacy_m3_png_archive.md) `tex.legacy_m3_png_archive` | 纹理图集 | v1 | 仅分支 | origin/main~historical / 默认 | — | 维持当前主线 WebP 实现，不再启用旧 PNG |
+| [10D 运城昼间 4x4 室内视差窗景备份图集 (住宅+商圈)](tex.window_interior_10d_day.md) `tex.window_interior_10d_day` | 纹理图集 | v1 | 仅分支 | drive:G/out/s5_window_interior_night_v1 / 默认 | — | 后续可按需接入昼夜混合窗反射通道 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
 | [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
@@ -84,6 +104,7 @@
 | [花箱](fu.planter.md) `fu.planter` | 小摆件 | v1 | main 已上线 | main / 默认 | 60 / 12 | — |
 | [市政隔离护栏](fu.rail_median.md) `fu.rail_median` | 小摆件 | v1 | main 已上线 | main / 默认 | 584 / 36 | det-prop R3 减面 |
 | [人行道护栏](fu.rail_ped.md) `fu.rail_ped` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 216 / 24 | 已合 main (?kitv=2 下 bar 0.13; ?propd=1 默认关); 110 mm 净距近景待验 |
+| [9D 运城分街区 200 条本土商铺招牌](fu.shop_signs_9d.md) `fu.shop_signs_9d` | 小摆件 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开启 | 数据集 200 条（5 街区×40 条） | 2060S 实拍验证商圈与老街招牌视觉差异 |
 | [悬臂指路标志](fu.sign_F.md) `fu.sign_F` | 小摆件 | v1 | main 已上线 | main / 默认 | 140 / 26 | — |
 | [单柱标志](fu.sign_post.md) `fu.sign_post` | 小摆件 | v1 | main 已上线 | main / 默认 | 136 / 40 | — |
 | [悬臂信号灯](fu.signal_cantilever.md) `fu.signal_cantilever` | 小摆件 | v1 | main 已上线 | main / 默认 | 100 / 24 | — |
@@ -98,12 +119,47 @@
 | [防盗窗](bm.burglar_bar.md) `bm.burglar_bar` | 建筑模块 | v1.1 | main 已上线 | main / 默认 | 0 / 0 | det-bldg-1 R2: round(W/0.11) 栏 Ø20 + 阴影副本; 背街/老楼 0.15 m 笼 InstancedMesh ≤300 tris/窗, +1 draw |
 | [立面杂物(落水管/招牌/雨棚/电线)](bm.clutter.md) `bm.clutter` | 建筑模块 | v1 | main 已上线 | main / 默认 | — | — |
 | [楼层带/滴水](bm.floor_band.md) `bm.floor_band` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
+| [10F 盐湖区核心高层真层数天际线校准](bm.highrise_skyline_10f.md) `bm.highrise_skyline_10f` | 建筑模块 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开启（?hr10f=0 回退） | 校准栋数 N0 12 栋 + 外圈 87 栋高层 | 2060S 验证 p2_05 天际线提升与 p2_06 钟楼画面差异 <2% |
 | [屋顶部件](bm.roof_kit.md) `bm.roof_kit` | 建筑模块 | v1 | main 已上线 | main / 默认 | — | — |
+| [10E 脱敏清洗公园/小区/雨棚/车棚 625 处锚点包](bm.s3_10e_anchors.md) `bm.s3_10e_anchors` | 建筑模块 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开启 | 总锚点 625（原 266 + 10E 359） | 2060S 实拍验图核对围墙、雨棚与公园亭贴地情况 |
 | [底商门头](bm.shop_bay.md) `bm.shop_bay` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
+| [老城混合商住建筑母模 (W1-01)](bm.wave1_w1_01_oldtown_mixed.md) `bm.wave1_w1_01_oldtown_mixed` | 建筑模块 | v1 | main 已上线 | main / 默认 | 4999 / 1050 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [盬街三层仿古商铺建筑母模 (W1-02)](bm.wave1_w1_02_gujie_3f.md) `bm.wave1_w1_02_gujie_3f` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [老城区六层红砖住宅母模 (W1-03)](bm.wave1_w1_03_oldres_6f_brick.md) `bm.wave1_w1_03_oldres_6f_brick` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1050 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [老城区五层坡顶住宅母模 (W1-04)](bm.wave1_w1_04_oldres_5f_pitched.md) `bm.wave1_w1_04_oldres_5f_pitched` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1237 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [城郊三层村居建筑母模 (W2-01)](bm.wave2_w2_01_village_3f.md) `bm.wave2_w2_01_village_3f` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [新城区十二层塔楼住宅母模 (W2-02)](bm.wave2_w2_02_newres_12f_tower.md) `bm.wave2_w2_02_newres_12f_tower` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [科教医疗公建母模 (W2-03)](bm.wave2_w2_03_civic_school_hospital.md) `bm.wave2_w2_03_civic_school_hospital` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [四层商业综合体建筑母模 (W3-01)](bm.wave3_w3_01_mall_plaza_4f.md) `bm.wave3_w3_01_mall_plaza_4f` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [十层商务办公塔楼母模 (W3-02)](bm.wave3_w3_02_cbd_office_10f.md) `bm.wave3_w3_02_cbd_office_10f` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [工业园区标准厂房母模 (W3-03)](bm.wave3_w3_03_industrial_factory.md) `bm.wave3_w3_03_industrial_factory` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1165 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [晋南传统合院建筑母模 (W4-01)](bm.wave4_w4_01_jinnan_courtyard.md) `bm.wave4_w4_01_jinnan_courtyard` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1152 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [六层综合医院建筑母模 (W4-02)](bm.wave4_w4_02_civic_hospital_6f.md) `bm.wave4_w4_02_civic_hospital_6f` | 建筑模块 | v1 | main 已上线 | main / 默认 | 4980 / 1170 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [加油充换电站场馆母模 (W4-03)](bm.wave4_w4_03_gas_ev_station.md) `bm.wave4_w4_03_gas_ev_station` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1143 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [新住区门卫大门建筑母模 (W5-01)](bm.wave5_w5_01_newres_gate_house.md) `bm.wave5_w5_01_newres_gate_house` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1147 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [高速收费站大棚母模 (W5-02)](bm.wave5_w5_02_highway_toll_gate.md) `bm.wave5_w5_02_highway_toll_gate` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1129 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [农田连栋温室大棚母模 (W5-03)](bm.wave5_w5_03_agri_greenhouse.md) `bm.wave5_w5_03_agri_greenhouse` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5328 / 1062 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [工地塔吊围挡施工套件 (W5-04)](bm.wave5_w5_04_construction_site_kit.md) `bm.wave5_w5_04_construction_site_kit` | 建筑模块 | v1 | main 已上线 | main / 默认 | 4973 / 1004 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [老旧防盗网外挂组件 (W6-01)](bm.wave6_w6_01_old_balcony_cage.md) `bm.wave6_w6_01_old_balcony_cage` | 建筑模块 | v1 | main 已上线 | main / 默认 | 4238 / 995 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [屋顶钢结构棚架外挂组件 (W6-02)](bm.wave6_w6_02_uv_roof_steel.md) `bm.wave6_w6_02_uv_roof_steel` | 建筑模块 | v1 | main 已上线 | main / 默认 | 4356 / 1023 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [沿街商铺雨棚招牌外挂组件 (W6-03)](bm.wave6_w6_03_shop_sign_awning.md) `bm.wave6_w6_03_shop_sign_awning` | 建筑模块 | v1 | main 已上线 | main / 默认 | 1130 / 265 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [老式外立面空调外机组件 (W6-04)](bm.wave6_w6_04_old_ac_unit.md) `bm.wave6_w6_04_old_ac_unit` | 建筑模块 | v1 | main 已上线 | main / 默认 | 1808 / 424 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [老小区单元楼梯入口构件 (W8-01)](bm.wave8_w8_01_old_stair_entry.md) `bm.wave8_w8_01_old_stair_entry` | 建筑模块 | v1 | main 已上线 | main / 默认 | 328 / 77 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [城中村背街小巷杂物套件 (W8-02)](bm.wave8_w8_02_uv_alley_kit.md) `bm.wave8_w8_02_uv_alley_kit` | 建筑模块 | v1 | main 已上线 | main / 默认 | 944 / 221 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [城区休憩长椅市政构件 (W8-03)](bm.wave8_w8_03_fu_bench.md) `bm.wave8_w8_03_fu_bench` | 建筑模块 | v1 | main 已上线 | main / 默认 | 524 / 123 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [现代裙楼与悬挑阳台构件 (W8-04)](bm.wave8_w8_04_new_podium_balcony.md) `bm.wave8_w8_04_new_podium_balcony` | 建筑模块 | v1 | main 已上线 | main / 默认 | 406 / 95 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [高层屋顶装饰冠构架 (W8-05)](bm.wave8_w8_05_new_roof_crown.md) `bm.wave8_w8_05_new_roof_crown` | 建筑模块 | v1 | main 已上线 | main / 默认 | 312 / 73 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [法桐/悬铃木](ve.fatong.md) `ve.fatong` | 树木 | v1 | main 已上线 | main / 默认 | 900 / 40 | — |
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
 | [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v3 | main 已上线 | main / 默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移 | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |
+| [盐湖文化展馆地标母模 (W2-04)](lm.wave2_w2_04_saltlake_cultural_pavilion.md) `lm.wave2_w2_04_saltlake_cultural_pavilion` | 特色建筑 | v1 | main 已上线 | main / 默认 | 4884 / 1147 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [河东大剧院核心地标母模 (W3-04)](lm.wave3_w3_04_hedong_grand_theater.md) `lm.wave3_w3_04_hedong_grand_theater` | 特色建筑 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [园林八角亭地标母模 (W4-04)](lm.wave4_w4_04_park_octagon_pavilion.md) `lm.wave4_w4_04_park_octagon_pavilion` | 特色建筑 | v1 | main 已上线 | main / 默认 | 3664 / 852 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [池神庙核心古建地标母模 (W7-01)](lm.wave7_w7_01_sp_chishenmiao.md) `lm.wave7_w7_01_sp_chishenmiao` | 特色建筑 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [盬街核心文旅街区套件 (W7-02)](lm.wave7_w7_02_sp_gujie_kit.md) `lm.wave7_w7_02_sp_gujie_kit` | 特色建筑 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [盐湖观景水榭挑台套件 (W7-03)](lm.wave7_w7_03_sp_saltlake_deck.md) `lm.wave7_w7_03_sp_saltlake_deck` | 特色建筑 | v1 | main 已上线 | main / 默认 | 3532 / 830 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [解州关帝庙核心建筑套件 (W7-04)](lm.wave7_w7_04_sp_guandimiao.md) `lm.wave7_w7_04_sp_guandimiao` | 特色建筑 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [解州关帝庙建筑群](lm.xiezhou.md) `lm.xiezhou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [钟楼 (程序生成楼阁)](lm.zhonglou.md) `lm.zhonglou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [沥青/标线/井盖俯视图集（AI 自研）](tex.city_asphalt_manhole.md) `tex.city_asphalt_manhole` | 纹理图集 | v1 | main 已上线 | main / ?yctex=1 (默认关) | — | 确认 xs.road / xs.decal 是否立项; 图集其余部分是否用于 M3 路面 |
@@ -117,6 +173,8 @@
 | [污渍/井盖贴花](tex.decals.md) `tex.decals` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
 | [立面材质图集](tex.fac.md) `tex.fac` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
 | [街道材质图集](tex.kit.md) `tex.kit` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
+| [10D 运城商圈办公盬街夜景 4x4 室内视差图集](tex.window_interior_10d_comm.md) `tex.window_interior_10d_comm` | 纹理图集 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / ?iwin10d=0 关闭 | — | 按白昼反光效果评估是否联动日间图集 |
+| [10D 运城住宅夜景 4x4 室内视差图集](tex.window_interior_10d_res.md) `tex.window_interior_10d_res` | 纹理图集 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / ?iwin10d=0 关闭 | — | 按白昼反光效果评估是否联动日间图集 |
 | [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v5 | main 已上线 | main / 默认开 (defaults-on-1: R0 带亮度 + R1b 成簇草丛, 含 grass-2 视高草); 关闭 &gr4b=0 (或 ?gr4=0 / ?gr2=0) = 旧默认; ?gr4=1&gr4b=0 = 仅 R0; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl | 299280 / ? | 干草丛概率 under gr4b; 7.8 m 环外无草 |
 | [写实骨骼行人 长者](npc.rocketbox_elder.md) `npc.rocketbox_elder` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 6842 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [写实骨骼行人 学生](npc.rocketbox_student.md) `npc.rocketbox_student` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 8146 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
@@ -124,6 +182,7 @@
 | [写实骨骼行人 青年男](npc.rocketbox_youth_male.md) `npc.rocketbox_youth_male` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 7440 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v4 | main 已上线 | main / ?rd5=1 (默认关; &rd5t=iq 手机 2-tap) | — | 默认开评估 (12-shot 无破坏 + 用户眼看) ; 封条 R5+ |
 | [道路标线](mat.road_marks.md) `mat.road_marks` | 道路 | v2 | main 已上线 | main / ?rd3=1 (默认关) | — | road-3 亮度中性封条 |
+| [运城 3D 高架桥与立交路灯系统](rd.viaducts_3d.md) `rd.viaducts_3d` | 道路 | v2 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开（?via=0 回退） | 策略 分段程序化网格流式装配 + InstancedMesh 桥灯与光斑 | 2060S p2_02 同机位实拍验图后随 Phase 2 分支并入主线 |
 | [中心线/双黄线](xs.centre_line.md) `xs.centre_line` | 道路断面 | v1 | main 已上线 | main / 默认 | — | — |
 | [建筑前区铺装](xs.forecourt.md) `xs.forecourt` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [路缘石](xs.kerb.md) `xs.kerb` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 6 | — |
