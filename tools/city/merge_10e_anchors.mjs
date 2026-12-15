@@ -41,6 +41,39 @@ const KEEPOUTS = [
   [790.0, 822.0, 180.0],
 ];
 
+function bldgEdgeDist(px, pz) {
+  let md = 999;
+  for (const b of blds) {
+    const bp = b.p;
+    if (Math.abs(bp[0][0] - px) > 90 || Math.abs(bp[0][1] - pz) > 90) continue;
+    if (pip(px, pz, bp)) return -1;
+    for (let i = 0; i < bp.length; i++) {
+      const a = bp[i];
+      const c = bp[(i + 1) % bp.length];
+      const d = segDist(px, pz, a[0], a[1], c[0], c[1]);
+      if (d < md) md = d;
+    }
+  }
+  return md;
+}
+
+function hasDualSideClearance(x, z, yaw) {
+  const nx = Math.sin(yaw);
+  const nz = Math.cos(yaw);
+  const tx = Math.cos(yaw);
+  const tz = -Math.sin(yaw);
+  for (const sg of [1, -1]) {
+    for (const dep of [4.5, 8.5]) {
+      for (const lat of [-2.5, 0, 2.5]) {
+        const px = x + sg * nx * dep + tx * lat;
+        const pz = z + sg * nz * dep + tz * lat;
+        if (bldgEdgeDist(px, pz) < 2.5) return false;
+      }
+    }
+  }
+  return true;
+}
+
 function passesGeometry(kind, x, z, yaw) {
   if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(yaw)) return 'bad_coord';
   if (z > 1550) return 'saltlake_zone';
@@ -54,6 +87,13 @@ function passesGeometry(kind, x, z, yaw) {
   const pts = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [0, 0]]
     .map(([lx, lz]) => [x + lx * c + lz * s, z - lx * s + lz * c]);
 
+  const minBldgClear =
+    kind === 'estate_gate' || kind === 'estate_wall_4m'
+      ? 6.0
+      : kind === 'park_pavilion_set'
+        ? 8.0
+        : 3.0;
+
   for (const [px, pz] of pts) {
     for (const rd of roads) {
       const half = (rd.pw || rd.w || 6) / 2;
@@ -65,11 +105,11 @@ function passesGeometry(kind, x, z, yaw) {
         if (segDist(px, pz, ax, az, bx, bz) - half < 2.05) return 'road_encroach';
       }
     }
-    for (const b of blds) {
-      const bp = b.p;
-      if (Math.abs(bp[0][0] - px) > 90 || Math.abs(bp[0][1] - pz) > 90) continue;
-      if (pip(px, pz, bp)) return 'building_overlap';
-    }
+    if (bldgEdgeDist(px, pz) < minBldgClear) return 'building_too_close';
+  }
+
+  if (kind === 'estate_gate' && !hasDualSideClearance(x, z, yaw)) {
+    return 'no_courtyard_clearance';
   }
   return null;
 }
