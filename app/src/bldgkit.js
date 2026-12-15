@@ -652,6 +652,7 @@ export function kitProps(scene, walls, camera) {
     const p = camera.position; if (last && Math.hypot(p.x - last.x, p.z - last.z) < 40) return; last = { x: p.x, z: p.z };
     let n = 0;
     for (const w of walls) {
+      if (typeof window !== 'undefined' && window.__hiddenBldgIds?.has(w.id)) continue;
       const mx = (w.ax + w.bx) / 2, mz = (w.az + w.bz) / 2, len = Math.hypot(w.bx - w.ax, w.bz - w.az);
       if (Math.hypot(mx - p.x, mz - p.z) > KIT_R + len / 2) continue;
       if (w.st > 4.5 || w.nF < 4.5) continue;   // slab archetype only (as the shader)
@@ -663,6 +664,7 @@ export function kitProps(scene, walls, camera) {
         for (let cj = 1; cj <= nTop; cj++) {
           if (P_ > 0 && ((ci + off) % P_) === 0) continue;                       // balcony cell
           const y = w.y0 + (w.gH > 0 ? w.gH + (cj - 1 + 0.155) * w.fl : (cj + 0.155) * w.fl);
+          if (Number.isFinite(w.h) && y + 0.30 > w.y0 + w.h) continue;
           if (BAGE2 && kR(ci, cj, w.seed, 65) < 0.10 + 0.40 * kAgeJ(w.seed, w.st) && n < MAX) {   // R4: extra AC left of the window (shader kitAge2 3b)
             const u2 = (ci + 0.10) / w.bays, x2 = w.ax + (w.bx - w.ax) * u2, z2 = w.az + (w.bz - w.az) * u2;
             v.set(x2 + w.nx * 0.15, y, z2 + w.nz * 0.15); M.compose(v, q, sc); bid[n] = w.id; im.setMatrixAt(n++, M);
@@ -679,6 +681,7 @@ export function kitProps(scene, walls, camera) {
   };
   rebuild(); setInterval(rebuild, 500);
   window.__kitAC = () => im.count;
+  window.__rebuildKitAC = () => { last = null; rebuild(); };
   return im;
 }
 

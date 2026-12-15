@@ -35,7 +35,7 @@ export const SPOTS = {
   guandi: {
     name: '解州关帝庙',
     desc: '武庙之祖 · 御书楼与春秋楼中轴线',
-    lx: -16550, lz: 6355, yaw: 0.5,
+    wx: -13522.34, wz: 11388.51, yaw: 0,
     needSl: true,
     courtAxisD: -64,
   },
