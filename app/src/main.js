@@ -62,6 +62,7 @@ document.body.appendChild(renderer.domElement);
 setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
 const scene = new THREE.Scene();
+window.__yhScene = scene;
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 6000);
 // quality tier: ?q=high|low|off (desktop default high; mobile/degraded always the light tier)
 const Q = _Q0.get('q') || (degradedWebGL ? 'off' : 'high');
@@ -631,6 +632,7 @@ let timeMode = 'auto';
 const pos = new THREE.Vector3(world.spawn.x, 0, world.spawn.z); pos.y = heightAt(pos.x, pos.z);
 let vy = 0, heading = Math.PI, onGround = true;
 const ctl = new Controls(renderer.domElement);
+window.__yhCtl = ctl;
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 const VEH = _QPLAY.get('veh') !== '0'; let veh = null;   // a1-one-view: same default under review cameras
 { const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = groundAtW(pos.x, pos.z); window.__snapCam = true; } }
@@ -805,6 +807,8 @@ const SPOT_PLACES = [];
     }, 1200);
   };
   window.__yhGoto = (x, z, yaw = 0, pitch = 0.20, dist = 16) => {
+    if (typeof x === 'string') return goSpot(x);
+    activeSpot = null;
     pos.set(x, groundAtW(x, z) + 0.1, z);
     ctl.yaw = yaw;
     ctl.pitch = pitch;
@@ -817,7 +821,6 @@ const SPOT_PLACES = [];
   const initSpot = new URLSearchParams(location.search).get('spot');
   if (initSpot && SPOTS[initSpot] && !shotCam) setTimeout(() => goSpot(initSpot), 300);
   window.__yhGoSpot = goSpot;
-  window.__yhGoto = goSpot;
 }
 document.getElementById('panel').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
