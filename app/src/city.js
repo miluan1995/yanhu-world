@@ -272,8 +272,9 @@ async function build(scene, { camera, base, mats }) {
       const H = c.H, n = c.n, a = H[i * n + j], b = H[i * n + j + 1], cc = H[(i + 1) * n + j], d = H[(i + 1) * n + j + 1];
       if (!(a > -1e8 && b > -1e8 && cc > -1e8 && d > -1e8)) return null;
       const hg = (a * (1 - tx) + b * tx) * (1 - tz) + (cc * (1 - tx) + d * tx) * tz;
-      if (c.RS && RSURF) { const rj = Math.floor((x - c.x0) / c.rs), ri = Math.floor((z - c.z0) / c.rs);   // city-5: road / sidewalk top
-        if (rj >= 0 && ri >= 0 && rj < c.rn && ri < c.rn) { const r = c.RS[ri * c.rn + rj]; if (r > hg && r < hg + 1.5) return r; } }
+      if (c.RS && RSURF) { const rj = Math.floor((x - c.x0) / c.rs), ri = Math.floor((z - c.z0) / c.rs);   // city-5: road / sidewalk / water surface
+        const maxLift = 4.0;
+        if (rj >= 0 && ri >= 0 && rj < c.rn && ri < c.rn) { const r = c.RS[ri * c.rn + rj]; if (r > hg && r < hg + maxLift) return r; } }
       return hg; },
     pushOut(pos, r, feetY) { const c = colOf(pos.x, pos.z); if (!c || !c.seg) return; const list = c.seg.get(Math.floor(pos.x / 20) + ',' + Math.floor(pos.z / 20)); if (!list) return;
       const S = c.S; for (const k of list) { const ax = S[k], az = S[k + 1], bx = S[k + 2], bz = S[k + 3], top = S[k + 4]; if (feetY > top - 0.3) continue;
@@ -294,7 +295,7 @@ function collisionOf(obj, e, lod) {
         const j = Math.round((v.x - x0) / st), k = Math.round((v.z - z0) / st); if (j < 0 || k < 0 || j >= n || k >= n) continue;
         if (Math.abs(v.x - x0 - j * st) > 0.6 || Math.abs(v.z - z0 - k * st) > 0.6) continue; if (v.y > H[k * n + j]) H[k * n + j] = v.y; } return; }
     const kind = o.material?.userData?.cityKind;
-    if (lod === 0 && (kind === 'city_road' || kind === 'city_walk')) { roadMs.push(o); return; }
+    if (lod === 0 && (kind === 'city_road' || kind === 'city_walk' || kind === 'city_water')) { roadMs.push(o); return; }
     if (!o.userData.cityWalls) return;
     const I = g.index, cnt = I ? I.count : P.count, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     for (let t = 0; t < cnt; t += 3) { a.fromBufferAttribute(P, I ? I.getX(t) : t).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, I ? I.getX(t + 1) : t + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, I ? I.getX(t + 2) : t + 2).applyMatrix4(o.matrixWorld);

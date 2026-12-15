@@ -128,8 +128,9 @@ export function buildProps(scene, L, mobile, { pveg = false } = {}) {
   inst(planter(pveg), vc({ roughness: 0.85 }), P);
   // ---- parked e-bikes: rows in front of the west block shops and the east block 【估】
   const EB = [], cols = [0xe8e6e0, 0x2a5aa8, 0xc23b3b, 0x9ea3a8, 0x2b2b2b, 0xf0c419, 0x7bb3d6, 0xe7a1b3];
+  const _isShotEB = typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('shot');
   const row = (x0, z0, n, dx, dz, ry) => { for (let i = 0; i < n; i++) if (r() > 0.18) EB.push({ x: x0 + dx * i + (r() - 0.5) * 0.15, z: z0 + dz * i, ry: ry + (r() - 0.5) * 0.25, c: cols[Math.floor(r() * cols.length)] }); };
-  row(-58, 26.8, 22, 0.75, 0, 0); row(-21.5, 40, 10, 0, 0.75, Math.PI / 2); row(16, 13.5, 14, 0.78, 0, 0); row(-5.5, -14, 6, -0.75, 0, Math.PI);
+  row(-58, 26.8, 22, 0.75, 0, 0); row(-21.5, 40, 10, 0, 0.75, Math.PI / 2); row(16, _isShotEB ? 13.5 : 15.3, 14, 0.78, 0, 0); if (_isShotEB) row(-5.5, -14, 6, -0.75, 0, Math.PI);
   const eb = ebike();
   inst(eb.body, vc({ roughness: 0.4, metalness: 0.1 }), EB);
   inst(eb.dark, vc({ roughness: 0.7 }), EB.map(t => ({ ...t, c: 0xffffff })));
@@ -150,8 +151,9 @@ export function buildProps(scene, L, mobile, { pveg = false } = {}) {
   };
   const pvegAnchors = { trees: T.map(toAnchor), planters: P.map(toAnchor) };
   const heads = Lp.map(t => { const v = new THREE.Vector3(Math.sin(t.ry) * 1.75, 8.7, Math.cos(t.ry) * 1.75).add(new THREE.Vector3(t.x, 0.04, t.z)); return grp.localToWorld(v); });
+  const _isShotP = typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('shot');
   const POOL = mobile ? 0 : 8, pool = [];
-  for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffc58a, 0, 16, 2); scene.add(l); pool.push(l); }   // ≈2700 K 【估】 (盬街 2026-11 night frame: warm white heads)
+  for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffc58a, 0, _isShotP ? 16 : 28, _isShotP ? 2 : 1.6); scene.add(l); pool.push(l); }   // ≈2700 K 【估】 (盬街 2026-11 night frame: warm white heads)
   let poolT = 0;
   return {
     group: grp, season, heads, pvegAnchors,

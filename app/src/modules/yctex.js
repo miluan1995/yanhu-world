@@ -95,7 +95,7 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
     }
   }
   if (mhPts.length) {
-    const mhTex = loader.load(B + 'yuncheng_asphalt_road_markings_manhole_1024_ai.png');
+    const mhTex = loader.load(B + 'yuncheng_asphalt_road_markings_manhole_1024_ai.webp');
     mhTex.colorSpace = THREE.SRGBColorSpace;
     mhTex.anisotropy = 8;
     const cg = new THREE.CircleGeometry(0.38, 20);
@@ -123,7 +123,7 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
     vegTex.anisotropy = 4;
     const vegMat = new THREE.MeshStandardMaterial({
       map: vegTex,
-      alphaTest: 0.35,
+      alphaTest: 0.5,
       side: THREE.DoubleSide,
       roughness: 0.86,
       metalness: 0.0,

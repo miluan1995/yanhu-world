@@ -24,12 +24,18 @@ import { buildClutter } from './clutter.js';
 import { buildDecals } from './decals.js';
 import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from './merge.js';
 import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
+import { createTerrainOracle } from './core/terrain_oracle.js';
+import { SPOTS } from './core/spot_registry.js';
+import { initForecourtPads } from './core/forecourt_pads.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
 const lbar = document.getElementById('lbar'), lmsg = document.getElementById('lmsg');
 const prog = (p, m) => { if (lbar) lbar.style.width = (p * 100) + '%'; if (lmsg) lmsg.textContent = m; };
 const _Q0 = new URLSearchParams(location.search);
+const _WANT_SL = _Q0.get('sl') !== '0';
+const _WANT_ASM = _WANT_SL && _Q0.get('asm') !== '0';
+const _WANT_BGRADE = _WANT_SL && _Q0.get('bgrade') !== '0';
 const _WANT_CRUN = _Q0.get('crun') !== '0';   // a1-one-view: main's player default
 
 // ---------- renderer / quality tier (3-tier graceful fallback) ----------
@@ -110,6 +116,13 @@ const heightAt = (x, z) => {
   const a = Hgrid[i0 * T.nx + j0], b = Hgrid[i0 * T.nx + j0 + 1], c = Hgrid[(i0 + 1) * T.nx + j0], d = Hgrid[(i0 + 1) * T.nx + j0 + 1];
   return tx + tz <= 1 ? a + (b - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (b - d) * (1 - tz);
 };
+const terrainOracle = createTerrainOracle({ isShot: false });
+window.__yhTerrain = terrainOracle;
+terrainOracle.registerSource('n0', { priority: 10, heightAt });
+terrainOracle.registerSource('xiezhou', { priority: 60, excludeBounds: world.extent, heightAt: (x, z) => (window.__xzHeightAt ? window.__xzHeightAt(x, z) : null) });
+terrainOracle.registerSource('district', { priority: 40, excludeBounds: world.extent, heightAt: (x, z) => (window.__lmDistrictH ? window.__lmDistrictH(x, z) : null) });
+terrainOracle.registerSource('saltlake_far', { priority: 20, excludeBounds: world.extent, heightAt: (x, z) => (window.__slFarHeightAt ? window.__slFarHeightAt(x, z) : null) });
+terrainOracle.registerSource('saltlake_deck', { priority: 120, heightAt: (x, z) => (window.__slHeightAt ? window.__slHeightAt(x, z) : null) });
 
 // terrain mesh
 {
@@ -136,7 +149,7 @@ const heightAt = (x, z) => {
   const detail = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.jpg');
   detail.wrapS = detail.wrapT = THREE.RepeatWrapping; detail.colorSpace = THREE.SRGBColorSpace; detail.anisotropy = 8;
   const gmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
-  const SEAMB = new URLSearchParams(location.search).get('cseam') !== '0' && new URLSearchParams(location.search).get('sl') !== '0';
+  const SEAMB = new URLSearchParams(location.search).get('cseam') !== '0' && _WANT_SL;
   const span = [G.x1 - G.x0, G.z1 - G.z0];
   const baseGroundHook = (sh) => {
     sh.uniforms.detailMap = { value: detail }; sh.uniforms.detailScale = { value: new THREE.Vector2(span[0] / 3, span[1] / 3) };
@@ -154,6 +167,7 @@ const heightAt = (x, z) => {
     if (n0G4Tex) { g4Hook(gmat, n0G4Tex, baseGroundHook, Math.max(span[0], span[1]), 'n0-ground-g4-7'); window.__n0G4 = true; }
   }
   const m = new THREE.Mesh(g, gmat);
+  m.name = 'n0-ground';
   m.receiveShadow = true; scene.add(m);
 }
 
@@ -173,9 +187,22 @@ let bI = -1;
 // r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
 const _spMain = new URLSearchParams(location.search);
-const HIDE = new Set(R13 && _spMain.get('sl') !== '0' ? (FB.hide || []) : []);
-const _n0BldgTags = _spMain.get('roadhide') !== '0' ?   /* a1-one-view: main's player default */ await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
+const HIDE = new Set(R13 && _WANT_SL ? (FB.hide || []) : []);
+const _n0BldgTags = _spMain.get('roadhide') !== '0' ? await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
 const ROAD_HIDE = new Set(_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx) ? _n0BldgTags.road_hide_idx : []);
+const _wantWave = (k) => _Q0.get(k) !== '0';
+const _w1HeroData = _wantWave('w1hero') ? await fetchJSON('wave1_hero_placements.json').catch(() => null) : null;
+const _w2HeroData = _wantWave('w2hero') ? await fetchJSON('wave2_hero_placements.json').catch(() => null) : null;
+const _w3HeroData = _wantWave('w3hero') ? await fetchJSON('wave3_hero_placements.json').catch(() => null) : null;
+const _w4HeroData = _wantWave('w4hero') ? await fetchJSON('wave4_hero_placements.json').catch(() => null) : null;
+const _w5HeroData = _wantWave('w5hero') ? await fetchJSON('wave5_hero_placements.json').catch(() => null) : null;
+const _w6KitData  = _wantWave('w6hero') ? await fetchJSON('wave6_street_kit_placements.json').catch(() => null) : null;
+const _w7LmData   = _wantWave('w7hero') ? await fetchJSON('wave7_landmark_placements.json').catch(() => null) : null;
+const _w8KitData  = _wantWave('w8hero') ? await fetchJSON('wave8_urban_kit_placements.json').catch(() => null) : null;
+const W1_HIDE = new Set([
+  ...(_w1HeroData?.hide_idx || []), ...(_w2HeroData?.hide_idx || []), ...(_w3HeroData?.hide_idx || []),
+  ...(_w4HeroData?.hide_idx || []), ...(_w5HeroData?.hide_idx || []), ...(_w7LmData?.hide_idx || []),
+]);
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 // ground-floor (底商) height per style 【估】 from the F-group photos: 4.2 m walk-up shops, 4.5 m renovated / 板楼 底商, 4.0 m
@@ -208,6 +235,19 @@ const BLDG_DOOR = new Map(); window.__bldgDoor = BLDG_DOOR; let kitSliceN = 0;
 for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
   if (ROAD_HIDE.has(bI)) { bIdx++; continue; }
+  if (W1_HIDE.has(bI)) {
+    const p = b0.p;
+    if (p && p.length >= 3) {
+      let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+      for (const [x, z] of p) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
+      const rec = { p, top: b0.y + b0.h, minx, maxx, minz, maxz };
+      for (let gx = Math.floor(minx / CG); gx <= Math.floor(maxx / CG); gx++)
+        for (let gz = Math.floor(minz / CG); gz <= Math.floor(maxz / CG); gz++) {
+          const k = gx + ',' + gz; (colGrid.get(k) || colGrid.set(k, []).get(k)).push(rec);
+        }
+    }
+    bIdx++; continue;
+  }
   const BID = b0.id || ('N' + String(bI).padStart(5, '0'));   // stable building id (22 hand-placed boxes have no footprint id → index id)
   const fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
   const fBay = fac ? fac.bay : 3.4; let fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
@@ -352,15 +392,13 @@ buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heigh
 // feature below has ONE default, the player's.
 const _QPLAY = new URLSearchParams(location.search);
 const _WANT_MAP = _QPLAY.get('map') !== '0';   // minimap: player default on (review cameras load it too and only hide its DOM)
-const _WANT_SL = _QPLAY.get('sl') !== '0';   // a1-one-view: salt-lake world on for everyone (main's player default)
-const _WANT_BGRADE = _WANT_SL && _QPLAY.get('bgrade') !== '0';   // a1-one-view: main's player default
-const _WANT_BUS = _QPLAY.get('busst') === '1' || (_QPLAY.get('busst') !== '0' && !_WANT_BGRADE);   // a1-one-view: main's player expression
+const _WANT_BUS = _QPLAY.get('busst') === '1' || (_QPLAY.get('busst') !== '0' && !_WANT_BGRADE);
 // modkit-withdraw-1 (2026-12-13, user-approved): Wave-3 civic buildings (?wave3=1, modules/civicbuildings.js) withdrawn; the flag is now ignored
-const _WANT_YCTEX = _QPLAY.get('yctex') !== '0';   // a1-one-view: main's player default
-const _WANT_GLBKIT = _QPLAY.get('glbkit') !== '0';   // a1-one-view: main's player default
-const _WANT_M3ALL = _QPLAY.get('m3all') !== '0';   // a1-one-view: main's player default
-const _WANT_PVEG = _QPLAY.get('pveg') !== '0';   // a1-one-view: main's player default
-const _WANT_S3 = _QPLAY.get('s3') !== '0';   // a1-one-view: main's player default
+const _WANT_YCTEX = _QPLAY.get('yctex') !== '0';
+const _WANT_GLBKIT = _QPLAY.get('glbkit') !== '0';
+const _WANT_M3ALL = _QPLAY.get('m3all') !== '0';
+const _WANT_PVEG = _QPLAY.get('pveg') !== '0';
+const _WANT_S3 = _QPLAY.get('s3') !== '0';
 let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0;
 const _parkVegPromise = _WANT_PVEG
   ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
@@ -371,7 +409,21 @@ const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
   : null;
 if (placement) window.__yhPlacement = placement;
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
-if (_WANT_BUS) await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });   // M4 busstop: 运城现代公交候车亭（先于 glbkit 占位）
+const _BUSSTOP = _WANT_BUS ? await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement }) : null;   // M4 busstop: 运城现代公交候车亭（先于 glbkit 占位）
+initForecourtPads(scene, { heightAt, lighting });
+const _WANT_SIGNS = _QPLAY.get('signs') !== '0';
+const _STOREFRONTS = _WANT_SIGNS ? await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting }) : null;
+const _allHeroPlacements = [
+  ...(_w1HeroData?.placements || []), ...(_w2HeroData?.placements || []), ...(_w3HeroData?.placements || []),
+  ...(_w4HeroData?.placements || []), ...(_w5HeroData?.placements || []), ...(_w6KitData?.placements || []),
+  ...(_w7LmData?.placements || []), ...(_w8KitData?.placements || []),
+];
+const _initSpotKey = _QPLAY.get('spot');
+const _initSpotObj = _initSpotKey ? SPOTS[_initSpotKey] : null;
+const _heroInitialFocus = (_initSpotObj && Number.isFinite(_initSpotObj.wx) && Number.isFinite(_initSpotObj.wz))
+  ? { x: _initSpotObj.wx, z: _initSpotObj.wz }
+  : null;
+const _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus }) : null;
 let _busStopIdx = null;
 if (_WANT_M3ALL) {
   try {
@@ -409,31 +461,15 @@ if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { road
 if (placement) window.__yhPlacementStats = placement.stats();
 prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile, { pveg: _WANT_PVEG });
-if (_WANT_SL) await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt });   // 盐湖 south strip (default on for real players, ?sl=0 off; shots stay opt-in)
+if (_WANT_SL) await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt, hideChishenMiao: !!(_w7LmData?.placements?.some(p => p.arch === 'W7_01')) });   // 盐湖与全城扩展（真实玩家默认开，?sl=0 关闭；门禁镜头默认关）
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); on by default with _WANT_SL, ?city=0 off
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
 { const q = new URLSearchParams(location.search); if ((q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
-// Single DEM elevation entry shared by cityassembler / bgrade_interact / veh / walkTest / player loop
-// Smoothly blends the 36m perimeter inside N0 (8m DEM) toward outer city tiles (30m/60m GLO-30)
-const groundAtW = (x, z) => {
-  const E = world.extent;
-  const dEdge = Math.min(x - E.x0, E.x1 - x, z - E.z0, E.z1 - z);
-  const inN = dEdge > 0;
-  const cityH = CITY ? CITY.heightAt(x, z) : null;
-  const distH = window.__lmDistrictH && !inN ? window.__lmDistrictH(x, z) : null;
-  let baseH;
-  if (!inN) {
-    baseH = cityH ?? distH ?? heightAt(x, z);
-  } else if (dEdge < 36 && Number.isFinite(cityH)) {
-    const t = dEdge / 36;
-    const s = t * t * (3 - 2 * t);
-    baseH = cityH + (heightAt(x, z) - cityH) * s;
-  } else {
-    baseH = heightAt(x, z);
-  }
-  const slH = window.__slHeightAt ? window.__slHeightAt(x, z) : null;
-  return slH !== null ? Math.max(baseH, slH) : baseH;
-};
+if (CITY) terrainOracle.registerSource('city', { priority: 50, excludeBounds: world.extent, heightAt: (x, z) => CITY.heightAt(x, z) });
+const baseGroundAtW = (x, z) => terrainOracle.sampleBase(x, z);
+const groundAtW = (x, z) => terrainOracle.sample(x, z);
+window.__yhBaseGroundAt = baseGroundAtW;
+window.__yhGroundAt = groundAtW;
 window.__groundAtW = groundAtW;
 if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC, roadsFallback: KITSKIP ? () => buildRoads(scene, roads.filter(r => KITSKIP.has(r.id)), heightAt, KITLAY) : null });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
@@ -445,7 +481,7 @@ if (_WANT_SL) import('./ridge.js').then(m => m.init(scene, { base: BASE })).catc
 // city-10: 盐湖区 north of the far grid (district.js: GLO-30 band terrain + OSM roads; 舜帝陵 / 机场 / footprints near only); ?district=0 off
 if (_WANT_SL) import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
-if (_QPLAY.get('lm6') !== '0') await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB（门禁镜头默认关，?lm6=1 或真实玩家启用）
+if (_QPLAY.get('lm6') !== '0') await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
@@ -453,7 +489,7 @@ _parkVegProto = await _parkVegPromise;
 if (_parkVegProto && _parkVegMod) {
   await _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL, roads, base: BASE });
 }
-if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE]), parkVeg: _parkVegProto });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
+if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
 if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > world.extent.x0 && p.x < world.extent.x1 && p.z > world.extent.z0 && p.z < world.extent.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
 let s3campus = null;
@@ -484,6 +520,32 @@ function pushOut(pos, r, feetY) {
     else if (best < r) { const dx = pos.x - bx, dz = pos.z - bz, d = best || 1; pos.x = bx + dx / d * r; pos.z = bz + dz / d * r; }
   }
 }
+function pointInBuilding(x, y, z) {
+  const k = Math.floor(x / CG) + ',' + Math.floor(z / CG);
+  const list = colGrid.get(k); if (!list) return false;
+  for (const rec of list) {
+    if (x < rec.minx || x > rec.maxx || z < rec.minz || z > rec.maxz || y > rec.top - 0.1) continue;
+    const p = rec.p, n = p.length; let inside = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const [xi, zi] = p[i], [xj, zj] = p[j];
+      if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+    }
+    if (inside) return true;
+  }
+  return false;
+}
+function cameraCollide(tgt, cp) {
+  const STEPS = 12;
+  for (let i = 1; i <= STEPS; i++) {
+    const t = i / STEPS;
+    const x = tgt.x + (cp.x - tgt.x) * t, y = tgt.y + (cp.y - tgt.y) * t, z = tgt.z + (cp.z - tgt.z) * t;
+    if (pointInBuilding(x, y, z)) {
+      const safe = Math.max(0.18, (i - 1) / STEPS);
+      cp.set(tgt.x + (cp.x - tgt.x) * safe, tgt.y + (cp.y - tgt.y) * safe, tgt.z + (cp.z - tgt.z) * safe);
+      return;
+    }
+  }
+}
 function nearestRoad(x, z) {
   let best = 40, name = '';
   for (const r of roads) {
@@ -508,22 +570,33 @@ const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), skin); head.
 const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.6, 3, 8), pants); legL.position.set(-0.1, 0.45, 0);
 const legR = legL.clone(); legR.position.x = 0.1;
 const avatar = new THREE.Group(); avatar.add(body, head, legL, legR);
+const headLampMat = new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: 0xfff0c8, emissiveIntensity: 0, roughness: 0.2 });
+const tailLampMat = new THREE.MeshStandardMaterial({ color: 0x991111, emissive: 0xff2211, emissiveIntensity: 0, roughness: 0.3 });
 const ebike = new THREE.Group();
 { const m = new THREE.MeshStandardMaterial({ color: 0x9e1e24, roughness: 0.5, metalness: 0.3 }), k = new THREE.MeshStandardMaterial({ color: 0x111111 });
   const w1 = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 8, 20), k); w1.rotation.y = Math.PI / 2; w1.position.set(0, 0.3, 0.6);
   const w2 = w1.clone(); w2.position.z = -0.6; const fr = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 1.2), m); fr.position.y = 0.55;
-  ebike.add(w1, w2, fr); }
+  const hl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.06), headLampMat); hl.position.set(0, 0.78, 0.63);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.05), tailLampMat); tl.position.set(0, 0.68, -0.62);
+  ebike.add(w1, w2, fr, hl, tl); }
 const car = new THREE.Group();
 { const m = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.3, metalness: 0.6 }), g = new THREE.MeshStandardMaterial({ color: 0x1a2430, roughness: 0.1 });
   const lo = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 4.5), m); lo.position.y = 0.65;
-  const hi = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 2.4), g); hi.position.set(0, 1.25, -0.2); car.add(lo, hi); }
-player.add(avatar, ebike, car);
+  const hi = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 2.4), g); hi.position.set(0, 1.25, -0.2);
+  for (const sx of [-0.62, 0.62]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.06), headLampMat); hl.position.set(sx, 0.72, 2.26); car.add(hl);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.06), tailLampMat); tl.position.set(sx, 0.74, -2.26); car.add(tl);
+  }
+  car.add(lo, hi); }
+const playerBeam = new THREE.PointLight(0xfff1d4, 0, 28, 1.5); playerBeam.position.set(0, 1.0, 3.6);
+player.add(avatar, ebike, car, playerBeam);
 player.traverse(o => { if (o.isMesh) o.castShadow = true; });
 
 const MODES = { walk: { v: 1.6, run: 4.5, r: 0.35, label: '步行' }, ebike: { v: 7, run: 11, r: 0.6, label: '电动车' }, car: { v: 12, run: 22, r: 1.3, label: '汽车' } };
 let mode = 'walk';
 function setMode(m) { mode = m; avatar.visible = m !== 'car'; ebike.visible = m === 'ebike'; car.visible = m === 'car';
-  avatar.position.y = m === 'ebike' ? 0.35 : 0; legL.visible = legR.visible = m === 'walk';
+  avatar.position.y = m === 'ebike' ? 0.08 : 0; legL.visible = legR.visible = m !== 'car';
+  legL.rotation.x = legR.rotation.x = m === 'ebike' ? -0.35 : 0;
   document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   document.getElementById('mode').textContent = MODES[m].label; }
 setMode('walk');
@@ -558,9 +631,20 @@ window.__frames = 0;
 // r8: off by default on the salt-lake strip (?sl=1): the probe grids cover only 钟楼广场 / 盬街 in the city, yet the bake
 // (3345 probes) reset the far LOD and ran behind the strip view — run g1: 803 draws/frame (main 450) while baking, 4 probes
 // done after 209 s in SwiftShader. ?gi=1 still forces it.
-const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || new URLSearchParams(location.search).get('sl') !== '0' ? '0' : '1');
+const GI = new URLSearchParams(location.search).get('gi') ?? (isMobile || _WANT_SL ? '0' : '1');
 window.__yhReady = false; let giDone = GI === '0', giBaker = null;   // r5: the bake no longer blocks; __yhReady = bake finished (or gi=0)
-ctl.onKey = (k) => { if (VEH) { if (veh) { if (k === '1' || k === '2' || k === '3') veh.modeKey(k === '1' ? 'walk' : k === '2' ? 'ebike' : 'car'); else veh.key(k); } return; } if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car'); };
+ctl.onKey = (k) => {
+  if (k === 'e' || k === 'E') {
+    if (bgrade?.isMounted?.()) { bgrade.toggleBoard(); return; }
+    if (veh?.riding) { veh.key(k); return; }
+    if (bgrade?.hasTarget?.()) { bgrade.toggleBoard(); return; }
+  }
+  if (bgrade?.isMounted?.() && (k === '1' || k === '2' || k === '3')) {
+    bgrade.toggleBoard();
+  }
+  if (VEH) { if (veh) { if (k === '1' || k === '2' || k === '3') veh.modeKey(k === '1' ? 'walk' : k === '2' ? 'ebike' : 'car'); else veh.key(k); } return; }
+  if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car');
+};
 // map-1 (default on, ?map=0 off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
 let MAPUI = null;
 if (_WANT_MAP) import('./map/minimap.js').then(m => m.initMap({ base: BASE, atlas: _CITY_ATLAS, landmarks, isMobile,
@@ -572,6 +656,7 @@ if (_WANT_MAP) import('./map/minimap.js').then(m => m.initMap({ base: BASE, atla
 const weather = new Weather(scene, isMobile);
 
 // ux-launch: collapsible control drawer, 6-landmark teleport, and 1-click photo mode (P / Esc)
+const SPOT_PLACES = [];
 {
   const panelEl = document.getElementById('panel'), tpMenu = document.getElementById('tpmenu');
   const ctrlBtn = document.getElementById('ctrlbtn'), tpBtn = document.getElementById('tpbtn');
@@ -606,34 +691,48 @@ const weather = new Weather(scene, isMobile);
     if (e.key === 'p' || e.key === 'P') togglePhoto();
     else if (e.key === 'Escape' && document.body.classList.contains('photo')) togglePhoto(false);
   });
-  // Verified coordinates: world.json / saltlake/features.json / tools/shots/shots.json
-  const SPOTS = {
-    zhonglou: { name: '运城钟楼广场', desc: '老城中轴原点 · 步行可达鼓楼与盬街', spawn: true, needSl: false },
-    platform: { name: '盐湖大道 · 圆形观景台', desc: '七彩盐池与天空之镜黄金观景点', wx: 1953.2, wz: 2561.2, yaw: 2.35, needSl: true },
-    rainbow:  { name: '盐湖彩虹门 · 七彩路', desc: '跨度 52.5 m 彩虹拱门与 50 m 跨湖堤路', wx: 2050.5, wz: 2504.2, yaw: -1.18, needSl: true },
-    temple:   { name: '池神庙（三大殿）', desc: '盐湖北岸全国重点文物保护单位', wx: 769.5, wz: 824.0, yaw: 0, needSl: true },
-    hongqi:   { name: '红旗街商业核心', desc: '1:1 实景配色商业街区与行道树带', lx: 700, lz: -355, yaw: -1.5, needSl: false },
-    guandi:   { name: '解州关帝庙', desc: '武庙之祖 · 御书楼与春秋楼中轴线', lx: -16550, lz: 6355, yaw: 0.5, needSl: true },
-    museum:   { name: '运城博物馆', desc: '可步入序厅 · 西周青铜圆鼎与《大河之东》', wx: 3188.1, wz: -2635.1, yaw: -1.23, needSl: true },
-    wanda:    { name: '运城万达广场', desc: '可步入三层挑空中庭 · 扶梯与商铺', wx: 2910.9, wz: -3122.0, yaw: -1.31, needSl: true },
-    station:  { name: '运城站（关公广场）', desc: '1987 经典站房 · 深古铜关公雕塑与候车室', wx: -535.6, wz: -1248.4, yaw: 0.25, needSl: false },
-    nanfeng:  { name: '南风广场主雕塑', desc: '城市中心地标 · 凤凰主题广场', wx: 652.3, wz: -1413.4, yaw: 0.34, needSl: false },
-    northstation: { name: '运城北站（大西高铁）', desc: '晋派重檐斗拱站房 · 12306 候车大厅', wx: -1210.7, wz: -9332.0, yaw: 0.22, needSl: true },
-    airport:  { name: '运城盐湖国际机场', desc: '展翅钛银航站楼 · 可步入出发大厅', wx: 4152.9, wz: -11297.9, yaw: 0.14, needSl: true },
-    hospital: { name: '运城市中心医院', desc: '河东急救医疗中心 · 救护车与防撞通道', wx: 3487.8, wz: -2213.8, yaw: 0.35, needSl: true },
-    peoplespark: { name: '运城人民公园', desc: '老城绿肺休闲广场 · 长椅与松林小径', wx: -668.9, wz: -309.0, yaw: 0.0, needSl: false },
-    busterminal: { name: '运城中心汽车站', desc: '城际客运枢纽 · 公交停靠区与长椅', wx: -1019.2, wz: -3157.7, yaw: 0.12, needSl: true },
-    college: { name: '运城学院', desc: '西北大学城主校区 · 教学楼与图书馆组团', wx: -6167.9, wz: -12111.0, yaw: 0.0, needSl: true }
-  };
   const zlRef = landmarks.find(l => l.kind === 'zhonglou');
   const toWorld = (lx, lz) => {
     if (!zlRef) return [lx, lz];
     const c = Math.cos(zlRef.rot || 0), s = Math.sin(zlRef.rot || 0);
     return [zlRef.x + lx * c + lz * s, zlRef.z - lx * s + lz * c];
   };
+  for (const sp of Object.values(SPOTS)) {
+    if (sp.spawn) SPOT_PLACES.push({ name: sp.name, x: world.spawn.x, z: world.spawn.z });
+    else if (sp.wx !== undefined) SPOT_PLACES.push({ name: sp.name, x: sp.wx, z: sp.wz });
+    else if (sp.lx !== undefined) { const [wx, wz] = toWorld(sp.lx, sp.lz); SPOT_PLACES.push({ name: sp.name, x: wx, z: wz }); }
+  }
+  terrainOracle.registerSync('legacy_layers', () => {
+    window.__syncGlbKitHeights?.();
+    window.__syncOuterFurniture?.();
+    window.__syncCityAsm?.();
+    window.__syncBGradeHeights?.();
+  });
+  let activeSpot = null;
+  const resnapActivePlayer = () => {
+    if (!activeSpot) return;
+    const { id, wx, wz } = activeSpot;
+    if (id === 'guandi' && window.__xz?.spawn && !activeSpot.snapped && Math.hypot(pos.x - wx, pos.z - wz) <= 12) {
+      const gs = window.__xz.spawn;
+      activeSpot.wx = gs.x; activeSpot.wz = gs.z; activeSpot.snapped = true;
+      ctl.yaw = gs.yaw; heading = ctl.yaw + Math.PI;
+      pos.set(gs.x, groundAtW(gs.x, gs.z) + 0.1, gs.z);
+      player.position.copy(pos); window.__snapCam = true;
+      return;
+    }
+    if (Math.hypot(pos.x - activeSpot.wx, pos.z - activeSpot.wz) < 1.5) {
+      const ny = groundAtW(pos.x, pos.z) + 0.1;
+      if (Math.abs(ny - pos.y) > 0.08 && Math.abs(ny - pos.y) < 200) {
+        pos.y = ny;
+        player.position.copy(pos);
+        window.__snapCam = true;
+      }
+    }
+  };
+  terrainOracle.registerSync('active_player', resnapActivePlayer);
   const goSpot = (id) => {
     const sp = SPOTS[id]; if (!sp) return;
-    const hasSl = new URLSearchParams(location.search).get('sl') !== '0';
+    const hasSl = _WANT_SL;
     if (sp.needSl && !hasSl) {
       const u = new URL(location.href); u.searchParams.set('sl', '1'); u.searchParams.set('spot', id);
       showToast(sp.name, '正在加载盐湖与全城扩展区块，即将直达…');
@@ -650,28 +749,34 @@ const weather = new Weather(scene, isMobile);
     if (sp.spawn) { wx = world.spawn.x; wz = world.spawn.z; ctl.yaw = world.spawn.yaw ?? 0; }
     else if (sp.wx !== undefined) { wx = sp.wx; wz = sp.wz; ctl.yaw = sp.yaw ?? 0; }
     else { [wx, wz] = toWorld(sp.lx, sp.lz); ctl.yaw = sp.yaw ?? 0; }
+    if (id === 'guandi' && window.__xz?.spawn) {
+      wx = window.__xz.spawn.x; wz = window.__xz.spawn.z; ctl.yaw = window.__xz.spawn.yaw;
+    }
+    activeSpot = { id, wx, wz, snapped: Boolean(id === 'guandi' && window.__xz?.spawn) };
     window.__cityLandmarks?.tick?.(id);
     pos.set(wx, groundAtW(wx, wz) + 0.1, wz); heading = ctl.yaw + Math.PI;
     player.position.copy(pos); window.__snapCam = true;
+    if (_HERO_BLDGS?.ensureLoaded) {
+      _HERO_BLDGS.ensureLoaded(wx, wz).then(() => terrainOracle.notifyRegionReady('hero:' + id));
+    }
+    if (id === 'guandi') {
+      camera.position.set(wx, pos.y + 3, wz + 5);
+      const xzP = window.__xzEnsure?.(true);
+      if (xzP && typeof xzP.then === 'function') {
+        xzP.then(() => terrainOracle.notifyRegionReady('xiezhou:ensure'));
+      }
+    }
+    terrainOracle.notifyRegionReady('spot:' + id);
     const pe = document.getElementById('place'); if (pe) pe.textContent = sp.name;
     tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on');
     showToast(sp.name, sp.desc);
-    const resnapSpot = () => {
+    setTimeout(() => {
       window.__syncGlbKitHeights?.();
       window.__syncOuterFurniture?.();
       window.__syncCityAsm?.();
       window.__cityLandmarks?.tick?.(id);
-      if (Math.hypot(pos.x - wx, pos.z - wz) < 1.5) {
-        const ny = groundAtW(pos.x, pos.z) + 0.1;
-        if (Math.abs(ny - pos.y) > 0.12 && Math.abs(ny - pos.y) < 120) {
-          pos.y = ny;
-          player.position.copy(pos);
-        }
-      }
-    };
-    setTimeout(resnapSpot, 1400);
-    setTimeout(resnapSpot, 3400);
-    setTimeout(() => window.__cityLandmarks?.tick?.(id), 5500);
+      terrainOracle.notifyRegionReady('spot_settle:' + id);
+    }, 1200);
   };
   window.__yhGoto = (x, z, yaw = 0, pitch = 0.20, dist = 16) => {
     pos.set(x, groundAtW(x, z) + 0.1, z);
@@ -686,11 +791,12 @@ const weather = new Weather(scene, isMobile);
   const initSpot = new URLSearchParams(location.search).get('spot');
   if (initSpot && SPOTS[initSpot] && !shotCam) setTimeout(() => goSpot(initSpot), 300);
   window.__yhGoSpot = goSpot;
+  window.__yhGoto = goSpot;
 }
 document.getElementById('panel').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.m) { if (veh) veh.modeKey(b.dataset.m); else if (!VEH) setMode(b.dataset.m); }
-  if (b.dataset.w) { weather.setMode(b.dataset.w); document.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x === b)); }
+  if (b.dataset.w) { weather.setMode(b.dataset.w); document.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x === b)); const wxEl = document.getElementById('wx'); if (wxEl) wxEl.textContent = weather.label(); }
   if (b.dataset.t) { timeMode = b.dataset.t; document.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); }
 });
 weather.setMode('auto');
@@ -698,7 +804,7 @@ weather.setMode('auto');
 // r5: the salt-lake strip's hero look is the summer 屿境 stills, but the fixed noon/dusk/night modes kept today's date —
 // a December sun (≈31° at noon, N faces of 中条山 in shadow) under a summer scene. With ?sl=1 the fixed modes now use a
 // mid-summer date (?date=MM-DD, ?date=now keeps today); dusk follows the summer sunset (19:40 北京, sun ≈3° up).
-const SLQ = new URLSearchParams(location.search), SL_DATE = SLQ.get('sl') !== '0' && (SLQ.get('season') || 'summer') === 'summer' && SLQ.get('date') !== 'now'
+const SLQ = new URLSearchParams(location.search), SL_DATE = _WANT_SL && (SLQ.get('season') || 'summer') === 'summer' && SLQ.get('date') !== 'now'
   ? (SLQ.get('date') || '07-15').split('-').map(Number) : null;
 let simEpoch = null;
 function simDate() {
@@ -753,6 +859,7 @@ function buildFarLOD() {
   const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
   const cityRoot = scene.getObjectByName('city'); if (cityRoot) cityRoot.traverse(o => skip.add(o));   // city-1 tiles carry their own LODs
   const shp = scene.getObjectByName('shproxy'); if (shp) shp.traverse(o => skip.add(o));   // city-5: depth-only shadow proxies (were copied in as white speckles)
+  for (const name of ['Wave1_AAA_Hero_Buildings', 'bus-stops', 'amap_storefronts']) { const r = scene.getObjectByName(name); if (r) r.traverse(o => skip.add(o)); }
   window.__yhCull?.reset(); scene.updateMatrixWorld(true);
   const texMean = new Map(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const g2 = cv.getContext('2d', { willReadFrequently: true });
   const meanOf = (t) => { if (!t) return null; if (texMean.has(t)) return texMean.get(t); let c = null;
@@ -766,7 +873,7 @@ function buildFarLOD() {
   // while every tile holding its instances shows its proxy (ims[], below).
   const ims = [], M4 = new THREE.Matrix4(), ic = new THREE.Color(), v3 = new THREE.Vector3();
   scene.traverse(o => { if (!o.isMesh || skip.has(o)) return; if (o.isSkinnedMesh) return no('skin'); if (o.frustumCulled === false && !o.isInstancedMesh) return no('nocull');
-    let v = o; while (v) { if (!v.visible) return no('hidden'); v = v.parent; }
+    let v = o; while (v) { if (!v.visible) return no('hidden'); if (v.isLOD) return no('lod'); v = v.parent; }
     const m = Array.isArray(o.material) ? null : o.material; if (!m || m.transparent || m.isShaderMaterial || !o.geometry.attributes.position) return no('mat');
     if (m.alphaTest > 0 || m.alphaMap || m.polygonOffset) return no('alpha');   // r7: cut-outs / decals would turn into opaque quads
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius > 1200 || o.geometry.attributes.position.count > 3000000) return no('big');
@@ -822,6 +929,54 @@ function buildFarLOD() {
 // are resident): the player physics below (same speed, radius, gravity, ground and wall push-out as the frame loop) is stepped
 // at a fixed 50 ms for `dist` m along the shot camera's heading on the city tiles; every 10 m the collision ground is checked
 // against the rendered surface (downward ray onto the city meshes). Then the player is left at the end with the chase camera.
+const _surfRay = new THREE.Raycaster();
+_surfRay.layers.enable(5);
+_surfRay.layers.enable(6);
+const _surfOrigin = new THREE.Vector3();
+const _surfDown = new THREE.Vector3(0, -1, 0);
+let _surfMeshes = [];
+let _surfMeshesAt = 0;
+const _surfCache = new Map();
+const surfaceGroundAtW = (x, z) => {
+  const now = performance.now();
+  const key = Math.round(x * 2) + ',' + Math.round(z * 2);
+  const hit = _surfCache.get(key);
+  if (hit && now - hit.t < 250) return hit.y;
+  if (now - _surfMeshesAt > 1000) {
+    _surfMeshesAt = now;
+    const list = [];
+    scene.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.visible) return;
+      const nm = o.name || '';
+      const ck = o.userData?.cityKind || o.material?.userData?.cityKind || '';
+      if (nm === 'n0-ground' || nm === 'dist-ground' || nm === 'dist-roads' || o.userData?.isRoadSurface || o.userData?.cityGround || ck === 'road' || ck === 'walk' || nm === 'city_road' || nm === 'city_walk') {
+        list.push(o);
+      }
+    });
+    _surfMeshes = list;
+  }
+  let best = null;
+  if (_surfMeshes.length) {
+    _surfOrigin.set(x, 240, z);
+    _surfRay.set(_surfOrigin, _surfDown);
+    _surfRay.far = 420;
+    for (let i = 0; i < _surfMeshes.length; i++) {
+      const m = _surfMeshes[i];
+      if (!m.visible || !m.parent) continue;
+      const res = _surfRay.intersectObject(m, false);
+      if (res.length) {
+        const py = res[0].point.y;
+        if (Number.isFinite(py) && py >= -80 && py <= 180) best = best === null ? py : Math.max(best, py);
+      }
+    }
+  }
+  if (_surfCache.size > 256) _surfCache.clear();
+  _surfCache.set(key, { y: best, t: now });
+  return best;
+};
+terrainOracle.registerSurfaceSampler(surfaceGroundAtW);
+window.__yhSurfaceGroundAt = surfaceGroundAtW;
+terrainOracle.notifyRegionReady('init');
 window.__walkTest = (kind = 'walk', dist = 200) => {
   if (!shotCam) return { err: 'no shot camera' }; if (!MODES[kind]) kind = 'walk';
   const Mo = MODES[kind], dx = shotCam.t.x - shotCam.p.x, dz = shotCam.t.z - shotCam.p.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
@@ -872,21 +1027,25 @@ renderer.setAnimationLoop(() => {
   // movement
   const { fwd, side, run, jump } = MAPUI && MAPUI.open ? { fwd: 0, side: 0, run: false, jump: false } : ctl.input();   // map-1: full map open = game input paused
   let speed = (run ? M.run : M.v) * (mode === 'walk' ? 1 : 1); if (veh && veh.riding) speed = Math.min(speed, veh.vMax);   // det-veh-1: 小蓝 25 km/h cap
-  if ((fwd || side) && !(veh && veh.busy) && !(bgrade && bgrade.mounted)) {
+  const bgradeMounted = !!(bgrade && bgrade.mounted);
+  if ((fwd || side) && !(veh && veh.busy) && !bgradeMounted) {
     const ang = ctl.yaw + Math.atan2(-side, fwd);
     const want = ang + Math.PI;
     heading += Math.atan2(Math.sin(want - heading), Math.cos(want - heading)) * Math.min(1, dt * (mode === 'walk' ? 10 : 4));
     const mag = Math.min(1, Math.hypot(fwd, side));
     pos.x -= Math.sin(ang) * speed * mag * dt; pos.z -= Math.cos(ang) * speed * mag * dt;
-    const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag;
-  } else { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
+    if (mode === 'walk') { const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag; }
+    else if (mode === 'ebike') { legL.rotation.x = legR.rotation.x = -0.35; }
+  } else if (mode === 'walk') { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
   const E = world.extent, inN = (x, z) => x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1;
-  const ground = groundAtW(pos.x, pos.z);
-  if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
-  vy -= 9.8 * dt; pos.y += vy * dt;
-  if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
-  if (!(bgrade && bgrade.mounted)) { pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y); }
-  const EX = (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : E); pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
+  if (!bgradeMounted) {
+    const ground = groundAtW(pos.x, pos.z);
+    if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
+    vy -= 9.8 * dt; pos.y += vy * dt;
+    if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
+    pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y);
+    const EX = (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : E); pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
+  }
   if (bgrade) {
     bgrade.update(dt, (MAPUI && MAPUI.open) ? { fwd: 0, side: 0, run: false } : { fwd, side, run });
     if (bgrade.mounted) {
@@ -903,6 +1062,7 @@ renderer.setAnimationLoop(() => {
   const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
   const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
   cp.y = Math.max(cp.y, groundAtW(cp.x, cp.z) + 0.5);
+  if (!shotCam) cameraCollide(tgt, cp);
   camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam) { camera.position.copy(cp); window.__snapCam = false; } camera.lookAt(tgt);
   if (shotCam) { camera.position.copy(shotCam.p); camera.fov = shotCam.fov; camera.updateProjectionMatrix(); camera.lookAt(shotCam.t); player.visible = false; }
 
@@ -915,6 +1075,9 @@ renderer.setAnimationLoop(() => {
   lighting.update(sunDir, s.alt, wx, wx.vis || 15000, pos);
   const lk = lighting.lampK || 1;
   window.__yhNight = (1 - day) * lk; wallMat.emissiveIntensity = (1 - day) * 0.9 * lk; zlMat.emissiveIntensity = (1 - day) * 0.9 * lk; if (stWallMat) stWallMat.emissiveIntensity = wallMat.emissiveIntensity;
+  const vehNight = (!shotCam && mode !== 'walk') ? (1 - day) : 0;
+  headLampMat.emissiveIntensity = vehNight * 5.0 * lk; tailLampMat.emissiveIntensity = vehNight * 3.5 * lk;
+  playerBeam.intensity = vehNight * (mode === 'car' ? 95 : 55) * lk;
   props.update(day, lk, camera, dt);
   if (_parkVegProto) { _pvegTime += dt; _parkVegProto.update(_pvegTime, sunDir); }
   const lights = THREE.MathUtils.smoothstep(-s.alt, -0.05, 0.08); // on from ~3° above the horizon
@@ -936,7 +1099,7 @@ renderer.setAnimationLoop(() => {
   // the far-city LOD copies them; ?nmerge=0 off
   if (!nMerged && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
-    const dynRoots = [scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('city-assembler-m4')];
+    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('city-assembler-m4')];
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player, ...dynRoots], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
     // city-5: depth-only shadow proxies per 200 m cell for the static casters (merge.js shadowProxies), before the distance
@@ -965,9 +1128,13 @@ renderer.setAnimationLoop(() => {
     document.getElementById('clock').textContent = '北京 ' + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
     document.getElementById('wx').textContent = weather.label(); }
   if (MAPUI) MAPUI.frame();   // map-1 (?map=1): minimap / full map redraw (cached tiles + arrow)
+  if (_STOREFRONTS) _STOREFRONTS.update(pos.x, pos.z);
+  if (_BUSSTOP) _BUSSTOP.update(pos.x, pos.z, window.__yhNight || 0);
+  if (_HERO_BLDGS) _HERO_BLDGS.update(pos.x, pos.z);
 });
 
 function nearPlace(p) {
   for (const l of landmarks) if (Math.hypot(p.x - l.x, p.z - l.z) < 40) return l.name;
+  for (const s of SPOT_PLACES) if (Math.hypot(p.x - s.x, p.z - s.z) < 120) return s.name;
   return '';
 }

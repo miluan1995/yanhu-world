@@ -199,7 +199,7 @@ Python 移植），均为本仓库自写代码。
 | `app/public/data/bus_stops_hand.json`（及 `tools/geo/bus_stops_hand.json`） | OpenStreetMap contributors（ODbL 1.0）+ 公开街景【估】点位 | 五洲汽车站/老汽车站/红旗东街候车亭实测坐标与朝向 |
 | `app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城老小区外墙水刷石/马赛克/真石漆/防盗窗正交立面图集（1024×1024） |
 | `app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城沿街商铺铝塑板/卷帘门/玻璃门/花岗岩正交图集（1024×1024） |
-| `app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M3/M4 运城沥青路面/双黄线/斑马线/铸铁井盖俯视正交图集（1024×1024） |
+| `app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M3/M4 运城沥青路面/双黄线/斑马线/铸铁井盖俯视正交图集（1024×1024） |
 | `app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen / Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 中条山灌木/枯枝/盐湖芦苇/碱蓬 v2 原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4 运城路面与人行道回纹井盖/沥青龟裂/秋季落叶/路缘排水箅子 2x2 原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-10，MIT / 无第三方限制） | 运城雨丝/雪花/盐湖薄雾/夜间路灯光晕 2x2 原生 RGBA 透明精灵图集（1024×1024） |

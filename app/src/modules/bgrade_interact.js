@@ -439,13 +439,8 @@ export function initBGradeInteract({
     }
   }
 
-  const onKeyDown = (e) => {
-    if (e.key !== 'e' && e.key !== 'E') return;
-    if (!mountedVeh && typeof canInteract === 'function' && !canInteract()) return;
-    if (mountedVeh || nearVeh) toggleBoard();
-  };
   btn.addEventListener('click', toggleBoard);
-  window.addEventListener('keydown', onKeyDown);
+  // Note: E-key is arbitrated centrally in main.js ctl.onKey so bgrade and veh/interact never double-toggle
 
   function splitSignText(raw, fallbackMain, fallbackSub) {
     if (!raw) return [fallbackMain, fallbackSub];
@@ -1124,7 +1119,6 @@ export function initBGradeInteract({
   function dispose() {
     if (disposed) return;
     disposed = true;
-    window.removeEventListener('keydown', onKeyDown);
     btn.removeEventListener('click', toggleBoard);
     btn.remove();
     for (const m of [activeGantries, activeSignals, activeBusStops, activeBins, activeLamps, activeStaticVehs, enterableVehicles]) {
@@ -1156,6 +1150,8 @@ export function initBGradeInteract({
     toggleBoard,
     dispose,
     get mounted() { return !!mountedVeh; },
+    isMounted() { return !!mountedVeh; },
+    hasTarget() { return !!nearVeh; },
     mountedYaw() { return mountedVeh ? mountedVeh.rotY : 0; },
     mountedSpeed() { return mountedVeh ? (mountedVeh.speed || 0) : 0; },
     camDistMul() { return !mountedVeh ? null : (mountedVeh.kind === 'bus' ? 2.5 : 1.9); },

@@ -103,7 +103,8 @@ function disposeCellGroup(grp) {
   for (const m of mats) m.dispose?.();
 }
 
-export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, skipBGradeOverlap = false, hiddenBldgs = null, parkVeg = null } = {}) {
+export async function init(scene, { bdata, heightAt, groundAt, camera, lighting, base = './data/', worldExtent, bgradeOn = false, skipBGradeOverlap = false, hiddenBldgs = null, parkVeg = null } = {}) {
+  const _skipBGrade = bgradeOn || skipBGradeOverlap;
   if (!scene || !camera) return null;
   const dataBase = /(^|\/)data\/?$/.test(base)
     ? (base.endsWith('/') ? base : base + '/')
@@ -153,10 +154,11 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
   windSway(trunkMat, 'tree');
   trunkMat.userData.shared = true;
 
+  const _isShotAsm = !!new URLSearchParams(location.search).get('shot');
   const leafMat = new THREE.MeshStandardMaterial({
     map: leafTexture(41),
-    alphaTest: 0.5,
-    alphaToCoverage: true,
+    alphaTest: _isShotAsm ? 0.5 : 0.56,
+    alphaToCoverage: _isShotAsm,
     side: THREE.DoubleSide,
     roughness: 0.85,
     vertexColors: true,
@@ -328,12 +330,14 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     const grp = new THREE.Group();
     grp.name = 'city-asm-cell-' + key;
 
-    // 1) 电线杆与 3 相悬垂架空线
+    // 1) 电线杆与 3 相悬垂架空线（避让运城盐湖国际机场与运城北站雨棚净空区，防止空中黑线穿模）
+    const inHubAirClear = (x, z) => Math.hypot(x - 4145.9, z + 11347.4) < 220 || Math.hypot(x + 1222.9, z + 9386.6) < 160;
     const runGroups = new Map();
     if (cellData?.p?.length) {
       const P = cellData.p;
       for (let i = 0; i + 3 < P.length; i += 4) {
         const x = P[i] * 0.1, z = P[i + 1] * 0.1, yaw = P[i + 2] * 0.01, run = P[i + 3];
+        if (inHubAirClear(x, z)) continue;
         const y = sampleY(x, z);
         if (y === null) continue;
         sawValidY = true;
@@ -371,11 +375,15 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
       }
     }
 
-    // 2) 公交候车亭（bs stored yaw = atan2(rx, rz), -PI/2 使其 -x 正面朝向道路）
-    if (!skipBGradeOverlap && cellData?.bs?.length) {
+    // 2-4) 单一归属权去重：bgrade_interact 开启时由其接管公交亭/信号灯/垃圾桶，避免同坐标 2-3 层叠模穿模；
+    // 关闭 bgrade 时由本模块兜底生成，并对 busstop.js 手工站点执行 12 m 排斥去重。
+    const manualStops = window.__busStops || [];
+    const nearManualStop = (x, z) => manualStops.some(s => (s.x - x) * (s.x - x) + (s.z - z) * (s.z - z) < 144);
+    if (!_skipBGrade && cellData?.bs?.length) {
       const BS = cellData.bs;
       for (let i = 0; i + 2 < BS.length; i += 3) {
         const x = BS[i] * 0.1, z = BS[i + 1] * 0.1, yaw = BS[i + 2] * 0.01 - Math.PI * 0.5;
+        if (nearManualStop(x, z)) continue;
         const y = sampleY(x, z);
         if (y === null) continue;
         sawValidY = true;
@@ -386,7 +394,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     }
 
     // 3) 交叉口悬臂信号灯
-    if (!skipBGradeOverlap && cellData?.s?.length) {
+    if (!_skipBGrade && cellData?.s?.length) {
       const S = cellData.s;
       for (let i = 0; i + 2 < S.length; i += 3) {
         const x = S[i] * 0.1, z = S[i + 1] * 0.1, yaw = S[i + 2] * 0.01;
@@ -399,7 +407,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     }
 
     // 4) 分类垃圾桶
-    if (!skipBGradeOverlap && cellData?.b?.length) {
+    if (!_skipBGrade && cellData?.b?.length) {
       const B = cellData.b;
       for (let i = 0; i + 2 < B.length; i += 3) {
         const x = B[i] * 0.1, z = B[i + 1] * 0.1, yaw = B[i + 2] * 0.01 - Math.PI * 0.5;
@@ -554,8 +562,8 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
       const srnd = () => ((sSeed = (sSeed * 16807) % 2147483647) / 2147483647);
 
       for (const entry of bList) {
-        const { b, cx, cz, entEdge, floors, useCode, clutterCode } = entry;
-        if (hiddenBldgs && b.id && hiddenBldgs.has(b.id)) continue;
+        const { idx, b, cx, cz, entEdge, floors, useCode, clutterCode } = entry;
+        if (hiddenBldgs && (hiddenBldgs.has(idx) || (b.id && hiddenBldgs.has(b.id)))) continue;
         const pts = b.p;
         const baseY = Number(b.y || 0);
         const maxWallY = baseY + Math.max(0, Number(b.h || 0) - 1.0);
@@ -707,9 +715,9 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
       const cur = built.get(key);
       if (cur) {
         cur.lastUsed = clockTick;
-        if (!cur.rebuilt && cur.hasProbe && work < BUILDS_PER_TICK) {
+        if (cur.hasProbe && work < BUILDS_PER_TICK) {
           const ny = sampleY(cur.probeX, cur.probeZ);
-          if (ny !== null && Math.abs(ny - cur.probeY) > 0.18) {
+          if (ny !== null && Math.abs(ny - cur.probeY) > 0.16) {
             root.remove(cur.grp);
             disposeCellGroup(cur.grp);
             built.delete(key);

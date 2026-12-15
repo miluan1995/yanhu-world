@@ -1,0 +1,578 @@
+{
+  "version": "yanhu_master_map_placement_archive_v1",
+  "generated_at": "2026-12-12",
+  "coordinate_frame": {
+    "origin_name": "运城钟楼",
+    "origin_lonlat": [
+      110.99099,
+      35.01529
+    ],
+    "origin_elev_m": 362.75,
+    "amap_calibrated_offset": {
+      "dx": -78.0,
+      "dz": 3.0
+    },
+    "axes": "+X east (m), +Z south (m), +Y up (m)"
+  },
+  "amap_census_summary": {
+    "main_pois": 8437,
+    "infra_points": 1547,
+    "grand_total": 9984,
+    "v3_1_cleaned_tables": {
+      "amap_estates.json": 1363,
+      "amap_villages_civic.json": 1614,
+      "amap_storefronts.json": 2480,
+      "amap_storefronts_3d_wall": 380,
+      "bus_stops_amap.json": 562,
+      "amap_roads_infra_junctions": 527,
+      "amap_roads_infra_parking_ev": 1007,
+      "amap_roads_infra_gates": 13
+    },
+    "by_family": {
+      "城中村": 157,
+      "晋南村庄": 567,
+      "老小区": 579,
+      "新建小区": 815,
+      "沿街底商门头": 2540,
+      "老城仿古风貌": 5,
+      "市政街具": 600,
+      "交通基建": 73,
+      "公建科教医疗": 526,
+      "商务办公": 944,
+      "商贸综合体": 162,
+      "老城沿街底商混合": 1104,
+      "工业物流": 132,
+      "公园园林": 219,
+      "公建文化": 4,
+      "盐湖文旅地标": 10
+    },
+    "by_archetype": {
+      "W2_01": 157,
+      "W4_01": 567,
+      "W1_04": 407,
+      "W2_02": 815,
+      "W1_03": 172,
+      "W6_03": 2540,
+      "W1_02": 5,
+      "FU_BUS_STOP": 600,
+      "W5_02": 20,
+      "W2_03": 487,
+      "W3_02": 944,
+      "W4_02": 39,
+      "W3_01": 162,
+      "W1_01": 1104,
+      "W4_03": 53,
+      "W3_03": 132,
+      "W4_04": 219,
+      "W3_04": 4,
+      "W7_01": 3,
+      "W7_03": 7
+    },
+    "zone_x_archetype": {
+      "P1": {
+        "W2_01": 16,
+        "W1_04": 29,
+        "W2_02": 6,
+        "W6_03": 157,
+        "FU_BUS_STOP": 7,
+        "W2_03": 19,
+        "W3_02": 25,
+        "W4_02": 1,
+        "W3_01": 2,
+        "W1_01": 19,
+        "W4_03": 1,
+        "W3_03": 1,
+        "W4_04": 8,
+        "W3_04": 1
+      },
+      "N0": {
+        "W2_01": 96,
+        "W1_03": 172,
+        "W2_02": 84,
+        "W1_04": 136,
+        "W6_03": 591,
+        "W1_02": 5,
+        "FU_BUS_STOP": 98,
+        "W5_02": 3,
+        "W3_02": 322,
+        "W2_03": 106,
+        "W4_02": 14,
+        "W3_03": 8,
+        "W1_01": 243,
+        "W3_01": 32,
+        "W4_03": 5,
+        "W4_04": 61,
+        "W3_04": 1,
+        "W7_01": 3
+      },
+      "P2": {
+        "W2_01": 22,
+        "W1_04": 110,
+        "W2_02": 23,
+        "W6_03": 175,
+        "FU_BUS_STOP": 25,
+        "W5_02": 4,
+        "W3_02": 44,
+        "W2_03": 36,
+        "W1_01": 55,
+        "W4_03": 9,
+        "W3_01": 4,
+        "W3_03": 4,
+        "W4_04": 4
+      },
+      "P3": {
+        "W4_01": 5,
+        "W1_04": 12,
+        "W6_03": 96,
+        "W3_02": 5,
+        "W2_03": 3,
+        "W3_01": 2,
+        "W1_01": 4,
+        "W3_03": 1,
+        "W4_04": 3
+      },
+      "P4": {
+        "W2_01": 23,
+        "W1_04": 81,
+        "W2_02": 29,
+        "W6_03": 150,
+        "FU_BUS_STOP": 21,
+        "W3_02": 56,
+        "W2_03": 29,
+        "W4_02": 1,
+        "W4_03": 4,
+        "W1_01": 56,
+        "W3_01": 10,
+        "W3_03": 1,
+        "W4_04": 17,
+        "W3_04": 1
+      },
+      "P5": {
+        "W4_01": 101,
+        "W2_02": 180,
+        "W6_03": 519,
+        "FU_BUS_STOP": 100,
+        "W5_02": 1,
+        "W2_03": 73,
+        "W3_02": 140,
+        "W4_02": 17,
+        "W1_01": 177,
+        "W3_03": 22,
+        "W4_03": 10,
+        "W3_01": 26,
+        "W4_04": 41
+      },
+      "P6": {
+        "W4_01": 112,
+        "W2_02": 269,
+        "W6_03": 629,
+        "FU_BUS_STOP": 96,
+        "W2_03": 97,
+        "W3_02": 94,
+        "W4_02": 2,
+        "W3_03": 5,
+        "W3_01": 23,
+        "W4_03": 10,
+        "W1_01": 203,
+        "W4_04": 32
+      },
+      "P7": {
+        "W4_01": 74,
+        "W2_02": 154,
+        "W6_03": 75,
+        "FU_BUS_STOP": 104,
+        "W5_02": 9,
+        "W2_03": 61,
+        "W3_02": 100,
+        "W4_02": 1,
+        "W1_01": 181,
+        "W3_03": 42,
+        "W3_01": 28,
+        "W4_03": 4,
+        "W4_04": 20
+      },
+      "P8": {
+        "W4_01": 68,
+        "W2_02": 66,
+        "W6_03": 43,
+        "FU_BUS_STOP": 97,
+        "W5_02": 3,
+        "W3_02": 87,
+        "W2_03": 41,
+        "W4_02": 3,
+        "W1_01": 128,
+        "W3_03": 32,
+        "W4_03": 6,
+        "W3_01": 32,
+        "W4_04": 16,
+        "W3_04": 1
+      },
+      "P9": {
+        "W4_01": 9,
+        "W1_04": 5,
+        "W2_02": 1,
+        "W6_03": 70,
+        "FU_BUS_STOP": 21,
+        "W3_02": 9,
+        "W2_03": 4,
+        "W3_03": 1,
+        "W4_03": 1,
+        "W4_04": 6
+      },
+      "P10": {
+        "W4_01": 45,
+        "W1_04": 34,
+        "W2_02": 3,
+        "W6_03": 26,
+        "FU_BUS_STOP": 26,
+        "W3_02": 62,
+        "W2_03": 18,
+        "W1_01": 38,
+        "W3_03": 15,
+        "W4_03": 3,
+        "W3_01": 3,
+        "W4_04": 8
+      },
+      "OUTER": {
+        "W4_01": 153
+      },
+      "L0": {
+        "W6_03": 9,
+        "FU_BUS_STOP": 5,
+        "W7_03": 7,
+        "W4_04": 3
+      }
+    }
+  },
+  "n0_buildings_classification": {
+    "total_footprints": 8894,
+    "existing_hero_hide_idx_count": 72,
+    "by_family": {
+      "城中村自建房(W2_01+W6_02+W8_02)": 2145,
+      "老城多层综合(W1_01/W1_02)": 1524,
+      "老小区砖混板楼(W1_03+W6_01/04+W8_01)": 2204,
+      "工业/商贸/公建大跨度(W3_01/03/04)": 1201,
+      "新建小区高层(W2_02+W8_04/05)": 175,
+      "老城沿街底商/公建(W1_01/W2_03)": 1573,
+      "已替换Hero(W1-W3)": 72
+    }
+  },
+  "placement_files_summary": {
+    "wave1_hero_placements.json": 24,
+    "wave2_hero_placements.json": 24,
+    "wave3_hero_placements.json": 24,
+    "wave4_hero_placements.json": 35,
+    "wave5_hero_placements.json": 30,
+    "wave6_street_kit_placements.json": 140,
+    "wave7_landmark_placements.json": 6,
+    "wave8_urban_kit_placements.json": 120,
+    "landmarks_master_placements.json": 13
+  },
+  "asset_catalog_33": [
+    {
+      "arch": "W1_01",
+      "wave": "Wave1",
+      "family": "老城沿街底商混合",
+      "label": "老城沿街底商混合(6F)",
+      "file": "wave1/W1_01_oldtown_mixed_hero.glb",
+      "lod1": "wave1/W1_01_oldtown_mixed_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W1_02",
+      "wave": "Wave1",
+      "family": "老城仿古风貌",
+      "label": "老城盬街青砖仿古(3F)",
+      "file": "wave1/W1_02_gujie_3f_hero.glb",
+      "lod1": "wave1/W1_02_gujie_3f_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W1_03",
+      "wave": "Wave1",
+      "family": "老小区",
+      "label": "80-90年代老小区红砖板楼(6F)",
+      "file": "wave1/W1_03_oldres_6f_brick_hero.glb",
+      "lod1": "wave1/W1_03_oldres_6f_brick_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W1_04",
+      "wave": "Wave1",
+      "family": "老小区",
+      "label": "90-00年代平改坡朱红瓦板楼(5F)",
+      "file": "wave1/W1_04_oldres_5f_pitched_hero.glb",
+      "lod1": "wave1/W1_04_oldres_5f_pitched_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W2_01",
+      "wave": "Wave2",
+      "family": "城中村",
+      "label": "城中村自建小楼(3F)",
+      "file": "wave2/W2_01_village_3f_hero.glb",
+      "lod1": "wave2/W2_01_village_3f_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W2_02",
+      "wave": "Wave2",
+      "family": "新建小区",
+      "label": "新建小区现代高层(12F)",
+      "file": "wave2/W2_02_newres_12f_tower_hero.glb",
+      "lod1": "wave2/W2_02_newres_12f_tower_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W2_03",
+      "wave": "Wave2",
+      "family": "公建科教医疗",
+      "label": "学校/医院公共主楼(5F)",
+      "file": "wave2/W2_03_civic_school_hospital_hero.glb",
+      "lod1": "wave2/W2_03_civic_school_hospital_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W2_04",
+      "wave": "Wave2",
+      "family": "盐湖文旅地标",
+      "label": "盐湖文旅双层展馆(2F)",
+      "file": "wave2/W2_04_saltlake_cultural_pavilion_hero.glb",
+      "lod1": "wave2/W2_04_saltlake_cultural_pavilion_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W3_01",
+      "wave": "Wave3",
+      "family": "商贸综合体",
+      "label": "运城现代商业综合体(4F)",
+      "file": "wave3/W3_01_mall_plaza_4f_hero.glb",
+      "lod1": "wave3/W3_01_mall_plaza_4f_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W3_02",
+      "wave": "Wave3",
+      "family": "商务办公",
+      "label": "河东商务办公写字楼(10F)",
+      "file": "wave3/W3_02_cbd_office_10f_hero.glb",
+      "lod1": "wave3/W3_02_cbd_office_10f_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W3_03",
+      "wave": "Wave3",
+      "family": "工业物流",
+      "label": "盐湖工业园钢构厂房",
+      "file": "wave3/W3_03_industrial_factory_hero.glb",
+      "lod1": "wave3/W3_03_industrial_factory_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W3_04",
+      "wave": "Wave3",
+      "family": "公建文化",
+      "label": "河东文化艺术中心/运城大剧院",
+      "file": "wave3/W3_04_hedong_grand_theater_hero.glb",
+      "lod1": "wave3/W3_04_hedong_grand_theater_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W4_01",
+      "wave": "Wave4",
+      "family": "晋南村庄",
+      "label": "晋南农村砖砌独院(2F)",
+      "file": "wave4/W4_01_jinnan_courtyard_hero.glb",
+      "lod1": "wave4/W4_01_jinnan_courtyard_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W4_02",
+      "wave": "Wave4",
+      "family": "公建科教医疗",
+      "label": "运城中心医院/三甲主楼(6F)",
+      "file": "wave4/W4_02_civic_hospital_6f_hero.glb",
+      "lod1": "wave4/W4_02_civic_hospital_6f_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W4_03",
+      "wave": "Wave4",
+      "family": "交通基建",
+      "label": "中石化综合能源加油站",
+      "file": "wave4/W4_03_gas_ev_station_hero.glb",
+      "lod1": "wave4/W4_03_gas_ev_station_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W4_04",
+      "wave": "Wave4",
+      "family": "公园园林",
+      "label": "公园重檐八角凉亭",
+      "file": "wave4/W4_04_park_octagon_pavilion_hero.glb",
+      "lod1": "wave4/W4_04_park_octagon_pavilion_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W5_01",
+      "wave": "Wave5",
+      "family": "新建小区",
+      "label": "现代新中式小区大门+岗亭",
+      "file": "wave5/W5_01_newres_gate_house_hero.glb",
+      "lod1": "wave5/W5_01_newres_gate_house_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W5_02",
+      "wave": "Wave5",
+      "family": "交通基建",
+      "label": "运城南高速收费站/跨线天桥",
+      "file": "wave5/W5_02_highway_toll_gate_hero.glb",
+      "lod1": "wave5/W5_02_highway_toll_gate_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W5_03",
+      "wave": "Wave5",
+      "family": "农业设施",
+      "label": "郊区日光温室蔬菜大棚",
+      "file": "wave5/W5_03_agri_greenhouse_hero.glb",
+      "lod1": "wave5/W5_03_agri_greenhouse_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W5_04",
+      "wave": "Wave5",
+      "family": "城市更新工地",
+      "label": "城市更新施工围挡+塔吊套件",
+      "file": "wave5/W5_04_construction_site_kit_hero.glb",
+      "lod1": "wave5/W5_04_construction_site_kit_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W6_01",
+      "wave": "Wave6",
+      "family": "老小区立面挂件",
+      "label": "老小区阳台+3D不锈钢防盗笼",
+      "file": "wave6/W6_01_old_balcony_cage_hero.glb",
+      "lod1": "wave6/W6_01_old_balcony_cage_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W6_02",
+      "wave": "Wave6",
+      "family": "城中村屋顶挂件",
+      "label": "城中村3D波纹彩钢棚+16管太阳能",
+      "file": "wave6/W6_02_uv_roof_steel_hero.glb",
+      "lod1": "wave6/W6_02_uv_roof_steel_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W6_03",
+      "wave": "Wave6",
+      "family": "沿街底商门头",
+      "label": "沿街底商3D折纹卷闸门+雨棚+灯箱",
+      "file": "wave6/W6_03_shop_sign_awning_hero.glb",
+      "lod1": "wave6/W6_03_shop_sign_awning_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W6_04",
+      "wave": "Wave6",
+      "family": "老小区立面挂件",
+      "label": "独立1.5P空调外机(3D扇叶+铁丝网)",
+      "file": "wave6/W6_04_old_ac_unit_hero.glb",
+      "lod1": "wave6/W6_04_old_ac_unit_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W7_01",
+      "wave": "Wave7",
+      "family": "盐湖文旅地标",
+      "label": "池神庙核心大殿(V5晋南古建)",
+      "file": "wave7/W7_01_sp_chishenmiao_hero.glb",
+      "lod1": "wave7/W7_01_sp_chishenmiao_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W7_02",
+      "wave": "Wave7",
+      "family": "老城仿古风貌",
+      "label": "盬街四柱三楼青砖牌楼(V5)",
+      "file": "wave7/W7_02_sp_gujie_kit_hero.glb",
+      "lod1": "wave7/W7_02_sp_gujie_kit_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W7_03",
+      "wave": "Wave7",
+      "family": "盐湖文旅地标",
+      "label": "盐湖观湖木栈道+八角观湖亭(V5)",
+      "file": "wave7/W7_03_sp_saltlake_deck_hero.glb",
+      "lod1": "wave7/W7_03_sp_saltlake_deck_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W7_04",
+      "wave": "Wave7",
+      "family": "盐湖文旅地标",
+      "label": "解州关帝庙核心牌坊(V5)",
+      "file": "wave7/W7_04_sp_guandimiao_hero.glb",
+      "lod1": "wave7/W7_04_sp_guandimiao_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W8_01",
+      "wave": "Wave8",
+      "family": "老小区立面挂件",
+      "label": "老小区单元门洞+混凝土雨棚",
+      "file": "wave8/W8_01_old_stair_entry_hero.glb",
+      "lod1": "wave8/W8_01_old_stair_entry_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W8_02",
+      "wave": "Wave8",
+      "family": "城中村巷道挂件",
+      "label": "城中村电表箱+燃气立管+弱电线束",
+      "file": "wave8/W8_02_uv_alley_kit_hero.glb",
+      "lod1": "wave8/W8_02_uv_alley_kit_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W8_03",
+      "wave": "Wave8",
+      "family": "市政街具",
+      "label": "铸铁防腐木市政长椅(fu_bench)",
+      "file": "wave8/W8_03_fu_bench_hero.glb",
+      "lod1": "wave8/W8_03_fu_bench_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W8_04",
+      "wave": "Wave8",
+      "family": "新建小区立面挂件",
+      "label": "新建高层干挂石材基座+玻璃阳台",
+      "file": "wave8/W8_04_new_podium_balcony_hero.glb",
+      "lod1": "wave8/W8_04_new_podium_balcony_lod1.glb",
+      "status": "local_ready"
+    },
+    {
+      "arch": "W8_05",
+      "wave": "Wave8",
+      "family": "新建小区屋顶挂件",
+      "label": "新建高层顶部造型构架+机电核心筒",
+      "file": "wave8/W8_05_new_roof_crown_hero.glb",
+      "lod1": "wave8/W8_05_new_roof_crown_lod1.glb",
+      "status": "local_ready"
+    }
+  ],
+  "qa_audit": {
+    "total_new_placements_audited": 331,
+    "keepout_violations": 0,
+    "water_drop_violations": 0,
+    "hide_idx_overlaps": 0,
+    "missing_local_glbs": [],
+    "status": "PASS"
+  }
+}

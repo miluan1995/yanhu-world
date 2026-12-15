@@ -203,22 +203,22 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
       else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true));
     }
   }
-  const add = (list, mat, order) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeometries(list), mat); m.receiveShadow = true; m.renderOrder = order; scene.add(m); };
+  const add = (list, mat, order, isRoad = false) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeometries(list), mat); m.receiveShadow = true; m.renderOrder = order; if (isRoad) m.userData.isRoadSurface = true; scene.add(m); };
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
-  add(asphalt, po(ST1 ? stAsphalt(pbr('asphalt_02', 4, { color: 0xd0d0d0 })) : pbr('asphalt_02', 4, { color: 0xd0d0d0 }), -1), 1);
+  add(asphalt, po(ST1 ? stAsphalt(pbr('asphalt_02', 4, { color: 0xd0d0d0 })) : pbr('asphalt_02', 4, { color: 0xd0d0d0 }), -1), 1, true);
   let walkMat;
   if (YCTEX) {
     const wt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png');
     wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.ClampToEdgeWrapping; wt.wrapT = THREE.RepeatWrapping; wt.anisotropy = 8;
     walkMat = ageMasonry(po(new THREE.MeshStandardMaterial({ map: wt, color: 0xe0deda, roughness: 0.88 }), -2), { kind: 'paving' });
   } else walkMat = ageMasonry(po(pbr('pavement_04', 2.5), -2), { kind: 'paving' });
-  add(walk, walkMat, 2);
+  add(walk, walkMat, 2, true);
   // pass 2: 盬街 & 全城非交通道路统一为与 ground4 paving_grey 同源的青灰花岗岩方砖（不再混用青砖黑瓦建筑贴图或拉糊盲道图）
   let stoneM;
   if (YCTEX) {
     stoneM = pbr('large_grey_tiles', 2.2, { color: 0xd4d3cf, roughness: 0.88 });
   } else { stoneM = pbr('large_grey_tiles', 2); stoneM.color.setRGB(0.74, 0.86, 1.07); }
-  add(stone, ageMasonry(po(stoneM, -2), { kind: 'paving' }), 2);
+  add(stone, ageMasonry(po(stoneM, -2), { kind: 'paving' }), 2, true);
   const kerbM = ageMasonry(new THREE.MeshStandardMaterial({ color: 0xa9a7a0, roughness: 0.9, side: THREE.DoubleSide }), { kind: 'kerb' });
   add(kerbs.concat(median), kerbM, 2);   // street-merge-1: the kerbed median top shares the kerb material (one mesh, no extra draw)
   const mk = (k) => { const t = markingTexture(k); t.repeat.set(1, k === 'dash' ? 1 / 6 : 1 / 4); return po(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, depthWrite: false }), -4); };

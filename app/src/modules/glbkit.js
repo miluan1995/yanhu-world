@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { cloneBakedGeometry } from '../core/geometry_utils.js';
 import { computeOnewayPairs } from './road_pairs.js';
 
 export async function init(scene, { roads, heightAt, lighting, placement, busStops = null }) {
@@ -137,12 +138,14 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
 
   // 1b) 实景空调外机与安防泛光灯仅允许挂载到真实临街墙体锚点（window.__bldgDoor），绝不无墙悬空
   const doors = window.__bldgDoor;
+  const HERITAGE_CLEAR = [[782.2, 826.4, 140], [0, 0, 90], [0, 260, 90], [643.6, -1437.9, 80]];
   if (doors && doors.size) {
     let aIdx = 0;
     for (const d of doors.values()) {
       if (slots.aircon.length >= 40 && slots.floodlight.length >= 24) break;
       const cur = aIdx++;
       if (!Number.isFinite(d.x) || !Number.isFinite(d.z) || !Number.isFinite(d.nx)) continue;
+      if (HERITAGE_CLEAR.some(([hx, hz, hr]) => Math.hypot(d.x - hx, d.z - hz) < hr)) continue;
       if (cur % 5 === 0 && slots.aircon.length < 40) {
         const wx = d.x + d.nz * 1.6 + d.nx * 0.18;
         const wz = d.z - d.nx * 1.6 + d.nz * 0.18;
@@ -216,9 +219,10 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
       const parts = [];
       gltf.scene.traverse(o => {
         if (o.isMesh) {
-          const g = o.geometry.clone();
-          g.applyMatrix4(o.matrixWorld);
-          if (yOffset) g.translate(0, yOffset, 0);
+          const g = cloneBakedGeometry(o.geometry, o.matrixWorld, {
+            yOffset,
+            BufferAttributeCtor: THREE.BufferAttribute,
+          });
           parts.push({ geo: g, mat: o.material });
         }
       });
@@ -270,8 +274,7 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
   lighting?.register?.(root);
   const syncHeights = () => updaters.forEach(fn => fn());
   window.__syncGlbKitHeights = syncHeights;
-  setTimeout(syncHeights, 2000);
-  setTimeout(syncHeights, 5000);
+  window.__yhTerrain?.registerSync?.('glbkit', syncHeights);
   window.__glbKitStats = Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.length]));
   return window.__glbKitStats;
 }

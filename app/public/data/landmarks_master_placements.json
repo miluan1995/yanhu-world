@@ -1,0 +1,162 @@
+{
+  "version": "yanhu_landmarks_master_v1",
+  "total": 13,
+  "landmarks": [
+    {
+      "id": "LM01",
+      "name": "运城钟楼",
+      "file": "zhonglou.glb",
+      "zone": "N0",
+      "spot": "zhonglou",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "rot": 0.3366,
+      "source": "existing_hero"
+    },
+    {
+      "id": "LM01P",
+      "name": "钟楼十字广场底座",
+      "file": "zhonglou_plaza.glb",
+      "zone": "N0",
+      "spot": "zhonglou",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "rot": 0.3366,
+      "source": "existing_hero"
+    },
+    {
+      "id": "LM02",
+      "name": "运城鼓楼",
+      "file": "landmarks/lm_gulou_yuncheng_pbr.glb",
+      "zone": "N0",
+      "spot": "zhonglou",
+      "x": 320.01,
+      "y": 2.73,
+      "z": -67.68,
+      "rot": 0.0,
+      "source": "existing_hero"
+    },
+    {
+      "id": "LM03",
+      "name": "南风广场雕塑",
+      "file": "landmarks/nanfeng_sculpture.glb",
+      "zone": "N0",
+      "spot": "nanfeng",
+      "x": 643.6,
+      "y": 0.26,
+      "z": -1437.9,
+      "rot": 0.0,
+      "source": "existing_hero"
+    },
+    {
+      "id": "LM04",
+      "name": "运城站(南同蒲)",
+      "file": "landmarks/yuncheng_station.glb",
+      "zone": "N0",
+      "spot": "station",
+      "x": -546.5,
+      "y": 0.87,
+      "z": -1291.0,
+      "rot": 0.0,
+      "source": "existing_hero"
+    },
+    {
+      "id": "LM05",
+      "name": "运城北站(大西高铁)",
+      "file": "landmarks/yuncheng_north_station.glb",
+      "zone": "P8",
+      "spot": "northstation",
+      "x": -1222.9,
+      "y": 0.0,
+      "z": -9386.6,
+      "rot": 0.0,
+      "source": "existing_hero"
+    },
+    {
+      "id": "LM06",
+      "name": "运城盐湖国际机场",
+      "file": "landmarks/yuncheng_airport.glb",
+      "zone": "P7",
+      "spot": "airport",
+      "x": 4145.9,
+      "y": 0.0,
+      "z": -11347.4,
+      "rot": 0.0,
+      "source": "existing_hero"
+    },
+    {
+      "id": "LM07",
+      "name": "运城博物馆",
+      "file": "landmarks/yuncheng_museum.glb",
+      "zone": "P5",
+      "spot": "museum",
+      "x": 3240.8,
+      "y": 0.0,
+      "z": -2653.8,
+      "rot": 0.0,
+      "source": "existing_hero"
+    },
+    {
+      "id": "LM08",
+      "name": "运城万达广场",
+      "file": "landmarks/yuncheng_wanda.glb",
+      "zone": "P5",
+      "spot": "wanda",
+      "x": 2976.6,
+      "y": 0.0,
+      "z": -3139.5,
+      "rot": 0.0,
+      "source": "existing_hero"
+    },
+    {
+      "id": "LM09",
+      "name": "池神庙核心大殿(V5)",
+      "file": "wave7/W7_01_sp_chishenmiao_hero.glb",
+      "zone": "N0",
+      "spot": "temple",
+      "x": 782.2,
+      "y": -7.22,
+      "z": 826.4,
+      "rot": 0.0,
+      "source": "wave7_v5"
+    },
+    {
+      "id": "LM10",
+      "name": "盬街四柱三楼牌楼(南/北双门)",
+      "file": "wave7/W7_02_sp_gujie_kit_hero.glb",
+      "zone": "N0",
+      "spot": "gujie",
+      "x": 152.0,
+      "y": 3.43,
+      "z": 468.0,
+      "rot": 0.0,
+      "source": "wave7_v5"
+    },
+    {
+      "id": "LM11",
+      "name": "盐湖观湖木栈道+八角观湖亭(V5)",
+      "file": "wave7/W7_03_sp_saltlake_deck_hero.glb",
+      "zone": "L0",
+      "spot": "platform",
+      "x": 2018.3,
+      "y": -43.2,
+      "z": 2470.0,
+      "rot": 0.35,
+      "source": "wave7_v5"
+    },
+    {
+      "id": "LM12",
+      "name": "解州关帝庙核心牌坊(V5)",
+      "file": "wave7/W7_04_sp_guandimiao_hero.glb",
+      "zone": "OUTER",
+      "spot": "guandi",
+      "x": -13522.3,
+      "y": 0.0,
+      "z": 11464.5,
+      "rot": 0.0,
+      "source": "wave7_v5"
+    }
+  ]
+}

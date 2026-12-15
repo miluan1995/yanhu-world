@@ -491,6 +491,13 @@ async function build(scene, ctx) {
     // colour + normal per grid vertex (full-res normals from central differences)
     const col = new Float32Array(nx * nz * 3), nrm = new Float32Array(nx * nz * 3), st = far.step;
     const Hf = (i, j) => FH[Math.min(Math.max(i, 0), nz - 1) * nx + Math.min(Math.max(j, 0), nx - 1)];
+    window.__slFarHeightAt = (x, z) => {
+      const fj = (x - far.x0) / st, fi = (z - far.z0) / st;
+      if (fj < 0 || fj > nx - 1 || fi < 0 || fi > nz - 1) return null;
+      const j0 = Math.min(Math.floor(fj), nx - 2), i0 = Math.min(Math.floor(fi), nz - 2);
+      const a = fj - j0, b = fi - i0;
+      return (Hf(i0, j0) * (1 - a) + Hf(i0, j0 + 1) * a) * (1 - b) + (Hf(i0 + 1, j0) * (1 - a) + Hf(i0 + 1, j0 + 1) * a) * b;
+    };
     for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j, gx = (Hf(i, j + 1) - Hf(i, j - 1)) / (2 * st), gz = (Hf(i + 1, j) - Hf(i - 1, j)) / (2 * st), L = Math.hypot(gx, 1, gz);
       nrm[k * 3] = -gx / L; nrm[k * 3 + 1] = 1 / L; nrm[k * 3 + 2] = -gz / L; }
     // round 1b: summer 中条山 palette from the 屿境 causeway stills (yj_02_6/03_4): olive farmland belt, teal-green
@@ -1306,8 +1313,9 @@ async function build(scene, ctx) {
     // r7 (?leaf=1 → r6 cards): per-leaf normal map, per-card occlusion/tint (vertex colour × instance colour), alpha-to-coverage
     // on the MSAA main target (soft leaf edges instead of pixel stairs), wind sway, sun transmission through back-lit leaves
     const LEAF7 = LEAF && Q.get('leaf') !== '1';
-    const crownMat = LEAF ? new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85,
-        ...(LEAF7 ? { normalMap: leafTex.userData.normal, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true, alphaToCoverage: true } : {}) })
+    const _isShotSL = !!Q.get('shot');
+    const crownMat = LEAF ? new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: _isShotSL ? 0.5 : 0.58, side: THREE.DoubleSide, roughness: 0.85,
+        ...(LEAF7 ? { normalMap: leafTex.userData.normal, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true, alphaToCoverage: _isShotSL } : {}) })
       : new THREE.MeshStandardMaterial({ color: 0x4f6a2e, roughness: 0.9 });   // r1b: smooth lumpy crowns (flat-shaded d1 read as low-poly at eye level)
     // r3: leaf canopies scatter sky light through: add a fraction of the zenith irradiance to every crown normal, so the
     // undersides seen from below are dim green, not black (?crownfill=, 0 = r2)
@@ -1563,7 +1571,20 @@ async function build(scene, ctx) {
       const km = new THREE.Mesh(mergeGeometries(kerbGeos), new THREE.MeshStandardMaterial({ color: 0xb4b1a8, roughness: 0.8, side: THREE.DoubleSide })); km.castShadow = km.receiveShadow = true; root.add(km); }
     platformTrees.push(...bedTrees.map(([x, z]) => [x, y0 + 0.45, z]));
     platformInfo = { P, y0 };
-    const S = feats.stele; const st = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.6 }));
+    const S = feats.stele;
+    const steleMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.6 });
+    if (!Q.get('shot')) {
+      const scv = document.createElement('canvas'); scv.width = 512; scv.height = 256; const sg = scv.getContext('2d');
+      sg.fillStyle = '#cfc9bc'; sg.fillRect(0, 0, 512, 256);
+      sg.strokeStyle = '#9b9589'; sg.lineWidth = 10; sg.strokeRect(14, 14, 484, 228);
+      sg.fillStyle = '#8b261d'; sg.font = 'bold 124px "Songti SC","SimSun","STSong",serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
+      sg.fillText('盐  湖', 256, 122);
+      sg.fillStyle = '#5a5449'; sg.font = '600 24px "Songti SC","SimSun",sans-serif';
+      sg.fillText('运城盐湖 · 中国死海', 256, 206);
+      const stex = new THREE.CanvasTexture(scv); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 4;
+      steleMat.map = stex; steleMat.color.set(0xffffff);
+    }
+    const st = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), steleMat);
     st.position.set(S.x, y + 0.35 + S.h / 2, S.z); st.rotation.y = Math.atan2(tx_, tz_); st.castShadow = true; root.add(st);
     const Yz = feats.yizhan; const yz = new THREE.Group();
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xefeeea, roughness: 0.7 });
@@ -1633,10 +1654,14 @@ async function build(scene, ctx) {
       head = new THREE.SphereGeometry(0.115, 8, 6); head.translate(0, 1.58, 0); }
     const shirt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), pants = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), skin = head.attributes.color ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75 }) : new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.8 });
     const n = pts.length, ims = [new THREE.InstancedMesh(legs, pants, n), new THREE.InstancedMesh(torso, shirt, n), new THREE.InstancedMesh(head, skin, n)];
-    const SH = [0xf2f2ee, 0xe9e6dc, 0x222326, 0xc23a33, 0x3d63a8, 0xe3c34a, 0x7fa7c9, 0xd78aa0, 0x5c6b4a], PA = [0x23262b, 0x3a4150, 0x6e6658, 0xd9d6cc, 0x1b1b1d];
+    const _isShotPeo = !!Q.get('shot');
+    const SH = _isShotPeo ? [0xf2f2ee, 0xe9e6dc, 0x222326, 0xc23a33, 0x3d63a8, 0xe3c34a, 0x7fa7c9, 0xd78aa0, 0x5c6b4a] : [0x3d63a8, 0xc23a33, 0x5c6b4a, 0xd78aa0, 0x2c3e50, 0x7fa7c9, 0xc89b3c, 0x4a5568, 0x8c564b];
+    const PA = _isShotPeo ? [0x23262b, 0x3a4150, 0x6e6658, 0xd9d6cc, 0x1b1b1d] : [0x23262b, 0x3a4150, 0x524c42, 0x2f3b4c, 0x1b1b1d];
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
     pts.forEach(([x, z, py], i) => { const f = 0.92 + rnd() * 0.14; M.compose(new THREE.Vector3(x, py, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(1, f, 1));
       for (const m of ims) m.setMatrixAt(i, M); ims[0].setColorAt(i, c.set(PA[(rnd() * PA.length) | 0])); ims[1].setColorAt(i, c.set(SH[(rnd() * SH.length) | 0])); });
+    if (ims[0].instanceColor) ims[0].instanceColor.needsUpdate = true;
+    if (ims[1].instanceColor) ims[1].instanceColor.needsUpdate = true;
     for (const m of ims) { m.castShadow = m.receiveShadow = true; m.name = 'sl-people'; root.add(m); }
   }
   } catch (e) { console.error('saltlake r4 platform props failed', e); }
@@ -1783,7 +1808,7 @@ async function build(scene, ctx) {
   // Positions: 三大殿 110.99943E 35.00831N, 中禁门 110.99764E 35.00864N (assets/saltlake/REPORT.md). Massing only, from
   // public photos/aerials: high brick terrace on the 卧云岗 lake bank, three single-eave hip-gable halls side by side facing
   // the lake (south), dark grey tile roofs, red-brown walls. All dimensions 【估】; detail model is a later round.
-  if (Q.get('slt') !== '0') {
+  if (Q.get('slt') !== '0' && !ctx.hideChishenMiao) {
     const O = meta.origin, LAT0 = O.lat, MXd = Math.cos(LAT0 * Math.PI / 180) * 111320, MYd = 110574 + (111694 - 110574) * Math.sin(LAT0 * Math.PI / 180) ** 2;
     const ll = (lon, lat) => [(lon - O.lon) * MXd, -(lat - LAT0) * MYd];
     const hAt = ctx.heightAt || (() => 0);
@@ -1875,13 +1900,22 @@ async function build(scene, ctx) {
     // r3: real cumulus sits in clearer air than the ground haze: with the scene fog (15 km visibility) the deck was
     // fog-grey beyond ~5 km, so the low sky band and its reflection in the west/east lake had no clouds (?cloudfog=)
     cm.onBeforeCompile = (sh) => { sh.uniforms.uCF = { value: +(Q.get('cloudfog') ?? 0.15) };
+      sh.vertexShader = 'varying vec2 vCuLoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCuLoc = position.xy / ' + (SZ * 0.5).toFixed(1) + ';');
+      sh.fragmentShader = 'varying vec2 vCuLoc;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= 1.0 - smoothstep(0.45, 0.96, length(vCuLoc));');
       sh.fragmentShader = 'uniform float uCF;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + ' float fogFactor = 1.0 - exp( - fogDensity * uCF * vFogDepth );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n' + S2_POST + '#endif'); };
     cm.userData.hooks = ['slcloud'];
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), cm); cloud.rotation.x = -Math.PI / 2; cloud.position.set(1800, 1800, 2400); cloud.renderOrder = -1;
     cloud.castShadow = false; cloud.receiveShadow = false; root.add(cloud);
     // underside brightness: tie the emissive to the sun so the deck reads white at noon and warm-dim at dusk
     const tickC = () => { const L = ctx.lighting; t.offset.set(-WIND.drift.x / 9000, WIND.drift.y / 9000);   // cloud-1: deck drifts with the wind
-      if (L && L.sunI !== undefined) { cm.emissive.copy(L.sunCol || cm.emissive); cm.emissiveIntensity = (+(Q.get('cloudE') || 0.4)) * L.sunI + 0.02; } requestAnimationFrame(tickC); };
+      const wZ = THREE.MathUtils.smoothstep(camera.position.z, 900, 1800);
+      cm.opacity = wZ;
+      cloud.visible = wZ > 0.01;
+      if (L && L.sunI !== undefined) {
+        cm.emissive.copy(L.sunCol || cm.emissive);
+        cm.emissiveIntensity = (L.sunI < 0.05) ? 0 : (+(Q.get('cloudE') || 0.4)) * L.sunI + 0.02;
+      }
+      requestAnimationFrame(tickC); };
     requestAnimationFrame(tickC);
   }
 

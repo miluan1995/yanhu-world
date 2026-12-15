@@ -102,7 +102,9 @@ export async function buildLandmarks(scene, list, renderer) {
     const opts = L.kind === 'gulou'
       ? { scale: [L.base / 20.8, L.top / 28.82], roofColor: 0x55585b, ridgeColor: 0x45474a, woodColor: 0x7d241a }
       : {};
-    const t = buildTower(L, undefined, opts); scene.add(t.group);
+    const t = buildTower(L, undefined, opts);
+    if (L.kind === 'gulou') t.group.name = 'lm_gulou_placeholder';
+    scene.add(t.group);
     const sx = opts.scale ? opts.scale[0] : 1, sy = opts.scale ? opts.scale[1] : 1;
     for (const p of t.piers) {
       const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => toWorld(L, (p.cx + u * p.r) * sx, (p.cz + v * p.r) * sx));

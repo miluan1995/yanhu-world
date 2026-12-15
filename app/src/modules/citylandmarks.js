@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { attachNightFacade, syncNightFacade } from '../core/night_facade.js';
+import { SPOTS, pointInPad } from '../core/spot_registry.js';
 
 /**
  * Evaluate each building footprint vertex range [start[i], start[i+1]) by its 2D world centroid.
@@ -68,7 +70,7 @@ export const CITY_LANDMARKS = [
     z: -3139.5,
     rot: -1.31,
     fallbackY: 4.35,
-    clearRect: [-80, 80, -52, 62],
+    clearRect: [-98, 98, -66, 92],
     walkY(lx, lz) {
       if (Math.abs(lx) <= 52 && Math.abs(lz) <= 29) return 0.73;
       if (Math.abs(lx) <= 78 && lz >= -48 && lz <= 60) return 0.06;
@@ -86,17 +88,21 @@ export const CITY_LANDMARKS = [
     z: -1291.0,
     rot: 0.25,
     fallbackY: 0.87,
-    clearRect: [-50, 50, -24, 38],
+    clearRect: [-50, 50, -24, 42],
     walkY(lx, lz) {
       if (Math.abs(lx) <= 11 && lz >= 11.5 && lz <= 14.2) {
         const t = Math.max(0, Math.min(1, (14.2 - lz) / 2.7));
         return 0.65 + t * 0.82;
       }
       if (Math.abs(lx) <= 38 && lz >= -19.5 && lz <= 12.2) return 1.47;
-      if (Math.abs(lx) <= 46 && lz >= -20 && lz <= 35) return 0.62;
+      if (Math.abs(lx) <= 46 && lz >= -20 && lz <= 37.0) return 0.62;
+      if (Math.abs(lx) <= 16 && lz > 37.0 && lz <= 40.6) {
+        const t = Math.max(0, Math.min(1, (40.6 - lz) / 3.6));
+        return t * 0.62;
+      }
       return null;
     },
-    tpLocal: [0, 44],
+    tpLocal: [0, 50],
     tpYaw: 0,
   },
   {
@@ -108,7 +114,7 @@ export const CITY_LANDMARKS = [
     z: -1437.9,
     rot: 0.34,
     fallbackY: 0.26,
-    clearRect: [-14, 14, -14, 14],
+    clearRect: [-24, 24, -24, 24],
     walkY(lx, lz) {
       const r = Math.hypot(lx, lz);
       if (r <= 9.0) return 0.9;
@@ -134,7 +140,7 @@ export const CITY_LANDMARKS = [
         return 0.25 + t * 1.0;
       }
       if (Math.abs(lx) <= 64 && Math.abs(lz) <= 26.5) return 1.25;
-      if (Math.abs(lx) <= 71 && lz >= -28 && lz <= 44) return 0.08;
+      if (Math.abs(lx) <= 74 && lz >= -30 && lz <= 66) return 0.08;
       return null;
     },
     tpLocal: [0, 56],
@@ -152,10 +158,26 @@ export const CITY_LANDMARKS = [
     clearRect: [-76, 76, -35, 42],
     walkY(lx, lz) {
       if (Math.abs(lx) <= 58 && lz >= -28 && lz <= 16) return 1.08;
-      if (Math.abs(lx) <= 73 && lz >= -32 && lz <= 38) return 0.10;
+      if (Math.abs(lx) <= 76 && lz >= -34 && lz <= 58) return 0.10;
       return null;
     },
     tpLocal: [0, 50],
+    tpYaw: 0,
+  },
+  {
+    id: 'LM02',
+    spot: 'gulou',
+    name: '运城鼓楼',
+    file: 'lm_gulou_yuncheng_pbr.glb',
+    x: 320.01,
+    z: -67.68,
+    rot: 0,
+    fallbackY: 2.73,
+    targetHeight: 24.0,
+    replacesPlaceholder: 'lm_gulou_placeholder',
+    clearRect: [-16, 16, -16, 16],
+    walkY() { return null; },
+    tpLocal: [0, 34],
     tpYaw: 0,
   },
 ];
@@ -193,6 +215,11 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       const ix = await (await fetch(base + 'district/index.json')).json();
       const buf = await (await fetch(base + 'district/' + ix.file)).arrayBuffer();
       distDem = { ix, H: new Int16Array(buf) };
+      if (window.__yhTerrain?.notifyRegionReady) window.__yhTerrain.notifyRegionReady('district');
+      else {
+        window.__syncWave3Heights?.();
+        if (window.__yhGroundAt) window.__syncHeroHeights?.(window.__yhGroundAt);
+      }
     } catch {
       distDem = false;
     }
@@ -217,7 +244,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   const lmCam = q.get('lmcam') || '';
   const startSpot = q.get('spot') || '';
   const targetSpot = startSpot || (lmCam ? lmCam.split('_')[0] : '');
-  if (targetSpot === 'northstation' || targetSpot === 'airport' || (wantAll && !targetSpot)) {
+  if (targetSpot === 'northstation' || targetSpot === 'airport' || targetSpot === 'college' || (wantAll && !targetSpot)) {
     await loadDistDem();
   }
 
@@ -241,7 +268,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       if (res.length) hits.push(res[0].point.y);
     }
     if (!hits.length) return null;
-    return Math.min(...hits);
+    return Math.max(...hits);
   };
 
   const baseHeight = (x, z, fb) => {
@@ -265,6 +292,71 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   const rootGroup = new THREE.Group();
   rootGroup.name = 'citylandmarks';
   scene.add(rootGroup);
+
+  // 为带 padSpec 的核心地标（博物馆/万达/北站/机场）构建齐平广场垫层，彻底消除周边 DEM 坡地掩埋建筑或前广场塌陷坑
+  const landmarkPads = new Map();
+  const computeLandmarkPadY = (lm, padSpec) => {
+    const vals = [];
+    for (const [px, pz] of padSpec.samples || [[lm.x, lm.z]]) {
+      const gy = sampleGroundMeshY(px, pz);
+      const cy = window.__city?.heightAt?.(px, pz);
+      const dy = pz < -6500 ? distHeightAt(px, pz) : null;
+      const fy = window.__slFarHeightAt?.(px, pz);
+      const candidates = [gy, cy, dy, fy].filter((v) => Number.isFinite(v));
+      if (candidates.length) vals.push(Math.max(...candidates));
+      else vals.push(baseHeight(px, pz, lm.fallbackY));
+    }
+    const best = vals.length ? Math.max(...vals) : baseHeight(lm.x, lm.z, lm.fallbackY);
+    return best + (padSpec.lift || 0.35);
+  };
+  const ensureLandmarkPad = (lm) => {
+    const padSpec = SPOTS[lm.spot]?.padSpec;
+    if (!padSpec) return null;
+    let padRec = landmarkPads.get(lm.spot);
+    if (!padRec) {
+      const grp = new THREE.Group();
+      grp.name = padSpec.id;
+      const w = padSpec.halfX * 2, d = padSpec.halfZ * 2;
+      const skirt = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 16, d),
+        new THREE.MeshStandardMaterial({ color: 0xbbb6ad, roughness: 0.92 })
+      );
+      skirt.position.set(0, -8.02, 0);
+      skirt.receiveShadow = true;
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(w - 2, 0.08, d - 2),
+        new THREE.MeshStandardMaterial({ color: 0xcbc6bc, roughness: 0.88 })
+      );
+      deck.position.set(0, -0.02, 0);
+      deck.receiveShadow = true;
+      grp.add(skirt, deck);
+      grp.rotation.y = padSpec.rot || 0;
+      rootGroup.add(grp);
+      lighting?.register?.(grp);
+      padRec = { spec: padSpec, group: grp, y: computeLandmarkPadY(lm, padSpec) };
+      grp.position.set(padSpec.cx, padRec.y, padSpec.cz);
+      landmarkPads.set(lm.spot, padRec);
+      window.__yhTerrain?.registerPad?.(padSpec.id, (x, z) => (pointInPad(padSpec, x, z) ? padRec.y + (padSpec.walkLift || 0.03) : null));
+    }
+    return padRec;
+  };
+  const syncLandmarkPad = (lm) => {
+    const padRec = ensureLandmarkPad(lm);
+    if (!padRec) return null;
+    const ny = computeLandmarkPadY(lm, padRec.spec);
+    const changed = Math.abs(ny - padRec.y) > 0.08 && Math.abs(ny - padRec.y) < 300;
+    if (changed) {
+      padRec.y = ny;
+      padRec.group.position.set(padRec.spec.cx, ny, padRec.spec.cz);
+    }
+    const rec = state.get(lm.id);
+    if (rec?.group && Math.abs(padRec.y - rec.y) > 0.05) {
+      rec.y = padRec.y;
+      rec.group.position.y = padRec.y + (rec.yOffset || 0);
+    }
+    if (changed) window.__yhTerrain?.notifyRegionReady?.('landmark_pad:' + lm.spot);
+    return padRec.y;
+  };
 
   // 清除 N0 碰撞网格中落在某地标净空矩形内的旧碰撞体，确保大门可直接走入
   const clearN0Collision = (lm) => {
@@ -367,9 +459,22 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     loader.load(modelsBase + lm.file, (gltf) => {
       const grp = gltf.scene;
       grp.name = 'lm_' + lm.id;
-      const y = baseHeight(lm.x, lm.z, lm.fallbackY);
+      const padY = syncLandmarkPad(lm);
+      const y = Number.isFinite(padY) ? padY : baseHeight(lm.x, lm.z, lm.fallbackY);
       rec.y = y;
-      grp.position.set(lm.x, y, lm.z);
+      if (lm.targetHeight) {
+        const rawBox = new THREE.Box3().setFromObject(grp);
+        const rawH = rawBox.max.y - rawBox.min.y;
+        if (rawH > 0.01) {
+          const sc = lm.targetHeight / rawH;
+          grp.scale.setScalar(sc);
+          grp.updateMatrixWorld(true);
+        }
+      }
+      const fitBox = lm.targetHeight ? new THREE.Box3().setFromObject(grp) : null;
+      const yOffset = fitBox ? -fitBox.min.y : 0;
+      rec.yOffset = yOffset;
+      grp.position.set(lm.x, y + yOffset, lm.z);
       grp.rotation.y = lm.rot || 0;
       grp.traverse(o => {
         if (o.isMesh) {
@@ -378,12 +483,51 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           if (o.material?.map) o.material.map.anisotropy = 8;
         }
       });
+      if (lm.spot === 'station') {
+        const steps = new THREE.Group();
+        steps.name = 'station_front_steps';
+        const stepMat = new THREE.MeshStandardMaterial({ color: 0xc8c3ba, roughness: 0.86 });
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0xb6b0a6, roughness: 0.9 });
+        const nSteps = 5;
+        const stepDepth = 3.6 / nSteps;
+        const stepWidth = 32;
+        const skirtBottom = -0.50;
+        for (let i = 0; i < nSteps; i++) {
+          const topY = ((nSteps - i) / nSteps) * 0.62;
+          const h = topY - skirtBottom;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(stepWidth, h, stepDepth + 0.04), stepMat);
+          m.position.set(0, skirtBottom + h * 0.5, 37.0 + (i + 0.5) * stepDepth);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          steps.add(m);
+        }
+        for (const sx of [-16.25, 16.25]) {
+          const h = 0.66 - skirtBottom;
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 3.8), curbMat);
+          curb.position.set(sx, skirtBottom + h * 0.5, 38.8);
+          curb.castShadow = true;
+          curb.receiveShadow = true;
+          steps.add(curb);
+        }
+        grp.add(steps);
+      }
+      rec.nightFacade = attachNightFacade(grp, {
+        isShot: false,
+        PointLightCtor: THREE.PointLight,
+        uplights: lm.id === 'w516653665' ? [{ x: -22, y: 12, z: 34 }, { x: 22, y: 12, z: 34 }] : [],
+      });
       rootGroup.add(grp);
       lighting?.register?.(grp);
+      if (lm.replacesPlaceholder) {
+        const ph = scene.getObjectByName(lm.replacesPlaceholder);
+        if (ph) ph.visible = false;
+      }
       rec.group = grp;
       rec.loading = false;
+      syncNightFacade(rec.nightFacade, window.__yhNight || 0);
       clearN0Collision(lm);
       suppressGenericBoxes(lm);
+      if (Number.isFinite(padY)) window.__yhTerrain?.notifyRegionReady?.('landmark_loaded:' + lm.spot);
       window.__yhPending--;
       console.log('citylandmarks: loaded', lm.name, 'y=', y.toFixed(2));
     }, undefined, (err) => {
@@ -410,9 +554,21 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     return best;
   };
 
-  // 为主循环提供北部 DEM 高程兜底及玩家行动边界
-  window.__lmDistrictH = (x, z) => distHeightAt(x, z);
-  window.__lmExtendBounds = () => ({ x0: -9000, x1: 11000, z0: -14000, z1: 5500 });
+  // 为主循环提供北部 DEM 高程兜底及玩家行动边界（优先 distDem → 已渲染地面网格 → far.bin，避免返回过低写死高度导致陷入地下）
+  window.__lmDistrictH = (x, z) => {
+    const dy = distHeightAt(x, z);
+    if (dy !== null) return dy;
+    const gy = sampleGroundMeshY(x, z);
+    if (gy !== null && Number.isFinite(gy)) return gy;
+    const sy = window.__slFarHeightAt?.(x, z);
+    if (Number.isFinite(sy)) return sy;
+    for (const lm of CITY_LANDMARKS) {
+      if (Math.hypot(x - lm.x, z - lm.z) <= 260) return state.get(lm.id)?.y ?? lm.fallbackY;
+    }
+    if (Math.hypot(x + 6167.9, z + 12111.0) <= 260) return 22.0;
+    return null;
+  };
+  window.__lmExtendBounds = () => ({ x0: -18000, x1: 12000, z0: -15000, z1: 14000 });
 
   // 如 URL 带 ?spot= 或 ?lmcam= 则优先加载目标地标；仅在单独 ?lm6=1 时全量预载；其余随玩家移动 > 60 m 且进入 1150 m 内按需流式加载
   const spawnX = camera.position.x, spawnZ = camera.position.z;
@@ -430,18 +586,22 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     const cx = camera.position.x, cz = camera.position.z;
     const moved = Math.hypot(cx - spawnX, cz - spawnZ);
     const now = performance.now();
-    if (cz < -6500 && distDem === null) loadDistDem();
+    if ((cz < -6500 || forceSpotId === 'northstation' || forceSpotId === 'airport' || forceSpotId === 'college') && distDem === null) loadDistDem();
     for (const lm of CITY_LANDMARKS) {
       const d = Math.hypot(cx - lm.x, cz - lm.z);
       const rec = state.get(lm.id);
+      if (rec?.nightFacade) syncNightFacade(rec.nightFacade, window.__yhNight || 0);
       if (!rec && (forceSpotId === lm.spot || (moved > 60 && d < 1150))) {
         loadLandmark(lm);
       } else if (rec?.group && d < 2200 && (forceSpotId === lm.spot || now - rec.supTick > 1500)) {
         rec.supTick = now;
-        const gy = baseHeight(lm.x, lm.z, rec.y);
-        if (Math.abs(gy - rec.y) > 0.08 && Math.abs(gy - rec.y) < 35) {
-          rec.y = gy;
-          rec.group.position.y = gy;
+        const padY = syncLandmarkPad(lm);
+        if (!Number.isFinite(padY)) {
+          const gy = baseHeight(lm.x, lm.z, rec.y);
+          if (Math.abs(gy - rec.y) > 0.08 && Math.abs(gy - rec.y) < 300) {
+            rec.y = gy;
+            rec.group.position.y = gy + (rec.yOffset || 0);
+          }
         }
         suppressGenericBoxes(lm);
       }
@@ -449,6 +609,11 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     if (activeShotCam) activeShotCam.sync?.();
     lastReproject = now;
   };
+  window.__yhTerrain?.registerSync?.('city_landmarks', () => {
+    for (const lm of CITY_LANDMARKS) {
+      if (state.get(lm.id)?.group && SPOTS[lm.spot]?.padSpec) syncLandmarkPad(lm);
+    }
+  });
   // 支持 ?lm6=1&lmcam=museum_ext|museum_in|wanda_ext|wanda_in|station_ext|station_in|nanfeng_ext|northstation_ext|northstation_in|airport_ext|airport_in 返回局部-转-世界摄影机位
   const LMVIEWS = {
     museum_ext: [-26, 12, 70, 0, 9, 0, 50],
@@ -462,6 +627,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     northstation_in: [-8, 3.8, 12, 0, 5.2, -14, 62],
     airport_ext: [-28, 13, 66, 0, 8, 0, 52],
     airport_in: [-12, 3.5, 10, 4, 5.5, -15, 62],
+    gulou_ext: [0, 11, 38, 0, 10, 0, 52],
   };
   const getLmCam = (name) => {
     const v = LMVIEWS[name];

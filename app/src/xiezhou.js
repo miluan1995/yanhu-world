@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
+import { SPOTS } from './core/spot_registry.js';
 
 const Q = new URLSearchParams(location.search);
 const xiezhouInitByScene = new WeakMap();
@@ -102,27 +103,115 @@ export function init(scene, context) {
   return task;
 }
 
+function courtSurfaceY(d, b, Y) {
+  const ab = Math.abs(b);
+  let h = Y + 0.12;
+  if (Math.abs(d + 88) <= 12.5 && ab <= 17.5) h = Math.max(h, Y + 2.0);
+  else if (Math.abs(d + 107) <= 9.2 && ab <= 15.2) h = Math.max(h, Y + 1.6);
+  else if (Math.abs(d) <= 13.2 && ab <= 17.2) h = Math.max(h, Y + 1.8);
+  else if (Math.abs(d + 165) <= 11.2 && ab <= 16.4) h = Math.max(h, Y + 1.4);
+  else if (Math.abs(d + 130) <= 9.2 && ab <= 10.2) h = Math.max(h, Y + 1.2);
+  else if (Math.abs(d + 140.5) <= 4.7 && ab <= 4.2) h = Math.max(h, Y + 1.2);
+  else if (Math.abs(d + 119.5) <= 4.7 && ab <= 8.2) h = Math.max(h, Y + 1.2);
+  else if (Math.abs(d + 205) <= 5.9 && ab <= 8.6) h = Math.max(h, Y + 1.2);
+  else if (Math.abs(d + 32) <= 6.7 && Math.abs(ab - 26) <= 6.7) h = Math.max(h, Y + 1.2);
+  return h;
+}
+
+function buildFallbackTemple(scene) {
+  const cx = -13522.34, cz = 11464.51;
+  const Y = (typeof window !== 'undefined' && window.__slFarHeightAt?.(cx, cz)) ?? -17.64;
+  const u = [0, -1];
+  const T = frame(cx, cz - 140, u);
+  const at = (d, b = 0) => { const p = T(d, b, 0); return [p[0], p[2]]; };
+  const F = (d, b = 0) => { const [x, z] = at(d, b); return frame(x, z, u); };
+  const Fx = (d, b = 0) => { const [x, z] = at(d, b); return frame(x, z, [-u[1], u[0]]); };
+  const root = new THREE.Group(); root.name = 'xiezhou';
+  const acc = new Acc();
+  box(acc, F(-120), 420, 420, Y - 1.5, Y - 0.04, C.stone);
+  const len = 265, w = 104, mid = -107.5, P = F(mid);
+  for (const s of [-1, 1]) {
+    box(acc, (a, b, y) => P(a, s * w / 2 + b, y), len, 1.6, Y - 1, Y + 6, C.redWall, C.cap);
+    roof(acc, (a, b, y) => P(a, s * (w / 2 - 3.2) + b, y), len - 8, 6.0, Y + 3.6, Y + 5.2, 1, C.glazeB, C.ridge);
+  }
+  for (const [e, gap] of [[-1, 13], [1, 6]]) for (const s of [-1, 1]) box(acc, (a, b, y) => P(e * len / 2 + a, s * (gap + (w / 2 - gap) / 2) + b, y), 1.6, w / 2 - gap + 0.8, Y - 1, Y + 6, C.redWall, C.cap);
+  box(acc, F(-116.5), 283, 102.4, Y - 0.6, Y + 0.12, C.pave);
+  box(acc, Fx(-252), 26, 1.6, Y - 1, Y + 6.2, C.glazeB, C.ridge); roof(acc, Fx(-252), 27.5, 2.6, Y + 6.2, Y + 7.4, 1, C.glaze, C.ridge);
+  hall(acc, Fx(-205), { L: 13.8, W: 8.4, H: 10, base: Y, g: 0.45 });
+  hall(acc, Fx(-165), { L: 29.4, W: 19, H: 12, base: Y, g: 1, pH: 1.4 });
+  paifang(acc, Fx(-148), 14, 8, Y);
+  hall(acc, Fx(-130), { L: 17, W: 15, H: 17.04, base: Y, storeys: 2, eaves: 3, g: 0.45 });
+  box(acc, F(-88 - 19), 18, 30, Y - 1, Y + 1.6, C.stone);
+  hall(acc, Fx(-88), { L: 31.5, W: 21.6, H: 20.32, base: Y, eaves: 2, g: 0.45, pH: 2.0, ov: 2.0 });
+  paifang(acc, Fx(-50), 16, 10, Y);
+  for (const s of [-1, 1]) hall(acc, Fx(-32, s * 26), { L: 10, W: 10, H: 17, base: Y, storeys: 2, eaves: 3, g: 0.45, cross: true });
+  hall(acc, Fx(0), { L: 31, W: 23, H: 23.41, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
+  for (let d = -228; d <= 10; d += 14) for (const s of [-1, 1]) { if (Math.abs(d + 88) < 20 || Math.abs(d + 165) < 14) continue; const [x, z] = at(d, s * (40 + ((d * 7) % 5))); cypress(acc, x, Y, z, 13 + ((d * 13) % 5), 2.6); }
+  const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
+  m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao-fallback'; root.add(m);
+  scene.add(root); window.__yhRegister?.(root);
+  const sp = at(SPOTS.guandi.courtAxisD, 0);
+  window.__xzHeightAt = (x, z) => (Math.abs(x - cx) < 210 && Math.abs(z - (cz - 20)) < 210 ? courtSurfaceY((cz - 140) - z, x - cx, Y) : null);
+  window.__xz = { y0: Y, axis: u, fallback: true, spawn: { x: sp[0], z: sp[1], yaw: Math.atan2(-u[0], -u[1]) } };
+  window.__yhTerrain?.notifyRegionReady?.('xiezhou');
+  console.log('xiezhou: procedural fallback temple built at y', Y.toFixed(1));
+}
+
 async function initOnce(scene, { camera, base, renderer }) {
   const B = base + 'xiezhou/';
-  const meta = await fetchJSON(B + 'meta.json');
-  if (!meta?.extent || !meta?.terrain?.file || !Number.isInteger(meta.terrain.n) || !Number.isFinite(meta.terrain.step)) throw new Error('Invalid Xiezhou metadata');
-  const E = meta.extent, cx = (E.x0 + E.x1) / 2, cz = (E.z0 + E.z1) / 2, R = +(Q.get('xzr') || 7000);
-  let done = false, attempts = 0, retryAt = 0;
-  const tick = async () => {
-    if (done || Date.now() < retryAt) return;
-    const p = camera.position;
-    if (Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
-    window.__cityBusy = (window.__cityBusy || 0) + 1;
-    try { await build(scene, meta, B, renderer); done = true; }
-    catch (e) {
-      if (e?.retryable === true && attempts < 5) {
-        attempts++;
-        retryAt = Date.now() + Math.min(30000, 1000 * (2 ** (attempts - 1)));
-        console.warn('xiezhou: retry scheduled', attempts, e);
-      } else { done = true; console.error('xiezhou: permanent build failure', e); }
-    } finally { window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1); }
+  const metaPromise = fetchJSON(B + 'meta.json').catch(() => null);
+  let meta = null;
+  let metaLoaded = false;
+  let hasMeta = false;
+  let cx = -13522.34;
+  let cz = 11464.51;
+  const ensureMeta = async () => {
+    if (metaLoaded) return;
+    meta = await metaPromise;
+    hasMeta = !!(meta?.extent && meta?.terrain?.file && Number.isInteger(meta.terrain.n) && Number.isFinite(meta.terrain.step));
+    if (hasMeta) {
+      cx = (meta.extent.x0 + meta.extent.x1) / 2;
+      cz = (meta.extent.z0 + meta.extent.z1) / 2;
+    }
+    metaLoaded = true;
   };
+  const R = +(Q.get('xzr') || 7000);
+  let done = false, attempts = 0, retryAt = 0, inFlight = null, forceRequested = false;
+  const tick = (force = false) => {
+    if (done) return Promise.resolve();
+    if (force) forceRequested = true;
+    if (inFlight) return inFlight;
+    if (!force && !forceRequested && Date.now() < retryAt) return Promise.resolve();
+    inFlight = (async () => {
+      await ensureMeta();
+      if (done) return;
+      const shouldForce = force || forceRequested;
+      const p = camera.position;
+      if (!shouldForce && Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
+      window.__cityBusy = (window.__cityBusy || 0) + 1;
+      try {
+        if (hasMeta) await build(scene, meta, B, renderer);
+        else buildFallbackTemple(scene);
+        done = true;
+      } catch (e) {
+        if (e?.retryable === true && attempts < 5) {
+          attempts++;
+          retryAt = Date.now() + Math.min(30000, 1000 * (2 ** (attempts - 1)));
+          console.warn('xiezhou: retry scheduled', attempts, e);
+        } else {
+          buildFallbackTemple(scene);
+          done = true;
+          console.warn('xiezhou: using fallback temple', e);
+        }
+      } finally {
+        window.__cityBusy = Math.max(0, (window.__cityBusy || 1) - 1);
+      }
+    })().finally(() => { inFlight = null; });
+    return inFlight;
+  };
+  if (typeof window !== 'undefined') window.__xzEnsure = (force = false) => tick(force);
   const iv = setInterval(() => { if (done) clearInterval(iv); else tick(); }, 300);
+  await ensureMeta();
   return { meta };
 }
 
@@ -241,6 +330,13 @@ async function build(scene, meta, B, renderer) {
     m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao'; root.add(m); }
   scene.add(root); window.__yhRegister?.(root);
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
-  window.__xz = { y0: Y, axis: u, C0: C0(0), obb: o };
+  const sp = at(SPOTS.guandi.courtAxisD, 0);
+  window.__xzHeightAt = (x, z) => {
+    if (x < E.x0 || x > E.x1 || z < E.z0 || z > E.z1) return null;
+    if (inCourt(x, z, 0)) { const [a, b] = local(x, z); return courtSurfaceY(a - C0(0), b, Y); }
+    return hAt(x, z);
+  };
+  window.__xz = { y0: Y, axis: u, C0: C0(0), obb: o, spawn: { x: sp[0], z: sp[1], yaw: Math.atan2(-u[0], -u[1]) } };
+  window.__yhTerrain?.notifyRegionReady?.('xiezhou');
   console.log('xiezhou: buildings', bj.b.length, 'temple court y', Y.toFixed(1));
 }

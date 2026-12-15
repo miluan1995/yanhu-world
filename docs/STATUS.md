@@ -77,16 +77,17 @@
 - **Day 1 体验升级与画面攻坚入主线并上线**：`launch-day1-1208` 通过 `wb-2060s` 12 镜头 `Render gate`（`47996692002`）后严格 FF 合入 `main`（`f3234c3`）并完成 Pages 部署（`48001414961`）。上线内容：毛玻璃手机安全区 HUD、可折叠控制抽屉、6 地标一键传送、拍照模式、普通游玩默认开小地图与共享小蓝，及 `?sky2=1`（`sky-1e`）、`?kitv=2&tree2=1`、`?lod1win=1` 三项开关特性。
 - **P0 实测缺陷热修（`hotfix-p0-ux-1208`）**：修正观景台/彩虹门/池神庙传送坐标并接入盐湖观景台/七彩路/堤路行走地面高度 `window.__slHeightAt`（消除落入湖水）；修复拍照模式不隐藏 `#yhMini`；修复窄屏底部提示与版权条重叠。
 - **PR #25 接力与云端算力补齐**：基于 `f3234c3` 建 `pr25-palette-attrib-1208`（`c1e3fdf`）入门禁队列；利用 Google AI Pro **Colab Pro（NVIDIA L4 23GB，Vulkan）** 跑通盐湖 8 镜头 `?matid=1` 渲染导出（24 文件，4.4 MB）；AI Studio 已创建 `yanhu-world` 密钥并测通 `gemini-4-hydrogen`（`gemini-4-neon` 待绑定 Developer Program \$10 结算账号解锁）。
-
 ## 9 增量进展（2026-12-11 CST）
 - **建筑素材路线定案（用户 12-11 决定）**：房子全部自研，不引入第三方建筑模型包（Polyfork 18 件候选只在本地评估，未入库，也不为建筑新增第三方署名；仓库已有的 CC BY 4.0 数据署名不变）。已铺开的 61 栋 CC0 建筑（kayquer/kit-cidade-lowpoly）先保留，等自研「普通房子模块包」（墙/屋顶/门窗/招牌零件 + 十几种拼好的户型，每栋几百到一千多面，运城本地风格，不照地标的 2.6–5.6 万面规格）做出来后按地块整体替换，替换不动地面与道路。
 - **城区工作顺序定案（用户 12-11 定）**：① 先定街道标准 → ② 再确定周边小区 → ③ 再确定高层建筑 → ④ 最后才是模块化建筑。自研房子模块包属于第 ④ 步，不提前开工。
 - **顺序补充（用户 12-11 定）**：最前面再加一步——地面与全部环境先确定，然后才是街道标准 → 周边小区 → 高层建筑 → 模块化建筑。
+- **`fix/p0-p2-unified-audit` 排雷修复与验证**：
+  - WebGL2/1 3 级上下文降级与后处理 `try/catch` 兜底；非门禁游玩模式默认开启 `sl/asm/bgrade`（门禁镜头保持旧默认）。
+  - 街具单一归属去重、鼓楼 `LM02` 实装、载具 `E` 键统一仲裁与 8 个 GLB WebP 瘦身。
 
 ## 10 增量进展（2026-12-12 CST）
 - **总控指挥交接与五阶段路线锁盘**：原总控 Hark 正式退役，由本地总控接任项目总指挥总负责人，云端协同与盘点台账统一通过 G 助理分发。继续严格锁死「S1 地面与全部环境 → S2 街道标准 → S3 周边小区/校园红线 → S4 高层建筑 → S5 模块化建筑与街景外挂」推进顺序，「12 片区 × 7 大建筑谱系 × 最少母模」严格嵌入 S3–S5 执行，不再跳步。
-- **远端分支 `feat/wave1-3-hero-buildings-release` (`3ce7c4a`) 审计拦截**：确认该分支落后 `main` (`f2f61a2`) 38 提交、存在 13 处冲突、+67.51 MB 膨胀及多处高度/语义错配，且 `Repo rules` 与 `Render gate` 双门禁均失败 → 不直接合并，仅抽离无污染的 WebGL 降级与后处理容错保护；33 栋 Wave 1–8 母模及高德 AOI 表已转云端按 S3/S4 标准清洗瘦身。
 - **S2 街道标准里程碑 1（`feat/s2-street-standard-r1`）**：接入道路四项断面缺口（`xsec_kit.js`：`xs.median_green`/`xs.side_sep`/`xs.bike`/`xs.paving_ped`，评审相机默认关闭保持 `Render gate` 零回归）、建筑墙角整开间规则（`corner_run.js`）、`trim_c.webp`/`trim_n.webp`、以及 5 件米制归一化做旧写实街道家具 GLB（公交站亭 2.75 m、分类垃圾桶 1.05 m、庭院灯 3.50 m、动态路牌龙门架、人行/车行信号灯）。
-- **S2 街道标准里程碑 2（`feat/s2-m2-park-veg-and-wallfix`，本地待对比图审片）**：
-  - 修复 `citylandmarks.js` `clearCarriagewayConflicts()` / `suppressGenericBoxes()` 按单三角形质心沉降导致的沿街建筑斜向破面缺陷（如红旗西街 `B04941`/`B04944`），改为对 `o.userData.bldg` 按整栋 2D 质心判定并补充 `?x=` URL 直跳瞬移；
+- **S2 街道标准里程碑 2（`feat/s2-m2-park-veg-and-wallfix`）**：
+  - 修复 `citylandmarks.js` `clearCarriagewayConflicts()` / `suppressGenericBoxes()` 按单三角形质心沉降导致的沿街建筑斜向破面缺陷，改为对 `o.userData.bldg` 按整栋 2D 质心判定并补充 `?x=` URL 直跳瞬移；
   - 接入 8C 12 槽位写实植被库（`parkveg.js` + 树皮 WebP 共享剥离 + `EXT_texture_webp` 重打包总增量 `0.92 MB`），升级全城 4 大行道树（国槐/法桐/白蜡/大叶女贞）与红叶石楠/金森女贞立体绿篱、钟楼与人民南路公园复层群落及盐湖观景台周边芦苇/碱蓬/垂柳湿地（严格受 `_WANT_PVEG` 隔离，`?cam=` 门禁镜头默认关闭）。

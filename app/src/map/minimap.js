@@ -30,13 +30,18 @@ const POI_COL = {
   hospital: '#0d9488',
   park: '#16a34a',
   civic: '#9333ea',
+  estate: '#ea580c',
+  village: '#eab308',
+  school: '#3b82f6',
+  mall: '#ec4899',
+  gas: '#f59e0b',
 };
 const RAD_M = 340;
 const BUCKET = 256;
 
 export async function initMap({ base, atlas: initialAtlas = null, getPos, getBearing, landmarks, isMobile }) {
   const fj = (f) => fetch(base + f).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  const [roads, bj, water, cw, dykes, ft, sb, atlasLoaded] = await Promise.all([
+  const [roads, bj, water, cw, dykes, ft, sb, atlasLoaded, amapEstates, amapVC] = await Promise.all([
     fj('roads.json'),
     fj('buildings.json'),
     fj('saltlake/water.json'),
@@ -45,6 +50,8 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     fj('saltlake/features.json'),
     fj('saltlake/buildings.json'),
     initialAtlas ? Promise.resolve(initialAtlas) : fj('city_atlas.json'),
+    fj('amap_estates.json'),
+    fj('amap_villages_civic.json'),
   ]);
 
   const feats = [], grid = new Map();
@@ -138,7 +145,8 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
   for (const l of landmarks || []) pushPoi({ name: l.name, x: l.x, z: l.z, cat: 'landmark', spot: l.kind === 'zhonglou' ? 'zhonglou' : null });
 
   // ---- 瓦片缓存 (LRU) ----
-  const cache = new Map(), CAP = 140;
+  const cache = new Map(), CAP = 240;
+  let tileVer = 0;
   const mk = (w, h) => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const key = (t) => t.i + ':' + t.tx + ':' + t.tz;
   function renderTile(t) {
@@ -182,7 +190,7 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     for (const t of tilesFor(v, W, H, L)) {
       const k = key(t); let c = cache.get(k);
       if (c) { cache.delete(k); cache.set(k, c); }
-      else if (made < budget) { c = renderTile(t); made++; cache.set(k, c); if (cache.size > CAP) cache.delete(cache.keys().next().value); }
+      else if (made < budget) { c = renderTile(t); made++; tileVer++; cache.set(k, c); if (cache.size > CAP) cache.delete(cache.keys().next().value); }
       if (c) ready.push([t, c]); else missing++;
     }
     if (missing) for (let i = 0; i < L; i++) for (const u of tilesFor(v, W, H, i)) { const c = cache.get(key(u)); if (c) drawOne(u, c); }
@@ -318,10 +326,10 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     if (mini.style.display === 'none') return;
     const dpr = Math.min(devicePixelRatio || 1, 2), [W, H] = sizeCanvas(mc, mini, dpr), p = getPos(), b = getBearing();
     const R = W / 2, v = { cx: p.x, cz: p.z, s: R / RAD_M, b, sx: R, sy: R };
-    const sig = W + '|' + p.x.toFixed(1) + '|' + p.z.toFixed(1) + '|' + b.toFixed(3) + '|' + cache.size;
+    const sig = W + '|' + p.x.toFixed(1) + '|' + p.z.toFixed(1) + '|' + b.toFixed(3) + '|' + tileVer;
     if (sig === last && !pendMini) return; last = sig;
     const g = mc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
-    pendMini = drawTiles(g, v, W, H, miniFirst ? 6 : 1) > 0;
+    pendMini = drawTiles(g, v, W, H, 6) > 0;
     miniFirst = false;
     for (const l of lms) {
       const q = worldToScreen(v, l.x, l.z);
@@ -344,7 +352,7 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     fv.sx = innerWidth / 2; fv.sy = innerHeight / 2;
     const v = { ...fv, cx: fv.cx, cz: fv.cz, s: fv.s * dpr, sx: fv.sx * dpr, sy: fv.sy * dpr };
     const g = fc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
-    pendFull = drawTiles(g, v, W, H, 6) > 0;
+    pendFull = drawTiles(g, v, W, H, 8) > 0;
 
     // 远景全城视野下渲染 12 大规划分区淡虚线框与分区简称水印，缩进街区自动淡隐
     if (fv.s <= 0.16 && Array.isArray(atlasLoaded?.areas)) {
@@ -401,7 +409,50 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
         g.fillStyle = l.spot ? '#fff8dc' : '#fff'; g.fillText(l.name, lx0, q.v);
       }
     }
-    const q = worldToScreen(v, p.x, p.z); arrow(g, q.u, q.v, b, 12 * dpr, '#ff5a36');
+    // 高德实采村社(724)与公建/商场/加油站/公园(890)：按缩放层级自动标注
+    if (fv.s >= 0.06 && amapVC?.items?.length) {
+      g.font = `600 ${11.5 * dpr}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
+      for (const it of amapVC.items) {
+        if (it.cat !== 'village' && fv.s < 0.16) continue;
+        const qv = worldToScreen(v, it.x, it.z);
+        if (qv.u < -20 || qv.u > W + 20 || qv.v < -20 || qv.v > H + 20) continue;
+        if (dotBoxes.some(d => Math.hypot(qv.u - d.u, qv.v - d.v) < (it.cat === 'village' ? 22 : 18) * dpr)) continue;
+        dotBoxes.push({ u: qv.u, v: qv.v });
+        hitPois.push({ u: qv.u, v: qv.v, poi: { name: it.name, x: it.x, z: it.z, cat: it.cat, spot: null } });
+        g.beginPath(); g.arc(qv.u, qv.v, 4.0 * dpr, 0, 7);
+        g.fillStyle = POI_COL[it.cat] || POI_COL.civic; g.fill();
+        g.lineWidth = 1.2 * dpr; g.strokeStyle = '#fff'; g.stroke();
+        const tw = g.measureText(it.name).width;
+        const lx0 = qv.u + 7 * dpr, ly0 = qv.v - 7 * dpr, lx1 = lx0 + tw + 4 * dpr, ly1 = ly0 + 14 * dpr;
+        if (!hitsBox(lx0 - 5 * dpr, ly0 - 3 * dpr, lx1 + 5 * dpr, ly1 + 3 * dpr)) {
+          labelBoxes.push({ x0: lx0 - 5 * dpr, y0: ly0 - 3 * dpr, x1: lx1 + 5 * dpr, y1: ly1 + 3 * dpr });
+          g.lineWidth = 2.6 * dpr; g.strokeStyle = '#000c'; g.strokeText(it.name, lx0, qv.v);
+          g.fillStyle = it.cat === 'village' ? '#fef08a' : '#e0f2fe'; g.fillText(it.name, lx0, qv.v);
+        }
+      }
+    }
+        // 高德实采 1,394 住宅小区：大地图放大后（fv.s >= 0.22）按碰撞避让自动标注，避免缩放总览拥挤
+    if (fv.s >= 0.22 && amapEstates?.items?.length) {
+      g.font = `500 ${11 * dpr}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
+      for (const e of amapEstates.items) {
+        const qe = worldToScreen(v, e.x, e.z);
+        if (qe.u < -20 || qe.u > W + 20 || qe.v < -20 || qe.v > H + 20) continue;
+        if (dotBoxes.some(d => Math.hypot(qe.u - d.u, qe.v - d.v) < 16 * dpr)) continue;
+        dotBoxes.push({ u: qe.u, v: qe.v });
+        hitPois.push({ u: qe.u, v: qe.v, poi: { name: e.name, x: e.x, z: e.z, cat: 'estate', spot: null } });
+        g.beginPath(); g.arc(qe.u, qe.v, 3.6 * dpr, 0, 7);
+        g.fillStyle = POI_COL.estate; g.fill();
+        g.lineWidth = 1.2 * dpr; g.strokeStyle = '#fff'; g.stroke();
+        const tw = g.measureText(e.name).width;
+        const lx0 = qe.u + 7 * dpr, ly0 = qe.v - 7 * dpr, lx1 = lx0 + tw + 4 * dpr, ly1 = ly0 + 14 * dpr;
+        if (!hitsBox(lx0 - 4 * dpr, ly0 - 3 * dpr, lx1 + 4 * dpr, ly1 + 3 * dpr)) {
+          labelBoxes.push({ x0: lx0 - 4 * dpr, y0: ly0 - 3 * dpr, x1: lx1 + 4 * dpr, y1: ly1 + 3 * dpr });
+          g.lineWidth = 2.5 * dpr; g.strokeStyle = '#000c'; g.strokeText(e.name, lx0, qe.v);
+          g.fillStyle = '#fed7aa'; g.fillText(e.name, lx0, qe.v);
+        }
+      }
+    }
+        const q = worldToScreen(v, p.x, p.z); arrow(g, q.u, q.v, b, 12 * dpr, '#ff5a36');
     const m = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(x => x * fv.s >= 70) || 5000, L = m * v.s;
     g.fillStyle = '#fff'; g.fillRect(W - 20 * dpr - L, H - 22 * dpr, L, 3 * dpr); g.textAlign = 'right';
     g.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', W - 20 * dpr, H - 34 * dpr);
