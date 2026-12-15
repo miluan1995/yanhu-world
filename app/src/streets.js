@@ -18,13 +18,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadKit, kitMaterial, streetDetail, buildSurfaces, buildProps, geom as KIT_GEOM } from './streetkit.js';
 import { KIT2, loadKitManifest, unifyStreetTemplates, kitStreetLife } from './modules/kitv.js';   // kit-2: ?kitv=2 one canonical 石墩 / 人行护栏 (default off)
 import { ITEMS as FURN_ITEMS, FurnKit } from './modules/furniture.js';   // streets-2: CC0 street kit + facade detail (?kit=0 off)
+import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 
 const Q = new URLSearchParams(location.search);
 export const STREETS = Q.get('streets') !== '0';
 
 export async function manifest(base) {
   if (!STREETS) return null;
-  try { const r = await fetch(base + 'streets/streets.json'); return r.ok ? await r.json() : null; } catch (e) { console.warn('streets manifest', e); return null; }
+  try { return await fetchJSON(base + 'streets/streets.json'); } catch (e) { console.warn('streets manifest', e); return null; }
 }
 export const hiddenIds = (M) => new Set(M ? M.blocks.flatMap(s => s.ids) : []);
 
@@ -95,7 +96,7 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
   window.__streetsBusy = (window.__streetsBusy || 0) + 1;   // held until the first pass (LOD1 + LOD0 in range) is resident
   const segs = M.blocks.map(s => ({ ...s, l1: null, l0: null, want0: false, busy: false }));
   const load = async (f) => { window.__streetsBusy++;
-    try { const buf = await (await fetch(B + f)).arrayBuffer(); st.bytes += buf.byteLength; st.loads++;
+    try { const buf = await fetchArrayBuffer(B + f); st.bytes += buf.byteLength; st.loads++;
       const gl = await new Promise((res, rej) => loader.parse(buf, B, res, rej)); gl.scene.updateMatrixWorld(true); return gl.scene; }
     finally { window.__streetsBusy--; } };
   const parts = (sceneObj, lod1) => { const w = [], r = [];
