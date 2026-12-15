@@ -5,25 +5,25 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 树木 |
-| 最新版本 | **v1** |
+| 最新版本 | **v2** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | veg-trees6 / 4636663 |
-| 开关 | lab only: trees6lab.html?sp=xuesong&age=young|mature&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树) |
-| 面数 hi / lo | 11418 / 6 |
+| 分支 / 提交 | veg-trees6 / d034cb2 |
+| 开关 | lab only: trees6lab.html?sp=xuesong&age=young|mature&cam=n10|s30|d45|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树) |
+| 面数 hi / lo | 11614 / 6 |
 | draws | 每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8–9 (含地面/路/水 + 阴影 pass) |
 | LOD 距离 (m) | [60, None] |
-| 尺寸 | {"young": {"dbh": 0.11, "skirt": 0.5, "height": 5.5, "crown": 3.0}, "mature": {"dbh": 0.45, "skirt": 1.2, "height": 15, "crown": 9.0}} |
-| 尺寸来源 | RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 3.42×5.48×3.45 m, mature 9.14×14.97×9.50 m |
+| 尺寸 | {"young": {"dbh": 0.11, "skirt": 0.5, "height": 5.5, "crown": 3.0}, "mature": {"dbh": 0.45, "skirt": 2.2, "height": 15, "crown": 9.2}} |
+| 尺寸来源 | RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 3.42×5.48×3.45 m, mature v2 11.78×15.01×11.82 m (98% 冠径 10.4 m) |
 | 变体 | young, mature |
 | 研究 | ws:work/veg-trees6/RESEARCH.md |
 | 报告 | ws:work/veg-trees6/REPORT.md |
-| 下一步 | 用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身 |
+| 下一步 | 用户审片后: 接入烈士陵园/机关前庭 (flag); 如需更修长的喜马拉雅雪松感可再减层宽/增层数; 补 L1 中景 |
 
 ## 源文件
-- `app/src/modules/trees6.js` — TREES6, TREES6_INFO, trees6Geo, xuesong, atlasXuesong, leafMat6, bakeMat6, barkBake6, barkMat6, trees6Far, TREES6_FAR_GAIN, TREES6_WIND, trees6Tree
+- `app/src/modules/trees6.js` — TREES6, TREES6_INFO, trees6Geo, xuesong, xuesongShelf, atlasXuesong, leafMat6, bakeMat6, barkBake6, barkMat6, trees6Far, TREES6_FAR_GAIN, TREES6_WIND, trees6Tree, TREES6_FAR
 - `app/src/modules/species.js` — SPECIES.xuesong, speciesTree
-- `app/src/modules/fartree.js` — bakeImpostor (N.barkBakeMat opt-in), ditherNear, ditherFar
+- `app/src/modules/fartree.js` — bakeImpostor (N.barkBakeMat / N.coverageMips opt-in), coverageMips, ditherNear, ditherFar
 - `app/src/modules/fatong.js` — CROWN_LIGHT, MIP_ALPHA
 - `app/src/trees6lab.js` — lookdev bench
 - `app/trees6lab.html` — lookdev page
@@ -35,9 +35,9 @@
 - (运行时烘焙) impostor 图集 · slot impostor · [1024, 256] · 1398101 B · 许可 own-procedural
 
 ## Lookdev
-- 镜头: young/mature n10, s30, s120, a70 (noon); mature n10 + bk (dusk)
-- 最新运行: local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots/stats.json), GL 0 / JS 0
-- 图: ws:work/veg-trees6/veg_trees6.jpg
+- 镜头: v2: mature n10, s30, d45 (新侧面机位), s120, a70 (noon); mature bk (dusk); young n10 (回归检查: 近景树像素一致)
+- 最新运行: local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots_fix/stats.json), GL 0 / JS 0
+- 图: ws:work/veg-trees6/veg_trees6_fix_cmp.jpg (before 1796d5b vs after)
 
 ## 真实规格/参照
 - 运城行道树调查 2017 (高志英等, 16 种中唯一常绿为雪松); 东高速口绿化含雪松 (中华商报 2022-08-25) — ws:work/veg-trees6/RESEARCH.md §0–1
@@ -47,8 +47,9 @@
 
 ## 已知缺口
 - 未接入场景 (lab only)
-- 成年树近看仍偏"云杉/冷杉"感: 层次可读但冠形偏规则锥形, 缺雪松老树宽平、层间大空隙的"塔"感
-- 点头主梢在远景/替身中不可见
+- 120 m 低机位侧看层台条带感很强 (近景树在同机位同样如此, 替身与近景一致), 像黎巴嫩雪松多于修长的喜马拉雅雪松
+- 远景替身比近景略偏绿少蓝 (s120 冠层均值 B 38 vs 47)
+- 幼树远景替身因 coverage mips 有轻微变化 (0.4% 像素, 略暗)
 - 无风
 - 阴影用同一几何 (无简化投影体)
 - 未在真 GPU 上复核
@@ -57,3 +58,4 @@
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-15 | 4636663 | veg-trees6: 程序化雪松 young/mature; 运行时图集 0 B; 3 draws/池; lab only |
+| v2 | 2026-12-15 | d034cb2 | veg-trees6 fix: mature 老雪松层台形 (宽平不对称层+层间空隙, 低层枝端下垂, 顶部小层+点头主梢, 柔和灰蓝绿), 11,614 tris; 远景 coverage mips + 增益 [0.80, 0.68] (实测 s120 远/近); young 不变 |

@@ -10027,11 +10027,11 @@
       "id": "ve.xuesong",
       "zh": "雪松 (Cedrus deodara, 广场/机关前庭/陵园常绿)",
       "category": "树木",
-      "version": "v1",
+      "version": "v2",
       "status": "branch_only",
       "branch": "veg-trees6",
-      "commit": "4636663",
-      "flag": "lab only: trees6lab.html?sp=xuesong&age=young|mature&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树)",
+      "commit": "d034cb2",
+      "flag": "lab only: trees6lab.html?sp=xuesong&age=young|mature&cam=n10|s30|d45|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树)",
       "live_version": null,
       "sources": [
         {
@@ -10041,6 +10041,7 @@
             "TREES6_INFO",
             "trees6Geo",
             "xuesong",
+            "xuesongShelf",
             "atlasXuesong",
             "leafMat6",
             "bakeMat6",
@@ -10049,7 +10050,8 @@
             "trees6Far",
             "TREES6_FAR_GAIN",
             "TREES6_WIND",
-            "trees6Tree"
+            "trees6Tree",
+            "TREES6_FAR"
           ]
         },
         {
@@ -10062,7 +10064,8 @@
         {
           "path": "app/src/modules/fartree.js",
           "functions": [
-            "bakeImpostor (N.barkBakeMat opt-in)",
+            "bakeImpostor (N.barkBakeMat / N.coverageMips opt-in)",
+            "coverageMips",
             "ditherNear",
             "ditherFar"
           ]
@@ -10093,15 +10096,16 @@
           ]
         }
       ],
-      "impl_note": "程序化雪松 v1: 通直主干 + 轮生分层水平大枝 (圆锥包络, 宽肩尖顶), 大枝先垂后端部上翘, 互生水平侧枝; 平展喷枝板卡 (随高度倾 10°→30°) 铺在大枝外 2/3 与侧枝上 + 侧枝/大枝端下垂小枝卡 (小枝常下垂) + 顶梢点头 (下垂主梢); 常绿灰蓝绿 (逐卡 3 档 + 外缘浅色新梢); 树皮 GLSL 深灰细鳞片; 远景 bakeImpostor 3 卡替身 + 60±6 m dither",
+      "impl_note": "程序化雪松 v2: young 不变 (v1 轮生圆锥, 像素级一致); mature 改为老雪松\"层台\"形 (xuesongShelf): 少而宽的近水平层 (层距 1.8 m 随高度略减, 20% 额外空隙), 每层 6–9 枝且不对称 (偏斜 + 15% 长枝 + 12% 缺枝), 低层枝端下垂、高层略上扬, 侧枝在外半段最长 (层外缘最满、近干稀); 平展喷枝板卡铺在层上表面, 外缘 2/3 层卡外翻 32–70° 形成层边厚度, 下垂小枝卡只在层缘; 顶部小层一直接到主梢 + 1.4 m 点头主梢; 柔和灰蓝绿 (0x62807a/0x6c8a82/0x78968c, 外缘 0x9cb3a6); 树皮 GLSL 深灰细鳞片; 远景 bakeImpostor 3 卡替身 + coverage-preserving mips (叶/皮按 g/r 区分) + 60±6 m dither",
       "tris": {
-        "hi": 11418,
+        "hi": 11614,
         "lo": 6,
         "other": {
-          "young_near": "2,198 bark + 2,732 leaf = 4,930 (≤5k ✔)",
-          "mature_near": "6,586 bark + 4,832 leaf = 11,418 (≤15k ✔)",
-          "lab_mature_n10": "458,308 (含阴影)",
-          "lab_mature_s30": "229,948",
+          "young_near": "2,198 bark + 2,732 leaf = 4,930 (≤5k ✔, 与 v1 相同)",
+          "mature_near": "4,436 bark + 7,178 leaf = 11,614 (≤15k ✔; v1 11,418)",
+          "lab_mature_n10": "466,148 (含阴影)",
+          "lab_mature_s30": "233,868",
+          "lab_mature_d45": "419,692",
           "lab_s120": "1,588 (全替身)"
         }
       },
@@ -10148,9 +10152,9 @@
         },
         "mature": {
           "dbh": 0.45,
-          "skirt": 1.2,
+          "skirt": 2.2,
           "height": 15,
-          "crown": 9.0
+          "crown": 9.2
         }
       },
       "variants": [
@@ -10159,10 +10163,10 @@
       ],
       "lookdev": {
         "shots": [
-          "young/mature n10, s30, s120, a70 (noon); mature n10 + bk (dusk)"
+          "v2: mature n10, s30, d45 (新侧面机位), s120, a70 (noon); mature bk (dusk); young n10 (回归检查: 近景树像素一致)"
         ],
-        "latest_run": "local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots/stats.json), GL 0 / JS 0",
-        "image": "ws:work/veg-trees6/veg_trees6.jpg"
+        "latest_run": "local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots_fix/stats.json), GL 0 / JS 0",
+        "image": "ws:work/veg-trees6/veg_trees6_fix_cmp.jpg (before 1796d5b vs after)"
       },
       "research": "ws:work/veg-trees6/RESEARCH.md",
       "report": "ws:work/veg-trees6/REPORT.md",
@@ -10174,8 +10178,9 @@
       ],
       "gaps": [
         "未接入场景 (lab only)",
-        "成年树近看仍偏\"云杉/冷杉\"感: 层次可读但冠形偏规则锥形, 缺雪松老树宽平、层间大空隙的\"塔\"感",
-        "点头主梢在远景/替身中不可见",
+        "120 m 低机位侧看层台条带感很强 (近景树在同机位同样如此, 替身与近景一致), 像黎巴嫩雪松多于修长的喜马拉雅雪松",
+        "远景替身比近景略偏绿少蓝 (s120 冠层均值 B 38 vs 47)",
+        "幼树远景替身因 coverage mips 有轻微变化 (0.4% 像素, 略暗)",
         "无风",
         "阴影用同一几何 (无简化投影体)",
         "未在真 GPU 上复核"
@@ -10187,19 +10192,25 @@
           "date": "2026-12-15",
           "commit": "4636663",
           "what": "veg-trees6: 程序化雪松 young/mature; 运行时图集 0 B; 3 draws/池; lab only"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-15",
+          "commit": "d034cb2",
+          "what": "veg-trees6 fix: mature 老雪松层台形 (宽平不对称层+层间空隙, 低层枝端下垂, 顶部小层+点头主梢, 柔和灰蓝绿), 11,614 tris; 远景 coverage mips + 增益 [0.80, 0.68] (实测 s120 远/近); young 不变"
         }
       ],
-      "next": "用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身",
-      "dims_source": "RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 3.42×5.48×3.45 m, mature 9.14×14.97×9.50 m"
+      "next": "用户审片后: 接入烈士陵园/机关前庭 (flag); 如需更修长的喜马拉雅雪松感可再减层宽/增层数; 补 L1 中景",
+      "dims_source": "RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 3.42×5.48×3.45 m, mature v2 11.78×15.01×11.82 m (98% 冠径 10.4 m)"
     },
     {
       "id": "ve.chuiliu",
       "zh": "垂柳 (Salix babylonica, 水岸/公园, 旧行道树)",
       "category": "树木",
-      "version": "v1",
+      "version": "v2",
       "status": "branch_only",
       "branch": "veg-trees6",
-      "commit": "4636663",
+      "commit": "d034cb2",
       "flag": "lab only: trees6lab.html?sp=chuiliu&age=young|mature&season=summer|autumn&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树)",
       "live_version": null,
       "sources": [
@@ -10218,7 +10229,8 @@
             "trees6Far",
             "TREES6_FAR_GAIN",
             "TREES6_WIND",
-            "trees6Tree"
+            "trees6Tree",
+            "TREES6_FAR"
           ]
         },
         {
@@ -10231,7 +10243,8 @@
         {
           "path": "app/src/modules/fartree.js",
           "functions": [
-            "bakeImpostor (N.barkBakeMat opt-in)",
+            "bakeImpostor (N.barkBakeMat / N.coverageMips opt-in)",
+            "coverageMips",
             "ditherNear",
             "ditherFar"
           ]
@@ -10262,15 +10275,15 @@
           ]
         }
       ],
-      "impl_note": "程序化垂柳 v1: 短干 + 4–6 根上升拱形大枝 (含 1 根近直立) → 拱垂二级枝 → 下垂三级枝; 柳丝 = 重力下垂脊线上的叶带 (frond ribbon, 4 段), 外层长至近地 (成年 ~0.6 m), 内层短, 长丝加十字第二带; 叶带朝外; 柳丝摆动 (顶点 aSw = 悬垂距离/相位, 钟摆 ∝ hang², ~0.45 Hz + 细颤, lab ?wind=1); 夏 鲜黄绿, 晚秋 ~20% 绿/45% 黄绿/35% 浅黄 (上部外侧先变); 远景 3 卡替身",
+      "impl_note": "程序化垂柳 v2: 短干 + 4–6 根上升拱形大枝 (含 1 根近直立) → 拱垂二级枝 → 下垂三级枝; 柳丝 = 重力下垂脊线上的叶带 (frond ribbon, 4 段), 外层长至近地 (成年 ~0.6 m), 内层短, 长丝加十字第二带; 叶带朝外; 柳丝摆动 (顶点 aSw = 悬垂距离/相位, 钟摆 ∝ hang², ~0.45 Hz + 细颤, lab ?wind=1); 夏 鲜黄绿, 晚秋 ~20% 绿/45% 黄绿/35% 浅黄 (上部外侧先变); v2: 成年大枝 6.0→6.9 m、干高 2.0→2.3 m → 树高 11.0 m (丝距 0.215→0.245 守住 15k); 专用远景替身: fartree coverageMips (逐 tile 保持过 alpha 0.5 的覆盖率, 细柳丝不在 mip 中消失, 垂帘外缘+参差下摆到近地+透空保留), 帘状法线 (竖卡下部水平法线, 只在顶部圆), mip bias −1 (保留竖向丝纹), 下暗上亮渐变, 叶/皮按饱和度区分, 替身不接收自阴影 (交叉卡阴影曾画出暗 V)",
       "tris": {
-        "hi": 14236,
+        "hi": 14444,
         "lo": 6,
         "other": {
           "young_near": "1,754 bark + 3,088 leaf = 4,842 (≤5k ✔)",
-          "mature_near": "2,844 bark + 11,392 leaf = 14,236 (≤15k ✔)",
-          "lab_mature_n10": "371,042 (含阴影)",
-          "lab_mature_s30": "171,738",
+          "mature_near": "2,844 bark + 11,600 leaf = 14,444 (≤15k ✔; v1 14,236)",
+          "lab_mature_n10": "376,450 (含阴影)",
+          "lab_mature_s30": "174,234",
           "lab_s120": "906 (全替身)"
         }
       },
@@ -10318,7 +10331,7 @@
         },
         "mature": {
           "dbh": 0.45,
-          "branch_point": 2.0,
+          "branch_point": 2.3,
           "height": 11,
           "crown": 11,
           "curtain_bottom": 0.5
@@ -10332,10 +10345,10 @@
       ],
       "lookdev": {
         "shots": [
-          "young/mature n10 (summer+autumn), s30, s120, a70 (noon); mature autumn bk (dusk)"
+          "v2: mature n10, s30 (含 54–66 m dither), s120, a70 (noon)"
         ],
-        "latest_run": "local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots/stats.json), GL 0 / JS 0",
-        "image": "ws:work/veg-trees6/veg_trees6.jpg"
+        "latest_run": "local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots_fix/stats.json), GL 0 / JS 0; s120 远/全近 (?ftnear=300) 冠层均值 RGB 84/95/54 vs 79/90/51",
+        "image": "ws:work/veg-trees6/veg_trees6_fix_cmp.jpg (before 1796d5b vs after)"
       },
       "research": "ws:work/veg-trees6/RESEARCH.md",
       "report": "ws:work/veg-trees6/REPORT.md",
@@ -10346,11 +10359,13 @@
       ],
       "gaps": [
         "未接入场景 (lab only)",
-        "成年树高实测 9.6 m (目标 11【估】), 冠顶偏平; 近看大枝在冠顶呈数个\"帐篷\"",
-        "远景替身 (3 卡) 丢失垂帘轮廓, 120 m 看像圆团",
+        "近看大枝在冠顶呈数个\"帐篷\"",
+        "远景替身顶部仍略圆、色相比近景略灰; 航拍时近景与替身都呈\"风车\"状 (柳丝竖直, 俯视看不到)",
+        "远景增益 [0.42, 0.40] 偏离其他树种 (帘状渐变/crown light 抵消), 只对此 lab 光照实测",
         "柳丝摆动仅近景 (替身/阴影不摆)",
         "叶带纹理按长度拉伸 (>2.4 m 的丝叶片变长)",
-        "成年树 14.2k tris 接近 15k 上限",
+        "成年树 14.4k tris 接近 15k 上限",
+        "秋季替身未复测",
         "未在真 GPU 上复核"
       ],
       "kit_status": "partial",
@@ -10360,10 +10375,16 @@
           "date": "2026-12-15",
           "commit": "4636663",
           "what": "veg-trees6: 程序化垂柳 young/mature × summer/autumn; 运行时图集 0 B; 3 draws/池; lab only"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-15",
+          "commit": "d034cb2",
+          "what": "veg-trees6 fix: 专用远景替身 (coverage mips + 帘状法线 + mip bias + 下暗上亮, 增益实测) 保留垂帘轮廓; 成年树高 9.6→11.0 m, 14,444 tris"
         }
       ],
-      "next": "用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身",
-      "dims_source": "RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 4.01×5.35×3.76 m, mature 9.96×9.61×10.60 m"
+      "next": "用户审片后: 接入禹都湖/涑水河岸 (flag); 秋季替身复测; 补 L1 中景",
+      "dims_source": "RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 4.01×5.35×3.76 m, mature v2 11.17×11.03×11.95 m"
     },
     {
       "id": "ve.yinxing",
