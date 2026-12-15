@@ -8,7 +8,7 @@
 //    re-implemented small here (no post pass, no temporal buffers: the clouds cover a few % of the frame).
 // Because the clouds are scene geometry, the planar mirror camera sees them too (bright reflected cumulus in the basins).
 // Quality tiers ?cuq= : 1 mobile/low (10 view steps, 2 sun steps, 32³ noise, no detail erosion) · 2 desktop default (16, 3, 48³) · 3 (28, 4, 48³).
-// ?cuq=0 keeps the r9 billboard sprites (handled by the caller). Knobs: ?cusun= (.42, run d2: causeway p99 226 → 223), ?cuamb=, ?cusig=, ?cucov=, ?cudet=, ?cums=.
+// ?cuq=0 keeps the r9 billboard sprites (handled by the caller).
 import * as THREE from 'three';
 import { WIND, CU_P } from './wind.js';
 // cloud-1 · motion: every box drifts with the live wind at cloud height (WIND.drift, metres) and is wrapped into a
@@ -60,8 +60,8 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
   const seed = new Float32Array(list.length * 4);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: true, side: THREE.FrontSide });
   const U = { uNoise: { value: tex }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uAmbC: { value: new THREE.Color(0.7, 0.76, 0.86) },
-    uSig: { value: +(Q.get('cusig') || 0.018) }, uCov: { value: +(Q.get('cucov') || 0.5) }, uDet: { value: +(Q.get('cudet') || 0.35) },
-    uMs: { value: +(Q.get('cums') || 1) }, uWind: WIND.uWind, uCuD: { value: WIND.drift } };
+    uSig: { value: 0.018 }, uCov: { value: 0.5 }, uDet: { value: 0.35 },
+    uMs: { value: 1 }, uWind: WIND.uWind, uCuD: { value: WIND.drift } };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -137,7 +137,7 @@ export function volumetricCumulus(list, { tier = 2, Q }) {
     seed[i * 4] = r() * 7; seed[i * 4 + 1] = r() * 7; seed[i * 4 + 2] = r() * 7; seed[i * 4 + 3] = r(); });
   g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4));
   im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'sl-cumulus'; im.renderOrder = -1;
-  const SK = +(Q.get('cusun') || 0.42), AK = +(Q.get('cuamb') || 0.2), sky = new THREE.Color(0.78, 0.85, 1.0);
+  const SK = 0.42, AK = 0.2, sky = new THREE.Color(0.78, 0.85, 1.0);
   im.userData.tick = (L, sunDir) => { if (sunDir) U.uSun.value.copy(sunDir).normalize();
     U.uSunC.value.copy(L.sunCol || U.uSunC.value).multiplyScalar(SK * L.sunI + 0.02); U.uAmbC.value.copy(sky).multiplyScalar(AK * L.sunI + 0.02);
   };

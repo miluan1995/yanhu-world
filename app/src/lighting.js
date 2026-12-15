@@ -42,15 +42,15 @@ const AOComposite = {
       float w = 0.95 * (1.0 - 0.8 * smoothstep(0.16, 0.85, L));               // bright (sunlit) pixels keep their light
       w *= 1.0 - smoothstep(250.0, 500.0, z);
       gl_FragColor = vec4(c.rgb * mix(1.0, ao, w * strength), c.a);
-      if (showAO > 0.5) gl_FragColor = vec4(vec3(mix(1.0, ao, w * strength)) / max(exposure, 1e-3) * 0.7, 1.0);   // ?view=ao: applied AO factor
+      if (showAO > 0.5) gl_FragColor = vec4(vec3(mix(1.0, ao, w * strength)) / max(exposure, 1e-3) * 0.7, 1.0);   // applied AO factor
     }` };
 
 // r2 (salt-lake strip, 2026-12-02) · display-space colour grade after AgX/sRGB (OutputPass). Own code. AgX alone leaves
 // the frame low-contrast and desaturated vs the 屿境 target stills (causeway p50 100 vs 123, sat 0.20 vs 0.37, 8×8
 // local contrast 1.4 vs 5.4). Order: 1.5 px unsharp (local contrast) → S-curve about a pivot → shadow crush + cool
-// toe → greens pushed toward olive → saturation → tiny dither grain. Every term has a URL knob; ?grade=0 off.
+// toe → greens pushed toward olive → saturation → tiny dither grain.
 const GradeShader = {
-  // defaults = r2 pick (variant E2 + vibrance); r3: crush 0.02 → 0 and a 0.035 toe lift (?glift=)
+  // defaults = r2 pick (variant E2 + vibrance); r3: crush 0.02 → 0 and a 0.035 toe lift
   uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(1024, 576) }, sharp: { value: 0.9 }, con: { value: 1.25 },
     pivot: { value: 0.42 }, shoulder: { value: 1.0 }, crush: { value: 0.0 }, lift: { value: 0.035 }, cool: { value: 0.02 }, olive: { value: 0.35 }, sat: { value: 1.4 }, vib: { value: 0.5 }, grain: { value: 0.012 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -85,7 +85,7 @@ const GradeShader = {
       c += grain * (h12(gl_FragCoord.xy) - 0.5);
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }` };
-const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
+const VIEW = '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
 const QS = new URLSearchParams(location.search), SL = QS.get('sl') === '1', _IS_SHOT = !!(QS.get('cam') || QS.get('lookdev') || QS.get('shot'));
 // r4 picks (runs sA/sB/sC/V1/V2/xE/xN/xV, see work notes): haze .8, horizon band .7, view gain 3.5 on the anti-solar side,
@@ -97,8 +97,8 @@ const SL_SKY = { cy: 0.6, hz: 0.2, hzn: 0.1, hzng: 1.0, zl: 1, view: 3.5, should
 // r2 exposure: noon frames measured ~20 % darker than the targets (p50 100 vs 123). EXPO scales the metered
 // exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
 const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : (_IS_SHOT ? 0.72 : 0.96)));
-const GRADE = QS.get('grade') ? QS.get('grade') !== '0' : SL;   // r2: on for the salt-lake strip; city opt-in (?grade=1) until it is validated there
-// r4 salt-lake sky defaults (pale hazy summer blue, white-grey horizon); ?skyhz= ?skyhzn= ?skyhzng= override
+const GRADE = SL;   // r2: on for the salt-lake strip only (the gentler city grade was never validated)
+// r4 salt-lake sky defaults (pale hazy summer blue, white-grey horizon); ?skyhz= ?skyhzn= override
 const SUNMODE = new URLSearchParams(location.search).get('sun') || 'csm';      // pass 2 A/B: csm | sunlight (r187 SunLight)
 
 // elevation°, sky horizontal irradiance RGB, sun direct-normal irradiance RGB
@@ -156,12 +156,12 @@ if (HFOG > 0) {
 // the single colour every haze consumer reads through the shared uniforms in ATMO: the scene fog (Koschmieder + height
 // haze above), the 中条山/skyline backdrop veil (saltlake.js far material, ATMO.farTint), the ground-mist sheets over the
 // brine (saltlake.js) and the cloud deck (scene fog). Added on the fog path: a forward-scatter lobe toward the sun
-// (Henyey-Greenstein-like pow(cosθ, g), sun colour × ?ascat=) so the haze in the sun's direction is warmer and brighter.
+// (Henyey-Greenstein-like pow(cosθ, g), sun colour) so the haze in the sun's direction is warmer and brighter.
 // Display grade after it: AtmoGradeShader (split-tone, hue-selective saturation, levels) — own code.
 export const ATMO_ON = SL && QS.get('atmo') !== '0';
 export const ATMO = { on: ATMO_ON, horizon: { value: new THREE.Color(0.6, 0.65, 0.7) }, farTint: { value: new THREE.Color(0.24, 0.27, 0.28) },
-  sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunScat: { value: new THREE.Color(0, 0, 0) }, scatG: { value: +(QS.get('ascatg') ?? 6) },
-  scat: +(QS.get('ascat') ?? 0.35), farMix: +(QS.get('afarmix') ?? 0.35), mist: +(QS.get('amist') ?? 0.14) };
+  sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunScat: { value: new THREE.Color(0, 0, 0) }, scatG: { value: 6 },
+  scat: 0.35, farMix: 0.35, mist: 0.14 };
 if (typeof window !== 'undefined') window.__yhAtmo = ATMO;
 if (ATMO_ON) {
   THREE.ShaderChunk.fog_pars_vertex = THREE.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vAtmoDir;');
@@ -214,7 +214,7 @@ const AtmoGradeShader = {
       float L2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(L2), c, sat * (1.0 + (satG - 1.0) * wG + (satB - 1.0) * wB));
       // look-4: far land (中条山 + the plain beyond the lake, 2.5 → 5 km, ≥ 5–15 m above the brine; GTAO prepass depth, sky = 1)
-      // keeps its own colour: the noon fit (sat .7, blue-grey .4) turned the dark teal-green range of the stills pale grey (?agfar=)
+      // keeps its own colour: the noon fit (sat .7, blue-grey .4) turned the dark teal-green range of the stills pale grey
       float wF = 0.0, wN = 0.0;
       if (hasD > 0.5 && (farAmt > 0.0 || g3ag > 0.0)) { float d = texture2D(tDepth, vUv).x;
         if (d < 0.99999) { vec4 vp = pInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vp /= vp.w;
@@ -257,7 +257,7 @@ const Ex2Shader = {
 // offline): mids up (gam .85), slight black/white levels, cool shadows (stS .12) — and cool, not warm, highlights (stH −.1:
 // the stills' cloud/sky highlights are blue-grey), overall sat .7 with greens .55 and blue-grey .4 of that, greens nudged
 // off yellow (hueG −.3). blk ≤ .02 keeps the platform/eye darks (p1 8 vs still 14; .04 crushed them to 1).
-const AG_FAR = 1;   // look-4: far-land grade exemption (?agfar=, 0 = c956db9; on since look-4 C)
+const AG_FAR = 1;   // look-4: far-land grade exemption (on since look-4 C)
 const AG_DEF = { blk: 0.02, wht: 0.97, gam: 0.85, stS: 0.12, stH: -0.1, sat: 0.7, satG: 0.55, satB: 0.4, hueG: -0.3 };
 
 // debug views (pass 2, skill validation step): albedo = base colour only, unlit, no post; clay = textures off,
@@ -304,11 +304,11 @@ export class Lighting {
     // the low sky toward a white-grey of the zenith's own brightness × skyHznG (0 = r3 look). The fog colour is metered
     // from this band, so the distant shore/city veil follows. City keeps 0.
     u.skyHzn = { value: SKYP1 ? 0 : +(QS.get('skyhzn') ?? (SL ? SL_SKY.hzn : (_IS_SHOT ? 0 : 0.1))) };
-    u.skyHznG = { value: +(QS.get('skyhzng') ?? SL_SKY.hzng) };
+    u.skyHznG = { value: +(SL_SKY.hzng) };
     // r4: zenith lift (upper sky × skyZL relative to the horizon: the hazy reference sky is nearly flat in brightness, the
     // Preetham zenith ~3× darker) and a view-only gain skyView on the visible sky + its mirror image; the env/IBL capture
-    // runs with skyView = 1 so ambient light stays calibrated to the irradiance table (?skyzl= ?skyview=)
-    u.skyZL = { value: +(QS.get('skyzl') ?? (SL ? SL_SKY.zl : 1)) };
+    // runs with skyView = 1 so ambient light stays calibrated to the irradiance table (?skyview=)
+    u.skyZL = { value: +((SL ? SL_SKY.zl : 1)) };
     u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : (_IS_SHOT ? 1 : 2.6))) };
     // r8 (?skycy=, 0 = r7): the causeway hero still's open sky is a deep cyan (sRGB 37/182/211, hue 190°) where Preetham +
     // haze gives a lavender-blue (122/169/206, hue 206°): the target camera's polariser / white balance strips red from the
@@ -344,7 +344,7 @@ export class Lighting {
     this._buf = new Uint16Array(32 * 32 * 4);
 
     // sun: CSM on desktop, a single light on mobile
-    // r7 perf (?sl=1): 2 cascades over the same 420 m (?csmc=): the third cascade re-drew ~55 strip casters per frame
+    // r7 perf (?sl=1): 2 cascades over the same 420 m: the third cascade re-drew ~55 strip casters per frame
     // (platform shadow pass 164 of 451 draws); the strip's shadows that matter (trees, lamps, people, cars) sit < 400 m
     if (!mobile && SUNMODE === 'sunlight') {
       // r187 SunLight: built-in 2-cascade CSM on WebGL, no target; shadow.camera.far = max shadow distance
@@ -352,7 +352,7 @@ export class Lighting {
       sl.shadow.mapSize.set(quality === 'low' ? 1024 : 2048, quality === 'low' ? 1024 : 2048);
       sl.shadow.camera.far = 420; sl.shadow.bias = 0; sl.shadow.normalBias = 0.05; scene.add(sl);
     } else if (!mobile) {
-      this.csm = new CSM({ maxFar: 420, cascades: +(QS.get('csmc') ?? (SL ? 2 : 3)), mode: 'practical', parent: scene, shadowMapSize: quality === 'low' ? 1024 : 2048,
+      this.csm = new CSM({ maxFar: 420, cascades: +((SL ? 2 : 3)), mode: 'practical', parent: scene, shadowMapSize: quality === 'low' ? 1024 : 2048,
         lightDirection: new THREE.Vector3(-1, -1, -1).normalize(), camera, lightMargin: 120, lightFar: 900, shadowBias: 0 });   // pass 2: depth bias 0 (−0.00015 × 900 m ≈ 13.5 cm detach); normalBias per cascade texel below
       this.csm.fade = true;
       this._nb();
@@ -384,25 +384,24 @@ export class Lighting {
         comp.addPass(ac);
       }
       // atmo-grade-1: with ?atmo bloom stays a faint glow on true highlights only (strength .06, threshold 3.0/exposure below)
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), ATMO_ON ? +(QS.get('abloom') ?? 0.06) : 0.12, 0.5, 4.0);   // pass 2: size arg is reset by addPass anyway (was a no-op size/2)
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), ATMO_ON ? 0.06 : 0.12, 0.5, 4.0);   // pass 2: size arg is reset by addPass anyway (was a no-op size/2)
       comp.addPass(this.bloom);
       comp.addPass(new OutputPass());
       if (GRADE) {
         const g = this.grade = new ShaderPass(GradeShader); g.uniforms.res.value.copy(size);
-        // salt-lake defaults are the r2 picks; city (?grade=1) gets a gentler, unvalidated version 【估】
+        // salt-lake defaults are the r2 picks (the city branch is unreachable while GRADE = SL)
         const D = SL ? { shoulder: SL_SKY.shoulder, sat: SL_SKY.sat } : { sharp: 0.3, con: 1.08, crush: 0.015, lift: 0.0, cool: 0.01, olive: 0.0, sat: 1.12, grain: 0.008 };
-        for (const k of ['sharp', 'con', 'pivot', 'shoulder', 'crush', 'lift', 'cool', 'olive', 'sat', 'vib', 'grain']) {
-          const q = QS.get('g' + k); if (q !== null) g.uniforms[k].value = +q; else if (D[k] !== undefined) g.uniforms[k].value = D[k];
-        }
+        for (const k of ['sharp', 'con', 'pivot', 'shoulder', 'crush', 'lift', 'cool', 'olive', 'sat', 'vib', 'grain']) if (D[k] !== undefined) g.uniforms[k].value = D[k];
+        for (const k of ['sat', 'vib']) { const q = QS.get('g' + k); if (q !== null) g.uniforms[k].value = +q; }
         this.gradeBase = { sat: g.uniforms.sat.value, vib: g.uniforms.vib.value, olive: g.uniforms.olive.value };
         comp.addPass(g);
       }
       if (ATMO_ON && QS.get('agrade') !== '0') {
         const a = this.agrade = new ShaderPass(AtmoGradeShader);
-        for (const k in AG_DEF) { const q = QS.get('ag' + k); a.uniforms[k].value = q !== null ? +q : AG_DEF[k]; }
+        for (const k in AG_DEF) a.uniforms[k].value = AG_DEF[k];
         this.agBase = { sat: a.uniforms.sat.value, satB: a.uniforms.satB.value };   // sky-1: ?s2ag lifts these toward 1 under the sky2 weight
         // look-4: far-land weight from the GTAO prepass depth (camera matrices by reference, near/far + depth refreshed per frame)
-        a.uniforms.farAmt.value = +(QS.get('agfar') ?? AG_FAR); a.uniforms.pInv.value = camera.projectionMatrixInverse; a.uniforms.cWorld.value = camera.matrixWorld;
+        a.uniforms.farAmt.value = +(AG_FAR); a.uniforms.pInv.value = camera.projectionMatrixInverse; a.uniforms.cWorld.value = camera.matrixWorld;
         if (QS.get('gr3') === '1' && QS.get('gr2') !== '0') { a.uniforms.g3ag.value = +(QS.get('gr3ag') ?? 1); a.uniforms.g3h.value.set(+(QS.get('gr3h0') ?? 16), +(QS.get('gr3h1') ?? 28)); }   // grass-2: eye-level near-vegetation exemption
         { const rr = a.render.bind(a); a.render = (...args) => { const u = a.uniforms, g = this.gtao;
           u.hasD.value = g && g.enabled && g.depthTexture ? 1 : 0; u.tDepth.value = g ? g.depthTexture : null; u.cNear.value = camera.near; u.cFar.value = camera.far;
@@ -412,7 +411,6 @@ export class Lighting {
       }
       if (EX2) {   // exposure-1: last in the chain (display-referred, after AtmoGrade)
         const e = this.ex2 = new ShaderPass(Ex2Shader);
-        for (const k of ['g', 'p']) { const q = QS.get('ex2' + k); if (q !== null) e.uniforms[k].value = +q; }
         { const q = QS.get('ex2w'); if (q !== null) e.uniforms.Yw.value = +q; }
         comp.addPass(e);
       }
@@ -517,7 +515,7 @@ export class Lighting {
     const k = 3.912 / Math.max(vis, 50);
     this.scene.fog.density = k;
     this.scene.fog.color.copy(this.horizon || new THREE.Color(0.6, 0.65, 0.7));
-    if (this.bloom) this.bloom.threshold = (ATMO_ON ? +(QS.get('abloomt') ?? 3.0) : 2.2) / this.exposure;
+    if (this.bloom) this.bloom.threshold = (ATMO_ON ? 3.0 : 2.2) / this.exposure;
     if (ATMO_ON) {   // atmo-grade-1: every haze consumer reads these (one source = the metered horizon)
       const hz = this.scene.fog.color; ATMO.horizon.value.copy(hz); ATMO.sunDir.value.copy(sunDir);
       ATMO.sunScat.value.copy(sunCol).multiplyScalar(ATMO.scat * lum([hz.r, hz.g, hz.b]) * THREE.MathUtils.smoothstep(el, -2, 6));

@@ -16,7 +16,7 @@ const CT = +(Q.get('ct') || 0);
 export const CUDRIFT = Q.get('cudrift') !== '0';
 export const CUSHADOW = Q.get('cushadow') !== '0';
 export const TREESWAY = Q.get('treesway') !== '0';
-export const CLOUD_K = +(Q.get('cuk') || 1.75);   // cloud-height wind / 10 m wind 【估 ×1.5–2 for ~1.5–2 km over a dry basin】
+export const CLOUD_K = 1.75;   // cloud-height wind / 10 m wind 【估 ×1.5–2 for ~1.5–2 km over a dry basin】
 const FIX_SPD = Q.get('wspd') !== null ? +Q.get('wspd') : null, FIX_DIR = Q.get('wdir') !== null ? +Q.get('wdir') : null;
 const CALM = { spd: 3, dir: 315 };
 const st = { spd: FIX_SPD ?? CALM.spd, dir: FIX_DIR ?? CALM.dir, live: null };

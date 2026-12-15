@@ -4,7 +4,7 @@
 // Every static, non-instanced mesh outside the salt-lake / city roots whose bounding sphere is < MAXR m is baked to
 // world space and merged with the others that share its material (+ shadow flags, render order, attribute set) inside
 // CELL × CELL m cells. Shaders here read world position (modelMatrix · transformed), so baking to world keeps their look.
-// Quantized / interleaved GLB attributes are expanded to float32. ?nmerge=0 off, ?nmerge=<cell m> (default 160).
+// Quantized / interleaved GLB attributes are expanded to float32.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -74,16 +74,16 @@ export function diag(scene, camera) {
 }
 
 // city-4 perf · distance rules (all off with ?perfd=0):
-//  · strip detail (?sldet=, m, default 1500): the salt-lake strip's small parts (causeway kit, lamps, trees, cars, people, arch,
+//  · strip detail (1500 m): the salt-lake strip's small parts (causeway kit, lamps, trees, cars, people, arch,
 //    temple, platform, pond walls …) are hidden while the camera is farther than this from their bounding sphere — from the
 //    north world (spawn ≈ 2 km away) they were 85 of the ~190 meshes in view and again in the mirror. Terrain / far / face /
 //    water / dykes / villages / turbines / clouds stay. Only while the camera is outside the strip's terrain rect (+300 m).
-//  · small shadow casters (?shd=, m, default 160; ?shr= radius, default 25 m): non-instanced casters smaller than ?shr stop casting beyond ?shd
+//  · small shadow casters (160 m; radius 25 m): non-instanced casters smaller than that radius stop casting beyond that distance
 //    (CSM far cascade reaches 420 m; their shadows are a few texels there).
 const KEEP = /^sl-(terrain|far|face|far-mirror|villages|villages-shadow|wind|cumulus|water|dyke|tao|chip)$/;
 export function distanceRules(scene, camera) {
   const Q = new URLSearchParams(location.search); if (Q.get('perfd') === '0') return null;
-  const SLD = +(Q.get('sldet') ?? 1500), SHD = +(Q.get('shd') ?? 160), SHR = +(Q.get('shr') ?? 25);
+  const SLD = 1500, SHD = 160, SHR = 25;
   const sl = scene.getObjectByName('saltlake'), det = [], cast = [], box = new THREE.Box3();
   scene.updateMatrixWorld(true);
   if (sl && SLD > 0) for (const o of sl.children) {
@@ -98,11 +98,11 @@ export function distanceRules(scene, camera) {
     if (sp.radius < SHR) cast.push({ o, sp: sp.clone(), off: false }); }); }
   // only while the camera is outside the strip (its own terrain rect + 300 m): every review shot on the strip keeps all detail
   const st = sl && sl.getObjectByName('sl-terrain'), R = st ? new THREE.Box3().setFromObject(st).expandByVector(new THREE.Vector3(300, 1e5, 300)) : null;
-  // far mirror (?mirfar=0 off): while the camera is outside the strip the planar mirror renders only layer 6 — sky, clouds,
+  // far mirror: while the camera is outside the strip the planar mirror renders only layer 6 — sky, clouds,
   // the far / face backdrop (mountains) and the strip terrain, plus every light — instead of everything on layer 0 (spawn:
   // 109–145 mirror draws for a lake sliver 2 km away behind the buildings)
   let nFar = 0;
-  if (sl && Q.get('mirfar') !== '0') {
+  if (sl) {
     scene.traverse(o => { if (o.isLight || o.isSky || o.material?.name === 'SkyShader') { o.layers.enable(6); if (o.target) o.target.layers.enable(6); nFar++; } });
     for (const o of sl.children) { let big = false;
       if (/^sl-(far|face|far-mirror|terrain|cumulus)$/.test(o.name || '')) big = true;
@@ -137,7 +137,7 @@ export function gtaoDistance(ao, camera) {
       sp.applyMatrix4(o.matrixWorld); if (cp.distanceTo(sp.center) - sp.radius > D) { o.visible = false; cache.push(o); } }); };
 }
 
-// city-5 perf · shadow proxies (?shp=0 off, ?shp=<cell m>, default 200): at the spawn the 2 CSM cascades drew 275 calls —
+// city-5 perf · shadow proxies (200 m cells): at the spawn the 2 CSM cascades drew 275 calls —
 // every static caster (钟楼 GLB parts, landmark pieces, merged chunks, strip kit) once per cascade. Each static, opaque,
 // non-instanced caster outside the city tiles / player is copied (positions + index only, world space) into ONE depth-only
 // proxy per CELL × CELL m cell and shadow side; the proxy lives on layer 7, which only the shadow cameras see (r187

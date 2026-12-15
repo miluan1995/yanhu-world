@@ -5,15 +5,15 @@
 // app's own draw order (indexed → index order, InstancedMesh → instance-major). Targets are found by signature
 // `name|instances|tris|colour` + rank among equal signatures + their first corner's world position; any mismatch skips that
 // target only (fails safe to today's look). InstancedMeshes (balustrade) are replaced by one merged Mesh (same draw count).
-//  - AO scales the INDIRECT light (?lma= k, 1; ?lmaf=a,b fade-in metres, default always on);
-//  - sun visibility scales the DIRECT light only beyond the CSM range (?lmsf=a,b, 330,420 like bake.js) and only while the
+//  - AO scales the INDIRECT light;
+//  - sun visibility scales the DIRECT light only beyond the CSM range and only while the
 //    live sun is near the baked one (it fades out by sun-direction match);
 //  - the ground bake (bake.js) skips these materials, so the two maps never stack.
 //  - double-sided targets (堤路挡墙 cw_wall_parapet): only front faces (the baked side) are lightmapped (bake-4: the sunlit back face read
 //    the shaded front face's sun visibility → eye_noon −.13 on the wall)
 // 钟楼 (applyZhonglouLm): the shipped TEXCOORD_1 aoMap of every lightmapped material is swapped for the new AO (R = AO), so
 // aoMap semantics and aging.js grime (reads aoMap.r) keep working unchanged.
-// Knobs: ?lmg=arch,platform (groups), ?lms= sun k (1), ?lmzl=0 (keep the shipped 钟楼 AO). window.__yhLm for the shot harness.
+// Knobs: ?lmg=arch,platform (groups), ?lmzl=0 (keep the shipped 钟楼 AO). window.__yhLm for the shot harness.
 export async function applyLightmaps(root, { THREE, base, Q }) {
   const dir = base + 'bake/lm/';
   const [meta, uvBuf] = await Promise.all([fetch(dir + 'lm.json').then(r => r.json()), fetch(dir + 'lm_uv2.bin').then(r => r.arrayBuffer())]);
@@ -45,8 +45,7 @@ export async function applyLightmaps(root, { THREE, base, Q }) {
   await Promise.all(groups.map(async g => { const t = await loader.loadAsync(dir + meta.groups[g].file);
     t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; tex[g] = t; }));
-  const fade = (k, d) => { const a = (Q.get(k) || d).split(',').map(Number); return new THREE.Vector2(a[0], a[1]); };
-  const K = new THREE.Vector2(+(Q.get('lms') ?? 1), +(Q.get('lma') ?? 1)), SF = fade('lmsf', '330,420'), AF = fade('lmaf', '0,0');
+  const K = new THREE.Vector2(1, 1), SF = (new THREE.Vector2(330, 420)), AF = (new THREE.Vector2(0, 0));
   const SUN = new THREE.Vector3(...meta.sun).normalize();
   const hooked = new Map();   // `${material.uuid}:${group}` → material
   const hook = (m0, g) => {

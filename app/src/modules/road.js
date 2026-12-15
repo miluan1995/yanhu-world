@@ -73,13 +73,13 @@ const RQ = new URLSearchParams(location.search);
 // retry (IMPOSSIBLE #41, on the ex2 main d8dd8d5): albedo .09 → .06 — offline sim (ex2 P1 curve exact, road delta GPU GB1−GA1 scaled
 // L ∝ a^.82) passes all 7 drone stills up to a ≈ .07 (.09: causeway +.0035 / platform +.0025 over +.002); .06 keeps ≥ .001 margin.
 export const RD2 = RQ.get('rd2') !== '0' ? {
-  albedo: +(RQ.get('rd2a') ?? 0.06),     // linear, never > 0.16 (loops 1–2 .09)
-  macro: +(RQ.get('rd2m') ?? 0.04),      // ± macro patching / binder tone (was ± 0.07)
-  agg: +(RQ.get('rd2g') ?? 0.10),        // ± aggregate grain tone, faded by footprint (was ± 0.084; loop 1 had .05 → eye-level Lsd 4.4 vs photo 12.5)
-  detail: +(RQ.get('rd2d') ?? 0.4),      // loop 2: share of the photo colour map's deviation kept (1 = photo ±26 % with cracks, 0 = flat; loop 1 = 0)
-  bump: +(RQ.get('rd2b') ?? 0.18),       // aggregate micro-normal slope amplitude
-  nrm: +(RQ.get('rd2n') ?? 0.4),         // photo normal-map strength (was 1)
-  rough: +(RQ.get('rd2r') ?? 0.9), polish: 0.14,
+  albedo: 0.06,     // linear, never > 0.16 (loops 1–2 .09)
+  macro: 0.04,      // ± macro patching / binder tone (was ± 0.07)
+  agg: 0.10,        // ± aggregate grain tone, faded by footprint (was ± 0.084; loop 1 had .05 → eye-level Lsd 4.4 vs photo 12.5)
+  detail: 0.4,      // loop 2: share of the photo colour map's deviation kept (1 = photo ±26 % with cracks, 0 = flat; loop 1 = 0)
+  bump: 0.18,       // aggregate micro-normal slope amplitude
+  nrm: 0.4,         // photo normal-map strength (was 1)
+  rough: 0.9, polish: 0.14,
 } : null;
 // apply the material-level part (maps / base colour / roughness / normal strength); returns the RD2 table or null
 // detail: keep the photo colour map for the asphalt that has the rd2 shader block (rd2DetailGLSL pulls its deviation back to
@@ -137,13 +137,13 @@ export const rd2NormalGLSL = 'normal = normalize(normal - mat3(viewMatrix) * vRd
 //   is NOT darkened when wet (contrast rises), takes the film specular (roughness → .22) and is drowned ×.7 under puddles.
 //   No planar road mirror (phone budget): wet gloss reflects the PMREM sky. ?rd3wet=0..1 forces the wetness (tests).
 export const RD3 = RQ.get('rd3') === '1' ? {
-  white: +(RQ.get('rd3w') ?? 0.45),       // new white linear albedo (.40–.55)
-  yellowY: +(RQ.get('rd3y') ?? 0.30),     // new yellow luminance factor
+  white: 0.45,       // new white linear albedo (.40–.55)
+  yellowY: 0.30,     // new yellow luminance factor
   dirt: [0.10, 0.25],                     // dirt film albedo loss range 【估】
   rough: 0.5,
-  sealP: +(RQ.get('rd3s') ?? 0.22),       // share of 18 m cells with a transverse sealed crack 【估, sparse: 2022 AC】
-  tapeP: 0.12, patchP: +(RQ.get('rd3p') ?? 0.08),
-  seal: 0.75, wet: RQ.get('rd3wet'), stop: RQ.get('rd3sl') !== '0',
+  sealP: 0.22,       // share of 18 m cells with a transverse sealed crack 【估, sparse: 2022 AC】
+  tapeP: 0.12, patchP: 0.08,
+  seal: 0.75, wet: RQ.get('rd3wet'), stop: true,
 } : null;
 export const RD3U = { uRdWet: { value: 0 } };
 // wetness 0..1 from the weather module (manual 雨 → 1; live rain → its eased particle fade); ?rd3wet= overrides

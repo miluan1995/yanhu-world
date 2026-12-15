@@ -9,10 +9,9 @@ import { WIND, TREESWAY } from '../wind.js';   // cloud-1: shared live wind (win
 // target veg stats (h .30–.35, s .27–.30, v .20–.34 over 6 stills). HSL ranges are three.js linear-space setHSL values.
 // detail-3 · colour pass (crown tint/brightness, tuft hue, hedge-card colour) toward the eye-level 盐湖大道 summer photos (sampled
 // locally, never committed: crown veg pixels sRGB-HSV h .19–.29 / median .22, v .09–.49; render h .30–.34 = too blue-green).
-// ?veg3=0 → detail-2 output; lookdev overrides ?vtint=r,g,b ?vbri= ?vth= (tuft hue) ?vhc=rrggbb (hedge card colour).
+// ?veg3=0 → detail-2 output.
 const VQ = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 export const VEG3 = VQ.get('veg3') !== '0';
-const vnum = (k, d) => (VQ.get(k) !== null && VQ.get(k) !== '' ? +VQ.get(k) : d);
 export const M2 = {
   trunk: { seed: 5, height: 2.75, radial: 7, rings: 6, r0: 0.145, taper: 0.42, flare: 0.06, bow: 0.035, lean: 0.025,
            limbs: 4, limbEl: 0.75, forkH: 2.15, limbLen: 1.1, limbR: 0.06, limbSides: 5, twigs: 3, twigSides: 3 },
@@ -22,17 +21,17 @@ export const M2 = {
   hedgeCard: { color: 0x4a6632, l: [0.72, 0.26], near: 70, far: 120 },
 };
 if (VEG3) {   // detail-3 defaults (per-channel crown tint multiplies the per-instance HSL colour set in saltlake.js)
-  M2.crown.tint = (VQ.get('vtint') || '1.8,1.25,0.35').split(',').map(Number); M2.crown.bright = vnum('vbri', 1);
+  M2.crown.tint = ('1.8,1.25,0.35').split(',').map(Number); M2.crown.bright = 1;
   // denser crowns: the photo's tree rows read as an almost closed canopy (veg 94–99 % of the crown band) where L1's crowns
   // covered 35–50 % (sky through every crown) → more, larger cards spread wider around the branch tips
-  // L3: 96 larger cards (1.25–1.75 m: &vcards=96&vspread=0.85&vcs=1.25&vrx=2.3) cover as much as 116 small ones (crown-band veg
+  // L3: 96 larger cards (1.25–1.75 m) cover as much as 116 small ones (crown-band veg
   // .24 → .39, crown veg palette ΔE inside the photo band) at +3 % tris, but cost eye_noon +.007 FLIP (its reference is a drone
   // still showing sky where our walk trees stand) → defaults keep the detail-2 density; knobs stay for lookdev.
   // Tint blue .35: the crown's blue channel barely follows the diffuse tint (AgX crosstalk + haze in-scatter, outside this
   // module) → yellowness b* tops out ≈14 here vs ≈19 in the photo; the rest is a grade item.
-  M2.crown.cards = vnum('vcards', 76); M2.crown.spread = vnum('vspread', 0.62); M2.crown.size = [vnum('vcs', 0.9), 0.5]; M2.crown.rx = vnum('vrx', 1.9);
-  M2.tuft.h = [vnum('vth', 0.21), 0.05]; M2.tuft.l = [0.07, 0.04];
-  M2.hedgeCard.color = parseInt(VQ.get('vhc') || '667a30', 16);
+  M2.crown.cards = 76; M2.crown.spread = 0.62; M2.crown.size = [0.9, 0.5]; M2.crown.rx = 1.9;
+  M2.tuft.h = [0.21, 0.05]; M2.tuft.l = [0.07, 0.04];
+  M2.hedgeCard.color = parseInt('667a30', 16);
 }
 // one tuft instance colour from a [0,1) random source (keeps the caller's RNG sequence: 3 draws)
 export function tuftColor(c, rnd, T = M2.tuft) { return c.setHSL(T.h[0] + rnd() * T.h[1], T.s[0] + rnd() * T.s[1], T.l[0] + rnd() * T.l[1]); }

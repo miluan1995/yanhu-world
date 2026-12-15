@@ -7,7 +7,7 @@
 // · Never under a review camera (?cam / ?shot / ?lookdev = wind.js FROZEN): those keep the fixed default and the 晴 click,
 //   live readings are ignored. ?lwxcode= pins a condition in ANY mode, review cameras included (tests / gate renders):
 //   a WMO code (0 晴, 2 少云, 3 阴, 45 雾, 61 雨, 71 雪, …) or a name (clear, cloudy, overcast, haze, fog, rain, snow);
-//   ?lwxcc= ?lwxvis= ?lwxaod= override the pinned reading's cloud %, visibility m and aerosol depth. Pinned = no easing.
+//   Pinned = no easing.
 // · Fetch failure / no data → the fixed default day (as before); a reading older than 3 h is dropped.
 import * as THREE from 'three';
 import { setLiveWind, FROZEN } from './wind.js';   // cloud-1: live wind → clouds, cloud shadows, tree sway
@@ -20,9 +20,8 @@ const PINS = { clear: [0, 5, 30000, 0.2], cloudy: [2, 50, 24000, 0.3], overcast:
   fog: [45, 100, 600, 0.5], rain: [61, 100, 6000, 0.3], snow: [71, 100, 2500, 0.2] };
 const PIN = (() => { const v = Q.get('lwxcode'); if (v === null || v === '') return null;
   const p = PINS[v] || (isFinite(+v) ? [+v, +v === 3 ? 95 : +v >= 45 ? 100 : +v === 0 ? 5 : 50, +v >= 45 && +v <= 48 ? 600 : 20000, 0.3] : null); if (!p) return null;
-  const n = (k, d) => (Q.get(k) !== null ? +Q.get(k) : d);
-  return { live: { temperature_2m: 10, weather_code: p[0], cloud_cover: n('lwxcc', p[1]), visibility: n('lwxvis', p[2]), precipitation: [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].includes(p[0]) ? 1.2 : 0, snowfall: p[0] >= 71 && p[0] <= 77 ? 0.5 : 0 },
-    aq: { aerosol_optical_depth: n('lwxaod', p[3]) } }; })();
+  return { live: { temperature_2m: 10, weather_code: p[0], cloud_cover: (p[1]), visibility: (p[2]), precipitation: [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].includes(p[0]) ? 1.2 : 0, snowfall: p[0] >= 71 && p[0] <= 77 ? 0.5 : 0 },
+    aq: { aerosol_optical_depth: (p[3]) } }; })();
 const AOD0 = 0.25;   // hero-day aerosol depth (lighting.js: aod null ≡ 0.25)
 const cl = THREE.MathUtils.clamp;
 // live reading → condition. Order matters: precipitation type first, then visibility, then cloud.

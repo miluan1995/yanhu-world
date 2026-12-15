@@ -2,7 +2,7 @@
 // 3.2 × 3.2 km Copernicus GLO-30 patch (25 m) with the 3D-GloBFP footprints of the town, OSM roads / water.
 // Data: data/xiezhou/{meta.json, terrain.bin, buildings.json} (pipeline/xiezhou/prep_xz.py). The patch is exactly the
 // salt-lake far-backdrop chunk saltlake.js keeps apart (window.__slFarXZ); it is loaded when the camera comes within
-// ?xzr= m (default 7 km) of the patch centre and then hides that chunk. ?xz=0 off.
+// 7 km of the patch centre and then hides that chunk. ?xz=0 off.
 //
 // 关帝庙 sources (public, read 2026-12-04; reference stays local, nothing copied):
 //   bays / roof types: 雉门 3×2 bays 单檐歇山; 午门 7×5 bays 庑殿 (official guandimiao.com.cn; other guides say 5×3);
@@ -106,7 +106,7 @@ async function initOnce(scene, { camera, base, renderer }) {
   const B = base + 'xiezhou/';
   const meta = await fetchJSON(B + 'meta.json');
   if (!meta?.extent || !meta?.terrain?.file || !Number.isInteger(meta.terrain.n) || !Number.isFinite(meta.terrain.step)) throw new Error('Invalid Xiezhou metadata');
-  const E = meta.extent, cx = (E.x0 + E.x1) / 2, cz = (E.z0 + E.z1) / 2, R = +(Q.get('xzr') || 7000);
+  const E = meta.extent, cx = (E.x0 + E.x1) / 2, cz = (E.z0 + E.z1) / 2, R = 7000;
   let done = false, attempts = 0, retryAt = 0;
   const tick = async () => {
     if (done || Date.now() < retryAt) return;

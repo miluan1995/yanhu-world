@@ -163,8 +163,8 @@ const heightAt = (x, z) => {
 prog(0.45, '楼体（Overture + 3D-GloBFP 高度）');
 const bdata = await fetchJSON('buildings.json');
 // r5 perf: 400 → 800 m building chunks (91 → ~30 chunks × 3 materials); seen from the 盐湖 platform the whole city is in view
-// and each chunk was drawn in the main pass, the GTAO prepass and the mirror (?bchunk= to compare)
-const CHUNK = +(new URLSearchParams(location.search).get('bchunk') || 800);
+// and each chunk was drawn in the main pass, the GTAO prepass and the mirror
+const CHUNK = 800;
 const chunks = new Map();
 const colGrid = new Map(); const CG = 50; // collision grid
 const tint = [0xf2eee6, 0xe6ded0, 0xf4f1ec, 0xdcd6cc, 0xe9e2d6, 0xd7d9da];
@@ -172,11 +172,11 @@ const clutterWalls = []; let bIdx = 0;
 // r12: per-building facade style / shopfront / wall colour (data/facades.json, tools/facades/gen_facades.py; ?fac=0 → v0.12)
 const FAC = new URLSearchParams(location.search).get('fac') !== '0' ? await fetchJSON('facades.json').catch(() => null) : null;
 let bI = -1;
-// r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json (?roof=0 → v0.13)
+// r13: roofs (roofs.js) + taller shop ground floors + OSM levels; fields rf / lv / se / hide of facades.json
 const FB = FAC && FAC.city && FAC.city.n === bdata.b.length ? FAC.city : null, R13 = ROOF_ON && FB && FB.rf;
 const _spMain = new URLSearchParams(location.search);
 const HIDE = new Set(R13 && _spMain.get('sl') === '1' ? (FB.hide || []) : []);
-const _n0BldgTags = _spMain.get('roadhide') !== '0' ? await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
+const _n0BldgTags = (await fetchJSON('n0_bldg_tags.json').catch(() => null));
 const ROAD_HIDE = new Set(_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx) ? _n0BldgTags.road_hide_idx : []);
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
@@ -305,7 +305,7 @@ if (FAC) applyFacadeAtlas(wallMat);   // r12: atlas of 8 styles × (upper | shop
 const stWallMat = STM ? new THREE.MeshStandardMaterial({ map: facade, vertexColors: true, roughness: 0.85, emissiveMap: facadeE, emissive: 0xffffff, emissiveIntensity: 0 }) : null;
 if (stWallMat) { interiorWindows(stWallMat, [1, 1]); ageFacade(stWallMat, [1, 1]); if (FAC) applyFacadeAtlas(stWallMat); }
 if (KIT && kitWalls.length) kitProps(scene, kitWalls, camera);   // module-m4: instanced AC units on slab walls near the camera
-const cityChunks = [];   // r6: kept for the far-city LOD (?farcity=)
+const cityChunks = [];   // r6: kept for the far-city LOD
 window.__kitSliceN = kitSliceN;
 for (const { r, w, z, ri, wi, zi } of chunks.values()) {
   for (const [list, mat, ids] of [[w, wallMat, wi], [r, roofMat, ri], [z, zlMat, zi]]) {
@@ -353,7 +353,7 @@ buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heigh
 const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
 const _WANT_MAP = _IS_SHOT ? _QPLAY.get('map') === '1' : _QPLAY.get('map') !== '0';
 const _WANT_SL = _QPLAY.get('sl') === '1' || (!_IS_SHOT && _QPLAY.get('sl') !== '0');
-const _WANT_BGRADE = _WANT_SL && _QPLAY.get('bgrade') !== '0';
+const _WANT_BGRADE = _WANT_SL;
 const _WANT_BUS = _QPLAY.get('busst') === '1' || (!_IS_SHOT && _QPLAY.get('busst') !== '0' && !_WANT_BGRADE);
 const _WANT_WAVE3 = _QPLAY.get('wave3') === '1';
 const _WANT_YCTEX = _QPLAY.get('yctex') === '1' || (!_IS_SHOT && _QPLAY.get('yctex') !== '0');
@@ -453,10 +453,10 @@ _parkVegProto = await _parkVegPromise;
 if (_parkVegProto && _parkVegMod) {
   await _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL, roads, base: BASE });
 }
-if (_WANT_M3ALL && _QPLAY.get('asm') !== '0' && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE]), parkVeg: _parkVegProto });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
+if (_WANT_M3ALL && _WANT_SL) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...STH, ...HIDE, ...ROAD_HIDE]), parkVeg: _parkVegProto });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
 if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > world.extent.x0 && p.x < world.extent.x1 && p.z > world.extent.z0 && p.z < world.extent.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE }); }).catch(e => console.warn('bgrade_interact', e));
-if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
+ buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
 
@@ -711,13 +711,13 @@ function simDate() {
   return d;
 }
 
-// r5 perf · contribution culling: a static mesh whose bounding sphere spans < ?cull= px (default 1.5) on screen is skipped
+// r5 perf · contribution culling: a static mesh whose bounding sphere spans < 1.5 px on screen is skipped
 // for that camera. The platform view (盐湖 观景台, looking N at the city 3 km away) drew the whole city — clutter, decals,
 // props, landmark parts — in the main pass, the GTAO prepass and again in the planar mirror (1275 draws/frame). The mirror
 // (half-res, rippled) culls at 2× the threshold. Only meshes < 60 m radius that never move are candidates (the player,
-// moving cars and big merged terrain/building chunks are left alone). ?cull=0 off.
+// moving cars and big merged terrain/building chunks are left alone).
 {
-  const CULLPX = +(new URLSearchParams(location.search).get('cull') ?? 1.5), list = [];
+  const CULLPX = 1.5, list = [];
   if (CULLPX > 0) {
     scene.updateMatrixWorld(true);
     const skip = new Set(); player.traverse(o => skip.add(o));
@@ -744,8 +744,8 @@ function simDate() {
 // parts (each its own material), roads, clutter, props — was ~200 objects in the main pass, again in the GTAO prepass and in
 // the planar mirror. Every static opaque mesh outside the strip is copied (world space) into 800 m tiles with ONE vertex-colour
 // material (colour = material colour × its texture's mean, measured once on a 8×8 canvas; compressed textures → ×0.75 【估】).
-// A tile's proxy replaces its parts while the camera is > FARD m outside the tile. ?farcity=0 off, ?farcity=<m>.
-const FARD = +(new URLSearchParams(location.search).get('farcity') ?? 1200);
+// A tile's proxy replaces its parts while the camera is > FARD m outside the tile.
+const FARD = 1200;
 let farLOD = null, nMerged = false, distRules = null, shProx = null;
 window.__yhDiag = () => diag(scene, camera);
 function buildFarLOD() {
@@ -923,7 +923,7 @@ renderer.setAnimationLoop(() => {
   if (!giDone && window.__yhCull) window.__yhCull.reset();             // the GI cube renders see the full scene
   if (!giDone && (window.__yhPending || 0) <= 0 && window.__frames > 2) {
     if (!giBaker) try { giBaker = createProbeBaker(renderer, scene, landmarks.find(l => l.kind === 'zhonglou'), lighting,
-      { camera, only: GI === '1' ? null : GI.split(','), budgetMs: +(new URLSearchParams(location.search).get('gibudget') || 6), startAfterFrames: +(new URLSearchParams(location.search).get('giwait') ?? 30) }); window.__gi = giBaker; }
+      { camera, only: GI === '1' ? null : GI.split(','), budgetMs: 6, startAfterFrames: 30 }); window.__gi = giBaker; }
       catch (e) { console.warn('gi bake failed', e); giDone = true; }
     if (giBaker) { const st = giBaker.step(); window.__giState = { done: st.done, total: st.total, frames: st.frames, ms: Math.round(st.ms), shown: st.shown, phase: st.phase, compiled: !!st.compiled, at: Math.round(performance.now() / 100) / 10 };
       if (st.finished) giDone = true; }
@@ -931,15 +931,15 @@ renderer.setAnimationLoop(() => {
   if (giDone && !window.__yhReady) window.__yhReady = true;            // offline renders (tools/cine) wait for the finished bake
   if (!window.__yhInteractiveAt && window.__frames > 2) window.__yhInteractiveAt = performance.now() / 1000;
   // city-4: merge the north world's small static meshes per material / 160 m cell once everything is in (merge.js), before
-  // the far-city LOD copies them; ?nmerge=0 off
+  // the far-city LOD copies them
   if (!nMerged && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
-    const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
+    const NM = 160;
     const dynRoots = [scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('city-assembler-m4')];
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player, ...dynRoots], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
     // city-5: depth-only shadow proxies per 200 m cell for the static casters (merge.js shadowProxies), before the distance
-    // rules collect the small casters that are still casting; ?shp=0 off
-    const SHP = +(new URLSearchParams(location.search).get('shp') ?? 200);
+    // rules collect the small casters that are still casting
+    const SHP = 200;
     if (SHP > 0) shProx = shadowProxies(scene, camera, { skipRoots: [scene.getObjectByName('city'), scene.getObjectByName('farlod'), player, ...dynRoots], cell: SHP });
     distRules = distanceRules(scene, camera); gtaoDistance(lighting.gtao, camera); }
   if (distRules) distRules.update();

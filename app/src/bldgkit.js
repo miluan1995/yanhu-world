@@ -30,7 +30,7 @@ export const KIT_MODE = KQ === '1' || KQ === 'all' ? 'all' : KQ === 'slice' ? 's
 export const KIT = KIT_MODE !== 'off';
 // slice streets: roads.json n regex (?bslice=红旗 overrides, for rolling the slice street by street), centroid distance m
 export const KIT_SLICE = { roads: new RegExp(Q.get('bslice') || '红旗|解放|河东'), dist: 40 };   // module-m4c: + 解放路 (F3), + 河东街 (F2 + G13) — both stayed inside their real-vs-real bands
-const KIT_R = +(Q.get('kitr') || 220), AC3D = Q.get('kitac') !== '0';
+const KIT_R = 220, AC3D = true;
 
 // sRGB hex sampled from the crop board (pal.py → palette.json), ×1.2 shading compensation 【估】 where marked *
 export const KIT_PAL = {
@@ -38,11 +38,11 @@ export const KIT_PAL = {
   sign: ['#8a1d22', '#8a1d22', '#a5302a', '#24508f', '#c49a2a', '#2f6e47', '#e4e1da', '#3a3c3e'],   // shop palette: sign reds (#731c21, #851019), blue, yellow, green, white, black
   low: ['#8f8d86', '#9a6450', '#b19269', '#c7c0b2', '#dcdcd6'],   // grey brick (#807769*), red brick (#885148*), yellow brick (#b19269), render (#c7c0b2), lime-wash white (#dadfde, low board k-means 17 %)
 };
-// module-m4e: per-street palettes (?bspal=0 = m4d: one global kit palette). Numbers from k-means of facade crops of each street's
+// module-m4e: per-street palettes. Numbers from k-means of facade crops of each street's
 // own 豆包 photos (work/module-m4e/pal_street.py, crops local only): body = lit wall clusters (L > 45) as 8 weighted slots, low =
 // [grey brick, red brick, tan/yellow, render, white] like KIT_PAL.low. Red brick desaturated to half chroma (#9a6450 C 28 → #886b61
 // C 14; photo red-brown lows read C 7–10, hdeye2's right block was the saturated #9a6450), yellow brick → the photos' tan.
-export const KIT_SPAL = Q.get('bspal') !== '0';
+export const KIT_SPAL = true;
 export const KIT_STREETS = ['红旗', '解放', '河东'];
 const LOW_DESAT = ['#8f8d86', '#886b61', '#b19269', '#c7c0b2', '#dcdcd6'];   // non-slice / unknown street: only the red brick changes
 const STREET_PAL = {

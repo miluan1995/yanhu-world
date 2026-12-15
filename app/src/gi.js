@@ -60,7 +60,7 @@ const GRIDS = [
 // probes (r187 bake({ start, count }) publishes a range) inside the bake state, then restores the live state before
 // the frame is drawn. Per probe the cube camera only draws objects whose bounds come within its 120 m far plane
 // (the salt-lake strip, far terrain, clouds and the mirror water are kilometres away and were drawn 6× per probe).
-// When the last range is done all grids are shown together (one program switch). Time budget per frame: ?gibudget=ms.
+// When the last range is done all grids are shown together (one program switch).
 const FAR = 120;
 export function createProbeBaker(renderer, scene, L, lighting, { only = null, budgetMs = 6, startAfterFrames = 30, camera = null } = {}) {
   patchProbeChunks();

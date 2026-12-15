@@ -24,9 +24,9 @@ export const RD5 = _WANT_RD5 ? {
   size: 256, tile: 1.0,                                   // texels, metres per repeat
   tier: Q.get('rd5t') || ((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 'iq' : 'hex'),
   range: 0.5,                                             // albedo multiplier encoding: m = 1 + (2r − 1)·range
-  height: +(Q.get('rd5h') ?? 0.004),                      // metres for g = 1 (chip relief ≈ 1–3 mm)
-  bump: +(Q.get('rd5b') ?? 1.0),
-  patch: +(Q.get('rd5p') ?? 0.03),                        // ± patch tint
+  height: 0.004,                      // metres for g = 1 (chip relief ≈ 1–3 mm)
+  bump: 1.0,
+  patch: 0.03,                        // ± patch tint
 } : null;
 
 // periodic integer hash on the torus (n cells per tile)

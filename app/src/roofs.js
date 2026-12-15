@@ -10,12 +10,11 @@
 // Data interface (also for city tiles, see REPORT r13): facades.json city/strip blocks may carry
 //   rf: string, one char per building: '0' auto by style, 'f' flat+parapet, 'g' gable 硬山, 'x' gable 悬山, 'n' none
 //   lv: {index: levels} OSM building:levels (wins over height / style), se: {index: [edge, ...]} shop edges (road side)
-// ?roof=0 → v0.13 flat roofs; ?roofkit=<m> radius of the rooftop kit around 钟楼 (default 1300 m; parapets/gables everywhere).
+// Rooftop kit around 钟楼: 1300 m radius (parapets/gables everywhere).
 import * as THREE from 'three';
 
-const Q = new URLSearchParams(location.search);
-export const ROOF_ON = Q.get('roof') !== '0';
-const KIT_R = +(Q.get('roofkit') || 1300);
+export const ROOF_ON = true;
+const KIT_R = 1300;
 
 const C = {   // sRGB colours (numbers only)
   tile: new THREE.Color('#5d6163'), ridge: new THREE.Color('#44484a'), cap: new THREE.Color('#b9b6ae'),

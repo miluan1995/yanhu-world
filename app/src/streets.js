@@ -5,7 +5,7 @@
 // with roofs.js aRoof) + one LOD1 glb (plain prisms). main.js leaves those footprints out of its building chunks (their
 // collision stays) and this module streams the blocks after the first frame:
 //   · every segment's LOD1 first (a few KB each), drawn with the roof material (aRoof kind 3: flat kit colour);
-//   · LOD0 for segments whose box lies within ?streetd= m (default 300; first-load budget: ≤ ~1–2 blocks) of the camera, nearest first, checked once a second;
+//   · LOD0 for segments whose box lies within 300 m (first-load budget: ≤ ~1–2 blocks) of the camera, nearest first, checked once a second;
 //   · all resident geometry is re-merged into 2 meshes (walls: main.js stWallMat = the city wall chain + streetDetail facade
 //     detail; roofMat) whenever the set changes, plus (streets-2, ?kit=0 off) 1 street-kit mesh (streetkit.js: CC0 road /
 //     pavement / kerb / 盲道 surfaces of the block's roads + guardrails / bollards / tree grates / AC units of the LOD0 segments)
@@ -91,7 +91,7 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
   vcwPatch(mats.wallMat); vcwPatch(mats.roofMat);
   const B = base + 'streets/blocks/', loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group(); root.name = 'streets'; scene.add(root);
-  const D = +(Q.get('streetd') || 300), st = window.__streetsStats = { vcw: VCW, bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
+  const D = 300, st = window.__streetsStats = { vcw: VCW, bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
   window.__streetsBusy = (window.__streetsBusy || 0) + 1;   // held until the first pass (LOD1 + LOD0 in range) is resident
   const segs = M.blocks.map(s => ({ ...s, l1: null, l0: null, want0: false, busy: false }));
   const load = async (f) => { window.__streetsBusy++;

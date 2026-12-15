@@ -70,10 +70,10 @@ async function build(scene, { camera, base, mats }) {
       }`);
     } };
     vcwMat.customProgramCacheKey = () => (LBF ? 'city-vcw-c8-bay-floor' : 'city-vcw-c6') + (L1W ? '-nwin' : ''); }
-  // city-7 (v0.20) coarse band: tiles on LOD2 inside the view wedge within ?cband= m (air, default 3.6 km) / ?cbandg= m (camera
-  // < 120 m up, 2.6 km) also show their band file (build_city.py band_box: every building LOD2 leaves out as an oriented box,
+  // city-7 (v0.20) coarse band: tiles on LOD2 inside the view wedge within 3.6 km (air) / 2.6 km (camera
+  // < 120 m up) also show their band file (build_city.py band_box: every building LOD2 leaves out as an oriented box,
   // position + colour only, ~46 B/building) — the 2.2–3.6 km mid-ground no longer drops to the sparse LOD2 boxes. Flat
-  // normals from derivatives; the same world-space window grid as city_vcw on the walls. ?cband=0 off
+  // normals from derivatives; the same world-space window grid as city_vcw on the walls.
   const bandMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true });
   if (Q.get('cwin') !== '0') { bandMat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP;')
@@ -94,15 +94,15 @@ async function build(scene, { camera, base, mats }) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGdW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW; uniform sampler2D gDetailMap;')
         .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 d = texture2D(gDetailMap, vGdW.xz / 3.0).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75); }'); }; }
-  const D0 = +(Q.get('citylod0') || 900), D1 = +(Q.get('citylod1') || 3000);
+  const D0 = 900, D1 = 3000;
   // city-5: LOD1 ring 2.4 km for a camera near the ground (< 120 m up; beyond that the haze + the north world hide it), 3 km
   // from the air (first-load street 4.9 → ≤ 4.5 MB); far-tile rules: a LOD0 tile's walls / roofs / trees stop casting beyond
   // CSD m (the CSM reaches 420 m), its trees stop casting beyond TSD m and drop their trunks beyond TTD m; ?cperf=0 off
-  const D1G = +(Q.get('citylod1g') || 2400), CP = Q.get('cperf') !== '0', CSD = +(Q.get('ccsd') || 450), TSD = +(Q.get('ctsd') || 220), TTD = +(Q.get('cttd') || 350), D1A = CP ? +(Q.get('citylod1a') || 2200) : D1, D1B = CP ? +(Q.get('citylod1b') || 800) : 1500;   // city-7: D1B 1000 → 800 (cityshore 4.99 → 4.55 MB in sim.py: the two LOD1 tiles behind its camera at 0.83 km)
-  const DBA = +(Q.get('cband') ?? 3600), DBG = +(Q.get('cbandg') ?? 2600);   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
-  const B0 = +(Q.get('citylod0mb') || 1.8) * 1e6;
+  const D1G = 2400, CP = Q.get('cperf') !== '0', CSD = 450, TSD = 220, TTD = 350, D1A = CP ? 2200 : D1, D1B = CP ? +(Q.get('citylod1b') || 800) : 1500;   // city-7: D1B 1000 → 800 (cityshore 4.99 → 4.55 MB in sim.py: the two LOD1 tiles behind its camera at 0.83 km)
+  const DBA = 3600, DBG = 2600;   // city-3: LOD0 0.9 km (was 1.5), LOD1 3 km (1.5 km behind the camera)
+  const B0 = 1.8 * 1e6;
   // city-6: first-load ≤ 5 MB on citystreet / cityshore (were 5.53 / 5.94; tiles are 1600 m so only whole-tile steps count,
-  // checked with work/city-6/sim.py): LOD1 ring from the air 3 → 2.2 km (?citylod1a=), LOD1 for tiles outside the view wedge
+  // checked with work/city-6/sim.py): LOD1 ring from the air 3 → 2.2 km, LOD1 for tiles outside the view wedge
   // only within 1 km (was 1.5; ?citylod1b=) — behind the camera they stay on LOD2 until you turn   // city-3: resident LOD0 byte budget
   window.__cityBusy = 0; window.__cityStats = { bytes: 0, loads: 0, lod: [0, 0, 0] };
   const fetchGLB = async (f) => { window.__cityBusy++;
@@ -263,7 +263,7 @@ async function build(scene, { camera, base, mats }) {
   update(); setInterval(update, 300);
   console.log('city: tiles', tiles.size, 'buildings', man.tiles.reduce((s, t) => s + t.nb, 0));
   // city-4: ground height + building collision for the player outside the north world (LOD0 grid, else LOD1)
-  const RSURF = Q.get('rsurf') !== '0';
+  const RSURF = true;
   const tileAt = (x, z) => tiles.get(Math.floor((z - man.z0) / T) + ',' + Math.floor((x - man.x0) / T));
   const colOf = (x, z) => { const e = tileAt(x, z); if (!e) return null; return (e.obj[0] && e.obj[0].userData.col) || (e.obj[1] && e.obj[1].userData.col) || null; };
   const api = { root, manifest: man, extent: { x0: man.x0, x1: man.x1, z0: man.z0, z1: man.z1 },
@@ -325,7 +325,7 @@ function collisionOf(obj, e, lod) {
 
 // city-4 street kit: shared materials for the LOD0 street layers + instanced trees from the tile's point primitive
 function streetKit(Q) {
-  const off = Q.get('street') === '0', RDD = Q.get('cperf') === '0' ? 1e5 : +(Q.get('rdd') || 300), WDD = Q.get('cperf') === '0' ? 1e5 : 140;
+  const off = Q.get('street') === '0', RDD = Q.get('cperf') === '0' ? 1e5 : 300, WDD = Q.get('cperf') === '0' ? 1e5 : 140;
   const worldPos = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vStW;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvStW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vStW;\nfloat stH(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat stN(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(stH(i), stH(i + vec2(1, 0)), f.x), mix(stH(i + vec2(0, 1)), stH(i + vec2(1, 1)), f.x), f.y); }'); };

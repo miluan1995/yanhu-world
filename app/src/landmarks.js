@@ -1,5 +1,5 @@
 // 地标：钟楼 = Blender 精模 GLB（pipeline/blender/zhonglou.py，meshopt + KTX2）+ 钟楼广场与周边仿古体块；
-// GLB 未加载完 / 加载失败 / ?glb=0 时用程序化 tower.js 作为回退。鼓楼 = 同构造缩放占位（城台尺寸【待确认】）。
+// GLB 未加载完 / 加载失败时用程序化 tower.js 作为回退。鼓楼 = 同构造缩放占位（城台尺寸【待确认】）。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
@@ -8,7 +8,7 @@ import { buildTower } from './tower.js';
 import { ageMasonry } from './aging.js';
 
 const MODELS = import.meta.env.BASE_URL + 'models/';
-const useGLB = new URLSearchParams(location.search).get('glb') !== '0';
+const useGLB = true;
 let loader = null;
 function gltfLoader(renderer) {
   if (loader) return loader;
