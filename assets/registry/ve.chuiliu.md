@@ -1,0 +1,59 @@
+# 垂柳 (Salix babylonica, 水岸/公园, 旧行道树) · `ve.chuiliu`
+
+> 本卡由 `tools/assets/registry_check.py --write` 从 registry.json 生成；改 JSON，不要手改此卡。
+
+| 字段 | 值 |
+|---|---|
+| 类别 | 树木 |
+| 最新版本 | **v1** |
+| 状态 | 仅分支 (`branch_only`) |
+| main 上版本 | — |
+| 分支 / 提交 | veg-trees6 / 4636663 |
+| 开关 | lab only: trees6lab.html?sp=chuiliu&age=young|mature&season=summer|autumn&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树) |
+| 面数 hi / lo | 14236 / 6 |
+| draws | 每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8–9 (含地面/路/水 + 阴影 pass) |
+| LOD 距离 (m) | [60, None] |
+| 尺寸 | {"young": {"dbh": 0.13, "branch_point": 2.2, "height": 5.5, "crown": 4.0, "curtain_bottom": 1.0}, "mature": {"dbh": 0.45, "branch_point": 2.0, "height": 11, "crown": 11, "curtain_bottom": 0.5}} |
+| 尺寸来源 | RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 4.01×5.35×3.76 m, mature 9.96×9.61×10.60 m |
+| 变体 | young, mature, summer, autumn |
+| 研究 | ws:work/veg-trees6/RESEARCH.md |
+| 报告 | ws:work/veg-trees6/REPORT.md |
+| 下一步 | 用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身 |
+
+## 源文件
+- `app/src/modules/trees6.js` — TREES6, TREES6_INFO, trees6Geo, chuiliu, atlasChuiliu, leafMat6, bakeMat6, barkBake6, barkMat6, trees6Far, TREES6_FAR_GAIN, TREES6_WIND, trees6Tree
+- `app/src/modules/species.js` — SPECIES.chuiliu, speciesTree
+- `app/src/modules/fartree.js` — bakeImpostor (N.barkBakeMat opt-in), ditherNear, ditherFar
+- `app/src/modules/fatong.js` — CROWN_LIGHT, MIP_ALPHA
+- `app/src/trees6lab.js` — lookdev bench
+- `app/trees6lab.html` — lookdev page
+- `tools/shots/_trees6_shots.mjs` — lab shots
+
+## 纹理
+- (运行时 canvas) atlasChuiliu 垂柳 4 条竖条 (128×512): 下垂细枝 + 互生狭披针叶 (向枝梢渐小) · slot crown card atlas · [512, 512] · 0 B · 许可 own-procedural
+- (GLSL) 灰黑深纵裂 树皮噪声 · slot bark · — · 0 B · 许可 own-procedural
+- (运行时烘焙) impostor 图集 · slot impostor · [1024, 256] · 1398101 B · 许可 own-procedural
+
+## Lookdev
+- 镜头: young/mature n10 (summer+autumn), s30, s120, a70 (noon); mature autumn bk (dusk)
+- 最新运行: local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots/stats.json), GL 0 / JS 0
+- 图: ws:work/veg-trees6/veg_trees6.jpg
+
+## 真实规格/参照
+- 盐湖堤埝/涑水河/禹都湖 垂柳 (山西日报 2025-04-06, 运城新闻网 2022-06-14, 运城文明网 2025-10-31); 凤凰路/红旗街/文明街 行道树 (2017 调查); 1975 主次干道植垂柳 (城乡建设志) — ws:work/veg-trees6/RESEARCH.md §2
+- 《中国植物志》20(2): 高 12–18 m, 树冠开展而疏散, 枝细下垂, 叶狭披针形 9–16 × 0.5–1.5 cm
+- young H5.5 W4 分枝点 2.2【估】 (参照 2024 金枝柳招标 胸径 15/分枝点 3 m/冠 3 m); mature H11 W11【估】
+
+## 已知缺口
+- 未接入场景 (lab only)
+- 成年树高实测 9.6 m (目标 11【估】), 冠顶偏平; 近看大枝在冠顶呈数个"帐篷"
+- 远景替身 (3 卡) 丢失垂帘轮廓, 120 m 看像圆团
+- 柳丝摆动仅近景 (替身/阴影不摆)
+- 叶带纹理按长度拉伸 (>2.4 m 的丝叶片变长)
+- 成年树 14.2k tris 接近 15k 上限
+- 未在真 GPU 上复核
+
+## 历史
+| 版本 | 日期 | 提交 | 变化 |
+|---|---|---|---|
+| v1 | 2026-12-15 | 4636663 | veg-trees6: 程序化垂柳 young/mature × summer/autumn; 运行时图集 0 B; 3 draws/池; lab only |

@@ -10022,6 +10022,518 @@
         }
       ],
       "next": "用户确认后: 套到法桐/其它树种; GPU 实景复核"
+    },
+    {
+      "id": "ve.xuesong",
+      "zh": "雪松 (Cedrus deodara, 广场/机关前庭/陵园常绿)",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "veg-trees6",
+      "commit": "4636663",
+      "flag": "lab only: trees6lab.html?sp=xuesong&age=young|mature&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/trees6.js",
+          "functions": [
+            "TREES6",
+            "TREES6_INFO",
+            "trees6Geo",
+            "xuesong",
+            "atlasXuesong",
+            "leafMat6",
+            "bakeMat6",
+            "barkBake6",
+            "barkMat6",
+            "trees6Far",
+            "TREES6_FAR_GAIN",
+            "TREES6_WIND",
+            "trees6Tree"
+          ]
+        },
+        {
+          "path": "app/src/modules/species.js",
+          "functions": [
+            "SPECIES.xuesong",
+            "speciesTree"
+          ]
+        },
+        {
+          "path": "app/src/modules/fartree.js",
+          "functions": [
+            "bakeImpostor (N.barkBakeMat opt-in)",
+            "ditherNear",
+            "ditherFar"
+          ]
+        },
+        {
+          "path": "app/src/modules/fatong.js",
+          "functions": [
+            "CROWN_LIGHT",
+            "MIP_ALPHA"
+          ]
+        },
+        {
+          "path": "app/src/trees6lab.js",
+          "functions": [
+            "lookdev bench"
+          ]
+        },
+        {
+          "path": "app/trees6lab.html",
+          "functions": [
+            "lookdev page"
+          ]
+        },
+        {
+          "path": "tools/shots/_trees6_shots.mjs",
+          "functions": [
+            "lab shots"
+          ]
+        }
+      ],
+      "impl_note": "程序化雪松 v1: 通直主干 + 轮生分层水平大枝 (圆锥包络, 宽肩尖顶), 大枝先垂后端部上翘, 互生水平侧枝; 平展喷枝板卡 (随高度倾 10°→30°) 铺在大枝外 2/3 与侧枝上 + 侧枝/大枝端下垂小枝卡 (小枝常下垂) + 顶梢点头 (下垂主梢); 常绿灰蓝绿 (逐卡 3 档 + 外缘浅色新梢); 树皮 GLSL 深灰细鳞片; 远景 bakeImpostor 3 卡替身 + 60±6 m dither",
+      "tris": {
+        "hi": 11418,
+        "lo": 6,
+        "other": {
+          "young_near": "2,198 bark + 2,732 leaf = 4,930 (≤5k ✔)",
+          "mature_near": "6,586 bark + 4,832 leaf = 11,418 (≤15k ✔)",
+          "lab_mature_n10": "458,308 (含阴影)",
+          "lab_mature_s30": "229,948",
+          "lab_s120": "1,588 (全替身)"
+        }
+      },
+      "draws": "每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8–9 (含地面/路/水 + 阴影 pass)",
+      "textures": [
+        {
+          "file": "(运行时 canvas) atlasXuesong 雪松针叶 2×2: 平展喷枝板(俯视, 针束团 ≥50% 不透明) ×2 + 下垂小枝(侧视) ×2",
+          "slot": "crown card atlas",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 0,
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(GLSL) 深灰细鳞片 树皮噪声",
+          "slot": "bark",
+          "size": null,
+          "bytes": 0,
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(运行时烘焙) impostor 图集",
+          "slot": "impostor",
+          "size": [
+            1024,
+            256
+          ],
+          "bytes": 1398101,
+          "licence": "own-procedural"
+        }
+      ],
+      "lod_m": [
+        60,
+        null
+      ],
+      "dims": {
+        "young": {
+          "dbh": 0.11,
+          "skirt": 0.5,
+          "height": 5.5,
+          "crown": 3.0
+        },
+        "mature": {
+          "dbh": 0.45,
+          "skirt": 1.2,
+          "height": 15,
+          "crown": 9.0
+        }
+      },
+      "variants": [
+        "young",
+        "mature"
+      ],
+      "lookdev": {
+        "shots": [
+          "young/mature n10, s30, s120, a70 (noon); mature n10 + bk (dusk)"
+        ],
+        "latest_run": "local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots/stats.json), GL 0 / JS 0",
+        "image": "ws:work/veg-trees6/veg_trees6.jpg"
+      },
+      "research": "ws:work/veg-trees6/RESEARCH.md",
+      "report": "ws:work/veg-trees6/REPORT.md",
+      "spec": [
+        "运城行道树调查 2017 (高志英等, 16 种中唯一常绿为雪松); 东高速口绿化含雪松 (中华商报 2022-08-25) — ws:work/veg-trees6/RESEARCH.md §0–1",
+        "\"枝平展、微斜展或微下垂 … 小枝常下垂\", \"树冠尖塔形，大枝平展\" (南京大学 / 云南大学 植物介绍)",
+        "新植 \"疏除树干 50 厘米以下所有主枝\" (湖南省林业局) → young 枝下高 0.5 m; 绛县苗圃 3–5 / 6–12 m, 冠幅 2–8 m",
+        "mature H15 W9 枝下高 1.2 m DBH 45 cm【估】 (南京中山陵 50 a: 18 m / 93 cm, 运城更干冷)"
+      ],
+      "gaps": [
+        "未接入场景 (lab only)",
+        "成年树近看仍偏\"云杉/冷杉\"感: 层次可读但冠形偏规则锥形, 缺雪松老树宽平、层间大空隙的\"塔\"感",
+        "点头主梢在远景/替身中不可见",
+        "无风",
+        "阴影用同一几何 (无简化投影体)",
+        "未在真 GPU 上复核"
+      ],
+      "kit_status": "partial",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "4636663",
+          "what": "veg-trees6: 程序化雪松 young/mature; 运行时图集 0 B; 3 draws/池; lab only"
+        }
+      ],
+      "next": "用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身",
+      "dims_source": "RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 3.42×5.48×3.45 m, mature 9.14×14.97×9.50 m"
+    },
+    {
+      "id": "ve.chuiliu",
+      "zh": "垂柳 (Salix babylonica, 水岸/公园, 旧行道树)",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "veg-trees6",
+      "commit": "4636663",
+      "flag": "lab only: trees6lab.html?sp=chuiliu&age=young|mature&season=summer|autumn&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/trees6.js",
+          "functions": [
+            "TREES6",
+            "TREES6_INFO",
+            "trees6Geo",
+            "chuiliu",
+            "atlasChuiliu",
+            "leafMat6",
+            "bakeMat6",
+            "barkBake6",
+            "barkMat6",
+            "trees6Far",
+            "TREES6_FAR_GAIN",
+            "TREES6_WIND",
+            "trees6Tree"
+          ]
+        },
+        {
+          "path": "app/src/modules/species.js",
+          "functions": [
+            "SPECIES.chuiliu",
+            "speciesTree"
+          ]
+        },
+        {
+          "path": "app/src/modules/fartree.js",
+          "functions": [
+            "bakeImpostor (N.barkBakeMat opt-in)",
+            "ditherNear",
+            "ditherFar"
+          ]
+        },
+        {
+          "path": "app/src/modules/fatong.js",
+          "functions": [
+            "CROWN_LIGHT",
+            "MIP_ALPHA"
+          ]
+        },
+        {
+          "path": "app/src/trees6lab.js",
+          "functions": [
+            "lookdev bench"
+          ]
+        },
+        {
+          "path": "app/trees6lab.html",
+          "functions": [
+            "lookdev page"
+          ]
+        },
+        {
+          "path": "tools/shots/_trees6_shots.mjs",
+          "functions": [
+            "lab shots"
+          ]
+        }
+      ],
+      "impl_note": "程序化垂柳 v1: 短干 + 4–6 根上升拱形大枝 (含 1 根近直立) → 拱垂二级枝 → 下垂三级枝; 柳丝 = 重力下垂脊线上的叶带 (frond ribbon, 4 段), 外层长至近地 (成年 ~0.6 m), 内层短, 长丝加十字第二带; 叶带朝外; 柳丝摆动 (顶点 aSw = 悬垂距离/相位, 钟摆 ∝ hang², ~0.45 Hz + 细颤, lab ?wind=1); 夏 鲜黄绿, 晚秋 ~20% 绿/45% 黄绿/35% 浅黄 (上部外侧先变); 远景 3 卡替身",
+      "tris": {
+        "hi": 14236,
+        "lo": 6,
+        "other": {
+          "young_near": "1,754 bark + 3,088 leaf = 4,842 (≤5k ✔)",
+          "mature_near": "2,844 bark + 11,392 leaf = 14,236 (≤15k ✔)",
+          "lab_mature_n10": "371,042 (含阴影)",
+          "lab_mature_s30": "171,738",
+          "lab_s120": "906 (全替身)"
+        }
+      },
+      "draws": "每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8–9 (含地面/路/水 + 阴影 pass)",
+      "textures": [
+        {
+          "file": "(运行时 canvas) atlasChuiliu 垂柳 4 条竖条 (128×512): 下垂细枝 + 互生狭披针叶 (向枝梢渐小)",
+          "slot": "crown card atlas",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 0,
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(GLSL) 灰黑深纵裂 树皮噪声",
+          "slot": "bark",
+          "size": null,
+          "bytes": 0,
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(运行时烘焙) impostor 图集",
+          "slot": "impostor",
+          "size": [
+            1024,
+            256
+          ],
+          "bytes": 1398101,
+          "licence": "own-procedural"
+        }
+      ],
+      "lod_m": [
+        60,
+        null
+      ],
+      "dims": {
+        "young": {
+          "dbh": 0.13,
+          "branch_point": 2.2,
+          "height": 5.5,
+          "crown": 4.0,
+          "curtain_bottom": 1.0
+        },
+        "mature": {
+          "dbh": 0.45,
+          "branch_point": 2.0,
+          "height": 11,
+          "crown": 11,
+          "curtain_bottom": 0.5
+        }
+      },
+      "variants": [
+        "young",
+        "mature",
+        "summer",
+        "autumn"
+      ],
+      "lookdev": {
+        "shots": [
+          "young/mature n10 (summer+autumn), s30, s120, a70 (noon); mature autumn bk (dusk)"
+        ],
+        "latest_run": "local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots/stats.json), GL 0 / JS 0",
+        "image": "ws:work/veg-trees6/veg_trees6.jpg"
+      },
+      "research": "ws:work/veg-trees6/RESEARCH.md",
+      "report": "ws:work/veg-trees6/REPORT.md",
+      "spec": [
+        "盐湖堤埝/涑水河/禹都湖 垂柳 (山西日报 2025-04-06, 运城新闻网 2022-06-14, 运城文明网 2025-10-31); 凤凰路/红旗街/文明街 行道树 (2017 调查); 1975 主次干道植垂柳 (城乡建设志) — ws:work/veg-trees6/RESEARCH.md §2",
+        "《中国植物志》20(2): 高 12–18 m, 树冠开展而疏散, 枝细下垂, 叶狭披针形 9–16 × 0.5–1.5 cm",
+        "young H5.5 W4 分枝点 2.2【估】 (参照 2024 金枝柳招标 胸径 15/分枝点 3 m/冠 3 m); mature H11 W11【估】"
+      ],
+      "gaps": [
+        "未接入场景 (lab only)",
+        "成年树高实测 9.6 m (目标 11【估】), 冠顶偏平; 近看大枝在冠顶呈数个\"帐篷\"",
+        "远景替身 (3 卡) 丢失垂帘轮廓, 120 m 看像圆团",
+        "柳丝摆动仅近景 (替身/阴影不摆)",
+        "叶带纹理按长度拉伸 (>2.4 m 的丝叶片变长)",
+        "成年树 14.2k tris 接近 15k 上限",
+        "未在真 GPU 上复核"
+      ],
+      "kit_status": "partial",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "4636663",
+          "what": "veg-trees6: 程序化垂柳 young/mature × summer/autumn; 运行时图集 0 B; 3 draws/池; lab only"
+        }
+      ],
+      "next": "用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身",
+      "dims_source": "RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 4.01×5.35×3.76 m, mature 9.96×9.61×10.60 m"
+    },
+    {
+      "id": "ve.yinxing",
+      "zh": "银杏 (Ginkgo biloba, 行道树/公园, 实生雄株)",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "veg-trees6",
+      "commit": "4636663",
+      "flag": "lab only: trees6lab.html?sp=yinxing&age=young|mature&season=summer|autumn&cam=n10|s30|s120|a70|bk&t=noon|dusk (未接入场景; 不使用 ve.pv2_* AI 卡片树)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/src/modules/trees6.js",
+          "functions": [
+            "TREES6",
+            "TREES6_INFO",
+            "trees6Geo",
+            "yinxing",
+            "atlasYinxing",
+            "leafMat6",
+            "bakeMat6",
+            "barkBake6",
+            "barkMat6",
+            "trees6Far",
+            "TREES6_FAR_GAIN",
+            "TREES6_WIND",
+            "trees6Tree"
+          ]
+        },
+        {
+          "path": "app/src/modules/species.js",
+          "functions": [
+            "SPECIES.yinxing",
+            "speciesTree"
+          ]
+        },
+        {
+          "path": "app/src/modules/fartree.js",
+          "functions": [
+            "bakeImpostor (N.barkBakeMat opt-in)",
+            "ditherNear",
+            "ditherFar"
+          ]
+        },
+        {
+          "path": "app/src/modules/fatong.js",
+          "functions": [
+            "CROWN_LIGHT",
+            "MIP_ALPHA"
+          ]
+        },
+        {
+          "path": "app/src/trees6lab.js",
+          "functions": [
+            "lookdev bench"
+          ]
+        },
+        {
+          "path": "app/trees6lab.html",
+          "functions": [
+            "lookdev page"
+          ]
+        },
+        {
+          "path": "tools/shots/_trees6_shots.mjs",
+          "functions": [
+            "lab shots"
+          ]
+        }
+      ],
+      "impl_note": "程序化银杏 v1: 通直中央主干 + 疏轮生侧枝 (斜上 34–58°, 直段+折点 \"jink\", 成年下部枝端略垂), 互生直二级枝; 短枝扇叶簇卡朝外上; 幼树窄圆锥 (W/H≈0.43), 成年广卵形 (W/H≈0.6, 通透可见骨架); 夏 中绿, 秋 奶油黄/金黄 (逐卡: 少数内膛/下部仍黄绿); 树皮灰褐纵裂; 远景 3 卡替身 (替身叶/皮按 alpha 区分, 黄叶不再被当成树皮)",
+      "tris": {
+        "hi": 11516,
+        "lo": 6,
+        "other": {
+          "young_near": "2,430 bark + 972 leaf = 3,402 (≤5k ✔)",
+          "mature_near": "6,228 bark + 5,288 leaf = 11,516 (≤15k ✔)",
+          "lab_mature_n10": "646,988 (含阴影)",
+          "lab_mature_s30": "324,540",
+          "lab_s120": "2,092 (全替身)"
+        }
+      },
+      "draws": "每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8–9 (含地面/路/水 + 阴影 pass)",
+      "textures": [
+        {
+          "file": "(运行时 canvas) atlasYinxing 银杏短枝簇 2×2: 小枝 + 2–3 个短枝, 每枝 4–7 片扇形叶 (长柄, 部分顶端缺刻, 放射叶脉)",
+          "slot": "crown card atlas",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 0,
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(GLSL) 灰褐纵裂 树皮噪声",
+          "slot": "bark",
+          "size": null,
+          "bytes": 0,
+          "licence": "own-procedural"
+        },
+        {
+          "file": "(运行时烘焙) impostor 图集",
+          "slot": "impostor",
+          "size": [
+            1024,
+            256
+          ],
+          "bytes": 1398101,
+          "licence": "own-procedural"
+        }
+      ],
+      "lod_m": [
+        60,
+        null
+      ],
+      "dims": {
+        "young": {
+          "dbh": 0.11,
+          "clear_stem": 2.2,
+          "height": 6.5,
+          "crown": 2.8
+        },
+        "mature": {
+          "dbh": 0.36,
+          "clear_stem": 2.8,
+          "height": 13,
+          "crown": 8.0
+        }
+      },
+      "variants": [
+        "young",
+        "mature",
+        "summer",
+        "autumn"
+      ],
+      "lookdev": {
+        "shots": [
+          "young/mature n10 (summer+autumn), s30, s120, a70 (noon); mature autumn bk (dusk)"
+        ],
+        "latest_run": "local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots/stats.json), GL 0 / JS 0",
+        "image": "ws:work/veg-trees6/veg_trees6.jpg"
+      },
+      "research": "ws:work/veg-trees6/RESEARCH.md",
+      "report": "ws:work/veg-trees6/REPORT.md",
+      "spec": [
+        "运城西高速口银杏大道 (运城晚报 2026-11-04); 禹都公园银杏园; 人民北路; 2024 运城园林招标 银杏 胸径 10 cm 冠幅 2.5–3 m 实生雄株 178 株 (ccgp) — ws:work/veg-trees6/RESEARCH.md §3",
+        "《中国植物志》: 幼年及壮年树冠圆锥形, 老则广卵形; 枝近轮生, 斜上伸展; 短枝上 3–8 叶簇生; 秋季变黄",
+        "young H6.5【估】; mature H13 W8 clear 2.8 DBH 35【估】 (阜宁 92 a: 11 m / 冠 8.1 m)"
+      ],
+      "gaps": [
+        "未接入场景 (lab only)",
+        "骨架仍偏规则 (\"鱼骨\"感), 成年冠近看略稀",
+        "成年树高实测 13.8 m (目标 13【估】)",
+        "秋景无落叶/地面黄叶",
+        "无风",
+        "未在真 GPU 上复核"
+      ],
+      "kit_status": "partial",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "4636663",
+          "what": "veg-trees6: 程序化银杏 young/mature × summer/autumn; 运行时图集 0 B; 3 draws/池; lab only"
+        }
+      ],
+      "next": "用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身",
+      "dims_source": "RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 2.80×6.36×2.68 m, mature 8.11×13.77×10.08 m"
     }
   ]
 }
