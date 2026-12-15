@@ -126,10 +126,17 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
     let changed = false;
     for (const s of segs) if (s.l0 && !want.includes(s) && dist(s, p) > D * 1.5) { s.l0.w.concat(s.l0.r).forEach(g => g.dispose()); s.l0 = null; if (s.kp) { s.kp.dispose(); s.kp = null; } changed = true; }
     for (const s of want) {
-      if (!s.l1 && !s.l1Busy && Date.now() >= s.l1RetryAfter) { s.l1Busy = true;
-        try { s.l1 = parts(await load(s.lod1), true); s.l1Failures = 0; s.l1RetryAfter = 0; changed = true; }
-        catch (e) { s.l1Failures++; s.l1RetryAfter = Date.now() + Math.min(30000, 1000 * (2 ** Math.min(s.l1Failures - 1, 5))); console.warn('streets lod1', s.id, e); }
-        finally { s.l1Busy = false; } }
+      if (!s.l1 && !s.l1Busy && Date.now() >= s.l1RetryAfter) {
+        // Do not await a failed LOD1 retry here: one slow/offline segment must not block
+        // LOD0 streaming for every nearer segment later in this camera tick.
+        s.l1Busy = true;
+        load(s.lod1).then(sceneObj => {
+          s.l1 = parts(sceneObj, true); s.l1Failures = 0; s.l1RetryAfter = 0; rebuild();
+        }).catch(e => {
+          s.l1Failures++; s.l1RetryAfter = Date.now() + Math.min(30000, 1000 * (2 ** Math.min(s.l1Failures - 1, 5)));
+          console.warn('streets lod1', s.id, e);
+        }).finally(() => { s.l1Busy = false; });
+      }
       if (!s.l0 && !s.busy && Date.now() >= s.l0RetryAfter) { s.busy = true;
         try { s.l0 = parts(await load(s.file), false); s.l0Failures = 0; s.l0RetryAfter = 0; changed = true;
           if (kit && heightAt) { s.kp = buildProps(M.kit || [], s, kit.tpl, heightAt); st.kitProps[s.id] = s.kp.userData; } }
