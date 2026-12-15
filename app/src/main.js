@@ -28,6 +28,7 @@ import { createTerrainOracle } from './core/terrain_oracle.js';
 import { SPOTS } from './core/spot_registry.js';
 import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
+import { fetchJSON as loadJSON, fetchArrayBuffer } from './data-loader.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -103,12 +104,12 @@ renderer.info.autoReset = false;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); lighting.resize(innerWidth, innerHeight); });
 
 // ---------- load data ----------
-const fetchJSON = (f) => fetch(BASE + f).then(r => r.json());
+const fetchJSON = (f) => loadJSON(BASE + f);
 prog(0.05, '读取世界元数据');
 const world = await fetchJSON('world.json');
 const T = world.terrain;
 prog(0.15, '地形 (Terrain Tiles / SRTM)');
-const Hgrid = new Float32Array(await (await fetch(BASE + T.file)).arrayBuffer());
+const Hgrid = new Float32Array(await fetchArrayBuffer(BASE + T.file));
 // exact height of the rendered terrain triangles (cells split along b–c, same as the mesh index)
 const heightAt = (x, z) => {
   const fj = (x - T.x0) / T.step, fi = (z - T.z0) / T.step;
