@@ -119,9 +119,9 @@
 | [防盗窗](bm.burglar_bar.md) `bm.burglar_bar` | 建筑模块 | v1.1 | main 已上线 | main / 默认 | 0 / 0 | det-bldg-1 R2: round(W/0.11) 栏 Ø20 + 阴影副本; 背街/老楼 0.15 m 笼 InstancedMesh ≤300 tris/窗, +1 draw |
 | [立面杂物(落水管/招牌/雨棚/电线)](bm.clutter.md) `bm.clutter` | 建筑模块 | v1 | main 已上线 | main / 默认 | — | — |
 | [楼层带/滴水](bm.floor_band.md) `bm.floor_band` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
-| [10F 盐湖区核心高层真层数天际线校准](bm.highrise_skyline_10f.md) `bm.highrise_skyline_10f` | 建筑模块 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开启（?hr10f=0 回退） | 校准栋数 N0 12 栋 + 外圈 87 栋高层 | 2060S 验证 p2_05 天际线提升与 p2_06 钟楼画面差异 <2% |
+| [10F 盐湖区核心高层真层数天际线校准](bm.highrise_skyline_10f.md) `bm.highrise_skyline_10f` | 建筑模块 | v2 | main 已上线 | feat/city-phase2-night-commerce-skyline / 离线数据校准（无额外合成盒子） | 校准栋数 N0 真实大底盘建筑 16 栋 | 2060S p2_05 与 p2_06 实拍确认画质止损与钟楼基准零回归 |
 | [屋顶部件](bm.roof_kit.md) `bm.roof_kit` | 建筑模块 | v1 | main 已上线 | main / 默认 | — | — |
-| [10E 脱敏清洗公园/小区/雨棚/车棚 625 处锚点包](bm.s3_10e_anchors.md) `bm.s3_10e_anchors` | 建筑模块 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开启 | 总锚点 625（原 266 + 10E 359） | 2060S 实拍验图核对围墙、雨棚与公园亭贴地情况 |
+| [10E 脱敏清洗公园/小区/雨棚/车棚 625 处锚点包](bm.s3_10e_anchors.md) `bm.s3_10e_anchors` | 建筑模块 | v2 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开启 | 总锚点 531（原 266 + 10E 265） | 2060S p2_04 实拍验图核对小区院门开敞进深 |
 | [底商门头](bm.shop_bay.md) `bm.shop_bay` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
 | [老城混合商住建筑母模 (W1-01)](bm.wave1_w1_01_oldtown_mixed.md) `bm.wave1_w1_01_oldtown_mixed` | 建筑模块 | v1 | main 已上线 | main / 默认 | 4999 / 1050 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [盬街三层仿古商铺建筑母模 (W1-02)](bm.wave1_w1_02_gujie_3f.md) `bm.wave1_w1_02_gujie_3f` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
@@ -182,7 +182,7 @@
 | [写实骨骼行人 青年男](npc.rocketbox_youth_male.md) `npc.rocketbox_youth_male` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 7440 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v4 | main 已上线 | main / ?rd5=1 (默认关; &rd5t=iq 手机 2-tap) | — | 默认开评估 (12-shot 无破坏 + 用户眼看) ; 封条 R5+ |
 | [道路标线](mat.road_marks.md) `mat.road_marks` | 道路 | v2 | main 已上线 | main / ?rd3=1 (默认关) | — | road-3 亮度中性封条 |
-| [运城 3D 高架桥与立交路灯系统](rd.viaducts_3d.md) `rd.viaducts_3d` | 道路 | v2 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开（?via=0 回退） | 策略 分段程序化网格流式装配 + InstancedMesh 桥灯与光斑 | 2060S p2_02 同机位实拍验图后随 Phase 2 分支并入主线 |
+| [运城 3D 高架桥与立交路灯系统](rd.viaducts_3d.md) `rd.viaducts_3d` | 道路 | v3 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开（?via=0 回退） | 策略 分段程序化网格流式装配 + InstancedMesh 桥灯与光斑 | 2060S p2_02 实拍确认桥面光斑朝向正确且草坪零漏光 |
 | [中心线/双黄线](xs.centre_line.md) `xs.centre_line` | 道路断面 | v1 | main 已上线 | main / 默认 | — | — |
 | [建筑前区铺装](xs.forecourt.md) `xs.forecourt` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [路缘石](xs.kerb.md) `xs.kerb` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 6 | — |

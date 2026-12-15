@@ -11071,12 +11071,12 @@
       "id": "rd.viaducts_3d",
       "zh": "运城 3D 高架桥与立交路灯系统",
       "category": "道路",
-      "version": "v2",
+      "version": "v3",
       "status": "live_main",
       "branch": "feat/city-phase2-night-commerce-skyline",
-      "commit": "efcbde7",
+      "commit": "e66679f",
       "flag": "默认开（?via=0 回退）",
-      "live_version": "v2",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/src/modules/viaducts.js",
@@ -11095,7 +11095,7 @@
           "functions": []
         }
       ],
-      "impl_note": "PR #38 合入 3D 高架桥桥面/匝道/护栏/路灯，Phase 2 接入桥面高程钳制 addLampPool 夜间路灯光斑",
+      "impl_note": "PR #38 合入 3D 高架桥桥面/匝道/护栏/路灯；e66679f 修复右侧灯臂朝向与桥面宽度内限幅 addLampPool 夜间路灯光斑，杜绝光斑溢入草坪",
       "tris": {
         "hi": null,
         "lo": null,
@@ -11116,10 +11116,10 @@
       "report": null,
       "spec": [
         "app/public/data/viaducts.json：盐湖区核心高架与立交矢量走廊",
-        "Phase 2 (efcbde7)：按 cell.key 去重，沿桥面高程 ly-0.86 投放暖光斑"
+        "Phase 2 (e66679f)：左右护栏灯臂均向内悬挑至桥面，光斑宽度钳制在 sp.w-1.2 m 内且强度 k=1.35"
       ],
       "gaps": [
-        "2060S 实拍验图对比高架夜间光斑前/后"
+        "2060S p2_02 补拍复核左侧草坪零漏光与桥面照明"
       ],
       "history": [
         {
@@ -11133,9 +11133,15 @@
           "date": "2026-12-15",
           "commit": "efcbde7",
           "what": "Phase 2 将高架桥路灯接入 lightpool.js 夜间地面/桥面光斑"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-16",
+          "commit": "e66679f",
+          "what": "修正右侧灯臂与 addLampPool 180° 反向问题并将光斑横向直径严格锁死在沥青桥面宽度内"
         }
       ],
-      "next": "2060S p2_02 同机位实拍验图后随 Phase 2 分支并入主线"
+      "next": "2060S p2_02 实拍确认桥面光斑朝向正确且草坪零漏光"
     },
     {
       "id": "fu.shop_signs_9d",
@@ -11200,12 +11206,12 @@
       "id": "bm.s3_10e_anchors",
       "zh": "10E 脱敏清洗公园/小区/雨棚/车棚 625 处锚点包",
       "category": "建筑模块",
-      "version": "v1",
+      "version": "v2",
       "status": "live_main",
       "branch": "feat/city-phase2-night-commerce-skyline",
-      "commit": "efcbde7",
+      "commit": "e66679f",
       "flag": "默认开启",
-      "live_version": "v1",
+      "live_version": "v2",
       "sources": [
         {
           "path": "app/src/modules/s3campus.js",
@@ -11222,12 +11228,12 @@
           "functions": []
         }
       ],
-      "impl_note": "在 S3-M1 既有 266 处锚点基础上，经路网净空/建筑碰撞/南风禁区校验与去 source_poi_id 清洗后合并 359 处 10E 锚点，总计 625 处且包体控制在 <=0.7 MB",
+      "impl_note": "在 S3-M1 既有 266 处锚点基础上，按 >=6 m 建筑外墙退距与大门前后双向 >=2.5 m 开敞院落空地校验清洗，合并 265 处 10E 锚点，总计 531 处且包体 <=0.7 MB",
       "tris": {
         "hi": null,
         "lo": null,
         "other": {
-          "总锚点": "625（原 266 + 10E 359）"
+          "总锚点": "531（原 266 + 10E 265）"
         }
       },
       "draws": null,
@@ -11242,10 +11248,11 @@
       "research": null,
       "report": null,
       "spec": [
-        "分布：estate_gate 96 / park_pavilion_set 26 / ebike_shed 61 / unit_canopy 61 / estate_wall_4m 362 / school_gate_court 19"
+        "分布：estate_gate 85 / park_pavilion_set 23 / ebike_shed 54 / unit_canopy 51 / estate_wall_4m 299 / school_gate_court 19",
+        "几何规则 (e66679f)：大门与围墙距建筑外墙 >=6 m，大门前后两侧 4.5–8.5 m 纵深均需开敞无楼体堵门"
       ],
       "gaps": [
-        "待 2060S p2_04 实拍复核小区大门/围墙地面贴合"
+        "2060S p2_04 实拍复核开敞小区院门（润鑫佳苑）零堵门穿模"
       ],
       "history": [
         {
@@ -11253,43 +11260,42 @@
           "date": "2026-12-15",
           "commit": "efcbde7",
           "what": "运行 merge_10e_anchors.mjs 合并清洗后 359 处 10E 锚点并通过 s3campus.test.js 5/5 测试"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-16",
+          "commit": "e66679f",
+          "what": "新增 >=6 m 退距与大门双向院落净空硬筛选（剔除 41 处贴墙商铺门口与 1 处堵门锚点，保留 265 处高质量 10E 锚点）"
         }
       ],
-      "next": "2060S 实拍验图核对围墙、雨棚与公园亭贴地情况"
+      "next": "2060S p2_04 实拍验图核对小区院门开敞进深"
     },
     {
       "id": "bm.highrise_skyline_10f",
       "zh": "10F 盐湖区核心高层真层数天际线校准",
       "category": "建筑模块",
-      "version": "v1",
+      "version": "v2",
       "status": "live_main",
       "branch": "feat/city-phase2-night-commerce-skyline",
-      "commit": "efcbde7",
-      "flag": "默认开启（?hr10f=0 回退）",
-      "live_version": "v1",
+      "commit": "e66679f",
+      "flag": "离线数据校准（无额外合成盒子）",
+      "live_version": "v2",
       "sources": [
-        {
-          "path": "app/src/modules/highrise_skyline.js",
-          "functions": [
-            "isHighrise10fEnabled",
-            "initHighriseSkyline"
-          ]
-        },
-        {
-          "path": "app/public/data/highrise_skyline_10f.json",
-          "functions": []
-        },
         {
           "path": "tools/city/calibrate_highrise_10f.mjs",
           "functions": []
+        },
+        {
+          "path": "app/public/data/buildings.json",
+          "functions": []
         }
       ],
-      "impl_note": "依据 10F 双轨真层数表校准 N0 12 栋楼高（facades 数量不变），并在 N0 外圈实例化生成 87 栋真高度高层轮廓塔楼（29,999 B 零隐私数据）",
+      "impl_note": "彻底移除外圈无贴图合成塑料盒子，仅依据 10F 双轨真层数表对 N0 既有 >=14 m 宽真实大底盘建筑校准高度（共 16 栋，高宽比 <=4.2，零小棚拉丝与吞楼）",
       "tris": {
         "hi": null,
         "lo": null,
         "other": {
-          "校准栋数": "N0 12 栋 + 外圈 87 栋高层"
+          "校准栋数": "N0 真实大底盘建筑 16 栋"
         }
       },
       "draws": null,
@@ -11304,10 +11310,11 @@
       "research": null,
       "report": null,
       "spec": [
-        "G任务10F 双轨表校准；钟楼 200 m 范围内严格过滤以保护门禁基准视角"
+        "G任务10F 双轨表校准：钟楼 350 m 核心区严格跳过；候选底盘最小边 >=14 m 且最大边 >=20 m；高度受 minSide*4.2 上限钳制",
+        "已删除 app/src/modules/highrise_skyline.js 与 highrise_skyline_10f.json 假盒子实现"
       ],
       "gaps": [
-        "待 2060S p2_05 实拍城市天际线与 p2_06 钟楼零偏移验图"
+        "2060S p2_05 实拍复核外圈原 6 层楼/行道树/路灯完好无吞噬"
       ],
       "history": [
         {
@@ -11315,9 +11322,15 @@
           "date": "2026-12-15",
           "commit": "efcbde7",
           "what": "生成 highrise_skyline_10f.json 并接入 HighriseSkylineRoot 与 FarLOD 隔离"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-16",
+          "commit": "e66679f",
+          "what": "全部下线外圈合成塑料高层盒子，改为仅校准 16 栋真实大底盘 buildings.json 建筑高程"
         }
       ],
-      "next": "2060S 验证 p2_05 天际线提升与 p2_06 钟楼画面差异 <2%"
+      "next": "2060S p2_05 与 p2_06 实拍确认画质止损与钟楼基准零回归"
     },
     {
       "id": "bm.f1_b03533_sample",
