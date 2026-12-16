@@ -9,7 +9,7 @@
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v4 |
 | 分支 / 提交 | det-prop-1 / 66ad4da |
-| 开关 | ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) |
+| 开关 | 默认开 (?propd=0 / ?kitv=0 关) |
 | 面数 hi / lo | 880 / 40 |
 | draws | 2 |
 | LOD 距离 (m) | [140, 2600] |

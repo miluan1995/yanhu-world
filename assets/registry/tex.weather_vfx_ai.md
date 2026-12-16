@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 纹理图集 |
 | 最新版本 | **v1** |
-| 状态 | main 上 flag 后（默认关） (`live_flag`) |
+| 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | main / 4e627c2 |
-| 开关 | ?yctex=1 (默认关, stab-1) |
+| 分支 / 提交 | main / 1079a17 |
+| 开关 | 默认开 (?yctex=0 关) |
 | 面数 hi / lo | — |
 | draws | — |
 | LOD 距离 (m) | — |

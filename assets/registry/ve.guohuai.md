@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v3** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | v1 |
-| 分支 / 提交 | det-tree-1 / f148993 |
-| 开关 | ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v3 |
+| 分支 / 提交 | main / 1079a17 |
+| 开关 | 默认开 (?pveg=0 关; ProcThreeTree 已上 main) |
 | 面数 hi / lo | 672 / ? |
 | draws | 2 |
 | LOD 距离 (m) | [55, 400] |

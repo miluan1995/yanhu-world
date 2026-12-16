@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 小摆件 |
 | 最新版本 | **v3** |
-| 状态 | main 上 flag 后（默认关） (`live_flag`) |
+| 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v3 |
-| 分支 / 提交 | main / da3de30 |
-| 开关 | ?sl=1&bgrade=1 (默认关, stab-1) |
+| 分支 / 提交 | main / 1079a17 |
+| 开关 | 默认开 (?bgrade=0 关) |
 | 面数 hi / lo | 200 / 12 |
 | draws | 1 |
 | LOD 距离 (m) | [60, 400] |

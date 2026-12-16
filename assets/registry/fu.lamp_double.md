@@ -9,7 +9,7 @@
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v2 |
 | 分支 / 提交 | kit-2 / d3fac3d |
-| 开关 | ?kitv=2 (默认关; merge-train-8) |
+| 开关 | 默认开 (?kitv=0 关) |
 | 面数 hi / lo | 892 / 52 |
 | draws | 2 |
 | LOD 距离 (m) | [140, 2600] |
