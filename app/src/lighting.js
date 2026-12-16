@@ -321,8 +321,9 @@ export class Lighting {
     // in the brine follows. Above the horizon band only 【估 strength】. r8: b3 (obody .5) preferred 1, final f1 (obody .3,
     // denser deck) preferred .6 (causeway FLIP .545 → .541) → .6
     u.skyCy = { value: +(QS.get('skycy') ?? (SL ? SL_SKY.cy : 0)) };
+    u.skyNight = { value: 0 };
     sky.material.fragmentShader = sky.material.fragmentShader
-      .replace('void main() {', 'uniform float skyCy;\nuniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nuniform float skyHzn;\nuniform float skyHznG;\nuniform float skyZL;\nuniform float skyView;\nvoid main() {')
+      .replace('void main() {', 'uniform float skyCy;\nuniform float skyNight;\nuniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nuniform float skyHzn;\nuniform float skyHznG;\nuniform float skyZL;\nuniform float skyView;\nvoid main() {')
       .replace('gl_FragColor = vec4( texColor, 1.0 );', `{ float hz = skyHaze * smoothstep( 0.05, 0.75, direction.y );
         float lv = max( texColor.b, dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) );
         texColor = mix( texColor, vec3( lv ) * vec3( 0.86, 0.93, 1.0 ), hz );
@@ -333,7 +334,16 @@ export class Lighting {
         texColor *= mix( 1.0, skyZL, smoothstep( 0.02, 0.6, direction.y ) ) * mix( 1.0, skyView, aw );
         float cy = skyCy * smoothstep( 0.03, 0.35, direction.y );
         texColor *= vec3( 1.0 - 0.75 * cy, 1.0 + 0.06 * cy, 1.0 ); }
-      gl_FragColor = vec4( min( texColor * skyScale, vec3( skyMax ) ), 1.0 );`);
+      vec3 finalSky = min( texColor * skyScale, vec3( skyMax ) );
+      if ( skyNight > 0.0001 ) {
+        float ny = clamp( direction.y, 0.0, 1.0 );
+        vec3 nZenith = vec3( 0.004, 0.008, 0.024 );
+        vec3 nHorizon = vec3( 0.018, 0.026, 0.056 );
+        vec3 nCityGlow = vec3( 0.022, 0.016, 0.010 ) * exp( -ny * 10.0 );
+        vec3 nightDome = mix( nHorizon, nZenith, smoothstep( 0.0, 0.55, ny ) ) + nCityGlow;
+        finalSky = max( finalSky, nightDome * skyNight );
+      }
+      gl_FragColor = vec4( finalSky, 1.0 );`);
     sky.material.needsUpdate = true;
 
     // env capture scene: a second Sky sharing uniforms + a ground disc for the bounce
@@ -528,6 +538,7 @@ export class Lighting {
       if (!this._calBusy) this._calExp = wantExp;
     }
     this.renderer.toneMappingExposure = this.exposure;
+    this.su.skyNight.value = nightK / Math.max(this.exposure, 1.0);
     this.lampK = 1.2 / this.exposure;   // artificial lights/emissives are display-referred: tuned at exposure ≈1.2 【估】
     if (this.nightFill) this.nightFill.intensity = THREE.MathUtils.smoothstep(4 - el, 0, 8) * 1.9 * this.lampK;
     if (this.nightMoon) this.nightMoon.intensity = THREE.MathUtils.smoothstep(2 - el, 0, 8) * 0.85 * this.lampK;
