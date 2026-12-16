@@ -6,3 +6,8 @@ export const VEG2 = Q.get('veg2') !== '0';
 export const vflag = (k) => { const v = Q.get(k); if (v === '1') return true; if (v === '0') return false; return VEG2; };
 // large mature trees (法桐 / 银杏 / 雪松 / 垂柳 mature) switch near ↔ impostor here (PLACEMENT_PLAN §4 / D4: 35–40 m keeps the budget)
 export const BIG_NEAR = +(Q.get('v2near') || 38);
+// veg-integrate · city street trees only (city.js ?ftree2 国槐 + cityassembler species): fuller, greener crowns so the 70 m aerial keeps the
+// backup's green mass. Crown scale about the crown centre, leaf-card count multiplier, HSL saturation gain / lightness gain. ?v2crown=1&v2dense=1&v2sat=1&v2lum=1 = previous look.
+const qn = (k, d) => { const v = Q.get(k); return v === null || v === '' || isNaN(+v) ? (VEG2 ? d : 1) : +v; };   // ?veg2=0: all 1 (backup / previous look)
+export const CITY_CROWN = { scale: qn('v2crown', 1.15), dense: qn('v2dense', 1.35), sat: qn('v2sat', 1.25), lum: qn('v2lum', 0.95) };
+export const cityTint = ([h, s, l]) => [h + 0.01 * (CITY_CROWN.sat > 1 ? 1 : 0), Math.min(0.85, s * CITY_CROWN.sat), l * CITY_CROWN.lum];

@@ -51,7 +51,7 @@ export const SPECIES = {
 export function speciesTree(key, cov = null, opt = {}) {
   if (SPECIES[key].build) return SPECIES[key].seasons ? SPECIES[key].build(opt.age || 'mature', opt) : SPECIES[key].build(opt.age || 'mature');
   const S = SPECIES[key], T = { ...M2.trunk, ...S.trunk }, C = S.crown, TK = treeTrunk(T);
-  const crown = leafCrownLobed(TK.tips, C.cards, C.cy, C.rx, C.ry, C.seed, [1, 1, 1], 1, C.spread, C.size);
+  const crown = leafCrownLobed(TK.tips, Math.round(C.cards * (opt.cardsMul || 1)), C.cy, C.rx, C.ry, C.seed, [1, 1, 1], 1, C.spread, C.size);
   const trunkMat = new THREE.MeshStandardMaterial({ color: M2.bark.color, roughness: 0.9 });
   const crownMat = new THREE.MeshStandardMaterial({ map: S.card(128, C.seed, cov), alphaTest: 0.5, side: THREE.DoubleSide, roughness: S.roughness, vertexColors: true });
   TK.geo.computeBoundingBox(); crown.computeBoundingBox(); const box = TK.geo.boundingBox.clone().union(crown.boundingBox);

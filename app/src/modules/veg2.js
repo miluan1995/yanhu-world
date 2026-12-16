@@ -10,11 +10,11 @@
 //   · cityassembler.js hedges: box core kept + hedge3 leaf-sprig cards in a camera window (cityHedge)
 // Sizes: each procedural preset is scaled to pv2's own target height × pv2's placement scale (pv2 rules unchanged).
 import * as THREE from 'three';
-import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool } from './fartree.js';
+import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool, fullerCrown } from './fartree.js';
 import { speciesTree } from './species.js';
 import { fatongFar } from './fatong.js';
 import { trees6Far, TREES6_FAR_GAIN, TREES6_FAR } from './trees6.js';
-import { BIG_NEAR } from './vegflags.js';
+import { BIG_NEAR, CITY_CROWN, cityTint } from './vegflags.js';
 
 const Q = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(''); } })();
 const TREE_SEASON = Q.get('season') === 'autumn' ? 'autumn' : 'summer';   // trees keep their default (summer); saltmarsh keeps its own (autumn)
@@ -37,28 +37,36 @@ export const pickAge = (slot, targetH) => { const a = SLOT_SP[slot]?.ages; if (!
   return Math.abs(a.young - targetH) <= Math.abs(a.mature - targetH) ? 'young' : 'mature'; };
 
 const _kits = new Map();
+// a material shared by a park kit and a city kit (cached build species, the pv2 glb) is dithered once only (a second wrap would redeclare vFtD)
+const dn = (m, key, near) => (m.userData.ftGate ? m : ditherNear(m, key, near));
+const _cityG = () => new THREE.Color(1 - 0.12 * (CITY_CROWN.sat - 1), 1, 1 - 0.3 * (CITY_CROWN.sat - 1)).multiplyScalar(CITY_CROWN.lum);
 const tintOf = (c) => new THREE.Color().setHSL(c[0], c[1], c[2]);
 /** procedural near tree + baked impostor for a species preset; cached per (species, age, near). */
-export function treeKit(sp, age, renderer, near = null) {
+export function treeKit(sp, age, renderer, near = null, { city = false } = {}) {   // city: cityassembler street trees → CITY_CROWN (fuller, greener)
   const big = age === 'mature' && sp !== 'baila' && sp !== 'nvzhen';
   near = near ?? (big ? Math.min(BIG_NEAR, FT_NEAR) : FT_NEAR);
-  const key = sp + '|' + (age || '-') + '|' + near; if (_kits.has(key)) return _kits.get(key);
+  const key = sp + '|' + (age || '-') + '|' + near + (city ? '|city' : ''); if (_kits.has(key)) return _kits.get(key);
   const FAT = sp === 'fatong', T6 = sp === 'xuesong' || sp === 'chuiliu' || sp === 'yinxing';
-  const N = speciesTree(sp, null, { age: age || 'mature', season: TREE_SEASON });
-  const tint = FAT || T6 ? new THREE.Color(1, 1, 1) : tintOf(N.colour);
+  let N = speciesTree(sp, null, { age: age || 'mature', season: TREE_SEASON, cardsMul: city ? CITY_CROWN.dense : 1 });
+  if (city) { N = { ...N };   // build species (fatong / trees6) are cached objects shared with the park kit → never mutate them
+    N.crown = fullerCrown(N.crown.clone(), CITY_CROWN.scale); N.box = N.trunk.boundingBox ? N.trunk.boundingBox.clone().union(N.crown.boundingBox) : N.box.clone().union(N.crown.boundingBox);
+    N.crownCentre = N.crown.boundingBox.getCenter(new THREE.Vector3()); }
+  const tint = FAT || T6 ? new THREE.Color(1, 1, 1) : tintOf(city ? cityTint(N.colour) : N.colour);
   const t0 = performance.now();
   const I = bakeImpostor({ trunk: N.trunk, crown: N.crown, crownMap: N.crownMat.map, crownBakeMat: N.crownBakeMat, barkBakeMat: T6 ? N.barkBakeMat() : undefined,
-    barkColor: N.barkAvg || N.trunkMat.color, tint, box: N.box, crownCentre: N.crownCentre, coverageMips: T6 ? (TREES6_FAR[sp] || {}).coverageMips : undefined }, renderer);
+    barkColor: N.barkAvg || N.trunkMat.color, tint, box: N.box, crownCentre: N.crownCentre, coverageMips: T6 ? (TREES6_FAR[sp] || {}).coverageMips : (city && CITY_CROWN.dense > 1 ? 0.5 : undefined) }, renderer);
   V2_STATS.bakeMs += performance.now() - t0; V2_STATS.atlasBytes += I.bytes;
   const fm0 = I.mat.clone();
   if (FAT) fatongFar(fm0, I.geo); else if (T6) trees6Far(fm0, I.geo, TREES6_FAR_GAIN[sp], TREES6_FAR[sp] || {});
-  const k = 'v2' + sp + (age || '') + TREE_SEASON;
+  const k = 'v2' + sp + (age || '') + TREE_SEASON + (city ? 'city' : '');
   const farMat = ditherFar(fm0, k + 'f', near); farMat.map = I.tex;
   if (LEAF_AT && N.crownMat) N.crownMat.alphaTest = LEAF_AT;
-  const crownMat = ditherNear(N.crownMat, k + 'c', near); if (!FAT && !T6) crownMat.color.copy(tint);
-  const trunkMat = ditherNear(N.trunkMat, k + 't', near);
+  const crownMat = dn(N.crownMat, k + 'c', near); if (!FAT && !T6) crownMat.color.copy(tint);
+  const trunkMat = dn(N.trunkMat, k + 't', near);
   const H = N.box.max.y - Math.min(0, N.box.min.y);
-  const vc = (c, v) => FAT || T6 ? c.setRGB(0.94 + 0.12 * v, 0.97 + 0.06 * (1 - v), 0.93 + 0.08 * v) : c.setRGB(0.92 + 0.16 * v, 0.95 + 0.1 * (1 - v), 0.9 + 0.1 * v);
+  const vc0 = (c, v) => FAT || T6 ? c.setRGB(0.94 + 0.12 * v, 0.97 + 0.06 * (1 - v), 0.93 + 0.08 * v) : c.setRGB(0.92 + 0.16 * v, 0.95 + 0.1 * (1 - v), 0.9 + 0.1 * v);
+  // city (fatong: white bake tint, hue in its cards) → instance colour pulled greener by the same saturation gain
+  const vc = city && FAT && CITY_CROWN.sat !== 1 ? (c, v) => vc0(c, v).multiply(_cityG()) : vc0;
   const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const K = { sp, age, near, N, I, farMat, crownMat, trunkMat, H, vc, noRecvFar: !!(TREES6_FAR[sp] || {}).noRecv,
     trisNear: tris(N.trunk) + tris(N.crown) };
@@ -66,25 +74,27 @@ export function treeKit(sp, age, renderer, near = null) {
 }
 
 /** the pv2 国槐 glb as the near tree + our impostor baked from it (pv2 materials kept near, dithered). */
-export function pv2GlbKit(asset, slot, renderer, near = FT_NEAR) {
-  const key = 'pv2|' + slot + '|' + near; if (_kits.has(key)) return _kits.get(key);
+export function pv2GlbKit(asset, slot, renderer, near = FT_NEAR, { city = false } = {}) {
+  const key = 'pv2|' + slot + '|' + near + (city ? '|city' : ''); if (_kits.has(key)) return _kits.get(key);
   if (!asset?.trunkGeo || !asset?.crownGeo) return null;
+  if (city) asset = { ...asset, crownGeo: fullerCrown(asset.crownGeo.clone(), CITY_CROWN.scale) };   // city street 国槐: crown ×1.15 (glb cards, no extra cards)
   const map = asset.leafMat?.map || asset.leafMat?.userData?.map || null;
   asset.trunkGeo.computeBoundingBox(); asset.crownGeo.computeBoundingBox();
   const box = asset.trunkGeo.boundingBox.clone().union(asset.crownGeo.boundingBox);
   const tintArr = asset.grade?.tint || [2.75, 2.35, 1.05];
   // bake the crown with a plain alpha-tested material carrying pv2's albedo tint (their shader multiplies the AI card by it)
-  const crownBakeMat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, color: new THREE.Color(tintArr[0] * 0.36, tintArr[1] * 0.36, tintArr[2] * 0.36) });
+  const crownBakeMat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, color: new THREE.Color(tintArr[0] * 0.36, tintArr[1] * 0.36, tintArr[2] * 0.36)  });
+  if (city) crownBakeMat.color.multiply(_cityG());
   const t0 = performance.now();
   const I = bakeImpostor({ trunk: asset.trunkGeo, crown: asset.crownGeo, crownMap: map, crownBakeMat, barkColor: new THREE.Color(0x6b6256), tint: null, box,
-    crownCentre: asset.crownGeo.boundingBox.getCenter(new THREE.Vector3()) }, renderer);
+    crownCentre: asset.crownGeo.boundingBox.getCenter(new THREE.Vector3()), coverageMips: city && CITY_CROWN.dense > 1 ? 0.5 : undefined }, renderer);
   V2_STATS.bakeMs += performance.now() - t0; V2_STATS.atlasBytes += I.bytes;
-  const farMat = ditherFar(I.mat.clone(), 'v2pv' + slot + 'f', near); farMat.map = I.tex;
-  const crownMat = ditherNear(asset.leafMat, 'v2pv' + slot + 'c', near), trunkMat = ditherNear(asset.trunkMat, 'v2pv' + slot + 't', near);
+  const farMat = ditherFar(I.mat.clone(), 'v2pv' + slot + (city ? 'city' : '') + 'f', near); farMat.map = I.tex;
+  const crownMat = dn(asset.leafMat, 'v2pv' + slot + 'c', near), trunkMat = dn(asset.trunkMat, 'v2pv' + slot + 't', near);
   const N = { trunk: asset.trunkGeo, crown: asset.crownGeo };
   const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const K = { sp: slot, age: 'pv2', near, N, I, farMat, crownMat, trunkMat, H: box.max.y - Math.min(0, box.min.y), pv2: true,
-    vc: (c) => c.setRGB(0.92 + Math.random() * 0.18, 0.93 + Math.random() * 0.16, 0.88 + Math.random() * 0.14), trisNear: tris(N.trunk) + tris(N.crown) };
+    vc: (c) => { c.setRGB(0.92 + Math.random() * 0.18, 0.93 + Math.random() * 0.16, 0.88 + Math.random() * 0.14); return city ? c.multiply(_cityG()) : c; }, trisNear: tris(N.trunk) + tris(N.crown) };
   _kits.set(key, K); return K;
 }
 

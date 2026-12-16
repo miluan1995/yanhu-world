@@ -178,7 +178,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     if (!veg2) return null;
     try {
       const slot = SPECIES_SLOTS[idx], targetH = veg2.PV2_H[slot] * SPECIES_SCALES[idx];
-      const K = idx === 0 ? veg2.pv2GlbKit(parkVeg?.bySlot?.get(slot), slot, renderer) : veg2.treeKit(V2_SP[idx], veg2.pickAge(slot, targetH), renderer);
+      const K = idx === 0 ? veg2.pv2GlbKit(parkVeg?.bySlot?.get(slot), slot, renderer, undefined, { city: true }) : veg2.treeKit(V2_SP[idx], veg2.pickAge(slot, targetH), renderer, null, { city: true });   // city: fuller greener crowns
       if (!K) return null;
       K.I.geo.userData.shared = true; K.farMat.userData.shared = true;
       return { veg2Pool: new veg2.CityPool(K, camera, v2root), scaleMul: K.pv2 ? SPECIES_SCALES[idx] : targetH / K.H, hsl: [0, 0, 0] };

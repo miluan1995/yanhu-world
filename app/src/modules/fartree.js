@@ -9,7 +9,7 @@
 //   · 54–66 m: screen-door dither cross-fade (same hash on both sides), so the switch has no pop.
 // Sizes: the near tree is scaled by FT_SCALE so its crown matches the old lollipop's footprint (≈ 4.6 m × 5.9 m before instance scale).
 import * as THREE from 'three';
-import { vflag } from './vegflags.js';
+import { vflag, CITY_CROWN, cityTint } from './vegflags.js';
 import { M2, treeTrunk, leafCrownLobed, barkDetail } from './vegetation.js';
 import { GUOHUAI, leafCard } from './kitv.js';
 
@@ -42,20 +42,25 @@ let NEAR = null;
 export function nearTree() {
   if (NEAR) return NEAR;
   const T = { ...M2.trunk, ...GUOHUAI.trunk }, C = GUOHUAI.crown, TK = treeTrunk(T);
-  const crown = leafCrownLobed(TK.tips, C.cards, C.cy, C.rx, C.ry, C.seed, M2.crown.tint, M2.crown.bright, C.spread, C.size);
+  const crown = leafCrownLobed(TK.tips, Math.round(C.cards * CITY_CROWN.dense), C.cy, C.rx, C.ry, C.seed, M2.crown.tint, M2.crown.bright, C.spread, C.size);   // veg-integrate: denser city crown
   const trunk = TK.geo.clone(); for (const g of [trunk, crown]) g.scale(...FT_SCALE);
+  fullerCrown(crown, CITY_CROWN.scale);   // veg-integrate: city crowns ×1.15 about the crown centre (aerial green mass vs the backup's ball crowns)
   const crownMat = new THREE.MeshStandardMaterial({ map: leafCard(128, 41), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true });
   const trunkMat = new THREE.MeshStandardMaterial({ color: M2.bark.color, roughness: 0.9 }); barkDetail(trunkMat, M2.bark);
   crown.computeBoundingBox(); trunk.computeBoundingBox();
   const box = crown.boundingBox.clone().union(trunk.boundingBox);
   const cc = crown.boundingBox.getCenter(new THREE.Vector3());
-  return (NEAR = { trunk, crown, trunkMat, crownMat, box, crownCentre: cc, colour: GUOHUAI.colour });
+  return (NEAR = { trunk, crown, trunkMat, crownMat, box, crownCentre: cc, colour: cityTint(GUOHUAI.colour) });   // veg-integrate: greener city tint
 }
+
+// veg-integrate: scale a crown geometry about its bounding-box centre (xz) and centre height (y); returns the geometry
+export function fullerCrown(g, k) { if (!k || k === 1) return g; g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3());
+  g.translate(-c.x, -c.y, -c.z); g.scale(k, k, k); g.translate(c.x, c.y, c.z); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
 
 // ── impostor bake: 3 orthographic views of the near tree into a 1024×256 atlas ─────────────────────────────────────────
 let IMP = null;
 export function impostor(renderer = null) { if (IMP) return IMP; const N = nearTree(); const [h, s, l] = N.colour;
-  return (IMP = bakeImpostor({ trunk: N.trunk, crown: N.crown, crownMap: N.crownMat.map, barkColor: M2.bark.color, tint: new THREE.Color().setHSL(h, s, l), box: N.box, crownCentre: N.crownCentre }, renderer)); }
+  return (IMP = bakeImpostor({ trunk: N.trunk, crown: N.crown, crownMap: N.crownMat.map, barkColor: M2.bark.color, tint: new THREE.Color().setHSL(h, s, l), box: N.box, crownCentre: N.crownCentre, coverageMips: CITY_CROWN.dense > 1 ? 0.5 : undefined }, renderer)); }   // veg-integrate: coverage mips keep far crowns full
 // generic: any near tree (trunk + alpha-tested card crown with vertex colours) → { geo, mat, tex, bytes, F }
 export function bakeImpostor(N, renderer = null) {
   // no renderer handed in (city.js): bake in a throw-away WebGL context, read the pixels back, drop the context
