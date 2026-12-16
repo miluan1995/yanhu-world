@@ -2,6 +2,7 @@
 // 数据来源：data/plan/interchanges.geojson → tools/city/build_viaducts.py → public/data/viaducts.json
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { addLampPool } from './lightpool.js';
 
 const CELL = 1600;
 const LOAD_R = 2600;
@@ -530,6 +531,8 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     return s;
   };
 
+  const pooledCells = new Set();
+
   const disposeCell = (cell) => {
     if (!cell.grp) return;
     cell.grp.traverse((o) => {
@@ -678,8 +681,17 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
               const rx = right[i][0] + (right[i + 1][0] - right[i][0]) * t;
               const rz = right[i][1] + (right[i + 1][1] - right[i][1]) * t;
               const sideX = half - 0.22;
-              lampPts.push([px + rx * sideX, py, pz + rz * sideX, yaw]);
-              if (sp.w >= 15.0) lampPts.push([px - rx * sideX, py, pz - rz * sideX, yaw + Math.PI]);
+              let poolH;
+              let poolReach;
+              if (sp.w < 15.0) {
+                poolH = Math.min(4.8, Math.max(2.4, (sp.w - 1.2) / 1.4));
+                poolReach = Math.max(0.8, sideX - 0.1 * poolH);
+              } else {
+                poolH = Math.min(5.4, Math.max(3.2, (half - 0.7) / 1.4));
+                poolReach = Math.max(1.5, Math.min(sideX - 0.5, 0.5 * half) - 0.1 * poolH);
+              }
+              lampPts.push([px + rx * sideX, py, pz + rz * sideX, yaw + Math.PI, poolH, poolReach]);
+              if (sp.w >= 15.0) lampPts.push([px - rx * sideX, py, pz - rz * sideX, yaw, poolH, poolReach]);
             }
             nextLamp += 38;
           }
@@ -816,6 +828,13 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
       imPole.instanceMatrix.needsUpdate = true;
       imHead.instanceMatrix.needsUpdate = true;
       grp.add(imPole, imHead);
+      if (!pooledCells.has(cell.key)) {
+        pooledCells.add(cell.key);
+        for (let i = 0; i < lampPts.length; i++) {
+          const [lx, ly, lz, lyaw, poolH, poolReach] = lampPts[i];
+          addLampPool(lx, ly - 0.86, lz, lyaw, { reach: poolReach ?? 1.55, h: poolH || 4.5, k: 1.35 });
+        }
+      }
     }
 
     root.add(grp);

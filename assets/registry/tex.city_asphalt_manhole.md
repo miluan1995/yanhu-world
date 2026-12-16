@@ -8,7 +8,7 @@
 | 最新版本 | **v1** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | main / bb99df3 |
+| 分支 / 提交 | main / 780ae81 |
 | 开关 | ?yctex=1 (默认关) |
 | 面数 hi / lo | — |
 | draws | — |
@@ -20,11 +20,10 @@
 | 下一步 | 确认 xs.road / xs.decal 是否立项; 图集其余部分是否用于 M3 路面 |
 
 ## 源文件
-- `app/src/modules/yctex.js` 
-- `app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.png` 
+- `app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.webp` 
 
 ## 纹理
-- app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.png · slot manhole decal · 1024 · 2525298 B · 许可 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:203
+- app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.webp · slot asphalt,markings,manhole · 1024 · 410722 B · 许可 MIT (project-owned AI asset)
 
 ## Lookdev
 - 镜头: —
