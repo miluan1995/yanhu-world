@@ -22,6 +22,7 @@ import { windSway } from './modules/vegetation.js';   // cloud-1
 import { FT2, FT_NEAR, impostor, farMaterial, farColour, nearPool } from './modules/fartree.js';   // det-fartree-1: ?ftree2=1 near 国槐 + baked impostor (default off)
 import { g4On, g4Tile, g4Hook } from './modules/ground4.js';   // city-ground-g4 (M2 R0)
 import { GR5, lawnSource } from './modules/grass.js';   // veg-kit-4 (?gr5=1, needs ?g4=1): 小区 / park turf of the g4 map gets the lawn blades + mid ring
+import { clearGenericBoxes } from './core/spot_registry.js';
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
@@ -157,6 +158,7 @@ async function build(scene, { camera, base, mats }) {
     // city-5: per-tile shadow / tree distance rules (update below): the wall + roof casters and the instanced trees of this tile
     const cst = [], trs = []; obj.traverse(o => { if (o.isInstancedMesh && o.name === 'city-trees') trs.push(o); else if (o.isMesh && o.castShadow) cst.push(o); });
     obj.userData.cast = cst; obj.userData.trees = trs; obj.userData.castOn = true; obj.userData.treeLvl = 2;
+    clearGenericBoxes(obj, undefined, THREE.Matrix4);
     obj.userData.col = collisionOf(obj, e, lod);   // city-4: walk / drive on the city tiles
     window.__yhRegister?.(obj);
     return obj;
@@ -254,7 +256,7 @@ async function build(scene, { camera, base, mats }) {
       if (e.band) { e.band.visible = bw && e.cur === 2; if (e.d > db + T) { root.remove(e.band); e.band.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); e.band = null; } continue; }
       if (bw && !e.bandLoading && inflight < MAXQ && settled) { e.bandLoading = true; inflight++;
         fetchGLB(f).then(g => { const s = g.scene; s.traverse(o => { o.layers.set(LAYER); if (o.isMesh) { o.material.dispose?.(); o.material = bandMat; o.castShadow = o.receiveShadow = false; o.name = 'city-band'; } });
-          s.visible = false; root.add(s); e.band = s; window.__yhRegister?.(s); })
+          s.visible = false; root.add(s); e.band = s; clearGenericBoxes(s, undefined, THREE.Matrix4); window.__yhRegister?.(s); })
           .catch(err => console.warn('city band', f, err)).finally(() => { e.bandLoading = false; inflight--; }); } }
     const st = window.__cityStats.lod = [0, 0, 0]; for (const e of tiles.values()) st[e.cur]++;
     window.__cityStats.band = [...tiles.values()].filter(e => e.band && e.band.visible).length;

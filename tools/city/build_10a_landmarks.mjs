@@ -50,6 +50,10 @@ function sampleSaltlakeY(x, z) {
   return slTerr[iz * t.nx + ix];
 }
 
+function normalizeAngle(a) {
+  return Math.atan2(Math.sin(a), Math.cos(a));
+}
+
 function nearestRoad(x, z) {
   let bestD = 1e9;
   let bestYaw = 0;
@@ -135,8 +139,8 @@ const SPECS = [
     name: '禹都公园主大门',
     zone: 'P5',
     bbox: [29.6, 9.72, 8.0],
-    tx: 4725.0,
-    tz: -3952.0,
+    tx: 4870.0,
+    tz: -4170.0,
     searchR: 48,
     minLandmarkDist: 65,
   },
@@ -151,6 +155,8 @@ const SPECS = [
     tz: -2142.0,
     searchR: 48,
     minLandmarkDist: 70,
+    frontNegZ: true,
+    keepCircleClear: true,
   },
   {
     arch: 'LM10A_03',
@@ -162,6 +168,8 @@ const SPECS = [
     tx: 2791.0,
     tz: -2858.0,
     searchR: 48,
+    frontNegZ: true,
+    clearPad: 2,
   },
   {
     arch: 'LM10A_03',
@@ -173,6 +181,8 @@ const SPECS = [
     tx: 4010.0,
     tz: -9575.0,
     searchR: 48,
+    frontNegZ: true,
+    clearPad: 2,
   },
   {
     arch: 'LM10A_04',
@@ -184,6 +194,7 @@ const SPECS = [
     tx: -1413.0,
     tz: -6371.0,
     searchR: 48,
+    frontNegZ: true,
   },
   {
     arch: 'LM10A_04',
@@ -192,9 +203,10 @@ const SPECS = [
     name: '星河新天地购物广场',
     zone: 'P4',
     bbox: [44.0, 25.78, 26.3],
-    tx: 195.0,
-    tz: -3140.0,
+    tx: 100.0,
+    tz: -3250.0,
     searchR: 48,
+    frontNegZ: true,
   },
   {
     arch: 'LM10A_05',
@@ -221,6 +233,7 @@ const SPECS = [
     searchR: 48,
     saltlakeDry: true,
     minLandmarkDist: 100,
+    frontNegZ: true,
   },
 ];
 
@@ -248,13 +261,14 @@ for (let idx = 0; idx < SPECS.length; idx++) {
         const cx = sp.tx + dx;
         const cz = sp.tz + dz;
         const nr = nearestRoad(cx, cz);
-        const rot = sp.fixedRot !== undefined ? sp.fixedRot : nr.yaw;
+        const baseYaw = normalizeAngle(sp.fixedRot !== undefined ? sp.fixedRot : nr.yaw);
+        const rot = sp.frontNegZ ? normalizeAngle(baseYaw + Math.PI) : baseYaw;
         const res = checkCandidate(cx, cz, rot, sp);
         if (!res.ok) continue;
         const shiftD = Math.hypot(dx, dz);
         const score = shiftD - Math.min(res.minRoadEdge, 35) * 0.15;
         if (!best || score < best.score) {
-          best = { x: cx, z: cz, rot, nr, res, score };
+          best = { x: cx, z: cz, rot, baseYaw, nr, res, score };
         }
       }
     }
@@ -279,6 +293,10 @@ for (let idx = 0; idx < SPECS.length; idx++) {
   }
 
   const slotId = `${sp.arch}_${String(idx + 1).padStart(2, '0')}`;
+  const clearR = sp.zone === 'N0' ? 0 : Math.ceil(Math.hypot(sp.bbox[0], sp.bbox[2]) * 0.5 + 12);
+  const useObb = sp.zone !== 'N0' && !sp.keepCircleClear;
+  const clearHx = useObb ? +(sp.bbox[0] * 0.5 + (sp.clearPad ?? 4)).toFixed(1) : undefined;
+  const clearHz = useObb ? +(sp.bbox[2] * 0.5 + (sp.clearPad ?? 4)).toFixed(1) : undefined;
   placements.push({
     arch: sp.arch,
     id: sp.id,
@@ -290,6 +308,9 @@ for (let idx = 0; idx < SPECS.length; idx++) {
     y: 0.0,
     z: +best.z.toFixed(1),
     rot: +best.rot.toFixed(4),
+    front_yaw: +best.baseYaw.toFixed(4),
+    clear_r: clearR,
+    ...(useObb ? { clear_hx: clearHx, clear_hz: clearHz } : {}),
     sx: 1.0,
     sy: 1.0,
     sz: 1.0,
@@ -299,7 +320,7 @@ for (let idx = 0; idx < SPECS.length; idx++) {
   });
   existingPts.push([best.x, best.z, sp.name]);
   console.log(
-    `  ${slotId} ${sp.name} (${sp.zone}) -> (${best.x.toFixed(1)}, ${best.z.toFixed(1)}) rot=${best.rot.toFixed(3)} roadEdge=${best.res.minRoadEdge.toFixed(1)}m (${best.nr.name})` +
+    `  ${slotId} ${sp.name} (${sp.zone}) -> (${best.x.toFixed(1)}, ${best.z.toFixed(1)}) rot=${best.rot.toFixed(3)} frontYaw=${best.baseYaw.toFixed(3)} clearR=${clearR}m roadEdge=${best.res.minRoadEdge.toFixed(1)}m (${best.nr.name})` +
       (sp.saltlakeDry ? ` slY=[${best.res.minSlY.toFixed(2)}, ${best.res.maxSlY.toFixed(2)}]` : ''),
   );
 }
