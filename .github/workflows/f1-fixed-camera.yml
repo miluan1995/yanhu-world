@@ -1,0 +1,54 @@
+name: F1 B03533 fixed-camera comparison
+
+on:
+  pull_request:
+    paths:
+      - 'app/src/main.js'
+      - 'app/public/models/f1/**'
+      - 'app/public/data/buildings.json'
+      - 'app/public/data/facades.json'
+      - 'tools/shots/shots.json'
+      - 'tools/shots/shots.mjs'
+      - '.github/workflows/f1-fixed-camera.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - uses: ./.github/actions/city-tiles
+      - uses: ./.github/actions/ring-data
+      - uses: ./.github/actions/streets
+      - name: Build production app
+        run: npx vite build
+        working-directory: app
+      - name: Render original and GLB replacement from the same camera
+        working-directory: tools/shots
+        env:
+          ONLY: 'f1_b03533_baseline_noon,f1_b03533_glb_noon'
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          python3 -m http.server 4330 --directory ../../app/dist >/tmp/f1-shot-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          sleep 2
+          node shots.mjs http://127.0.0.1:4330/ out 1024 576
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f1-b03533-fixed-camera-${{ github.run_id }}
+          path: tools/shots/out
+          if-no-files-found: warn
+          retention-days: 7
