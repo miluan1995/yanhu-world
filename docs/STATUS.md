@@ -96,7 +96,7 @@
 - **Wave 1–8 主力资产与默认开关统一上主线（`3ef15da` / `72da226` / `95b82c8`）**：`app/public/models/` 全量 GLB 实现 100% 挂载引用，游玩模式默认开启 `pveg` / `s3` / `lm6` / `glbkit` / `bldg2`（`bage=2`）/ `rd3` / `rd5` / `kitv=2` / `streets` / `veh` / `g4`（`facades.js` 中 `yctex` 刻意保持默认关，以免覆盖 M4 `bldg2/bage=2` 立面做旧）。
 - **架构重构、植被与视觉升级（`dc7cd21` / `09e85f5` / `6ade80b` / `1a150c3` / `951d371`）**：完成核心模块重构与自动化契约测试；8 个核心植被槽位升级为 ProcThreeTree 并移植 `veg-integrate`；修复云端巡检 1 P0 + 3 P1 缺陷并合入 `look-1`（中条山青灰柔雾与夜间路灯地面光斑 `lightpool.js`），巡检验收通过。
 - **Phase 2 城市立体化与夜商业/天际线上主线（PR #38 `d905fc7` / PR #39 `904fc88` / PR #40 `1079a17`）**：合入 3D 高架桥与 10B 动态载具/NPC、10D 室内窗/高架光斑/9D 招牌/10E 院门锚点/10F 高层天际线，并完成夜空渐变、悬空/穿模 W6 清理与路口灯杆去重。
-- **资产台账全面收口（2026-12-16）**：在 `bed92a1`（183 项在册、0 未登记）基础上，将 44 项已默认上线的历史 `live_flag`/`branch_only` 条目转正为 `live_main`（现 `live_main` 145、`branch_only` 24、`gap` 11、`live_flag` 2、`research` 1，另 17 项 `withdrawn`），重新生成 `README.md` 与 200 张资产卡。
+- **资产台账全面收口（2026-12-16）**：在 `bed92a1`（183 项在册、0 未登记）基础上，完成全部已上线条目转正（含 44 项历史 `live_flag`/`branch_only` 与 8 项已落地假缺口：`xsec_kit` 4 项道路断面、`bm.corner_run`、`tex.trim`、`ve.baila`、`ve.nvzhen_tree`），现 **`live_main` 153、`branch_only` 24、`gap` 3、`live_flag` 2、`research` 1**（另 17 项 `withdrawn`），重新生成 `README.md` 与 200 张资产卡。
 - **当前剩余真实缺口与待办**：
-  - **资产真缺口（11 项，另 1 项中条山材质 `research`）**：已撤出待重做 3 项（鼓楼 `lm.gulou`、PBR 公交车、PBR 出租车）；道路与建筑结构件 6 项（中央绿化带、机非隔离带、非机动车道、人行道铺装、墙角整开间、装饰线脚图集）；植被主干槽位 2 项（白蜡、大叶女贞）。
+  - **资产真缺口（仅剩 3 项已撤出待重做，另 1 项中条山材质 `research`）**：鼓楼（`lm.gulou`）、PBR 公交车（`veh.bus_pbr_v1`）、PBR 出租车（`veh.taxi_pbr_v1`）。
   - **待合入与工程收尾**：`branch_only` 24 项（含云盘 `G/out` 待接批次与历史分支原型）、`origin/gate-v2`（同卡 A/B 门禁）评估、以及按当前最新画面刷新 12 镜头门禁基线。

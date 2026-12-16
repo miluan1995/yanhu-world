@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-16 CST (main@1079a17 台账对齐) · 共 183 个资产 · main 1079a17
+更新: 2026-12-16 CST (main@62517d9 销号8项已落地假缺口) · 共 183 个资产 · main 62517d9
 
 按类别: 建筑模块 47 · 小摆件 32 · 特色建筑 22 · 纹理图集 22 · 树木 18 · 道路断面 12 · 公共载具 12 · 地面 5 · 行人 4 · 道路 3 · 天空 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 145 · 仅分支 24 · 缺口 11 · main 上 flag 后（默认关） 2 · 研究/未过 1
+按状态: main 已上线 153 · 仅分支 24 · 缺口 3 · main 上 flag 后（默认关） 2 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -89,6 +89,7 @@
 | [2000s 白瓷砖住宅](bm.bay_tile_white.md) `bm.bay_tile_white` | 建筑模块 | v5 | main 已上线 | det-bldg-1 / 默认开 (?bldg2=0 关; 默认 bage=2) | 0 / 0 | R2 lookdev 目检 → 合 main |
 | [防盗窗](bm.burglar_bar.md) `bm.burglar_bar` | 建筑模块 | v1.1 | main 已上线 | main / 默认 | 0 / 0 | det-bldg-1 R2: round(W/0.11) 栏 Ø20 + 阴影副本; 背街/老楼 0.15 m 笼 InstancedMesh ≤300 tris/窗, +1 draw |
 | [立面杂物(落水管/招牌/雨棚/电线)](bm.clutter.md) `bm.clutter` | 建筑模块 | v1 | main 已上线 | main / 默认 | — | — |
+| [墙段转角规则](bm.corner_run.md) `bm.corner_run` | 建筑模块 | v1 | main 已上线 | main / 默认开 | — | —（已合入 main 并通过单测） |
 | [楼层带/滴水](bm.floor_band.md) `bm.floor_band` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
 | [10F 盐湖区核心高层真层数天际线校准](bm.highrise_skyline_10f.md) `bm.highrise_skyline_10f` | 建筑模块 | v2 | main 已上线 | feat/city-phase2-night-commerce-skyline / 离线数据校准（无额外合成盒子） | 校准栋数 N0 真实大底盘建筑 16 栋 | 2060S p2_05 与 p2_06 实拍确认画质止损与钟楼基准零回归 |
 | [屋顶部件](bm.roof_kit.md) `bm.roof_kit` | 建筑模块 | v1 | main 已上线 | main / 默认 | — | — |
@@ -126,10 +127,12 @@
 | [城区休憩长椅市政构件 (W8-03)](bm.wave8_w8_03_fu_bench.md) `bm.wave8_w8_03_fu_bench` | 建筑模块 | v1 | main 已上线 | main / 默认 | 524 / 123 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [现代裙楼与悬挑阳台构件 (W8-04)](bm.wave8_w8_04_new_podium_balcony.md) `bm.wave8_w8_04_new_podium_balcony` | 建筑模块 | v1 | main 已上线 | main / 默认 | 406 / 95 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [高层屋顶装饰冠构架 (W8-05)](bm.wave8_w8_05_new_roof_crown.md) `bm.wave8_w8_05_new_roof_crown` | 建筑模块 | v1 | main 已上线 | main / 默认 | 312 / 73 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
+| [白蜡](ve.baila.md) `ve.baila` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree 已替代) | 350 / 24 | —（已由 ProcThreeTree ve_baila.glb / ve.pv2_baila 实装上线） |
 | [法桐/悬铃木](ve.fatong.md) `ve.fatong` | 树木 | v1 | main 已上线 | main / 默认 | 900 / 40 | — |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree 已上 main) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
+| [大叶女贞(常绿乔木)](ve.nvzhen_tree.md) `ve.nvzhen_tree` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree 已替代) | 350 / 24 | —（已由 ProcThreeTree ve_nvzhen_tree.glb / ve.pv2_nvzhen_tree 实装上线） |
 | [parkveg v2 白蜡](ve.pv2_baila.md) `ve.pv2_baila` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [parkveg v2 垂柳](ve.pv2_chuiliu.md) `ve.pv2_chuiliu` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [parkveg v2 法桐](ve.pv2_fatong.md) `ve.pv2_fatong` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 2284 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
@@ -171,6 +174,7 @@
 | [运城路面贴花 RGBA 图集（AI）](tex.ground_decals_ai.md) `tex.ground_decals_ai` | 纹理图集 | v1 | main 已上线 | main / 默认开 (?yctex=0 关) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [街道材质图集](tex.kit.md) `tex.kit` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
 | [街道做旧 Trim Sheet（webp）](tex.kit_trim_v1.md) `tex.kit_trim_v1` | 纹理图集 | v1 | main 已上线 | main / 默认开 (?s3=0 关) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [Trim 条带图集](tex.trim.md) `tex.trim` | 纹理图集 | v1 | main 已上线 | main / 默认开 (?trim=0 关) | — | —（14 槽运城做旧条带图集已合入 main） |
 | [parkveg 共享树皮（c/n）](tex.veg_bark.md) `tex.veg_bark` | 纹理图集 | v1 | main 已上线 | main / 默认开 (?pveg=0 关) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [雨雪雾光晕 RGBA 精灵图集（AI）](tex.weather_vfx_ai.md) `tex.weather_vfx_ai` | 纹理图集 | v1 | main 已上线 | main / 默认开 (?yctex=0 关) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [10D 运城商圈办公盬街夜景 4x4 室内视差图集](tex.window_interior_10d_comm.md) `tex.window_interior_10d_comm` | 纹理图集 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / ?iwin10d=0 关闭 | — | 按白昼反光效果评估是否联动日间图集 |
@@ -183,25 +187,21 @@
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v4 | main 已上线 | main / 默认开 (?rd5=0 关) | — | 默认开评估 (12-shot 无破坏 + 用户眼看) ; 封条 R5+ |
 | [道路标线](mat.road_marks.md) `mat.road_marks` | 道路 | v2 | main 已上线 | main / 默认开 (?rd3=0 关) | — | road-3 亮度中性封条 |
 | [运城 3D 高架桥与立交路灯系统](rd.viaducts_3d.md) `rd.viaducts_3d` | 道路 | v3 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开（?via=0 回退） | 策略 分段程序化网格流式装配 + InstancedMesh 桥灯与光斑 | 2060S p2_02 实拍确认桥面光斑朝向正确且草坪零漏光 |
+| [非机动车道](xs.bike.md) `xs.bike` | 道路断面 | v1 | main 已上线 | main / 默认开 (?xsec=0 关) | per_2m 2 | —（已合入 main 并通过单测） |
 | [中心线/双黄线](xs.centre_line.md) `xs.centre_line` | 道路断面 | v1 | main 已上线 | main / 默认 | — | — |
 | [建筑前区铺装](xs.forecourt.md) `xs.forecourt` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [路缘石](xs.kerb.md) `xs.kerb` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 6 | — |
 | [机动车道](xs.lane.md) `xs.lane` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [中央分隔带(硬质)](xs.median.md) `xs.median` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
+| [中央分车绿带](xs.median_green.md) `xs.median_green` | 道路断面 | v1 | main 已上线 | main / 默认开 (?xsec=0 关) | per_2m 2 | —（已合入 main 并通过单测） |
+| [步行街整铺](xs.paving_ped.md) `xs.paving_ped` | 道路断面 | v1 | main 已上线 | main / 默认开 (?xsec=0 关) | per_2m 2 | —（已合入 main 并通过单测） |
+| [两侧分车带(机非隔离带)](xs.side_sep.md) `xs.side_sep` | 道路断面 | v1 | main 已上线 | main / 默认开 (?xsec=0 关) | per_2m 2 | —（已合入 main 并通过单测） |
 | [盲道](xs.tactile.md) `xs.tactile` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [树池](xs.tree_pit.md) `xs.tree_pit` | 道路断面 | v1 | main 已上线 | main / 默认 | 482 / 2 | — |
 | [人行道(透水砖)](xs.walk.md) `xs.walk` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 45000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
 | [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 38000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
-| [墙段转角规则](bm.corner_run.md) `bm.corner_run` | 建筑模块 | v1 | 缺口 | — / 默认 | — | kit-2 后续轮 |
-| [白蜡](ve.baila.md) `ve.baila` | 树木 | v1 | 缺口 | — / 默认 | 350 / 24 | kit-2 后续轮 |
-| [大叶女贞(常绿乔木)](ve.nvzhen_tree.md) `ve.nvzhen_tree` | 树木 | v1 | 缺口 | — / 默认 | 350 / 24 | kit-2 后续轮 |
 | [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v2 | 缺口 | stab-1 / —（文件已撤出） | — | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
-| [Trim 条带图集](tex.trim.md) `tex.trim` | 纹理图集 | v0 | 缺口 | — / 默认 | — | kit-3 trim.py |
-| [非机动车道](xs.bike.md) `xs.bike` | 道路断面 | v1 | 缺口 | — / 默认 | per_2m 2 | kit-2 后续轮 |
-| [中央分车绿带](xs.median_green.md) `xs.median_green` | 道路断面 | v1 | 缺口 | — / 默认 | per_2m 2 | kit-2 后续轮 |
-| [步行街整铺](xs.paving_ped.md) `xs.paving_ped` | 道路断面 | v1 | 缺口 | — / 默认 | per_2m 2 | kit-2 后续轮 |
-| [两侧分车带(机非隔离带)](xs.side_sep.md) `xs.side_sep` | 道路断面 | v1 | 缺口 | — / 默认 | per_2m 2 | kit-2 后续轮 |
 
 ## 已撤出（17）
 

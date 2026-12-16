@@ -1,9 +1,9 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-16 CST (main@1079a17 台账对齐)",
+  "updated": "2026-12-16 CST (main@62517d9 销号8项已落地假缺口)",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
-    "main": "1079a17",
+    "main": "62517d9",
     "kit_manifest": "tools/kit/kit.json @ kit-2 e4fa925 (48 pieces)"
   },
   "statuses": {
@@ -508,12 +508,17 @@
       "zh": "中央分车绿带",
       "category": "道路断面",
       "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
+      "status": "live_main",
+      "branch": "main",
+      "commit": "62517d9",
+      "flag": "默认开 (?xsec=0 关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/xsec_kit.js",
+          "functions": []
+        }
+      ],
       "impl_note": "saltlake.js 七彩 median uses M2 hedge cards — not on city streets",
       "tris": {
         "hi": null,
@@ -564,21 +569,32 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "62517d9",
+          "what": "台账核验转正为 live_main（代码/模型已在 main 上线并过测）"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "—（已合入 main 并通过单测）"
     },
     {
       "id": "xs.side_sep",
       "zh": "两侧分车带(机非隔离带)",
       "category": "道路断面",
       "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
+      "status": "live_main",
+      "branch": "main",
+      "commit": "62517d9",
+      "flag": "默认开 (?xsec=0 关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/xsec_kit.js",
+          "functions": []
+        }
+      ],
       "impl_note": "—",
       "tris": {
         "hi": null,
@@ -628,21 +644,32 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "62517d9",
+          "what": "台账核验转正为 live_main（代码/模型已在 main 上线并过测）"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "—（已合入 main 并通过单测）"
     },
     {
       "id": "xs.bike",
       "zh": "非机动车道",
       "category": "道路断面",
       "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
+      "status": "live_main",
+      "branch": "main",
+      "commit": "62517d9",
+      "flag": "默认开 (?xsec=0 关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/xsec_kit.js",
+          "functions": []
+        }
+      ],
       "impl_note": "reuse xs.lane ribbon + edge line",
       "tris": {
         "hi": null,
@@ -692,9 +719,15 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "62517d9",
+          "what": "台账核验转正为 live_main（代码/模型已在 main 上线并过测）"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "—（已合入 main 并通过单测）"
     },
     {
       "id": "xs.tree_pit",
@@ -771,12 +804,17 @@
       "zh": "步行街整铺",
       "category": "道路断面",
       "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
+      "status": "live_main",
+      "branch": "main",
+      "commit": "62517d9",
+      "flag": "默认开 (?xsec=0 关)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/xsec_kit.js",
+          "functions": []
+        }
+      ],
       "impl_note": "钟楼广场/盬街 use roads.js + large_grey_tiles",
       "tris": {
         "hi": null,
@@ -826,9 +864,15 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "62517d9",
+          "what": "台账核验转正为 live_main（代码/模型已在 main 上线并过测）"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "—（已合入 main 并通过单测）"
     },
     {
       "id": "fu.lamp_cobra",
@@ -2896,12 +2940,17 @@
       "zh": "墙段转角规则",
       "category": "建筑模块",
       "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
+      "status": "live_main",
+      "branch": "main",
+      "commit": "62517d9",
+      "flag": "默认开",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/src/modules/corner_run.js",
+          "functions": []
+        }
+      ],
       "impl_note": "skill A6 (streets-gl WallsBuilder rule), not in code",
       "tris": {
         "hi": null,
@@ -2943,9 +2992,15 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "62517d9",
+          "what": "台账核验转正为 live_main（代码/模型已在 main 上线并过测）"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "—（已合入 main 并通过单测）"
     },
     {
       "id": "bm.burglar_bar",
@@ -3393,12 +3448,21 @@
       "zh": "白蜡",
       "category": "树木",
       "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
+      "status": "live_main",
+      "branch": "main",
+      "commit": "62517d9",
+      "flag": "默认开 (?pveg=0 关; ProcThreeTree 已替代)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_baila.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
       "impl_note": "M2 preset",
       "tris": {
         "hi": 350,
@@ -3449,9 +3513,15 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "62517d9",
+          "what": "台账核验转正为 live_main（代码/模型已在 main 上线并过测）"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "—（已由 ProcThreeTree ve_baila.glb / ve.pv2_baila 实装上线）"
     },
     {
       "id": "ve.fatong",
@@ -3523,12 +3593,21 @@
       "zh": "大叶女贞(常绿乔木)",
       "category": "树木",
       "version": "v1",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
-      "sources": [],
+      "status": "live_main",
+      "branch": "main",
+      "commit": "62517d9",
+      "flag": "默认开 (?pveg=0 关; ProcThreeTree 已替代)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veg/ve_nvzhen_tree.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/parkveg.js",
+          "functions": []
+        }
+      ],
       "impl_note": "M2 preset",
       "tris": {
         "hi": 350,
@@ -3575,9 +3654,15 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: gap; impl = main 现有代码"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "62517d9",
+          "what": "台账核验转正为 live_main（代码/模型已在 main 上线并过测）"
         }
       ],
-      "next": "kit-2 后续轮"
+      "next": "—（已由 ProcThreeTree ve_nvzhen_tree.glb / ve.pv2_nvzhen_tree 实装上线）"
     },
     {
       "id": "ve.hedge",
@@ -4792,15 +4877,23 @@
       "id": "tex.trim",
       "zh": "Trim 条带图集",
       "category": "纹理图集",
-      "version": "v0",
-      "status": "gap",
-      "branch": null,
-      "commit": null,
-      "flag": null,
-      "live_version": null,
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "62517d9",
+      "flag": "默认开 (?trim=0 关)",
+      "live_version": "v1",
       "sources": [
         {
-          "path": "tools/kit/trim.py (计划 kit-3)",
+          "path": "app/public/tex/kit/trim_c.webp",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/kit/trim_n.webp",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/kit/trim_manifest.json",
           "functions": []
         }
       ],
@@ -4844,9 +4937,15 @@
           "date": "2026-12-06",
           "commit": "919c9f7",
           "what": "kit-1 入档"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "62517d9",
+          "what": "台账核验转正为 live_main（代码/模型已在 main 上线并过测）"
         }
       ],
-      "next": "kit-3 trim.py"
+      "next": "—（14 槽运城做旧条带图集已合入 main）"
     },
     {
       "id": "tool.lookdev.bldg",
