@@ -1,0 +1,28 @@
+name: AMap POI evidence tool tests
+on:
+  pull_request:
+    paths:
+      - 'tools/facades/fetch_amap_poi_evidence.py'
+      - 'tools/facades/match_amap_poi_candidates.py'
+      - 'tools/facades/test_fetch_amap_poi_evidence.py'
+      - 'tools/facades/test_match_amap_poi_candidates.py'
+      - 'docs/AMAP-POI-EVIDENCE.md'
+      - '.github/workflows/amap-poi-evidence-tests.yml'
+  push:
+    branches:
+      - 'feat/amap-poi-evidence-ingest-1212'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline coordinate-safety tests
+        run: |
+          python -m unittest tools.facades.test_fetch_amap_poi_evidence tools.facades.test_match_amap_poi_candidates -v
+          python tools/facades/fetch_amap_poi_evidence.py --keywords selftest --out /tmp/unused.json --selftest
