@@ -1,18 +1,21 @@
 // look-2 · wall lamps (墙灯) on lane / courtyard walls (work/look-2/RESEARCH.md B1 design §1). Own code, MIT like the repo.
 // The lanes between 小区 blocks are not OSM roads, so no street lamp ever lands there and they stayed black at night
 // (street_night). Real 运城 residential blocks light them from the walls: a small lamp over each 单元门 / every few bays.
-// Rule: on every building wall ≥ 6 m long, a station every 16 m 【估】 where
+// look-3: denser (street_night: the 30–60 m yards behind 红旗东街 stayed mostly black with 2–3 pools) — a station every 12 m (was 16),
+// facing-wall dedupe 6 m (was 10: lanes 6–10 m wide now get both walls), PC cap 12000 (was 8000; phones keep 4000); each lamp
+// also washes its own wall (lightpool.js).
+// Rule: on every building wall ≥ 6 m long, a station every 12 m 【估】 where
 //   - walking straight out from the wall, another building comes within 60 m (= the wall faces a lane or a 小区 courtyard; 板楼
 //     rows stand 30–60 m apart) before any trunk / primary / secondary / tertiary road does within 25 m (street fronts are lit
 //     by the street lamps; a back wall a few metres from the road still faces its own yard and gets lamps),
 //   - the building is ≥ 4 m tall (not a shed / kiosk).
 // Each station: furniture.js wallLamp at 3 m (one instanced part, cobra-head material: glows on the street lamps' night curve) +
 // a ground light pool (lightpool.js, the same single instanced draw). No real-time lights. Budget: the stations nearest the city
-// centre first, one per ~16 m of lane (a station within 10 m of a placed one is skipped), ≤ 8000 on PC / 4000 on phones; each
+// centre first, one per ~12 m of lane (a station within 6 m of a placed one is skipped), ≤ 12000 on PC / 4000 on phones; each
 // ≤ 24 tris near, 12 past 60 m, hidden past 500 m (a 0.2 m box is sub-pixel there; its pool, 2 tris, carries the light on).
 import { FurnKit } from './furniture.js';
 
-const SP = 16, MINLEN = 6, FACE = 60, MAJOR_CLEAR = 25, MIN_H = 4;
+const SP = 12, MINLEN = 6, FACE = 60, MAJOR_CLEAR = 25, MIN_H = 4;
 const MAJOR = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link']);
 
 const inPoly = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
@@ -52,9 +55,9 @@ export function wallLamps(root, { colGrid, CG = 50, heightAt, roads, lighting, m
     }
   }
   cand.sort((a, b) => a[4] - b[4]);
-  const cap = mobile ? 4000 : 8000, kit = new FurnKit({ name: 'walllamp', chunk: 600, shadows: false }), id = kit.item('wallLamp');
-  // one lamp per ~16 m of lane: a station within 10 m of one already placed (usually the facing wall's) is skipped
-  const DG = 10, taken = new Map(), near = (x, z) => { const gx = Math.floor(x / DG), gz = Math.floor(z / DG);
+  const cap = mobile ? 4000 : 12000, kit = new FurnKit({ name: 'walllamp', chunk: 600, shadows: false }), id = kit.item('wallLamp');
+  // one lamp per ~12 m of lane: a station within 6 m of one already placed (the facing wall's in a narrow lane) is skipped
+  const DG = 6, taken = new Map(), near = (x, z) => { const gx = Math.floor(x / DG), gz = Math.floor(z / DG);
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const [qx, qz] of taken.get((gx + dx) + ',' + (gz + dz)) || []) if ((qx - x) ** 2 + (qz - z) ** 2 < DG * DG) return true; return false; };
   let n = 0; for (const [x, z, nx, nz] of cand) { if (n >= cap) break; if (near(x, z)) continue;
     const key = Math.floor(x / DG) + ',' + Math.floor(z / DG); (taken.get(key) || taken.set(key, []).get(key)).push([x, z]);

@@ -300,9 +300,11 @@ export class FurnKit {
       }
       // look-1: every lamp this kit places lights the ground at night (lightpool.js: one instanced draw for all pools, hidden by day)
       const key = id.replace(/\W.*/, '');
-      // look-2: wall lamps too; a wall lamp's pool is centred 1.5 m out from the wall (reach − 0.15 h = 1.5 at h = 3)
+      // look-2: wall lamps too. look-3: pools centred under the head (the falloff spills behind the pole by itself); street cobras
+      // LED white, garden cobras (≤ 5 m), 宫灯 lanterns and wall lamps warm; a wall lamp also washes its wall
       if (key === 'cobra' || key === 'lantern' || key === 'wallLamp') { let o = {}; try { o = JSON.parse(id.slice(key.length) || '{}'); } catch { o = {}; }
-        const P = key === 'cobra' ? { reach: 2.45 * (o.arm ?? 1), h: o.h ?? 10.7, double: !!o.double } : key === 'wallLamp' ? { reach: 1.95, h: o.y ?? 3.0, k: 0.8 } : { reach: 1.2, h: 9.0 };
+        const P = key === 'cobra' ? { reach: 2.45 * (o.arm ?? 1), h: o.h ?? 10.7, double: !!o.double, warm: (o.h ?? 10.7) <= 5 }
+          : key === 'wallLamp' ? { reach: 1.0, h: o.y ?? 3.0, k: 0.8, warm: true, wall: true } : { reach: 1.2, h: 9.0, warm: true };
         for (const t of list) addLampPool(t[0], t[1], t[2], t[3], P); }
     }
     return this.stats;

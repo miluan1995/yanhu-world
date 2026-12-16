@@ -132,7 +132,9 @@ export function gtaoDistance(ao, camera) {
   const D = aoDistParam(); if (!ao || !(D > 0) || new URLSearchParams(location.search).get('perfd') === '0') return;
   const prev = ao._overrideVisibility.bind(ao), sp = new THREE.Sphere(), cp = new THREE.Vector3();
   ao._overrideVisibility = function () { prev(); cp.setFromMatrixPosition(camera.matrixWorld); const cache = this._visibilityCache;
-    this.scene.traverse(o => { if (!o.visible || !(o.isMesh)) return; const g = o.geometry; let r;
+    // look-3: far land (userData.aoKeep: 中条山 face / far backdrop / 30 m ridge) stays in the prepass — AtmoGrade reads this depth to
+    // exempt far land from the noon grade, and without it every face tile beyond D was graded grey (causeway_noon colour blocks)
+    this.scene.traverse(o => { if (!o.visible || !(o.isMesh) || o.userData.aoKeep) return; const g = o.geometry; let r;
       if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere); }
       sp.applyMatrix4(o.matrixWorld); if (cp.distanceTo(sp.center) - sp.radius > D) { o.visible = false; cache.push(o); } }); };
 }

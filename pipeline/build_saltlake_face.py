@@ -115,11 +115,11 @@ C = np.where((cls == 80)[..., None] & (e < 30)[..., None], cWater, C)
 w = cl((e - 120) / 200)
 C = C + (cRidge - C) * cl(cv / 24) * 0.6 * w * (0.35 + 0.65 * low)[..., None]
 gw = cl(-cv / 24) * w
-C = C + (cGully - C) * gw * 0.7; C = C * (1 - cl(-cv / 35) * 0.45 * w)
-# two-sided hillshade (summer noon: sun high, the spurs' W and E facets both read lit; N face toward the lake)
-L1 = np.array([-0.55, 0.62, 0.2]); L1 /= np.linalg.norm(L1); L2 = np.array([0.55, 0.62, 0.2]); L2 /= np.linalg.norm(L2)
-hs = 0.5 * np.clip(nrm @ L1, 0, 1) + 0.5 * np.clip(nrm @ L2, 0, 1)
-C = C * (1 + 1.4 * w * (hs[..., None] * 1.6 - 1.0))
+# look-3: gully darkening halved (0.45 → 0.225): the app now darkens gullies by their own sky-view factor (saltlake.js horizon
+# maps, ambient only), so the bake keeps only half as occlusion-in-colour (BF3). The r6 two-sided hillshade (a fixed light baked
+# into the albedo, ×(−0.4…1.84) on facets) is removed — it was the pale-flank / dark-gully stripe pattern on the range at noon
+# (work/look-3/RESEARCH.md); the live sun + per-pixel horizon shadow light the range instead.
+C = C + (cGully - C) * gw * 0.7; C = C * (1 - cl(-cv / 35) * 0.225 * w)
 # ---- r14: lowland colour from Sentinel-2 L2A 2024-08-12 (10 m, sampled at 20 m; contains modified Copernicus Sentinel
 # data 2024). The WorldCover palette painted the lake shores as a teal 'water' band and the south-shore plain as uniform olive
 # strips; the summer stills (and S2) show a pale beige shore / salt-flat band, villages and a mixed field mosaic there.
