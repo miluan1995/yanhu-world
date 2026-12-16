@@ -22,6 +22,7 @@ import { windSway } from './modules/vegetation.js';   // cloud-1
 import { FT2, FT_NEAR, impostor, farMaterial, farColour, nearPool } from './modules/fartree.js';   // det-fartree-1: ?ftree2=1 near 国槐 + baked impostor (default off)
 import { g4On, g4Tile, g4Hook } from './modules/ground4.js';   // city-ground-g4 (M2 R0)
 import { GR5, lawnSource } from './modules/grass.js';   // veg-kit-4 (?gr5=1, needs ?g4=1): 小区 / park turf of the g4 map gets the lawn blades + mid ring
+import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
@@ -32,7 +33,7 @@ async function build(scene, { camera, base, mats }) {
   // city-plan-m1: ?plan=1 → tiles built with CITY_PLAN=1 (road class / width / cross-section, zoning, keep-outs from data/plan/,
   // data/city_p/); default off = main tiles
   const B = base + (Q.get('plan') !== '0' ? 'city_p/' : 'city/');
-  const man = await (await fetch(B + 'manifest.json')).json();
+  const man = await fetchJSON(B + 'manifest.json');
   const G4 = g4On(Q, man);   // city-ground-g4 (M2 R0): on when the tiles carry manifest.g4 (both sets do now); ?g4=0 off
   const root = new THREE.Group(); root.name = 'city'; scene.add(root);
   camera.far = Math.max(camera.far, 24000); camera.updateProjectionMatrix();
@@ -108,7 +109,7 @@ async function build(scene, { camera, base, mats }) {
   // only within 1 km (was 1.5; ?citylod1b=) — behind the camera they stay on LOD2 until you turn   // city-3: resident LOD0 byte budget
   window.__cityBusy = 0; window.__cityStats = { bytes: 0, loads: 0, lod: [0, 0, 0] };
   const fetchGLB = async (f) => { window.__cityBusy++;
-    try { const buf = await (await fetch(B + f)).arrayBuffer(); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
+    try { const buf = await fetchArrayBuffer(B + f); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
       return await new Promise((res, rej) => loader.parse(buf, B, res, rej)); } finally { window.__cityBusy--; } };
   // city-4 street detail (LOD0): roads with shader lane markings, kerbs / sidewalks / plazas (paving), water, instanced trees
   const street = streetKit(Q);
@@ -165,7 +166,7 @@ async function build(scene, { camera, base, mats }) {
   // r1b perf: the 64 LOD2 tile meshes are merged into ONE draw (world-space float copy + per-vertex tile id); a tile whose
   // LOD1/LOD0 is shown is dropped in the vertex shader (uniform mask) → 1 draw in the main pass and 1 in the mirror.
   const tiles = new Map();   // key r,c → { t, idx, cur, obj: [l0, l1], want, loading }
-  man.tiles.forEach((t, i) => tiles.set(t.r + ',' + t.c, { t, idx: i, cur: 2, obj: [null, null], want: 2, loading: false }));
+  man.tiles.forEach((t, i) => tiles.set(t.r + ',' + t.c, { t, idx: i, cur: 2, obj: [null, null], want: 2, loading: false, lodFailures: [0, 0], lodRetryAfter: [0, 0], bandFailures: 0, bandRetryAfter: 0 }));
   const l2s = await Promise.all(man.lod2.map(f => fetchGLB(f)));
   const parts = [];
   for (const g of l2s) { g.scene.updateMatrixWorld(true);
@@ -242,20 +243,23 @@ async function build(scene, { camera, base, mats }) {
       if (e.obj[e.want]) { if (e.cur !== e.want) { e.cur = e.want; show(e); } continue; }
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
       const alt = e.obj[e.want === 0 ? 1 : 0]; if (alt && e.cur !== (e.want === 0 ? 1 : 0)) { e.cur = e.want === 0 ? 1 : 0; show(e); }
-      if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
+      if (!e.loading && Date.now() >= e.lodRetryAfter[e.want] && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
         fetchGLB(e.t.files[lod]).then(async g => {
           if (G4 && lod < 2 && e.t.g4 && !e.g4tex) e.g4tex = await g4Tile(B, e.t.g4, window.__cityStats).catch(() => null);
-          const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
-          .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
+          const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s;
+          e.lodFailures[lod] = 0; e.lodRetryAfter[lod] = 0; })
+          .catch(err => { e.lodFailures[lod]++; e.lodRetryAfter[lod] = Date.now() + Math.min(30000, 1000 * (2 ** Math.min(e.lodFailures[lod] - 1, 5))); console.warn('city tile', e.t.files[lod], err); })
+          .finally(() => { e.loading = false; inflight--; }); }
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)
     if (DBA > 0) for (const [, e, v] of order) { const f = e.t.files[2]; if (!f) continue;
       const db = CP && p.y < 120 ? DBG : DBA, bw = e.want === 2 && v && e.d < db;
       if (e.band) { e.band.visible = bw && e.cur === 2; if (e.d > db + T) { root.remove(e.band); e.band.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); e.band = null; } continue; }
-      if (bw && !e.bandLoading && inflight < MAXQ && settled) { e.bandLoading = true; inflight++;
+      if (bw && !e.bandLoading && Date.now() >= e.bandRetryAfter && inflight < MAXQ && settled) { e.bandLoading = true; inflight++;
         fetchGLB(f).then(g => { const s = g.scene; s.traverse(o => { o.layers.set(LAYER); if (o.isMesh) { o.material.dispose?.(); o.material = bandMat; o.castShadow = o.receiveShadow = false; o.name = 'city-band'; } });
-          s.visible = false; root.add(s); e.band = s; window.__yhRegister?.(s); })
-          .catch(err => console.warn('city band', f, err)).finally(() => { e.bandLoading = false; inflight--; }); } }
+          s.visible = false; root.add(s); e.band = s; e.bandFailures = 0; e.bandRetryAfter = 0; window.__yhRegister?.(s); })
+          .catch(err => { e.bandFailures++; e.bandRetryAfter = Date.now() + Math.min(30000, 1000 * (2 ** Math.min(e.bandFailures - 1, 5))); console.warn('city band', f, err); })
+          .finally(() => { e.bandLoading = false; inflight--; }); } }
     const st = window.__cityStats.lod = [0, 0, 0]; for (const e of tiles.values()) st[e.cur]++;
     window.__cityStats.band = [...tiles.values()].filter(e => e.band && e.band.visible).length;
     if (CP) for (const e of tiles.values()) { const o = e.obj[0]; if (!o || !o.userData.cast) continue;
