@@ -14,7 +14,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const KIT_PREFIXES = ['W6_', 'W8_'];
 const SKIP_KIT_ARCHES = new Set(['W6_01', 'W6_03', 'W6_04']);
 const isKitPlacement = (p) => KIT_PREFIXES.some((k) => (p.arch || '').startsWith(k));
-const isLandmarkPlacement = (p) => (p.arch || '').startsWith('W7_');
+const isLandmarkPlacement = (p) => /^(W7_|LM10A_)/.test(p.arch || '');
 
 export function filterKitPlacements(placements, { includeLegacyW6 = false } = {}) {
   const list = Array.isArray(placements) ? placements : [];
@@ -216,7 +216,10 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
 
   for (const p of filterKitPlacements(placements, { includeLegacyW6 })) {
     if (isKitPlacement(p)) kitList.push(p);
-    else if (isLandmarkPlacement(p) || /^(W1|W2|W3)_/.test(p.arch || '')) coreHeroList.push(p);
+    else if ((p.arch || '').startsWith('LM10A_')) {
+      if (Math.abs(p.x) < 1600 && Math.abs(p.z) < 1600) coreHeroList.push(p);
+      else outerHeroList.push(p);
+    } else if (isLandmarkPlacement(p) || /^(W1|W2|W3)_/.test(p.arch || '')) coreHeroList.push(p);
     else outerHeroList.push(p);
   }
 
@@ -226,7 +229,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   async function fetchModels(list, { needLod1 = true, castShadow = true } = {}) {
     const files = [...new Set(list.map((p) => p.file))].filter((f) => !proto0Map.has(f));
     await Promise.all(files.map(async (file) => {
-      const lod1File = file.replace(/_hero\.glb$/, '_lod1.glb');
+      const lod1File = file.replace(/_(hero|lod0)\.glb$/, '_lod1.glb');
       const tasks = [
         loader.loadAsync(modelBase + file)
           .then((gltf) => proto0Map.set(file, prepareProto(gltf.scene, { castShadow })))
