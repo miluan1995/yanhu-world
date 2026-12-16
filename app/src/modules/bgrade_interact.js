@@ -286,8 +286,11 @@ export function initBGradeInteract({
 
   const protoCache = new Map();
   const protoPending = new Map();
-  // Both static PBR exterior vehicles have been rebuilt as self-authored license-free metric GLBs (tools/assets/build_gap_glbs.py).
-  const WITHDRAWN = new Set();
+  // stab-1: Hunyuan3D-2.1 outputs (Muse 任务6; confirmed by asset-audit-1213) withdrawn from the repo for licence reasons.
+  // Their slots load nothing (no fetch, so no 404, no throw); the spawn* callers already return on a null proto.
+  const WITHDRAWN = new Set([
+    'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb', 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb',
+  ]);
   function loadProto(relPath) {
     if (WITHDRAWN.has(relPath)) return Promise.resolve(null);
     if (protoCache.has(relPath)) return Promise.resolve(protoCache.get(relPath));
@@ -895,7 +898,7 @@ export function initBGradeInteract({
           c.road
         );
       } else {
-        spawnSlopeVehicle(c.key, 'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 1.0, 2.6, 1.0);
+        spawnSlopeVehicle(c.key, 'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 5.2, 2.6, 1.0);
       }
     }
 
@@ -918,7 +921,7 @@ export function initBGradeInteract({
           c.road
         );
       } else {
-        spawnSlopeVehicle(c.key, 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 1.0, 1.35, 0.78);
+        spawnSlopeVehicle(c.key, 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 2.35, 1.35, 0.78);
       }
     }
 

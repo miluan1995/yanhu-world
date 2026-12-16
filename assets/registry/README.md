@@ -4,7 +4,7 @@
 
 按类别: 建筑模块 47 · 小摆件 32 · 特色建筑 22 · 纹理图集 22 · 树木 18 · 道路断面 12 · 公共载具 11 · 地面 5 · 行人 4 · 道路 3 · 天空 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 156 · 仅分支 24 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 153 · 仅分支 24 · 缺口 3 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -46,11 +46,9 @@
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | main 上 flag 后（默认关） | main / ?sky2=1 (默认关; 实验大气 LUT) | — | F1 s2apfix gate |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2 | main 已上线 | main / 默认开 (?bgrade=0 关) | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
-| [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v3 | main 已上线 | main / 默认开（?sl=1 静态车队） | 968 / ? | — |
 | [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v1 | main 已上线 | main / 默认开 (?veh=0 关) | 668 / ? | I2 骑行/解锁 (解锁卡、头盔、P点还车); v2 真实小蓝网格 (保留 presets.js 尺寸 + seat_/entry_ empties) |
 | [家用三厢轿车](veh.sedan_family.md) `veh.sedan_family` | 公共载具 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 3640 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2 | main 已上线 | main / 默认开 (?bgrade=0 关) | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
-| [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v3 | main 已上线 | main / 默认开（?sl=1 静态车队） | 676 / ? | — |
 | [共享电驴 小蓝 v2](veh.xiaolan_v2.md) `veh.xiaolan_v2` | 公共载具 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 1428 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [盐滩/堤坝地面](env.saltflat.md) `env.saltflat` | 地面 | v1 | main 已上线 | main / 默认 | — | — |
 | [裸土（规划地面）](mat.bare_soil.md) `mat.bare_soil` | 地面 | v2 | main 已上线 | main / 默认开 (?g4=0 关) | — | R2: 农田（FARM crop_strip 在三种材质里没有对应物）; 实拍照片复核颜色 |
@@ -148,7 +146,6 @@
 | [parkveg v2 银杏](ve.pv2_yinxing.md) `ve.pv2_yinxing` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v3 | main 已上线 | main / 默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移 | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |
 | [运城盐湖国际机场航站楼（可步入出发大厅）](lm.airport.md) `lm.airport` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 26308 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
-| [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v3 | main 已上线 | main / 默认开（?glb=0 回退程序化） | 7232 / ? | — |
 | [运城博物馆（可步入室内外一体）](lm.museum.md) `lm.museum` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 56392 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [南风广场主雕塑](lm.nanfeng.md) `lm.nanfeng` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 5396 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城北站（可步入室内外一体）](lm.north_station.md) `lm.north_station` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 43664 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
@@ -201,6 +198,9 @@
 | [盲道](xs.tactile.md) `xs.tactile` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [树池](xs.tree_pit.md) `xs.tree_pit` | 道路断面 | v1 | main 已上线 | main / 默认 | 482 / 2 | — |
 | [人行道(透水砖)](xs.walk.md) `xs.walk` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
+| [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 45000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
+| [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 38000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
+| [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v2 | 缺口 | stab-1 / —（文件已撤出） | — | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
 
 ## 已撤出（18）
 

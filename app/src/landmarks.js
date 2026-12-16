@@ -60,7 +60,7 @@ function placeGLB(scene, L, file, onReady) {
     scene.add(root); onReady && onReady(root);
     // bake-2 (default on since bake-8; ?bake=0 / ?lm=0 / ?lmzl=0 off): Blender/OptiX AO bake replaces the shipped TEXCOORD_1 aoMap (src/lightmap.js)
     const q = new URLSearchParams(location.search);
-    if ((file === 'zhonglou.glb' || file === 'zhonglou_plaza.glb') && q.get('bake') !== '0' && q.get('lm') !== '0' && q.get('lmzl') !== '0') { window.__yhPending++;
+    if (q.get('bake') !== '0' && q.get('lm') !== '0' && q.get('lmzl') !== '0') { window.__yhPending++;
       import('./lightmap.js').then(m => m.applyZhonglouLm(root, file, THREE, MODELS + 'lm/')).catch(e => console.warn('zhonglou lm failed', e))
         .finally(() => { window.__yhPending--; }); }
     done();
@@ -117,9 +117,7 @@ export async function buildLandmarks(scene, list, renderer) {
         const pz = await (await fetch(MODELS + 'zhonglou_plaza.json')).json();
         for (const b of pz.blocks) col.push(colRec(b.p.map(([x, z]) => toWorld(L, x, z)), L.y + b.h));
       } catch (e) { console.warn('plaza collision json missing', e); }
-      // Self-authored procedural PBR Gulou GLB (tools/assets/build_gap_glbs.py) replaces placeholder & hooks towerNight
-    } else if (L.kind === 'gulou' && useGLB) {
-      placeGLB(scene, L, 'landmarks/lm_gulou_yuncheng_pbr.glb', (root) => { scene.remove(t.group); L.glb = true; L.setNight = towerNight(scene, L, root); });
+      // stab-1: lm_gulou_yuncheng_pbr.glb (Hunyuan3D-2.1, Muse 任务6) withdrawn; 鼓楼 keeps the procedural model, as at 7af3c03
     }
   }
   return col;
