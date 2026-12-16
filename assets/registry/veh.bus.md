@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 公共载具 |
 | 最新版本 | **v2** |
-| 状态 | main 已上线 (`live_main`) |
+| 状态 | main 上 flag 后（默认关） (`live_flag`) |
 | main 上版本 | v2 |
 | 分支 / 提交 | main / b2f8558 |
-| 开关 | ?sl=1 |
+| 开关 | ?sl=1&bgrade=1 (默认关, stab-1) |
 | 面数 hi / lo | 12000 / ? |
 | draws | 14 |
 | LOD 距离 (m) | — |
@@ -40,6 +40,7 @@
 - 参考: REF.md 公交 19 张 (4 张 © chinabuses 仅本地); BLUEPRINTS.md; 大运无客车外观专利 (PATENTS.md)
 
 ## 已知缺口
+- 【待核】b_grade GLB 来源：Blender 5.3 多部件，无原始 .blend；未见 Hunyuan 证据
 - 待接入真实公交线路巡航与报站
 
 ## 历史

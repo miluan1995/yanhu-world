@@ -18,8 +18,7 @@
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-const _IS_SHOT = !!(Q.get('cam') || Q.get('lookdev') || Q.get('shot'));
-const _WANT_RD5 = _IS_SHOT ? Q.get('rd5') === '1' : Q.get('rd5') !== '0';
+const _WANT_RD5 = Q.get('rd5') !== '0';   // a1-one-view: main's player default
 export const RD5 = _WANT_RD5 ? {
   size: 256, tile: 1.0,                                   // texels, metres per repeat
   tier: Q.get('rd5t') || ((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 'iq' : 'hex'),

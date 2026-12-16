@@ -11,7 +11,7 @@ export const SPOTS = {
   platform: {
     name: '盐湖大道 · 圆形观景台',
     desc: '七彩盐池与天空之镜黄金观景点',
-    wx: 1953.2, wz: 2561.2, yaw: 2.35,
+    wx: 1946.42, wz: 2565.34, yaw: 2.122,
     needSl: true,
   },
   rainbow: {

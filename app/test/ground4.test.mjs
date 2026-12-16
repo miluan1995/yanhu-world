@@ -9,10 +9,12 @@ import { g4On } from '../src/modules/ground4.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const N0_G4_PNG = path.join(ROOT, 'app', 'public', 'data', 'n0_g4.png');
 
-test('g4On respects ?g4=0 override, review camera gating, and manifest.g4 presence', () => {
+test('g4On: on by default (main player path), ?g4=0 off, review cameras change nothing, needs manifest.g4', () => {
+  // a1-one-view: one default for players and review cameras
   assert.equal(g4On(new URLSearchParams('sl=1'), { g4: true }), true);
+  assert.equal(g4On(new URLSearchParams('sl=1&g4=1'), { g4: true }), true);
   assert.equal(g4On(new URLSearchParams('g4=0&sl=1'), { g4: true }), false);
-  assert.equal(g4On(new URLSearchParams('sl=1&cam=1,2,3'), { g4: true }), false);
+  assert.equal(g4On(new URLSearchParams('sl=1&cam=1,2,3'), { g4: true }), true);
   assert.equal(g4On(new URLSearchParams('sl=1&cam=1,2,3&g4=1'), { g4: true }), true);
   assert.equal(g4On(new URLSearchParams(''), { g4: false }), false);
   assert.equal(g4On(new URLSearchParams(''), {}), false);

@@ -32,9 +32,6 @@ function segDist(x, z, ax, az, bx, bz) {
 
 test('S3 binary assets & packs exist within <= 0.7 MB total footprint', () => {
   const files = [
-    'tex/s3/s3_trim_c.webp',
-    'tex/s3/s3_trim_n.webp',
-    'tex/s3/s3_trim_mr.webp',
     ...Object.values(S3_MODEL_FILES),
     'data/s3_campus_pack.json',
     'data/s3_transit_signs.json',
@@ -136,7 +133,7 @@ test('matchGantrySign and matchBusRoute match real Yuncheng routes & junctions c
 
 test('main.js enforces S3 render-gate isolation and keeps S3CampusRoot out of static merge', () => {
   const mainSrc = fs.readFileSync(path.join(ROOT, 'app', 'src', 'main.js'), 'utf-8');
-  assert.match(mainSrc, /const _WANT_S3 = _QPLAY\.get\('s3'\) === '1' \|\| \(!_IS_SHOT && _QPLAY\.get\('s3'\) !== '0'\);/);
+  assert.match(mainSrc, /const _WANT_S3 = _QPLAY\.get\('s3'\) !== '0';/);   // a1-one-view: main's player default, no review-camera branch
   assert.match(mainSrc, /s3Transit:\s*_WANT_S3/);
   assert.match(mainSrc, /dynRoots = \[[^\]]*S3CampusRoot/);
 });

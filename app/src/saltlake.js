@@ -1921,7 +1921,6 @@ async function build(scene, ctx) {
   // only active with ?sl=1 and is a proposal to move there.
   let cuDeck = null;
   if (Q.get('slc') !== '0') {
-    const _IS_SHOT_SL = !!(Q.get('shot') || Q.get('cam') || Q.get('lookdev'));
     const S = 256, a = new Uint8Array(S * S * 4); let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     const oct = [[4, 0.5], [8, 0.25], [16, 0.14], [32, 0.07], [64, 0.04]].map(([f, w]) => { const g = new Float32Array(f * f); for (let i = 0; i < g.length; i++) g[i] = rnd(); return [f, w, g]; });
     const sm = (t) => t * t * (3 - 2 * t), cover = +(Q.get('cloud') || 0.55), CSOFT = +(Q.get('cloudsoft') || 0.3);   // r8 c1: .45/.18 → .55/.3 (FLIP neutral, more cloud in the basin mirror like the target)   // r8: ?cloudsoft= edge width of the deck mask
@@ -1938,24 +1937,20 @@ async function build(scene, ctx) {
     // r3: real cumulus sits in clearer air than the ground haze: with the scene fog (15 km visibility) the deck was
     // fog-grey beyond ~5 km, so the low sky band and its reflection in the west/east lake had no clouds (?cloudfog=)
     cm.onBeforeCompile = (sh) => { sh.uniforms.uCF = { value: +(Q.get('cloudfog') ?? 0.15) };
-      if (!_IS_SHOT_SL) {
-        sh.vertexShader = 'varying vec2 vCuLoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCuLoc = position.xy / ' + (SZ * 0.5).toFixed(1) + ';');
-        sh.fragmentShader = 'varying vec2 vCuLoc;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= 1.0 - smoothstep(0.45, 0.96, length(vCuLoc));');
-      }
+      sh.vertexShader = 'varying vec2 vCuLoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCuLoc = position.xy / ' + (SZ * 0.5).toFixed(1) + ';');
+      sh.fragmentShader = 'varying vec2 vCuLoc;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= 1.0 - smoothstep(0.45, 0.96, length(vCuLoc));');
       sh.fragmentShader = 'uniform float uCF;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + ' float fogFactor = 1.0 - exp( - fogDensity * uCF * vFogDepth );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n' + S2_POST + '#endif'); };
     cm.userData.hooks = ['slcloud'];
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), cm); cloud.rotation.x = -Math.PI / 2; cloud.position.set(1800, 1800, 2400); cloud.renderOrder = -1;
     cloud.castShadow = false; cloud.receiveShadow = false; root.add(cloud);
     // underside brightness: tie the emissive to the sun so the deck reads white at noon and warm-dim at dusk
     const tickC = () => { const L = ctx.lighting; t.offset.set(-WIND.drift.x / 9000, WIND.drift.y / 9000);   // cloud-1: deck drifts with the wind
-      if (!_IS_SHOT_SL) {
-        const wZ = THREE.MathUtils.smoothstep(camera.position.z, 900, 1800);
-        cm.opacity = wZ;
-        cloud.visible = wZ > 0.01;
-      }
+      const wZ = THREE.MathUtils.smoothstep(camera.position.z, 900, 1800);
+      cm.opacity = wZ;
+      cloud.visible = wZ > 0.01;
       if (L && L.sunI !== undefined) {
         cm.emissive.copy(L.sunCol || cm.emissive);
-        cm.emissiveIntensity = (!_IS_SHOT_SL && L.sunI < 0.05) ? 0 : (+(Q.get('cloudE') || 0.4)) * L.sunI + 0.02;
+        cm.emissiveIntensity = (L.sunI < 0.05) ? 0 : (+(Q.get('cloudE') || 0.4)) * L.sunI + 0.02;
       }
       requestAnimationFrame(tickC); };
     requestAnimationFrame(tickC);
@@ -1965,7 +1960,12 @@ async function build(scene, ctx) {
   // Instanced cylindrical billboards (yaw toward the camera only, so the planar-mirror camera — same x/z — sees the same
   // cloud flipped, as a real reflection), 2×2 procedural atlas, 36 clouds on a 7–28 km ring, bases 1.4–2.1 km above the lake
   // 【估 cover/sizes】; fogged by the shared height haze (clear air at cloud height). ?cu=0 off, ?cun= count, ?cubk= brightness.
-  if (Q.get('cu') !== '0') try {
+  // a1b-defaults (= cloud-deck-1 7ae9043; user 12-07 22:50「体积云看着突兀」): cumulus towers (volumetric vcloud.js AND the r9 sprites) OFF
+  // by default. ?cuq=1|2|3 volumetric tier, ?cuq=0 sprites, ?cu=1 old default tier. Off → no cumulus mesh, cloud-shadow strength 0
+  // with a 1×1 black map bound (YH_CUSH never null). Flat deck (?slc) unchanged.
+  const CU_ON = Q.get('cu') !== '0' && (Q.get('cuq') !== null || Q.get('cu') === '1');
+  if (!CU_ON) { const z = new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat, THREE.UnsignedByteType); z.needsUpdate = true; CUSH.map.value = z; CUSH.sh.value.x = 0; }
+  if (CU_ON) try {
     const n = +(Q.get('cun') || 80), CUW = +(Q.get('cuw') || 0.55),   // r8 c3: 36 × 1 → 80 × .55 (target: many small cumulus over the ridge; FLIP neutral)
       atlasF = () => cumulusAtlas();   // r8: ?cuw= cloud size ×   // r10: built only for the sprite path
     const pg = new THREE.PlaneGeometry(1, 0.5); pg.translate(0, 0.25, 0);

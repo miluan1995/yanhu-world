@@ -223,8 +223,7 @@ function hedgeBand(A, pts, F, o0, o1, baseLift, H, mask, keep) {
 export function buildSurfaces(K, H) {
   const A = new Acc();
   const _xsecQ = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
-  const _xsecShot = !!(_xsecQ && (_xsecQ.get('cam') || _xsecQ.get('lookdev') || _xsecQ.get('shot')));
-  const XSEC_ON = !_xsecQ ? true : (_xsecShot ? _xsecQ.get('xsec') === '1' : _xsecQ.get('xsec') !== '0');
+  const XSEC_ON = !_xsecQ ? true : _xsecQ.get('xsec') !== '0';   // a1-one-view: main's player default
   for (const r of K) {
     const pts = resample(r.p, 2), F = frames(pts), hw = r.w / 2, lift = 0.04 + r.w / 1000, sw = r.sw, top = lift + 0.15, n = pts.length, Ly = layout(r, n);
     const eP = Ly.e[0], eM = Ly.e[1], negM = eM.map(v => -v), kp = layoutKeep(Ly, n);

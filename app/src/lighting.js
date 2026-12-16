@@ -87,7 +87,7 @@ const GradeShader = {
     }` };
 const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
-const QS = new URLSearchParams(location.search), _IS_SHOT = !!(QS.get('cam') || QS.get('lookdev') || QS.get('shot')), SL = _IS_SHOT ? QS.get('sl') === '1' : QS.get('sl') !== '0';
+const QS = new URLSearchParams(location.search), SL = QS.get('sl') !== '0';
 // r4 picks (runs sA/sB/sC/V1/V2/xE/xN/xV, see work notes): haze .8, horizon band .7, view gain 3.5 on the anti-solar side,
 // exposure 1.1, grade saturation 1.25 (platform sat .35 → target .18)
 // r7: hero day = the causeway target (user rule; platform/junction stills are a hazier day — live haze now comes from the AOD,
@@ -96,7 +96,7 @@ const QS = new URLSearchParams(location.search), _IS_SHOT = !!(QS.get('cam') || 
 const SL_SKY = { cy: 0.6, hz: 0.2, hzn: 0.1, hzng: 1.0, zl: 1, view: 3.5, shoulder: 0.75, expo: 1.1, sat: 1.25 };
 // r2 exposure: noon frames measured ~20 % darker than the targets (p50 100 vs 123). EXPO scales the metered
 // exposure (0.72 before r2); ?expo= to override. Salt-lake strip gets its own default (bright summer haze-free day).
-const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : (_IS_SHOT ? 0.72 : 0.96)));
+const EXPO = +(QS.get('expo') || (SL ? SL_SKY.expo : 0.96));   // a1-one-view: main's player value
 const GRADE = QS.get('grade') ? QS.get('grade') !== '0' : SL;   // r2: on for the salt-lake strip; city opt-in (?grade=1) until it is validated there
 // r4 salt-lake sky defaults (pale hazy summer blue, white-grey horizon); ?skyhz= ?skyhzn= ?skyhzng= override
 const SUNMODE = new URLSearchParams(location.search).get('sun') || 'csm';      // pass 2 A/B: csm | sunlight (r187 SunLight)
@@ -303,18 +303,18 @@ export class Lighting {
     // reference, not in repo); Preetham + haze still read deep navy at the zenith and blue at the horizon. skyHzn lifts
     // the low sky toward a white-grey of the zenith's own brightness × skyHznG (0 = r3 look). The fog colour is metered
     // from this band, so the distant shore/city veil follows. City keeps 0.
-    u.skyHzn = { value: SKYP1 ? 0 : +(QS.get('skyhzn') ?? (SL ? SL_SKY.hzn : (_IS_SHOT ? 0 : 0.1))) };
+    u.skyHzn = { value: SKYP1 ? 0 : +(QS.get('skyhzn') ?? (SL ? SL_SKY.hzn : 0.1)) };   // a1-one-view: main's player value
     u.skyHznG = { value: +(QS.get('skyhzng') ?? SL_SKY.hzng) };
     // r4: zenith lift (upper sky × skyZL relative to the horizon: the hazy reference sky is nearly flat in brightness, the
     // Preetham zenith ~3× darker) and a view-only gain skyView on the visible sky + its mirror image; the env/IBL capture
     // runs with skyView = 1 so ambient light stays calibrated to the irradiance table (?skyzl= ?skyview=)
     u.skyZL = { value: +(QS.get('skyzl') ?? (SL ? SL_SKY.zl : 1)) };
-    u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : (_IS_SHOT ? 1 : 2.6))) };
+    u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : 2.6)) };   // a1-one-view: main's player value
     this._baseSkyView = u.skyView.value; this._baseSkyHzn = u.skyHzn.value;
-    this.nightFill = !_IS_SHOT ? new THREE.HemisphereLight(0x88a8dc, 0x3c4556, 0) : null;
-    if (this.nightFill) scene.add(this.nightFill);
-    this.nightMoon = !_IS_SHOT ? new THREE.DirectionalLight(0x9ab8e8, 0) : null;
-    if (this.nightMoon) { this.nightMoon.position.set(-40, 70, 50); scene.add(this.nightMoon); }
+    this.nightFill = new THREE.HemisphereLight(0x88a8dc, 0x3c4556, 0);
+    scene.add(this.nightFill);
+    this.nightMoon = new THREE.DirectionalLight(0x9ab8e8, 0);
+    this.nightMoon.position.set(-40, 70, 50); scene.add(this.nightMoon);
     // r8 (?skycy=, 0 = r7): the causeway hero still's open sky is a deep cyan (sRGB 37/182/211, hue 190°) where Preetham +
     // haze gives a lavender-blue (122/169/206, hue 206°): the target camera's polariser / white balance strips red from the
     // blue sky. View-only like skyView (the env/IBL capture runs with 0, so ambient light is not tinted); its mirror image
@@ -489,12 +489,10 @@ export class Lighting {
     let T = P.T, hzv = this.hz0 ?? (this.hz0 = this.su.skyHaze.value);
     if (wx.aod != null && isFinite(wx.aod)) { const a = Math.max(wx.aod, 0.02); T = THREE.MathUtils.clamp(P.T * Math.sqrt(a / 0.25), 4, 22);
       hzv = THREE.MathUtils.clamp(this.hz0 + 0.7 * (a - 0.25), 0, 1); }
-    const nightK = !_IS_SHOT ? THREE.MathUtils.smoothstep(-el, 0, 8) : 0;
+    const nightK = THREE.MathUtils.smoothstep(-el, 0, 8);
     this.su.skyHaze.value = hzv * (1 - nightK);
-    if (!_IS_SHOT) {
-      this.su.skyHzn.value = this._baseSkyHzn * (1 - nightK);
-      this.su.skyView.value = THREE.MathUtils.lerp(this._baseSkyView, 1.0, nightK);
-    }
+    this.su.skyHzn.value = this._baseSkyHzn * (1 - nightK);
+    this.su.skyView.value = THREE.MathUtils.lerp(this._baseSkyView, 1.0, nightK);
     this.su.rayleigh.value = P.R + oc * 2; this.su.turbidity.value = T + oc * 8;
     if (this.su.cloudCoverage) this.su.cloudCoverage.value = (P.cc + oc * 0.7) * (1 - nightK);
 
@@ -523,7 +521,7 @@ export class Lighting {
     const maxExp = (!QS.get('shot') && el < -1) ? THREE.MathUtils.lerp(40, 9.5, THREE.MathUtils.smoothstep(-el, 1, 8)) : 40;
     const wantExp = Math.min(EXPO * Math.PI / Eeff, maxExp);   // pass-1: 0.62 → 0.72; non-shot night capped to prevent blow-out
     // While async sky/env PBO calibration is in flight (e.g. day->night click), hold previous exposure so daytime envRT is never multiplied by night exposure
-    if (!_IS_SHOT && this._calBusy && this._calExp !== undefined && wantExp > this._calExp * 1.35) {
+    if (this._calBusy && this._calExp !== undefined && wantExp > this._calExp * 1.35) {
       this.exposure = this._calExp;
     } else {
       this.exposure = wantExp;
@@ -548,7 +546,7 @@ export class Lighting {
     // grade strength follows daylight: low sun is already warm and saturated, the full day push turned dusk mustard (r2)
     if (this.grade) { const w = THREE.MathUtils.smoothstep(el, 3, 20), g = this.grade.uniforms, B = this.gradeBase;
       g.sat.value = 1 + (B.sat - 1) * (0.25 + 0.75 * w); g.vib.value = B.vib * w; g.olive.value = B.olive * w;
-      if (!_IS_SHOT) g.lift.value = THREE.MathUtils.lerp(0.035, 0.004, nightK); }
+      g.lift.value = THREE.MathUtils.lerp(0.035, 0.004, nightK); }
     // atmo-grade-2: the AtmoGrade fit is a noon salt-lake look (8 屿境 pairs). In the city it drained the sky/facades (citywide
     // sat .25 → .16) and at dusk it washed out the warm light (sat .23 → .14), so its strength follows the camera into the
     // salt-lake band (z 1300 → 2000 m, the 池神庙 north shore → the brine) and daylight (sun 3° → 20°). ?agamt= forces it.
@@ -613,9 +611,9 @@ export class Lighting {
     const target = skyE / Math.PI;                 // mean radiance that gives horizontal irradiance skyE
     const s = target / raw;
     u.skyScale.value = s;
-    u.skyMax.value = (!_IS_SHOT && alt < -0.02) ? target * 3.5 : target * 12;   // sun disc ≈12× mean sky; night capped to avoid white dome
+    u.skyMax.value = (alt < -0.02) ? target * 3.5 : target * 12;   // sun disc ≈12× mean sky; night capped to avoid white dome
     this.horizon = new THREE.Color(hz[0] / hn * s, hz[1] / hn * s, hz[2] / hn * s);
-    if (!_IS_SHOT && alt < -0.02) {
+    if (alt < -0.02) {
       const nCap = THREE.MathUtils.lerp(0.06, 0.008, THREE.MathUtils.smoothstep(-THREE.MathUtils.radToDeg(alt), 1, 8));
       this.horizon.setRGB(Math.min(this.horizon.r, nCap * 0.7), Math.min(this.horizon.g, nCap * 0.85), Math.min(this.horizon.b, nCap));
     }

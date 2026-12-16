@@ -32,7 +32,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const QS = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const num = (k, d) => (QS.get(k) !== null && QS.get(k) !== '' ? +QS.get(k) : d);
-export const SKY2 = QS.get('sl') === '1' && QS.get('atmo') !== '0' && QS.get('sky2') === '1';
+export const SKY2 = QS.get('sl') !== '0' && QS.get('atmo') !== '0' && QS.get('sky2') === '1';
 export const S2K = {   // knobs (all ?s2*): physics + the one camera/calibration term + legacy-veil switches (A/B)
   g: num('s2g', 0.8), ssa: num('s2ssa', 0.9), alpha: num('s2alpha', 1.0), HM: num('s2hm', 1.2), alb: num('s2alb', 0.2),
   kV: num('s2kv', 1.4),                     // sky radiance gain over the physical value (camera / scene-light calibration; fit on the stills' clear-sky pixels)

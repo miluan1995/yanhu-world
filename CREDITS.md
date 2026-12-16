@@ -199,7 +199,7 @@ Python 移植），均为本仓库自写代码。
 | `app/public/data/bus_stops_hand.json`（及 `tools/geo/bus_stops_hand.json`） | OpenStreetMap contributors（ODbL 1.0）+ 公开街景【估】点位 | 五洲汽车站/老汽车站/红旗东街候车亭实测坐标与朝向 |
 | `app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城老小区外墙水刷石/马赛克/真石漆/防盗窗正交立面图集（1024×1024） |
 | `app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城沿街商铺铝塑板/卷帘门/玻璃门/花岗岩正交图集（1024×1024） |
-| `app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M3/M4 运城沥青路面/双黄线/斑马线/铸铁井盖俯视正交图集（1024×1024） |
+| `app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M3/M4 运城沥青路面/双黄线/斑马线/铸铁井盖俯视正交图集（1024×1024） |
 | `app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen / Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 中条山灌木/枯枝/盐湖芦苇/碱蓬 v2 原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4 运城路面与人行道回纹井盖/沥青龟裂/秋季落叶/路缘排水箅子 2x2 原生 RGBA 透明图集（1024×1024） |
 | `app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-10，MIT / 无第三方限制） | 运城雨丝/雪花/盐湖薄雾/夜间路灯光晕 2x2 原生 RGBA 透明精灵图集（1024×1024） |
@@ -218,37 +218,29 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/carro_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 家用轿车低模（CC0-1.0） |
 | `app/public/models/m4/carro_eletrico_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 新能源车低模（CC0-1.0） |
 | `app/public/models/m4/taxi_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 出租车低模（CC0-1.0） |
-| `app/public/models/m4/posto_recarga_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 充电站低模（CC0-1.0） |
-| `app/public/models/m4/arbustos_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 街边立体灌木丛低模（CC0-1.0） |
-| `app/public/models/m4/araucaria_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly，CC0-1.0，经 `blender_m4_optimize_glb.py` 处理） | M4 公园乔木低模（CC0-1.0） |
 | `tools/city/sketchfab_batch1_credits.json` | Sketchfab Data API v3 核验 16 款 CC-BY-4.0 原作者直链与三角面清单（元数据参考） | 待拉取 Sketchfab CC-BY 原包署名清单 |
 | `tools/city/web_task3_landmarks_2026-12-08.json` | 运城市级核心地标公开官方文献/维基百科/新闻数值汇总（仅数字与文字描述，不含图片） | 6 座核心地标建面、层数与高度参考 |
 | `app/public/models/m4/aircon-exterior.lite.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 室外空调外机（波次二市政套件） |
 | `app/public/models/m4/barrier-concrete.lite.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 混凝土路障/防撞墩（波次二市政套件） |
-| `app/public/models/m4/bench-painted.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 公园休闲长椅（波次二市政套件） |
-| `app/public/models/m4/hydrant.lite.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 街头消防栓（波次二市政套件） |
 | `app/public/models/m4/floodlight-security.lite.glb` | Poly Haven / StarAtNyte1 aether-assets (`CC0-1.0`) | 户外安防泛光灯（波次二市政套件） |
 | `app/public/models/m4/ambulance.glb` | Kenney / StarAtNyte1 aether-assets (`CC0-1.0`) | 救护车（医院/急救站点车辆） |
 | `app/public/models/m4/construction-cone.glb` | Kenney / StarAtNyte1 aether-assets (`CC0-1.0`) | 交通警示锥桶（波次二市政套件） |
 | `tools/city/github_direct_hospital_school_city_glbs_2026-12-09.json` | GitHub Search API 公开仓直链元数据清单（`polyfork-catalog` / `kit-cidade-lowpoly` 等开源索引） | 医院 57 件 / 东亚街景 56 件 / 16 栋现成建筑直链参考清单 |
 | `tools/city/build_city_atlas.py` | 本项目自研工具脚本（MIT / 无第三方限制） | 将 `data/plan/plan.geojson` 投影抽稀生成轻量 `app/public/data/city_atlas.json` |
-| `app/public/models/m4/buildings/hospital_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/hospital.glb，CC0-1.0，归底+Meshopt） | Wave-3 中心医院/人民医院配楼（CC0-1.0） |
-| `app/public/models/m4/buildings/escola_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/escola.glb，CC0-1.0，归底+Meshopt） | Wave-3 城区中小学教学楼（CC0-1.0） |
-| `app/public/models/m4/buildings/universidade_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/universidade.glb，CC0-1.0，归底+Meshopt） | Wave-3 运城学院/高校主楼（CC0-1.0） |
-| `app/public/models/m4/buildings/biblioteca_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/biblioteca.glb，CC0-1.0，归底+Meshopt） | Wave-3 公共图书馆（CC0-1.0） |
-| `app/public/models/m4/buildings/bombeiros_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/bombeiros.glb，CC0-1.0，归底+Meshopt） | Wave-3 消防救援站（CC0-1.0） |
-| `app/public/models/m4/buildings/posto_saude_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/posto_saude.glb，CC0-1.0，归底+Meshopt） | Wave-3 社区卫生服务站（CC0-1.0） |
-| `app/public/models/m4/buildings/prefeitura_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/publicos/prefeitura.glb，CC0-1.0，归底+Meshopt） | Wave-3 市政办公楼（CC0-1.0） |
-| `app/public/models/m4/buildings/shopping_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/shopping.glb，CC0-1.0，归底+Meshopt） | Wave-3 商业综合体副楼（CC0-1.0） |
-| `app/public/models/m4/buildings/mercado_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/mercado.glb，CC0-1.0，归底+Meshopt） | Wave-3 城区生鲜超市（CC0-1.0） |
-| `app/public/models/m4/buildings/loja_esquina_opt.glb` | kayquer/kit-cidade-lowpoly（https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/loja_esquina.glb，CC0-1.0，归底+Meshopt） | Wave-3 街角商业底商楼（CC0-1.0） |
 | `app/public/data/n0_g4.png` | 由 `tools/city/gen_n0_g4.mjs` 基于仓库 `data/plan/plan.geojson`、`app/public/data/buildings.json`、`roads.json` 与 `saltlake/water.json` 编译生成（MIT / ODbL） | 中心城区 N0 统一 G4 地面材质权重图（paving_grey / ve.turf / bare_soil + 车行道与水面挖空） |
 
 ## S2 街道标准里程碑 1（`s2-street-standard-r1`：做旧 trim 图集与 v2 做旧街道家具）
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
 | `app/public/tex/kit/trim_c.webp`, `app/public/tex/kit/trim_n.webp` | 本项目自写程序生成（`tools/kit/trim.py` + `trim_manifest.json`，MIT / 无第三方限制） | 街道做旧建材/沿街铺装与建筑立面标准 Trim Sheet（1024×1024 颜色与法线） |
-| `app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb`, `app/public/models/furniture/fu_bin_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_sign_gantry_rig.glb`, `app/public/models/furniture/fu_signal_ped_rig.glb` | 本项目自研程序化重构与运城街头做旧 PBR 材质包（`furniture_v2_hunyuan3d` v2 做旧定型版，MIT / 无第三方限制） | 运城街道标准化 5 件做旧写实街道家具（公交站亭、分类垃圾桶、庭院步行灯、龙门架与人行/车行信号灯） |
+| `app/public/models/furniture/fu_bus_stop_yuncheng_pbr.glb`, `app/public/models/furniture/fu_bin_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb`, `app/public/models/furniture/fu_sign_gantry_rig.glb`, `app/public/models/furniture/fu_signal_ped_rig.glb` | Blender 3.4 程序化模型（glTF 生成器 Khronos Blender I/O v3.4.50，多网格命名材质；md5 与 Drive weathered_glb 一致，asset-audit-1213 核实），作者待核；许可待作者确认后补写 | 运城街道 5 件做旧街道家具；仅在 `?sl=1&bgrade=1` 下加载（stab-1 起默认关）。更正（stab-1）：此前此行把来源写成另一批 AI 生成资产的目录名，属错误登记，已删除（asset-audit-1213 核实 md5） |
+
+## stab-1 撤出的 Hunyuan3D 产物（许可更正）
+| 文件 | 来源（证据） | 处理 |
+|---|---|---|
+| `app/public/models/landmarks/lm_gulou_yuncheng_pbr.glb` | Hunyuan3D-2.1（Muse 任务6，单网格 + tex_0/tex_1 导出特征）；此前 CREDITS 未登记 | 已删除；鼓楼回落到 7af3c03 的程序化模型 |
+| `app/public/models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb`, `app/public/models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb` | Hunyuan3D-2.1（Muse 任务6，单网格 + tex_0/tex_1）；此前 CREDITS 未登记 | 已删除；bgrade 静置车槽位跳过加载 |
+| `app/public/models/vehicles/veh_bus_dayun_b_grade.glb`, `app/public/models/vehicles/veh_taxi_qinev_b_grade.glb`（保留，flag `?sl=1&bgrade=1` 后） | 【待核】Blender 5.3 多部件（11 网格、命名门/座椅节点），提交 b2f8558 称“B 级可交互”；未见 Hunyuan 证据，也无原始 .blend | 保留在 flag 后，需补来源 |
 
 ## S2 城市写实植被与生态包（`s2-park-veg-v2`，G任务8C）
 | 文件 / 数据 | 来源与许可 | 用途 |
@@ -261,10 +253,19 @@ Python 移植），均为本仓库自写代码。
 ## S3 校园社区公园与公交指路牌（`s3-m1`，G任务8A/9A v3/9E）
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
-| `app/public/tex/s3/s3_trim_c.webp`, `app/public/tex/s3/s3_trim_n.webp`, `app/public/tex/s3/s3_trim_mr.webp` | 本项目自研程序化 PBR Trim Sheet 生成（MIT / 无第三方限制；由 `repack_s3_kit.py` 从 `9A v3` 抽离为全城共享 1K WebP 贴图） | S3 校园/社区/公园 6 件拼装资产共享反照率、OpenGL 法线与 ORM 贴图 |
-| `app/public/models/s3/s3_estate_gate.glb`, `app/public/models/s3/s3_school_gate_court.glb`, `app/public/models/s3/s3_unit_canopy.glb`, `app/public/models/s3/s3_ebike_shed.glb`, `app/public/models/s3/s3_park_pavilion_set.glb`, `app/public/models/s3/s3_estate_wall_4m.glb` | 本项目自建 Blender 写实 PBR 资产（MIT / 无第三方限制；WebP 共享贴图瘦身 + `EXT_meshopt_compression` 压缩） | 运城主城区小区大门、学校大门+球场、单元雨棚、电动车棚、公园凉亭与围墙拼装段 |
+| `app/public/models/s3/s3_estate_gate.glb`, `app/public/models/s3/s3_school_gate_court.glb`, `app/public/models/s3/s3_unit_canopy.glb`, `app/public/models/s3/s3_ebike_shed.glb`, `app/public/models/s3/s3_park_pavilion_set.glb`, `app/public/models/s3/s3_estate_wall_4m.glb` | 本项目自建 Blender 写实 PBR 资产（MIT / 无第三方限制；`EXT_meshopt_compression` 压缩；modkit-withdraw-1 起不含任何贴图，共享 Trim 贴图已撤出，材质为程序化顶点色） | 运城主城区小区大门、学校大门+球场、单元雨棚、电动车棚、公园凉亭与围墙拼装段 |
 | `app/public/data/s3_campus_pack.json` | 本项目离线脱敏摆放表（MIT / 基于 OSM ODbL 路网、3D-GloBFP CC BY 4.0 楼廓与高德公开校址名称校准汇总，不含 POI ID 与原始经纬度） | 主城区 19 所学校、55 处小区、11 处公园广场及配套设施净空世界坐标 |
 | `app/public/data/s3_transit_signs.json` | 运城市公共交通公开线路站点与主干道指路牌汇总（事实数据引用，不含隐私与密钥） | 运城 1/2/3/6/8/18 路公交线路站点表与 24 处主干道跨路指路牌 |
+
+## modkit-withdraw-1 撤出的资产（2026-12-13，用户批准）
+撤出原因：kayquer kit-cidade 为巴西低模玩具风（建筑代码里放大 6.5–7 倍），与运城写实 1:1 不符；Poly Haven 长椅像室内长凳、消火栓为美式造型（与国标 SS100 不符）；S3 Trim 贴图来源不明、疑似照片像素。二进制已从仓库删除，代码引用已清除（槽位跳过）。登记见 `assets/registry/registry.json` 的 `withdrawn` 段。
+| 文件 | 原来源（原许可） | 处理 |
+|---|---|---|
+| app/public/models/m4/buildings 下 10 个 GLB（hospital、escola、universidade、biblioteca、bombeiros、posto_saude、prefeitura、shopping、mercado、loja_esquina 各一，文件名后缀 _opt） | kayquer/kit-cidade-lowpoly（CC0-1.0） | 已删除；`?wave3=1` 与 `modules/civicbuildings.js` 一并移除（bm.w3_ 开头的 10 件） |
+| `app/public/models/m4/posto_recarga_opt.glb`、`arbustos_opt.glb`、`araucaria_opt.glb` | kayquer/kit-cidade-lowpoly（CC0-1.0） | 已删除（fu.charge_station / ve.shrub_cc0 / ve.tree_cc0；代码早已不加载） |
+| `app/public/models/m4/ponto_onibus_opt.glb`（stab-1 中本无此文件） | kayquer/kit-cidade-lowpoly（CC0-1.0） | 仅撤登记（fu.bus_stop_cc0） |
+| `app/public/models/m4/bench-painted.glb`、`hydrant.lite.glb` | Poly Haven / StarAtNyte1 aether-assets（CC0-1.0） | 已删除；`?glbkit=1` 不再摆放长椅与消火栓（fu.w2_bench_painted / fu.w2_hydrant） |
+| app/public/tex/s3 下 3 张 Trim 贴图（c / n / mr） | 原称本项目程序化生成（`repack_s3_kit.py` 不在仓库，无法复核） | 已删除；S3 6 件 GLB 内嵌的同名占位图（各 3×38 B）一并去掉；`?s3=1` 材质回落为无贴图的程序化顶点色（tex.s3_trim） |
 
 ## 程序化雪松 / 垂柳 / 银杏（`veg-trees6`，lab only）
 | 文件 / 数据 | 来源与许可 | 用途 |

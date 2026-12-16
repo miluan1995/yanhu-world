@@ -88,14 +88,18 @@ export const CITY_LANDMARKS = [
     z: -1291.0,
     rot: 0.25,
     fallbackY: 0.87,
-    clearRect: [-50, 50, -24, 38],
+    clearRect: [-50, 50, -24, 42],
     walkY(lx, lz) {
       if (Math.abs(lx) <= 11 && lz >= 11.5 && lz <= 14.2) {
         const t = Math.max(0, Math.min(1, (14.2 - lz) / 2.7));
         return 0.65 + t * 0.82;
       }
       if (Math.abs(lx) <= 38 && lz >= -19.5 && lz <= 12.2) return 1.47;
-      if (Math.abs(lx) <= 46 && lz >= -20 && lz <= 35) return 0.62;
+      if (Math.abs(lx) <= 46 && lz >= -20 && lz <= 37.0) return 0.62;
+      if (Math.abs(lx) <= 16 && lz > 37.0 && lz <= 40.6) {
+        const t = Math.max(0, Math.min(1, (40.6 - lz) / 3.6));
+        return t * 0.62;
+      }
       return null;
     },
     tpLocal: [0, 50],
@@ -236,7 +240,6 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
 
   // 如果存在北部地标或用户已处于/前往北部，提前读一次轻量索引
   const q = new URLSearchParams(location.search);
-  const _isShot = !!(q.get('cam') || q.get('lookdev') || q.get('shot'));
   const wantAll = q.get('lm6') === '1';
   const lmCam = q.get('lmcam') || '';
   const startSpot = q.get('spot') || '';
@@ -307,7 +310,6 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     return best + (padSpec.lift || 0.35);
   };
   const ensureLandmarkPad = (lm) => {
-    if (_isShot) return null;
     const padSpec = SPOTS[lm.spot]?.padSpec;
     if (!padSpec) return null;
     let padRec = landmarkPads.get(lm.spot);
@@ -334,7 +336,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       padRec = { spec: padSpec, group: grp, y: computeLandmarkPadY(lm, padSpec) };
       grp.position.set(padSpec.cx, padRec.y, padSpec.cz);
       landmarkPads.set(lm.spot, padRec);
-      window.__yhTerrain?.registerPad?.(padSpec.id, (x, z) => (!_isShot && pointInPad(padSpec, x, z) ? padRec.y + (padSpec.walkLift || 0.03) : null));
+      window.__yhTerrain?.registerPad?.(padSpec.id, (x, z) => (pointInPad(padSpec, x, z) ? padRec.y + (padSpec.walkLift || 0.03) : null));
     }
     return padRec;
   };
@@ -481,8 +483,36 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           if (o.material?.map) o.material.map.anisotropy = 8;
         }
       });
+      if (lm.spot === 'station') {
+        const steps = new THREE.Group();
+        steps.name = 'station_front_steps';
+        const stepMat = new THREE.MeshStandardMaterial({ color: 0xc8c3ba, roughness: 0.86 });
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0xb6b0a6, roughness: 0.9 });
+        const nSteps = 5;
+        const stepDepth = 3.6 / nSteps;
+        const stepWidth = 32;
+        const skirtBottom = -0.50;
+        for (let i = 0; i < nSteps; i++) {
+          const topY = ((nSteps - i) / nSteps) * 0.62;
+          const h = topY - skirtBottom;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(stepWidth, h, stepDepth + 0.04), stepMat);
+          m.position.set(0, skirtBottom + h * 0.5, 37.0 + (i + 0.5) * stepDepth);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          steps.add(m);
+        }
+        for (const sx of [-16.25, 16.25]) {
+          const h = 0.66 - skirtBottom;
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 3.8), curbMat);
+          curb.position.set(sx, skirtBottom + h * 0.5, 38.8);
+          curb.castShadow = true;
+          curb.receiveShadow = true;
+          steps.add(curb);
+        }
+        grp.add(steps);
+      }
       rec.nightFacade = attachNightFacade(grp, {
-        isShot: _isShot,
+        isShot: false,
         PointLightCtor: THREE.PointLight,
         uplights: lm.id === 'w516653665' ? [{ x: -22, y: 12, z: 34 }, { x: 22, y: 12, z: 34 }] : [],
       });
@@ -622,8 +652,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   const clearCarriagewayConflicts = () => {
     if (!roads?.length) return 0;
     const _q = new URLSearchParams(location.search);
-    const _isShot = !!(_q.get('cam') || _q.get('lookdev') || _q.get('shot'));
-    if (_q.get('lm6') !== '1' && (_isShot || _q.get('lm6') === '0')) return 0;
+    if (_q.get('lm6') === '0') return 0;   // a1-one-view: main's player default
 
     const segs = [];
     const CELL = 64;

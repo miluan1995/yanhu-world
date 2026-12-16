@@ -81,7 +81,97 @@ function buildInstancedGroup(proto, list, heightAt) {
   return { holder, instancedEntries };
 }
 
-export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements = [] } = {}) {
+export function createOuterStreamController(outerList, {
+  streamRadius = 2400,
+  maxRetries = 2,
+  fetchBatch,
+  hasLoaded,
+  mountBatch,
+  onBatchMounted,
+} = {}) {
+  const pendingOuter = [...(outerList || [])];
+  const retryCounts = new Map();
+  const queuedTargets = [];
+  let activeStreamPromise = null;
+
+  const hasPendingNear = (px, pz) =>
+    pendingOuter.some((p) => Math.hypot(p.x - px, p.z - pz) <= streamRadius);
+
+  const drainQueue = () => {
+    if (activeStreamPromise) return activeStreamPromise;
+    activeStreamPromise = (async () => {
+      try {
+        while (queuedTargets.length && pendingOuter.length) {
+          const target = queuedTargets.shift();
+          const due = [];
+          for (let i = 0; i < pendingOuter.length; i++) {
+            const p = pendingOuter[i];
+            if (Math.hypot(p.x - target.x, p.z - target.z) <= streamRadius) {
+              due.push(p);
+            }
+          }
+          if (!due.length) continue;
+          await fetchBatch(due);
+          const loaded = [];
+          const dueSet = new Set(due);
+          for (let i = pendingOuter.length - 1; i >= 0; i--) {
+            const p = pendingOuter[i];
+            if (!dueSet.has(p)) continue;
+            if (hasLoaded(p)) {
+              loaded.push(p);
+              pendingOuter.splice(i, 1);
+            } else {
+              const tries = (retryCounts.get(p) || 0) + 1;
+              retryCounts.set(p, tries);
+              if (tries > maxRetries) pendingOuter.splice(i, 1);
+            }
+          }
+          if (loaded.length) {
+            mountBatch(loaded);
+            onBatchMounted?.(loaded);
+          }
+        }
+      } finally {
+        activeStreamPromise = null;
+        if (queuedTargets.length && pendingOuter.length) drainQueue();
+      }
+    })();
+    return activeStreamPromise;
+  };
+
+  const streamNear = (px, pz) => {
+    if (!pendingOuter.length || !Number.isFinite(px) || !Number.isFinite(pz)) {
+      return Promise.resolve();
+    }
+    if (!hasPendingNear(px, pz)) {
+      return activeStreamPromise || Promise.resolve();
+    }
+    const last = queuedTargets[queuedTargets.length - 1];
+    if (!last || Math.hypot(last.x - px, last.z - pz) > 120) {
+      queuedTargets.push({ x: px, z: pz });
+    }
+    return drainQueue();
+  };
+
+  const ensureLoaded = async (px, pz) => {
+    if (!pendingOuter.length || !Number.isFinite(px) || !Number.isFinite(pz)) return;
+    if (hasPendingNear(px, pz)) {
+      queuedTargets.unshift({ x: px, z: pz });
+    }
+    if (activeStreamPromise || queuedTargets.length) {
+      await drainQueue();
+    }
+  };
+
+  return {
+    pendingOuter,
+    streamNear,
+    ensureLoaded,
+    hasPendingNear,
+  };
+}
+
+export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements = [], initialFocus = null } = {}) {
   if (!placements || !placements.length) return null;
 
   const sp = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
@@ -219,31 +309,24 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   };
 
   // Non-blocking stage-1 load for N0 core; outer buildings stream lazily when player approaches within 2400 m
-  const pendingOuter = [...outerHeroList];
-  let outerStreaming = false;
-  const STREAM_RADIUS = 2400;
-
-  const streamOuterNear = async (px, pz) => {
-    if (outerStreaming || !pendingOuter.length) return;
-    const due = [];
-    for (let i = pendingOuter.length - 1; i >= 0; i--) {
-      const p = pendingOuter[i];
-      if (Math.hypot(p.x - px, p.z - pz) <= STREAM_RADIUS) {
-        due.push(p);
-        pendingOuter.splice(i, 1);
-      }
-    }
-    if (!due.length) return;
-    outerStreaming = true;
-    try {
-      await fetchModels(due, { needLod1: true, castShadow: true });
-      mountHeroBatch(due);
+  const outerCtrl = createOuterStreamController(outerHeroList, {
+    streamRadius: 2400,
+    maxRetries: 2,
+    fetchBatch: (due) => fetchModels(due, { needLod1: true, castShadow: true }),
+    hasLoaded: (p) => proto0Map.has(p.file),
+    mountBatch: mountHeroBatch,
+    onBatchMounted: () => {
       syncHeights(heightAt);
       if (typeof window !== 'undefined') window.__yhRegister?.(heroGroup);
-    } finally {
-      outerStreaming = false;
-    }
-  };
+    },
+  });
+  const pendingOuter = outerCtrl.pendingOuter;
+  const streamOuterNear = outerCtrl.streamNear;
+  const ensureLoaded = outerCtrl.ensureLoaded;
+
+  if (initialFocus && Number.isFinite(initialFocus.x) && Number.isFinite(initialFocus.z)) {
+    ensureLoaded(initialFocus.x, initialFocus.z);
+  }
 
   (async () => {
     await Promise.all([
@@ -287,10 +370,6 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
         }
       }
     }
-  };
-
-  const ensureLoaded = async (px, pz) => {
-    if (pendingOuter.length) await streamOuterNear(px, pz);
   };
 
   const handle = {

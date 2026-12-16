@@ -9,6 +9,8 @@ import { SPOTS, pointInPad, getAllClearZones, clearGenericBoxes } from '../src/c
 import * as THREE from 'three';
 import { classifyNightMaterial, attachNightFacade, syncNightFacade } from '../src/core/night_facade.js';
 import { cloneBakedGeometry, promoteQuantizedAttributes } from '../src/core/geometry_utils.js';
+import { createOuterStreamController } from '../src/modules/wave1_hero_buildings.js';
+import { CITY_LANDMARKS } from '../src/modules/citylandmarks.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, '..');
@@ -374,4 +376,107 @@ test('GeometryUtils: cloneBakedGeometry promotes quantized Uint16/Int8 GLB attri
   const prevArr = posAttr.array;
   promoteQuantizedAttributes(baked, THREE.BufferAttribute);
   assert.equal(baked.getAttribute('position').array, prevArr, 'already-Float32 attributes should not be reallocated');
+});
+
+test('OuterStreamController: concurrent ensureLoaded queues instead of dropping hospital W4_02_01 and retries transient failures', async () => {
+  const coreOuter = { slot_id: 'W4_01_01', file: 'wave4/core_outer.glb', x: 500, z: -500 };
+  const hospital = { slot_id: 'W4_02_01', file: 'wave4/W4_02_civic_hospital_6f_hero.glb', x: 3474.0, z: -2248.0 };
+  const loadedFiles = new Set();
+  const mountedIds = [];
+  let releaseFirstFetch = null;
+  let hospitalAttempts = 0;
+
+  const ctrl = createOuterStreamController([coreOuter, hospital], {
+    streamRadius: 2400,
+    maxRetries: 2,
+    fetchBatch: async (due) => {
+      for (const p of due) {
+        if (p.slot_id === 'W4_01_01') {
+          await new Promise((resolve) => { releaseFirstFetch = resolve; });
+          loadedFiles.add(p.file);
+        } else if (p.slot_id === 'W4_02_01') {
+          hospitalAttempts++;
+          if (hospitalAttempts >= 2) loadedFiles.add(p.file);
+        }
+      }
+    },
+    hasLoaded: (p) => loadedFiles.has(p.file),
+    mountBatch: (batch) => {
+      for (const p of batch) mountedIds.push(p.slot_id);
+    },
+  });
+
+  // Start passive stream at (0, 0) while hospital is 4138m away
+  const p0 = ctrl.streamNear(0, 0);
+  // While (0, 0) fetch is in-flight, teleport to hospital and call ensureLoaded
+  const pHosp1 = ctrl.ensureLoaded(SPOTS.hospital.wx, SPOTS.hospital.wz);
+  releaseFirstFetch();
+  await Promise.all([p0, pHosp1]);
+
+  assert.deepEqual(mountedIds, ['W4_01_01'], 'first hospital attempt simulated transient failure');
+  assert.equal(ctrl.pendingOuter.length, 1, 'failed hospital placement must stay in pendingOuter for retry');
+
+  // Second ensureLoaded succeeds and mounts W4_02_01
+  await ctrl.ensureLoaded(SPOTS.hospital.wx, SPOTS.hospital.wz);
+  assert.deepEqual(mountedIds, ['W4_01_01', 'W4_02_01']);
+  assert.equal(ctrl.pendingOuter.length, 0);
+});
+
+test('SpotRegistry: platform spawn and default chase camera clear the salt-lake stele and all 3 raised flower beds', () => {
+  const feats = readJson('saltlake/features.json');
+  const p = feats.platform;
+  const stele = feats.stele;
+  const [ex, ez] = p.edge;
+  const [tx, tz] = p.t;
+  const [wxv, wzv] = p.w;
+  const r = p.r;
+
+  const pip = (x, z, poly) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1];
+      if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) inside = !inside;
+    }
+    return inside;
+  };
+  const toPolar = (x, z) => {
+    const dx = x - ex, dz = z - ez;
+    const u = dx * tx + dz * tz;
+    const v = dx * wxv + dz * wzv;
+    return { a: Math.atan2(v, u), rr: Math.hypot(u, v) / r };
+  };
+
+  const sp = SPOTS.platform;
+  const dist = 6, pitch = 0.2;
+  const cx = sp.wx + Math.sin(sp.yaw) * Math.cos(pitch) * dist;
+  const cz = sp.wz + Math.cos(sp.yaw) * Math.cos(pitch) * dist;
+
+  assert.ok(pip(sp.wx, sp.wz, p.p), 'platform player spawn must sit inside platform polygon');
+  assert.ok(pip(cx, cz, p.p), 'platform chase camera must sit inside platform polygon');
+  assert.ok(Math.hypot(sp.wx - stele.x, sp.wz - stele.z) >= 10, 'platform player must clear stele by >= 10m');
+  assert.ok(Math.hypot(cx - stele.x, cz - stele.z) >= 6, 'platform chase camera must clear stele by >= 6m');
+
+  const beds = [
+    [0.25, 0.95, 0.66, 0.76],
+    [2.2, 2.9, 0.66, 0.76],
+    [1.25, 1.9, 0.30, 0.38],
+  ];
+  for (const pt of [toPolar(sp.wx, sp.wz), toPolar(cx, cz)]) {
+    for (const [a0, a1, r0, r1] of beds) {
+      const inBed = pt.a >= a0 - 0.05 && pt.a <= a1 + 0.05 && pt.rr >= r0 - 0.03 && pt.rr <= r1 + 0.03;
+      assert.equal(inBed, false, `platform point (a=${pt.a.toFixed(2)}, rr=${pt.rr.toFixed(2)}) overlaps flower bed`);
+    }
+  }
+});
+
+test('CityLandmarks: Yuncheng Station front plaza provides a continuous walkable ramp from 0.62m down to ground', () => {
+  const station = CITY_LANDMARKS.find((l) => l.spot === 'station');
+  assert.ok(station, 'station landmark must exist');
+  assert.equal(station.walkY(0, 37.0), 0.62);
+  const yMid = station.walkY(0, 38.8);
+  assert.ok(Math.abs(yMid - 0.31) < 1e-6, `expected midpoint ramp height 0.31, got ${yMid}`);
+  assert.ok(station.walkY(0, 37.5) > yMid && yMid > station.walkY(0, 40.0));
+  assert.equal(station.walkY(0, 40.6), 0);
+  assert.equal(station.walkY(0, 41.0), null);
+  assert.equal(station.walkY(20, 38.8), null);
 });

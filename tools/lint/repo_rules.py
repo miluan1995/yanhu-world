@@ -22,6 +22,12 @@ Each rule replaces a sentence an agent previously had to remember:
                   imports, plus dynamic imports not guarded by an opt-in `=== '1'` on the same line)
                   while every registry entry naming it is research/branch_only/gap: warning (load it via a flag-gated
                   dynamic import). Runtime half (default-URL shot == baseline) belongs to the render gate.
+  default-on      app/src + app/index.html: no feature default chosen by "is this a review camera?" (stab-1, 2026-12-13).
+                  FAIL when a shot-detector (a variable built from get('cam'|'shot'|'lookdev'), or that test inline) is
+                  negated or used as a ternary condition: `!_IS_SHOT && f !== '0'`, `_IS_SHOT ? f === '1' : f !== '0'`,
+                  `_IS_SHOT ? 'slice' : 'all'`, `return !(Q.get('cam') || ...)`. Such code is off in every gate shot and on
+                  for players, so the gate cannot see it (rule 1: new features default off, `?flag=1` opts in).
+                  Grandfathered lines (map/veh, already player-default at 7af3c03): tools/lint/default-on-allow.txt
   credits-dirs    a CREDITS.md table row naming a whole directory or a glob that covers app/public (it would admit future
                   files to the provenance rule unseen): warning, unless listed in tools/lint/credits-dir-allow.txt
   registry dims   (inside registry_check.py) numeric dims need dims_source / a source in spec / a 【估】【待确认】 tag
@@ -161,6 +167,9 @@ def r_registry(root, files, warn):
     r = subprocess.run([sys.executable, chk], capture_output=True, text=True, cwd=root)
     if r.returncode:
         bad.append('registry_check.py failed:\n    ' + (r.stdout + r.stderr).strip().replace('\n', '\n    '))
+    u = subprocess.run([sys.executable, chk, '--unregistered'], capture_output=True, text=True, cwd=root)   # stab-1
+    for line in u.stdout.splitlines():
+        if line.startswith('UNREGISTERED '): warn.append('registry: ' + line[13:] + ' is not named by any registry entry (register it)')
     snap = tempfile.mkdtemp()
     try:
         shutil.copytree(reg, os.path.join(snap, 'r'))
@@ -299,6 +308,44 @@ def _credits_allow(root):
 CRED_TOKEN = re.compile(r'(?<![\w/.:?=&-])((?:[\w.-]+/)+(?:[\w.-]*\*[\w.*-]*)?|(?:[\w.-]+/)*[\w.-]*\*[\w.*-]*)(?![\w/])')
 
 
+SHOT_TEST = re.compile(r'''get\(\s*['"](cam|shot|lookdev)['"]\s*\)''')
+
+def _default_on_allow(root):
+    p, out = os.path.join(root, 'tools', 'lint', 'default-on-allow.txt'), []
+    if os.path.exists(p):
+        for line in open(p, encoding='utf-8'):
+            line = line.strip()
+            if line and not line.startswith('#'):
+                parts = line.split(None, 2)
+                if len(parts) >= 2: out.append((parts[0], parts[1]))
+    return out
+
+def r_default_on(root, files, warn):
+    bad, allow = [], _default_on_allow(root)
+    for f in files:
+        if not ((f.startswith('app/src/') and re.search(r'\.(m?js|ts)$', f)) or f == 'app/index.html'):
+            continue
+        lines = open(os.path.join(root, f), encoding='utf-8', errors='replace').read().split('\n')
+        names = set()
+        for line in lines:   # const _IS_SHOT = !!(Q.get('cam') || ...)  /  let isShot = ..., also inside a destructured line
+            for m in re.finditer(r'(?:const|let|var|,)\s*([A-Za-z_$][\w$]*)\s*=\s*(?:!!|Boolean)\s*\(+[^;]*?' + SHOT_TEST.pattern, line):
+                names.add(m.group(1))
+        pats = [re.compile(r'(?<![!\w$])!\s*\(\s*\w+\.get\(\s*[\'"](?:cam|shot|lookdev)[\'"]\s*\)')]   # return !(Q.get('cam') || ...)
+        for nm in names:
+            e = re.escape(nm)
+            pats.append(re.compile(r'(?<![\w$!])!\s*' + e + r'(?![\w$])'))                  # !_IS_SHOT
+            pats.append(re.compile(r'(?<![\w$])' + e + r'(?![\w$])\s*\?(?!\?|\.)'))       # _IS_SHOT ? a : b
+            pats.append(re.compile(r'\(\s*' + e + r'\s*\|\|'))                              # (_IS_SHOT || ...) as a default
+        for n, line in enumerate(lines, 1):
+            code = line.split('//')[0] if not line.lstrip().startswith('<') else line
+            if any(a_f == f and a_s in code for a_f, a_s in allow):
+                continue
+            if any(pt.search(code) for pt in pats):
+                bad.append(f'{f}:{n}: feature default decided by the review-camera test (on for players, off in every gate shot); '
+                           f"use `get('flag') === '1'` (rule 1) or list the line in tools/lint/default-on-allow.txt with the user's approval")
+    return bad
+
+
 def r_credits_dirs(root, files, warn):
     cp = os.path.join(root, 'CREDITS.md')
     if not os.path.exists(cp):
@@ -336,7 +383,8 @@ def r_credits_dirs(root, files, warn):
 
 RULES = {'size': r_size, 'no-reference': r_no_reference, 'provenance': r_provenance, 'third-party': r_third_party,
          'no-mailboxes': r_no_mailboxes, 'three-api': r_three_api, 'registry': r_registry,
-         'win-node': r_win_node, 'flag-off': r_flag_off, 'credits-dirs': r_credits_dirs}
+         'win-node': r_win_node, 'flag-off': r_flag_off, 'credits-dirs': r_credits_dirs,
+         'default-on': r_default_on}
 
 
 def run(root, only=None, skip=()):

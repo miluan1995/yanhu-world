@@ -48,7 +48,7 @@ export class Weather {
     this.mat = new THREE.PointsMaterial({ color: 0xdfe8f0, size: 0.08, transparent: true, opacity: 0.7, depthWrite: false });
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.visible = false; scene.add(this.pts);
     this.rainMap = null; this.snowMap = null;
-    if (!FROZEN && typeof document !== 'undefined') {
+    if (typeof document !== 'undefined' && Q.get('yctex') !== '0') {   // a1-one-view: main's player default (AI weather atlas)
       const tl = new THREE.TextureLoader();
       tl.load((import.meta.env?.BASE_URL || './') + 'tex/city/yuncheng_weather_vfx_alpha_1024_v1.png', (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -97,7 +97,7 @@ export class Weather {
     // meteorological visibility (m) → Koschmieder fog in lighting.js. Clear-day default 15 km 【估】 (运城 haze).
     // r6: ?vis= (m) overrides the clear-day value; the salt-lake strip's summer hero day is clearer (the reference stills keep
     // 中条山 dark teal and contrasty at 10–12 km → visibility ≳ 30 km 【估】)
-    const Qv = Q, CLR = +(Qv.get('vis') || (Qv.get('sl') === '1' ? 30000 : 15000));
+    const Qv = Q, CLR = +(Qv.get('vis') || (Qv.get('sl') !== '0' ? 30000 : 15000));
     this.state.vis = k === 'fog' ? 300 : k === 'snow' ? 1500 : k === 'rain' ? 4000 : (vis || CLR);
     // r7: aerosol optical depth at 550 nm (null = hero day). ?aod= overrides in any mode (tests). ci-gate-1: an ?aod= ≥ 10 is a
     // legacy GTAO prepass distance in metres (now ?aodist=, merge.js), not an aerosol depth — ignored here.
@@ -105,7 +105,7 @@ export class Weather {
     // r9: ?oc= overrides the overcast fraction in any mode (the ?wx=haze preset: diffuse grey day under manual 晴)
     const qoc = Qv.get('oc'); if (qoc !== null) this.state.overcast = +qoc;
     this.pts.visible = k === 'rain' || k === 'snow';
-    const wantMap = !FROZEN ? (k === 'snow' ? this.snowMap : k === 'rain' ? this.rainMap : null) : null;
+    const wantMap = k === 'snow' ? this.snowMap : k === 'rain' ? this.rainMap : null;   // a1-one-view: same under review cameras
     if (this.mat.map !== wantMap) { this.mat.map = wantMap; this.mat.alphaTest = wantMap ? 0.05 : 0; this.mat.needsUpdate = true; }
     this.mat.size = k === 'snow' ? (wantMap ? 0.34 : 0.12) : (wantMap ? 0.24 : 0.05);
     this.mat.opacity = k === 'snow' ? 0.9 : (wantMap ? 0.75 : 0.55);
@@ -115,7 +115,7 @@ export class Weather {
   // (oc .35, aod .7, vis 14 km → here ≤ 8 km because it only triggers on a reported haze)
   applyLive(L) {
     const cond = classify(L, this.aq), cc = cl((L.cloud_cover ?? 20) / 100, 0, 1), v = L.visibility ?? null;
-    const aodL = this.aq?.aerosol_optical_depth ?? null, CLR = +(Q.get('vis') || (Q.get('sl') === '1' ? 30000 : 15000));
+    const aodL = this.aq?.aerosol_optical_depth ?? null, CLR = +(Q.get('vis') || (Q.get('sl') !== '0' ? 30000 : 15000));
     // research/nature-refs ENV.md: haze is driven by the aerosol optical depth — haze extinction ≈ AOD ÷ 1.2 km (scale height)
     // → Koschmieder visibility 3.912 · 1200 / AOD m (运城/汾渭 summer AOD ≈ .32 → 14.7 km; hazy .5–.8 → 9.4–5.9 km). Same fog
     // (state.vis → scene.fog density) and sky (state.aod → turbidity / milky veil) uniforms as before, no new haze layer.
@@ -144,7 +144,7 @@ export class Weather {
     s.fogNear = vis < 1000 ? 10 : vis < 2500 ? 60 : vis < 5000 ? 150 : 600; s.fogFar = Math.max(220, vis * 0.25);
     // precipitation particles fade with c.rp (0–1); the kind (rain / snow) switches only while faded out
     const rk = c.rk || 0; this.pts.visible = c.rp > 0.01 && rk > 0;
-    const wantMap = !FROZEN ? (rk === 2 ? this.snowMap : rk === 1 ? this.rainMap : null) : null;
+    const wantMap = rk === 2 ? this.snowMap : rk === 1 ? this.rainMap : null;
     if (this.mat.map !== wantMap) { this.mat.map = wantMap; this.mat.alphaTest = wantMap ? 0.05 : 0; this.mat.needsUpdate = true; }
     this.mat.size = rk === 2 ? (wantMap ? 0.34 : 0.12) : (wantMap ? 0.24 : 0.05);
     this.mat.opacity = (rk === 2 ? 0.9 : (wantMap ? 0.75 : 0.55)) * c.rp;

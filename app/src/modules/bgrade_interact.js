@@ -286,7 +286,13 @@ export function initBGradeInteract({
 
   const protoCache = new Map();
   const protoPending = new Map();
+  // stab-1: Hunyuan3D-2.1 outputs (Muse 任务6; confirmed by asset-audit-1213) withdrawn from the repo for licence reasons.
+  // Their slots load nothing (no fetch, so no 404, no throw); the spawn* callers already return on a null proto.
+  const WITHDRAWN = new Set([
+    'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb', 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb',
+  ]);
   function loadProto(relPath) {
+    if (WITHDRAWN.has(relPath)) return Promise.resolve(null);
     if (protoCache.has(relPath)) return Promise.resolve(protoCache.get(relPath));
     if (protoPending.has(relPath)) return protoPending.get(relPath);
     const p = new Promise((resolve) => {

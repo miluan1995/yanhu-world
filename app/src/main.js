@@ -27,17 +27,17 @@ import { manifest as streetsManifest, hiddenIds as streetsHidden, init as street
 import { createTerrainOracle } from './core/terrain_oracle.js';
 import { SPOTS } from './core/spot_registry.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
+import { initForecourtPads } from './core/forecourt_pads.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
 const lbar = document.getElementById('lbar'), lmsg = document.getElementById('lmsg');
 const prog = (p, m) => { if (lbar) lbar.style.width = (p * 100) + '%'; if (lmsg) lmsg.textContent = m; };
 const _Q0 = new URLSearchParams(location.search);
-const _IS_SHOT0 = !!(_Q0.get('cam') || _Q0.get('lookdev') || _Q0.get('shot'));
-const _WANT_SL = _IS_SHOT0 ? _Q0.get('sl') === '1' : _Q0.get('sl') !== '0';
+const _WANT_SL = _Q0.get('sl') !== '0';
 const _WANT_ASM = _WANT_SL && _Q0.get('asm') !== '0';
 const _WANT_BGRADE = _WANT_SL && _Q0.get('bgrade') !== '0';
-const _WANT_CRUN = _IS_SHOT0 ? _Q0.get('crun') === '1' : _Q0.get('crun') !== '0';
+const _WANT_CRUN = _Q0.get('crun') !== '0';   // a1-one-view: main's player default
 
 // ---------- renderer / quality tier (3-tier graceful fallback) ----------
 prog(0.02, '初始化 WebGL 渲染引擎');
@@ -117,7 +117,7 @@ const heightAt = (x, z) => {
   const a = Hgrid[i0 * T.nx + j0], b = Hgrid[i0 * T.nx + j0 + 1], c = Hgrid[(i0 + 1) * T.nx + j0], d = Hgrid[(i0 + 1) * T.nx + j0 + 1];
   return tx + tz <= 1 ? a + (b - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (b - d) * (1 - tz);
 };
-const terrainOracle = createTerrainOracle({ isShot: _IS_SHOT0 });
+const terrainOracle = createTerrainOracle({ isShot: false });
 window.__yhTerrain = terrainOracle;
 terrainOracle.registerSource('n0', { priority: 10, heightAt });
 terrainOracle.registerSource('xiezhou', { priority: 60, excludeBounds: world.extent, heightAt: (x, z) => (window.__xzHeightAt ? window.__xzHeightAt(x, z) : null) });
@@ -162,8 +162,7 @@ terrainOracle.registerSource('saltlake_deck', { priority: 120, heightAt: (x, z) 
   };
   gmat.onBeforeCompile = baseGroundHook;
   const _qG = new URLSearchParams(location.search);
-  const _isShotG = !!(_qG.get('cam') || _qG.get('lookdev') || _qG.get('shot'));
-  if (_qG.get('g4n0') === '1' || (!_isShotG && _qG.get('g4') !== '0')) {
+  if (_qG.get('g4n0') === '1' || _qG.get('g4') !== '0') {   // a1-one-view: main's player default
     const { g4Tile, g4Hook } = await import('./modules/ground4.js');
     const n0G4Tex = await g4Tile(BASE, 'n0_g4.png').catch(() => null);
     if (n0G4Tex) { g4Hook(gmat, n0G4Tex, baseGroundHook, Math.max(span[0], span[1]), 'n0-ground-g4-7'); window.__n0G4 = true; }
@@ -192,7 +191,7 @@ const _spMain = new URLSearchParams(location.search);
 const HIDE = new Set(R13 && _WANT_SL ? (FB.hide || []) : []);
 const _n0BldgTags = _spMain.get('roadhide') !== '0' ? await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
 const ROAD_HIDE = new Set(_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx) ? _n0BldgTags.road_hide_idx : []);
-const _wantWave = (k) => _IS_SHOT0 ? (_Q0.get(k) === '1' || _Q0.get('waves') === '1') : _Q0.get(k) !== '0';
+const _wantWave = (k) => _Q0.get(k) !== '0';
 const _w1HeroData = _wantWave('w1hero') ? await fetchJSON('wave1_hero_placements.json').catch(() => null) : null;
 const _w2HeroData = _wantWave('w2hero') ? await fetchJSON('wave2_hero_placements.json').catch(() => null) : null;
 const _w3HeroData = _wantWave('w3hero') ? await fetchJSON('wave3_hero_placements.json').catch(() => null) : null;
@@ -371,7 +370,7 @@ prog(0.85, '路面（OSM 路网）');
 const roads = await fetchJSON('roads.json');
 // city-plan-m1: ?plan=1 → the N0 ribbons take carriageway / walk width / walk side from the plan (plan_n0.json, compiled from
 // data/plan/ by tools/city/plan_freeze.py); r.w itself is kept (lift, furniture). Default off: no fetch, roads.json as before.
-if (new URLSearchParams(location.search).get('plan') === '1') {
+if (new URLSearchParams(location.search).get('plan') !== '0') {   // a1b-defaults: plan on by default (user 12-08 11:28「合」); ?plan=0 off
   const pn = await fetch(BASE + 'plan_n0.json').then(r => r.ok ? r.json() : null).catch(() => null);
   if (pn) for (const r of roads) { const q = pn.roads[r.id]; if (q) { r.pw = q.w; r.sw = q.sw; r.ws = q.ws; } }
   window.__planN0 = pn ? Object.keys(pn.roads).length : -1;
@@ -390,15 +389,17 @@ if (new URLSearchParams(location.search).get('fc') !== '0') {
 }
 window.__kitLay = KITLAY ? KITLAY.size : 0;
 buildRoads(scene, KITSKIP ? roads.filter(r => !KITSKIP.has(r.id)) : roads, heightAt, KITLAY);
-const _QPLAY = new URLSearchParams(location.search), _IS_SHOT = !!(_QPLAY.get('cam') || _QPLAY.get('lookdev') || _QPLAY.get('shot'));
-const _WANT_MAP = _IS_SHOT ? _QPLAY.get('map') === '1' : _QPLAY.get('map') !== '0';
-const _WANT_BUS = _QPLAY.get('busst') === '1' || (!_IS_SHOT && _QPLAY.get('busst') !== '0' && !_WANT_BGRADE);
-const _WANT_WAVE3 = _QPLAY.get('wave3') === '1' || (!_IS_SHOT && _QPLAY.get('wave3') !== '0');
-const _WANT_YCTEX = _QPLAY.get('yctex') === '1' || (!_IS_SHOT && _QPLAY.get('yctex') !== '0');
-const _WANT_GLBKIT = _QPLAY.get('glbkit') === '1' || (!_IS_SHOT && _QPLAY.get('glbkit') !== '0');
-const _WANT_M3ALL = _QPLAY.get('m3all') === '1' || (!_IS_SHOT && _QPLAY.get('m3all') !== '0');
-const _WANT_PVEG = _QPLAY.get('pveg') === '1' || (!_IS_SHOT && _QPLAY.get('pveg') !== '0');
-const _WANT_S3 = _QPLAY.get('s3') === '1' || (!_IS_SHOT && _QPLAY.get('s3') !== '0');
+// a1-one-view: no shot-mode feature defaults. ?cam/?shot/?lookdev only fix the camera (+ wind.js FROZEN clock, hidden UI); every
+// feature below has ONE default, the player's.
+const _QPLAY = new URLSearchParams(location.search);
+const _WANT_MAP = _QPLAY.get('map') !== '0';   // minimap: player default on (review cameras load it too and only hide its DOM)
+const _WANT_BUS = _QPLAY.get('busst') === '1' || (_QPLAY.get('busst') !== '0' && !_WANT_BGRADE);
+// modkit-withdraw-1 (2026-12-13, user-approved): Wave-3 civic buildings (?wave3=1, modules/civicbuildings.js) withdrawn; the flag is now ignored
+const _WANT_YCTEX = _QPLAY.get('yctex') !== '0';
+const _WANT_GLBKIT = _QPLAY.get('glbkit') !== '0';
+const _WANT_M3ALL = _QPLAY.get('m3all') !== '0';
+const _WANT_PVEG = _QPLAY.get('pveg') !== '0';
+const _WANT_S3 = _QPLAY.get('s3') !== '0';
 let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0;
 // veg-integrate (?veg2, default on): our procedural kit replaces every pv2 slot but 国槐 (glb kept as the near tree + our impostor) → those glbs are not fetched
 const _V2SKIP = VEG2 ? new Set(['ve.baila', 've.fatong', 've.nvzhen_tree', 've.chuiliu', 've.yinxing', 've.xuesong', 've.hongye_shinan', 've.jinsen_nvzhen', 've.maidong', 've.luwei', 've.jianpeng']) : null;
@@ -406,21 +407,27 @@ const _veg2Promise = VEG2 ? import('./modules/veg2.js').catch(e => { console.war
 const _parkVegPromise = _WANT_PVEG
   ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL, { skip: _V2SKIP }); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
   : Promise.resolve(null);
-const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT) ? await fetch(BASE + 'city_atlas.json').then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
-const placement = (_WANT_BUS || _WANT_WAVE3 || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
+const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT) ? await fetch(BASE + 'city_atlas.json').then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
+const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
   ? (await import('./modules/placement.js')).createPlacement({ roads, colGrid, atlas: _CITY_ATLAS, landmarks })
   : null;
 if (placement) window.__yhPlacement = placement;
 if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
-const _BUSSTOP = _WANT_BUS ? await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement }) : null;   // M4 busstop: 运城现代公交候车亭（先于 civicbuildings/glbkit 占位）
-const _WANT_SIGNS = _QPLAY.get('signs') === '1' || (!_IS_SHOT && _QPLAY.get('signs') !== '0');
+const _BUSSTOP = _WANT_BUS ? await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement }) : null;   // M4 busstop: 运城现代公交候车亭（先于 glbkit 占位）
+initForecourtPads(scene, { heightAt, lighting });
+const _WANT_SIGNS = _QPLAY.get('signs') !== '0';
 const _STOREFRONTS = _WANT_SIGNS ? await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting }) : null;
 const _allHeroPlacements = [
   ...(_w1HeroData?.placements || []), ...(_w2HeroData?.placements || []), ...(_w3HeroData?.placements || []),
   ...(_w4HeroData?.placements || []), ...(_w5HeroData?.placements || []), ...(_w6KitData?.placements || []),
   ...(_w7LmData?.placements || []), ...(_w8KitData?.placements || []),
 ];
-const _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements }) : null;
+const _initSpotKey = _QPLAY.get('spot');
+const _initSpotObj = _initSpotKey ? SPOTS[_initSpotKey] : null;
+const _heroInitialFocus = (_initSpotObj && Number.isFinite(_initSpotObj.wx) && Number.isFinite(_initSpotObj.wz))
+  ? { x: _initSpotObj.wx, z: _initSpotObj.wz }
+  : null;
+const _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus }) : null;
 let _busStopIdx = null;
 if (_WANT_M3ALL) {
   try {
@@ -452,8 +459,7 @@ if (_WANT_M3ALL) {
     }
   } catch {}
 }
-if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx);   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
-if (_WANT_WAVE3) await (await import('./modules/civicbuildings.js')).init(scene, { atlas: _CITY_ATLAS, heightAt, lighting, placement });   // Wave-3: 10 栋 CC0-1.0 公共与商业建筑全城部署（先占位再由街具避让）
+if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx, (await import('./modules/kitv.js')).kitMedianLampOwners(STM, _QPLAY.get('kit') !== '0'));   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
 const _veg2 = _veg2Promise ? await _veg2Promise : null;
 if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, skipWetlandVeg: _WANT_PVEG,
   wetlandVeg: _veg2 ? (reeds, suaeda) => { reeds.forEach(([x, y, z, , s], i) => _veg2.queueReed(x, y, z, s, 9001 + i)); suaeda.forEach(([x, y, z, , s], i) => _veg2.queueSuaeda(x, y, z, s, 9501 + i)); } : null });   // veg-integrate: AI reed / 碱蓬 cards → saltmarsh.js   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
@@ -481,7 +487,7 @@ if (_WANT_SL) import('./ridge.js').then(m => m.init(scene, { base: BASE })).catc
 // city-10: 盐湖区 north of the far grid (district.js: GLO-30 band terrain + OSM roads; 舜帝陵 / 机场 / footprints near only); ?district=0 off
 if (_WANT_SL) import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
-if (_QPLAY.get('lm6') === '1' || (!_IS_SHOT && _QPLAY.get('lm6') !== '0')) await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 7 座核心地标 GLB（含运城鼓楼；门禁镜头默认关，?lm6=1 或真实玩家启用）
+if (_QPLAY.get('lm6') !== '0') await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
@@ -608,7 +614,7 @@ const pos = new THREE.Vector3(world.spawn.x, 0, world.spawn.z); pos.y = heightAt
 let vy = 0, heading = Math.PI, onGround = true;
 const ctl = new Controls(renderer.domElement);
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
-const VEH = _IS_SHOT ? _QPLAY.get('veh') === '1' : _QPLAY.get('veh') !== '0'; let veh = null;
+const VEH = _QPLAY.get('veh') !== '0'; let veh = null;   // a1-one-view: same default under review cameras
 { const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = groundAtW(pos.x, pos.z); window.__snapCam = true; } }
 // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
 // module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road|furn (or &shot=lookdev_<name>) = fixed camera of review shot
@@ -627,7 +633,7 @@ let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.g
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
   const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
   document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();
-if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #topbar,body.shot #panel,body.shot #tpmenu,body.shot #toast,body.shot #photoexit,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump{display:none!important}'; document.head.appendChild(st); }
+if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #topbar,body.shot #panel,body.shot #tpmenu,body.shot #toast,body.shot #photoexit,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump,body.shot #yhMini,body.shot #yhMap{display:none!important}'; document.head.appendChild(st); }
 window.__frames = 0;
 // pass 2: probe-grid sky occlusion, baked once after the GLBs are in (?gi=0 off; ?gi=plaza → that grid only)
 // r8: off by default on the salt-lake strip (?sl=1): the probe grids cover only 钟楼广场 / 盬街 in the city, yet the bake
@@ -647,7 +653,7 @@ ctl.onKey = (k) => {
   if (VEH) { if (veh) { if (k === '1' || k === '2' || k === '3') veh.modeKey(k === '1' ? 'walk' : k === '2' ? 'ebike' : 'car'); else veh.key(k); } return; }
   if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car');
 };
-// map-1 (?map=1, default off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
+// map-1 (default on, ?map=0 off): heading-up minimap + full-screen map (src/map/, imported only when on; off = MAPUI stays null)
 let MAPUI = null;
 if (_WANT_MAP) import('./map/minimap.js').then(m => m.initMap({ base: BASE, atlas: _CITY_ATLAS, landmarks, isMobile,
   getPos: () => (shotCam ? shotCam.t : pos),   // shot cameras: centre on the look-at point (aerial cams sit 300+ m back)
@@ -773,6 +779,9 @@ const SPOT_PLACES = [];
     tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on');
     showToast(sp.name, sp.desc);
     setTimeout(() => {
+      window.__syncGlbKitHeights?.();
+      window.__syncOuterFurniture?.();
+      window.__syncCityAsm?.();
       window.__cityLandmarks?.tick?.(id);
       terrainOracle.notifyRegionReady('spot_settle:' + id);
     }, 1200);
@@ -937,7 +946,6 @@ let _surfMeshes = [];
 let _surfMeshesAt = 0;
 const _surfCache = new Map();
 const surfaceGroundAtW = (x, z) => {
-  if (_IS_SHOT0) return null;
   const now = performance.now();
   const key = Math.round(x * 2) + ',' + Math.round(z * 2);
   const hit = _surfCache.get(key);

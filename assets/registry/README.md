@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-11 CST · 共 95 个资产 · main f887184
+更新: 2026-12-13 CST (modkit-withdraw-1) · 共 126 个资产 · main f887184
 
-按类别: 小摆件 20 · 道路断面 12 · 纹理图集 12 · 建筑模块 11 · 树木 11 · 特色建筑 9 · 公共载具 5 · 草 4 · 地面 4 · 天空 2 · 道路 2 · 水 1 · 山 1 · 工具 1
+按类别: 小摆件 23 · 树木 23 · 建筑模块 17 · 纹理图集 16 · 道路断面 12 · 公共载具 10 · 特色建筑 9 · 地面 5 · 草 4 · 天空 2 · 道路 2 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 64 · 仅分支 24 · 缺口 6 · 研究/未过 1
+按状态: main 已上线 54 · 仅分支 33 · main 上 flag 后（默认关） 29 · 缺口 9 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -19,11 +19,20 @@
 
 | 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |
 |---|---|---|---|---|---|---|
+| [M4 城市公交车低模（CC0）](veh.bus_cc0.md) `veh.bus_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 616 / ? | 跑渲染门禁后合 main |
+| [M4 家用轿车低模（CC0）](veh.car_cc0.md) `veh.car_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 464 / ? | 跑渲染门禁后合 main |
+| [M4 新能源车低模（CC0）](veh.ev_cc0.md) `veh.ev_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 488 / ? | 跑渲染门禁后合 main |
+| [M4 出租车低模（CC0）](veh.taxi_cc0.md) `veh.taxi_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 520 / ? | 跑渲染门禁后合 main |
 | [裸土（规划地面）](mat.bare_soil.md) `mat.bare_soil` | 地面 | v2 | 仅分支 | city-ground-g4-r1 / 默认开（?g4=0 关；city/ 与 city_p/ 两套瓦片均以 CITY_G4=1 构建） | — | R2: 农田（FARM crop_strip 在三种材质里没有对应物）; 实拍照片复核颜色 |
 | [城市铺装灰（规划地面）](mat.paving_grey.md) `mat.paving_grey` | 地面 | v2 | 仅分支 | city-ground-g4-r1 / 默认开（?g4=0 关；city/ 与 city_p/ 两套瓦片均以 CITY_G4=1 构建） | — | R2: 道路/地块边界裁切（步行道/路缘带）; 实拍照片复核颜色; 评估默认开 |
 | [草地底色（规划地面）](mat.turf.md) `mat.turf` | 地面 | v1 | 仅分支 | city-ground-g4-1 / 默认开（?g4=0 关；city/ 与 city_p/ 两套瓦片均以 CITY_G4=1 构建） | — | R1: 与 ve.turf 草叶衔接; 实拍照片复核颜色 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | 仅分支 | sky-1e / ?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0) | — | F1 s2apfix gate |
-| [M4 轻量公交亭备选低模（CC0）](fu.bus_stop_cc0.md) `fu.bus_stop_cc0` | 小摆件 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 480 / ? | 跑渲染门禁后合 main; 补 glbkit SPECS 条目或从 CREDITS 撤下 |
+| [S3 电动车棚](bm.s3_ebike_shed.md) `bm.s3_ebike_shed` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 932 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
+| [S3 小区大门](bm.s3_estate_gate.md) `bm.s3_estate_gate` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 856 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
+| [S3 小区围墙 4 m 段](bm.s3_estate_wall_4m.md) `bm.s3_estate_wall_4m` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 672 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
+| [S3 公园亭廊组](bm.s3_park_pavilion_set.md) `bm.s3_park_pavilion_set` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 1704 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
+| [S3 校门与门前广场](bm.s3_school_gate_court.md) `bm.s3_school_gate_court` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 732 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
+| [S3 单元门雨棚](bm.s3_unit_canopy.md) `bm.s3_unit_canopy` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 724 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
 | [白蜡](ve.baila.md) `ve.baila` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.baila 槽 (公园组团) 与 cityassembler 白蜡行道树; lab: specieslab.html?sp=baila&ft=1 | ? / 6 | 用户确认后接入魏风街等路段或 pv2 槽位 (flag) |
 | [垂柳 (Salix babylonica, 水岸/公园, 旧行道树)](ve.chuiliu.md) `ve.chuiliu` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.chuiliu 槽 (公园 + 盐湖东岸 ≤12, mature, 近景 ≤38 m); lab: trees6lab.html?sp=chuiliu | 14444 / 6 | 用户审片后: 接入禹都湖/涑水河岸 (flag); 秋季替身复测; 补 L1 中景 |
 | [法桐/悬铃木 (二球悬铃木 行道树)](ve.fatong.md) `ve.fatong` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2, ?veg2=0 关) — 替换 pv2 ve.fatong 槽 (钟楼广场锚点, mature, 近景 ≤38 m + 替身) 与 cityassembler 法桐行道树 (?m3all=1, young, 每格 1 draw 替身 + 全局近景池); lab: specieslab.html?sp=fatong | 12984 / 6 | 用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相 |
@@ -44,30 +53,50 @@
 | [麦冬(细叶麦冬, 树池/花坛边缘)](ve.maidong.md) `ve.maidong` | 草 | v1 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2; ?gr5=0 关观景台花坛) — 观景台花坛边缘 + 替换 pv2 ve.maidong 点 (每点一小块簇); groundlab.html | 123534 / ? | 用户确认后: 城区树池/花坛边缘接入; 盐湖观景台镜头 |
 | [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v6 | 仅分支 | veg-integrate / veg-integrate: ?gr5 默认开 (?veg2; ?gr5=0 关) = 8–31 m 中环草丛 + 地面拉色 (gr5gp 默认 0.6) + 观景台麦冬; 城区 ?g4=1 草坪通道 (未在 GPU 上测) | 299280 / ? | 用户看对比图 (veg_kit4_groundpull.jpg) 后决定是否合并 ?gr5=1 / 拉色强度; 城区 GPU 验证 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
-| [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2 | main 已上线 | main / ?sl=1 | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
-| [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v1 | main 已上线 | main / ?sl=1 | 45000 / ? | 按需挂接远景车队或静态停放点 |
+| [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
+| [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
+| [Wave-2 救护车（CC0）](veh.w2_ambulance.md) `veh.w2_ambulance` | 公共载具 | v1 | main 上 flag 后（默认关） | main / 无（代码未引用） (默认关, stab-1) | 2804 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [N0 G4 地面权重图](tex.n0_g4.md) `tex.n0_g4` | 地面 | v1 | main 上 flag 后（默认关） | main / ?g4n0=1 (默认关, stab-1) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [分类垃圾桶](fu.bin.md) `fu.bin` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 200 / 12 | 补作者与贴图来源；用户审片后再决定是否默认开 |
+| [公交站亭](fu.bus_stop.md) `fu.bus_stop` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 1200 / 40 | 补作者与贴图来源；用户审片后再决定是否默认开 |
+| [庭院/步行街灯](fu.lamp_garden.md) `fu.lamp_garden` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 300 / 24 | 补作者与贴图来源；用户审片后再决定是否默认开 |
+| [门架标志](fu.sign_gantry.md) `fu.sign_gantry` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 400 / 40 | 补作者与贴图来源；用户审片后再决定是否默认开 |
+| [人行信号灯](fu.signal_ped.md) `fu.signal_ped` | 小摆件 | v3 | main 上 flag 后（默认关） | main / ?sl=1&bgrade=1 (默认关, stab-1) | 80 / 16 | 补作者与贴图来源；用户审片后再决定是否默认开 |
+| [Wave-2 室外空调外机（CC0）](fu.w2_aircon_exterior.md) `fu.w2_aircon_exterior` | 小摆件 | v1 | main 上 flag 后（默认关） | main / ?glbkit=1 (默认关, stab-1) | 1993 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [Wave-2 混凝土防撞墩（CC0）](fu.w2_barrier_concrete.md) `fu.w2_barrier_concrete` | 小摆件 | v1 | main 上 flag 后（默认关） | main / ?glbkit=1 (默认关, stab-1) | 1998 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [Wave-2 交通锥（CC0）](fu.w2_construction_cone.md) `fu.w2_construction_cone` | 小摆件 | v1 | main 上 flag 后（默认关） | main / ?glbkit=1 (默认关, stab-1) | 66 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [Wave-2 安防泛光灯（CC0）](fu.w2_floodlight_security.md) `fu.w2_floodlight_security` | 小摆件 | v1 | main 上 flag 后（默认关） | main / ?glbkit=1 (默认关, stab-1) | 741 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 白蜡](ve.pv2_baila.md) `ve.pv2_baila` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 垂柳](ve.pv2_chuiliu.md) `ve.pv2_chuiliu` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 法桐](ve.pv2_fatong.md) `ve.pv2_fatong` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 2284 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 国槐](ve.pv2_guohuai.md) `ve.pv2_guohuai` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 红叶石楠](ve.pv2_hongye_shinan.md) `ve.pv2_hongye_shinan` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 352 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 碱蓬](ve.pv2_jianpeng.md) `ve.pv2_jianpeng` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 192 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 金森女贞](ve.pv2_jinsen_nvzhen.md) `ve.pv2_jinsen_nvzhen` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 352 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 芦苇](ve.pv2_luwei.md) `ve.pv2_luwei` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 160 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 麦冬](ve.pv2_maidong.md) `ve.pv2_maidong` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 192 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 大叶女贞](ve.pv2_nvzhen_tree.md) `ve.pv2_nvzhen_tree` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 1930 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 雪松](ve.pv2_xuesong.md) `ve.pv2_xuesong` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 3920 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg v2 银杏](ve.pv2_yinxing.md) `ve.pv2_yinxing` | 树木 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [运城路面贴花 RGBA 图集（AI）](tex.ground_decals_ai.md) `tex.ground_decals_ai` | 纹理图集 | v1 | main 上 flag 后（默认关） | main / ?yctex=1 (默认关, stab-1) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [街道做旧 Trim Sheet（webp）](tex.kit_trim_v1.md) `tex.kit_trim_v1` | 纹理图集 | v1 | main 上 flag 后（默认关） | main / ?s3=1（s3campus 引用） (默认关, stab-1) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [parkveg 共享树皮（c/n）](tex.veg_bark.md) `tex.veg_bark` | 纹理图集 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
+| [雨雪雾光晕 RGBA 精灵图集（AI）](tex.weather_vfx_ai.md) `tex.weather_vfx_ai` | 纹理图集 | v1 | main 上 flag 后（默认关） | main / ?yctex=1 (默认关, stab-1) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v1 | main 已上线 | main / ?veh=1 (默认关) | 668 / ? | I2 骑行/解锁 (解锁卡、头盔、P点还车); v2 真实小蓝网格 (保留 presets.js 尺寸 + seat_/entry_ empties) |
-| [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2 | main 已上线 | main / ?sl=1 | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
-| [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v1 | main 已上线 | main / ?sl=1 | 38000 / ? | 按需挂接远景车流或静态停放点 |
 | [盐滩/堤坝地面](env.saltflat.md) `env.saltflat` | 地面 | v1 | main 已上线 | main / 默认 | — | — |
 | [积云](env.clouds.md) `env.clouds` | 天空 | v1 | main 已上线 | main / 默认 | — | — |
-| [分类垃圾桶](fu.bin.md) `fu.bin` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 200 / 12 | 已入库上线，按全城规划点位挂接复用 |
 | [石墩/阻车桩](fu.bollard.md) `fu.bollard` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 150 / 16 | 已合 main (?propd=1 默认关); 夜景反光带待入镜验证 |
-| [公交站亭](fu.bus_stop.md) `fu.bus_stop` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 1200 / 40 | 已入库上线，按全城规划点位挂接复用 |
 | [小区围墙栅栏](fu.fence_xiaoqu.md) `fu.fence_xiaoqu` | 小摆件 | v1 | main 已上线 | main / 默认 | 348 / 24 | — |
 | [单挑路灯](fu.lamp_cobra.md) `fu.lamp_cobra` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 880 / 40 | 已合 main (?propd=1 默认关); 闪烁需动图确认; 默认开待用户裁定 |
 | [双挑路灯(中央分隔带)](fu.lamp_double.md) `fu.lamp_double` | 小摆件 | v2 | main 已上线 | kit-2 / ?kitv=2 (默认关; merge-train-8) | 892 / 52 | — |
-| [庭院/步行街灯](fu.lamp_garden.md) `fu.lamp_garden` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 300 / 24 | 已入库上线，按全城规划点位挂接复用 |
 | [宫灯杆](fu.lamp_lantern.md) `fu.lamp_lantern` | 小摆件 | v1 | main 已上线 | main / 默认 | 508 / 60 | — |
 | [井盖/雨水箅](fu.manhole.md) `fu.manhole` | 小摆件 | v1 | main 已上线 | main / 默认 | 2 / 2 | — |
 | [花箱](fu.planter.md) `fu.planter` | 小摆件 | v1 | main 已上线 | main / 默认 | 60 / 12 | — |
 | [市政隔离护栏](fu.rail_median.md) `fu.rail_median` | 小摆件 | v1 | main 已上线 | main / 默认 | 584 / 36 | det-prop R3 减面 |
 | [人行道护栏](fu.rail_ped.md) `fu.rail_ped` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 216 / 24 | 已合 main (?kitv=2 下 bar 0.13; ?propd=1 默认关); 110 mm 净距近景待验 |
 | [悬臂指路标志](fu.sign_F.md) `fu.sign_F` | 小摆件 | v1 | main 已上线 | main / 默认 | 140 / 26 | — |
-| [门架标志](fu.sign_gantry.md) `fu.sign_gantry` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 400 / 40 | 合并 main 后按路口路名表批量挂接 |
 | [单柱标志](fu.sign_post.md) `fu.sign_post` | 小摆件 | v1 | main 已上线 | main / 默认 | 136 / 40 | — |
 | [悬臂信号灯](fu.signal_cantilever.md) `fu.signal_cantilever` | 小摆件 | v1 | main 已上线 | main / 默认 | 100 / 24 | — |
-| [人行信号灯](fu.signal_ped.md) `fu.signal_ped` | 小摆件 | v2 | main 已上线 | main / ?sl=1 | 80 / 16 | 合并 main 后按路口斑马线批量布设 |
 | [波形梁护栏](fu.wbeam.md) `fu.wbeam` | 小摆件 | v1 | main 已上线 | main / 默认 | 152 / 24 | — |
 | [街具磨损材质(着色器)](mat.propwear.md) `mat.propwear` | 小摆件 | v2 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) | 0 / 0 | 已合 main (?propd=1 默认关); 时间稳定性(动图)待验 |
 | [建筑 lookdev 台](tool.lookdev.bldg.md) `tool.lookdev.bldg` | 工具 | v1 | main 已上线 | det-bldg-1 / &bcam=2m|15m|80m|night (shots lookdev_bldg_*) | 0 / 0 | — |
@@ -84,7 +113,6 @@
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
 | [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v3 | main 已上线 | main / 默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移 | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |
-| [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v1 | main 已上线 | main / 默认开 (!?cam/lookdev/shot; ?sl=0 关) | — | 已入库上线，按全城规划点位挂接复用 |
 | [解州关帝庙建筑群](lm.xiezhou.md) `lm.xiezhou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [钟楼 (程序生成楼阁)](lm.zhonglou.md) `lm.zhonglou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [沥青/标线/井盖俯视图集（AI 自研）](tex.city_asphalt_manhole.md) `tex.city_asphalt_manhole` | 纹理图集 | v1 | main 已上线 | main / ?yctex=1 (默认关) | — | 确认 xs.road / xs.decal 是否立项; 图集其余部分是否用于 M3 路面 |
@@ -108,9 +136,34 @@
 | [盲道](xs.tactile.md) `xs.tactile` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [树池](xs.tree_pit.md) `xs.tree_pit` | 道路断面 | v1 | main 已上线 | main / 默认 | 482 / 2 | — |
 | [人行道(透水砖)](xs.walk.md) `xs.walk` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
+| [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 45000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
+| [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 38000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
 | [墙段转角规则](bm.corner_run.md) `bm.corner_run` | 建筑模块 | v1 | 缺口 | — / 默认 | — | kit-2 后续轮 |
+| [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v2 | 缺口 | stab-1 / —（文件已撤出） | — | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
 | [Trim 条带图集](tex.trim.md) `tex.trim` | 纹理图集 | v0 | 缺口 | — / 默认 | — | kit-3 trim.py |
 | [非机动车道](xs.bike.md) `xs.bike` | 道路断面 | v1 | 缺口 | — / 默认 | per_2m 2 | kit-2 后续轮 |
 | [中央分车绿带](xs.median_green.md) `xs.median_green` | 道路断面 | v1 | 缺口 | — / 默认 | per_2m 2 | kit-2 后续轮 |
 | [步行街整铺](xs.paving_ped.md) `xs.paving_ped` | 道路断面 | v1 | 缺口 | — / 默认 | per_2m 2 | kit-2 后续轮 |
 | [两侧分车带(机非隔离带)](xs.side_sep.md) `xs.side_sep` | 道路断面 | v1 | 缺口 | — / 默认 | per_2m 2 | kit-2 后续轮 |
+
+## 已撤出（17）
+
+| 资产 | 类别 | 版本 | 日期 | 批准人 | 原因 |
+|---|---|---|---|---|---|
+| [M4 轻量公交亭备选低模（CC0）](fu.bus_stop_cc0.md) `fu.bus_stop_cc0` | 小摆件 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 玩具风低模，与运城写实不符（stab-1 中本无 GLB 文件，只撤登记与引用） |
+| [M4 充电站低模（CC0）](fu.charge_station.md) `fu.charge_station` | 小摆件 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 玩具风低模，与运城写实不符 |
+| [Wave-2 公园长椅（CC0）](fu.w2_bench_painted.md) `fu.w2_bench_painted` | 小摆件 | v2 | 2026-12-13 | 用户 | Poly Haven 长椅像室内长凳，不像运城街道/公园长椅 |
+| [Wave-2 消防栓（CC0）](fu.w2_hydrant.md) `fu.w2_hydrant` | 小摆件 | v2 | 2026-12-13 | 用户 | Poly Haven 美式消火栓，与国标 SS100 室外地上消火栓不符 |
+| [M4 街边立体灌木丛低模（CC0）](ve.shrub_cc0.md) `ve.shrub_cc0` | 树木 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 玩具风低模，与运城写实不符 |
+| [M4 公园乔木低模（CC0）](ve.tree_cc0.md) `ve.tree_cc0` | 树木 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 玩具风低模，与运城写实不符 |
+| [Wave-3 公共图书馆（CC0）](bm.w3_biblioteca.md) `bm.w3_biblioteca` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [Wave-3 消防站（CC0）](bm.w3_bombeiros.md) `bm.w3_bombeiros` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [Wave-3 学校（CC0）](bm.w3_escola.md) `bm.w3_escola` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [Wave-3 医院（CC0）](bm.w3_hospital.md) `bm.w3_hospital` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [Wave-3 街角底商楼（CC0）](bm.w3_loja_esquina.md) `bm.w3_loja_esquina` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [Wave-3 生鲜超市（CC0）](bm.w3_mercado.md) `bm.w3_mercado` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [Wave-3 社区卫生站（CC0）](bm.w3_posto_saude.md) `bm.w3_posto_saude` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [Wave-3 市政办公楼（CC0）](bm.w3_prefeitura.md) `bm.w3_prefeitura` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [Wave-3 商业综合体副楼（CC0）](bm.w3_shopping.md) `bm.w3_shopping` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [Wave-3 大学楼（CC0）](bm.w3_universidade.md) `bm.w3_universidade` | 特色建筑 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 巴西低模玩具风（代码里放大 6.5–7 倍），与运城写实 1:1 不符 |
+| [S3 共享 Trim（c/n/mr）](tex.s3_trim.md) `tex.s3_trim` | 纹理图集 | v2 | 2026-12-13 | 用户 | 来源不明（repack_s3_kit.py 不在仓库），疑似照片像素 |
