@@ -4,7 +4,7 @@
 
 按类别: 建筑模块 47 · 小摆件 32 · 特色建筑 22 · 纹理图集 22 · 树木 18 · 道路断面 12 · 公共载具 12 · 地面 5 · 行人 4 · 道路 3 · 天空 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 101 · 仅分支 41 · main 上 flag 后（默认关） 29 · 缺口 11 · 研究/未过 1
+按状态: main 已上线 107 · 仅分支 35 · main 上 flag 后（默认关） 29 · 缺口 11 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -44,12 +44,6 @@
 | [S3 校门与门前广场](bm.s3_school_gate_court.md) `bm.s3_school_gate_court` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 732 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
 | [S3 单元门雨棚](bm.s3_unit_canopy.md) `bm.s3_unit_canopy` | 建筑模块 | v2 | 仅分支 | modkit-withdraw-1 / ?s3=1 (默认关, stab-1) | 724 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | 仅分支 | det-tree-1 / ?tree2=1 (&lookdev=tree&ldcam=2m|15m|80m|back) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
-| [10A 运城中心医院主楼](lm.10a_central_hospital.md) `lm.10a_central_hospital` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 3048 / 608 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 星河/吾悦商业综合体](lm.10a_commercial_mall.md) `lm.10a_commercial_mall` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 2016 / 402 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 盬街仿古木构牌坊+门楼套件](lm.10a_gujie_archway_kit.md) `lm.10a_gujie_archway_kit` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 5424 / 1084 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 盐湖景区东侧入口牌楼+驿站](lm.10a_saltlake_east_gate.md) `lm.10a_saltlake_east_gate` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 4472 / 894 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 禹都公园主大门牌楼+水景廊亭](lm.10a_yudu_park_gate.md) `lm.10a_yudu_park_gate` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 6688 / 1336 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 运城/康杰中学主教学楼](lm.10a_yuncheng_school.md) `lm.10a_yuncheng_school` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 4224 / 844 | S4 核对真实坐落朝向后压缩接入城区 |
 | [运城盐湖国际机场航站楼（可步入出发大厅）](lm.airport.md) `lm.airport` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 26308 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城博物馆（可步入室内外一体）](lm.museum.md) `lm.museum` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 56392 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [南风广场主雕塑](lm.nanfeng.md) `lm.nanfeng` | 特色建筑 | v1 | 仅分支 | city-landmarks-glb-1209 / ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） | 5396 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
@@ -153,6 +147,12 @@
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
 | [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v3 | main 已上线 | main / 默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移 | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |
+| [10A 运城中心医院主楼](lm.10a_central_hospital.md) `lm.10a_central_hospital` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 3048 / 608 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
+| [10A 星河/吾悦商业综合体](lm.10a_commercial_mall.md) `lm.10a_commercial_mall` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 2016 / 402 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
+| [10A 盬街仿古木构牌坊+门楼套件](lm.10a_gujie_archway_kit.md) `lm.10a_gujie_archway_kit` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 5424 / 1084 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
+| [10A 盐湖景区东侧入口牌楼+驿站](lm.10a_saltlake_east_gate.md) `lm.10a_saltlake_east_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4472 / 894 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
+| [10A 禹都公园主大门牌楼+水景廊亭](lm.10a_yudu_park_gate.md) `lm.10a_yudu_park_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 6688 / 1336 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
+| [10A 运城/康杰中学主教学楼](lm.10a_yuncheng_school.md) `lm.10a_yuncheng_school` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4224 / 844 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
 | [盐湖文化展馆地标母模 (W2-04)](lm.wave2_w2_04_saltlake_cultural_pavilion.md) `lm.wave2_w2_04_saltlake_cultural_pavilion` | 特色建筑 | v1 | main 已上线 | main / 默认 | 4884 / 1147 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [河东大剧院核心地标母模 (W3-04)](lm.wave3_w3_04_hedong_grand_theater.md) `lm.wave3_w3_04_hedong_grand_theater` | 特色建筑 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [园林八角亭地标母模 (W4-04)](lm.wave4_w4_04_park_octagon_pavilion.md) `lm.wave4_w4_04_park_octagon_pavilion` | 特色建筑 | v1 | main 已上线 | main / 默认 | 3664 / 852 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
