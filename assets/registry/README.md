@@ -147,12 +147,12 @@
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
 | [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v3 | main 已上线 | main / 默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移 | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |
-| [10A 运城中心医院主楼](lm.10a_central_hospital.md) `lm.10a_central_hospital` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 3048 / 608 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
-| [10A 星河/吾悦商业综合体](lm.10a_commercial_mall.md) `lm.10a_commercial_mall` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 2016 / 402 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
-| [10A 盬街仿古木构牌坊+门楼套件](lm.10a_gujie_archway_kit.md) `lm.10a_gujie_archway_kit` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 5424 / 1084 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
-| [10A 盐湖景区东侧入口牌楼+驿站](lm.10a_saltlake_east_gate.md) `lm.10a_saltlake_east_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4472 / 894 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
-| [10A 禹都公园主大门牌楼+水景廊亭](lm.10a_yudu_park_gate.md) `lm.10a_yudu_park_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 6688 / 1336 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
-| [10A 运城/康杰中学主教学楼](lm.10a_yuncheng_school.md) `lm.10a_yuncheng_school` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4224 / 844 | 2060S 6 机位实拍验图通过后推 PR 并入 main |
+| [10A 运城中心医院主楼](lm.10a_central_hospital.md) `lm.10a_central_hospital` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 3048 / 608 | 待用户审图批准后开 PR 合入 main |
+| [10A 星河/吾悦商业综合体](lm.10a_commercial_mall.md) `lm.10a_commercial_mall` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 2016 / 402 | 待用户审图批准后开 PR 合入 main |
+| [10A 盬街仿古木构牌坊+门楼套件](lm.10a_gujie_archway_kit.md) `lm.10a_gujie_archway_kit` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 5424 / 1084 | 待用户审图批准后开 PR 合入 main |
+| [10A 盐湖景区东侧入口牌楼+驿站](lm.10a_saltlake_east_gate.md) `lm.10a_saltlake_east_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4472 / 894 | 待用户审图批准后开 PR 合入 main |
+| [10A 禹都公园主大门牌楼+水景廊亭](lm.10a_yudu_park_gate.md) `lm.10a_yudu_park_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 6688 / 1336 | 待用户审图批准后开 PR 合入 main |
+| [10A 运城/康杰中学主教学楼](lm.10a_yuncheng_school.md) `lm.10a_yuncheng_school` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4224 / 844 | 待用户审图批准后开 PR 合入 main |
 | [盐湖文化展馆地标母模 (W2-04)](lm.wave2_w2_04_saltlake_cultural_pavilion.md) `lm.wave2_w2_04_saltlake_cultural_pavilion` | 特色建筑 | v1 | main 已上线 | main / 默认 | 4884 / 1147 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [河东大剧院核心地标母模 (W3-04)](lm.wave3_w3_04_hedong_grand_theater.md) `lm.wave3_w3_04_hedong_grand_theater` | 特色建筑 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [园林八角亭地标母模 (W4-04)](lm.wave4_w4_04_park_octagon_pavilion.md) `lm.wave4_w4_04_park_octagon_pavilion` | 特色建筑 | v1 | main 已上线 | main / 默认 | 3664 / 852 | 按 S4/S5 规划持续完善外立面与城区覆盖 |

@@ -11468,7 +11468,7 @@
       "version": "v2",
       "status": "live_main",
       "branch": "feat/s4-10a-landmarks-batch2",
-      "commit": "a56bb98",
+      "commit": "468598b",
       "flag": "默认开启（?lm10a=0 回退）",
       "sources": [
         {
@@ -11497,7 +11497,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": "0..110m LOD0 / 110..950m LOD1 (外圈 2400m 流式加载)",
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 29.6,
         "h": 9.72,
@@ -11513,9 +11513,7 @@
       "spec": [
         "G任务10A 交付（lod0 380.7 KB / lod1 292.6 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "待 2060S 同机位前后对比验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -11526,14 +11524,14 @@
         {
           "v": "v2",
           "date": "2026-12-16",
-          "commit": "a56bb98",
-          "what": "从云盘 G/out 拉取 LOD0/LOD1 GLB 并完成路网/盐湖岸线零碰撞落位：禹都公园主大门 (4725, -3952)"
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：禹都公园主大门 (4870, -4170)"
         }
       ],
-      "next": "2060S 6 机位实拍验图通过后推 PR 并入 main",
+      "next": "待用户审图批准后开 PR 合入 main",
       "dims_source": "G10A manifest.json measured bbox_xyz_m",
       "live_version": "v2",
-      "impl_note": "已合入 S4 Batch-2 实景管线：禹都公园主大门 (4725, -3952)；950m 地标视距 + _lod0/_lod1 三级 THREE.LOD 自动切换"
+      "impl_note": "已合入 S4 Batch-2 实景管线：禹都公园主大门 (4870, -4170)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_central_hospital",
@@ -11542,7 +11540,7 @@
       "version": "v2",
       "status": "live_main",
       "branch": "feat/s4-10a-landmarks-batch2",
-      "commit": "a56bb98",
+      "commit": "468598b",
       "flag": "默认开启（?lm10a=0 回退）",
       "sources": [
         {
@@ -11571,7 +11569,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": "0..110m LOD0 / 110..950m LOD1 (外圈 2400m 流式加载)",
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 38.0,
         "h": 48.9,
@@ -11587,9 +11585,7 @@
       "spec": [
         "G任务10A 交付（lod0 284.0 KB / lod1 255.2 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "待 2060S 同机位前后对比验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -11600,14 +11596,14 @@
         {
           "v": "v2",
           "date": "2026-12-16",
-          "commit": "a56bb98",
-          "what": "从云盘 G/out 拉取 LOD0/LOD1 GLB 并完成路网/盐湖岸线零碰撞落位：运城市中心医院东院主楼 (3568, -2142)"
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：运城市中心医院东院主楼 (3568, -2142)"
         }
       ],
-      "next": "2060S 6 机位实拍验图通过后推 PR 并入 main",
+      "next": "待用户审图批准后开 PR 合入 main",
       "dims_source": "G10A manifest.json measured bbox_xyz_m",
       "live_version": "v2",
-      "impl_note": "已合入 S4 Batch-2 实景管线：运城市中心医院东院主楼 (3568, -2142)；950m 地标视距 + _lod0/_lod1 三级 THREE.LOD 自动切换"
+      "impl_note": "已合入 S4 Batch-2 实景管线：运城市中心医院东院主楼 (3568, -2142)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_yuncheng_school",
@@ -11616,7 +11612,7 @@
       "version": "v2",
       "status": "live_main",
       "branch": "feat/s4-10a-landmarks-batch2",
-      "commit": "a56bb98",
+      "commit": "468598b",
       "flag": "默认开启（?lm10a=0 回退）",
       "sources": [
         {
@@ -11645,7 +11641,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": "0..110m LOD0 / 110..950m LOD1 (外圈 2400m 流式加载)",
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 42.0,
         "h": 27.02,
@@ -11661,9 +11657,7 @@
       "spec": [
         "G任务10A 交付（lod0 300.7 KB / lod1 262.7 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "待 2060S 同机位前后对比验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -11674,14 +11668,14 @@
         {
           "v": "v2",
           "date": "2026-12-16",
-          "commit": "a56bb98",
-          "what": "从云盘 G/out 拉取 LOD0/LOD1 GLB 并完成路网/盐湖岸线零碰撞落位：运城中学 (2779, -2834) 与康杰中学 (4010, -9575)"
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：运城中学 (2779, -2834) 与康杰中学 (4010, -9575)"
         }
       ],
-      "next": "2060S 6 机位实拍验图通过后推 PR 并入 main",
+      "next": "待用户审图批准后开 PR 合入 main",
       "dims_source": "G10A manifest.json measured bbox_xyz_m",
       "live_version": "v2",
-      "impl_note": "已合入 S4 Batch-2 实景管线：运城中学 (2779, -2834) 与康杰中学 (4010, -9575)；950m 地标视距 + _lod0/_lod1 三级 THREE.LOD 自动切换"
+      "impl_note": "已合入 S4 Batch-2 实景管线：运城中学 (2779, -2834) 与康杰中学 (4010, -9575)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_commercial_mall",
@@ -11690,7 +11684,7 @@
       "version": "v2",
       "status": "live_main",
       "branch": "feat/s4-10a-landmarks-batch2",
-      "commit": "a56bb98",
+      "commit": "468598b",
       "flag": "默认开启（?lm10a=0 回退）",
       "sources": [
         {
@@ -11719,7 +11713,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": "0..110m LOD0 / 110..950m LOD1 (外圈 2400m 流式加载)",
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 44.0,
         "h": 25.78,
@@ -11735,9 +11729,7 @@
       "spec": [
         "G任务10A 交付（lod0 266.7 KB / lod1 249.7 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "待 2060S 同机位前后对比验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -11748,14 +11740,14 @@
         {
           "v": "v2",
           "date": "2026-12-16",
-          "commit": "a56bb98",
-          "what": "从云盘 G/out 拉取 LOD0/LOD1 GLB 并完成路网/盐湖岸线零碰撞落位：吾悦广场 (-1413, -6371) 与星河新天地 (195, -3140)"
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：吾悦广场 (-1413, -6371) 与星河新天地 (100, -3250)"
         }
       ],
-      "next": "2060S 6 机位实拍验图通过后推 PR 并入 main",
+      "next": "待用户审图批准后开 PR 合入 main",
       "dims_source": "G10A manifest.json measured bbox_xyz_m",
       "live_version": "v2",
-      "impl_note": "已合入 S4 Batch-2 实景管线：吾悦广场 (-1413, -6371) 与星河新天地 (195, -3140)；950m 地标视距 + _lod0/_lod1 三级 THREE.LOD 自动切换"
+      "impl_note": "已合入 S4 Batch-2 实景管线：吾悦广场 (-1413, -6371) 与星河新天地 (100, -3250)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_gujie_archway_kit",
@@ -11764,7 +11756,7 @@
       "version": "v2",
       "status": "live_main",
       "branch": "feat/s4-10a-landmarks-batch2",
-      "commit": "a56bb98",
+      "commit": "468598b",
       "flag": "默认开启（?lm10a=0 回退）",
       "sources": [
         {
@@ -11793,7 +11785,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": "0..110m LOD0 / 110..950m LOD1 (外圈 2400m 流式加载)",
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 20.7,
         "h": 11.22,
@@ -11809,9 +11801,7 @@
       "spec": [
         "G任务10A 交付（lod0 334.6 KB / lod1 281.1 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "待 2060S 同机位前后对比验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -11822,14 +11812,14 @@
         {
           "v": "v2",
           "date": "2026-12-16",
-          "commit": "a56bb98",
-          "what": "从云盘 G/out 拉取 LOD0/LOD1 GLB 并完成路网/盐湖岸线零碰撞落位：盬街南广场仿古牌坊门楼 (148, 520)"
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：盬街南广场仿古牌坊门楼 (148, 520)"
         }
       ],
-      "next": "2060S 6 机位实拍验图通过后推 PR 并入 main",
+      "next": "待用户审图批准后开 PR 合入 main",
       "dims_source": "G10A manifest.json measured bbox_xyz_m",
       "live_version": "v2",
-      "impl_note": "已合入 S4 Batch-2 实景管线：盬街南广场仿古牌坊门楼 (148, 520)；950m 地标视距 + _lod0/_lod1 三级 THREE.LOD 自动切换"
+      "impl_note": "已合入 S4 Batch-2 实景管线：盬街南广场仿古牌坊门楼 (148, 520)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_saltlake_east_gate",
@@ -11838,7 +11828,7 @@
       "version": "v2",
       "status": "live_main",
       "branch": "feat/s4-10a-landmarks-batch2",
-      "commit": "a56bb98",
+      "commit": "468598b",
       "flag": "默认开启（?lm10a=0 回退）",
       "sources": [
         {
@@ -11867,7 +11857,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": "0..110m LOD0 / 110..950m LOD1 (外圈 2400m 流式加载)",
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 32.0,
         "h": 9.37,
@@ -11883,9 +11873,7 @@
       "spec": [
         "G任务10A 交付（lod0 316.0 KB / lod1 271.9 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "待 2060S 同机位前后对比验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -11896,14 +11884,14 @@
         {
           "v": "v2",
           "date": "2026-12-16",
-          "commit": "a56bb98",
-          "what": "从云盘 G/out 拉取 LOD0/LOD1 GLB 并完成路网/盐湖岸线零碰撞落位：七彩盐湖东侧入口牌楼 (2475, 2195)"
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：七彩盐湖东侧入口牌楼 (2475, 2195)"
         }
       ],
-      "next": "2060S 6 机位实拍验图通过后推 PR 并入 main",
+      "next": "待用户审图批准后开 PR 合入 main",
       "dims_source": "G10A manifest.json measured bbox_xyz_m",
       "live_version": "v2",
-      "impl_note": "已合入 S4 Batch-2 实景管线：七彩盐湖东侧入口牌楼 (2475, 2195)；950m 地标视距 + _lod0/_lod1 三级 THREE.LOD 自动切换"
+      "impl_note": "已合入 S4 Batch-2 实景管线：七彩盐湖东侧入口牌楼 (2475, 2195)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "fu.10c_parcel_locker",
