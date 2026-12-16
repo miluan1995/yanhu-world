@@ -8656,6 +8656,417 @@
         }
       ],
       "next": "用户审片/渲染门禁通过后再决定是否默认开"
+    },
+    {
+      "id": "veh.xiaolan_v2",
+      "zh": "共享电驴 小蓝 v2",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/viaducts-and-10b-mobility",
+      "commit": "8cbb5d9",
+      "flag": "默认开（?npc10b=0 回退）",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veh/veh_xiaolan_v2.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/mobility_npc.js",
+          "functions": [
+            "initMobilityNpc"
+          ]
+        },
+        {
+          "path": "app/src/veh/interact.js",
+          "functions": [
+            "useRealisticKit"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 1428,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veh/veh_xiaolan_v2.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 133624,
+          "licence": "本项目自研程序化 Blender PBR 资产（MIT / 无第三方限制；对齐 app/src/veh/presets.js）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [
+          "02_ebike",
+          "02b_ebike_side"
+        ],
+        "latest_run": "2060-local",
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md · 对齐 app/src/veh/presets.js 尺寸，含前后轮旋转节点（MIT，G任务10B）",
+        "面数为 veh_xiaolan_v2.glb accessor 实测"
+      ],
+      "gaps": [
+        "—"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "8cbb5d9",
+          "what": "接入 10B 共享电驴「小蓝」v2 实车模型并替换玩家座驾与停靠点实例"
+        }
+      ],
+      "next": "已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main"
+    },
+    {
+      "id": "veh.sedan_family",
+      "zh": "家用三厢轿车",
+      "category": "公共载具",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/viaducts-and-10b-mobility",
+      "commit": "8cbb5d9",
+      "flag": "默认开（?npc10b=0 回退）",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/veh/veh_sedan_family.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/mobility_npc.js",
+          "functions": [
+            "initMobilityNpc"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 3640,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/veh/veh_sedan_family.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 188448,
+          "licence": "CC0-1.0 Universal（Scitizia Rally Fleet 64 stock shell，经本项目民用汽车重制，CREDITS 登记）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [
+          "12_car_college"
+        ],
+        "latest_run": "2060-local",
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md · Scitizia Rally Fleet 64 stock shell（CC0-1.0）民用清漆 PBR 重制版，含 4 个独立旋转车轮（G任务10B）",
+        "面数为 veh_sedan_family.glb accessor 实测"
+      ],
+      "gaps": [
+        "—"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "8cbb5d9",
+          "what": "接入 10B 家用三厢轿车替换玩家汽车模式方块白盒"
+        }
+      ],
+      "next": "已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main"
+    },
+    {
+      "id": "npc.rocketbox_youth_male",
+      "zh": "写实骨骼行人 青年男",
+      "category": "行人",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/viaducts-and-10b-mobility",
+      "commit": "8cbb5d9",
+      "flag": "默认开（?npc10b=0 回退）",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/npc/npc_youth_male.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/mobility_npc.js",
+          "functions": [
+            "initMobilityNpc",
+            "poseRocketboxSeated"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 7440,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/npc/npc_youth_male.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 463244,
+          "licence": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft, CREDITS 登记)"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [
+          "02_ebike",
+          "10_platform"
+        ],
+        "latest_run": "2060-local",
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md · https://github.com/microsoft/Microsoft-Rocketbox (MIT)，兼作玩家步行与电驴骑手模型（含 Idle/Walk 骨骼动画，G任务10B）",
+        "面数为 npc_youth_male.glb accessor 实测"
+      ],
+      "gaps": [
+        "—"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "8cbb5d9",
+          "what": "接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 青年男"
+        }
+      ],
+      "next": "已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main"
+    },
+    {
+      "id": "npc.rocketbox_youth_female",
+      "zh": "写实骨骼行人 青年女",
+      "category": "行人",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/viaducts-and-10b-mobility",
+      "commit": "8cbb5d9",
+      "flag": "默认开（?npc10b=0 回退）",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/npc/npc_youth_female.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/mobility_npc.js",
+          "functions": [
+            "initMobilityNpc",
+            "poseRocketboxSeated"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 8732,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/npc/npc_youth_female.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 483260,
+          "licence": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft, CREDITS 登记)"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [
+          "02_ebike",
+          "10_platform"
+        ],
+        "latest_run": "2060-local",
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md · https://github.com/microsoft/Microsoft-Rocketbox (MIT)，观景台与街区写实行人（含 Idle/Walk 骨骼动画，G任务10B）",
+        "面数为 npc_youth_female.glb accessor 实测"
+      ],
+      "gaps": [
+        "—"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "8cbb5d9",
+          "what": "接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 青年女"
+        }
+      ],
+      "next": "已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main"
+    },
+    {
+      "id": "npc.rocketbox_elder",
+      "zh": "写实骨骼行人 长者",
+      "category": "行人",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/viaducts-and-10b-mobility",
+      "commit": "8cbb5d9",
+      "flag": "默认开（?npc10b=0 回退）",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/npc/npc_elder.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/mobility_npc.js",
+          "functions": [
+            "initMobilityNpc",
+            "poseRocketboxSeated"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 6842,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/npc/npc_elder.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 347980,
+          "licence": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft, CREDITS 登记)"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [
+          "02_ebike",
+          "10_platform"
+        ],
+        "latest_run": "2060-local",
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md · https://github.com/microsoft/Microsoft-Rocketbox (MIT)，观景台与公园写实行人（含 Idle/Walk 骨骼动画，G任务10B）",
+        "面数为 npc_elder.glb accessor 实测"
+      ],
+      "gaps": [
+        "—"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "8cbb5d9",
+          "what": "接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 长者"
+        }
+      ],
+      "next": "已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main"
+    },
+    {
+      "id": "npc.rocketbox_student",
+      "zh": "写实骨骼行人 学生",
+      "category": "行人",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/viaducts-and-10b-mobility",
+      "commit": "8cbb5d9",
+      "flag": "默认开（?npc10b=0 回退）",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/npc/npc_student.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/mobility_npc.js",
+          "functions": [
+            "initMobilityNpc",
+            "poseRocketboxSeated"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 8146,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [
+        {
+          "file": "app/public/models/npc/npc_student.glb",
+          "slot": "—",
+          "size": null,
+          "bytes": 367256,
+          "licence": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft, CREDITS 登记)"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [
+          "02_ebike",
+          "10_platform"
+        ],
+        "latest_run": "2060-local",
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "CREDITS.md · https://github.com/microsoft/Microsoft-Rocketbox (MIT)，校园与街区写实行人（含 Idle/Walk 骨骼动画，G任务10B）",
+        "面数为 npc_student.glb accessor 实测"
+      ],
+      "gaps": [
+        "—"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-15",
+          "commit": "8cbb5d9",
+          "what": "接入 10B Microsoft Rocketbox 写实骨骼行人 写实骨骼行人 学生"
+        }
+      ],
+      "next": "已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main"
     }
   ],
   "withdrawn": [

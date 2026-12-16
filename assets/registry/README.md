@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-13 CST (modkit-withdraw-1) · 共 118 个资产 · main f887184
+更新: 2026-12-13 CST (modkit-withdraw-1) · 共 124 个资产 · main f887184
 
-按类别: 小摆件 23 · 树木 18 · 建筑模块 17 · 纹理图集 16 · 道路断面 12 · 公共载具 10 · 特色建筑 9 · 地面 5 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 工具 1
+按类别: 小摆件 23 · 树木 18 · 建筑模块 17 · 纹理图集 16 · 道路断面 12 · 公共载具 12 · 特色建筑 9 · 地面 5 · 行人 4 · 天空 2 · 道路 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 56 · main 上 flag 后（默认关） 29 · 仅分支 21 · 缺口 11 · 研究/未过 1
+按状态: main 已上线 62 · main 上 flag 后（默认关） 29 · 仅分支 21 · 缺口 11 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -71,6 +71,8 @@
 | [parkveg 共享树皮（c/n）](tex.veg_bark.md) `tex.veg_bark` | 纹理图集 | v1 | main 上 flag 后（默认关） | main / ?pveg=1 (默认关, stab-1) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [雨雪雾光晕 RGBA 精灵图集（AI）](tex.weather_vfx_ai.md) `tex.weather_vfx_ai` | 纹理图集 | v1 | main 上 flag 后（默认关） | main / ?yctex=1 (默认关, stab-1) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v1 | main 已上线 | main / ?veh=1 (默认关) | 668 / ? | I2 骑行/解锁 (解锁卡、头盔、P点还车); v2 真实小蓝网格 (保留 presets.js 尺寸 + seat_/entry_ empties) |
+| [家用三厢轿车](veh.sedan_family.md) `veh.sedan_family` | 公共载具 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 3640 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
+| [共享电驴 小蓝 v2](veh.xiaolan_v2.md) `veh.xiaolan_v2` | 公共载具 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 1428 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [盐滩/堤坝地面](env.saltflat.md) `env.saltflat` | 地面 | v1 | main 已上线 | main / 默认 | — | — |
 | [积云](env.clouds.md) `env.clouds` | 天空 | v1 | main 已上线 | main / 默认 | — | — |
 | [石墩/阻车桩](fu.bollard.md) `fu.bollard` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 150 / 16 | 已合 main (?propd=1 默认关); 夜景反光带待入镜验证 |
@@ -116,6 +118,10 @@
 | [立面材质图集](tex.fac.md) `tex.fac` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
 | [街道材质图集](tex.kit.md) `tex.kit` | 纹理图集 | v1 | main 已上线 | main / 默认 | — | — |
 | [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v5 | main 已上线 | main / 默认开 (defaults-on-1: R0 带亮度 + R1b 成簇草丛, 含 grass-2 视高草); 关闭 &gr4b=0 (或 ?gr4=0 / ?gr2=0) = 旧默认; ?gr4=1&gr4b=0 = 仅 R0; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl | 299280 / ? | 干草丛概率 under gr4b; 7.8 m 环外无草 |
+| [写实骨骼行人 长者](npc.rocketbox_elder.md) `npc.rocketbox_elder` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 6842 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
+| [写实骨骼行人 学生](npc.rocketbox_student.md) `npc.rocketbox_student` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 8146 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
+| [写实骨骼行人 青年女](npc.rocketbox_youth_female.md) `npc.rocketbox_youth_female` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 8732 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
+| [写实骨骼行人 青年男](npc.rocketbox_youth_male.md) `npc.rocketbox_youth_male` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 7440 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v4 | main 已上线 | main / ?rd5=1 (默认关; &rd5t=iq 手机 2-tap) | — | 默认开评估 (12-shot 无破坏 + 用户眼看) ; 封条 R5+ |
 | [道路标线](mat.road_marks.md) `mat.road_marks` | 道路 | v2 | main 已上线 | main / ?rd3=1 (默认关) | — | road-3 亮度中性封条 |
 | [中心线/双黄线](xs.centre_line.md) `xs.centre_line` | 道路断面 | v1 | main 已上线 | main / 默认 | — | — |
