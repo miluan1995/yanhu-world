@@ -12,8 +12,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const KIT_PREFIXES = ['W6_', 'W8_'];
+const SKIP_KIT_ARCHES = new Set(['W6_01', 'W6_03', 'W6_04']);
 const isKitPlacement = (p) => KIT_PREFIXES.some((k) => (p.arch || '').startsWith(k));
 const isLandmarkPlacement = (p) => (p.arch || '').startsWith('W7_');
+
+export function filterKitPlacements(placements, { includeLegacyW6 = false } = {}) {
+  const list = Array.isArray(placements) ? placements : [];
+  if (includeLegacyW6) return list;
+  return list.filter((p) => !SKIP_KIT_ARCHES.has(p?.arch || ''));
+}
 
 function prepareProto(proto, { castShadow = true } = {}) {
   proto.traverse((obj) => {
@@ -205,8 +212,9 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   const kitList = [];
   const coreHeroList = [];
   const outerHeroList = [];
+  const includeLegacyW6 = sp?.get('w6legacy') === '1';
 
-  for (const p of placements) {
+  for (const p of filterKitPlacements(placements, { includeLegacyW6 })) {
     if (isKitPlacement(p)) kitList.push(p);
     else if (isLandmarkPlacement(p) || /^(W1|W2|W3)_/.test(p.arch || '')) coreHeroList.push(p);
     else outerHeroList.push(p);

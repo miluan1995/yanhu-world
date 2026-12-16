@@ -122,6 +122,21 @@ function makeJunctionTexture(rawName) {
   return tex;
 }
 
+export function dedupeJunctions(rawJunctions, minDist = 60) {
+  const kept = [];
+  const seenNames = new Set();
+  const minD2 = minDist * minDist;
+  for (const j of rawJunctions || []) {
+    if (!j || !j.name || !j.name.includes('与') || !Number.isFinite(j.x) || !Number.isFinite(j.z)) continue;
+    const norm = j.name.replace(/交叉口$/, '').replace(/路口$/, '').trim();
+    if (seenNames.has(norm)) continue;
+    if (kept.some((k) => (k.x - j.x) ** 2 + (k.z - j.z) ** 2 < minD2)) continue;
+    seenNames.add(norm);
+    kept.push(j);
+  }
+  return kept;
+}
+
 export async function init(scene, { base = './data/', heightAt, camera, lighting } = {}) {
   let items = [];
   try {
@@ -239,7 +254,7 @@ export async function init(scene, { base = './data/', heightAt, camera, lighting
     const rj = await fetch(`${base}amap_roads_infra.json`);
     if (rj.ok) {
       const jd = await rj.json();
-      junctions = (jd.junctions || []).filter((j) => j.name && j.name.includes('与'));
+      junctions = dedupeJunctions(jd.junctions || [], 60);
     }
   } catch {}
 
