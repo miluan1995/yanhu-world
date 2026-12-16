@@ -578,16 +578,22 @@ async function build(scene, ctx) {
     const FFOG = { value: FARFOG_Q ? +FARFOG_Q : (HFOGON ? (SLV1 ? 0.42 : 0.3) : 0.14) }, FTNT = { value: FARTINT_Q !== null ? +FARTINT_Q : 1 };
     FFOG.lk = !FARFOG_Q && HFOGON; FTNT.lk = FARTINT_Q === null; window.__slFarLk = { FFOG, FTNT };
     const FTH = Q.get('ftint') ?? '', FALB = +(Q.get('falb') ?? 0.45), FSAT = +(Q.get('fsat') ?? (SLV1 ? 0.84 : 1)), FTINT = FTH ? (() => { const c = lin('#' + FTH), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; return new THREE.Vector3(c.r / l, c.g / l, c.b / l); })() : null;
-    // look-1 (user 12-15: 中条山 too cyan / hard-textured vs v04_003; RESEARCH.md A1–A8): the far land keeps its own palette (green foot,
-    // darker upper range: ?ftint= now off, was the look-4 teal 2f7486) and the veil takes the sky's horizon colour (lighting.js afarmix 1);
-    // albedo contrast falls with distance like the aerial-perspective transmittance does (Naughty Dog 'distance-based contrast control'):
-    // ×1 at 4 km → ×?fcon= (0.5) at 16 km about a mid far-land albedo. ?fcon=1 = off (95b82c8 look with ?ftint=2f7486&afarmix=0.35&facek=0.45)
-    const FCON = +(Q.get('fcon') ?? 0.3);
-    // …and the shading flattens with distance toward the view direction (×?fnrm= 0.6 at 16 km): 30–50 m DEM facets lit by the sun read as hard
-    // stripes at 12–20 km, where real haze leaves a soft, evenly shaded range (the north face, seen from the lake, is in shade). ?fnrm=0 off
+    // look-1 (user 12-15: 中条山 too cyan / hard-textured vs v04_003; work/look-1/RESEARCH.md A1–A8): the far land keeps its own palette
+    // (?ftint= off, was the look-4 teal 2f7486) and the veil takes the sky's horizon colour (lighting.js afarmix 1); the shading flattens
+    // with distance toward the view direction (×?fnrm= 0.75 at 16 km): 30–50 m DEM facets lit by the sun read as hard stripes at 12–20 km. ?fnrm=0 off
     const FNRM = +(Q.get('fnrm') ?? 0.75);
-    // …and a height grade like the user's v04_003 (12-15): green foot (≤ 150–450 m above the lake), darker blue-grey upper range (450 → 1100 m) 【估】. ?fhue=0 off
-    const FHUE = Q.get('fhue') !== '0';
+    // look-2 (user 12-15 「可以」: darker blue-grey upper 中条山, pale limestone ridges / gullies like v04_003, fewer ridge stripes;
+    // work/look-2/RESEARCH.md A1–A6). Far terrain = a low-frequency macro colour + distance-faded detail (Far Cry 5 / Battlefield 3 / UE
+    // distance blending). M = the face bake at a high mip (bias ?mzb= 5 ≈ 400 m texels; vertex-coloured far grid / 30 m ridge: a fixed
+    // reference luma); r = luma(pixel) / luma(M): > 1 spur, < 1 gully. Height zones above the brine (the BF3 colour-map role): plain
+    // < 60–160 m keeps its satellite colour; foot / front range → grey-green ?mzft= with bright spurs pushed to pale limestone ?mzli= and
+    // gullies to dark green ?mzgu=; upper range (?mzu0= 380 → ?mzu1= 720 m) → dark blue-grey ?mzup=. Detail exponent 1 → ?mzdet= 0.2 at
+    // 16 km (FC5: far colour data is low-contrast): the 12–30 m stripes fade, the 300 m spurs stay. Replaces look-1's fcon / fhue / facek.
+    // Defaults picked by eye on Colab L4 renders vs v04_003 (work/look-2/sweep_mtn_1216*.jpg, 2026-12-16): darker upper range, lower
+    // noon veil (the salt-lake noon far-fog weight 0.3 → 0.15 below, look-4 C2); the pale peaks were mostly haze.
+    const MZH = (k, d) => { const c = lin('#' + (Q.get(k) ?? d)); return new THREE.Vector3(c.r, c.g, c.b); };
+    const MZ = { b: +(Q.get('mzb') ?? 5), det: +(Q.get('mzdet') ?? 0.2), u: new THREE.Vector2(+(Q.get('mzu0') ?? 380), +(Q.get('mzu1') ?? 720)), ref: 0.05,
+      up: MZH('mzup', '263c4a'), foot: MZH('mzft', '4c5c4a'), lime: MZH('mzli', 'a9ada3'), gul: MZH('mzgu', '1f3329') };
     // city-8 (v0.21): ring / corridor patches (ring.js) punch holes once loaded — uHoleF: far-backdrop ground replaced by a
     // patch's own GLO-30 ground (non-instanced meshes: far / face / mirror copy); uHoleV: WorldCover village houses replaced by
     // the patch's 3D-GloBFP footprints (instanced meshes: villages, turbines). Rect x0 z0 x1 z1; all-zero = unused. globfp-1: 16 far / 32 village slots (ring 15 far + 24 patches).
@@ -599,8 +605,10 @@ async function build(scene, ctx) {
       // look-4: far-land albedo (中条山 / plain backdrop, face bake, 30 m ridge; not the instanced villages/turbines): ?falb= value ×,
       // ?fsat= saturation ×, ?ftint= hue (hex, luminance-normalised). Defaults 1/1/none = c956db9
       if (FNRM > 0) { sh.uniforms.uFnrm = { value: FNRM }; sh.fragmentShader = 'uniform float uFnrm;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef USE_INSTANCING\n normal = normalize(mix(normal, normalize(vViewPosition), uFnrm * smoothstep(4000.0, 16000.0, length(vViewPosition))));\n#endif'); }
-      if (FALB !== 1 || FSAT !== 1 || FTINT || FCON !== 1) { sh.uniforms.uFcon = { value: FCON }; sh.uniforms.uFalb = { value: FALB }; sh.uniforms.uFsat = { value: FSAT }; sh.uniforms.uFtint = { value: FTINT || new THREE.Vector3(1, 1, 1) };
-        sh.fragmentShader = 'uniform float uFalb, uFsat, uLk, uFcon; uniform vec3 uFtint;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk);\n vec3 fcP = vec3(0.040, 0.055, 0.042) * mix(1.0, uFalb, uLk) / 0.45; diffuseColor.rgb = max(fcP + (diffuseColor.rgb - fcP) * mix(1.0, uFcon, smoothstep(4000.0, 16000.0, length(vViewPosition))), 0.0);' + (FHUE ? '\n#ifdef YH_HFOG\n { float fe = vFogY - (' + WL.toFixed(2) + '); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.90, 1.10, 0.80), (1.0 - smoothstep(150.0, 450.0, fe)) * step(5.0, fe)); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.84, 1.0), smoothstep(450.0, 1100.0, fe)); }\n#endif\n' : '') + (SLV1 ? '\nif (vHoleY > ' + (WL + 16).toFixed(2) + ') { vec2 p95 = vHoleXZ / 95.0, p22 = vHoleXZ / 22.0; float n95 = fract(sin(dot(floor(p95), vec2(127.1, 311.7))) * 43758.5453); float n22 = fract(sin(dot(floor(p22), vec2(269.5, 183.3))) * 43758.5453); float br = (n95 - 0.5) * 0.28 + (n22 - 0.5) * 0.36; float foot = 1.0 - smoothstep(' + (WL + 16).toFixed(2) + ', ' + (WL + 76).toFixed(2) + ', vHoleY); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + br * 0.55), vec3(0.42, 0.50, 0.51), foot * 0.14); }' : '') + ' }\n#endif'); }
+      { sh.uniforms.uFalb = { value: FALB }; sh.uniforms.uFsat = { value: FSAT }; sh.uniforms.uFtint = { value: FTINT || new THREE.Vector3(1, 1, 1) };
+        sh.uniforms.uMzB = { value: MZ.b }; sh.uniforms.uMzDet = { value: MZ.det }; sh.uniforms.uMzU = { value: MZ.u }; sh.uniforms.uMzRef = { value: MZ.ref };
+        sh.uniforms.uMzUp = { value: MZ.up }; sh.uniforms.uMzFoot = { value: MZ.foot }; sh.uniforms.uMzLime = { value: MZ.lime }; sh.uniforms.uMzGul = { value: MZ.gul };
+        sh.fragmentShader = 'uniform float uFalb, uFsat, uLk, uMzB, uMzDet, uMzRef; uniform vec2 uMzU; uniform vec3 uFtint, uMzUp, uMzFoot, uMzLime, uMzGul;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk);\n#ifdef YH_HFOG\n { float e = vFogY - (' + WL.toFixed(2) + '), dV = length(vViewPosition), lM = uMzRef;\n#ifdef USE_MAP\n { vec3 t = texture2D(map, vMapUv, uMzB).rgb; float tl = dot(t, vec3(0.2126, 0.7152, 0.0722)); lM = dot(max(mix(vec3(tl), t, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk), vec3(0.2126, 0.7152, 0.0722)) * mix(1.0, uFalb, uLk); }\n#endif\n float r = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(lM, 1e-4), 0.15, 6.0), up = smoothstep(uMzU.x, uMzU.y, e), kd = mix(1.0, uMzDet, smoothstep(4000.0, 16000.0, dV)), rk = pow(r, kd);\n vec3 col = mix(uMzFoot, uMzUp, up) * sqrt(clamp(lM / uMzRef, 0.4, 2.0)) * rk;\n col = mix(col, uMzLime, smoothstep(1.25, 2.4, r) * (1.0 - 0.75 * up) * (0.35 + 0.65 * kd));\n col = mix(col, uMzGul * rk * 1.6, smoothstep(0.75, 0.3, r) * (1.0 - up) * 0.5);\n diffuseColor.rgb = mix(diffuseColor.rgb, col, smoothstep(60.0, 160.0, e)); }\n#endif\n' + (SLV1 ? '\nif (vHoleY > ' + (WL + 16).toFixed(2) + ') { vec2 p95 = vHoleXZ / 95.0, p22 = vHoleXZ / 22.0; float n95 = fract(sin(dot(floor(p95), vec2(127.1, 311.7))) * 43758.5453); float n22 = fract(sin(dot(floor(p22), vec2(269.5, 183.3))) * 43758.5453); float br = (n95 - 0.5) * 0.28 + (n22 - 0.5) * 0.36; float foot = 1.0 - smoothstep(' + (WL + 16).toFixed(2) + ', ' + (WL + 76).toFixed(2) + ', vHoleY); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + br * 0.55), vec3(0.42, 0.50, 0.51), foot * 0.14); }' : '') + ' }\n#endif'); }
       sh.vertexShader = 'varying vec2 vHoleXZ;' + (SLV1 ? ' varying float vHoleY;' : '') + '\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vec4 hwW = modelMatrix * hw; vHoleXZ = hwW.xz;' + (SLV1 ? ' vHoleY = hwW.y;' : '') + ' }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 32; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n for ( int k = 0; k < 2; k++ ) { vec4 r = uRidge[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 16; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
       sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;' + (SLV1 ? ' varying float vHoleY;' : '') + '\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + '#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n' + S2_POST + '#endif'); };
@@ -666,13 +674,8 @@ async function build(scene, ctx) {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g; };
       const facm = new THREE.MeshStandardMaterial({ map: ftex, roughness: 1 });
-      // r8 (?facek=, 0 = r7): the hero still's 中条山 face has near-black gullies between lit spurs; the 25 m bake + aerial veil
-      // read flat (pale mid green). Expand the bake's own luminance about its mean (.14 linear): shadowed gullies (dark in
-      // the bake) go darker, lit spurs a touch brighter — the bake already encodes where the shade is 【估 .45】
-      const FK = +(Q.get('facek') ?? 0.15);   // look-1: 0.45 → 0.15 (the expansion read as hard stripes at 12–20 km; RESEARCH.md A5)
       const fmOBC = fm.onBeforeCompile;   // captured now: the yhProbe guard below wraps fm later (calling it here prepended the guard twice)
-      facm.onBeforeCompile = (sh) => { fmOBC(sh); if (!FK) return; sh.uniforms.uFK = { value: FK };
-        sh.fragmentShader = 'uniform float uFK;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb *= pow(clamp(l / 0.14, 0.1, 4.0), uFK); }'); };
+      facm.onBeforeCompile = (sh) => fmOBC(sh);   // look-2: the macro/detail zones (fm block above) replace r8's facek luminance expansion
       facm.userData.hooks = ['slface'];
       // r14: 30 m grid → chunks of ~1.6 km (53 cells) so the super-tiles (draws) stay as at 50 m. LOD: full 30 m where the
       // chunk relief > 300 m on the front range (≤ 11 km south of the face box edge, the part seen from the lake), 60 m
@@ -2023,7 +2026,7 @@ async function build(scene, ctx) {
       U.uMirSat.value = b1 + (1 - b1) * k; U.uMirSatO.value = b2 + (1 - b2) * k; }   // sky-1 ?s2mir: mirror desaturation lifted under the sky2 weight
     { const el = ctx.lighting?.sunEl, cz = ctx.lighting?.camera?.position.z, F = window.__slFarLk;   // look-4 C2: salt-lake noon weight
       LK4.value = LK4_FIX !== null ? +LK4_FIX : (el === undefined ? 1 : THREE.MathUtils.smoothstep(el, 3, 20)) * (cz === undefined ? 1 : THREE.MathUtils.smoothstep(cz, 1300, 2000));
-      if (F) { if (F.FFOG.lk) F.FFOG.value = 1 + (0.3 - 1) * LK4.value; if (F.FTNT.lk) F.FTNT.value = 0.6 + (1 - 0.6) * LK4.value; } }
+      if (F) { if (F.FFOG.lk) F.FFOG.value = 1 + (0.15 - 1) * LK4.value; if (F.FTNT.lk) F.FTNT.value = 0.6 + (1 - 0.6) * LK4.value; } }
     requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   // r7 debug ?chips=1: black/white test chips pinned in front of the camera at 20 m / 400 m / 4 km (top row of the frame,
   // NDC y 0.86), per distance: unlit black (fog on), lit black albedo 0.03, lit white 0.9, unlit black with fog off.

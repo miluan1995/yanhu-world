@@ -232,7 +232,14 @@ function treeGrate({ s = 1.2 } = {}) {
   const lo = [[box(s, 0.02, s, 0, 0.01, 0), 'rail']];
   return { hi, lo, lod: FURN.lod.small };
 }
-export const ITEMS = { lantern: lanternLamp, cobra: cobraLamp, rail: railBay, fence: fenceBay, bollard, sign: signPole, signal: signalPole, utilityPole, binPair, busShelter, acUnit3D, burglarCage, treeGrate };
+// look-2 · wall lamp (墙灯) over a lane / courtyard door: a small glowing box on a back plate at `y` m (3 m 【估】, the 单元门 lamp
+// height; CJJ 45-2015 5.2.14's 3.5 m minimum is for poles), lit face toward −x. One part on the existing cobra-head material, so
+// it glows on the same night curve as the street lamps (FurnKit.night) and adds no material.
+function wallLamp({ y = 3.0 } = {}) {
+  const g = merge([box(0.03, 0.30, 0.20, -0.015, y, 0), box(0.16, 0.12, 0.24, -0.11, y - 0.02, 0)]);
+  return { hi: [[g, 'cobraHead']], lo: [[box(0.17, 0.14, 0.24, -0.09, y - 0.02, 0), 'cobraHead']], lod: [60, 500] };
+}
+export const ITEMS = { lantern: lanternLamp, cobra: cobraLamp, rail: railBay, fence: fenceBay, bollard, sign: signPole, signal: signalPole, utilityPole, wallLamp, binPair, busShelter, acUnit3D, burglarCage, treeGrate };
 
 // ---------- wall profiles for ribbon() ----------
 // Parapet wall on the right (o > 0) edge at offset o: outer face from `base` (relative height) up to top + h, inner face, cap.
@@ -293,8 +300,9 @@ export class FurnKit {
       }
       // look-1: every lamp this kit places lights the ground at night (lightpool.js: one instanced draw for all pools, hidden by day)
       const key = id.replace(/\W.*/, '');
-      if (key === 'cobra' || key === 'lantern') { let o = {}; try { o = JSON.parse(id.slice(key.length) || '{}'); } catch { o = {}; }
-        const P = key === 'cobra' ? { reach: 2.45 * (o.arm ?? 1), h: o.h ?? 10.7, double: !!o.double } : { reach: 1.2, h: 9.0 };
+      // look-2: wall lamps too; a wall lamp's pool is centred 1.5 m out from the wall (reach − 0.15 h = 1.5 at h = 3)
+      if (key === 'cobra' || key === 'lantern' || key === 'wallLamp') { let o = {}; try { o = JSON.parse(id.slice(key.length) || '{}'); } catch { o = {}; }
+        const P = key === 'cobra' ? { reach: 2.45 * (o.arm ?? 1), h: o.h ?? 10.7, double: !!o.double } : key === 'wallLamp' ? { reach: 1.95, h: o.y ?? 3.0, k: 0.8 } : { reach: 1.2, h: 9.0 };
         for (const t of list) addLampPool(t[0], t[1], t[2], t[3], P); }
     }
     return this.stats;
