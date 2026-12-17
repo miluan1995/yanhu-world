@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 天空 |
 | 最新版本 | **v2** |
-| 状态 | 仅分支 (`branch_only`) |
+| 状态 | main 上 flag 后（默认关） (`live_flag`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | sky-1e / 0d400b5 |
-| 开关 | ?sky2=1&s2apfix=1 (+s2aodv=1, s2ag=0) |
+| 分支 / 提交 | main / 1079a17 |
+| 开关 | ?sky2=1 (默认关; 实验大气 LUT) |
 | 面数 hi / lo | — |
 | draws | — |
 | LOD 距离 (m) | — |

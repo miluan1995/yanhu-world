@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v1** |
-| 状态 | main 上 flag 后（默认关） (`live_flag`) |
+| 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | main / 466f1d8 |
-| 开关 | ?pveg=1 (默认关, stab-1) |
+| 分支 / 提交 | main / 1079a17 |
+| 开关 | 默认开 (?pveg=0 关; ProcThreeTree) |
 | 面数 hi / lo | 2284 / ? |
 | draws | — |
 | LOD 距离 (m) | — |

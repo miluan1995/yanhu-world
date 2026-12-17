@@ -1,0 +1,244 @@
+# ci-gate-v2: render gate v2 (gate-v2, 2026-12-14). Runs NEXT TO the old ci-gate.yml (unchanged); which one gates merges
+# is the user's call. Design + rules: tools/gate/README.md.
+#
+# What changed vs ci-gate.yml:
+#   * no committed baseline images: base and candidate are built (GitHub-hosted) and rendered in the SAME job on the SAME
+#     card (self-hosted RTX 3070, labels self-hosted,gpu3070), then compared pairwise - no renderer lock-in, no baseline refresh
+#   * three layers: a = hard (flags-off FLIP within bands.json, 404/JS/WebGL errors, draw/tri/texture deltas vs the
+#     branch's declared budget); b = flags on vs off contact sheet for branches that declare flags in gate.json (or the
+#     dispatch input `flags`); c = nothing is judged "better" - the summary marks b 待人眼 and the user looks at the sheet
+#   * triggers: workflow_dispatch (base / candidate / shots / flags ...) and pushes to stab-* / merge-train-* only;
+#     ordinary dev-branch pushes do not render
+#   * the 3070 PC reads artifact storage slowly (~37 KB/s, 2026-12-06), so the render job never downloads a whole dist:
+#     tools/gate/gate_render.mjs keeps a content-addressed cache on the runner and pulls only missing blobs by HTTP Range
+#     from the pack zip (base and candidate share ~99 % of their bytes); every download-type step is capped at 5 min.
+#   * public repo: no pull_request trigger (a fork PR must never run code on the self-hosted PC).
+name: Render gate v2 (same-card A/B)
+on:
+  workflow_dispatch:
+    inputs:
+      base: { description: 'base branch / sha (rendered as the reference in the same job)', required: false, default: 'stab-1' }
+      candidate: { description: 'candidate branch / sha; empty = the ref this workflow runs on', required: false, default: '' }
+      shots: { description: 'comma list of shot ids for layer a; empty = the 12 gate shots', required: false, default: '' }
+      flags: { description: "query flags for layer b, e.g. hedge3=1 (or &hedge3=1&x=2); overrides the candidate's gate.json flags; empty = gate.json or none", required: false, default: '' }
+      flag_shots: { description: 'comma list of shot ids rendered with the flags on (layer b); empty = gate.json shots, else the layer-a list', required: false, default: '' }
+      runner: { description: 'runs-on JSON for the render job; empty = ["self-hosted","gpu3070"]', required: false, default: '' }
+  push:
+    # gate-v2 is listed only so that GitHub registers this workflow while it lives on a non-default branch (a dispatch
+    # needs a registered workflow); a push to gate-v2 itself skips every job (see plan.if)
+    branches: ['stab-*', 'merge-train-*', 'gate-v2']
+permissions: { contents: read, actions: read }
+concurrency: { group: "gatev2-${{ inputs.candidate || github.ref }}", cancel-in-progress: true }
+env:
+  GATE_SHOTS: 'causeway_noon,platform_noon,aerial_noon,junction_noon,eye_noon,platform_haze_noon,aerial_haze_noon,junction_haze_noon,causeway_dusk,temple_noon,street_noon,citywide_noon'
+jobs:
+  plan:
+    if: github.event_name != 'push' || github.ref_name != 'gate-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      config: ${{ steps.cfg.outputs.config }}
+      base_sha: ${{ steps.cfg.outputs.base_sha }}
+      cand_sha: ${{ steps.cfg.outputs.cand_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: { fetch-depth: 0 }
+      - name: resolve base / candidate, read the candidate's gate.json
+        id: cfg
+        env:
+          EV: ${{ github.event_name }}
+          IN_BASE: ${{ inputs.base }}
+          IN_CAND: ${{ inputs.candidate }}
+          IN_SHOTS: ${{ inputs.shots }}
+          IN_FLAGS: ${{ inputs.flags }}
+          IN_FSHOTS: ${{ inputs.flag_shots }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          res() { git rev-parse --verify -q "origin/$1^{commit}" || git rev-parse --verify -q "$1^{commit}" || { echo "::error::cannot resolve '$1'"; exit 1; }; }
+          if [ "$EV" = workflow_dispatch ]; then base="${IN_BASE:-stab-1}"; cand="${IN_CAND:-$GITHUB_REF_NAME}"
+          else
+            cand="$GITHUB_REF_NAME"; base=stab-1
+            # a push to a stab-* branch is judged against that branch's previous tip; merge-train-* against stab-1
+            case "$cand" in stab-*) if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then base="$BEFORE"; fi;; esac
+          fi
+          base_sha=$(res "$base"); cand_sha=$(res "$cand")
+          git show "$cand_sha:gate.json" > /tmp/gate.json 2>/dev/null || echo '{}' > /tmp/gate.json
+          BASE="$base" CAND="$cand" BASE_SHA="$base_sha" CAND_SHA="$cand_sha" python3 - <<'PY'
+          import json, os
+          e = os.environ
+          try: g = json.load(open('/tmp/gate.json'))
+          except Exception as x: raise SystemExit('::error::gate.json on the candidate is not valid JSON: %s' % x)
+          split = lambda s: [t.strip() for t in (s or '').split(',') if t.strip()]
+          shots = split(e.get('IN_SHOTS')) or split(e['GATE_SHOTS'])
+          flags = (e.get('IN_FLAGS') or '').strip(); src = 'dispatch input'
+          if not flags: flags, src = (g.get('flags') or '').strip(), 'gate.json'
+          if flags and not flags.startswith('&'): flags = '&' + flags
+          fshots = split(e.get('IN_FSHOTS')) or list(g.get('shots') or []) or shots
+          cfg = {'base': e['BASE'], 'candidate': e['CAND'], 'base_sha': e['BASE_SHA'], 'cand_sha': e['CAND_SHA'],
+                 'shots': shots, 'flags': flags, 'flag_shots': fshots if flags else [], 'flags_src': src if flags else 'none',
+                 'budget': g.get('budget') or {}, 'budget_on': g.get('budget_on') or {}, 'gate_json': bool(g)}
+          s = json.dumps(cfg, separators=(',', ':'))
+          with open(e['GITHUB_OUTPUT'], 'a') as o:
+              o.write('config=%s\nbase_sha=%s\ncand_sha=%s\n' % (s, e['BASE_SHA'], e['CAND_SHA']))
+          with open(e['GITHUB_STEP_SUMMARY'], 'a') as o:
+              o.write('gate v2 plan: candidate `%s` %s vs base `%s` %s; flags `%s` (%s); %d layer-a shots, %d flag shots\n' % (
+                  e['CAND'], e['CAND_SHA'][:7], e['BASE'], e['BASE_SHA'][:7], flags or '-', cfg['flags_src'], len(shots), len(cfg['flag_shots'])))
+          print(s)
+          PY
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix: { side: [base, cand] }
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: { ref: "${{ matrix.side == 'base' && needs.plan.outputs.base_sha || needs.plan.outputs.cand_sha }}" }
+      - uses: actions/setup-node@v4
+        timeout-minutes: 5
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+        timeout-minutes: 8
+        working-directory: app
+      - uses: ./.github/actions/city-tiles
+      - uses: ./.github/actions/ring-data
+      - uses: ./.github/actions/streets
+      - run: npx vite build
+        timeout-minutes: 10
+        working-directory: app
+      - uses: actions/upload-artifact@v4
+        timeout-minutes: 10
+        with: { name: 'gatev2-dist-${{ matrix.side }}-${{ github.run_id }}', path: app/dist, retention-days: 1, compression-level: 1 }
+  pack:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 5
+        with: { name: 'gatev2-dist-base-${{ github.run_id }}', path: dist-base }
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 5
+        with: { name: 'gatev2-dist-cand-${{ github.run_id }}', path: dist-cand }
+      - name: content-addressed pack + harness
+        env: { CONFIG: '${{ needs.plan.outputs.config }}', BASE_SHA: '${{ needs.plan.outputs.base_sha }}', CAND_SHA: '${{ needs.plan.outputs.cand_sha }}' }
+        run: |
+          set -euo pipefail
+          printf '%s' "$CONFIG" > /tmp/config.json
+          git show "$BASE_SHA:tools/shots/shots.json" > /tmp/base_shots.json 2>/dev/null || echo '[]' > /tmp/base_shots.json
+          git show "$CAND_SHA:tools/shots/shots.json" > /tmp/cand_shots.json 2>/dev/null || echo '[]' > /tmp/cand_shots.json
+          python3 tools/gate/pack.py --base dist-base --cand dist-cand --pack pack --harness harness --gate-root . \
+            --base-shots /tmp/base_shots.json --cand-shots /tmp/cand_shots.json --config /tmp/config.json | tee /tmp/pack.json
+          echo "pack: $(cat /tmp/pack.json)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        timeout-minutes: 10
+        with: { name: 'gatev2-pack-${{ github.run_id }}', path: pack, retention-days: 1, compression-level: 6 }
+      - uses: actions/upload-artifact@v4
+        timeout-minutes: 5
+        with: { name: 'gatev2-harness-${{ github.run_id }}', path: harness, retention-days: 3 }
+  render:
+    needs: [plan, pack]
+    runs-on: ${{ fromJSON(inputs.runner || '["self-hosted","gpu3070"]') }}
+    timeout-minutes: 60
+    # node scripts only (`shell: node {0}`): on the Windows runner `bash` resolves to WSL. No checkout here: the harness
+    # (shots.mjs + merged shots.json + gate_render.mjs + manifests) comes from the pack job as a small artifact.
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PACK_NAME: gatev2-pack-${{ github.run_id }}
+      GATE_OUT: ${{ github.workspace }}/gatev2-out
+      NODE_USE_ENV_PROXY: '1'   # node fetch honours HTTPS_PROXY / NO_PROXY if the runner .env sets them (no-op otherwise)
+    steps:
+      - uses: actions/setup-node@v4
+        timeout-minutes: 5
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 5
+        with: { name: 'gatev2-harness-${{ github.run_id }}', path: gatev2-harness }
+      - name: shot harness (npm install only when package.json changed)
+        timeout-minutes: 5
+        shell: node {0}
+        run: |
+          const { spawn, execSync } = require('child_process'), os = require('os');
+          const step = process.env.GV2_STEP;
+          const c = spawn(process.execPath, ['gatev2-harness/gate/gate_render.mjs', step], { stdio: 'inherit' });
+          // a cancelled / timed-out step must free the single self-hosted runner at once: kill gate_render, shots.mjs and the browser
+          const kill = (sig) => { console.log(step, 'got', sig, '- killing the process tree');
+            try { if (os.platform() === 'win32') execSync(`taskkill /pid ${c.pid} /T /F`, { stdio: 'ignore' }); else c.kill('SIGKILL'); } catch (e) {}
+            process.exit(130); };
+          for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(sig, () => kill(sig));
+          c.on('exit', (code) => process.exit(code ?? 1));
+        env: { GV2_STEP: prep }
+      - name: prefetch into the runner cache (time-boxed; the rest is fetched lazily)
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: node {0}
+        run: |
+          const { spawn, execSync } = require('child_process'), os = require('os');
+          const step = process.env.GV2_STEP;
+          const c = spawn(process.execPath, ['gatev2-harness/gate/gate_render.mjs', step], { stdio: 'inherit' });
+          // a cancelled / timed-out step must free the single self-hosted runner at once: kill gate_render, shots.mjs and the browser
+          const kill = (sig) => { console.log(step, 'got', sig, '- killing the process tree');
+            try { if (os.platform() === 'win32') execSync(`taskkill /pid ${c.pid} /T /F`, { stdio: 'ignore' }); else c.kill('SIGKILL'); } catch (e) {}
+            process.exit(130); };
+          for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(sig, () => kill(sig));
+          c.on('exit', (code) => process.exit(code ?? 1));
+        env: { GV2_STEP: prefetch, PREFETCH_S: '240' }
+      - name: render base, candidate (flags off) and candidate (flags on) on the same GPU
+        timeout-minutes: 45
+        shell: node {0}
+        run: |
+          const { spawn, execSync } = require('child_process'), os = require('os');
+          const step = process.env.GV2_STEP;
+          const c = spawn(process.execPath, ['gatev2-harness/gate/gate_render.mjs', step], { stdio: 'inherit' });
+          // a cancelled / timed-out step must free the single self-hosted runner at once: kill gate_render, shots.mjs and the browser
+          const kill = (sig) => { console.log(step, 'got', sig, '- killing the process tree');
+            try { if (os.platform() === 'win32') execSync(`taskkill /pid ${c.pid} /T /F`, { stdio: 'ignore' }); else c.kill('SIGKILL'); } catch (e) {}
+            process.exit(130); };
+          for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(sig, () => kill(sig));
+          c.on('exit', (code) => process.exit(code ?? 1));
+        env: { GV2_STEP: render, SHOT_GPU: '1' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 10
+        with: { name: 'gatev2-renders-${{ github.run_id }}', path: '${{ github.workspace }}/gatev2-out', retention-days: 7, if-no-files-found: warn }
+  compare:
+    needs: [plan, render]
+    if: always() && needs.plan.result == 'success' && needs.render.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          sparse-checkout: |
+            tools/cine
+            tools/gate
+      - uses: actions/setup-python@v5   # own python: system pip on ubuntu-24.04 refuses installs (PEP 668)
+        timeout-minutes: 5
+        with: { python-version: '3.12' }
+      - run: python -m pip install --quiet numpy pillow opencv-python-headless
+        timeout-minutes: 5
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 5
+        with: { name: 'gatev2-renders-${{ github.run_id }}', path: gatev2-out }
+      - name: judge (layer a hard; layer b sheet, 待人眼)
+        env: { CONFIG: '${{ needs.plan.outputs.config }}' }
+        run: |
+          [ -f gatev2-out/config.json ] || printf '%s' "$CONFIG" > gatev2-out/config.json
+          rc=0
+          python tools/gate/gate_compare.py --out gatev2-out --bands tools/cine/baselines/bands.json --band 0.015 \
+            --summary gatev2-out/gate.md --json gatev2-out/gate.json --sheets gatev2-sheets || rc=$?
+          cat gatev2-out/gate.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no gate.md (gate_compare.py exit $rc)" >> "$GITHUB_STEP_SUMMARY"
+          cp gatev2-out/gate.md gatev2-out/gate.json gatev2-sheets/ 2>/dev/null || true
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 5
+        with: { name: 'gatev2-sheets-${{ github.run_id }}', path: gatev2-sheets, retention-days: 14, if-no-files-found: warn }
