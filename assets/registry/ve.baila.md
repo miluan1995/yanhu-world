@@ -7,7 +7,7 @@
 | 类别 | 树木 |
 | 最新版本 | **v2** |
 | 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
+| main 上版本 | v1 |
 | 分支 / 提交 | veg-integrate / b1b4fab |
 | 开关 | veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.baila 槽 (公园组团) 与 cityassembler 白蜡行道树; lab: specieslab.html?sp=baila&ft=1 |
 | 面数 hi / lo | ? / 6 |
@@ -50,3 +50,5 @@
 |---|---|---|---|
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: gap; impl = main 现有代码 |
 | v2 | 2026-12-14 | b1b4fab | 程序化白蜡 + 共用远景替身套件; lab 新旧对比 · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变) |
+| v1 | 2026-12-16 | 62517d9 | 台账核验转正为 live_main（代码/模型已在 main 上线并过测） |
+| v2 | 2026-12-17 | veg-integrate merge origin/main 1a1a59c | 合 main：veg2 开时本程序化版本替换 main 的 ProcThreeTree GLB 槽（v1 live_main）；?veg2=0 = main 行为 |

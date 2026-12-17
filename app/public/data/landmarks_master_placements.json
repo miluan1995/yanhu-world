@@ -1,6 +1,6 @@
 {
   "version": "yanhu_landmarks_master_v1",
-  "total": 13,
+  "total": 12,
   "landmarks": [
     {
       "id": "LM01",
@@ -24,18 +24,6 @@
       "y": 0.0,
       "z": 0.0,
       "rot": 0.3366,
-      "source": "existing_hero"
-    },
-    {
-      "id": "LM02",
-      "name": "运城鼓楼",
-      "file": "landmarks/lm_gulou_yuncheng_pbr.glb",
-      "zone": "N0",
-      "spot": "zhonglou",
-      "x": 320.01,
-      "y": 2.73,
-      "z": -67.68,
-      "rot": 0.0,
       "source": "existing_hero"
     },
     {

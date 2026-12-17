@@ -81,9 +81,10 @@ export function pv2GlbKit(asset, slot, renderer, near = FT_NEAR, { city = false 
   const map = asset.leafMat?.map || asset.leafMat?.userData?.map || null;
   asset.trunkGeo.computeBoundingBox(); asset.crownGeo.computeBoundingBox();
   const box = asset.trunkGeo.boundingBox.clone().union(asset.crownGeo.boundingBox);
-  const tintArr = asset.grade?.tint || [2.75, 2.35, 1.05];
-  // bake the crown with a plain alpha-tested material carrying pv2's albedo tint (their shader multiplies the AI card by it)
-  const crownBakeMat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, color: new THREE.Color(tintArr[0] * 0.36, tintArr[1] * 0.36, tintArr[2] * 0.36)  });
+  const tintArr = asset.grade?.tint || [1.05, 1.02, 0.95];
+  const bakeMul = tintArr[0] > 1.5 ? 0.36 : 0.95;
+  // bake the crown with a plain alpha-tested material carrying the slot's albedo tint (main 6ade80b: ProcThreeTree normal albedo vs legacy dark AI card)
+  const crownBakeMat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, color: new THREE.Color(tintArr[0] * bakeMul, tintArr[1] * bakeMul, tintArr[2] * bakeMul) });
   if (city) crownBakeMat.color.multiply(_cityG());
   const t0 = performance.now();
   const I = bakeImpostor({ trunk: asset.trunkGeo, crown: asset.crownGeo, crownMap: map, crownBakeMat, barkColor: new THREE.Color(0x6b6256), tint: null, box,

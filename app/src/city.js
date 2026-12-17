@@ -292,8 +292,14 @@ async function build(scene, { camera, base, mats }) {
     heightAt(x, z) { const c = colOf(x, z); if (!c || !c.H) return null; const fj = (x - c.x0) / c.st, fi = (z - c.z0) / c.st;
       const j = Math.min(Math.max(Math.floor(fj), 0), c.n - 2), i = Math.min(Math.max(Math.floor(fi), 0), c.n - 2), tx = Math.min(Math.max(fj - j, 0), 1), tz = Math.min(Math.max(fi - i, 0), 1);
       const H = c.H, n = c.n, a = H[i * n + j], b = H[i * n + j + 1], cc = H[(i + 1) * n + j], d = H[(i + 1) * n + j + 1];
-      if (!(a > -1e8 && b > -1e8 && cc > -1e8 && d > -1e8)) return null;
-      const hg = (a * (1 - tx) + b * tx) * (1 - tz) + (cc * (1 - tx) + d * tx) * tz;
+      const w0 = (1 - tx) * (1 - tz), w1 = tx * (1 - tz), w2 = (1 - tx) * tz, w3 = tx * tz;
+      let wSum = 0, hSum = 0;
+      if (a > -1e8) { wSum += w0; hSum += a * w0; }
+      if (b > -1e8) { wSum += w1; hSum += b * w1; }
+      if (cc > -1e8) { wSum += w2; hSum += cc * w2; }
+      if (d > -1e8) { wSum += w3; hSum += d * w3; }
+      if (wSum === 0) return null;
+      const hg = hSum / wSum;
       if (c.RS && RSURF) { const rj = Math.floor((x - c.x0) / c.rs), ri = Math.floor((z - c.z0) / c.rs);   // city-5: road / sidewalk / water surface
         const maxLift = 4.0;
         if (rj >= 0 && ri >= 0 && rj < c.rn && ri < c.rn) { const r = c.RS[ri * c.rn + rj]; if (r > hg && r < hg + maxLift) return r; } }

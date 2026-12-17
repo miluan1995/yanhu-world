@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { classifyNightMaterial, attachNightFacade, syncNightFacade } from '../src/core/night_facade.js';
 import { cloneBakedGeometry, promoteQuantizedAttributes } from '../src/core/geometry_utils.js';
 import { createOuterStreamController } from '../src/modules/wave1_hero_buildings.js';
-import { CITY_LANDMARKS } from '../src/modules/citylandmarks.js';
+import { CITY_LANDMARKS, clearBuildingsByCentroid } from '../src/modules/citylandmarks.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, '..');
@@ -479,4 +479,53 @@ test('CityLandmarks: Yuncheng Station front plaza provides a continuous walkable
   assert.equal(station.walkY(0, 40.6), 0);
   assert.equal(station.walkY(0, 41.0), null);
   assert.equal(station.walkY(20, 38.8), null);
+});
+
+test('AuditRegression: Guandi courtyard spawn, no 404 gulou GLB, hiddenSet AC sync, and busterminal/college hero buildings', () => {
+  // P0: Guandi spawn uses exact open courtyard world coordinates between Chongning Hall and Paifang
+  assert.ok(Number.isFinite(SPOTS.guandi.wx) && Number.isFinite(SPOTS.guandi.wz), 'SPOTS.guandi must define direct courtyard wx/wz');
+  assert.equal(SPOTS.guandi.wx, -13522.34);
+  assert.equal(SPOTS.guandi.wz, 11388.51);
+  assert.equal(SPOTS.guandi.yaw, 0);
+
+  // P1-1: withdrawn lm_gulou_yuncheng_pbr.glb must not appear in CITY_LANDMARKS or landmarks_master_placements.json
+  assert.equal(CITY_LANDMARKS.some((l) => l.file === 'lm_gulou_yuncheng_pbr.glb' || l.id === 'LM02'), false);
+  const lmMaster = readJson('landmarks_master_placements.json');
+  assert.equal((lmMaster.landmarks || []).some((l) => l.file === 'landmarks/lm_gulou_yuncheng_pbr.glb' || l.id === 'LM02'), false);
+  assert.equal(lmMaster.total, (lmMaster.landmarks || []).length);
+
+  // P1-2: clearBuildingsByCentroid records cleared building IDs into hiddenSet so 3D AC units do not float
+  const arr = new Float32Array([
+    0, 10, 0,  2, 10, 0,  1, 10, 2,
+    100, 10, 100,  102, 10, 100,  101, 10, 102,
+  ]);
+  const posAttr = {
+    count: 6,
+    getX: (i) => arr[i * 3],
+    getY: (i) => arr[i * 3 + 1],
+    getZ: (i) => arr[i * 3 + 2],
+    setY: (i, v) => { arr[i * 3 + 1] = v; },
+  };
+  const hiddenSet = new Set();
+  const eye = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const cleared = clearBuildingsByCentroid(posAttr, [0, 3], eye, (x, z) => x < 10 && z < 10, ['B_HIT', 'B_KEEP'], hiddenSet);
+  assert.equal(cleared, 1);
+  assert.equal(hiddenSet.has('B_HIT'), true);
+  assert.equal(hiddenSet.has('B_KEEP'), false);
+
+  // P1-3: busterminal & college hero buildings exist in wave4_hero_placements.json, sit inside their pads, and have GLB files on disk
+  const w4 = readJson('wave4_hero_placements.json');
+  assert.equal(w4.total, (w4.placements || []).length);
+  const busMain = (w4.placements || []).find((p) => p.slot_id === 'W4_BUS_01');
+  assert.ok(busMain, 'W4_BUS_01 busterminal main building must exist');
+  assert.ok(pointInPad(SPOTS.busterminal.padSpec, busMain.x, busMain.z), 'W4_BUS_01 must sit inside busterminal_plaza_pad');
+  assert.ok(fs.existsSync(path.join(APP_ROOT, 'public', 'models', busMain.file)), `missing GLB ${busMain.file}`);
+
+  const eduSlots = ['W4_EDU_01', 'W4_EDU_02', 'W4_EDU_03'];
+  for (const sid of eduSlots) {
+    const edu = (w4.placements || []).find((p) => p.slot_id === sid);
+    assert.ok(edu, `${sid} college building must exist`);
+    assert.ok(pointInPad(SPOTS.college.padSpec, edu.x, edu.z), `${sid} must sit inside college_campus_pad`);
+    assert.ok(fs.existsSync(path.join(APP_ROOT, 'public', 'models', edu.file)), `missing GLB ${edu.file}`);
+  }
 });

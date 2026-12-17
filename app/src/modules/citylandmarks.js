@@ -11,7 +11,7 @@ import { SPOTS, pointInPad } from '../core/spot_registry.js';
  * Evaluate each building footprint vertex range [start[i], start[i+1]) by its 2D world centroid.
  * Sinks either ALL vertices of a matched building or NONE — prevents slicing single wall triangles diagonally.
  */
-export function clearBuildingsByCentroid(posAttr, start, e, hitsPredicate) {
+export function clearBuildingsByCentroid(posAttr, start, e, hitsPredicate, ids = null, hiddenSet = null) {
   if (!posAttr || !start?.length) return 0;
   let cleared = 0;
   const totalV = posAttr.count;
@@ -31,6 +31,7 @@ export function clearBuildingsByCentroid(posAttr, start, e, hitsPredicate) {
     if (!alive) continue;
     if (hitsPredicate(sx / alive, sz / alive)) {
       for (let vi = v0; vi < v1; vi++) posAttr.setY(vi, -250);
+      if (ids && hiddenSet && ids[bi]) hiddenSet.add(ids[bi]);
       cleared++;
     }
   }
@@ -162,22 +163,6 @@ export const CITY_LANDMARKS = [
       return null;
     },
     tpLocal: [0, 50],
-    tpYaw: 0,
-  },
-  {
-    id: 'LM02',
-    spot: 'gulou',
-    name: '运城鼓楼',
-    file: 'lm_gulou_yuncheng_pbr.glb',
-    x: 320.01,
-    z: -67.68,
-    rot: 0,
-    fallbackY: 2.73,
-    targetHeight: 24.0,
-    replacesPlaceholder: 'lm_gulou_placeholder',
-    clearRect: [-16, 16, -16, 16],
-    walkY() { return null; },
-    tpLocal: [0, 34],
     tpYaw: 0,
   },
 ];
@@ -425,7 +410,8 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       };
       let changed = false;
       if (o.userData?.bldg?.start) {
-        if (clearBuildingsByCentroid(posAttr, o.userData.bldg.start, e, hitLocal) > 0) changed = true;
+        const nC = clearBuildingsByCentroid(posAttr, o.userData.bldg.start, e, hitLocal, o.userData.bldg.ids, window.__hiddenBldgIds);
+        if (nC > 0) { changed = true; window.__rebuildKitAC?.(); }
       } else {
         const cnt = idx ? idx.count : posAttr.count;
         for (let t = 0; t + 2 < cnt; t += 3) {
@@ -627,7 +613,6 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     northstation_in: [-8, 3.8, 12, 0, 5.2, -14, 62],
     airport_ext: [-28, 13, 66, 0, 8, 0, 52],
     airport_in: [-12, 3.5, 10, 4, 5.5, -15, 62],
-    gulou_ext: [0, 11, 38, 0, 10, 0, 52],
   };
   const getLmCam = (name) => {
     const v = LMVIEWS[name];
@@ -723,10 +708,11 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       };
       let changed = false;
       if (o.userData?.bldg?.start) {
-        const nC = clearBuildingsByCentroid(posAttr, o.userData.bldg.start, e, hitsRoad);
+        const nC = clearBuildingsByCentroid(posAttr, o.userData.bldg.start, e, hitsRoad, o.userData.bldg.ids, window.__hiddenBldgIds);
         if (nC > 0) {
           changed = true;
           clearedTris += nC;
+          window.__rebuildKitAC?.();
         }
       } else {
         const cnt = idx ? idx.count : posAttr.count;

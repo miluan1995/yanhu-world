@@ -1,4 +1,4 @@
-// Amap real Yuncheng N0 storefront 3D signboards & junction posts (optimized streaming)
+// Amap real Yuncheng N0 storefront 3D signboards & junction posts + 9D Yuncheng 200 local shop sign styles
 import * as THREE from 'three';
 
 const PALETTES = {
@@ -11,29 +11,74 @@ const PALETTES = {
 
 const texCache = new Map();
 
-function makeSignTexture(name, styleKey) {
-  const key = `${styleKey}|${name}`;
+export function classifyCorridor(x, z) {
+  if (z <= -1000 && x >= 350 && x <= 1450) return 'gujie_antique';
+  if (Math.hypot(x - 1050, z - 450) < 420 || Math.hypot(x - 1500, z + 1600) < 420 || z > 350) return 'school_street';
+  if (Math.abs(z + 420) < 260) return 'hongqi_oldtown';
+  if (Math.abs(x + 60) < 220) return 'jiefang_commercial';
+  return 'community_ground';
+}
+
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function pickCorridorSign(x, z, rawName, byCorridor, seed = 0) {
+  const corridor = classifyCorridor(x, z);
+  const pool = (byCorridor && byCorridor[corridor]) || [];
+  const trimmed = String(rawName || '').trim();
+  const h = hashStr(`${seed}|${trimmed}|${Math.round(x)}|${Math.round(z)}`);
+  const chosen = pool.length ? pool[h % pool.length] : null;
+  const needsReplace = !trimmed || trimmed.length < 3 || /[（(][^）)]*$/.test(trimmed) || /^(商铺|便利店|餐饮|店铺|门店)$/.test(trimmed);
+  return {
+    corridor,
+    name: needsReplace && chosen ? chosen.main_text : trimmed || (chosen ? chosen.main_text : '运城老字号'),
+    subText: chosen ? chosen.sub_text : '',
+    bgHex: chosen ? chosen.bg_hex : null,
+    fgHex: chosen ? chosen.text_hex : null,
+  };
+}
+
+function makeSignTexture(name, styleKey, spec = null, wide = false) {
+  const bg = spec?.bgHex || (PALETTES[styleKey] || PALETTES.dark).bg;
+  const fg = spec?.fgHex || (PALETTES[styleKey] || PALETTES.dark).fg;
+  const border = spec?.bgHex ? spec.fgHex || '#e8c26a' : (PALETTES[styleKey] || PALETTES.dark).border;
+  const sub = wide && spec?.subText ? String(spec.subText).slice(0, 16) : '';
+  const key = `${bg}|${fg}|${name}|${sub}`;
   if (texCache.has(key)) return texCache.get(key);
-  const pal = PALETTES[styleKey] || PALETTES.dark;
+
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 64;
   const g = c.getContext('2d');
-  g.fillStyle = pal.bg;
+  g.fillStyle = bg;
   g.fillRect(0, 0, c.width, c.height);
-  g.strokeStyle = pal.border;
-  g.lineWidth = 3;
+  g.strokeStyle = border;
+  g.lineWidth = 2.5;
   g.strokeRect(3, 3, c.width - 6, c.height - 6);
 
-  const label = (name || '').slice(0, 14);
-  const fs = label.length <= 5 ? 30 : label.length <= 8 ? 24 : label.length <= 11 ? 19 : 16;
+  const label = (name || '').slice(0, 13);
+  const fs = label.length <= 5 ? 26 : label.length <= 8 ? 22 : label.length <= 11 ? 18 : 15;
   g.font = `700 ${fs}px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  const mainY = sub ? 22 : 32;
   g.fillStyle = 'rgba(0,0,0,0.35)';
-  g.fillText(label, c.width / 2 + 1, c.height / 2 + 2);
-  g.fillStyle = pal.fg;
-  g.fillText(label, c.width / 2, c.height / 2);
+  g.fillText(label, c.width / 2 + 1, mainY + 2);
+  g.fillStyle = fg;
+  g.fillText(label, c.width / 2, mainY);
+
+  if (sub) {
+    g.font = '500 11px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+    g.globalAlpha = 0.88;
+    g.fillText(sub, c.width / 2, 47, c.width - 20);
+    g.globalAlpha = 1;
+  }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -77,6 +122,21 @@ function makeJunctionTexture(rawName) {
   return tex;
 }
 
+export function dedupeJunctions(rawJunctions, minDist = 60) {
+  const kept = [];
+  const seenNames = new Set();
+  const minD2 = minDist * minDist;
+  for (const j of rawJunctions || []) {
+    if (!j || !j.name || !j.name.includes('与') || !Number.isFinite(j.x) || !Number.isFinite(j.z)) continue;
+    const norm = j.name.replace(/交叉口$/, '').replace(/路口$/, '').trim();
+    if (seenNames.has(norm)) continue;
+    if (kept.some((k) => (k.x - j.x) ** 2 + (k.z - j.z) ** 2 < minD2)) continue;
+    seenNames.add(norm);
+    kept.push(j);
+  }
+  return kept;
+}
+
 export async function init(scene, { base = './data/', heightAt, camera, lighting } = {}) {
   let items = [];
   try {
@@ -90,6 +150,18 @@ export async function init(scene, { base = './data/', heightAt, camera, lighting
     return null;
   }
   if (!items.length) return null;
+
+  const byCorridor = {};
+  try {
+    const rs = await fetch(`${base}yanhu_shop_signs_200.json`);
+    if (rs.ok) {
+      const sj = await rs.json();
+      for (const s of sj.signs || []) {
+        if (!byCorridor[s.street_type]) byCorridor[s.street_type] = [];
+        byCorridor[s.street_type].push(s);
+      }
+    }
+  } catch {}
 
   const root = new THREE.Group();
   root.name = 'amap_storefronts';
@@ -122,7 +194,8 @@ export async function init(scene, { base = './data/', heightAt, camera, lighting
     back.receiveShadow = true;
     grp.add(back);
 
-    const tex = makeSignTexture(it.name, it.style);
+    const spec = pickCorridorSign(it.x, it.z, it.name, byCorridor, it.id || 0);
+    const tex = makeSignTexture(spec.name, it.style, spec, w >= 3.2);
     const faceMat = new THREE.MeshStandardMaterial({
       map: tex,
       emissiveMap: tex,
@@ -181,7 +254,7 @@ export async function init(scene, { base = './data/', heightAt, camera, lighting
     const rj = await fetch(`${base}amap_roads_infra.json`);
     if (rj.ok) {
       const jd = await rj.json();
-      junctions = (jd.junctions || []).filter((j) => j.name && j.name.includes('与'));
+      junctions = dedupeJunctions(jd.junctions || [], 60);
     }
   } catch {}
 
@@ -216,6 +289,11 @@ export async function init(scene, { base = './data/', heightAt, camera, lighting
   }
 
   function updateAll(px, pz) {
+    const nVal = typeof window !== 'undefined' ? (window.__yhNight || 0) : 0;
+    const em = nVal > 0.12 ? 0.52 : 0.10;
+    for (const m of active.values()) {
+      if (m.userData.faceMat) m.userData.faceMat.emissiveIntensity = em;
+    }
     update(px, pz);
     if (!junctions.length || (px - jLastX) ** 2 + (pz - jLastZ) ** 2 < 400) return;
     jLastX = px; jLastZ = pz;

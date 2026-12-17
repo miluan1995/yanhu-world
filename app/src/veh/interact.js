@@ -80,7 +80,8 @@ export function initVeh(o) {
   o.scene.add(im);
   const rider = buildRider(o.avatar); rider.position.z = -I.seatZ; o.player.add(rider);   // player origin = seat marker; rig is bike-local
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
-  const place = (i) => { const b = bikes[i]; M4.compose(V.set(b.x, b.y, b.z), Q.setFromAxisAngle(Y, b.yaw), S1); im.setMatrixAt(i, M4); im.instanceMatrix.needsUpdate = true; };
+  let parkedClones = null;
+  const place = (i) => { const b = bikes[i]; M4.compose(V.set(b.x, b.y, b.z), Q.setFromAxisAngle(Y, b.yaw), S1); im.setMatrixAt(i, M4); im.instanceMatrix.needsUpdate = true; if (parkedClones && parkedClones[i]) { parkedClones[i].position.set(b.x, b.y, b.z); parkedClones[i].rotation.y = b.yaw; } };
   bikes.forEach((_, i) => place(i));
 
   // DOM: one context button #act (≥48 px), label 骑车 / 下车, key hint F on pointer:fine; toast for refusals
@@ -142,7 +143,14 @@ export function initVeh(o) {
         if (!trans) { b.yaw = h; b.x = o.pos.x - Math.sin(h) * I.seatZ; b.z = o.pos.z - Math.cos(h) * I.seatZ; b.y = o.pos.y; place(riding); } }
       if (riding < 0 && !trans) { const t2 = pickTarget(o.pos.x, o.pos.z, bikes, target); if (t2 !== target && target >= 0 && t2 >= 0) switches++; target = t2; }
       const seated = riding >= 0 && (!trans || (trans.kind === 'on' ? trans.t >= 0.5 : trans.t < 0.5));
-      rider.visible = seated; if (seated) o.avatar.visible = false; else if (o.getMode() !== 'car') o.avatar.visible = true;
+      if (api.customRider) {
+        rider.visible = false;
+        api.customRider.visible = seated;
+        if (api.customEbike) api.customEbike.visible = seated || o.getMode() === 'ebike';
+      } else {
+        rider.visible = seated;
+      }
+      if (seated) o.avatar.visible = false; else if (o.getMode() !== 'car') o.avatar.visible = true;
       const show = !trans && (riding >= 0 || target >= 0);
       act.style.display = show ? 'flex' : 'none'; if (show) act.lastChild.textContent = riding >= 0 ? '下车' : '骑车';
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.style.display = 'none'; }
@@ -151,9 +159,46 @@ export function initVeh(o) {
     standBy(i = 0, dist = 1.2) { const b = bikes[i], p = sidePoint(b, dist); o.pos.set(p.x, o.ground(p.x, p.z), p.z); lp.copy(o.pos);
       const h = Math.atan2(b.x - p.x, b.z - p.z); o.setHeading(h); o.ctl.yaw = h + Math.PI + 0.55; o.ctl.pitch = 0.32; window.__snapCam = true; },
     mountNow(i = 0) { api.standBy(i, I.sideOff); startMount(i, true); api.pre(0); camK = 1; const b = bikes[i]; o.ctl.yaw = b.yaw + Math.PI + 0.5; window.__snapCam = true; },
+    useRealisticKit(mob) {
+      if (!mob) return;
+      if (mob.hasBikeModel && !api.customRider && mob.cloneSeatedRider) {
+        const cr = mob.cloneSeatedRider();
+        if (cr) {
+          cr.position.z -= I.seatZ;
+          cr.visible = false;
+          o.player.add(cr);
+          api.customRider = cr;
+        }
+      }
+      if (!parkedClones && mob.cloneParkedBike) {
+        const first = mob.cloneParkedBike();
+        if (first) {
+          const grp = new THREE.Group();
+          grp.name = 'veh-parked-v2';
+          o.scene.add(grp);
+          api.parkedGroup = grp;
+          parkedClones = bikes.map((b, idx) => {
+            const c = idx === 0 ? first : mob.cloneParkedBike();
+            c.position.set(b.x, b.y, b.z);
+            c.rotation.y = b.yaw;
+            grp.add(c);
+            return c;
+          });
+          api.parkedClones = parkedClones;
+          im.visible = false;
+        }
+      }
+    },
+    syncParked() {
+      if (!parkedClones) return;
+      bikes.forEach((b, i) => {
+        const c = parkedClones[i];
+        if (c) { c.position.set(b.x, b.y, b.z); c.rotation.y = b.yaw; }
+      });
+    },
     state() { return { target, riding, busy: !!trans, mode: o.getMode(), speed: +speed.toFixed(3), switches, mounts, dismounts, refused,
       act: act.style.display !== 'none' ? act.lastChild.textContent : null, actRect: (() => { const r = act.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })(),
-      tris, instances: bikes.length, frame: window.__frames, seated: rider.visible, bikes: bikes.map(b => ({ id: b.id, x: +b.x.toFixed(2), z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(3), rider: b.rider })) }; },
+      tris, instances: bikes.length, frame: window.__frames, seated: rider.visible || !!api.customRider?.visible, bikes: bikes.map(b => ({ id: b.id, x: +b.x.toFixed(2), z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(3), rider: b.rider })) }; },
   };
   window.__veh = api; console.log('veh I1 ready', bikes.length, 'bikes', tris, 'tris/bike');
   return api;

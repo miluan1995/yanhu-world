@@ -1,1 +1,4751 @@
-{"v":1,"note":"S3-M1 campus/estate/park anchors. Names + world metres only (x east, z south). Built offline; no POI ids, no lon/lat.","bounds":[-759.6,-2237.6,2402.5,1636.3],"half":{"estate_gate":[4.8,1.28],"school_gate_court":[4.63,1.78],"unit_canopy":[1.76,1.21],"ebike_shed":[3.1,1.37],"park_pavilion_set":[3.37,2.95],"estate_wall_4m":[2.32,0.32]},"items":[{"id":"s3-000","kind":"school_gate_court","name":"中共运城市委党校","x":1865.8,"z":-1649.2,"yaw":0.377,"sub":"大学/高职"},{"id":"s3-001","kind":"estate_wall_4m","name":"","x":1872.3,"z":-1651.8,"yaw":0.377,"parent":"s3-000"},{"id":"s3-002","kind":"estate_wall_4m","name":"","x":1859.2,"z":-1646.6,"yaw":0.377,"parent":"s3-000"},{"id":"s3-003","kind":"school_gate_court","name":"运城开放大学","x":1856.8,"z":-1401.1,"yaw":-1.148,"sub":"大学/高职"},{"id":"s3-004","kind":"estate_wall_4m","name":"","x":1859.7,"z":-1394.8,"yaw":-1.148,"parent":"s3-003"},{"id":"s3-005","kind":"estate_wall_4m","name":"","x":1853.9,"z":-1407.5,"yaw":-1.148,"parent":"s3-003"},{"id":"s3-006","kind":"school_gate_court","name":"运城学院附属中学","x":2325.0,"z":-1780.1,"yaw":-2.791,"sub":"中学"},{"id":"s3-007","kind":"estate_wall_4m","name":"","x":2331.6,"z":-1782.5,"yaw":-2.791,"parent":"s3-006"},{"id":"s3-008","kind":"school_gate_court","name":"运城力行中学","x":380.3,"z":125.1,"yaw":-1.207,"sub":"中学"},{"id":"s3-009","kind":"estate_wall_4m","name":"","x":382.8,"z":131.6,"yaw":-1.207,"parent":"s3-008"},{"id":"s3-010","kind":"estate_wall_4m","name":"","x":377.8,"z":118.5,"yaw":-1.207,"parent":"s3-008"},{"id":"s3-011","kind":"school_gate_court","name":"运康中学校","x":301.7,"z":-870.4,"yaw":-1.168,"sub":"中学"},{"id":"s3-012","kind":"estate_wall_4m","name":"","x":299.0,"z":-876.9,"yaw":-1.168,"parent":"s3-011"},{"id":"s3-013","kind":"estate_wall_4m","name":"","x":304.5,"z":-864.0,"yaw":-1.168,"parent":"s3-011"},{"id":"s3-014","kind":"school_gate_court","name":"盐化中学","x":1406.6,"z":-530.0,"yaw":0.458,"sub":"中学"},{"id":"s3-015","kind":"estate_wall_4m","name":"","x":1400.3,"z":-526.9,"yaw":0.458,"parent":"s3-014"},{"id":"s3-016","kind":"estate_wall_4m","name":"","x":1412.8,"z":-533.1,"yaw":0.458,"parent":"s3-014"},{"id":"s3-017","kind":"school_gate_court","name":"山西省运城市实验中学","x":1670.1,"z":-738.6,"yaw":1.962,"sub":"中学"},{"id":"s3-018","kind":"estate_wall_4m","name":"","x":1667.5,"z":-745.0,"yaw":1.962,"parent":"s3-017"},{"id":"s3-019","kind":"estate_wall_4m","name":"","x":1672.8,"z":-732.1,"yaw":1.962,"parent":"s3-017"},{"id":"s3-020","kind":"school_gate_court","name":"运城市实验中学","x":1700.9,"z":-787.9,"yaw":-1.153,"sub":"中学"},{"id":"s3-021","kind":"estate_wall_4m","name":"","x":1703.7,"z":-781.5,"yaw":-1.153,"parent":"s3-020"},{"id":"s3-022","kind":"estate_wall_4m","name":"","x":1698.0,"z":-794.3,"yaw":-1.153,"parent":"s3-020"},{"id":"s3-023","kind":"school_gate_court","name":"盐湖五中","x":-25.1,"z":1138.6,"yaw":2.222,"sub":"中学"},{"id":"s3-024","kind":"estate_wall_4m","name":"","x":-29.4,"z":1133.0,"yaw":2.222,"parent":"s3-023"},{"id":"s3-025","kind":"school_gate_court","name":"运城龙翔实验中学","x":-672.5,"z":1045.6,"yaw":0.569,"sub":"中学"},{"id":"s3-026","kind":"estate_wall_4m","name":"","x":-666.6,"z":1041.9,"yaw":0.569,"parent":"s3-025"},{"id":"s3-027","kind":"school_gate_court","name":"运城市人民路学校","x":942.5,"z":-979.0,"yaw":-1.182,"sub":"小学"},{"id":"s3-028","kind":"estate_wall_4m","name":"","x":945.2,"z":-972.5,"yaw":-1.182,"parent":"s3-027"},{"id":"s3-029","kind":"estate_wall_4m","name":"","x":939.9,"z":-985.5,"yaw":-1.182,"parent":"s3-027"},{"id":"s3-030","kind":"school_gate_court","name":"运城市盐湖区实验小学","x":232.6,"z":380.8,"yaw":0.525,"sub":"小学"},{"id":"s3-031","kind":"estate_wall_4m","name":"","x":226.6,"z":384.3,"yaw":0.525,"parent":"s3-030"},{"id":"s3-032","kind":"estate_wall_4m","name":"","x":238.7,"z":377.3,"yaw":0.525,"parent":"s3-030"},{"id":"s3-033","kind":"school_gate_court","name":"运城师范学校附属小学","x":2159.4,"z":-992.7,"yaw":-2.45,"sub":"小学"},{"id":"s3-034","kind":"estate_wall_4m","name":"","x":2164.8,"z":-997.2,"yaw":-2.45,"parent":"s3-033"},{"id":"s3-035","kind":"school_gate_court","name":"红旗小学","x":306.9,"z":-494.9,"yaw":0.379,"sub":"小学"},{"id":"s3-036","kind":"estate_wall_4m","name":"","x":313.4,"z":-497.5,"yaw":0.379,"parent":"s3-035"},{"id":"s3-037","kind":"estate_wall_4m","name":"","x":300.4,"z":-492.3,"yaw":0.379,"parent":"s3-035"},{"id":"s3-038","kind":"school_gate_court","name":"逸夫小学","x":1893.0,"z":-1989.9,"yaw":-1.161,"sub":"小学"},{"id":"s3-039","kind":"estate_wall_4m","name":"","x":1895.8,"z":-1983.5,"yaw":-1.161,"parent":"s3-038"},{"id":"s3-040","kind":"estate_wall_4m","name":"","x":1890.2,"z":-1996.3,"yaw":-1.161,"parent":"s3-038"},{"id":"s3-041","kind":"school_gate_court","name":"南街小学","x":-39.6,"z":524.1,"yaw":0.449,"sub":"小学"},{"id":"s3-042","kind":"estate_wall_4m","name":"","x":-45.9,"z":527.1,"yaw":0.449,"parent":"s3-041"},{"id":"s3-043","kind":"estate_wall_4m","name":"","x":-33.3,"z":521.0,"yaw":0.449,"parent":"s3-041"},{"id":"s3-044","kind":"school_gate_court","name":"解放路第一学校","x":-137.8,"z":-849.7,"yaw":-2.776,"sub":"小学"},{"id":"s3-045","kind":"estate_wall_4m","name":"","x":-144.4,"z":-847.2,"yaw":-2.776,"parent":"s3-044"},{"id":"s3-046","kind":"estate_wall_4m","name":"","x":-131.3,"z":-852.2,"yaw":-2.776,"parent":"s3-044"},{"id":"s3-047","kind":"school_gate_court","name":"解放路第二小学","x":113.3,"z":-476.2,"yaw":1.931,"sub":"小学"},{"id":"s3-048","kind":"estate_wall_4m","name":"","x":110.9,"z":-482.7,"yaw":1.931,"parent":"s3-047"},{"id":"s3-049","kind":"estate_wall_4m","name":"","x":115.8,"z":-469.6,"yaw":1.931,"parent":"s3-047"},{"id":"s3-050","kind":"school_gate_court","name":"盐湖区西街小学","x":-47.3,"z":-92.2,"yaw":1.907,"sub":"小学"},{"id":"s3-051","kind":"estate_wall_4m","name":"","x":-49.6,"z":-98.8,"yaw":1.907,"parent":"s3-050"},{"id":"s3-052","kind":"park_pavilion_set","name":"洛克公园","x":773.7,"z":-1590.2,"yaw":0.704},{"id":"s3-053","kind":"ebike_shed","name":"","x":764.2,"z":-1602.8,"yaw":-1.094,"parent":"s3-052"},{"id":"s3-054","kind":"park_pavilion_set","name":"盐湖生态湿地公园","x":940.3,"z":1063.2,"yaw":-2.588},{"id":"s3-055","kind":"park_pavilion_set","name":"运城市人民公园","x":-575.5,"z":-397.8,"yaw":-2.797},{"id":"s3-056","kind":"park_pavilion_set","name":"运城市人民公园","x":-617.1,"z":-187.2,"yaw":0.401},{"id":"s3-057","kind":"ebike_shed","name":"","x":-631.0,"z":-194.3,"yaw":0.401,"parent":"s3-056"},{"id":"s3-058","kind":"park_pavilion_set","name":"运城市人民公园","x":-730.1,"z":-202.7,"yaw":0.401},{"id":"s3-059","kind":"park_pavilion_set","name":"同心文体生活广场","x":1880.6,"z":-1268.4,"yaw":1.994},{"id":"s3-060","kind":"park_pavilion_set","name":"君实园","x":896.3,"z":-1207.2,"yaw":-2.749},{"id":"s3-061","kind":"ebike_shed","name":"","x":910.1,"z":-1199.9,"yaw":-2.782,"parent":"s3-060"},{"id":"s3-062","kind":"park_pavilion_set","name":"恩惠来河东广场","x":871.7,"z":-1016.7,"yaw":2.435},{"id":"s3-063","kind":"park_pavilion_set","name":"敬一亭","x":1400.8,"z":-938.6,"yaw":0.049},{"id":"s3-064","kind":"park_pavilion_set","name":"松涛竹韵","x":1508.8,"z":-247.8,"yaw":0.625},{"id":"s3-065","kind":"ebike_shed","name":"","x":1493.7,"z":-251.7,"yaw":-1.064,"parent":"s3-064"},{"id":"s3-066","kind":"park_pavilion_set","name":"池盐文化博览园","x":599.1,"z":744.7,"yaw":2.66},{"id":"s3-067","kind":"estate_gate","name":"七号家园","x":1746.7,"z":-2234.5,"yaw":1.993},{"id":"s3-068","kind":"estate_wall_4m","name":"","x":1749.6,"z":-2227.9,"yaw":1.993,"parent":"s3-067"},{"id":"s3-069","kind":"ebike_shed","name":"","x":1736.4,"z":-2229.9,"yaw":1.993,"parent":"s3-067"},{"id":"s3-070","kind":"estate_gate","name":"七里岗联通小区","x":1791.6,"z":-730.6,"yaw":0.572},{"id":"s3-071","kind":"estate_wall_4m","name":"","x":1785.6,"z":-726.7,"yaw":0.572,"parent":"s3-070"},{"id":"s3-072","kind":"estate_wall_4m","name":"","x":1797.6,"z":-734.5,"yaw":0.572,"parent":"s3-070"},{"id":"s3-073","kind":"unit_canopy","name":"","x":1781.3,"z":-737.4,"yaw":0.572,"parent":"s3-070"},{"id":"s3-074","kind":"estate_gate","name":"上邦公寓","x":-43.1,"z":-1038.2,"yaw":-2.398},{"id":"s3-075","kind":"estate_wall_4m","name":"","x":-48.3,"z":-1033.3,"yaw":-2.398,"parent":"s3-074"},{"id":"s3-076","kind":"estate_wall_4m","name":"","x":-37.8,"z":-1043.0,"yaw":-2.398,"parent":"s3-074"},{"id":"s3-077","kind":"estate_gate","name":"东发制衣家属院","x":-450.8,"z":298.8,"yaw":-1.147},{"id":"s3-078","kind":"estate_wall_4m","name":"","x":-453.7,"z":292.3,"yaw":-1.147,"parent":"s3-077"},{"id":"s3-079","kind":"estate_wall_4m","name":"","x":-447.8,"z":305.3,"yaw":-1.147,"parent":"s3-077"},{"id":"s3-080","kind":"unit_canopy","name":"","x":-440.5,"z":294.2,"yaw":-1.147,"parent":"s3-077"},{"id":"s3-081","kind":"estate_gate","name":"东城办家属院","x":1294.2,"z":-269.8,"yaw":-1.114},{"id":"s3-082","kind":"estate_wall_4m","name":"","x":1297.4,"z":-263.3,"yaw":-1.114,"parent":"s3-081"},{"id":"s3-083","kind":"estate_wall_4m","name":"","x":1291.0,"z":-276.2,"yaw":-1.114,"parent":"s3-081"},{"id":"s3-084","kind":"ebike_shed","name":"","x":1304.3,"z":-274.7,"yaw":-1.114,"parent":"s3-081"},{"id":"s3-085","kind":"estate_gate","name":"东湖公寓","x":2394.5,"z":-868.2,"yaw":2.162},{"id":"s3-086","kind":"estate_wall_4m","name":"","x":2390.5,"z":-874.2,"yaw":2.162,"parent":"s3-085"},{"id":"s3-087","kind":"unit_canopy","name":"","x":2387.9,"z":-857.8,"yaw":2.162,"parent":"s3-085"},{"id":"s3-088","kind":"estate_gate","name":"东湖新村","x":1352.6,"z":-156.7,"yaw":-1.064},{"id":"s3-089","kind":"estate_wall_4m","name":"","x":1356.1,"z":-150.5,"yaw":-1.064,"parent":"s3-088"},{"id":"s3-090","kind":"estate_wall_4m","name":"","x":1349.2,"z":-163.0,"yaw":-1.064,"parent":"s3-088"},{"id":"s3-091","kind":"estate_gate","name":"东阜小区","x":2094.2,"z":-1180.7,"yaw":-2.738},{"id":"s3-092","kind":"estate_wall_4m","name":"","x":2087.6,"z":-1177.9,"yaw":-2.738,"parent":"s3-091"},{"id":"s3-093","kind":"estate_wall_4m","name":"","x":2100.8,"z":-1183.5,"yaw":-2.738,"parent":"s3-091"},{"id":"s3-094","kind":"unit_canopy","name":"","x":2090.3,"z":-1166.8,"yaw":-2.738,"parent":"s3-091"},{"id":"s3-095","kind":"estate_gate","name":"东阜花苑","x":1228.5,"z":-187.0,"yaw":2.022},{"id":"s3-096","kind":"estate_wall_4m","name":"","x":1225.4,"z":-193.4,"yaw":2.022,"parent":"s3-095"},{"id":"s3-097","kind":"estate_wall_4m","name":"","x":1231.6,"z":-180.5,"yaw":2.022,"parent":"s3-095"},{"id":"s3-098","kind":"ebike_shed","name":"","x":1218.3,"z":-182.1,"yaw":2.022,"parent":"s3-095"},{"id":"s3-099","kind":"estate_gate","name":"中国建设银行家属院","x":39.6,"z":-321.9,"yaw":-2.742},{"id":"s3-100","kind":"estate_wall_4m","name":"","x":33.0,"z":-319.1,"yaw":-2.742,"parent":"s3-099"},{"id":"s3-101","kind":"estate_wall_4m","name":"","x":46.2,"z":-324.7,"yaw":-2.742,"parent":"s3-099"},{"id":"s3-102","kind":"unit_canopy","name":"","x":44.0,"z":-311.5,"yaw":-2.742,"parent":"s3-099"},{"id":"s3-103","kind":"estate_gate","name":"中国银行运城分行第一家属院","x":1655.6,"z":-1313.9,"yaw":-2.747},{"id":"s3-104","kind":"estate_wall_4m","name":"","x":1649.0,"z":-1311.1,"yaw":-2.747,"parent":"s3-103"},{"id":"s3-105","kind":"estate_wall_4m","name":"","x":1662.2,"z":-1316.6,"yaw":-2.747,"parent":"s3-103"},{"id":"s3-106","kind":"ebike_shed","name":"","x":1660.0,"z":-1303.5,"yaw":-2.747,"parent":"s3-103"},{"id":"s3-107","kind":"estate_gate","name":"中贸家苑","x":-592.2,"z":-952.3,"yaw":0.827},{"id":"s3-108","kind":"estate_wall_4m","name":"","x":-587.3,"z":-957.5,"yaw":0.827,"parent":"s3-107"},{"id":"s3-109","kind":"unit_canopy","name":"","x":-606.6,"z":-953.3,"yaw":0.827,"parent":"s3-107"},{"id":"s3-110","kind":"estate_gate","name":"九号公寓","x":1982.2,"z":-846.6,"yaw":-2.45},{"id":"s3-111","kind":"estate_wall_4m","name":"","x":1976.7,"z":-842.0,"yaw":-2.45,"parent":"s3-110"},{"id":"s3-112","kind":"ebike_shed","name":"","x":1989.4,"z":-837.9,"yaw":-2.45,"parent":"s3-110"},{"id":"s3-113","kind":"estate_gate","name":"书香公寓","x":-559.1,"z":101.7,"yaw":1.956},{"id":"s3-114","kind":"estate_wall_4m","name":"","x":-561.8,"z":95.0,"yaw":1.956,"parent":"s3-113"},{"id":"s3-115","kind":"estate_wall_4m","name":"","x":-556.4,"z":108.3,"yaw":1.956,"parent":"s3-113"},{"id":"s3-116","kind":"unit_canopy","name":"","x":-569.5,"z":105.9,"yaw":1.956,"parent":"s3-113"},{"id":"s3-117","kind":"estate_gate","name":"二轻家属院","x":-223.2,"z":-263.5,"yaw":0.401},{"id":"s3-118","kind":"estate_wall_4m","name":"","x":-229.8,"z":-260.7,"yaw":0.401,"parent":"s3-117"},{"id":"s3-119","kind":"ebike_shed","name":"","x":-227.6,"z":-273.8,"yaw":0.401,"parent":"s3-117"},{"id":"s3-120","kind":"estate_gate","name":"交警队家属院","x":1235.5,"z":-819.2,"yaw":-2.751},{"id":"s3-121","kind":"estate_wall_4m","name":"","x":1228.9,"z":-816.4,"yaw":-2.751,"parent":"s3-120"},{"id":"s3-122","kind":"estate_wall_4m","name":"","x":1242.1,"z":-821.9,"yaw":-2.751,"parent":"s3-120"},{"id":"s3-123","kind":"unit_canopy","name":"","x":1239.8,"z":-808.7,"yaw":-2.751,"parent":"s3-120"},{"id":"s3-124","kind":"estate_gate","name":"交通花园","x":-583.6,"z":-933.3,"yaw":-2.314},{"id":"s3-125","kind":"estate_wall_4m","name":"","x":-578.7,"z":-938.6,"yaw":-2.314,"parent":"s3-124"},{"id":"s3-126","kind":"estate_wall_4m","name":"","x":-588.4,"z":-928.1,"yaw":-2.314,"parent":"s3-124"},{"id":"s3-127","kind":"ebike_shed","name":"","x":-575.2,"z":-925.7,"yaw":-2.314,"parent":"s3-124"},{"id":"s3-128","kind":"estate_gate","name":"人行工行家属院","x":883.9,"z":-673.4,"yaw":-2.745},{"id":"s3-129","kind":"estate_wall_4m","name":"","x":890.6,"z":-676.2,"yaw":-2.745,"parent":"s3-128"},{"id":"s3-130","kind":"unit_canopy","name":"","x":888.3,"z":-663.0,"yaw":-2.745,"parent":"s3-128"},{"id":"s3-131","kind":"estate_gate","name":"伊丰苑小区","x":752.8,"z":-1921.4,"yaw":0.774},{"id":"s3-132","kind":"estate_wall_4m","name":"","x":757.9,"z":-1926.4,"yaw":0.774,"parent":"s3-131"},{"id":"s3-133","kind":"ebike_shed","name":"","x":744.9,"z":-1929.4,"yaw":0.774,"parent":"s3-131"},{"id":"s3-134","kind":"estate_gate","name":"体委家属院","x":287.5,"z":-853.8,"yaw":1.974},{"id":"s3-135","kind":"estate_wall_4m","name":"","x":284.7,"z":-860.3,"yaw":1.974,"parent":"s3-134"},{"id":"s3-136","kind":"estate_wall_4m","name":"","x":290.3,"z":-847.2,"yaw":1.974,"parent":"s3-134"},{"id":"s3-137","kind":"unit_canopy","name":"","x":277.1,"z":-849.3,"yaw":1.974,"parent":"s3-134"},{"id":"s3-138","kind":"estate_gate","name":"供销社家属院","x":-500.3,"z":-1972.3,"yaw":1.965},{"id":"s3-139","kind":"estate_wall_4m","name":"","x":-503.0,"z":-1978.9,"yaw":1.965,"parent":"s3-138"},{"id":"s3-140","kind":"estate_wall_4m","name":"","x":-497.5,"z":-1965.7,"yaw":1.965,"parent":"s3-138"},{"id":"s3-141","kind":"ebike_shed","name":"","x":-508.8,"z":-1963.3,"yaw":1.965,"parent":"s3-138"},{"id":"s3-142","kind":"estate_gate","name":"健康公寓","x":-377.3,"z":520.6,"yaw":1.994},{"id":"s3-143","kind":"estate_wall_4m","name":"","x":-380.2,"z":514.1,"yaw":1.994,"parent":"s3-142"},{"id":"s3-144","kind":"estate_wall_4m","name":"","x":-374.3,"z":527.2,"yaw":1.994,"parent":"s3-142"},{"id":"s3-145","kind":"unit_canopy","name":"","x":-387.5,"z":525.3,"yaw":1.994,"parent":"s3-142"},{"id":"s3-146","kind":"estate_gate","name":"党校家属院","x":-596.4,"z":965.1,"yaw":1.973},{"id":"s3-147","kind":"estate_wall_4m","name":"","x":-593.6,"z":971.7,"yaw":1.973,"parent":"s3-146"},{"id":"s3-148","kind":"estate_wall_4m","name":"","x":-599.2,"z":958.5,"yaw":1.973,"parent":"s3-146"},{"id":"s3-149","kind":"ebike_shed","name":"","x":-608.7,"z":965.0,"yaw":1.973,"parent":"s3-146"},{"id":"s3-150","kind":"estate_gate","name":"八一小区","x":-591.0,"z":-746.1,"yaw":0.237},{"id":"s3-151","kind":"estate_wall_4m","name":"","x":-584.0,"z":-747.7,"yaw":0.237,"parent":"s3-150"},{"id":"s3-152","kind":"estate_wall_4m","name":"","x":-597.9,"z":-744.4,"yaw":0.237,"parent":"s3-150"},{"id":"s3-153","kind":"unit_canopy","name":"","x":-593.6,"z":-757.0,"yaw":0.237,"parent":"s3-150"},{"id":"s3-154","kind":"estate_gate","name":"公积金家属院","x":-162.8,"z":115.1,"yaw":-2.735},{"id":"s3-155","kind":"estate_wall_4m","name":"","x":-169.4,"z":118.0,"yaw":-2.735,"parent":"s3-154"},{"id":"s3-156","kind":"ebike_shed","name":"","x":-153.7,"z":123.5,"yaw":-2.735,"parent":"s3-154"},{"id":"s3-157","kind":"estate_gate","name":"军乐苑","x":924.9,"z":-892.0,"yaw":1.96},{"id":"s3-158","kind":"estate_wall_4m","name":"","x":922.2,"z":-898.6,"yaw":1.96,"parent":"s3-157"},{"id":"s3-159","kind":"estate_wall_4m","name":"","x":927.7,"z":-885.3,"yaw":1.96,"parent":"s3-157"},{"id":"s3-160","kind":"unit_canopy","name":"","x":914.5,"z":-887.7,"yaw":1.96,"parent":"s3-157"},{"id":"s3-161","kind":"estate_gate","name":"冶金局家属院","x":1995.2,"z":-1748.0,"yaw":-1.175},{"id":"s3-162","kind":"estate_wall_4m","name":"","x":1998.0,"z":-1741.4,"yaw":-1.175,"parent":"s3-161"},{"id":"s3-163","kind":"estate_wall_4m","name":"","x":1992.5,"z":-1754.6,"yaw":-1.175,"parent":"s3-161"},{"id":"s3-164","kind":"ebike_shed","name":"","x":2005.6,"z":-1752.4,"yaw":-1.175,"parent":"s3-161"},{"id":"s3-165","kind":"estate_gate","name":"凤之苑小区","x":253.1,"z":-214.4,"yaw":-1.224},{"id":"s3-166","kind":"estate_wall_4m","name":"","x":255.5,"z":-207.6,"yaw":-1.224,"parent":"s3-165"},{"id":"s3-167","kind":"estate_wall_4m","name":"","x":250.7,"z":-221.1,"yaw":-1.224,"parent":"s3-165"},{"id":"s3-168","kind":"unit_canopy","name":"","x":263.7,"z":-218.2,"yaw":-1.224,"parent":"s3-165"},{"id":"s3-169","kind":"estate_gate","name":"凤苑安居小区","x":420.0,"z":-2158.4,"yaw":1.923},{"id":"s3-170","kind":"estate_wall_4m","name":"","x":417.5,"z":-2165.1,"yaw":1.923,"parent":"s3-169"},{"id":"s3-171","kind":"estate_wall_4m","name":"","x":422.4,"z":-2151.6,"yaw":1.923,"parent":"s3-169"},{"id":"s3-172","kind":"ebike_shed","name":"","x":412.5,"z":-2146.0,"yaw":1.923,"parent":"s3-169"},{"id":"s3-173","kind":"estate_gate","name":"劳保小区","x":-724.9,"z":2.4,"yaw":-2.74},{"id":"s3-174","kind":"estate_wall_4m","name":"","x":-731.5,"z":5.2,"yaw":-2.74,"parent":"s3-173"},{"id":"s3-175","kind":"estate_wall_4m","name":"","x":-718.3,"z":-0.4,"yaw":-2.74,"parent":"s3-173"},{"id":"s3-176","kind":"unit_canopy","name":"","x":-720.5,"z":12.8,"yaw":-2.74,"parent":"s3-173"},{"id":"s3-177","kind":"estate_gate","name":"北方公寓","x":1539.0,"z":-2126.7,"yaw":-1.121},{"id":"s3-178","kind":"estate_wall_4m","name":"","x":1542.1,"z":-2120.3,"yaw":-1.121,"parent":"s3-177"},{"id":"s3-179","kind":"estate_wall_4m","name":"","x":1535.9,"z":-2133.2,"yaw":-1.121,"parent":"s3-177"},{"id":"s3-180","kind":"ebike_shed","name":"","x":1547.0,"z":-2136.1,"yaw":-1.121,"parent":"s3-177"},{"id":"s3-181","kind":"estate_gate","name":"北海小区","x":-38.7,"z":-1492.8,"yaw":0.254},{"id":"s3-182","kind":"estate_wall_4m","name":"","x":-31.7,"z":-1494.6,"yaw":0.254,"parent":"s3-181"},{"id":"s3-183","kind":"estate_wall_4m","name":"","x":-45.6,"z":-1491.0,"yaw":0.254,"parent":"s3-181"},{"id":"s3-184","kind":"estate_gate","name":"北海花苑","x":361.8,"z":-1616.7,"yaw":0.351},{"id":"s3-185","kind":"estate_wall_4m","name":"","x":368.5,"z":-1619.2,"yaw":0.351,"parent":"s3-184"},{"id":"s3-186","kind":"estate_wall_4m","name":"","x":355.1,"z":-1614.2,"yaw":0.351,"parent":"s3-184"},{"id":"s3-187","kind":"ebike_shed","name":"","x":357.9,"z":-1627.3,"yaw":0.351,"parent":"s3-184"},{"id":"s3-188","kind":"estate_gate","name":"华祥小区","x":1039.6,"z":-621.5,"yaw":1.95},{"id":"s3-189","kind":"estate_wall_4m","name":"","x":1036.9,"z":-628.2,"yaw":1.95,"parent":"s3-188"},{"id":"s3-190","kind":"unit_canopy","name":"","x":1029.1,"z":-617.3,"yaw":1.95,"parent":"s3-188"},{"id":"s3-191","kind":"estate_gate","name":"南城盐化四院","x":409.0,"z":722.1,"yaw":0.585},{"id":"s3-192","kind":"estate_wall_4m","name":"","x":403.0,"z":726.0,"yaw":0.585,"parent":"s3-191"},{"id":"s3-193","kind":"estate_wall_4m","name":"","x":415.0,"z":718.1,"yaw":0.585,"parent":"s3-191"},{"id":"s3-194","kind":"ebike_shed","name":"","x":402.8,"z":712.7,"yaw":0.585,"parent":"s3-191"},{"id":"s3-195","kind":"estate_gate","name":"南城联校家属院北楼","x":-116.1,"z":396.5,"yaw":-2.62},{"id":"s3-196","kind":"estate_wall_4m","name":"","x":-109.9,"z":392.9,"yaw":-2.62,"parent":"s3-195"},{"id":"s3-197","kind":"estate_wall_4m","name":"","x":-122.3,"z":400.1,"yaw":-2.62,"parent":"s3-195"},{"id":"s3-198","kind":"unit_canopy","name":"","x":-110.5,"z":406.3,"yaw":-2.62,"parent":"s3-195"},{"id":"s3-199","kind":"estate_gate","name":"南城马家窑小区市工业局家属院","x":-339.1,"z":709.0,"yaw":1.69},{"id":"s3-200","kind":"estate_wall_4m","name":"","x":-340.0,"z":701.9,"yaw":1.69,"parent":"s3-199"},{"id":"s3-201","kind":"ebike_shed","name":"","x":-351.4,"z":701.4,"yaw":1.69,"parent":"s3-199"},{"id":"s3-202","kind":"estate_gate","name":"南风苑","x":925.3,"z":-81.3,"yaw":-1.146},{"id":"s3-203","kind":"estate_wall_4m","name":"","x":928.3,"z":-74.7,"yaw":-1.146,"parent":"s3-202"},{"id":"s3-204","kind":"estate_wall_4m","name":"","x":922.4,"z":-87.8,"yaw":-1.146,"parent":"s3-202"},{"id":"s3-205","kind":"unit_canopy","name":"","x":931.9,"z":-94.1,"yaw":-1.146,"parent":"s3-202"},{"id":"s3-206","kind":"estate_gate","name":"卫月兰庭公寓","x":729.5,"z":-461.9,"yaw":1.984},{"id":"s3-207","kind":"estate_wall_4m","name":"","x":732.4,"z":-455.4,"yaw":1.984,"parent":"s3-206"},{"id":"s3-208","kind":"ebike_shed","name":"","x":719.2,"z":-457.4,"yaw":1.984,"parent":"s3-206"},{"id":"s3-209","kind":"estate_gate","name":"和谐佳苑","x":1470.8,"z":-1838.3,"yaw":-2.671},{"id":"s3-210","kind":"estate_wall_4m","name":"","x":1464.4,"z":-1835.1,"yaw":-2.671,"parent":"s3-209"},{"id":"s3-211","kind":"unit_canopy","name":"","x":1475.9,"z":-1828.3,"yaw":-2.671,"parent":"s3-209"},{"id":"s3-212","kind":"estate_gate","name":"四三院公寓","x":139.0,"z":-522.3,"yaw":-1.202},{"id":"s3-213","kind":"estate_wall_4m","name":"","x":141.6,"z":-515.7,"yaw":-1.202,"parent":"s3-212"},{"id":"s3-214","kind":"estate_wall_4m","name":"","x":136.4,"z":-529.0,"yaw":-1.202,"parent":"s3-212"},{"id":"s3-215","kind":"ebike_shed","name":"","x":149.6,"z":-526.4,"yaw":-1.202,"parent":"s3-212"},{"id":"s3-216","kind":"estate_gate","name":"国品世嘉","x":-292.3,"z":-1462.6,"yaw":1.949},{"id":"s3-217","kind":"estate_wall_4m","name":"","x":-289.7,"z":-1455.9,"yaw":1.949,"parent":"s3-216"},{"id":"s3-218","kind":"unit_canopy","name":"","x":-302.8,"z":-1458.4,"yaw":1.949,"parent":"s3-216"},{"id":"s3-219","kind":"estate_gate","name":"国土公寓","x":2068.9,"z":-1492.3,"yaw":1.977},{"id":"s3-220","kind":"estate_wall_4m","name":"","x":2066.1,"z":-1498.9,"yaw":1.977,"parent":"s3-219"},{"id":"s3-221","kind":"estate_wall_4m","name":"","x":2071.8,"z":-1485.8,"yaw":1.977,"parent":"s3-219"},{"id":"s3-222","kind":"ebike_shed","name":"","x":2058.6,"z":-1487.9,"yaw":1.977,"parent":"s3-219"},{"id":"s3-223","kind":"estate_gate","name":"国家电网运城供电分公司机关南院小区","x":63.3,"z":-722.1,"yaw":-1.071},{"id":"s3-224","kind":"estate_wall_4m","name":"","x":66.7,"z":-715.8,"yaw":-1.071,"parent":"s3-223"},{"id":"s3-225","kind":"estate_wall_4m","name":"","x":59.9,"z":-728.4,"yaw":-1.071,"parent":"s3-223"},{"id":"s3-226","kind":"unit_canopy","name":"","x":78.2,"z":-724.6,"yaw":-1.071,"parent":"s3-223"},{"id":"s3-227","kind":"estate_gate","name":"国税局小区","x":1408.4,"z":-58.3,"yaw":-1.049},{"id":"s3-228","kind":"estate_wall_4m","name":"","x":1404.8,"z":-64.5,"yaw":-1.049,"parent":"s3-227"},{"id":"s3-229","kind":"ebike_shed","name":"","x":1418.1,"z":-63.9,"yaw":-1.049,"parent":"s3-227"},{"id":"s3-230","kind":"estate_gate","name":"土产公司家属院","x":-566.4,"z":-2133.9,"yaw":1.956},{"id":"s3-231","kind":"estate_wall_4m","name":"","x":-569.1,"z":-2140.6,"yaw":1.956,"parent":"s3-230"},{"id":"s3-232","kind":"estate_gate","name":"地委行署机关第二家属院","x":520.0,"z":-292.8,"yaw":1.946},{"id":"s3-233","kind":"estate_wall_4m","name":"","x":517.4,"z":-299.5,"yaw":1.946,"parent":"s3-232"},{"id":"s3-234","kind":"estate_wall_4m","name":"","x":522.7,"z":-286.1,"yaw":1.946,"parent":"s3-232"},{"id":"s3-235","kind":"ebike_shed","name":"","x":509.5,"z":-288.7,"yaw":1.946,"parent":"s3-232"},{"id":"s3-236","kind":"estate_gate","name":"地建第一家属院","x":-141.9,"z":-1435.8,"yaw":-2.65},{"id":"s3-237","kind":"estate_wall_4m","name":"","x":-135.6,"z":-1439.1,"yaw":-2.65,"parent":"s3-236"},{"id":"s3-238","kind":"estate_wall_4m","name":"","x":-148.2,"z":-1432.4,"yaw":-2.65,"parent":"s3-236"},{"id":"s3-239","kind":"unit_canopy","name":"","x":-136.6,"z":-1425.8,"yaw":-2.65,"parent":"s3-236"},{"id":"s3-240","kind":"estate_gate","name":"地税家园","x":83.0,"z":-1524.4,"yaw":0.254},{"id":"s3-241","kind":"estate_wall_4m","name":"","x":90.0,"z":-1526.2,"yaw":0.254,"parent":"s3-240"},{"id":"s3-242","kind":"estate_wall_4m","name":"","x":76.1,"z":-1522.6,"yaw":0.254,"parent":"s3-240"},{"id":"s3-243","kind":"ebike_shed","name":"","x":80.2,"z":-1535.4,"yaw":0.254,"parent":"s3-240"},{"id":"s3-244","kind":"estate_gate","name":"城上城","x":-513.4,"z":-2135.2,"yaw":-1.187},{"id":"s3-245","kind":"estate_wall_4m","name":"","x":-510.7,"z":-2128.6,"yaw":-1.187,"parent":"s3-244"},{"id":"s3-246","kind":"estate_wall_4m","name":"","x":-516.1,"z":-2141.9,"yaw":-1.187,"parent":"s3-244"},{"id":"s3-247","kind":"unit_canopy","name":"","x":-504.8,"z":-2144.1,"yaw":-1.187,"parent":"s3-244"},{"id":"s3-248","kind":"estate_gate","name":"外贸家属院","x":-152.9,"z":-1250.3,"yaw":-1.181},{"id":"s3-249","kind":"estate_wall_4m","name":"","x":-150.2,"z":-1243.7,"yaw":-1.181,"parent":"s3-248"},{"id":"s3-250","kind":"estate_wall_4m","name":"","x":-155.7,"z":-1256.9,"yaw":-1.181,"parent":"s3-248"},{"id":"s3-251","kind":"ebike_shed","name":"","x":-137.0,"z":-1256.9,"yaw":-1.181,"parent":"s3-248"},{"id":"s3-252","kind":"estate_gate","name":"天星公寓","x":1849.2,"z":-2005.4,"yaw":1.98},{"id":"s3-253","kind":"estate_wall_4m","name":"","x":1846.4,"z":-2011.9,"yaw":1.98,"parent":"s3-252"},{"id":"s3-254","kind":"unit_canopy","name":"","x":1831.5,"z":-1997.7,"yaw":1.98,"parent":"s3-252"},{"id":"s3-255","kind":"estate_gate","name":"天爱家苑","x":-88.6,"z":-314.1,"yaw":0.402},{"id":"s3-256","kind":"estate_wall_4m","name":"","x":-82.0,"z":-316.9,"yaw":0.402,"parent":"s3-255"},{"id":"s3-257","kind":"estate_wall_4m","name":"","x":-95.2,"z":-311.3,"yaw":0.402,"parent":"s3-255"},{"id":"s3-258","kind":"ebike_shed","name":"","x":-93.0,"z":-324.5,"yaw":0.402,"parent":"s3-255"},{"id":"s3-259","kind":"estate_gate","name":"女生公寓","x":1390.2,"z":-521.4,"yaw":0.458},{"id":"s3-260","kind":"estate_wall_4m","name":"","x":1383.8,"z":-518.2,"yaw":0.458,"parent":"s3-259"},{"id":"s3-261","kind":"unit_canopy","name":"","x":1385.2,"z":-531.5,"yaw":0.458,"parent":"s3-259"},{"id":"s3-262","kind":"estate_gate","name":"学院北苑","x":2209.3,"z":-1778.1,"yaw":0.349},{"id":"s3-263","kind":"estate_wall_4m","name":"","x":2216.0,"z":-1780.5,"yaw":0.349,"parent":"s3-262"},{"id":"s3-264","kind":"estate_wall_4m","name":"","x":2202.5,"z":-1775.6,"yaw":0.349,"parent":"s3-262"},{"id":"s3-265","kind":"ebike_shed","name":"","x":2197.0,"z":-1785.6,"yaw":0.349,"parent":"s3-262"}]}
+{
+  "v": 2,
+  "note": "S3-M1 + sanitized 10E campus/estate/park anchors. Names + world metres only; zero POI ids, zero lon/lat, zero road/building collisions.",
+  "bounds": [
+    -1499.6,
+    3176,
+    -3481.3,
+    1138.6
+  ],
+  "half": {
+    "estate_gate": [
+      4.8,
+      1.28
+    ],
+    "school_gate_court": [
+      4.63,
+      1.78
+    ],
+    "unit_canopy": [
+      1.76,
+      1.21
+    ],
+    "ebike_shed": [
+      3.1,
+      1.37
+    ],
+    "park_pavilion_set": [
+      3.37,
+      2.95
+    ],
+    "estate_wall_4m": [
+      2.32,
+      0.32
+    ]
+  },
+  "items": [
+    {
+      "id": "s3-000",
+      "kind": "school_gate_court",
+      "name": "中共运城市委党校",
+      "x": 1865.8,
+      "z": -1649.2,
+      "yaw": 0.377,
+      "sub": "大学/高职"
+    },
+    {
+      "id": "s3-001",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1872.3,
+      "z": -1651.8,
+      "yaw": 0.377,
+      "parent": "s3-000"
+    },
+    {
+      "id": "s3-002",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1859.2,
+      "z": -1646.6,
+      "yaw": 0.377,
+      "parent": "s3-000"
+    },
+    {
+      "id": "s3-003",
+      "kind": "school_gate_court",
+      "name": "运城开放大学",
+      "x": 1856.8,
+      "z": -1401.1,
+      "yaw": -1.148,
+      "sub": "大学/高职"
+    },
+    {
+      "id": "s3-004",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1859.7,
+      "z": -1394.8,
+      "yaw": -1.148,
+      "parent": "s3-003"
+    },
+    {
+      "id": "s3-005",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1853.9,
+      "z": -1407.5,
+      "yaw": -1.148,
+      "parent": "s3-003"
+    },
+    {
+      "id": "s3-006",
+      "kind": "school_gate_court",
+      "name": "运城学院附属中学",
+      "x": 2325,
+      "z": -1780.1,
+      "yaw": -2.791,
+      "sub": "中学"
+    },
+    {
+      "id": "s3-007",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 2331.6,
+      "z": -1782.5,
+      "yaw": -2.791,
+      "parent": "s3-006"
+    },
+    {
+      "id": "s3-008",
+      "kind": "school_gate_court",
+      "name": "运城力行中学",
+      "x": 380.3,
+      "z": 125.1,
+      "yaw": -1.207,
+      "sub": "中学"
+    },
+    {
+      "id": "s3-009",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 382.8,
+      "z": 131.6,
+      "yaw": -1.207,
+      "parent": "s3-008"
+    },
+    {
+      "id": "s3-010",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 377.8,
+      "z": 118.5,
+      "yaw": -1.207,
+      "parent": "s3-008"
+    },
+    {
+      "id": "s3-011",
+      "kind": "school_gate_court",
+      "name": "运康中学校",
+      "x": 301.7,
+      "z": -870.4,
+      "yaw": -1.168,
+      "sub": "中学"
+    },
+    {
+      "id": "s3-012",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 299,
+      "z": -876.9,
+      "yaw": -1.168,
+      "parent": "s3-011"
+    },
+    {
+      "id": "s3-013",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 304.5,
+      "z": -864,
+      "yaw": -1.168,
+      "parent": "s3-011"
+    },
+    {
+      "id": "s3-014",
+      "kind": "school_gate_court",
+      "name": "盐化中学",
+      "x": 1406.6,
+      "z": -530,
+      "yaw": 0.458,
+      "sub": "中学"
+    },
+    {
+      "id": "s3-015",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1400.3,
+      "z": -526.9,
+      "yaw": 0.458,
+      "parent": "s3-014"
+    },
+    {
+      "id": "s3-016",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1412.8,
+      "z": -533.1,
+      "yaw": 0.458,
+      "parent": "s3-014"
+    },
+    {
+      "id": "s3-017",
+      "kind": "school_gate_court",
+      "name": "山西省运城市实验中学",
+      "x": 1670.1,
+      "z": -738.6,
+      "yaw": 1.962,
+      "sub": "中学"
+    },
+    {
+      "id": "s3-018",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1667.5,
+      "z": -745,
+      "yaw": 1.962,
+      "parent": "s3-017"
+    },
+    {
+      "id": "s3-019",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1672.8,
+      "z": -732.1,
+      "yaw": 1.962,
+      "parent": "s3-017"
+    },
+    {
+      "id": "s3-020",
+      "kind": "school_gate_court",
+      "name": "运城市实验中学",
+      "x": 1700.9,
+      "z": -787.9,
+      "yaw": -1.153,
+      "sub": "中学"
+    },
+    {
+      "id": "s3-021",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1703.7,
+      "z": -781.5,
+      "yaw": -1.153,
+      "parent": "s3-020"
+    },
+    {
+      "id": "s3-022",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1698,
+      "z": -794.3,
+      "yaw": -1.153,
+      "parent": "s3-020"
+    },
+    {
+      "id": "s3-023",
+      "kind": "school_gate_court",
+      "name": "盐湖五中",
+      "x": -25.1,
+      "z": 1138.6,
+      "yaw": 2.222,
+      "sub": "中学"
+    },
+    {
+      "id": "s3-024",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -29.4,
+      "z": 1133,
+      "yaw": 2.222,
+      "parent": "s3-023"
+    },
+    {
+      "id": "s3-025",
+      "kind": "school_gate_court",
+      "name": "运城龙翔实验中学",
+      "x": -672.5,
+      "z": 1045.6,
+      "yaw": 0.569,
+      "sub": "中学"
+    },
+    {
+      "id": "s3-026",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -666.6,
+      "z": 1041.9,
+      "yaw": 0.569,
+      "parent": "s3-025"
+    },
+    {
+      "id": "s3-027",
+      "kind": "school_gate_court",
+      "name": "运城市人民路学校",
+      "x": 942.5,
+      "z": -979,
+      "yaw": -1.182,
+      "sub": "小学"
+    },
+    {
+      "id": "s3-028",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 945.2,
+      "z": -972.5,
+      "yaw": -1.182,
+      "parent": "s3-027"
+    },
+    {
+      "id": "s3-029",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 939.9,
+      "z": -985.5,
+      "yaw": -1.182,
+      "parent": "s3-027"
+    },
+    {
+      "id": "s3-030",
+      "kind": "school_gate_court",
+      "name": "运城市盐湖区实验小学",
+      "x": 232.6,
+      "z": 380.8,
+      "yaw": 0.525,
+      "sub": "小学"
+    },
+    {
+      "id": "s3-031",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 226.6,
+      "z": 384.3,
+      "yaw": 0.525,
+      "parent": "s3-030"
+    },
+    {
+      "id": "s3-032",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 238.7,
+      "z": 377.3,
+      "yaw": 0.525,
+      "parent": "s3-030"
+    },
+    {
+      "id": "s3-033",
+      "kind": "school_gate_court",
+      "name": "运城师范学校附属小学",
+      "x": 2159.4,
+      "z": -992.7,
+      "yaw": -2.45,
+      "sub": "小学"
+    },
+    {
+      "id": "s3-034",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 2164.8,
+      "z": -997.2,
+      "yaw": -2.45,
+      "parent": "s3-033"
+    },
+    {
+      "id": "s3-035",
+      "kind": "school_gate_court",
+      "name": "红旗小学",
+      "x": 306.9,
+      "z": -494.9,
+      "yaw": 0.379,
+      "sub": "小学"
+    },
+    {
+      "id": "s3-036",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 313.4,
+      "z": -497.5,
+      "yaw": 0.379,
+      "parent": "s3-035"
+    },
+    {
+      "id": "s3-037",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 300.4,
+      "z": -492.3,
+      "yaw": 0.379,
+      "parent": "s3-035"
+    },
+    {
+      "id": "s3-038",
+      "kind": "school_gate_court",
+      "name": "逸夫小学",
+      "x": 1893,
+      "z": -1989.9,
+      "yaw": -1.161,
+      "sub": "小学"
+    },
+    {
+      "id": "s3-039",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1895.8,
+      "z": -1983.5,
+      "yaw": -1.161,
+      "parent": "s3-038"
+    },
+    {
+      "id": "s3-040",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1890.2,
+      "z": -1996.3,
+      "yaw": -1.161,
+      "parent": "s3-038"
+    },
+    {
+      "id": "s3-041",
+      "kind": "school_gate_court",
+      "name": "南街小学",
+      "x": -39.6,
+      "z": 524.1,
+      "yaw": 0.449,
+      "sub": "小学"
+    },
+    {
+      "id": "s3-042",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -45.9,
+      "z": 527.1,
+      "yaw": 0.449,
+      "parent": "s3-041"
+    },
+    {
+      "id": "s3-043",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -33.3,
+      "z": 521,
+      "yaw": 0.449,
+      "parent": "s3-041"
+    },
+    {
+      "id": "s3-044",
+      "kind": "school_gate_court",
+      "name": "解放路第一学校",
+      "x": -137.8,
+      "z": -849.7,
+      "yaw": -2.776,
+      "sub": "小学"
+    },
+    {
+      "id": "s3-045",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -144.4,
+      "z": -847.2,
+      "yaw": -2.776,
+      "parent": "s3-044"
+    },
+    {
+      "id": "s3-046",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -131.3,
+      "z": -852.2,
+      "yaw": -2.776,
+      "parent": "s3-044"
+    },
+    {
+      "id": "s3-047",
+      "kind": "school_gate_court",
+      "name": "解放路第二小学",
+      "x": 113.3,
+      "z": -476.2,
+      "yaw": 1.931,
+      "sub": "小学"
+    },
+    {
+      "id": "s3-048",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 110.9,
+      "z": -482.7,
+      "yaw": 1.931,
+      "parent": "s3-047"
+    },
+    {
+      "id": "s3-049",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 115.8,
+      "z": -469.6,
+      "yaw": 1.931,
+      "parent": "s3-047"
+    },
+    {
+      "id": "s3-050",
+      "kind": "school_gate_court",
+      "name": "盐湖区西街小学",
+      "x": -47.3,
+      "z": -92.2,
+      "yaw": 1.907,
+      "sub": "小学"
+    },
+    {
+      "id": "s3-051",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -49.6,
+      "z": -98.8,
+      "yaw": 1.907,
+      "parent": "s3-050"
+    },
+    {
+      "id": "s3-052",
+      "kind": "park_pavilion_set",
+      "name": "洛克公园",
+      "x": 773.7,
+      "z": -1590.2,
+      "yaw": 0.704
+    },
+    {
+      "id": "s3-053",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 764.2,
+      "z": -1602.8,
+      "yaw": -1.094,
+      "parent": "s3-052"
+    },
+    {
+      "id": "s3-054",
+      "kind": "park_pavilion_set",
+      "name": "盐湖生态湿地公园",
+      "x": 940.3,
+      "z": 1063.2,
+      "yaw": -2.588
+    },
+    {
+      "id": "s3-055",
+      "kind": "park_pavilion_set",
+      "name": "运城市人民公园",
+      "x": -575.5,
+      "z": -397.8,
+      "yaw": -2.797
+    },
+    {
+      "id": "s3-056",
+      "kind": "park_pavilion_set",
+      "name": "运城市人民公园",
+      "x": -617.1,
+      "z": -187.2,
+      "yaw": 0.401
+    },
+    {
+      "id": "s3-057",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": -631,
+      "z": -194.3,
+      "yaw": 0.401,
+      "parent": "s3-056"
+    },
+    {
+      "id": "s3-058",
+      "kind": "park_pavilion_set",
+      "name": "运城市人民公园",
+      "x": -730.1,
+      "z": -202.7,
+      "yaw": 0.401
+    },
+    {
+      "id": "s3-059",
+      "kind": "park_pavilion_set",
+      "name": "同心文体生活广场",
+      "x": 1880.6,
+      "z": -1268.4,
+      "yaw": 1.994
+    },
+    {
+      "id": "s3-060",
+      "kind": "park_pavilion_set",
+      "name": "君实园",
+      "x": 896.3,
+      "z": -1207.2,
+      "yaw": -2.749
+    },
+    {
+      "id": "s3-061",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 910.1,
+      "z": -1199.9,
+      "yaw": -2.782,
+      "parent": "s3-060"
+    },
+    {
+      "id": "s3-062",
+      "kind": "park_pavilion_set",
+      "name": "恩惠来河东广场",
+      "x": 871.7,
+      "z": -1016.7,
+      "yaw": 2.435
+    },
+    {
+      "id": "s3-063",
+      "kind": "park_pavilion_set",
+      "name": "敬一亭",
+      "x": 1400.8,
+      "z": -938.6,
+      "yaw": 0.049
+    },
+    {
+      "id": "s3-064",
+      "kind": "park_pavilion_set",
+      "name": "松涛竹韵",
+      "x": 1508.8,
+      "z": -247.8,
+      "yaw": 0.625
+    },
+    {
+      "id": "s3-065",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 1493.7,
+      "z": -251.7,
+      "yaw": -1.064,
+      "parent": "s3-064"
+    },
+    {
+      "id": "s3-066",
+      "kind": "park_pavilion_set",
+      "name": "池盐文化博览园",
+      "x": 599.1,
+      "z": 744.7,
+      "yaw": 2.66
+    },
+    {
+      "id": "s3-067",
+      "kind": "estate_gate",
+      "name": "七号家园",
+      "x": 1746.7,
+      "z": -2234.5,
+      "yaw": 1.993
+    },
+    {
+      "id": "s3-068",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1749.6,
+      "z": -2227.9,
+      "yaw": 1.993,
+      "parent": "s3-067"
+    },
+    {
+      "id": "s3-069",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 1736.4,
+      "z": -2229.9,
+      "yaw": 1.993,
+      "parent": "s3-067"
+    },
+    {
+      "id": "s3-070",
+      "kind": "estate_gate",
+      "name": "七里岗联通小区",
+      "x": 1791.6,
+      "z": -730.6,
+      "yaw": 0.572
+    },
+    {
+      "id": "s3-071",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1785.6,
+      "z": -726.7,
+      "yaw": 0.572,
+      "parent": "s3-070"
+    },
+    {
+      "id": "s3-072",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1797.6,
+      "z": -734.5,
+      "yaw": 0.572,
+      "parent": "s3-070"
+    },
+    {
+      "id": "s3-073",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 1781.3,
+      "z": -737.4,
+      "yaw": 0.572,
+      "parent": "s3-070"
+    },
+    {
+      "id": "s3-074",
+      "kind": "estate_gate",
+      "name": "上邦公寓",
+      "x": -43.1,
+      "z": -1038.2,
+      "yaw": -2.398
+    },
+    {
+      "id": "s3-075",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -48.3,
+      "z": -1033.3,
+      "yaw": -2.398,
+      "parent": "s3-074"
+    },
+    {
+      "id": "s3-076",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -37.8,
+      "z": -1043,
+      "yaw": -2.398,
+      "parent": "s3-074"
+    },
+    {
+      "id": "s3-077",
+      "kind": "estate_gate",
+      "name": "东发制衣家属院",
+      "x": -450.8,
+      "z": 298.8,
+      "yaw": -1.147
+    },
+    {
+      "id": "s3-078",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -453.7,
+      "z": 292.3,
+      "yaw": -1.147,
+      "parent": "s3-077"
+    },
+    {
+      "id": "s3-079",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -447.8,
+      "z": 305.3,
+      "yaw": -1.147,
+      "parent": "s3-077"
+    },
+    {
+      "id": "s3-080",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -440.5,
+      "z": 294.2,
+      "yaw": -1.147,
+      "parent": "s3-077"
+    },
+    {
+      "id": "s3-081",
+      "kind": "estate_gate",
+      "name": "东城办家属院",
+      "x": 1294.2,
+      "z": -269.8,
+      "yaw": -1.114
+    },
+    {
+      "id": "s3-082",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1297.4,
+      "z": -263.3,
+      "yaw": -1.114,
+      "parent": "s3-081"
+    },
+    {
+      "id": "s3-083",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1291,
+      "z": -276.2,
+      "yaw": -1.114,
+      "parent": "s3-081"
+    },
+    {
+      "id": "s3-084",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 1304.3,
+      "z": -274.7,
+      "yaw": -1.114,
+      "parent": "s3-081"
+    },
+    {
+      "id": "s3-085",
+      "kind": "estate_gate",
+      "name": "东湖公寓",
+      "x": 2394.5,
+      "z": -868.2,
+      "yaw": 2.162
+    },
+    {
+      "id": "s3-086",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 2390.5,
+      "z": -874.2,
+      "yaw": 2.162,
+      "parent": "s3-085"
+    },
+    {
+      "id": "s3-087",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 2387.9,
+      "z": -857.8,
+      "yaw": 2.162,
+      "parent": "s3-085"
+    },
+    {
+      "id": "s3-088",
+      "kind": "estate_gate",
+      "name": "东湖新村",
+      "x": 1352.6,
+      "z": -156.7,
+      "yaw": -1.064
+    },
+    {
+      "id": "s3-089",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1356.1,
+      "z": -150.5,
+      "yaw": -1.064,
+      "parent": "s3-088"
+    },
+    {
+      "id": "s3-090",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1349.2,
+      "z": -163,
+      "yaw": -1.064,
+      "parent": "s3-088"
+    },
+    {
+      "id": "s3-091",
+      "kind": "estate_gate",
+      "name": "东阜小区",
+      "x": 2094.2,
+      "z": -1180.7,
+      "yaw": -2.738
+    },
+    {
+      "id": "s3-092",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 2087.6,
+      "z": -1177.9,
+      "yaw": -2.738,
+      "parent": "s3-091"
+    },
+    {
+      "id": "s3-093",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 2100.8,
+      "z": -1183.5,
+      "yaw": -2.738,
+      "parent": "s3-091"
+    },
+    {
+      "id": "s3-094",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 2090.3,
+      "z": -1166.8,
+      "yaw": -2.738,
+      "parent": "s3-091"
+    },
+    {
+      "id": "s3-095",
+      "kind": "estate_gate",
+      "name": "东阜花苑",
+      "x": 1228.5,
+      "z": -187,
+      "yaw": 2.022
+    },
+    {
+      "id": "s3-096",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1225.4,
+      "z": -193.4,
+      "yaw": 2.022,
+      "parent": "s3-095"
+    },
+    {
+      "id": "s3-097",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1231.6,
+      "z": -180.5,
+      "yaw": 2.022,
+      "parent": "s3-095"
+    },
+    {
+      "id": "s3-098",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 1218.3,
+      "z": -182.1,
+      "yaw": 2.022,
+      "parent": "s3-095"
+    },
+    {
+      "id": "s3-099",
+      "kind": "estate_gate",
+      "name": "中国建设银行家属院",
+      "x": 39.6,
+      "z": -321.9,
+      "yaw": -2.742
+    },
+    {
+      "id": "s3-100",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 33,
+      "z": -319.1,
+      "yaw": -2.742,
+      "parent": "s3-099"
+    },
+    {
+      "id": "s3-101",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 46.2,
+      "z": -324.7,
+      "yaw": -2.742,
+      "parent": "s3-099"
+    },
+    {
+      "id": "s3-102",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 44,
+      "z": -311.5,
+      "yaw": -2.742,
+      "parent": "s3-099"
+    },
+    {
+      "id": "s3-103",
+      "kind": "estate_gate",
+      "name": "中国银行运城分行第一家属院",
+      "x": 1655.6,
+      "z": -1313.9,
+      "yaw": -2.747
+    },
+    {
+      "id": "s3-104",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1649,
+      "z": -1311.1,
+      "yaw": -2.747,
+      "parent": "s3-103"
+    },
+    {
+      "id": "s3-105",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1662.2,
+      "z": -1316.6,
+      "yaw": -2.747,
+      "parent": "s3-103"
+    },
+    {
+      "id": "s3-106",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 1660,
+      "z": -1303.5,
+      "yaw": -2.747,
+      "parent": "s3-103"
+    },
+    {
+      "id": "s3-107",
+      "kind": "estate_gate",
+      "name": "中贸家苑",
+      "x": -592.2,
+      "z": -952.3,
+      "yaw": 0.827
+    },
+    {
+      "id": "s3-108",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -587.3,
+      "z": -957.5,
+      "yaw": 0.827,
+      "parent": "s3-107"
+    },
+    {
+      "id": "s3-109",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -606.6,
+      "z": -953.3,
+      "yaw": 0.827,
+      "parent": "s3-107"
+    },
+    {
+      "id": "s3-110",
+      "kind": "estate_gate",
+      "name": "九号公寓",
+      "x": 1982.2,
+      "z": -846.6,
+      "yaw": -2.45
+    },
+    {
+      "id": "s3-111",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1976.7,
+      "z": -842,
+      "yaw": -2.45,
+      "parent": "s3-110"
+    },
+    {
+      "id": "s3-112",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 1989.4,
+      "z": -837.9,
+      "yaw": -2.45,
+      "parent": "s3-110"
+    },
+    {
+      "id": "s3-113",
+      "kind": "estate_gate",
+      "name": "书香公寓",
+      "x": -559.1,
+      "z": 101.7,
+      "yaw": 1.956
+    },
+    {
+      "id": "s3-114",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -561.8,
+      "z": 95,
+      "yaw": 1.956,
+      "parent": "s3-113"
+    },
+    {
+      "id": "s3-115",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -556.4,
+      "z": 108.3,
+      "yaw": 1.956,
+      "parent": "s3-113"
+    },
+    {
+      "id": "s3-116",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -569.5,
+      "z": 105.9,
+      "yaw": 1.956,
+      "parent": "s3-113"
+    },
+    {
+      "id": "s3-117",
+      "kind": "estate_gate",
+      "name": "二轻家属院",
+      "x": -223.2,
+      "z": -263.5,
+      "yaw": 0.401
+    },
+    {
+      "id": "s3-118",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -229.8,
+      "z": -260.7,
+      "yaw": 0.401,
+      "parent": "s3-117"
+    },
+    {
+      "id": "s3-119",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": -227.6,
+      "z": -273.8,
+      "yaw": 0.401,
+      "parent": "s3-117"
+    },
+    {
+      "id": "s3-120",
+      "kind": "estate_gate",
+      "name": "交警队家属院",
+      "x": 1235.5,
+      "z": -819.2,
+      "yaw": -2.751
+    },
+    {
+      "id": "s3-121",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1228.9,
+      "z": -816.4,
+      "yaw": -2.751,
+      "parent": "s3-120"
+    },
+    {
+      "id": "s3-122",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1242.1,
+      "z": -821.9,
+      "yaw": -2.751,
+      "parent": "s3-120"
+    },
+    {
+      "id": "s3-123",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 1239.8,
+      "z": -808.7,
+      "yaw": -2.751,
+      "parent": "s3-120"
+    },
+    {
+      "id": "s3-124",
+      "kind": "estate_gate",
+      "name": "交通花园",
+      "x": -583.6,
+      "z": -933.3,
+      "yaw": -2.314
+    },
+    {
+      "id": "s3-125",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -578.7,
+      "z": -938.6,
+      "yaw": -2.314,
+      "parent": "s3-124"
+    },
+    {
+      "id": "s3-126",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -588.4,
+      "z": -928.1,
+      "yaw": -2.314,
+      "parent": "s3-124"
+    },
+    {
+      "id": "s3-127",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": -575.2,
+      "z": -925.7,
+      "yaw": -2.314,
+      "parent": "s3-124"
+    },
+    {
+      "id": "s3-128",
+      "kind": "estate_gate",
+      "name": "人行工行家属院",
+      "x": 883.9,
+      "z": -673.4,
+      "yaw": -2.745
+    },
+    {
+      "id": "s3-129",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 890.6,
+      "z": -676.2,
+      "yaw": -2.745,
+      "parent": "s3-128"
+    },
+    {
+      "id": "s3-130",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 888.3,
+      "z": -663,
+      "yaw": -2.745,
+      "parent": "s3-128"
+    },
+    {
+      "id": "s3-131",
+      "kind": "estate_gate",
+      "name": "伊丰苑小区",
+      "x": 752.8,
+      "z": -1921.4,
+      "yaw": 0.774
+    },
+    {
+      "id": "s3-132",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 757.9,
+      "z": -1926.4,
+      "yaw": 0.774,
+      "parent": "s3-131"
+    },
+    {
+      "id": "s3-133",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 744.9,
+      "z": -1929.4,
+      "yaw": 0.774,
+      "parent": "s3-131"
+    },
+    {
+      "id": "s3-134",
+      "kind": "estate_gate",
+      "name": "体委家属院",
+      "x": 287.5,
+      "z": -853.8,
+      "yaw": 1.974
+    },
+    {
+      "id": "s3-135",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 284.7,
+      "z": -860.3,
+      "yaw": 1.974,
+      "parent": "s3-134"
+    },
+    {
+      "id": "s3-136",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 290.3,
+      "z": -847.2,
+      "yaw": 1.974,
+      "parent": "s3-134"
+    },
+    {
+      "id": "s3-137",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 277.1,
+      "z": -849.3,
+      "yaw": 1.974,
+      "parent": "s3-134"
+    },
+    {
+      "id": "s3-138",
+      "kind": "estate_gate",
+      "name": "供销社家属院",
+      "x": -500.3,
+      "z": -1972.3,
+      "yaw": 1.965
+    },
+    {
+      "id": "s3-139",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -503,
+      "z": -1978.9,
+      "yaw": 1.965,
+      "parent": "s3-138"
+    },
+    {
+      "id": "s3-140",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -497.5,
+      "z": -1965.7,
+      "yaw": 1.965,
+      "parent": "s3-138"
+    },
+    {
+      "id": "s3-141",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": -508.8,
+      "z": -1963.3,
+      "yaw": 1.965,
+      "parent": "s3-138"
+    },
+    {
+      "id": "s3-142",
+      "kind": "estate_gate",
+      "name": "健康公寓",
+      "x": -377.3,
+      "z": 520.6,
+      "yaw": 1.994
+    },
+    {
+      "id": "s3-143",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -380.2,
+      "z": 514.1,
+      "yaw": 1.994,
+      "parent": "s3-142"
+    },
+    {
+      "id": "s3-144",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -374.3,
+      "z": 527.2,
+      "yaw": 1.994,
+      "parent": "s3-142"
+    },
+    {
+      "id": "s3-145",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -387.5,
+      "z": 525.3,
+      "yaw": 1.994,
+      "parent": "s3-142"
+    },
+    {
+      "id": "s3-146",
+      "kind": "estate_gate",
+      "name": "党校家属院",
+      "x": -596.4,
+      "z": 965.1,
+      "yaw": 1.973
+    },
+    {
+      "id": "s3-147",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -593.6,
+      "z": 971.7,
+      "yaw": 1.973,
+      "parent": "s3-146"
+    },
+    {
+      "id": "s3-148",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -599.2,
+      "z": 958.5,
+      "yaw": 1.973,
+      "parent": "s3-146"
+    },
+    {
+      "id": "s3-149",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": -608.7,
+      "z": 965,
+      "yaw": 1.973,
+      "parent": "s3-146"
+    },
+    {
+      "id": "s3-150",
+      "kind": "estate_gate",
+      "name": "八一小区",
+      "x": -591,
+      "z": -746.1,
+      "yaw": 0.237
+    },
+    {
+      "id": "s3-151",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -584,
+      "z": -747.7,
+      "yaw": 0.237,
+      "parent": "s3-150"
+    },
+    {
+      "id": "s3-152",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -597.9,
+      "z": -744.4,
+      "yaw": 0.237,
+      "parent": "s3-150"
+    },
+    {
+      "id": "s3-153",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -593.6,
+      "z": -757,
+      "yaw": 0.237,
+      "parent": "s3-150"
+    },
+    {
+      "id": "s3-154",
+      "kind": "estate_gate",
+      "name": "公积金家属院",
+      "x": -162.8,
+      "z": 115.1,
+      "yaw": -2.735
+    },
+    {
+      "id": "s3-155",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -169.4,
+      "z": 118,
+      "yaw": -2.735,
+      "parent": "s3-154"
+    },
+    {
+      "id": "s3-156",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": -153.7,
+      "z": 123.5,
+      "yaw": -2.735,
+      "parent": "s3-154"
+    },
+    {
+      "id": "s3-157",
+      "kind": "estate_gate",
+      "name": "军乐苑",
+      "x": 924.9,
+      "z": -892,
+      "yaw": 1.96
+    },
+    {
+      "id": "s3-158",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 922.2,
+      "z": -898.6,
+      "yaw": 1.96,
+      "parent": "s3-157"
+    },
+    {
+      "id": "s3-159",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 927.7,
+      "z": -885.3,
+      "yaw": 1.96,
+      "parent": "s3-157"
+    },
+    {
+      "id": "s3-160",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 914.5,
+      "z": -887.7,
+      "yaw": 1.96,
+      "parent": "s3-157"
+    },
+    {
+      "id": "s3-161",
+      "kind": "estate_gate",
+      "name": "冶金局家属院",
+      "x": 1995.2,
+      "z": -1748,
+      "yaw": -1.175
+    },
+    {
+      "id": "s3-162",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1998,
+      "z": -1741.4,
+      "yaw": -1.175,
+      "parent": "s3-161"
+    },
+    {
+      "id": "s3-163",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1992.5,
+      "z": -1754.6,
+      "yaw": -1.175,
+      "parent": "s3-161"
+    },
+    {
+      "id": "s3-164",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 2005.6,
+      "z": -1752.4,
+      "yaw": -1.175,
+      "parent": "s3-161"
+    },
+    {
+      "id": "s3-165",
+      "kind": "estate_gate",
+      "name": "凤之苑小区",
+      "x": 253.1,
+      "z": -214.4,
+      "yaw": -1.224
+    },
+    {
+      "id": "s3-166",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 255.5,
+      "z": -207.6,
+      "yaw": -1.224,
+      "parent": "s3-165"
+    },
+    {
+      "id": "s3-167",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 250.7,
+      "z": -221.1,
+      "yaw": -1.224,
+      "parent": "s3-165"
+    },
+    {
+      "id": "s3-168",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 263.7,
+      "z": -218.2,
+      "yaw": -1.224,
+      "parent": "s3-165"
+    },
+    {
+      "id": "s3-169",
+      "kind": "estate_gate",
+      "name": "凤苑安居小区",
+      "x": 420,
+      "z": -2158.4,
+      "yaw": 1.923
+    },
+    {
+      "id": "s3-170",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 417.5,
+      "z": -2165.1,
+      "yaw": 1.923,
+      "parent": "s3-169"
+    },
+    {
+      "id": "s3-171",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 422.4,
+      "z": -2151.6,
+      "yaw": 1.923,
+      "parent": "s3-169"
+    },
+    {
+      "id": "s3-172",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 412.5,
+      "z": -2146,
+      "yaw": 1.923,
+      "parent": "s3-169"
+    },
+    {
+      "id": "s3-173",
+      "kind": "estate_gate",
+      "name": "劳保小区",
+      "x": -724.9,
+      "z": 2.4,
+      "yaw": -2.74
+    },
+    {
+      "id": "s3-174",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -731.5,
+      "z": 5.2,
+      "yaw": -2.74,
+      "parent": "s3-173"
+    },
+    {
+      "id": "s3-175",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -718.3,
+      "z": -0.4,
+      "yaw": -2.74,
+      "parent": "s3-173"
+    },
+    {
+      "id": "s3-176",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -720.5,
+      "z": 12.8,
+      "yaw": -2.74,
+      "parent": "s3-173"
+    },
+    {
+      "id": "s3-177",
+      "kind": "estate_gate",
+      "name": "北方公寓",
+      "x": 1539,
+      "z": -2126.7,
+      "yaw": -1.121
+    },
+    {
+      "id": "s3-178",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1542.1,
+      "z": -2120.3,
+      "yaw": -1.121,
+      "parent": "s3-177"
+    },
+    {
+      "id": "s3-179",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1535.9,
+      "z": -2133.2,
+      "yaw": -1.121,
+      "parent": "s3-177"
+    },
+    {
+      "id": "s3-180",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 1547,
+      "z": -2136.1,
+      "yaw": -1.121,
+      "parent": "s3-177"
+    },
+    {
+      "id": "s3-181",
+      "kind": "estate_gate",
+      "name": "北海小区",
+      "x": -38.7,
+      "z": -1492.8,
+      "yaw": 0.254
+    },
+    {
+      "id": "s3-182",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -31.7,
+      "z": -1494.6,
+      "yaw": 0.254,
+      "parent": "s3-181"
+    },
+    {
+      "id": "s3-183",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -45.6,
+      "z": -1491,
+      "yaw": 0.254,
+      "parent": "s3-181"
+    },
+    {
+      "id": "s3-184",
+      "kind": "estate_gate",
+      "name": "北海花苑",
+      "x": 361.8,
+      "z": -1616.7,
+      "yaw": 0.351
+    },
+    {
+      "id": "s3-185",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 368.5,
+      "z": -1619.2,
+      "yaw": 0.351,
+      "parent": "s3-184"
+    },
+    {
+      "id": "s3-186",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 355.1,
+      "z": -1614.2,
+      "yaw": 0.351,
+      "parent": "s3-184"
+    },
+    {
+      "id": "s3-187",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 357.9,
+      "z": -1627.3,
+      "yaw": 0.351,
+      "parent": "s3-184"
+    },
+    {
+      "id": "s3-188",
+      "kind": "estate_gate",
+      "name": "华祥小区",
+      "x": 1039.6,
+      "z": -621.5,
+      "yaw": 1.95
+    },
+    {
+      "id": "s3-189",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1036.9,
+      "z": -628.2,
+      "yaw": 1.95,
+      "parent": "s3-188"
+    },
+    {
+      "id": "s3-190",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 1029.1,
+      "z": -617.3,
+      "yaw": 1.95,
+      "parent": "s3-188"
+    },
+    {
+      "id": "s3-191",
+      "kind": "estate_gate",
+      "name": "南城盐化四院",
+      "x": 409,
+      "z": 722.1,
+      "yaw": 0.585
+    },
+    {
+      "id": "s3-192",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 403,
+      "z": 726,
+      "yaw": 0.585,
+      "parent": "s3-191"
+    },
+    {
+      "id": "s3-193",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 415,
+      "z": 718.1,
+      "yaw": 0.585,
+      "parent": "s3-191"
+    },
+    {
+      "id": "s3-194",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 402.8,
+      "z": 712.7,
+      "yaw": 0.585,
+      "parent": "s3-191"
+    },
+    {
+      "id": "s3-195",
+      "kind": "estate_gate",
+      "name": "南城联校家属院北楼",
+      "x": -116.1,
+      "z": 396.5,
+      "yaw": -2.62
+    },
+    {
+      "id": "s3-196",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -109.9,
+      "z": 392.9,
+      "yaw": -2.62,
+      "parent": "s3-195"
+    },
+    {
+      "id": "s3-197",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -122.3,
+      "z": 400.1,
+      "yaw": -2.62,
+      "parent": "s3-195"
+    },
+    {
+      "id": "s3-198",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -110.5,
+      "z": 406.3,
+      "yaw": -2.62,
+      "parent": "s3-195"
+    },
+    {
+      "id": "s3-199",
+      "kind": "estate_gate",
+      "name": "南城马家窑小区市工业局家属院",
+      "x": -339.1,
+      "z": 709,
+      "yaw": 1.69
+    },
+    {
+      "id": "s3-200",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -340,
+      "z": 701.9,
+      "yaw": 1.69,
+      "parent": "s3-199"
+    },
+    {
+      "id": "s3-201",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": -351.4,
+      "z": 701.4,
+      "yaw": 1.69,
+      "parent": "s3-199"
+    },
+    {
+      "id": "s3-202",
+      "kind": "estate_gate",
+      "name": "南风苑",
+      "x": 925.3,
+      "z": -81.3,
+      "yaw": -1.146
+    },
+    {
+      "id": "s3-203",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 928.3,
+      "z": -74.7,
+      "yaw": -1.146,
+      "parent": "s3-202"
+    },
+    {
+      "id": "s3-204",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 922.4,
+      "z": -87.8,
+      "yaw": -1.146,
+      "parent": "s3-202"
+    },
+    {
+      "id": "s3-205",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 931.9,
+      "z": -94.1,
+      "yaw": -1.146,
+      "parent": "s3-202"
+    },
+    {
+      "id": "s3-206",
+      "kind": "estate_gate",
+      "name": "卫月兰庭公寓",
+      "x": 729.5,
+      "z": -461.9,
+      "yaw": 1.984
+    },
+    {
+      "id": "s3-207",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 732.4,
+      "z": -455.4,
+      "yaw": 1.984,
+      "parent": "s3-206"
+    },
+    {
+      "id": "s3-208",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 719.2,
+      "z": -457.4,
+      "yaw": 1.984,
+      "parent": "s3-206"
+    },
+    {
+      "id": "s3-209",
+      "kind": "estate_gate",
+      "name": "和谐佳苑",
+      "x": 1470.8,
+      "z": -1838.3,
+      "yaw": -2.671
+    },
+    {
+      "id": "s3-210",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1464.4,
+      "z": -1835.1,
+      "yaw": -2.671,
+      "parent": "s3-209"
+    },
+    {
+      "id": "s3-211",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 1475.9,
+      "z": -1828.3,
+      "yaw": -2.671,
+      "parent": "s3-209"
+    },
+    {
+      "id": "s3-212",
+      "kind": "estate_gate",
+      "name": "四三院公寓",
+      "x": 139,
+      "z": -522.3,
+      "yaw": -1.202
+    },
+    {
+      "id": "s3-213",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 141.6,
+      "z": -515.7,
+      "yaw": -1.202,
+      "parent": "s3-212"
+    },
+    {
+      "id": "s3-214",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 136.4,
+      "z": -529,
+      "yaw": -1.202,
+      "parent": "s3-212"
+    },
+    {
+      "id": "s3-215",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 149.6,
+      "z": -526.4,
+      "yaw": -1.202,
+      "parent": "s3-212"
+    },
+    {
+      "id": "s3-216",
+      "kind": "estate_gate",
+      "name": "国品世嘉",
+      "x": -292.3,
+      "z": -1462.6,
+      "yaw": 1.949
+    },
+    {
+      "id": "s3-217",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -289.7,
+      "z": -1455.9,
+      "yaw": 1.949,
+      "parent": "s3-216"
+    },
+    {
+      "id": "s3-218",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -302.8,
+      "z": -1458.4,
+      "yaw": 1.949,
+      "parent": "s3-216"
+    },
+    {
+      "id": "s3-219",
+      "kind": "estate_gate",
+      "name": "国土公寓",
+      "x": 2068.9,
+      "z": -1492.3,
+      "yaw": 1.977
+    },
+    {
+      "id": "s3-220",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 2066.1,
+      "z": -1498.9,
+      "yaw": 1.977,
+      "parent": "s3-219"
+    },
+    {
+      "id": "s3-221",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 2071.8,
+      "z": -1485.8,
+      "yaw": 1.977,
+      "parent": "s3-219"
+    },
+    {
+      "id": "s3-222",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 2058.6,
+      "z": -1487.9,
+      "yaw": 1.977,
+      "parent": "s3-219"
+    },
+    {
+      "id": "s3-223",
+      "kind": "estate_gate",
+      "name": "国家电网运城供电分公司机关南院小区",
+      "x": 63.3,
+      "z": -722.1,
+      "yaw": -1.071
+    },
+    {
+      "id": "s3-224",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 66.7,
+      "z": -715.8,
+      "yaw": -1.071,
+      "parent": "s3-223"
+    },
+    {
+      "id": "s3-225",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 59.9,
+      "z": -728.4,
+      "yaw": -1.071,
+      "parent": "s3-223"
+    },
+    {
+      "id": "s3-226",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 78.2,
+      "z": -724.6,
+      "yaw": -1.071,
+      "parent": "s3-223"
+    },
+    {
+      "id": "s3-227",
+      "kind": "estate_gate",
+      "name": "国税局小区",
+      "x": 1408.4,
+      "z": -58.3,
+      "yaw": -1.049
+    },
+    {
+      "id": "s3-228",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1404.8,
+      "z": -64.5,
+      "yaw": -1.049,
+      "parent": "s3-227"
+    },
+    {
+      "id": "s3-229",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 1418.1,
+      "z": -63.9,
+      "yaw": -1.049,
+      "parent": "s3-227"
+    },
+    {
+      "id": "s3-230",
+      "kind": "estate_gate",
+      "name": "土产公司家属院",
+      "x": -566.4,
+      "z": -2133.9,
+      "yaw": 1.956
+    },
+    {
+      "id": "s3-231",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -569.1,
+      "z": -2140.6,
+      "yaw": 1.956,
+      "parent": "s3-230"
+    },
+    {
+      "id": "s3-232",
+      "kind": "estate_gate",
+      "name": "地委行署机关第二家属院",
+      "x": 520,
+      "z": -292.8,
+      "yaw": 1.946
+    },
+    {
+      "id": "s3-233",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 517.4,
+      "z": -299.5,
+      "yaw": 1.946,
+      "parent": "s3-232"
+    },
+    {
+      "id": "s3-234",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 522.7,
+      "z": -286.1,
+      "yaw": 1.946,
+      "parent": "s3-232"
+    },
+    {
+      "id": "s3-235",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 509.5,
+      "z": -288.7,
+      "yaw": 1.946,
+      "parent": "s3-232"
+    },
+    {
+      "id": "s3-236",
+      "kind": "estate_gate",
+      "name": "地建第一家属院",
+      "x": -141.9,
+      "z": -1435.8,
+      "yaw": -2.65
+    },
+    {
+      "id": "s3-237",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -135.6,
+      "z": -1439.1,
+      "yaw": -2.65,
+      "parent": "s3-236"
+    },
+    {
+      "id": "s3-238",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -148.2,
+      "z": -1432.4,
+      "yaw": -2.65,
+      "parent": "s3-236"
+    },
+    {
+      "id": "s3-239",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -136.6,
+      "z": -1425.8,
+      "yaw": -2.65,
+      "parent": "s3-236"
+    },
+    {
+      "id": "s3-240",
+      "kind": "estate_gate",
+      "name": "地税家园",
+      "x": 83,
+      "z": -1524.4,
+      "yaw": 0.254
+    },
+    {
+      "id": "s3-241",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 90,
+      "z": -1526.2,
+      "yaw": 0.254,
+      "parent": "s3-240"
+    },
+    {
+      "id": "s3-242",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 76.1,
+      "z": -1522.6,
+      "yaw": 0.254,
+      "parent": "s3-240"
+    },
+    {
+      "id": "s3-243",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 80.2,
+      "z": -1535.4,
+      "yaw": 0.254,
+      "parent": "s3-240"
+    },
+    {
+      "id": "s3-244",
+      "kind": "estate_gate",
+      "name": "城上城",
+      "x": -513.4,
+      "z": -2135.2,
+      "yaw": -1.187
+    },
+    {
+      "id": "s3-245",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -510.7,
+      "z": -2128.6,
+      "yaw": -1.187,
+      "parent": "s3-244"
+    },
+    {
+      "id": "s3-246",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -516.1,
+      "z": -2141.9,
+      "yaw": -1.187,
+      "parent": "s3-244"
+    },
+    {
+      "id": "s3-247",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": -504.8,
+      "z": -2144.1,
+      "yaw": -1.187,
+      "parent": "s3-244"
+    },
+    {
+      "id": "s3-248",
+      "kind": "estate_gate",
+      "name": "外贸家属院",
+      "x": -152.9,
+      "z": -1250.3,
+      "yaw": -1.181
+    },
+    {
+      "id": "s3-249",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -150.2,
+      "z": -1243.7,
+      "yaw": -1.181,
+      "parent": "s3-248"
+    },
+    {
+      "id": "s3-250",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -155.7,
+      "z": -1256.9,
+      "yaw": -1.181,
+      "parent": "s3-248"
+    },
+    {
+      "id": "s3-251",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": -137,
+      "z": -1256.9,
+      "yaw": -1.181,
+      "parent": "s3-248"
+    },
+    {
+      "id": "s3-252",
+      "kind": "estate_gate",
+      "name": "天星公寓",
+      "x": 1849.2,
+      "z": -2005.4,
+      "yaw": 1.98
+    },
+    {
+      "id": "s3-253",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1846.4,
+      "z": -2011.9,
+      "yaw": 1.98,
+      "parent": "s3-252"
+    },
+    {
+      "id": "s3-254",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 1831.5,
+      "z": -1997.7,
+      "yaw": 1.98,
+      "parent": "s3-252"
+    },
+    {
+      "id": "s3-255",
+      "kind": "estate_gate",
+      "name": "天爱家苑",
+      "x": -88.6,
+      "z": -314.1,
+      "yaw": 0.402
+    },
+    {
+      "id": "s3-256",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -82,
+      "z": -316.9,
+      "yaw": 0.402,
+      "parent": "s3-255"
+    },
+    {
+      "id": "s3-257",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": -95.2,
+      "z": -311.3,
+      "yaw": 0.402,
+      "parent": "s3-255"
+    },
+    {
+      "id": "s3-258",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": -93,
+      "z": -324.5,
+      "yaw": 0.402,
+      "parent": "s3-255"
+    },
+    {
+      "id": "s3-259",
+      "kind": "estate_gate",
+      "name": "女生公寓",
+      "x": 1390.2,
+      "z": -521.4,
+      "yaw": 0.458
+    },
+    {
+      "id": "s3-260",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 1383.8,
+      "z": -518.2,
+      "yaw": 0.458,
+      "parent": "s3-259"
+    },
+    {
+      "id": "s3-261",
+      "kind": "unit_canopy",
+      "name": "",
+      "x": 1385.2,
+      "z": -531.5,
+      "yaw": 0.458,
+      "parent": "s3-259"
+    },
+    {
+      "id": "s3-262",
+      "kind": "estate_gate",
+      "name": "学院北苑",
+      "x": 2209.3,
+      "z": -1778.1,
+      "yaw": 0.349
+    },
+    {
+      "id": "s3-263",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 2216,
+      "z": -1780.5,
+      "yaw": 0.349,
+      "parent": "s3-262"
+    },
+    {
+      "id": "s3-264",
+      "kind": "estate_wall_4m",
+      "name": "",
+      "x": 2202.5,
+      "z": -1775.6,
+      "yaw": 0.349,
+      "parent": "s3-262"
+    },
+    {
+      "id": "s3-265",
+      "kind": "ebike_shed",
+      "name": "",
+      "x": 2197,
+      "z": -1785.6,
+      "yaw": 0.349,
+      "parent": "s3-262"
+    },
+    {
+      "id": "s3-10e-000",
+      "kind": "estate_gate",
+      "name": "鸿福家园",
+      "x": -133.44,
+      "z": 915.35,
+      "yaw": -1.031,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-001",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": -115.94,
+      "z": 897.86,
+      "yaw": -1.031,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-002",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -137.3,
+      "z": 908.91,
+      "yaw": -1.031,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-003",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -139.36,
+      "z": 905.48,
+      "yaw": -1.031,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-004",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -141.41,
+      "z": 902.05,
+      "yaw": -1.031,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-005",
+      "kind": "estate_gate",
+      "name": "国家电网运城供电分公司西郊小区",
+      "x": -1260.43,
+      "z": 691.32,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-006",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": -1257.98,
+      "z": 673.6,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-007",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": -1273.81,
+      "z": 670.52,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-008",
+      "kind": "park_pavilion_set",
+      "name": "国家电网运城供电分公司西郊小区",
+      "x": -1270.69,
+      "z": 661.01,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-009",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1267.53,
+      "z": 693.73,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-010",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1271.32,
+      "z": 695.02,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-011",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1275.11,
+      "z": 696.3,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-012",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1253.33,
+      "z": 688.92,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-013",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1249.53,
+      "z": 687.63,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-014",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1245.74,
+      "z": 686.35,
+      "yaw": 0.3266,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-015",
+      "kind": "estate_gate",
+      "name": "澜尚公馆",
+      "x": 1893.11,
+      "z": -3138.06,
+      "yaw": 0.8372,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-016",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1886.59,
+      "z": -3154.72,
+      "yaw": 0.8372,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-017",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1871.27,
+      "z": -3149.67,
+      "yaw": 0.8372,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-018",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1888.09,
+      "z": -3132.49,
+      "yaw": 0.8372,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-019",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1885.41,
+      "z": -3129.52,
+      "yaw": 0.8372,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-020",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1882.74,
+      "z": -3126.55,
+      "yaw": 0.8372,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-021",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1898.14,
+      "z": -3143.64,
+      "yaw": 0.8372,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-022",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1900.82,
+      "z": -3146.61,
+      "yaw": 0.8372,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-023",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1903.49,
+      "z": -3149.57,
+      "yaw": 0.8372,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-024",
+      "kind": "estate_gate",
+      "name": "家电小区",
+      "x": -1005.32,
+      "z": -318.16,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-025",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": -1015.58,
+      "z": -332.81,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-026",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": -1029.28,
+      "z": -324.3,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-027",
+      "kind": "park_pavilion_set",
+      "name": "家电小区",
+      "x": -1033.46,
+      "z": -333.39,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-028",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1008.89,
+      "z": -311.56,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-029",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1010.8,
+      "z": -308.04,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-030",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1012.7,
+      "z": -304.53,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-031",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1001.75,
+      "z": -324.75,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-032",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -999.85,
+      "z": -328.27,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-033",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -997.94,
+      "z": -331.79,
+      "yaw": 1.0747,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-034",
+      "kind": "estate_gate",
+      "name": "经管小区",
+      "x": 1228.69,
+      "z": -1958.11,
+      "yaw": -1.1783,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-035",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1246.53,
+      "z": -1956.84,
+      "yaw": -1.1783,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-036",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1248.57,
+      "z": -1972.83,
+      "yaw": -1.1783,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-037",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1225.82,
+      "z": -1965.04,
+      "yaw": -1.1783,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-038",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1224.28,
+      "z": -1968.74,
+      "yaw": -1.1783,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-039",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1222.76,
+      "z": -1972.43,
+      "yaw": -1.1783,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-040",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1231.56,
+      "z": -1951.18,
+      "yaw": -1.1783,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-041",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1233.09,
+      "z": -1947.49,
+      "yaw": -1.1783,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-042",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1234.62,
+      "z": -1943.79,
+      "yaw": -1.1783,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-043",
+      "kind": "estate_gate",
+      "name": "物资佳苑",
+      "x": -977.82,
+      "z": 64.33,
+      "yaw": 0.4014,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-044",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": -976.71,
+      "z": 46.48,
+      "yaw": 0.4014,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-045",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": -992.72,
+      "z": 44.58,
+      "yaw": 0.4014,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-046",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -984.73,
+      "z": 67.26,
+      "yaw": 0.4014,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-047",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -988.41,
+      "z": 68.83,
+      "yaw": 0.4014,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-048",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -992.09,
+      "z": 70.39,
+      "yaw": 0.4014,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-049",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -970.92,
+      "z": 61.4,
+      "yaw": 0.4014,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-050",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -967.24,
+      "z": 59.84,
+      "yaw": 0.4014,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-051",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -963.55,
+      "z": 58.27,
+      "yaw": 0.4014,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-052",
+      "kind": "estate_gate",
+      "name": "河东华府",
+      "x": -592.8,
+      "z": -708.36,
+      "yaw": -2.9018,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-053",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": -596.77,
+      "z": -690.92,
+      "yaw": -2.9018,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-054",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -585.52,
+      "z": -710.14,
+      "yaw": -2.9018,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-055",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -581.63,
+      "z": -711.1,
+      "yaw": -2.9018,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-056",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -577.74,
+      "z": -712.04,
+      "yaw": -2.9018,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-057",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -600.09,
+      "z": -706.58,
+      "yaw": -2.9018,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-058",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -603.97,
+      "z": -705.63,
+      "yaw": -2.9018,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-059",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -607.86,
+      "z": -704.69,
+      "yaw": -2.9018,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-060",
+      "kind": "estate_gate",
+      "name": "鸿盛花园(红旗东街)",
+      "x": 2056.72,
+      "z": -1199.06,
+      "yaw": 0.4122,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-061",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 2041.61,
+      "z": -1218.65,
+      "yaw": 0.4122,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-062",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2049.85,
+      "z": -1196.06,
+      "yaw": 0.4122,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-063",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2046.18,
+      "z": -1194.45,
+      "yaw": 0.4122,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-064",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2042.51,
+      "z": -1192.85,
+      "yaw": 0.4122,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-065",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2063.59,
+      "z": -1202.07,
+      "yaw": 0.4122,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-066",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2067.26,
+      "z": -1203.67,
+      "yaw": 0.4122,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-067",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2070.92,
+      "z": -1205.28,
+      "yaw": 0.4122,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-068",
+      "kind": "estate_gate",
+      "name": "环保局小区",
+      "x": 1302.04,
+      "z": -2488.09,
+      "yaw": 0.8151,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-069",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1295.88,
+      "z": -2504.89,
+      "yaw": 0.8151,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-070",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1280.46,
+      "z": -2500.18,
+      "yaw": 0.8151,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-071",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1296.9,
+      "z": -2482.64,
+      "yaw": 0.8151,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-072",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1294.15,
+      "z": -2479.73,
+      "yaw": 0.8151,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-073",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1291.41,
+      "z": -2476.82,
+      "yaw": 0.8151,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-074",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1307.18,
+      "z": -2493.55,
+      "yaw": 0.8151,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-075",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1309.92,
+      "z": -2496.47,
+      "yaw": 0.8151,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-076",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1312.67,
+      "z": -2499.38,
+      "yaw": 0.8151,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-077",
+      "kind": "estate_gate",
+      "name": "金盾小区",
+      "x": 1381.29,
+      "z": -1580.35,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-078",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1399.1,
+      "z": -1578.76,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-079",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1401.42,
+      "z": -1594.72,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-080",
+      "kind": "park_pavilion_set",
+      "name": "金盾小区",
+      "x": 1411.06,
+      "z": -1592.06,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-081",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1378.54,
+      "z": -1587.32,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-082",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1377.08,
+      "z": -1591.05,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-083",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1375.61,
+      "z": -1594.77,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-084",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1384.03,
+      "z": -1573.37,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-085",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1385.49,
+      "z": -1569.64,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-086",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1386.96,
+      "z": -1565.92,
+      "yaw": -1.1959,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-087",
+      "kind": "estate_gate",
+      "name": "富康小区",
+      "x": -913.93,
+      "z": -824.59,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-088",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": -930.55,
+      "z": -817.97,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-089",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": -925.43,
+      "z": -802.68,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-090",
+      "kind": "park_pavilion_set",
+      "name": "富康小区",
+      "x": -935.23,
+      "z": -800.71,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-091",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -908.34,
+      "z": -819.6,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-092",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -905.35,
+      "z": -816.93,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-093",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -902.36,
+      "z": -814.27,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-094",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -919.53,
+      "z": -829.58,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-095",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -922.51,
+      "z": -832.25,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-096",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -925.5,
+      "z": -834.91,
+      "yaw": 2.4133,
+      "sub": "P2"
+    },
+    {
+      "id": "s3-10e-097",
+      "kind": "estate_gate",
+      "name": "金鑫小区",
+      "x": 876.38,
+      "z": -2820.39,
+      "yaw": -1.1785,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-098",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 894.22,
+      "z": -2819.11,
+      "yaw": -1.1785,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-099",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 896.26,
+      "z": -2835.11,
+      "yaw": -1.1785,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-100",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 873.51,
+      "z": -2827.32,
+      "yaw": -1.1785,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-101",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 871.99,
+      "z": -2831.01,
+      "yaw": -1.1785,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-102",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 870.46,
+      "z": -2834.71,
+      "yaw": -1.1785,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-103",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 879.25,
+      "z": -2813.46,
+      "yaw": -1.1785,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-104",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 880.78,
+      "z": -2809.76,
+      "yaw": -1.1785,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-105",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 882.31,
+      "z": -2806.07,
+      "yaw": -1.1785,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-106",
+      "kind": "estate_gate",
+      "name": "盐湖区东风小区",
+      "x": 786.71,
+      "z": -389.39,
+      "yaw": -1.1579,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-107",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 806.28,
+      "z": -404.52,
+      "yaw": -1.1579,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-108",
+      "kind": "park_pavilion_set",
+      "name": "盐湖区东风小区",
+      "x": 816.02,
+      "z": -402.23,
+      "yaw": -1.1579,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-109",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 783.7,
+      "z": -396.26,
+      "yaw": -1.1579,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-110",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 782.09,
+      "z": -399.93,
+      "yaw": -1.1579,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-111",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 780.48,
+      "z": -403.59,
+      "yaw": -1.1579,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-112",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 789.71,
+      "z": -382.52,
+      "yaw": -1.1579,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-113",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 791.32,
+      "z": -378.86,
+      "yaw": -1.1579,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-114",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 792.93,
+      "z": -375.19,
+      "yaw": -1.1579,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-115",
+      "kind": "estate_gate",
+      "name": "都市花园-公寓",
+      "x": -577.8,
+      "z": -2164.47,
+      "yaw": 1.9557,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-116",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -574.98,
+      "z": -2157.53,
+      "yaw": 1.9557,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-117",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -573.48,
+      "z": -2153.82,
+      "yaw": 1.9557,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-118",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -571.98,
+      "z": -2150.11,
+      "yaw": 1.9557,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-119",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -580.61,
+      "z": -2171.42,
+      "yaw": 1.9557,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-120",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -582.12,
+      "z": -2175.13,
+      "yaw": 1.9557,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-121",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -583.62,
+      "z": -2178.84,
+      "yaw": 1.9557,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-122",
+      "kind": "estate_gate",
+      "name": "天泰家园",
+      "x": 3159.06,
+      "z": -2174.65,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-123",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 3159.84,
+      "z": -2156.78,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-124",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 3175.97,
+      "z": -2156.59,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-125",
+      "kind": "park_pavilion_set",
+      "name": "天泰家园",
+      "x": 3174.61,
+      "z": -2146.68,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-126",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 3165.62,
+      "z": -2178.29,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-127",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 3169.11,
+      "z": -2180.24,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-128",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 3172.61,
+      "z": -2182.18,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-129",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 3152.51,
+      "z": -2171.01,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-130",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 3149.02,
+      "z": -2169.07,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-131",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 3145.52,
+      "z": -2167.12,
+      "yaw": -2.6343,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-132",
+      "kind": "estate_gate",
+      "name": "学府嘉园-银座",
+      "x": 2844.8,
+      "z": -2000.3,
+      "yaw": -2.6359,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-133",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 2845.55,
+      "z": -1982.43,
+      "yaw": -2.6359,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-134",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 2861.67,
+      "z": -1982.21,
+      "yaw": -2.6359,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-135",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2851.36,
+      "z": -2003.94,
+      "yaw": -2.6359,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-136",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2854.86,
+      "z": -2005.88,
+      "yaw": -2.6359,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-137",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2858.36,
+      "z": -2007.81,
+      "yaw": -2.6359,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-138",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2838.24,
+      "z": -1996.67,
+      "yaw": -2.6359,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-139",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2834.74,
+      "z": -1994.74,
+      "yaw": -2.6359,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-140",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2831.24,
+      "z": -1992.8,
+      "yaw": -2.6359,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-141",
+      "kind": "estate_gate",
+      "name": "怡馨花园北区",
+      "x": 1432.73,
+      "z": -1334.57,
+      "yaw": 1.9542,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-142",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1414.9,
+      "z": -1336,
+      "yaw": 1.9542,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-143",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1435.54,
+      "z": -1327.62,
+      "yaw": 1.9542,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-144",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1437.03,
+      "z": -1323.9,
+      "yaw": 1.9542,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-145",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1438.53,
+      "z": -1320.19,
+      "yaw": 1.9542,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-146",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1429.92,
+      "z": -1341.53,
+      "yaw": 1.9542,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-147",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1428.43,
+      "z": -1345.24,
+      "yaw": 1.9542,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-148",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1426.93,
+      "z": -1348.94,
+      "yaw": 1.9542,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-149",
+      "kind": "estate_gate",
+      "name": "逸夫佳苑",
+      "x": 1895.13,
+      "z": -1981.5,
+      "yaw": -1.1613,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-150",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1912.99,
+      "z": -1980.53,
+      "yaw": -1.1613,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-151",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1914.76,
+      "z": -1996.56,
+      "yaw": -1.1613,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-152",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1892.14,
+      "z": -1988.38,
+      "yaw": -1.1613,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-153",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1890.56,
+      "z": -1992.05,
+      "yaw": -1.1613,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-154",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1898.12,
+      "z": -1974.62,
+      "yaw": -1.1613,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-155",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1899.71,
+      "z": -1970.95,
+      "yaw": -1.1613,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-156",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1901.3,
+      "z": -1967.28,
+      "yaw": -1.1613,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-157",
+      "kind": "estate_gate",
+      "name": "润鑫佳苑",
+      "x": -104.7,
+      "z": 581.82,
+      "yaw": -2.6926,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-158",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": -104.96,
+      "z": 599.71,
+      "yaw": -2.6926,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-159",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": -88.87,
+      "z": 600.84,
+      "yaw": -2.6926,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-160",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -97.94,
+      "z": 578.56,
+      "yaw": -2.6926,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-161",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -94.34,
+      "z": 576.83,
+      "yaw": -2.6926,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-162",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -90.73,
+      "z": 575.09,
+      "yaw": -2.6926,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-163",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -111.45,
+      "z": 585.08,
+      "yaw": -2.6926,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-164",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -115.06,
+      "z": 586.82,
+      "yaw": -2.6926,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-165",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -118.66,
+      "z": 588.55,
+      "yaw": -2.6926,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-166",
+      "kind": "estate_gate",
+      "name": "鑫耀华府",
+      "x": -549.02,
+      "z": 64.45,
+      "yaw": -1.186,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-167",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -551.84,
+      "z": 57.5,
+      "yaw": -1.186,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-168",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -553.34,
+      "z": 53.8,
+      "yaw": -1.186,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-169",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -554.84,
+      "z": 50.08,
+      "yaw": -1.186,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-170",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -546.21,
+      "z": 71.4,
+      "yaw": -1.186,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-171",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -544.71,
+      "z": 75.11,
+      "yaw": -1.186,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-172",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -543.21,
+      "z": 78.82,
+      "yaw": -1.186,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-173",
+      "kind": "estate_gate",
+      "name": "银湖小区",
+      "x": 7.21,
+      "z": -1480.7,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-174",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 3.49,
+      "z": -1463.2,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-175",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 19.05,
+      "z": -1458.97,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-176",
+      "kind": "park_pavilion_set",
+      "name": "银湖小区",
+      "x": 15.25,
+      "z": -1449.72,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-177",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 14.47,
+      "z": -1482.58,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-178",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 18.34,
+      "z": -1483.59,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-179",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 22.21,
+      "z": -1484.59,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-180",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -0.05,
+      "z": -1478.81,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-181",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -3.92,
+      "z": -1477.8,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-182",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -7.8,
+      "z": -1476.8,
+      "yaw": -2.8876,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-183",
+      "kind": "estate_gate",
+      "name": "凤翔小区",
+      "x": 1409.86,
+      "z": -2508.64,
+      "yaw": -2.344,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-184",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1415.72,
+      "z": -2491.74,
+      "yaw": -2.344,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-185",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1431.23,
+      "z": -2496.17,
+      "yaw": -2.344,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-186",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1415.1,
+      "z": -2514,
+      "yaw": -2.344,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-187",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1417.89,
+      "z": -2516.86,
+      "yaw": -2.344,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-188",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1420.68,
+      "z": -2519.73,
+      "yaw": -2.344,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-189",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1404.62,
+      "z": -2503.27,
+      "yaw": -2.344,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-190",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1401.83,
+      "z": -2500.4,
+      "yaw": -2.344,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-191",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1399.04,
+      "z": -2497.54,
+      "yaw": -2.344,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-192",
+      "kind": "estate_gate",
+      "name": "粮贸小区",
+      "x": 1738.16,
+      "z": -2860.25,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-193",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1744.66,
+      "z": -2843.58,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-194",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1759.98,
+      "z": -2848.6,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-195",
+      "kind": "park_pavilion_set",
+      "name": "粮贸小区",
+      "x": 1761.89,
+      "z": -2838.78,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-196",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1743.19,
+      "z": -2865.81,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-197",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1745.88,
+      "z": -2868.78,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-198",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1748.56,
+      "z": -2871.75,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-199",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1733.13,
+      "z": -2854.69,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-200",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1730.45,
+      "z": -2851.72,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-201",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1727.76,
+      "z": -2848.75,
+      "yaw": -2.3063,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-202",
+      "kind": "estate_gate",
+      "name": "安联小区",
+      "x": 1870.05,
+      "z": -1118.31,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-203",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1871.12,
+      "z": -1136.16,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-204",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1855.1,
+      "z": -1138.02,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-205",
+      "kind": "park_pavilion_set",
+      "name": "安联小区",
+      "x": 1857.47,
+      "z": -1147.73,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-206",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1863.15,
+      "z": -1115.36,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-207",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1859.47,
+      "z": -1113.79,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-208",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1855.79,
+      "z": -1112.22,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-209",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1876.94,
+      "z": -1121.26,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-210",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1880.62,
+      "z": -1122.83,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-211",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1884.3,
+      "z": -1124.39,
+      "yaw": 0.4037,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-212",
+      "kind": "estate_gate",
+      "name": "运城市公安局住宅小区",
+      "x": 1678.24,
+      "z": -1541.93,
+      "yaw": -2.7829,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-213",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1692.29,
+      "z": -1521.57,
+      "yaw": -2.7829,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-214",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1685.26,
+      "z": -1544.56,
+      "yaw": -2.7829,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-215",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1689.01,
+      "z": -1545.97,
+      "yaw": -2.7829,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-216",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1692.76,
+      "z": -1547.38,
+      "yaw": -2.7829,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-217",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1671.22,
+      "z": -1539.3,
+      "yaw": -2.7829,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-218",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1667.47,
+      "z": -1537.89,
+      "yaw": -2.7829,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-219",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1663.73,
+      "z": -1536.49,
+      "yaw": -2.7829,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-220",
+      "kind": "estate_gate",
+      "name": "毕加索花园(学苑路)",
+      "x": 2650.36,
+      "z": -1900.5,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-221",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 2648.34,
+      "z": -1882.73,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-222",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 2664.24,
+      "z": -1880.02,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-223",
+      "kind": "park_pavilion_set",
+      "name": "毕加索花园(学苑路)",
+      "x": 2661.35,
+      "z": -1870.45,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-224",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2657.41,
+      "z": -1903.08,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-225",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2661.16,
+      "z": -1904.45,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-226",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2664.92,
+      "z": -1905.82,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-227",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2643.32,
+      "z": -1897.93,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-228",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2639.56,
+      "z": -1896.55,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-229",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2635.81,
+      "z": -1895.18,
+      "yaw": -2.7911,
+      "sub": "P5"
+    },
+    {
+      "id": "s3-10e-230",
+      "kind": "estate_gate",
+      "name": "红旗小区(红旗西街)",
+      "x": -1484.51,
+      "z": 281.67,
+      "yaw": 0.4097,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-231",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": -1483.55,
+      "z": 263.81,
+      "yaw": 0.4097,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-232",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": -1499.58,
+      "z": 262.05,
+      "yaw": 0.4097,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-233",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1491.39,
+      "z": 284.66,
+      "yaw": 0.4097,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-234",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1495.07,
+      "z": 286.25,
+      "yaw": 0.4097,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-235",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1498.73,
+      "z": 287.84,
+      "yaw": 0.4097,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-236",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1477.63,
+      "z": 278.68,
+      "yaw": 0.4097,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-237",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1473.97,
+      "z": 277.09,
+      "yaw": 0.4097,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-238",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": -1470.3,
+      "z": 275.5,
+      "yaw": 0.4097,
+      "sub": "P1"
+    },
+    {
+      "id": "s3-10e-239",
+      "kind": "estate_gate",
+      "name": "滨湖佳苑",
+      "x": 452.17,
+      "z": 694.52,
+      "yaw": 0.5856,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-240",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 449.99,
+      "z": 676.76,
+      "yaw": 0.5856,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-241",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 433.9,
+      "z": 677.83,
+      "yaw": 0.5856,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-242",
+      "kind": "park_pavilion_set",
+      "name": "滨湖佳苑",
+      "x": 434.48,
+      "z": 667.85,
+      "yaw": 0.5856,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-243",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 458.42,
+      "z": 690.38,
+      "yaw": 0.5856,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-244",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 461.75,
+      "z": 688.16,
+      "yaw": 0.5856,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-245",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 465.08,
+      "z": 685.96,
+      "yaw": 0.5856,
+      "sub": "N0"
+    },
+    {
+      "id": "s3-10e-246",
+      "kind": "estate_gate",
+      "name": "宜家园",
+      "x": 1672.77,
+      "z": -2401.46,
+      "yaw": 1.9652,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-247",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 1654.92,
+      "z": -2402.7,
+      "yaw": 1.9652,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-248",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 1652.92,
+      "z": -2386.7,
+      "yaw": 1.9652,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-249",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1675.65,
+      "z": -2394.53,
+      "yaw": 1.9652,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-250",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1677.18,
+      "z": -2390.84,
+      "yaw": 1.9652,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-251",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1678.72,
+      "z": -2387.15,
+      "yaw": 1.9652,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-252",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1669.89,
+      "z": -2408.39,
+      "yaw": 1.9652,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-253",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1668.36,
+      "z": -2412.07,
+      "yaw": 1.9652,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-254",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 1666.82,
+      "z": -2415.77,
+      "yaw": 1.9652,
+      "sub": "P4"
+    },
+    {
+      "id": "s3-10e-255",
+      "kind": "estate_gate",
+      "name": "禹都花园迎春园",
+      "x": 2184.69,
+      "z": -3464.67,
+      "yaw": 0.8456,
+      "sub": "P6"
+    },
+    {
+      "id": "s3-10e-256",
+      "kind": "ebike_shed",
+      "name": "运城社区",
+      "x": 2178.02,
+      "z": -3481.27,
+      "yaw": 0.8456,
+      "sub": "P6"
+    },
+    {
+      "id": "s3-10e-257",
+      "kind": "unit_canopy",
+      "name": "运城社区",
+      "x": 2162.75,
+      "z": -3476.1,
+      "yaw": 0.8456,
+      "sub": "P6"
+    },
+    {
+      "id": "s3-10e-258",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2179.71,
+      "z": -3459.06,
+      "yaw": 0.8456,
+      "sub": "P6"
+    },
+    {
+      "id": "s3-10e-259",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2177.06,
+      "z": -3456.07,
+      "yaw": 0.8456,
+      "sub": "P6"
+    },
+    {
+      "id": "s3-10e-260",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2174.41,
+      "z": -3453.08,
+      "yaw": 0.8456,
+      "sub": "P6"
+    },
+    {
+      "id": "s3-10e-261",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2189.67,
+      "z": -3470.29,
+      "yaw": 0.8456,
+      "sub": "P6"
+    },
+    {
+      "id": "s3-10e-262",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2192.32,
+      "z": -3473.28,
+      "yaw": 0.8456,
+      "sub": "P6"
+    },
+    {
+      "id": "s3-10e-263",
+      "kind": "estate_wall_4m",
+      "name": "运城社区",
+      "x": 2194.97,
+      "z": -3476.27,
+      "yaw": 0.8456,
+      "sub": "P6"
+    },
+    {
+      "id": "s3-10e-264",
+      "kind": "park_pavilion_set",
+      "name": "百勤公园",
+      "x": 755.98,
+      "z": -3032.92,
+      "yaw": 1.036,
+      "sub": "P6"
+    }
+  ]
+}

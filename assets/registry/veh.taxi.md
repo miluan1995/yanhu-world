@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 公共载具 |
 | 最新版本 | **v2** |
-| 状态 | main 上 flag 后（默认关） (`live_flag`) |
+| 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v2 |
-| 分支 / 提交 | main / b2f8558 |
-| 开关 | ?sl=1&bgrade=1 (默认关, stab-1) |
+| 分支 / 提交 | main / 1079a17 |
+| 开关 | 默认开 (?bgrade=0 关) |
 | 面数 hi / lo | 10000 / ? |
 | draws | 12 |
 | LOD 距离 (m) | — |

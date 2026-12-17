@@ -1,11 +1,13 @@
 {
   "version": "wave4_hero_v1_amap_locked",
-  "total": 35,
+  "total": 39,
   "counts": {
     "W4_01": 8,
     "W4_02": 8,
     "W4_03": 10,
-    "W4_04": 9
+    "W4_04": 9,
+    "W4_BUS": 1,
+    "W4_EDU": 3
   },
   "hide_idx": [
     1289,
@@ -609,6 +611,74 @@
       "sy": 1.0,
       "sz": 1.0,
       "rd_dist": 130.2
+    },
+    {
+      "arch": "W4_BUS",
+      "file": "wave3/W3_01_mall_plaza_4f_hero.glb",
+      "label": "客运枢纽候车大楼(4F)",
+      "slot_id": "W4_BUS_01",
+      "name": "运城中心汽车站候车大楼",
+      "zone": "P2",
+      "amap_id": "ATLAS_BUSTERMINAL",
+      "x": -1024.0,
+      "y": 0.0,
+      "z": -3196.0,
+      "rot": 0.12,
+      "sx": 1.0,
+      "sy": 1.0,
+      "sz": 1.0,
+      "rd_dist": 28.0
+    },
+    {
+      "arch": "W4_EDU",
+      "file": "wave2/W2_03_civic_school_hospital_hero.glb",
+      "label": "高校主教学楼",
+      "slot_id": "W4_EDU_01",
+      "name": "运城学院主教学楼",
+      "zone": "P8",
+      "amap_id": "ATLAS_COLLEGE_MAIN",
+      "x": -6167.9,
+      "y": 0.0,
+      "z": -12155.7,
+      "rot": 0.0,
+      "sx": 1.15,
+      "sy": 1.1,
+      "sz": 1.1,
+      "rd_dist": 44.7
+    },
+    {
+      "arch": "W4_EDU",
+      "file": "wave2/W2_03_civic_school_hospital_hero.glb",
+      "label": "高校图书馆(西翼)",
+      "slot_id": "W4_EDU_02",
+      "name": "运城学院图书馆",
+      "zone": "P8",
+      "amap_id": "ATLAS_COLLEGE_WEST",
+      "x": -6228.0,
+      "y": 0.0,
+      "z": -12150.0,
+      "rot": 0.35,
+      "sx": 0.95,
+      "sy": 1.0,
+      "sz": 0.95,
+      "rd_dist": 65.0
+    },
+    {
+      "arch": "W4_EDU",
+      "file": "wave2/W2_03_civic_school_hospital_hero.glb",
+      "label": "高校实验楼(东翼)",
+      "slot_id": "W4_EDU_03",
+      "name": "运城学院实验楼",
+      "zone": "P8",
+      "amap_id": "ATLAS_COLLEGE_EAST",
+      "x": -6112.0,
+      "y": 0.0,
+      "z": -12150.0,
+      "rot": -0.35,
+      "sx": 0.95,
+      "sy": 1.0,
+      "sz": 0.95,
+      "rd_dist": 65.0
     }
   ]
 }

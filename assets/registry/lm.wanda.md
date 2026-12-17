@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 特色建筑 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | city-landmarks-glb-1209 / 5a526bf |
-| 开关 | ?lm6=1（非 shot URL 默认开; ?lm6=0 关; ?spot= / ?lmcam= 只载单座） |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 1079a17 |
+| 开关 | 默认开 (?lm6=0 关) |
 | 面数 hi / lo | 30878 / ? |
 | draws | — |
 | LOD 距离 (m) | — |

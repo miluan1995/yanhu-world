@@ -246,8 +246,8 @@ Python 移植），均为本仓库自写代码。
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
 | `app/public/tex/veg/bark_pbr_c.webp`, `app/public/tex/veg/bark_pbr_n.webp` | 本项目自研程序化植被纹理生成（MIT / 无第三方限制；由 `repack_park_veg.py` 抽离为全城共享 512 px WebP 贴图） | 全城 7 乔木树皮共享反照率与法线 PBR 贴图 |
-| `app/public/models/veg/ve_guohuai.glb`, `app/public/models/veg/ve_baila.glb`, `app/public/models/veg/ve_fatong.glb`, `app/public/models/veg/ve_nvzhen_tree.glb`, `app/public/models/veg/ve_chuiliu.glb`, `app/public/models/veg/ve_yinxing.glb`, `app/public/models/veg/ve_xuesong.glb` | 本项目自建写实 3D 植物几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城行道树与城市公园 7 大乔木槽位（国槐、白蜡、法桐、大叶女贞、垂柳、银杏、雪松） |
-| `app/public/models/veg/ve_hongye_shinan.glb`, `app/public/models/veg/ve_jinsen_nvzhen.glb`, `app/public/models/veg/ve_maidong.glb`, `app/public/models/veg/ve_luwei.glb`, `app/public/models/veg/ve_jianpeng.glb` | 本项目自建写实 3D 灌木草本几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城沿街绿篱（红叶石楠、金森女贞）、林下麦冬及盐湖湿地（芦苇、碱蓬）5 大灌草槽位 |
+| `app/public/models/veg/ve_guohuai.glb`, `app/public/models/veg/ve_baila.glb`, `app/public/models/veg/ve_fatong.glb`, `app/public/models/veg/ve_chuiliu.glb`, `app/public/models/veg/ve_yinxing.glb`, `app/public/models/veg/ve_xuesong.glb`, `app/public/models/veg/ve_luwei.glb`, `app/public/models/veg/ve_jianpeng.glb` | SamG-Coder/ProcThreeTree（https://github.com/SamG-Coder/ProcThreeTree ，MIT，Three.js r187 程序化植物生成；经离线 Meshopt + WebP 压缩及运城城市尺度归高） | 运城行道树、公园乔木与盐湖湿地植物 8 大核心槽位（国槐、白蜡、法桐、垂柳、银杏、雪松、芦苇、碱蓬） |
+| `app/public/models/veg/ve_nvzhen_tree.glb`, `app/public/models/veg/ve_hongye_shinan.glb`, `app/public/models/veg/ve_jinsen_nvzhen.glb`, `app/public/models/veg/ve_maidong.glb` | 本项目自建写实 3D 灌木草本几何 + Nano Banana 3 叶卡 Alpha 纹理（MIT / 无第三方限制；WebP 压缩重打包） | 运城大叶女贞、沿街绿篱（红叶石楠、金森女贞）及林下麦冬 4 大保留槽位 |
 | `app/public/data/park_veg_v2_meta.json` | 本项目自生成元数据（MIT / 无第三方限制） | 12 槽位写实植物包尺寸与图集校验清单 |
 
 ## S3 校园社区公园与公交指路牌（`s3-m1`，G任务8A/9A v3/9E）
@@ -267,18 +267,36 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/m4/bench-painted.glb`、`hydrant.lite.glb` | Poly Haven / StarAtNyte1 aether-assets（CC0-1.0） | 已删除；`?glbkit=1` 不再摆放长椅与消火栓（fu.w2_bench_painted / fu.w2_hydrant） |
 | app/public/tex/s3 下 3 张 Trim 贴图（c / n / mr） | 原称本项目程序化生成（`repack_s3_kit.py` 不在仓库，无法复核） | 已删除；S3 6 件 GLB 内嵌的同名占位图（各 3×38 B）一并去掉；`?s3=1` 材质回落为无贴图的程序化顶点色（tex.s3_trim） |
 
-## 程序化雪松 / 垂柳 / 银杏（`veg-trees6`，lab only）
+## 程序化雪松 / 垂柳 / 银杏（`veg-trees6`）
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
-| `app/src/modules/trees6.js`, `app/src/trees6lab.js`, `app/trees6lab.html`, `tools/shots/_trees6_shots.mjs` | 本项目自写代码（MIT，与仓库相同）。骨架、叶带、针叶/柳叶/扇叶图集均在运行时用 canvas 绘制，树皮为 GLSL 噪声：**0 B 纹理文件，无照片像素，无 Hunyuan3D / AI 生成资产，不使用 `ve.pv2_*` 叶卡树**。技术思路参考 SpeedTree 文档（Gravity/Frond/Seasons）、Ghost of Tsushima GDC 2021、Unity Book of the Dead 博客等公开资料，仅借鉴方法，未复制任何代码或资产（见 ws:work/veg-trees6/RESEARCH_bigstudio.md） | 雪松（分层平展喷枝板 + 下垂小枝 + 点头主梢）、垂柳（下垂柳丝叶带 + 钟摆摆动）、银杏（短枝扇叶簇，秋黄）young/mature 程序化树；远景替身运行时由近景树烘焙 |
+| `app/src/modules/trees6.js`, `app/src/trees6lab.js`, `app/trees6lab.html` | 本项目自写代码（MIT，与仓库相同）。骨架、叶带、针叶/柳叶/扇叶图集均在运行时用 canvas 绘制，树皮为 GLSL 噪声：0 B 纹理文件，无照片像素，无 AI 生成资产。技术思路参考 SpeedTree 文档、Ghost of Tsushima GDC 2021、Unity Book of the Dead 博客等公开资料，仅借鉴方法，未复制任何代码或资产 | 雪松（分层平展喷枝板 + 下垂小枝 + 点头主梢）、垂柳（下垂柳丝叶带 + 钟摆摆动）、银杏（短枝扇叶簇，秋黄）young/mature 程序化树；远景替身运行时由近景树烘焙 |
 
-## veg-saltmarsh 盐湖盐生植物（碱蓬 / 芦苇，第5项，lab only）
+## veg-saltmarsh 盐湖盐生植物（碱蓬 / 芦苇）
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
-| `app/src/modules/saltmarsh.js`, `app/src/saltmarshlab.js`, `app/saltmarshlab.html`, `tools/shots/_saltmarsh_shots.mjs` | 本项目自写（MIT）；0 B 贴图文件，无照片像素：芦花图块为运行时 canvas 绘制，植株/芦苇丛卡片在加载时由近景程序化几何烘焙进运行时图集。方法参考（未拷贝代码）：Ghost of Tsushima GDC 2021 程序化草（Sucker Punch）、Horizon Zero Dawn GDC 2018 植被（Guerrilla）、Far Cry 5 GDC 2018 地形（Ubisoft）、Outerra 2012 程序化草、Unity Book of the Dead 博客、SpeedTree GPU 文档、UE Foliage / PCG / Nanite Foliage 文档、80.lv Malmquist 程序化草（均为公开讲稿/文档，仅借鉴方法）。不使用 `ve_luwei.glb` / `ve_jianpeng.glb`（pv2 AI 叶卡）及任何 Megascans / SpeedTree / Unity 资产 | 碱蓬（绿 / 红，含盐地碱蓬）与芦苇（含芦花）程序化盐生植物，近景几何 + 卡片 LOD + 抖动过渡 |
-| 尺寸与物候数据 | Flora of China（Suaeda salsa / S. glauca / Phragmites australis 描述）、张海燕等 2003《运城盐湖群落生物生态学特征研究》（植物研究 23(4)）、运城本地新闻图片说明（中国网 2017-10-30、人民网 2022-11-06 / 2026-10-08、运城日报 2026-10-21 / 2026-12-11）等事实数据引用，见 `work/veg-saltmarsh/RESEARCH.md`（工作区，不入库） | 预设高度、颜色、季相（估值标注【估】） |
+| `app/src/modules/saltmarsh.js`, `app/src/saltmarshlab.js`, `app/saltmarshlab.html` | 本项目自写（MIT）；0 B 贴图文件，无照片像素：芦花图块为运行时 canvas 绘制，植株/芦苇丛卡片在加载时由近景程序化几何烘焙进运行时图集。方法参考（未拷贝代码）：Ghost of Tsushima GDC 2021、Horizon Zero Dawn GDC 2018、Far Cry 5 GDC 2018、Outerra 2012、Unity Book of the Dead、SpeedTree GPU、UE Foliage 等公开讲稿/文档 | 碱蓬（绿 / 红，含盐地碱蓬）与芦苇（含芦花）程序化盐生植物，近景几何 + 卡片 LOD + 抖动过渡 |
+| 尺寸与物候数据 | Flora of China（Suaeda salsa / S. glauca / Phragmites australis 描述）、张海燕等 2003《运城盐湖群落生物生态学特征研究》（植物研究 23(4)）及运城本地公开报道事实数据引用 | 预设高度、颜色、季相（估值标注【估】） |
 
-## veg-integrate（?veg2 默认开：程序化植被替换 pv2 槽位）
+## veg-integrate（?veg2 默认开：程序化植被系统集成）
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
-| `app/src/modules/veg2.js`, `app/src/modules/vegflags.js` | 本项目自写代码（MIT，与仓库相同）；0 B 新文件，所有图集运行时绘制/烘焙 | 把 fatong/species/trees6/topiary/maidong/saltmarsh/hedge3 接到 parkveg.js 槽位接口、cityassembler 换树与绿篱、yctex 湿地点位；pv2 国槐 glb 套 fartree 替身 |
+| `app/src/modules/veg2.js`, `app/src/modules/vegflags.js`, `app/src/modules/fartree.js`, `app/src/modules/fatong.js`, `app/src/modules/species.js`, `app/src/modules/topiary.js`, `app/src/modules/maidong.js`, `app/src/modules/hedge3.js` | 本项目自写代码（MIT，与仓库相同）；0 B 新文件，所有图集运行时绘制/烘焙 | 将法桐/白蜡/女贞/银杏/垂柳/雪松/芦苇/碱蓬/石楠球/金森球/麦冬/绿篱接入 parkveg.js、cityassembler.js、saltlake.js 与 yctex.js；国槐使用 ProcThreeTree GLB（`ve_guohuai.glb`）作为近景树并配 fartree 远景替身 |
+| `app/src/modules/streetpits.js` | 本项目自写代码（MIT）；无新数据文件，读取既有 `master_plan_pack.json` 树池 | 城市行道树吸入 cityassembler 树池（一点一棵树，veg-integrate 第五轮） |
+
+## 10B 写实交通工具与骨骼行人（`feat/viaducts-and-10b-mobility`）
+| 文件 / 资产 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/models/veh/veh_xiaolan_v2.glb` | 本项目自研程序化 Blender PBR 资产（MIT / 无第三方限制；对齐 `app/src/veh/presets.js`） | 共享电驴「小蓝」v2 实车模型（带 `wheel_front`/`wheel_rear` 与车座/停靠锚点，10B） |
+| `app/public/models/veh/veh_sedan_family.glb` | Scitizia Rally Fleet 64 stock shell（CC0 1.0 Universal），经本项目民用汽车 UV 贴图与清漆 PBR 升级重制（10B） | 家用三厢轿车玩家驾驶模型（含 4 个独立旋转车轮节点） |
+| `app/public/models/npc/npc_youth_male.glb` | Microsoft Rocketbox Avatar Library（MIT License, Copyright (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox） | 夏季写实骨骼行人（青年男，含 `Idle`/`Walk` 骨骼动画；兼作玩家步行与电驴骑手模型，10B） |
+| `app/public/models/npc/npc_youth_female.glb` | Microsoft Rocketbox Avatar Library（MIT License, Copyright (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox） | 夏季写实骨骼行人（青年女，含 `Idle`/`Walk` 骨骼动画，10B） |
+| `app/public/models/npc/npc_elder.glb` | Microsoft Rocketbox Avatar Library（MIT License, Copyright (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox） | 夏季写实骨骼行人（长者，含 `Idle`/`Walk` 骨骼动画，10B） |
+| `app/public/models/npc/npc_student.glb` | Microsoft Rocketbox Avatar Library（MIT License, Copyright (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox） | 夏季写实骨骼行人（学生，含 `Idle`/`Walk` 骨骼动画，10B） |
+
+## Phase 2 夜景视差窗景、本土招牌、扩展锚点与高层天际线（`feat/city-phase2-night-commerce-skyline`，G任务9D/10D/10E/10F）
+| 文件 / 资产 | 来源与许可 | 用途 |
+|---|---|---|
+| `app/public/tex/windows/res_interior_night.webp`, `app/public/tex/windows/comm_interior_night.webp` | 本项目 G 助理合成与校准生成（1024×1024 4×4 WebP 图集，MIT / 无第三方版权限制） | 运城住宅与写字楼/商圈/盬街夜景视差室内窗景图集（10D） |
+| `app/public/data/yanhu_shop_signs_200.json` | 本项目原创/通用运城晋南商业招牌词库与 WCAG 色板（MIT / 零真实注册商标与隐私，9D） | 运城五大街区（盬街/红旗街/解放路/学区/社区底商）200 条招牌文案与配色 |
+| `app/public/data/buildings.json`（10F 实测楼高校准） | 基于公开楼盘层数核查离线校准 N0 既有建筑真实高度（不含外圈合成方块与经纬度，10F） | 盐湖区核心高层建筑真实高程校准 |

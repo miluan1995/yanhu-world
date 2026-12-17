@@ -1,4 +1,4 @@
-# 网上运城 · 项目全貌（知识树）— updated 2026-12-11 CST
+# 网上运城 · 项目全貌（知识树）— updated 2026-12-16 CST
 > 项目全貌（公开版）。参考照片仅本地使用，不在仓库。
 
 ## 0 目标（北极星，不变）
@@ -91,3 +91,10 @@
 - **S2 街道标准里程碑 2（`feat/s2-m2-park-veg-and-wallfix`）**：
   - 修复 `citylandmarks.js` `clearCarriagewayConflicts()` / `suppressGenericBoxes()` 按单三角形质心沉降导致的沿街建筑斜向破面缺陷，改为对 `o.userData.bldg` 按整栋 2D 质心判定并补充 `?x=` URL 直跳瞬移；
   - 接入 8C 12 槽位写实植被库（`parkveg.js` + 树皮 WebP 共享剥离 + `EXT_texture_webp` 重打包总增量 `0.92 MB`），升级全城 4 大行道树（国槐/法桐/白蜡/大叶女贞）与红叶石楠/金森女贞立体绿篱、钟楼与人民南路公园复层群落及盐湖观景台周边芦苇/碱蓬/垂柳湿地（严格受 `_WANT_PVEG` 隔离，`?cam=` 门禁镜头默认关闭）。
+
+## 11 增量进展（2026-12-13 – 2026-12-16 CST · main@1079a17 主线与台账对齐）
+- **Wave 1–8 主力资产与默认开关统一上主线（`3ef15da` / `72da226` / `95b82c8`）**：`app/public/models/` 全量 GLB 实现 100% 挂载引用，游玩模式默认开启 `pveg` / `s3` / `lm6` / `glbkit` / `bldg2`（`bage=2`）/ `rd3` / `rd5` / `kitv=2` / `streets` / `veh` / `g4`（`facades.js` 中 `yctex` 刻意保持默认关，以免覆盖 M4 `bldg2/bage=2` 立面做旧）。
+- **架构重构、植被与视觉升级（`dc7cd21` / `09e85f5` / `6ade80b` / `1a150c3` / `951d371`）**：完成核心模块重构与自动化契约测试；8 个核心植被槽位升级为 ProcThreeTree 并移植 `veg-integrate`；修复云端巡检 1 P0 + 3 P1 缺陷并合入 `look-1`（中条山青灰柔雾与夜间路灯地面光斑 `lightpool.js`），巡检验收通过。
+- **Phase 2 城市立体化与夜商业/天际线上主线（PR #38 `d905fc7` / PR #39 `904fc88` / PR #40 `1079a17`）**：合入 3D 高架桥与 10B 动态载具/NPC、10D 室内窗/高架光斑/9D 招牌/10E 院门锚点/10F 高层天际线，并完成夜空渐变、悬空/穿模 W6 清理与路口灯杆去重。
+- **资产台账全面收口与 gate-v2 合入（2026-12-16）**：在 `bed92a1` 基础上完成 8 项已实现假缺口转正（`8530826`），将已从磁盘与 `glbkit.js` 剔除的卡通救护车 `veh.w2_ambulance` 归档至 `withdrawn`，并合入 `origin/gate-v2`（`0e83fc2`，同卡 A/B 渲染门禁 `ci-gate-v2.yml`）。此前未经目检推送的程序化鼓楼/公交/出租车（`f3bbfec`）因载具外观不达标已全量回退。现 **`live_main` 153、`branch_only` 24、`gap` 3、`live_flag` 1、`research` 1**（另 18 项 `withdrawn`），`registry_check.py --unregistered` 0 错 0 缺 0 未登记，`repo_rules.py` 11/11 通过。
+- **当前剩余待办**：3 项真缺口待高精 PBR 重做并先出图目检后再入库（`lm.gulou` 鼓楼、`veh.bus_pbr_v1` 大运公交、`veh.taxi_pbr_v1` 秦EV出租车）；`branch_only` 24 项（含云盘 `G/out` 待接批次 `10A`/`10C`/`9C`/`9F`，由另一支线按序接入）、`live_flag` 1 项（`env.sky` `?sky2=1`）与 `research` 1 项（`env.mtn` `?tr2=1`）。

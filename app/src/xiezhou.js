@@ -150,6 +150,7 @@ function buildFallbackTemple(scene) {
   const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
   m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao-fallback'; root.add(m);
   scene.add(root); window.__yhRegister?.(root);
+  if (typeof window !== 'undefined' && window.__slFarXZ) window.__slFarXZ.layers.set(7);
   const sp = at(SPOTS.guandi.courtAxisD, 0);
   window.__xzHeightAt = (x, z) => (Math.abs(x - cx) < 210 && Math.abs(z - (cz - 20)) < 210 ? courtSurfaceY((cz - 140) - z, x - cx, Y) : null);
   window.__xz = { y0: Y, axis: u, fallback: true, spawn: { x: sp[0], z: sp[1], yaw: Math.atan2(-u[0], -u[1]) } };
