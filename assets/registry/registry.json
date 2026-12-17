@@ -4154,6 +4154,12 @@
           "date": "2026-12-06",
           "commit": "919c9f7 (kit-1, spec record)",
           "what": "kit-1 清单入档: exists; impl = main 现有代码"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-17",
+          "commit": "veg-integrate 第六轮",
+          "what": "veg-integrate 分支 ?veg2：同一棵程序化城市国槐（fartree nearTree + 烘焙替身）也用于 cityassembler 树池国槐与 parkveg ve.guohuai（veg2.ftKit）。main 未变"
         }
       ],
       "next": "—"
@@ -7906,6 +7912,12 @@
           "date": "2026-12-12",
           "commit": "466f1d8",
           "what": "随 466f1d8 入 main（当时对玩家默认开）；2026-12-13 stab-1 补登记，flag 改为默认关"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-17",
+          "commit": "veg-integrate 第六轮",
+          "what": "veg-integrate 分支：?veg2 下不再下载/使用（树池、公园 ve.guohuai 槽位改用我们的程序化城市国槐 veg2.ftKit，与瓦片行道树同一棵，避免两种国槐相邻）；?veg2=0 与 ?v2pvgh=1 仍用本 GLB。main 未变"
         }
       ],
       "next": "用户审片/渲染门禁通过后再决定是否默认开"

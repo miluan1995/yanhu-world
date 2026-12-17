@@ -417,7 +417,7 @@ const _WANT_PVEG = _QPLAY.get('pveg') !== '0';
 const _WANT_S3 = _QPLAY.get('s3') !== '0';
 let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0;
 // veg-integrate (?veg2, default on): our procedural kit replaces every pv2 slot but 国槐 (glb kept as the near tree + our impostor) → those glbs are not fetched
-const _V2SKIP = VEG2 ? new Set(['ve.baila', 've.fatong', 've.nvzhen_tree', 've.chuiliu', 've.yinxing', 've.xuesong', 've.hongye_shinan', 've.jinsen_nvzhen', 've.maidong', 've.luwei', 've.jianpeng']) : null;
+const _V2SKIP = VEG2 ? new Set([...(new URLSearchParams(location.search).get('v2pvgh') === '1' ? [] : ['ve.guohuai']), 've.baila', 've.fatong', 've.nvzhen_tree', 've.chuiliu', 've.yinxing', 've.xuesong', 've.hongye_shinan', 've.jinsen_nvzhen', 've.maidong', 've.luwei', 've.jianpeng']) : null;
 const _veg2Promise = VEG2 ? import('./modules/veg2.js').catch(e => { console.warn('veg2 load failed:', e); return null; }) : null;
 const _parkVegPromise = _WANT_PVEG
   ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL, { skip: _V2SKIP }); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
@@ -486,7 +486,7 @@ if (_WANT_SL) await (await import('./saltlake.js')).init(scene, { world, rendere
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); on by default with _WANT_SL, ?city=0 off
 if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/streetpits.js')).expect(BASE + 'master_plan_pack.json');   // veg-integrate: city tiles wait for cityassembler's pit list (one street tree per spot; ?v2pits=1 off)
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
-{ const q = new URLSearchParams(location.search); if ((q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
+{ const q = new URLSearchParams(location.search); if ((q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat }, renderer }); }   // renderer: v2map species bakes
 if (CITY) terrainOracle.registerSource('city', { priority: 50, excludeBounds: world.extent, heightAt: (x, z) => CITY.heightAt(x, z) });
 const baseGroundAtW = (x, z) => terrainOracle.sampleBase(x, z);
 const groundAtW = (x, z, refY = null) => terrainOracle.sample(x, z, refY);

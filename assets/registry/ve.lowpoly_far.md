@@ -40,3 +40,4 @@
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-06 | 919c9f7 (kit-1, spec record) | kit-1 清单入档: exists; impl = main 现有代码 |
+| v1 | 2026-12-17 | veg-integrate 第六轮 | veg-integrate 分支 ?veg2：同一棵程序化城市国槐（fartree nearTree + 烘焙替身）也用于 cityassembler 树池国槐与 parkveg ve.guohuai（veg2.ftKit）。main 未变 |

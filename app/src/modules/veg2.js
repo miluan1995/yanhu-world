@@ -10,7 +10,7 @@
 //   · cityassembler.js hedges: box core kept + hedge3 leaf-sprig cards in a camera window (cityHedge)
 // Sizes: each procedural preset is scaled to pv2's own target height × pv2's placement scale (pv2 rules unchanged).
 import * as THREE from 'three';
-import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool, fullerCrown, cityOpt, cityD2 } from './fartree.js';
+import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool, fullerCrown, cityOpt, cityD2, nearTree, impostor, nearMaterials, farMaterial, farColour } from './fartree.js';
 import { speciesTree } from './species.js';
 import { fatongFar } from './fatong.js';
 import { trees6Far, TREES6_FAR_GAIN, TREES6_FAR } from './trees6.js';
@@ -20,6 +20,8 @@ const Q = (() => { try { return new URLSearchParams(location.search); } catch { 
 const TREE_SEASON = Q.get('season') === 'autumn' ? 'autumn' : 'summer';   // trees keep their default (summer); saltmarsh keeps its own (autumn)
 // optional leaf-card alpha test for OUR leaf cards only (backup raised pv2 / saltlake crowns to 0.56–0.58); default: unchanged
 const LEAF_AT = Q.get('v2at') ? +Q.get('v2at') : null;
+// ?v2pvgh=1: round-5 behaviour (main's ProcThreeTree 国槐 glb on pits / park slots beside our city-tile 国槐)
+export const PV2GH = (() => { try { return new URLSearchParams(location.search).get('v2pvgh') === '1'; } catch { return false; } })();
 export const V2_STATS = { slots: {}, city: {}, bakeMs: 0, atlasBytes: 0 };
 if (typeof window !== 'undefined') window.__veg2 = V2_STATS;
 
@@ -99,24 +101,41 @@ export function pv2GlbKit(asset, slot, renderer, near = FT_NEAR, { city = false 
   _kits.set(key, K); return K;
 }
 
+/** veg-integrate round 6: THE 国槐 under ?veg2 — our procedural city 国槐 (fartree.js nearTree + its baked impostor, the crowns tuned in the
+ *  42bde72 rounds), the same tree the city tiles plant. Used for cityassembler pit 国槐, parkveg ve.guohuai and the v2map pools, so two
+ *  different 国槐 never stand side by side. main's ProcThreeTree ve_guohuai.glb stays in use only under ?veg2=0 (pv2GlbKit kept for ?v2pvgh=1). */
+export function ftKit(renderer = null) {
+  if (_kits.has('ft|guohuai')) return _kits.get('ft|guohuai');
+  const N0 = nearTree(), I = impostor(renderer), nm = nearMaterials(), farMat = farMaterial(renderer), [h, s, l] = N0.colour;
+  I.geo.userData.shared = true; N0.trunk.userData.shared = true; N0.crown.userData.shared = true;
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const K = { sp: 'guohuai', age: 'ft', near: FT_NEAR, N: { trunk: N0.trunk, crown: N0.crown }, I, farMat, crownMat: nm.crown, trunkMat: nm.trunk,
+    H: N0.box.max.y - Math.min(0, N0.box.min.y), ft: true,
+    vc: (c, v) => farColour(c, v),                                                              // far: white × variant (tint is in the bake), as city.js
+    vcNear: (c, v) => c.setHSL(h + (v - 0.5) * 0.03, s, l * (0.9 + 0.2 * v)),                   // near crown: city 国槐 tint, as fartree nearPool
+    trisNear: tris(N0.trunk) + tris(N0.crown) };
+  _kits.set('ft|guohuai', K); return K;
+}
+
 const _M = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 function matsOf(K, pts, mul) {
-  const n = pts.length, allM = new Float32Array(n * 16), allC = new Float32Array(n * 3);
-  pts.forEach(([x, y, z, yaw, sc], i) => { const f = sc * mul; _q.setFromAxisAngle(_Y, yaw); _M.compose(_p.set(x, y, z), _q, _s.set(f, f, f)); _M.toArray(allM, i * 16);
-    K.vc(_c, ((i * 0.618034) % 1)); allC[i * 3] = _c.r; allC[i * 3 + 1] = _c.g; allC[i * 3 + 2] = _c.b; });
-  return { allM, allC };
+  const n = pts.length, allM = new Float32Array(n * 16), allC = new Float32Array(n * 3), allCn = K.vcNear ? new Float32Array(n * 3) : allC;
+  pts.forEach(([x, y, z, yaw, sc], i) => { const f = sc * mul, v = (i * 0.618034) % 1; _q.setFromAxisAngle(_Y, yaw); _M.compose(_p.set(x, y, z), _q, _s.set(f, f, f)); _M.toArray(allM, i * 16);
+    K.vc(_c, v); allC[i * 3] = _c.r; allC[i * 3 + 1] = _c.g; allC[i * 3 + 2] = _c.b;
+    if (K.vcNear) { K.vcNear(_c, v); allCn[i * 3] = _c.r; allCn[i * 3 + 1] = _c.g; allCn[i * 3 + 2] = _c.b; } });
+  return { allM, allC, allCn };   // allCn: near-crown colours (ftKit: tint per instance; others = allC)
 }
 /** one site's trees: far impostors for all (1 draw) + near trunk / crown pool (2 draws) refilled around the camera. */
 export function treeGroup(K, pts, camera, { mul = 1, name = 'veg2-trees' } = {}) {
   const n = pts.length, g = new THREE.Group(); g.name = name; if (!n) return g;
-  const { allM, allC } = matsOf(K, pts, mul);
+  const { allM, allC, allCn } = matsOf(K, pts, mul);
   const far = new THREE.InstancedMesh(K.I.geo, K.farMat, n); far.instanceMatrix.array.set(allM); far.instanceColor = new THREE.InstancedBufferAttribute(allC.slice(), 3);
   far.castShadow = true; far.receiveShadow = !K.noRecvFar; far.userData.noAO = true; far.name = name + '-far'; far.computeBoundingSphere();
   const it = new THREE.InstancedMesh(K.N.trunk, K.trunkMat, n), ic = new THREE.InstancedMesh(K.N.crown, K.crownMat, n);
-  ic.instanceColor = new THREE.InstancedBufferAttribute(allC.slice(), 3);
+  ic.instanceColor = new THREE.InstancedBufferAttribute(allCn.slice(), 3);
   for (const m of [it, ic]) { m.castShadow = m.receiveShadow = true; m.name = name + '-near'; }
   ic.userData.noAO = true; g.add(far, it, ic);
-  attachPool([it, ic], allM, allC, camera, K.near);
+  attachPool([it, ic], allM, allCn, camera, K.near);
   g.userData.veg2 = { trees: n, near: K.near, trisNear: K.trisNear, sp: K.sp, age: K.age };
   return g;
 }
@@ -142,13 +161,17 @@ export async function ballGroup(kind, pts, camera, { mul = 1, maxNear = 48 } = {
   const n = pts.length, all = pts.map(([x, y, z, yaw, sc]) => { _q.setFromAxisAngle(_Y, yaw); return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), _q.clone(), new THREE.Vector3(sc * mul, sc * mul, sc * mul)); });
   const farMat = ditherFar(K.farMesh.material.clone(), 'v2ball' + kind + 'f', K.far);
   const far = new THREE.InstancedMesh(K.farMesh.geometry, farMat, n); all.forEach((m, i) => far.setMatrixAt(i, m)); far.castShadow = far.receiveShadow = true; far.computeBoundingSphere();
-  const shellMat = ditherNear(K.cards.material, 'v2ball' + kind + 'c', K.far);
+  const shellMat = dn(K.cards.material, 'v2ball' + kind + 'c', K.far);   // kit material shared by every ball group → wrap once (a 2nd wrap redeclares vFtD)
   const shell = new THREE.InstancedMesh(K.cards.geometry, shellMat, K.n * maxNear); shell.count = 0; shell.frustumCulled = false; shell.castShadow = shell.receiveShadow = true; shell.userData.noAO = true;
   const C = new Float32Array(K.n * maxNear * 3); for (let k = 0; k < maxNear; k++) C.set(K.col, k * K.n * 3); shell.instanceColor = new THREE.InstancedBufferAttribute(C, 3);
-  const core = new THREE.InstancedMesh(K.core.geometry, ditherNear(K.core.material, 'v2ball' + kind + 'k', K.far), maxNear); core.count = 0; core.frustumCulled = false; core.castShadow = core.receiveShadow = true;
+  const core = new THREE.InstancedMesh(K.core.geometry, dn(K.core.material, 'v2ball' + kind + 'k', K.far), maxNear); core.count = 0; core.frustumCulled = false; core.castShadow = core.receiveShadow = true;
   g.add(far, shell, core);
+  // the kit's geometries / near materials are shared by every ball group (parkveg, cityassembler islands): a cell dispose must not free them
+  for (const x of [K.farMesh.geometry, K.cards.geometry, K.core.geometry, shellMat, core.material]) x.userData.shared = true;
+  // round 6: the per-frame refill stops when the group is released (cityassembler cell unload → disposeCellGroup → veg2Release)
+  let dead = false; g.userData.veg2Release = () => { dead = true; };
   const A = new THREE.Matrix4(), B = new THREE.Matrix4(), out = shell.instanceMatrix.array, R = K.far + 6; let last = null;
-  const tick = () => { const p = camera.position;
+  const tick = () => { if (dead) return; const p = camera.position;
     if (!last || Math.hypot(p.x - last.x, p.z - last.z) >= 1.5) { last = p.clone(); let c = 0, k = 0;
       for (const m of all) { const e = m.elements; if ((e[12] - p.x) ** 2 + (e[14] - p.z) ** 2 > R * R || k >= maxNear) continue;
         for (let i = 0; i < K.n; i++) { B.fromArray(K.loc, i * 16).premultiply(m); B.toArray(out, (c + i) * 16); } c += K.n;
@@ -208,8 +231,9 @@ export function parkSlotBuilders({ camera, renderer, prototypes }) {
     V2_STATS.slots[slot] = { trees: pts.length, sp: K.sp, age: K.age, near: K.near, mul: +mul.toFixed(2), trisNear: K.trisNear };
   };
   for (const s of Object.keys(SLOT_SP)) B.set(s, treeSlot(s));
-  B.set('ve.guohuai', async (root, pts) => { const a = prototypes?.bySlot?.get('ve.guohuai'), K = pv2GlbKit(a, 've.guohuai', renderer);
-    if (!K) return false; root.add(treeGroup(K, pts, camera, { name: 'veg2-ve.guohuai' })); V2_STATS.slots['ve.guohuai'] = { trees: pts.length, pv2glb: true, near: K.near }; });
+  B.set('ve.guohuai', async (root, pts) => { const K = PV2GH ? pv2GlbKit(prototypes?.bySlot?.get('ve.guohuai'), 've.guohuai', renderer) : ftKit(renderer);   // round 6: one 国槐 (ours)
+    if (!K) return false; const mul = K.pv2 ? 1 : Math.min(1.35, Math.max(0.6, PV2_H['ve.guohuai'] / K.H));
+    root.add(treeGroup(K, pts, camera, { mul, name: 'veg2-ve.guohuai' })); V2_STATS.slots['ve.guohuai'] = { trees: pts.length, kit: K.ft ? 'ft' : 'pv2glb', near: K.near, mul: +mul.toFixed(2) }; });
   // pv2 shrub (1.0–1.1 m crown, placed with +0.56 m lift in planters) → clipped balls of the same species family
   const ball = (kind) => async (root, pts) => root.add(await ballGroup(kind, pts, camera, { mul: 0.95 }));
   B.set('ve.hongye_shinan', ball('hongye_shinan'));
@@ -221,9 +245,12 @@ export function parkSlotBuilders({ camera, renderer, prototypes }) {
 }
 
 // ── cityassembler street trees: per-cell far impostors + one global near pool per species ──
+const _fr = new THREE.Frustum(), _PM = new THREE.Matrix4(), _sph = new THREE.Sphere();
 export class CityPool {
-  constructor(K, camera, root, max = 260) {
+  constructor(K, camera, root, max = 260, { merged = false } = {}) {
     this.K = K; this.sets = new Map(); this.dirty = true; this.last = null;
+    // v2map merged far: every registered set (cityassembler cells + city.js tiles) in ONE far mesh per species (1 draw total, not 1 per cell)
+    this.merged = merged; this.root = root; this.far = null; this.farCap = 0; this.farDirty = false;
     const it = this.it = new THREE.InstancedMesh(K.N.trunk, K.trunkMat, max), ic = this.ic = new THREE.InstancedMesh(K.N.crown, K.crownMat, max);
     ic.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     for (const m of [it, ic]) { m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.name = 'veg2-city-near'; root.add(m); }
@@ -231,22 +258,82 @@ export class CityPool {
     const R = K.near + Math.min(8, K.near * 0.2);
     const tick = () => { const p = camera.position;
       if (this.dirty || !this.last || Math.hypot(p.x - this.last.x, p.y - this.last.y, p.z - this.last.z) >= 2) { this.dirty = false; this.last = p.clone(); let k = 0;
-        for (const { m, c, n } of this.sets.values()) for (let i = 0; i < n && k < max; i++) { if (cityD2(m[i * 16 + 12] - p.x, m[i * 16 + 13] - p.y, m[i * 16 + 14] - p.z) > R * R) continue;   // 3-D under CITY_FAR.d3 (matches the switch)
-          it.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceColor.array.set(c.subarray(i * 3, i * 3 + 3), k * 3); k++; }
+        for (const { m, c, cn, n } of this.sets.values()) for (let i = 0; i < n && k < max; i++) { if (cityD2(m[i * 16 + 12] - p.x, m[i * 16 + 13] - p.y, m[i * 16 + 14] - p.z) > R * R) continue;   // 3-D under CITY_FAR.d3 (matches the switch)
+          it.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceColor.array.set((cn || c).subarray(i * 3, i * 3 + 3), k * 3); k++; }
         it.count = ic.count = k; it.instanceMatrix.needsUpdate = ic.instanceMatrix.needsUpdate = ic.instanceColor.needsUpdate = true;
-        V2_STATS.city[K.sp + (K.age || '')] = { sets: this.sets.size, near: k }; }
+        V2_STATS.city[K.sp + (K.age || '')] = { ...(V2_STATS.city[K.sp + (K.age || '')] || {}), sets: this.sets.size, near: k, trisNear: K.trisNear }; }
+      if (this.merged && !this.farDirty && this.far) {   // round 6: the merged far mesh is packed with what the camera can see → re-pack on a move / turn
+        const q = camera.quaternion, L = this.farCam;
+        if (!L || Math.hypot(p.x - L.x, p.y - L.y, p.z - L.z) >= 2 || Math.abs(q.dot(L.q)) < 0.99996 || camera.fov !== L.fov || camera.aspect !== L.aspect) this.farDirty = true; }
+      if (this.farDirty) this.rebuildFar();
       requestAnimationFrame(tick); };
-    tick();
+    this.camera = camera; tick();
   }
   /** build one cell's far mesh (1 draw) and register its matrices with the near pool; returns the mesh (dispose → remove(id)). */
+  rebuildFar() {
+    this.farDirty = false; let n = 0; for (const st of this.sets.values()) n += st.n;
+    if (n > this.farCap) {
+      if (this.far) { this.root.remove(this.far); this.far.dispose(); }
+      this.farCap = Math.ceil(n * 1.3) + 64;
+      const far = this.far = new THREE.InstancedMesh(this.K.I.geo, this.K.farMat, this.farCap);
+      far.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.farCap * 3), 3);
+      far.receiveShadow = !this.K.noRecvFar; far.castShadow = false; far.userData.noAO = true; far.frustumCulled = false; far.name = 'veg2-city-far'; this.root.add(far);
+    }
+    if (!this.far) return;
+    // round 6 (tris ≤ main): the merged mesh has no per-cell bounds for three's culling, so it is culled here instead — only instances inside
+    // the camera frustum (+6 m) and beyond the near pool's fully-near radius (the far cards are dithered away inside it) are packed
+    const cam = this.camera, p = cam.position; cam.updateMatrixWorld(); _fr.setFromProjectionMatrix(_PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    this.farCam = { x: p.x, y: p.y, z: p.z, q: cam.quaternion.clone(), fov: cam.fov, aspect: cam.aspect };
+    const r0 = Math.max(0, this.K.near - Math.min(6, this.K.near * 0.15) - 4), r02 = r0 * r0, cr = this.K.H * 0.6, A = this.far.instanceMatrix.array, Cc = this.far.instanceColor.array;
+    let k = 0; for (const st of this.sets.values()) { const m = st.m, c = st.c;
+      for (let i = 0; i < st.n; i++) { const o = i * 16, x = m[o + 12], y = m[o + 13], z = m[o + 14];
+        if (cityD2(x - p.x, y - p.y, z - p.z) < r02) continue;
+        const sc = Math.hypot(m[o], m[o + 1], m[o + 2]); _sph.center.set(x, y + cr * sc, z); _sph.radius = cr * sc + 6;
+        if (!_fr.intersectsSphere(_sph)) continue;
+        for (let j = 0; j < 16; j++) A[k * 16 + j] = m[o + j]; Cc[k * 3] = c[i * 3]; Cc[k * 3 + 1] = c[i * 3 + 1]; Cc[k * 3 + 2] = c[i * 3 + 2]; k++; } }
+    this.far.count = k; this.far.instanceMatrix.needsUpdate = this.far.instanceColor.needsUpdate = true;
+    V2_STATS.city[this.K.sp + (this.K.age || '')] = { ...(V2_STATS.city[this.K.sp + (this.K.age || '')] || {}), far: k, farAll: n };
+  }
   cell(id, list, mul) {
-    const { allM, allC } = matsOf(this.K, list, mul), n = list.length;
+    if (this.merged) { const { allM, allC, allCn } = matsOf(this.K, list, mul);
+      this.sets.set(id, { m: allM, c: allC, cn: allCn, n: list.length }); this.dirty = this.farDirty = true;
+      const ref = new THREE.Object3D(); ref.name = 'veg2-city-farref';
+      const st = this.sets.get(id); ref.userData.veg2Release = () => { if (this.sets.get(id) === st) { this.sets.delete(id); this.dirty = this.farDirty = true; } };   // a rebuilt cell's newer set stays
+      return ref; }
+    const { allM, allC, allCn } = matsOf(this.K, list, mul), n = list.length;
     const far = new THREE.InstancedMesh(this.K.I.geo, this.K.farMat, n); far.instanceMatrix.array.set(allM); far.instanceColor = new THREE.InstancedBufferAttribute(allC, 3);
     far.receiveShadow = !this.K.noRecvFar; far.castShadow = false; far.userData.noAO = true; far.name = 'veg2-city-far'; far.computeBoundingSphere();
-    this.sets.set(id, { m: allM, c: allC, n }); this.dirty = true;
+    this.sets.set(id, { m: allM, c: allC, cn: allCn, n }); this.dirty = true;
     far.userData.veg2Release = () => { this.sets.delete(id); this.dirty = true; };
     return far;
   }
+}
+
+// ── v2map: one shared species pool for cityassembler pits AND city.js tile trees (7 species, merged far, one near pool each) ──
+const _SP7 = [null, 'fatong', 'baila', 'nvzhen', 'yinxing', 'chuiliu', 'xuesong'];
+const _SLOT7 = ['ve.guohuai', 've.fatong', 've.baila', 've.nvzhen_tree', 've.yinxing', 've.chuiliu', 've.xuesong'];
+const _pools7 = new Map();
+// round 6 (tris ≤ main): the build species (法桐, trees6 银杏 / 垂柳 / 雪松) carry ~3–5k-tri near trees vs ~0.5k for 白蜡 / 女贞 — in the city
+// pools they switch to their impostor at BIG_NEAR (38 m, as the park's mature trees) instead of FT_NEAR (60 m)
+export const CITY_HEAVY = new Set([1, 4, 5, 6]);
+// ?v2hnear= (m): city-pool switch distance of these heavy species (default BIG_NEAR, 38 m; park / plaza mature trees keep ?v2near)
+export const BIG_NEAR_CITY = Math.min(FT_NEAR, (() => { try { return +(new URLSearchParams(location.search).get('v2hnear') || BIG_NEAR); } catch { return BIG_NEAR; } })());
+// 白蜡 / 女贞 (~0.6–0.8k-tri near trees, 2× the city 国槐's 0.35k) at 45 m (?v2cnear=, default 45): with the tile trees now split into species
+// (v2map) the city pools carry ~2× main's near trees on a street view, and their crowns also draw in every shadow cascade
+export const CITY_NEAR_LIGHT = Math.min(FT_NEAR, (() => { try { return +(new URLSearchParams(location.search).get('v2cnear') || 45); } catch { return 45; } })());
+export const cityNear = (idx) => (CITY_HEAVY.has(idx) ? BIG_NEAR_CITY : idx === 2 || idx === 3 ? CITY_NEAR_LIGHT : null);
+/** idx 0–6 (v2map SPECIES7) → { pool, K, scaleMul(targetH) } ; 0 = the pv2 国槐 glb kit (needs the parkveg prototype). */
+export function cityPool7(idx, { renderer, camera, scene, proto = null, targetH = null }) {
+  const slot = _SLOT7[idx], tH = targetH ?? PV2_H[slot] * 0.76;
+  let e = _pools7.get(idx);
+  if (!e) {
+    const K = idx === 0 ? (PV2GH ? pv2GlbKit(proto?.bySlot?.get(slot), slot, renderer, undefined, { city: true }) : ftKit(renderer)) : treeKit(_SP7[idx], pickAge(slot, tH), renderer, cityNear(idx), { city: true });
+    if (!K) return null;
+    K.I.geo.userData.shared = true; K.farMat.userData.shared = true;
+    let root = scene.getObjectByName('veg2-city-pools'); if (!root) { root = new THREE.Group(); root.name = 'veg2-city-pools'; scene.add(root); }
+    e = { K, pool: new CityPool(K, camera, root, 260, { merged: true }) }; _pools7.set(idx, e);
+  }
+  return { pool: e.pool, K: e.K, scaleMul: e.K.pv2 ? tH / PV2_H[slot] : tH / e.K.H };
 }
 
 // ── cityassembler hedges (master_plan `h`, 1–8 m segments along 小区 walls): the box core stays; hedge3 leaf-sprig cards are copied

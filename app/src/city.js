@@ -23,12 +23,13 @@ import { FT2, FT_NEAR, impostor, farMaterial, farColour, nearPool, cityD2 } from
 import { g4On, g4Tile, g4Hook } from './modules/ground4.js';   // city-ground-g4 (M2 R0)
 import { GR5, lawnSource } from './modules/grass.js';   // veg-kit-4 (?gr5=1, needs ?g4=1): 小区 / park turf of the g4 map gets the lawn blades + mid ring
 import { PITS_ON, whenReady as pitsReady, snapTile } from './modules/streetpits.js';   // veg-integrate: one street tree per spot (?v2pits=1 off)
+import { V2MAP, loadMap, tileSpeciesAt, V2MAP_STATS } from './modules/v2map.js';   // veg-integrate v2map: species per tile tree (?v2map=0 off)
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
 }
 
-async function build(scene, { camera, base, mats }) {
+async function build(scene, { camera, base, mats, renderer = null }) {
   const Q = new URLSearchParams(location.search);
   // city-plan-m1: ?plan=1 → tiles built with CITY_PLAN=1 (road class / width / cross-section, zoning, keep-outs from data/plan/,
   // data/city_p/); default off = main tiles
@@ -112,12 +113,16 @@ async function build(scene, { camera, base, mats }) {
     try { const buf = await (await fetch(B + f)).arrayBuffer(); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
       return await new Promise((res, rej) => loader.parse(buf, B, res, rej)); } finally { window.__cityBusy--; } };
   // city-4 street detail (LOD0): roads with shader lane markings, kerbs / sidewalks / plazas (paving), water, instanced trees
-  const street = streetKit(Q);
+  // v2map (?veg2 on, FT2): tile trees take the species of the pit they snapped into, or of their raster class (park / civic / 小区 / water
+  // edge); non-国槐 trees go to veg2's shared merged species pools (1 far draw per species city-wide + its near pool)
+  const v2m = V2MAP && FT2 && renderer ? Promise.all([loadMap(base), import('./modules/veg2.js')]).then(([d, m]) => (d && m.cityPool7 ? { m, renderer, camera, scene } : null)).catch(() => null) : null;
+  let V2M = null; if (v2m) v2m.then(x => { V2M = x; });
+  const street = streetKit(Q, () => V2M);
   // material swap: glTF material names come from the pipeline (city_ground / city_wall / city_roof / city_vc)
   const prep = (obj, lod, e) => {
     obj.updateMatrixWorld(true);
     const pts = []; obj.traverse(o => { if (o.isPoints && o.material?.name === 'city_treepts') pts.push(o); });
-    pts.forEach((o, k) => { const im = street.trees(o, lod, PITS_ON && e ? e.t.r + ',' + e.t.c + ':' + k : null); o.parent.remove(o); o.geometry.dispose(); if (im) obj.add(im); });
+    pts.forEach((o, k) => { const im = street.trees(o, lod, (PITS_ON || V2MAP) && e ? e.t.r + ',' + e.t.c + ':' + k : null); o.parent.remove(o); o.geometry.dispose(); if (im) obj.add(im); });
     obj.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return;
       const sm = street.mat(o); if (sm) { o.name = 'city-l' + lod; return; }
       const name = o.material?.name, g = o.geometry;
@@ -212,7 +217,7 @@ async function build(scene, { camera, base, mats }) {
     return false; };
   const show = (e) => { const lod = e.cur; hideMask[e.idx] = lod === 2 ? 0 : 1; e.obj.forEach((o, k) => { if (o) o.visible = k === lod; }); };
   const drop = (e, lod) => { const o = e.obj[lod]; if (!o) return; root.remove(o);
-    o.traverse(m => { if (m.isMesh) { if (GR5) lawnSource(m, null, false); m.geometry.dispose(); if (groundMats.has(m.material?.uuid)) { m.material.map?.dispose(); m.material.dispose(); groundMats.delete(m.material.uuid); } } });
+    o.traverse(m => { m.userData?.veg2Release?.();   /* v2map: this tile's trees leave the shared species pools */ if (m.isMesh) { if (GR5) lawnSource(m, null, false); m.geometry.dispose(); if (groundMats.has(m.material?.uuid)) { m.material.map?.dispose(); m.material.dispose(); groundMats.delete(m.material.uuid); } } });
     e.obj[lod] = null; if (!e.obj[0] && !e.obj[1] && e.g4tex) { e.g4tex.dispose(); e.g4tex = null; } };
   let lastP = null;
   const update = () => {
@@ -247,6 +252,7 @@ async function build(scene, { camera, base, mats }) {
         fetchGLB(e.t.files[lod]).then(async g => {
           if (G4 && lod < 2 && e.t.g4 && !e.g4tex) e.g4tex = await g4Tile(B, e.t.g4, window.__cityStats).catch(() => null);
           if (PITS_ON && lod === 0 && pitsReady()) await pitsReady();   // veg-integrate: cityassembler's pit list first (snap trees into pits)
+          if (v2m && lod === 0) await v2m;   // v2map: species map + veg2 before the trees are planted
           const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
     }
@@ -353,7 +359,9 @@ function collisionOf(obj, e, lod) {
 }
 
 // city-4 street kit: shared materials for the LOD0 street layers + instanced trees from the tile's point primitive
-function streetKit(Q) {
+// v2map: tile tree target heights per species (m, × the point's own scale); street pits use pv2 height × the street scale instead
+const TILE_H7 = [null, 8.5, 7.0, 6.0, 8.0, 8.0, 8.5];
+function streetKit(Q, v2mOf = () => null) {
   const off = Q.get('street') === '0', RDD = Q.get('cperf') === '0' ? 1e5 : +(Q.get('rdd') || 300), WDD = Q.get('cperf') === '0' ? 1e5 : 140;
   const worldPos = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vStW;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvStW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -415,20 +423,32 @@ function streetKit(Q) {
     trees(pts, lod, pitId = null) { if (off || Q.get('ctrees') === '0') return null;
       const P = pts.geometry.attributes.position, C = pts.geometry.attributes.color, n = P.count; if (!n) return null;
       // veg-integrate (streetpits.js): world xz of every tree, snapped into the cityassembler 树池 it shares a spot with; tile registered
-      let SXZ = null; if (pitId) { const v0 = new THREE.Vector3(); SXZ = new Float64Array(n * 2);
-        for (let i = 0; i < n; i++) { v0.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld); SXZ[i * 2] = v0.x; SXZ[i * 2 + 1] = v0.z; } snapTile(pitId, SXZ); }
+      const V2M = FT2 && pitId ? v2mOf() : null, SPO = V2M && PITS_ON ? new Int8Array(n).fill(-1) : null;   // v2map: pit species of each snapped tree
+      let SXZ = null; if (pitId && PITS_ON) { const v0 = new THREE.Vector3(); SXZ = new Float64Array(n * 2);
+        for (let i = 0; i < n; i++) { v0.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld); SXZ[i * 2] = v0.x; SXZ[i * 2 + 1] = v0.z; } snapTile(pitId, SXZ, SPO); }
       const at = (v, i) => { v.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld); if (SXZ) { v.x = SXZ[i * 2]; v.z = SXZ[i * 2 + 1]; } return v; };
       if (FT2) {   // det-fartree-1: one impostor instance per tree (6 tris, 1 draw per tile); matrices kept for the near pool
         if (!ftMat) { ftMat = farMaterial(); }
-        const I = impostor(), im = new THREE.InstancedMesh(I.geo, ftMat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
-        const vs = new Float32Array(n);
+        // v2map: species per tree (0 国槐 stays in this tile's impostor mesh; others → veg2 shared pools)
+        let spOf = null, lists = null;
+        if (V2M) { lists = new Map(); const vv = new THREE.Vector3();
+          spOf = (i) => { if (SPO && SPO[i] >= 0) return SPO[i]; at(vv, i); const h = C ? (C.getY(i) * 7.31) % 1 : 0.5; return tileSpeciesAt(vv.x, vv.z, h); }; }   // -1: stands in drawn water → no tree
+        const SP = spOf ? new Int8Array(n) : null; let n0 = n;
+        if (SP) { n0 = 0; for (let i = 0; i < n; i++) { SP[i] = spOf(i); if (SP[i] === 0) n0++; if (SP[i] < 0) V2MAP_STATS.tileInWater++; else V2MAP_STATS.tile[SP[i]]++; } }
+        const I = impostor(), im = new THREE.InstancedMesh(I.geo, ftMat, Math.max(n0, 1)), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+        const vs = new Float32Array(n0); let j = 0;
         for (let i = 0; i < n; i++) { at(v, i);
           const s = C ? C.getX(i) : 1, var_ = C ? C.getY(i) : 0.5, forest = C ? C.getZ(i) > 0.5 : false;
+          if (SP && SP[i] < 0) continue; if (SP && SP[i] !== 0) { let L = lists.get(SP[i]); if (!L) lists.set(SP[i], L = []); L.push([v.x, v.y, v.z, var_ * 6.283, s * (forest ? 1.15 : 1)]); continue; }
           q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
-          M.compose(v, q, sc); im.setMatrixAt(i, M); im.setColorAt(i, farColour(cc, var_).multiplyScalar(forest ? 0.8 : 1)); vs[i] = var_; }
+          M.compose(v, q, sc); im.setMatrixAt(j, M); im.setColorAt(j, farColour(cc, var_).multiplyScalar(forest ? 0.8 : 1)); vs[j] = var_; j++; }
+        im.count = n0;
         im.castShadow = lod === 0; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'city-trees';
-        im.userData.ft = { m: im.instanceMatrix.array, v: vs, n }; im.userData.noAO = true;   // impostor quads out of the GTAO prepass (alpha ignored there → dark boxes on GPU)
-        const g = new THREE.Group(); g.name = 'city-trees'; g.add(im); return g; }
+        im.userData.ft = { m: im.instanceMatrix.array, v: vs, n: n0 }; im.userData.noAO = true;   // impostor quads out of the GTAO prepass (alpha ignored there → dark boxes on GPU)
+        const g = new THREE.Group(); g.name = 'city-trees'; g.add(im);
+        if (lists) for (const [sp, L] of lists) { try { const P7 = V2M.m.cityPool7(sp, { renderer: V2M.renderer, camera: V2M.camera, scene: V2M.scene, targetH: TILE_H7[sp] });
+          if (P7) g.add(P7.pool.cell('tile:' + pitId + ':' + sp, L, P7.scaleMul)); } catch (err) { console.warn('v2map tile species', sp, err); } }
+        return g; }
       const g = new THREE.Group(); g.name = 'city-trees'; const ims = tg.map(geo => new THREE.InstancedMesh(geo, treeMat, n));
       const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
       for (let i = 0; i < n; i++) { at(v, i);
