@@ -9007,11 +9007,11 @@
       "id": "ve.xuesong",
       "zh": "雪松 (Cedrus deodara, 广场/机关前庭/陵园常绿)",
       "category": "树木",
-      "version": "v2",
+      "version": "v3",
       "status": "branch_only",
       "branch": "veg-integrate",
-      "commit": "d034cb2",
-      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.xuesong 槽 (公园组团, mature, 近景 ≤38 m); lab: trees6lab.html?sp=xuesong",
+      "commit": "9c6f603",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.xuesong 槽 (公园组团, mature, 近景 ≤38 m); ?v2cedar=1 = v2 灰蓝绿 (aba1a94); ?veg2=0 = 备份; lab: trees6lab.html?sp=xuesong",
       "live_version": null,
       "sources": [
         {
@@ -9074,9 +9074,15 @@
           "functions": [
             "lab shots"
           ]
+        },
+        {
+          "path": "app/src/modules/vegflags.js",
+          "functions": [
+            "CEDAR_V3"
+          ]
         }
       ],
-      "impl_note": "程序化雪松 v2: young 不变 (v1 轮生圆锥, 像素级一致); mature 改为老雪松\"层台\"形 (xuesongShelf): 少而宽的近水平层 (层距 1.8 m 随高度略减, 20% 额外空隙), 每层 6–9 枝且不对称 (偏斜 + 15% 长枝 + 12% 缺枝), 低层枝端下垂、高层略上扬, 侧枝在外半段最长 (层外缘最满、近干稀); 平展喷枝板卡铺在层上表面, 外缘 2/3 层卡外翻 32–70° 形成层边厚度, 下垂小枝卡只在层缘; 顶部小层一直接到主梢 + 1.4 m 点头主梢; 柔和灰蓝绿 (0x62807a/0x6c8a82/0x78968c, 外缘 0x9cb3a6); 树皮 GLSL 深灰细鳞片; 远景 bakeImpostor 3 卡替身 + coverage-preserving mips (叶/皮按 g/r 区分) + 60±6 m dither",
+      "impl_note": "程序化雪松 v2: young 不变 (v1 轮生圆锥, 像素级一致); mature 改为老雪松\"层台\"形 (xuesongShelf): 少而宽的近水平层 (层距 1.8 m 随高度略减, 20% 额外空隙), 每层 6–9 枝且不对称 (偏斜 + 15% 长枝 + 12% 缺枝), 低层枝端下垂、高层略上扬, 侧枝在外半段最长 (层外缘最满、近干稀); 平展喷枝板卡铺在层上表面, 外缘 2/3 层卡外翻 32–70° 形成层边厚度, 下垂小枝卡只在层缘; 顶部小层一直接到主梢 + 1.4 m 点头主梢; v3 灰绿 (0x618169/0x6b8b73/0x77977f, 外缘 0x9fb49b; v2 为灰蓝绿 0x62807a/0x6c8a82/0x78968c/0x9cb3a6, ?v2cedar=1), 针叶图集笔触去蓝偏 (k [0.96,1,0.95], v2 [0.92,1,1.0]); 树皮 GLSL 深灰细鳞片; 远景 bakeImpostor 3 卡替身 + coverage-preserving mips (叶/皮按 g/r 区分) + 60±6 m dither",
       "tris": {
         "hi": 11614,
         "lo": 6,
@@ -9143,10 +9149,10 @@
       ],
       "lookdev": {
         "shots": [
-          "v2: mature n10, s30, d45 (新侧面机位), s120, a70 (noon); mature bk (dusk); young n10 (回归检查: 近景树像素一致)"
+          "v3: mature n10, d45, s120 (noon) 对比 ?v2cedar=1; 公园 n0park (Colab T4, vi_20261217d)"
         ],
-        "latest_run": "local SwiftShader 2026-12-15 (ws:work/veg-trees6/shots_fix/stats.json), GL 0 / JS 0",
-        "image": "ws:work/veg-trees6/veg_trees6_fix_cmp.jpg (before 1796d5b vs after)"
+        "latest_run": "local SwiftShader 2026-12-17 (ws:work/veg-integrate/lab_park/), GL 0 / JS 0; lab n10 冠层均值色相 162° → 128°, s120 134° → 104°",
+        "image": "ws:work/veg-integrate/lab_park/lab_park_mont.jpg; ws:work/veg-integrate/cmp_park_gpu4.jpg"
       },
       "research": "ws:work/veg-trees6/RESEARCH.md",
       "report": "ws:work/veg-trees6/REPORT.md",
@@ -9157,13 +9163,13 @@
         "mature H15 W9 枝下高 1.2 m DBH 45 cm【估】 (南京中山陵 50 a: 18 m / 93 cm, 运城更干冷)"
       ],
       "gaps": [
-        "未接入场景 (lab only)",
+        "已接入公园 pv2 雪松槽 (veg-integrate); 烈士陵园/机关前庭未接",
         "120 m 低机位侧看层台条带感很强 (近景树在同机位同样如此, 替身与近景一致), 像黎巴嫩雪松多于修长的喜马拉雅雪松",
         "远景替身比近景略偏绿少蓝 (s120 冠层均值 B 38 vs 47)",
         "幼树远景替身因 coverage mips 有轻微变化 (0.4% 像素, 略暗)",
         "无风",
         "阴影用同一几何 (无简化投影体)",
-        "未在真 GPU 上复核"
+        "v3 调色只在 lab (SwiftShader) 与一张 T4 n0park 上核对"
       ],
       "kit_status": "partial",
       "history": [
@@ -9178,6 +9184,12 @@
           "date": "2026-12-15",
           "commit": "d034cb2",
           "what": "veg-trees6 fix: mature 老雪松层台形 (宽平不对称层+层间空隙, 低层枝端下垂, 顶部小层+点头主梢, 柔和灰蓝绿), 11,614 tris; 远景 coverage mips + 增益 [0.80, 0.68] (实测 s120 远/近); young 不变 · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-17",
+          "commit": "9c6f603",
+          "what": "veg-integrate 公园调色: n0park 里雪松偏蓝 → mature 色板从 ~164° 灰蓝绿转到 ~135° 灰绿 (明度/饱和度不变, 外缘新梢偏黄绿), 针叶图集去蓝偏; 几何/面数/draws 不变; ?v2cedar=1 = v2"
         }
       ],
       "next": "用户审片后: 接入烈士陵园/机关前庭 (flag); 如需更修长的喜马拉雅雪松感可再减层宽/增层数; 补 L1 中景",
@@ -9636,11 +9648,11 @@
       "id": "ve.topiary_ball",
       "zh": "造型球(红叶石楠球/金叶女贞球/大叶黄杨毛球)",
       "category": "树木",
-      "version": "v1",
+      "version": "v2",
       "status": "branch_only",
       "branch": "veg-integrate",
-      "commit": "16fca46",
-      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.hongye_shinan / ve.jinsen_nvzhen 单丛 (钟楼花盆 + 公园): 红叶石楠球 / 金叶女贞球, 实例化 (每种 3 draws); lab: topiarylab.html",
+      "commit": "9c6f603",
+      "flag": "veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.hongye_shinan / ve.jinsen_nvzhen 单丛 (钟楼花盆 + 公园): 红叶石楠球 / 金叶女贞球, 实例化 (每种 3 draws); ?v2topi=1 = v1 暗色 (aba1a94); ?veg2=0 = 备份; lab: topiarylab.html",
       "live_version": "v1",
       "sources": [
         {
@@ -9655,6 +9667,12 @@
           "functions": [
             "leafAtlas",
             "SPECIES"
+          ]
+        },
+        {
+          "path": "app/src/modules/vegflags.js",
+          "functions": [
+            "TOPI_V2"
           ]
         }
       ],
@@ -9705,14 +9723,10 @@
       ],
       "lookdev": {
         "shots": [
-          "topiarylab 2m",
-          "15m",
-          "80m",
-          "macro",
-          "dusk"
+          "topiarylab 15m / 15m farall=1 / 2m (noon) 对比 ?v2topi=1; 公园 n0park (Colab T4, vi_20261217d)"
         ],
-        "latest_run": "local SwiftShader 2026-12-14",
-        "image": "ws:work/veg-kit-3/veg_kit3_balls.jpg"
+        "latest_run": "local SwiftShader 2026-12-17 (ws:work/veg-integrate/lab_park/r5, r6), GL 0",
+        "image": "ws:work/veg-integrate/lab_park/lab_park_mont.jpg; ws:work/veg-integrate/cmp_park_gpu4.jpg"
       },
       "research": "ws:work/veg-kit-3/RESEARCH.md",
       "report": "ws:work/veg-kit-3/REPORT.md",
@@ -9721,9 +9735,9 @@
         "常见要求: 高≈冠幅, 球形饱满, 不脱脚, 落地起蓬"
       ],
       "gaps": [
-        "每球 2 draws, 接入场景前需合批成 InstancedMesh",
-        "35 m LOD 切换略跳色",
-        "未接入场景"
+        "已接入 (veg-integrate 实例化, 每种 3 draws)",
+        "35 m LOD 切换: lab 中 v2 远景椭球比近景壳略亮略饱和",
+        "v2 调色只在 lab (SwiftShader) 与一张 T4 n0park 上核对"
       ],
       "kit_status": "partial",
       "history": [
@@ -9732,9 +9746,16 @@
           "date": "2026-12-14",
           "commit": "16fca46",
           "what": "新建: hedge3 枝叶壳 + 球形, 3 种, lab · 2026-12-15 veg-integrate: 合入 feat/wave1-3-hero-buildings-release c4dc15f, ?veg2 默认开 (替换 pv2 槽 / yctex 卡), ?veg2=0 = 备份分支 pv2 行为 (版本号不变)"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-17",
+          "commit": "9c6f603",
+          "what": "veg-integrate 公园调色: n0park 里造型球太暗 → 球专用夏季叶色 + 浅 AO + 远景椭球提亮; 几何/面数不变; ?v2topi=1 = v1"
         }
       ],
-      "next": "用户确认后合批并接入公园/路口节点 (flag)"
+      "next": "用户确认后合批并接入公园/路口节点 (flag)",
+      "impl_note": "v2: 球专用夏季叶色 LEAF_V2 (红叶石楠 0x557a30/0x648a38/0x4a6c2a, 大叶黄杨 0x46742f/0x548437/0x3e6829, 金叶女贞略提亮; 绿篱 hedge3 SPECIES 不变), 壳层 AO 变浅 (深度 0.4→0.28, 底 0.66→0.8), 木质核略亮, 远景椭球 0.21→0.27 × 叶色均值、饱和 +0.25; ?v2topi=1 = v1"
     },
     {
       "id": "ve.jianpeng",
