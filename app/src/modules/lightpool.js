@@ -25,11 +25,17 @@
 // the lamp light reaching its base, E0 · h² / D² summed over the lamps within reach, and the mean direction to them (small static
 // meshes — street-kit chunks, walls — get it per vertex, vertical faces only); lighting.js
 // adds albedo × that × (0.25 + 0.75 N·L) at night (Unity light probes in spirit: one sample per object, no per-pixel lamp loop).
+// look-4: pools blend with MAX (overlaps never sum), a tighter street / lantern beam (BEAM), wall-lamp pools reach 3 h from the
+// wall, and props that share a geometry get their own geometry object so their lamp light is their own (bollard_night).
 // ?lpool=0 off
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 export const LPOOL_ON = Q.get('lpool') !== '0';
+// look-4: wall-lamp pool reach (× mount height, total quad size) and the street / lantern beam: ρ = d / (h / BEAM), so the pool
+// falls to half its peak at 0.35 h (was 0.77 h) — f1eye_night stood inside one 30 m pool that filled the whole walk as an even
+// grey sheet; with the tighter beam each lamp reads as its own pool with dark ground between (Colab sweep 1 / 1.6 / 2.2, kept 2.2)
+const WALLP = 6, BEAM = 2.2;
 const STRENGTH = 0.12, RHO_G = 0.2;   // pool peak (display-referred radiance under the head); ground albedo it stands for 【估】
 export const LAMP_LED = new THREE.Color(1.0, 0.95, 0.88), LAMP_WARM = new THREE.Color(1.0, 0.74, 0.45);   // linear
 // night × exposure factor for the prop term (lighting.js reads it); 0 by day
@@ -42,10 +48,13 @@ const heads = new Set();
 const mat = new THREE.ShaderMaterial({
   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uI: { value: 0 } }]),
   vertexShader: `
-    varying vec2 vP; varying vec3 vK;
+    varying vec2 vP, vR; varying vec3 vK;
     #include <fog_pars_vertex>
     void main() {
       vP = uv * 2.0 - 1.0;
+      // look-4: ρ = distance / mount height from the instance's own axes: |col0| = across size, |col2| = along size, |col1| = h
+      // (the quad is flat, so the normal column's length moves nothing); the cut-off luminaire throws ÷0.9 across, ÷1.25 along
+      vR = vP * 0.5 * vec2( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 2 ].xyz ) ) / ( length( instanceMatrix[ 1 ].xyz ) * vec2( 0.9, 1.25 ) );
       #ifdef USE_INSTANCING_COLOR
         vK = instanceColor;
       #else
@@ -59,13 +68,12 @@ const mat = new THREE.ShaderMaterial({
       #include <fog_vertex>
     }`,
   fragmentShader: `
-    uniform float uI; varying vec2 vP; varying vec3 vK;
+    uniform float uI; varying vec2 vP, vR; varying vec3 vK;
     #include <fog_pars_fragment>
     void main() {
       float r2 = dot( vP, vP );
       if ( r2 >= 1.0 ) discard;
-      // vP: ±1 = ±1.15 h across, ±1.6 h along (quad 2.3 h × 3.2 h); ρ = d / h with the luminaire's along-road throw
-      vec2 rho = vP * vec2( 1.15 / 0.9, 1.6 / 1.25 );
+      vec2 rho = vR;
       float w = 1.0 - r2 * r2, f = pow( 1.0 + dot( rho, rho ), -1.5 ) * w * w;
       float T = 1.0;
       #ifdef USE_FOG
@@ -80,7 +88,9 @@ const mat = new THREE.ShaderMaterial({
     }`,
   fog: true, transparent: true, depthWrite: false, depthTest: true,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-  blending: THREE.AdditiveBlending,
+  // look-4: MAX instead of additive — where pools overlap the ground takes the brighter one, never their sum (the summed
+  // overlaps were what turned a row of lanterns into one sheet); the night ground under them is ~0, so max ≈ add elsewhere
+  blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendEquationAlpha: THREE.MaxEquation,
 });
 mat.toneMapped = true;
 
@@ -90,9 +100,9 @@ function rebuild() {
   const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);   // local x = across, local z = along, local y = quad normal
   mesh = new THREE.InstancedMesh(g, mat, pending.length);
   const M = new THREE.Matrix4(), c = new THREE.Color();
-  pending.forEach(([x, y, z, ax, ay, az, nx, ny, nz, la, lc, r, gg, b], i) => {
+  pending.forEach(([x, y, z, ax, ay, az, nx, ny, nz, la, lc, r, gg, b, h], i) => {
     const cx = ny * az - nz * ay, cy = nz * ax - nx * az, cz = nx * ay - ny * ax;   // across = normal × along (right-handed: the quad's front faces its normal)
-    M.set(cx * lc, nx, ax * la, x, cy * lc, ny, ay * la, y, cz * lc, nz, az * la, z, 0, 0, 0, 1);
+    M.set(cx * lc, nx * h, ax * la, x, cy * lc, ny * h, ay * la, y, cz * lc, nz * h, az * la, z, 0, 0, 0, 1);   // |normal column| = h (look-4)
     mesh.setMatrixAt(i, M); mesh.setColorAt(i, c.setRGB(r, gg, b));
   });
   mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -116,12 +126,15 @@ export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, doubl
     const px = x + s * dx * reach, pz = z + s * dz * reach;
     // look-3: the same lamp registered twice (street kit + city lamp layers on one pole) doubled its pool → skip a head within 3 m of one already here
     const hk = Math.round(px / 3) + ',' + Math.round(pz / 3); if (heads.has(hk)) continue; heads.add(hk);
-    pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b]);
+    // look-4: a wall lamp's pool reaches 3 h out from its wall (was 1.15 h — street_night yards stayed black past 4 m); the half
+    // behind the head lies under the building and never shows. Street / garden lamps keep 3.2 h × 2.3 h.
+    if (wall) pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, WALLP * h, WALLP * h, r, g, b, h]);
+    else pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / BEAM]);
     lamps.push([px, y + h, pz, h, r, g, b]);
   }
   // wash on the wall: vertical quad 0.05 m out, centred 1 m under the head, 2.3 h wide × 2.0 h tall, "along" = up
   lastAdd = Date.now();
-  if (wall) pending.push([x + dx * 0.05, y + h - 1.0, z + dz * 0.05, 0, 1, 0, dx, 0, dz, 2.0 * h, 2.3 * h, r * 0.7, g * 0.7, b * 0.7]);
+  if (wall) pending.push([x + dx * 0.05, y + h - 1.0, z + dz * 0.05, 0, 1, 0, dx, 0, dz, 2.0 * h, 2.3 * h, r * 0.7, g * 0.7, b * 0.7, h]);
   schedule();
 }
 
@@ -136,7 +149,21 @@ const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
 const _n = new THREE.Vector3(), _nm = new THREE.Matrix3();
 // instanced: one sample per instance (its base + 0.5 m); plain mesh (street-kit chunks, walls ≤ 800 m across): one per vertex, 0 on
 // surfaces facing up (the ground already gets the pool quad: no double light)
+// look-4 · bollard_night: FurnKit chunks share one geometry per part, so every chunk's per-instance aLampL overwrote the same
+// geometry (the last chunk won, every other bollard read another chunk's light → black). A mesh that shares its geometry gets
+// its own geometry object over the same vertex buffers (no copy) before its lamp attributes are set.
+const geoOwner = new WeakMap();
+function ownGeometry(o) {
+  const s = o.geometry, own = geoOwner.get(s);
+  if (!own) { geoOwner.set(s, o); return s; }
+  if (own === o) return s;
+  const g = new THREE.BufferGeometry(); g.setIndex(s.index);
+  for (const k in s.attributes) if (k !== 'aLampL' && k !== 'aLampD') g.setAttribute(k, s.attributes[k]);
+  g.groups = s.groups.slice(); g.drawRange = { ...s.drawRange }; g.boundingBox = s.boundingBox; g.boundingSphere = s.boundingSphere; g.userData = s.userData;
+  o.geometry = g; geoOwner.set(g, o); return g;
+}
 function lightMesh(im) {
+  ownGeometry(im);
   const inst = !!im.isInstancedMesh, pos = im.geometry.attributes.position, nrm = im.geometry.attributes.normal, n = inst ? im.count : pos.count;
   const A = new Float32Array(4 * n), D = new Float32Array(3 * n); let any = 0;
   im.updateWorldMatrix(true, false); if (!inst) _nm.getNormalMatrix(im.matrixWorld);
@@ -154,7 +181,7 @@ function lightMesh(im) {
     if (er + eg + eb > 1e-4) any++;
     A[4 * i] = er; A[4 * i + 1] = eg; A[4 * i + 2] = eb; A[4 * i + 3] = 1; D[3 * i] = lx; D[3 * i + 1] = ly; D[3 * i + 2] = lz;
   }
-  if (!any) return;   // nothing within reach: no attribute (the shader reads 0)
+  if (!any) { im.geometry.deleteAttribute('aLampL'); im.geometry.deleteAttribute('aLampD'); return; }   // nothing within reach: no attribute (the shader reads 0)
   im.geometry.setAttribute('aLampL', inst ? new THREE.InstancedBufferAttribute(A, 4) : new THREE.BufferAttribute(A, 4));
   im.geometry.setAttribute('aLampD', inst ? new THREE.InstancedBufferAttribute(D, 3) : new THREE.BufferAttribute(D, 3));
   propStats.meshes++; propStats.lit += any;

@@ -134,9 +134,15 @@ export function gtaoDistance(ao, camera) {
   ao._overrideVisibility = function () { prev(); cp.setFromMatrixPosition(camera.matrixWorld); const cache = this._visibilityCache;
     // look-3: far land (userData.aoKeep: 中条山 face / far backdrop / 30 m ridge) stays in the prepass — AtmoGrade reads this depth to
     // exempt far land from the noon grade, and without it every face tile beyond D was graded grey (causeway_noon colour blocks)
+    // look-4: that kept far land cost +2.5 M prepass tris on PC (look-3 17.3 → 19.8 M) → a mesh with userData.aoGeo (the face tiles'
+    // half-resolution copy, saltlake.js) draws that coarser copy in the prepass only; the grade's far-land test needs depth, not detail
+    const sw = this._aoGeoSwap = [];
+    this.scene.traverse(o => { if (o.visible && o.isMesh && o.userData.aoGeo) { sw.push([o, o.geometry]); o.geometry = o.userData.aoGeo; } });
     this.scene.traverse(o => { if (!o.visible || !(o.isMesh) || o.userData.aoKeep) return; const g = o.geometry; let r;
       if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere); }
       sp.applyMatrix4(o.matrixWorld); if (cp.distanceTo(sp.center) - sp.radius > D) { o.visible = false; cache.push(o); } }); };
+  const rest = ao._restoreVisibility.bind(ao);
+  ao._restoreVisibility = function () { rest(); for (const [o, g] of this._aoGeoSwap || []) o.geometry = g; this._aoGeoSwap = null; };
 }
 
 // city-5 perf · shadow proxies (?shp=0 off, ?shp=<cell m>, default 200): at the spawn the 2 CSM cascades drew 275 calls —

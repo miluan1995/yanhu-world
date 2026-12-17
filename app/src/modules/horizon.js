@@ -48,12 +48,28 @@ export function horizonMaps(H, nx, nz, step) {
   return { hz, nrm, svf };
 }
 
-// packs into three RGBA8 arrays: A = horizon k 0–3, B = k 4–7 (angle 0…90° → 0…255, below-horizontal → 0), C = normal x/z, svf, 255
-export function packHorizon({ hz, nrm, svf }, N) {
+// look-4 (work/look-4/RESEARCH.md A4, Ghost Recon Wildlands GDC 2017: material rules from slope, height, curvature and a water
+// flow map) · D8 flow accumulation: every cell passes its own area plus everything it received to its steepest downhill
+// neighbour (cells visited highest first). Returns the number of cells draining through each cell (1 = a crest / divide, large =
+// a gully floor). Flats and pits keep what they got. O(N log N) for the sort, once at load.
+export function flowAccum(H, nx, nz) {
+  const N = nx * nz, ord = new Uint32Array(N), acc = new Float32Array(N).fill(1);
+  for (let c = 0; c < N; c++) ord[c] = c;
+  ord.sort((a, b) => H[b] - H[a]);
+  for (let q = 0; q < N; q++) { const c = ord[q], i = (c / nx) | 0, j = c - i * nx, h = H[c]; let best = -1, bs = 0;
+    for (let k = 0; k < 8; k++) { const [dj, di] = HZ_DIRS[k], a = i + di, b = j + dj; if (a < 0 || a >= nz || b < 0 || b >= nx) continue;
+      const s = (h - H[a * nx + b]) / (k & 1 ? Math.SQRT2 : 1); if (s > bs) { bs = s; best = a * nx + b; } }
+    if (best >= 0) acc[best] += acc[c]; }
+  return acc;
+}
+
+// packs into three RGBA8 arrays: A = horizon k 0–3, B = k 4–7 (angle 0…90° → 0…255, below-horizontal → 0), C = normal x/z, svf,
+// flow (look-4: log2 of the D8 accumulation / 16, so 1 cell → 0, 65 k cells → 255; 255 when no flow map is given)
+export function packHorizon({ hz, nrm, svf }, N, flow = null) {
   const A = new Uint8Array(4 * N), B = new Uint8Array(4 * N), C = new Uint8Array(4 * N), q = (h) => Math.round(Math.min(Math.max(h / (Math.PI / 2), 0), 1) * 255);
   for (let c = 0; c < N; c++) {
     for (let k = 0; k < 4; k++) { A[4 * c + k] = q(hz[k * N + c]); B[4 * c + k] = q(hz[(k + 4) * N + c]); }
-    C[4 * c] = Math.round((nrm[3 * c] * 0.5 + 0.5) * 255); C[4 * c + 1] = Math.round((nrm[3 * c + 2] * 0.5 + 0.5) * 255); C[4 * c + 2] = Math.round(svf[c] * 255); C[4 * c + 3] = 255;
+    C[4 * c] = Math.round((nrm[3 * c] * 0.5 + 0.5) * 255); C[4 * c + 1] = Math.round((nrm[3 * c + 2] * 0.5 + 0.5) * 255); C[4 * c + 2] = Math.round(svf[c] * 255); C[4 * c + 3] = flow ? Math.round(Math.min(Math.log2(flow[c]) / 16, 1) * 255) : 255;
   }
   return { A, B, C };
 }

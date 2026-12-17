@@ -160,7 +160,10 @@ if (HFOG > 0) {
 // (Henyey-Greenstein-like pow(cosθ, g), sun colour × ?ascat=) so the haze in the sun's direction is warmer and brighter.
 // Display grade after it: AtmoGradeShader (split-tone, hue-selective saturation, levels) — own code.
 export const ATMO_ON = SL && QS.get('atmo') !== '0';
-const FARHUE = new THREE.Color(0.0094, 0.288, 0.443), VHUE = 0.6;   // look-3: haze takes 60% of the photo's far-range hue (luminance .24)
+// look-3: haze takes the photo's far-range hue (luminance .24); look-4 (RESEARCH.md A1, runevision 2025: mid-distance air is deep
+// blue, not the pale horizon colour): 60 % → 100 % — the horizon's grey in the in-scatter was the far range's red floor
+const FARHUE = new THREE.Color(0.0094, 0.288, 0.443), VHUE = 1;
+const NEV = 3;   // look-4: night exposure compensation, stops at sun −10° (exposure() below)
 export const ATMO = { on: ATMO_ON, horizon: { value: new THREE.Color(0.6, 0.65, 0.7) }, farTint: { value: new THREE.Color(0.24, 0.27, 0.28) },
   sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunScat: { value: new THREE.Color(0, 0, 0) }, scatG: { value: +(QS.get('ascatg') ?? 6) },
   scat: +(QS.get('ascat') ?? 0.35), farMix: +(QS.get('afarmix') ?? 1), mist: +(QS.get('amist') ?? 0.14) };
@@ -523,6 +526,12 @@ export class Lighting {
     const E0 = SUN_I * Math.sin(Math.PI / 3) + lum(skyAt(60).sky) * K;   // noon-ish reference
     const Eeff = Math.pow(E, 0.55) * Math.pow(E0, 0.45);   // pass-1: 0.75 → 0.55, dusk exposure 19.8 → 7.9 (darker, like the photos)
     this.exposure = Math.min(EXPO * Math.PI / Eeff, 40);   // pass-1: 0.62 → 0.72 (noon frames read dark vs photos); r2: EXPO (sl 1.0)
+    // look-4 (work/look-4/RESEARCH.md B1–B2: FC5 / AC Unity / WD2 exposure-compensation curve, Narkowicz 2016 / Krawczyk 2005 key
+    // value): a dark scene must come out darker. The partial adaptation above still lifts a −12° night sky ×40 (the cap) — sky,
+    // clouds and every sky-lit surface came out as a flat grey sheet (f1eye_night). Below the sun's −2° the metered exposure is
+    // compensated down by NEV stops at −10°; lamps / windows / pools are display-referred (lampK = 1.2 / exposure) and keep their
+    // brightness, so each pool now stands out of a dark ground.
+    this.exposure *= Math.pow(2, -NEV * THREE.MathUtils.smoothstep(-el, 2, 10));
     this.renderer.toneMappingExposure = this.exposure;
     this.lampK = 1.2 / this.exposure;   // artificial lights/emissives are display-referred: tuned at exposure ≈1.2 【估】
     // fog

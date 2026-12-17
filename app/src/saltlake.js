@@ -19,7 +19,7 @@ import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftC
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL, RD3, RD3U, rd3Wetness, rd3HeadGLSL, rd3SurfaceGLSL, rd3MarksGLSL, rd3RoughGLSL, rd3NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
 import { RD5 as RD5Q, makeRd5Tile, rd5HeadGLSL, rd5SurfaceGLSL, rd5RoughGLSL } from './modules/roadtile.js';   // det-road-1b: ?rd5=1 asphalt tile (default off)
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
-import { horizonMaps, packHorizon } from './modules/horizon.js';   // look-3: 中条山 horizon maps (sun shadow, sky-view, per-pixel normals)
+import { horizonMaps, packHorizon, flowAccum } from './modules/horizon.js';   // look-3: 中条山 horizon maps (sun shadow, sky-view, per-pixel normals)
 import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?vgr foliage grade
 import { GR2, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
@@ -592,7 +592,9 @@ async function build(scene, ctx) {
     // look-3: the band colours are fitted so the RENDERED causeway_noon range (after haze, grade, tone map) matches the photo's bands
     // (v04_003 / 屿境 stills, work/look-3/bands.py: upper 13/98/120, mid 16/91/112, foot 81/127/137, ridge 144/168/172, gully
     // 6/70/94 sRGB) — fitted on Colab L4 renders (work/look-3/REPORT.md), not picked as shader inputs.
-    const MZC = { up: '003246', mid: '012938', foot: '3a6d72', lime: 'b6b3ae', gul: '002144' };   // fit: work/look-3/fit2.json
+    // look-4: refit on Colab T4 renders (work/look-4/REPORT.md): predict4.py start (up 004158, mid 001e2f, gul 00235c) rendered
+    // upper 17/74/92 (too dark), mid 47/100/115, gully 12/59/75 → up ×2, mid ×0.85, gully ×1.6 in linear
+    const MZC = { up: '005b7a', mid: '001b2b', foot: '45737a', lime: 'b6b3ae', gul: '002e73' };
     const MZH = (hx) => { const c = lin('#' + hx); return new THREE.Vector3(c.r, c.g, c.b); };
     const MZ = { b: 5, det: 0.2, u: new THREE.Vector4(250, 450, 520, 760), ref: 0.05,
       up: MZH(MZC.up), mid: MZH(MZC.mid), foot: MZH(MZC.foot), lime: MZH(MZC.lime), gul: MZH(MZC.gul) };
@@ -609,7 +611,7 @@ async function build(scene, ctx) {
       { sh.uniforms.uFalb = { value: FALB }; sh.uniforms.uFsat = { value: FSAT }; sh.uniforms.uFtint = { value: FTINT || new THREE.Vector3(1, 1, 1) };
         sh.uniforms.uMzB = { value: MZ.b }; sh.uniforms.uMzDet = { value: MZ.det }; sh.uniforms.uMzU = { value: MZ.u }; sh.uniforms.uMzRef = { value: MZ.ref };
         sh.uniforms.uMzUp = { value: MZ.up }; sh.uniforms.uMzMid = { value: MZ.mid }; sh.uniforms.uMzFoot = { value: MZ.foot }; sh.uniforms.uMzLime = { value: MZ.lime }; sh.uniforms.uMzGul = { value: MZ.gul };
-        sh.fragmentShader = 'uniform float uFalb, uFsat, uLk, uMzB, uMzDet, uMzRef; uniform vec4 uMzU; uniform vec3 uFtint, uMzUp, uMzMid, uMzFoot, uMzLime, uMzGul;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk);\n#ifdef YH_HFOG\n { float e = vFogY - (' + WL.toFixed(2) + '), dV = length(vViewPosition), lM = uMzRef;\n#ifdef USE_MAP\n { vec3 t = texture2D(map, vMapUv, uMzB).rgb; float tl = dot(t, vec3(0.2126, 0.7152, 0.0722)); lM = dot(max(mix(vec3(tl), t, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk), vec3(0.2126, 0.7152, 0.0722)) * mix(1.0, uFalb, uLk); }\n#endif\n float r = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(lM, 1e-4), 0.15, 6.0), md = smoothstep(uMzU.x, uMzU.y, e), up = smoothstep(uMzU.z, uMzU.w, e), kd = mix(1.0, uMzDet, smoothstep(4000.0, 16000.0, dV)), rk = pow(r, kd);\n vec3 col = mix(mix(uMzFoot, uMzMid, md), uMzUp, up) * sqrt(clamp(lM / uMzRef, 0.4, 2.0)) * rk;\n col = mix(col, uMzLime, smoothstep(1.25, 2.4, r) * (1.0 - 0.75 * md) * (0.35 + 0.65 * kd));\n col = mix(col, uMzGul * rk * 1.6, smoothstep(0.75, 0.3, r) * (1.0 - up) * 0.5);\n diffuseColor.rgb = mix(diffuseColor.rgb, col, smoothstep(60.0, 160.0, e)); }\n#endif\n' + (SLV1 ? '\nif (vHoleY > ' + (WL + 16).toFixed(2) + ') { vec2 p95 = vHoleXZ / 95.0, p22 = vHoleXZ / 22.0; float n95 = fract(sin(dot(floor(p95), vec2(127.1, 311.7))) * 43758.5453); float n22 = fract(sin(dot(floor(p22), vec2(269.5, 183.3))) * 43758.5453); float br = (n95 - 0.5) * 0.28 + (n22 - 0.5) * 0.36; float foot = 1.0 - smoothstep(' + (WL + 16).toFixed(2) + ', ' + (WL + 76).toFixed(2) + ', vHoleY); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + br * 0.55), vec3(0.42, 0.50, 0.51), foot * 0.14); }' : '') + ' }\n#endif'); }
+        sh.fragmentShader = 'uniform float uFalb, uFsat, uLk, uMzB, uMzDet, uMzRef; uniform vec4 uMzU; uniform vec3 uFtint, uMzUp, uMzMid, uMzFoot, uMzLime, uMzGul;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk);\n#ifdef YH_HFOG\n { float e = vFogY - (' + WL.toFixed(2) + '), dV = length(vViewPosition), lM = uMzRef;\n#ifdef USE_MAP\n { vec3 t = texture2D(map, vMapUv, uMzB).rgb; float tl = dot(t, vec3(0.2126, 0.7152, 0.0722)); lM = dot(max(mix(vec3(tl), t, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk), vec3(0.2126, 0.7152, 0.0722)) * mix(1.0, uFalb, uLk); }\n#endif\n float r = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(lM, 1e-4), 0.15, 6.0), md = smoothstep(uMzU.x, uMzU.y, e), up = smoothstep(uMzU.z, uMzU.w, e), kd = mix(1.0, uMzDet, smoothstep(4000.0, 16000.0, dV)), rk = pow(r, kd);\n vec3 col = mix(mix(uMzFoot, uMzMid, md), uMzUp, up) * sqrt(clamp(lM / uMzRef, 0.4, 2.0)) * rk;\n col = mix(col, uMzLime, smoothstep(1.4, 2.6, r) * (1.0 - md) * (0.35 + 0.65 * kd));\n col = mix(col, uMzGul * rk * 1.6, smoothstep(0.75, 0.3, r) * (1.0 - up) * 0.5);\n diffuseColor.rgb = mix(diffuseColor.rgb, col, smoothstep(60.0, 160.0, e)); }\n#endif\n' + (SLV1 ? '\nif (vHoleY > ' + (WL + 16).toFixed(2) + ') { vec2 p95 = vHoleXZ / 95.0, p22 = vHoleXZ / 22.0; float n95 = fract(sin(dot(floor(p95), vec2(127.1, 311.7))) * 43758.5453); float n22 = fract(sin(dot(floor(p22), vec2(269.5, 183.3))) * 43758.5453); float br = (n95 - 0.5) * 0.28 + (n22 - 0.5) * 0.36; float foot = 1.0 - smoothstep(' + (WL + 16).toFixed(2) + ', ' + (WL + 76).toFixed(2) + ', vHoleY); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + br * 0.55), vec3(0.42, 0.50, 0.51), foot * 0.14); }' : '') + ' }\n#endif'); }
       sh.vertexShader = 'varying vec2 vHoleXZ;' + (SLV1 ? ' varying float vHoleY;' : '') + '\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vec4 hwW = modelMatrix * hw; vHoleXZ = hwW.xz;' + (SLV1 ? ' vHoleY = hwW.y;' : '') + ' }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 32; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n for ( int k = 0; k < 2; k++ ) { vec4 r = uRidge[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 16; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
       sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;' + (SLV1 ? ' varying float vHoleY;' : '') + '\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + '#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n' + S2_POST + '#endif'); };
@@ -663,7 +665,7 @@ async function build(scene, ctx) {
       // look-3 (work/look-3/RESEARCH.md A): horizon maps of the final face heights (modules/horizon.js) → three RGBA8 textures on
       // the face grid: 8 horizon angles (sun shadow), world normal x/z + sky-view factor. ~0.3–0.6 s once at load; 0 network bytes;
       // 3 × 961 × 748 × 4 B ≈ 8.6 MB of texture memory.
-      const HZ = (() => { const N = gnx * gnz, pk = packHorizon(horizonMaps(GH, gnx, gnz, gs), N), mk = (d) => { const t = new THREE.DataTexture(d, gnx, gnz, THREE.RGBAFormat, THREE.UnsignedByteType);
+      const HZ = (() => { const N = gnx * gnz, pk = packHorizon(horizonMaps(GH, gnx, gnz, gs), N, flowAccum(GH, gnx, gnz)), mk = (d) => { const t = new THREE.DataTexture(d, gnx, gnz, THREE.RGBAFormat, THREE.UnsignedByteType);
         t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
         return { A: mk(pk.A), B: mk(pk.B), C: mk(pk.C), g: new THREE.Vector4(face.x0 - gs / 2, face.z0 - gs / 2, 1 / (gnx * gs), 1 / (gnz * gs)) }; })();
       const fchunk = (i0, j0, n, S, nj = n) => {
@@ -680,6 +682,13 @@ async function build(scene, ctx) {
         skirt(J.map(j => [I[0], j])); skirt(J.map(j => [I[I.length - 1], j])); skirt(I.map(i => [i, J[0]])); skirt(I.map(i => [i, J[W - 1]]));
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g; };
+      // look-4 erosion detail (wavelength m, slope amplitude; 2π·a/λ with a ≈ 3.5 / 1.6 m, RMS ≤ 3 m: realistic-terrain-webgl §1.8),
+      // albedo swing of the gully pattern (ridge +, gully −) and the gully-floor darkening by flow (photo gully 6/70/94 vs mid 16/91/112) 【估】
+      // spec: forest-covered range — look-4 round 1 showed a neutral floor that does not follow albedo (red 40 → 38 sRGB at albedo ×0.5,
+      // photo 13): the default 4 % specular of a roughness-1 surface under the noon sun and sky is as bright as the dark canopy's
+      // diffuse; a canopy hides most of its leaves' specular in its own shadows → ×SPEC on the face's specular 【估】. Checked on
+      // Colab: spec 1 → upper band red 41 sRGB, spec 0.25 → 17 (photo 13)
+      const ER = { w0: 90, w1: 45, s0: 0.25, s1: 0.22, alb: 0.16, flow: 0.7, spec: 0.25 };
       const facm = new THREE.MeshStandardMaterial({ map: ftex, roughness: 1 });
       const fmOBC = fm.onBeforeCompile;   // captured now: the yhProbe guard below wraps fm later (calling it here prepended the guard twice)
       // look-2: the macro/detail zones (fm block above) replace r8's facek luminance expansion. look-3: per-pixel shading from the
@@ -690,26 +699,43 @@ async function build(scene, ctx) {
       facm.onBeforeCompile = (sh) => { fmOBC(sh);
         Object.assign(sh.uniforms, { uHzA: { value: HZ.A }, uHzB: { value: HZ.B }, uHzC: { value: HZ.C }, uHzG: { value: HZ.g }, uHzSun: hzSun });
         sh.fragmentShader = 'uniform sampler2D uHzA, uHzB, uHzC; uniform vec4 uHzG; uniform vec3 uHzSun;\n' + sh.fragmentShader
-          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 hzUv = (vHoleXZ - uHzG.xy) * uHzG.zw; vec4 hzC = texture2D(uHzC, hzUv);\n{ vec2 nxz = hzC.xy * 2.0 - 1.0; vec3 nW = vec3(nxz.x, sqrt(max(1.0 - dot(nxz, nxz), 0.0)), nxz.y); normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 hzUv = (vHoleXZ - uHzG.xy) * uHzG.zw; vec4 hzC = texture2D(uHzC, hzUv);\n'
+            + '{ vec2 nxz = hzC.xy * 2.0 - 1.0; vec3 nW = vec3(nxz.x, sqrt(max(1.0 - dot(nxz, nxz), 0.0)), nxz.y);\n'
+            // look-4: sub-DEM erosion detail (RESEARCH.md A3, runevision 2026 method, own code): two octaves of gully stripes along
+            // the slope, slope added to the 30 m normal only (never the silhouette), faded where the slope → 0 (peaks, valley floors)
+            // and when an octave's wavelength drops under ~6 px (no shimmer); flow map (C.a, A4) darkens gully floors.
+            + ' vec2 g = -nW.xz / max(nW.y, 0.2), gs = g; float fp = max(length(fwidth(vHoleXZ)), 1e-3), e = 0.0;\n'
+            + ' for (int o = 0; o < 2; o++) { float wl = o == 0 ? ' + ER.w0.toFixed(1) + ' : ' + ER.w1.toFixed(1) + ', S = o == 0 ? ' + ER.s0.toFixed(3) + ' : ' + ER.s1.toFixed(3) + ';\n'
+            + '  float sl = length(gs), m = 1.0 - (1.0 - min(sl / 0.35, 1.0)) * (1.0 - min(sl / 0.35, 1.0)), k = clamp(wl / fp / 3.0 - 1.0, 0.0, 1.0) * m; if (k <= 0.0) continue;\n'
+            + '  vec2 dir = gs / max(sl, 1e-4), pr = vec2(-dir.y, dir.x), q = vHoleXZ / wl, c = floor(q), f = q - c, sc = vec2(0.0); float ws = 0.0;\n'
+            + '  for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { vec2 ob = vec2(float(a), float(b)), hp = fract(sin(vec2(dot(c + ob, vec2(127.1, 311.7)), dot(c + ob, vec2(269.5, 183.3)))) * 43758.5453), d = f - ob - hp;\n'
+            + '   float w = exp(-2.0 * dot(d, d)), ph = dot(d, pr) * 6.2831853; sc += w * vec2(cos(ph), sin(ph)); ws += w; }\n'
+            + '  sc /= ws; float sll = length(sc); sc *= min(2.0 * sll, 1.0) / max(sll, 1e-4);\n'
+            + '  g -= sc.y * S * k * pr; gs -= sign(sc.y) * S * k * pr; e += sc.x * k * (o == 0 ? 0.6 : 0.4); }\n'
+            + ' nW = normalize(vec3(-g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);\n'
+            + ' diffuseColor.rgb *= (1.0 + ' + ER.alb.toFixed(3) + ' * e) * mix(1.0, ' + ER.flow.toFixed(3) + ', smoothstep(0.35, 0.7, hzC.a)); }')
           .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ vec3 sd = normalize(uHzSun); float f = mod(atan(sd.z, sd.x) / 0.78539816, 8.0); vec4 hA = texture2D(uHzA, hzUv), hB = texture2D(uHzB, hzUv);\n'
             + ' vec4 dA = abs(mod(vec4(f) - vec4(0.0, 1.0, 2.0, 3.0) + 4.0, 8.0) - 4.0), dB = abs(mod(vec4(f) - vec4(4.0, 5.0, 6.0, 7.0) + 4.0, 8.0) - 4.0);\n'
             + ' float hz = (dot(hA, max(1.0 - dA, 0.0)) + dot(hB, max(1.0 - dB, 0.0))) * 1.5707963, el = asin(clamp(sd.y, -1.0, 1.0)), lit = smoothstep(hz - 0.012, hz + 0.014, el);\n'
-            + ' reflectedLight.directDiffuse *= lit; reflectedLight.directSpecular *= lit; reflectedLight.indirectDiffuse *= hzC.z; reflectedLight.indirectSpecular *= hzC.z; }'); };
+            + ' reflectedLight.directDiffuse *= lit; reflectedLight.directSpecular *= lit * ' + ER.spec.toFixed(2) + '; reflectedLight.indirectDiffuse *= hzC.z; reflectedLight.indirectSpecular *= hzC.z * ' + ER.spec.toFixed(2) + '; }'); };
       facm.userData.hooks = ['slface'];
       // r14: 30 m grid → chunks of ~1.6 km (53 cells) so the super-tiles (draws) stay as at 50 m. LOD: full 30 m where the
       // chunk relief > 300 m on the front range (≤ 11 km south of the face box edge, the part seen from the lake), 60 m
       // behind it; chunks that cross the lake level (the 盐池 shore) get full resolution too, so the shoreline is the
       // 30 m DEM's (was 200 m steps on the flat basin floor); 60 / 120 m elsewhere (?face50=1 → r13)
       // chunk edges sit on the 1.6 km far/city tile lines (cells floor/ceil → ≤ 1 cell overlap, never a gap; exact at 50 m)
-      const FCS = 1600 / gs, faceGeos = [], F30 = gs < 45, nI = Math.ceil((gnz - 1) / FCS - 1e-6), nJ = Math.ceil((gnx - 1) / FCS - 1e-6);
+      const FCS = 1600 / gs, faceGeos = [], aoGeos = [], F30 = gs < 45, nI = Math.ceil((gnz - 1) / FCS - 1e-6), nJ = Math.ceil((gnx - 1) / FCS - 1e-6);
       for (let ki = 0; ki < nI; ki++) for (let kj = 0; kj < nJ; kj++) {
         const i0 = Math.floor(ki * FCS + 1e-6), j0 = Math.floor(kj * FCS + 1e-6), i1 = Math.min(Math.ceil((ki + 1) * FCS - 1e-6), gnz - 1), j1 = Math.min(Math.ceil((kj + 1) * FCS - 1e-6), gnx - 1);
         let lo = 1e9, hi = -1e9; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const h = GH[i * gnx + j]; if (h < lo) lo = h; if (h > hi) hi = h; }
         if (hi < WL - 1) continue;
         if (CITY && inCityXZ(face.x0 + (j0 + j1) / 2 * gs, face.z0 + (i0 + i1) / 2 * gs)) continue;   // city-2: drawn by a city tile (chunk centre test, grid-agnostic)
         const rel = hi - Math.max(lo, WL), front = i0 * gs < 11000, shore = lo < WL - 1 && hi > WL + 0.5;
-        const g = fchunk(i0, j0, i1 - i0, F30 ? (rel > 300 ? (front ? 1 : 2) : shore ? 1 : rel > 100 ? 2 : 4) : (rel > 300 ? 1 : rel > 100 ? 2 : 4), j1 - j0); g.userData.tile = ((ki / FMG) | 0) + ',' + ((kj / FMG) | 0); faceGeos.push(g); }
-      for (const g of mergeTiles(faceGeos)) { const m = new THREE.Mesh(g, facm); m.name = 'sl-face'; m.userData.aoKeep = true; root.add(m); farMeshes.push(m); }   // look-3 aoKeep: merge.js gtaoDistance
+        const S = F30 ? (rel > 300 ? (front ? 1 : 2) : shore ? 1 : rel > 100 ? 2 : 4) : (rel > 300 ? 1 : rel > 100 ? 2 : 4);
+        const g = fchunk(i0, j0, i1 - i0, S, j1 - j0); g.userData.tile = ((ki / FMG) | 0) + ',' + ((kj / FMG) | 0); faceGeos.push(g);
+        const ga = fchunk(i0, j0, i1 - i0, Math.min(S * 2, 8), j1 - j0); ga.userData.tile = g.userData.tile; aoGeos.push(ga); }   // look-4: prepass copy
+      const aoM = mergeTiles(aoGeos);
+      mergeTiles(faceGeos).forEach((g, k) => { const m = new THREE.Mesh(g, facm); m.name = 'sl-face'; m.userData.aoKeep = true; m.userData.aoGeo = aoM[k]; root.add(m); farMeshes.push(m); });   // look-3 aoKeep / look-4 aoGeo: merge.js gtaoDistance
     }
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);
     farLOD = { fine: MIRFACE && FACE ? farMeshes.filter(m => m.name !== 'sl-face') : farMeshes, mir: mirFar };
