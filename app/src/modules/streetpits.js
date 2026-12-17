@@ -3,8 +3,9 @@
 // (master_plan_pack `t` → 铸铁树池 + a pit tree). cityassembler's old dedup scanned the scene for city-trees once, when a cell was
 // built — but city tree points only exist in LOD0 tiles, which stream in later, so near the camera both rows stood ~1 / ~3 m apart.
 // Now (order-independent): city.js snaps each of its trees into the nearest pit within SNAP m when it is also that pit's nearest tree
-// in the tile (mutual nearest → never two trees in one pit), and registers the tile's (snapped) tree positions here; cityassembler
-// keeps every grate, drops a pit's own tree when a registered city tree stands within DROP m, and re-runs that check when a tile registers.
+// in the tile (mutual nearest → never two trees in one pit), and registers the tile's tree positions here (snapped AND original, so a
+// pit beside our row loses its tree even when our tree moved into the neighbouring pit); cityassembler keeps every grate, drops a pit's
+// own tree when one of those positions is within DROP m (the old dedup radius), and re-runs that check when a tile registers.
 // No imports beyond vegflags (city.js and cityassembler.js both import this module).
 import { VEG2 } from './vegflags.js';
 
@@ -48,17 +49,19 @@ function nearestPit(x, z, R) { if (!pits) return null; let bd = R * R, bx = 0, b
 export function snapTile(id, xz) {
   if (!PITS_ON) return 0;
   if (!pits) { register(id, xz); return 0; }
+  const orig = Float64Array.from(xz);   // the drop test also uses where our tree stood before the snap (its whole old spot)
   const n = xz.length / 2, best = new Map(); const cand = new Array(n);
   for (let i = 0; i < n; i++) { const p = nearestPit(xz[i * 2], xz[i * 2 + 1], SNAP); if (!p) continue; cand[i] = p;
     const pk = p[0] + ',' + p[1], b = best.get(pk); if (!b || p[2] < b[1]) best.set(pk, [i, p[2]]); }
   let s = 0; for (const [, [i]] of best) { const p = cand[i]; xz[i * 2] = p[0]; xz[i * 2 + 1] = p[1]; s++; }
   if (!tilesDone.has(id)) PITS_STATS.snapped += s;
-  register(id, xz); return s;
+  register(id, xz, orig); return s;
 }
-function register(id, xz) {
+function register(id, xz, orig = null) {
   if (tilesDone.has(id)) return;   // tile reloads are deterministic: same positions
   const n = xz.length / 2; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (let i = 0; i < n; i++) { const x = xz[i * 2], z = xz[i * 2 + 1]; const k = key(x, z); let a = trees.get(k); if (!a) trees.set(k, a = []); a.push(x, z);
+  for (const L of orig ? [xz, orig] : [xz]) for (let i = 0; i < n; i++) { const x = L[i * 2], z = L[i * 2 + 1]; if (L === orig && x === xz[i * 2] && z === xz[i * 2 + 1]) continue;
+    const k = key(x, z); let a = trees.get(k); if (!a) trees.set(k, a = []); a.push(x, z);
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
   tilesDone.set(id, n); PITS_STATS.tiles = tilesDone.size; PITS_STATS.trees += n;
   if (n) for (const f of listeners) f({ x0, x1, z0, z1 });
