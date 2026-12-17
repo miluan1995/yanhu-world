@@ -311,3 +311,9 @@ Python 移植），均为本仓库自写代码。
 | `app/public/models/lm10a/lm_gujie_archway_kit_lod0.glb`, `app/public/models/lm10a/lm_gujie_archway_kit_lod1.glb` | 本项目 G 助理 Blender L4 + Photoreal Trim PBR（MIT / 无商标，10A） | 盬街南广场仿古木构牌坊门楼（LOD0/LOD1） |
 | `app/public/models/lm10a/lm_saltlake_east_gate_lod0.glb`, `app/public/models/lm10a/lm_saltlake_east_gate_lod1.glb` | 本项目 G 助理 Blender L4 + Photoreal Trim PBR（MIT / 无商标，10A） | 七彩盐湖东侧入口牌楼+驿站（LOD0/LOD1） |
 | `app/public/data/lm10a_landmarks_placements.json` | 本项目世界米制坐标离线路网/岸线校验坐落包（无经纬度与隐私，10A） | 6 座地标共 8 处核验落位坐标与朝向 |
+
+## S3 校园/小区自研程序化 PBR 4×4 贴图集与已完成模块质量补齐（`fix/completed-quality-pass-1217`）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/tex/campus_atlas_c.webp`, `app/public/tex/campus_atlas_n.webp`, `app/public/tex/campus_atlas_mr.webp` | 本项目纯程序化 Python（NumPy + Pillow）自研 PBR 材质图集（MIT / 零 AI 生图、零外部照片与第三方版权限制；脚本 `tools/assets/build_campus_pbr_atlas.py`） | S3 校园/小区 6 类构件 4×4 共享 PBR 贴图（漫反射/切线法线/金属度粗糙度，共 16 格对齐 GLB UV） |
