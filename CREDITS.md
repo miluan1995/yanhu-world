@@ -299,3 +299,15 @@ Python 移植），均为本仓库自写代码。
 | `app/public/tex/windows/res_interior_night.webp`, `app/public/tex/windows/comm_interior_night.webp` | 本项目 G 助理合成与校准生成（1024×1024 4×4 WebP 图集，MIT / 无第三方版权限制） | 运城住宅与写字楼/商圈/盬街夜景视差室内窗景图集（10D） |
 | `app/public/data/yanhu_shop_signs_200.json` | 本项目原创/通用运城晋南商业招牌词库与 WCAG 色板（MIT / 零真实注册商标与隐私，9D） | 运城五大街区（盬街/红旗街/解放路/学区/社区底商）200 条招牌文案与配色 |
 | `app/public/data/buildings.json`（10F 实测楼高校准） | 基于公开楼盘层数核查离线校准 N0 既有建筑真实高度（不含外圈合成方块与经纬度，10F） | 盐湖区核心高层建筑真实高程校准 |
+
+## S4 第二批写实核心地标 6 座 12 文件（`feat/s4-10a-landmarks-batch2`，G任务10A）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/lm10a/lm_yudu_park_gate_lod0.glb`, `app/public/models/lm10a/lm_yudu_park_gate_lod1.glb` | 本项目 G 助理 Blender L4 + Photoreal Trim PBR（MIT / 无商标，10A） | 禹都公园主大门牌楼+水景廊亭（LOD0/LOD1） |
+| `app/public/models/lm10a/lm_central_hospital_lod0.glb`, `app/public/models/lm10a/lm_central_hospital_lod1.glb` | 本项目 G 助理 Blender L4 + Photoreal Trim PBR（MIT / 无商标，10A） | 运城中心医院东院主楼（LOD0/LOD1） |
+| `app/public/models/lm10a/lm_yuncheng_school_lod0.glb`, `app/public/models/lm10a/lm_yuncheng_school_lod1.glb` | 本项目 G 助理 Blender L4 + Photoreal Trim PBR（MIT / 无商标，10A） | 运城/康杰中学主教学楼（LOD0/LOD1） |
+| `app/public/models/lm10a/lm_commercial_mall_lod0.glb`, `app/public/models/lm10a/lm_commercial_mall_lod1.glb` | 本项目 G 助理 Blender L4 + Photoreal Trim PBR（MIT / 无商标，10A） | 吾悦/星河商业综合体（LOD0/LOD1） |
+| `app/public/models/lm10a/lm_gujie_archway_kit_lod0.glb`, `app/public/models/lm10a/lm_gujie_archway_kit_lod1.glb` | 本项目 G 助理 Blender L4 + Photoreal Trim PBR（MIT / 无商标，10A） | 盬街南广场仿古木构牌坊门楼（LOD0/LOD1） |
+| `app/public/models/lm10a/lm_saltlake_east_gate_lod0.glb`, `app/public/models/lm10a/lm_saltlake_east_gate_lod1.glb` | 本项目 G 助理 Blender L4 + Photoreal Trim PBR（MIT / 无商标，10A） | 七彩盐湖东侧入口牌楼+驿站（LOD0/LOD1） |
+| `app/public/data/lm10a_landmarks_placements.json` | 本项目世界米制坐标离线路网/岸线校验坐落包（无经纬度与隐私，10A） | 6 座地标共 8 处核验落位坐标与朝向 |

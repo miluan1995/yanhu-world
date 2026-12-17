@@ -211,9 +211,11 @@ const _w5HeroData = _wantWave('w5hero') ? await fetchJSON('wave5_hero_placements
 const _w6KitData  = _wantWave('w6hero') ? await fetchJSON('wave6_street_kit_placements.json').catch(() => null) : null;
 const _w7LmData   = _wantWave('w7hero') ? await fetchJSON('wave7_landmark_placements.json').catch(() => null) : null;
 const _w8KitData  = _wantWave('w8hero') ? await fetchJSON('wave8_urban_kit_placements.json').catch(() => null) : null;
+const _lm10aData  = _wantWave('lm10a') ? await fetchJSON('lm10a_landmarks_placements.json').catch(() => null) : null;
 const W1_HIDE = new Set([
   ...(_w1HeroData?.hide_idx || []), ...(_w2HeroData?.hide_idx || []), ...(_w3HeroData?.hide_idx || []),
   ...(_w4HeroData?.hide_idx || []), ...(_w5HeroData?.hide_idx || []), ...(_w7LmData?.hide_idx || []),
+  ...(_lm10aData?.hide_idx || []),
 ]);
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
@@ -436,6 +438,7 @@ const _allHeroPlacements = [
   ...(_w1HeroData?.placements || []), ...(_w2HeroData?.placements || []), ...(_w3HeroData?.placements || []),
   ...(_w4HeroData?.placements || []), ...(_w5HeroData?.placements || []), ...(_w6KitData?.placements || []),
   ...(_w7LmData?.placements || []), ...(_w8KitData?.placements || []),
+  ...(_lm10aData?.placements || []),
 ];
 const _initSpotKey = _QPLAY.get('spot');
 const _initSpotObj = _initSpotKey ? SPOTS[_initSpotKey] : null;

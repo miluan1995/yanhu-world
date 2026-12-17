@@ -4,7 +4,7 @@
 
 按类别: 建筑模块 47 · 小摆件 32 · 特色建筑 22 · 纹理图集 22 · 树木 18 · 道路断面 12 · 公共载具 11 · 地面 5 · 行人 4 · 道路 3 · 天空 2 · 草 1 · 水 1 · 山 1 · 工具 1
 
-按状态: main 已上线 153 · 仅分支 24 · 缺口 3 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 159 · 仅分支 18 · 缺口 3 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -33,12 +33,6 @@
 | [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | 仅分支 | drive:G/out/s5_modular_house_kit_v1 / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | S5 阶段按街区建筑年代谱系动态实例化装配 |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
-| [10A 运城中心医院主楼](lm.10a_central_hospital.md) `lm.10a_central_hospital` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 3048 / 608 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 星河/吾悦商业综合体](lm.10a_commercial_mall.md) `lm.10a_commercial_mall` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 2016 / 402 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 盬街仿古木构牌坊+门楼套件](lm.10a_gujie_archway_kit.md) `lm.10a_gujie_archway_kit` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 5424 / 1084 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 盐湖景区东侧入口牌楼+驿站](lm.10a_saltlake_east_gate.md) `lm.10a_saltlake_east_gate` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 4472 / 894 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 禹都公园主大门牌楼+水景廊亭](lm.10a_yudu_park_gate.md) `lm.10a_yudu_park_gate` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 6688 / 1336 | S4 核对真实坐落朝向后压缩接入城区 |
-| [10A 运城/康杰中学主教学楼](lm.10a_yuncheng_school.md) `lm.10a_yuncheng_school` | 特色建筑 | v1 | 仅分支 | drive:G/out/s3_s4_landmarks_batch2_v1 / 默认 | 4224 / 844 | S4 核对真实坐落朝向后压缩接入城区 |
 | [9F S5 运城写实四边无缝 PBR 贴图组 (7套×1024 WebP)](tex.9f_seamless_pbr_kit.md) `tex.9f_seamless_pbr_kit` | 纹理图集 | v2 | 仅分支 | drive:G/out/s5_seamless_pbr_tex_v1 / 默认 | 套数 7 套 × 3 通道 (albedo/normal/roughness) | S5 接入 9C 建筑母模与老城立面材质替换 |
 | [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
 | [M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)](tex.legacy_m3_png_archive.md) `tex.legacy_m3_png_archive` | 纹理图集 | v1 | 仅分支 | origin/main~historical / 默认 | — | 维持当前主线 WebP 实现，不再启用旧 PNG |
@@ -145,6 +139,12 @@
 | [parkveg v2 雪松](ve.pv2_xuesong.md) `ve.pv2_xuesong` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 3920 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [parkveg v2 银杏](ve.pv2_yinxing.md) `ve.pv2_yinxing` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [盐湖卤水水面](env.brine.md) `env.brine` | 水 | v3 | main 已上线 | main / 默认开 (defaults-on-1); ?wat2=0 = 旧外观; &swl= 岸线水位偏移 | 新增 0 (仅着色器) | det-water-1 R2+: W3 镜像 mip 模糊 / W2 Toksvig σ² (待 sky-1); 岸线 SDF → 弯月面 |
+| [10A 运城中心医院主楼](lm.10a_central_hospital.md) `lm.10a_central_hospital` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 3048 / 608 | 待用户审图批准后开 PR 合入 main |
+| [10A 星河/吾悦商业综合体](lm.10a_commercial_mall.md) `lm.10a_commercial_mall` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 2016 / 402 | 待用户审图批准后开 PR 合入 main |
+| [10A 盬街仿古木构牌坊+门楼套件](lm.10a_gujie_archway_kit.md) `lm.10a_gujie_archway_kit` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 5424 / 1084 | 待用户审图批准后开 PR 合入 main |
+| [10A 盐湖景区东侧入口牌楼+驿站](lm.10a_saltlake_east_gate.md) `lm.10a_saltlake_east_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4472 / 894 | 待用户审图批准后开 PR 合入 main |
+| [10A 禹都公园主大门牌楼+水景廊亭](lm.10a_yudu_park_gate.md) `lm.10a_yudu_park_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 6688 / 1336 | 待用户审图批准后开 PR 合入 main |
+| [10A 运城/康杰中学主教学楼](lm.10a_yuncheng_school.md) `lm.10a_yuncheng_school` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4224 / 844 | 待用户审图批准后开 PR 合入 main |
 | [运城盐湖国际机场航站楼（可步入出发大厅）](lm.airport.md) `lm.airport` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 26308 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城博物馆（可步入室内外一体）](lm.museum.md) `lm.museum` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 56392 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [南风广场主雕塑](lm.nanfeng.md) `lm.nanfeng` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 5396 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |

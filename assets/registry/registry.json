@@ -11505,12 +11505,31 @@
       "id": "lm.10a_yudu_park_gate",
       "zh": "10A 禹都公园主大门牌楼+水景廊亭",
       "category": "特色建筑",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
+      "version": "v2",
+      "status": "live_main",
+      "branch": "feat/s4-10a-landmarks-batch2",
+      "commit": "468598b",
+      "flag": "默认开启（?lm10a=0 回退）",
+      "sources": [
+        {
+          "path": "app/public/models/lm10a/lm_yudu_park_gate_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/lm10a/lm_yudu_park_gate_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/data/lm10a_landmarks_placements.json",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "mountWave1HeroBuildings"
+          ]
+        }
+      ],
       "tris": {
         "hi": 6688,
         "lo": 1336,
@@ -11518,7 +11537,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": null,
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 29.6,
         "h": 9.72,
@@ -11534,30 +11553,55 @@
       "spec": [
         "G任务10A 交付（lod0 380.7 KB / lod1 292.6 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-16",
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：禹都公园主大门 (4870, -4170)"
         }
       ],
-      "next": "S4 核对真实坐落朝向后压缩接入城区",
-      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+      "next": "待用户审图批准后开 PR 合入 main",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m",
+      "live_version": "v2",
+      "impl_note": "已合入 S4 Batch-2 实景管线：禹都公园主大门 (4870, -4170)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_central_hospital",
       "zh": "10A 运城中心医院主楼",
       "category": "特色建筑",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
+      "version": "v2",
+      "status": "live_main",
+      "branch": "feat/s4-10a-landmarks-batch2",
+      "commit": "468598b",
+      "flag": "默认开启（?lm10a=0 回退）",
+      "sources": [
+        {
+          "path": "app/public/models/lm10a/lm_central_hospital_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/lm10a/lm_central_hospital_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/data/lm10a_landmarks_placements.json",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "mountWave1HeroBuildings"
+          ]
+        }
+      ],
       "tris": {
         "hi": 3048,
         "lo": 608,
@@ -11565,7 +11609,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": null,
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 38.0,
         "h": 48.9,
@@ -11581,30 +11625,55 @@
       "spec": [
         "G任务10A 交付（lod0 284.0 KB / lod1 255.2 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-16",
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：运城市中心医院东院主楼 (3568, -2142)"
         }
       ],
-      "next": "S4 核对真实坐落朝向后压缩接入城区",
-      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+      "next": "待用户审图批准后开 PR 合入 main",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m",
+      "live_version": "v2",
+      "impl_note": "已合入 S4 Batch-2 实景管线：运城市中心医院东院主楼 (3568, -2142)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_yuncheng_school",
       "zh": "10A 运城/康杰中学主教学楼",
       "category": "特色建筑",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
+      "version": "v2",
+      "status": "live_main",
+      "branch": "feat/s4-10a-landmarks-batch2",
+      "commit": "468598b",
+      "flag": "默认开启（?lm10a=0 回退）",
+      "sources": [
+        {
+          "path": "app/public/models/lm10a/lm_yuncheng_school_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/lm10a/lm_yuncheng_school_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/data/lm10a_landmarks_placements.json",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "mountWave1HeroBuildings"
+          ]
+        }
+      ],
       "tris": {
         "hi": 4224,
         "lo": 844,
@@ -11612,7 +11681,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": null,
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 42.0,
         "h": 27.02,
@@ -11628,30 +11697,55 @@
       "spec": [
         "G任务10A 交付（lod0 300.7 KB / lod1 262.7 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-16",
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：运城中学 (2779, -2834) 与康杰中学 (4010, -9575)"
         }
       ],
-      "next": "S4 核对真实坐落朝向后压缩接入城区",
-      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+      "next": "待用户审图批准后开 PR 合入 main",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m",
+      "live_version": "v2",
+      "impl_note": "已合入 S4 Batch-2 实景管线：运城中学 (2779, -2834) 与康杰中学 (4010, -9575)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_commercial_mall",
       "zh": "10A 星河/吾悦商业综合体",
       "category": "特色建筑",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
+      "version": "v2",
+      "status": "live_main",
+      "branch": "feat/s4-10a-landmarks-batch2",
+      "commit": "468598b",
+      "flag": "默认开启（?lm10a=0 回退）",
+      "sources": [
+        {
+          "path": "app/public/models/lm10a/lm_commercial_mall_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/lm10a/lm_commercial_mall_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/data/lm10a_landmarks_placements.json",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "mountWave1HeroBuildings"
+          ]
+        }
+      ],
       "tris": {
         "hi": 2016,
         "lo": 402,
@@ -11659,7 +11753,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": null,
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 44.0,
         "h": 25.78,
@@ -11675,30 +11769,55 @@
       "spec": [
         "G任务10A 交付（lod0 266.7 KB / lod1 249.7 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-16",
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：吾悦广场 (-1413, -6371) 与星河新天地 (100, -3250)"
         }
       ],
-      "next": "S4 核对真实坐落朝向后压缩接入城区",
-      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+      "next": "待用户审图批准后开 PR 合入 main",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m",
+      "live_version": "v2",
+      "impl_note": "已合入 S4 Batch-2 实景管线：吾悦广场 (-1413, -6371) 与星河新天地 (100, -3250)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_gujie_archway_kit",
       "zh": "10A 盬街仿古木构牌坊+门楼套件",
       "category": "特色建筑",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
+      "version": "v2",
+      "status": "live_main",
+      "branch": "feat/s4-10a-landmarks-batch2",
+      "commit": "468598b",
+      "flag": "默认开启（?lm10a=0 回退）",
+      "sources": [
+        {
+          "path": "app/public/models/lm10a/lm_gujie_archway_kit_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/lm10a/lm_gujie_archway_kit_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/data/lm10a_landmarks_placements.json",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "mountWave1HeroBuildings"
+          ]
+        }
+      ],
       "tris": {
         "hi": 5424,
         "lo": 1084,
@@ -11706,7 +11825,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": null,
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 20.7,
         "h": 11.22,
@@ -11722,30 +11841,55 @@
       "spec": [
         "G任务10A 交付（lod0 334.6 KB / lod1 281.1 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-16",
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：盬街南广场仿古牌坊门楼 (148, 520)"
         }
       ],
-      "next": "S4 核对真实坐落朝向后压缩接入城区",
-      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+      "next": "待用户审图批准后开 PR 合入 main",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m",
+      "live_version": "v2",
+      "impl_note": "已合入 S4 Batch-2 实景管线：盬街南广场仿古牌坊门楼 (148, 520)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "lm.10a_saltlake_east_gate",
       "zh": "10A 盐湖景区东侧入口牌楼+驿站",
       "category": "特色建筑",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_s4_landmarks_batch2_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
+      "version": "v2",
+      "status": "live_main",
+      "branch": "feat/s4-10a-landmarks-batch2",
+      "commit": "468598b",
+      "flag": "默认开启（?lm10a=0 回退）",
+      "sources": [
+        {
+          "path": "app/public/models/lm10a/lm_saltlake_east_gate_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/lm10a/lm_saltlake_east_gate_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/data/lm10a_landmarks_placements.json",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "mountWave1HeroBuildings"
+          ]
+        }
+      ],
       "tris": {
         "hi": 4472,
         "lo": 894,
@@ -11753,7 +11897,7 @@
       },
       "draws": null,
       "textures": [],
-      "lod_m": null,
+      "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
         "w": 32.0,
         "h": 9.37,
@@ -11769,19 +11913,25 @@
       "spec": [
         "G任务10A 交付（lod0 316.0 KB / lod1 271.9 KB，1 材质，+Z 正面，worldMinY=0，LOD1≈20%）"
       ],
-      "gaps": [
-        "当前存放云盘 G/out，待 S3-M2 / S4 阶段按真实坐标摆入大世界并验图"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10A manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-16",
+          "commit": "468598b",
+          "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：七彩盐湖东侧入口牌楼 (2475, 2195)"
         }
       ],
-      "next": "S4 核对真实坐落朝向后压缩接入城区",
-      "dims_source": "G10A manifest.json measured bbox_xyz_m"
+      "next": "待用户审图批准后开 PR 合入 main",
+      "dims_source": "G10A manifest.json measured bbox_xyz_m",
+      "live_version": "v2",
+      "impl_note": "已合入 S4 Batch-2 实景管线：七彩盐湖东侧入口牌楼 (2475, 2195)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
     },
     {
       "id": "fu.10c_parcel_locker",

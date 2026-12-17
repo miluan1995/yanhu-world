@@ -10,11 +10,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { registerClearZones, clearGenericBoxes } from '../core/spot_registry.js';
 
 const KIT_PREFIXES = ['W6_', 'W8_'];
 const SKIP_KIT_ARCHES = new Set(['W6_01', 'W6_03', 'W6_04']);
 const isKitPlacement = (p) => KIT_PREFIXES.some((k) => (p.arch || '').startsWith(k));
-const isLandmarkPlacement = (p) => (p.arch || '').startsWith('W7_');
+const isLandmarkPlacement = (p) => /^(W7_|LM10A_)/.test(p.arch || '');
 
 export function filterKitPlacements(placements, { includeLegacyW6 = false } = {}) {
   const list = Array.isArray(placements) ? placements : [];
@@ -185,6 +186,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   const lodParam = sp ? sp.get('herolod') : null;
   const lodDist = lodParam !== null && Number.isFinite(+lodParam) ? Math.max(0, +lodParam) : 110;
   const useLod1 = lodDist > 0;
+  const lmLodDist = Math.max(lodDist, 220);
   const bldgCullDist = 520;
   const lmCullDist = 950;
 
@@ -214,9 +216,28 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   const outerHeroList = [];
   const includeLegacyW6 = sp?.get('w6legacy') === '1';
 
+  const lm10aClearZones = [];
+  for (const p of placements) {
+    if (!String(p?.arch || '').startsWith('LM10A_') || p.zone === 'N0') continue;
+    const [bw = 36, , bd = 24] = Array.isArray(p.bbox_xyz_m) ? p.bbox_xyz_m : [36, 20, 24];
+    const hasObb = Number.isFinite(p.clear_hx) && p.clear_hx > 0 && Number.isFinite(p.clear_hz) && p.clear_hz > 0;
+    const r = Number.isFinite(p.clear_r) && p.clear_r > 0 ? p.clear_r : Math.ceil(Math.hypot(bw, bd) * 0.5 + 12);
+    const key = p.slot_id || p.id || `${Math.round(p.x)}_${Math.round(p.z)}`;
+    const shape = hasObb ? { hx: p.clear_hx, hz: p.clear_hz, rot: p.rot || 0 } : { r };
+    lm10aClearZones.push({ id: `lm10a_city_${key}`, kind: 'city', cx: p.x, cz: p.z, ...shape });
+    lm10aClearZones.push({ id: `lm10a_dist_${key}`, kind: 'dist', cx: p.x, cz: p.z, ...shape });
+  }
+  if (lm10aClearZones.length) {
+    registerClearZones(lm10aClearZones);
+    clearGenericBoxes(scene, lm10aClearZones, THREE.Matrix4);
+  }
+
   for (const p of filterKitPlacements(placements, { includeLegacyW6 })) {
     if (isKitPlacement(p)) kitList.push(p);
-    else if (isLandmarkPlacement(p) || /^(W1|W2|W3)_/.test(p.arch || '')) coreHeroList.push(p);
+    else if ((p.arch || '').startsWith('LM10A_')) {
+      if (Math.abs(p.x) < 1600 && Math.abs(p.z) < 1600) coreHeroList.push(p);
+      else outerHeroList.push(p);
+    } else if (isLandmarkPlacement(p) || /^(W1|W2|W3)_/.test(p.arch || '')) coreHeroList.push(p);
     else outerHeroList.push(p);
   }
 
@@ -226,7 +247,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   async function fetchModels(list, { needLod1 = true, castShadow = true } = {}) {
     const files = [...new Set(list.map((p) => p.file))].filter((f) => !proto0Map.has(f));
     await Promise.all(files.map(async (file) => {
-      const lod1File = file.replace(/_hero\.glb$/, '_lod1.glb');
+      const lod1File = file.replace(/_(hero|lod0)\.glb$/, '_lod1.glb');
       const tasks = [
         loader.loadAsync(modelBase + file)
           .then((gltf) => proto0Map.set(file, prepareProto(gltf.scene, { castShadow })))
@@ -249,14 +270,16 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       if (!proto0) continue;
       const proto1 = useLod1 ? proto1Map.get(p.file) : null;
       const gy = sampleY(p, heightAt);
-      const cullDist = isLandmarkPlacement(p) ? lmCullDist : bldgCullDist;
+      const isLm = isLandmarkPlacement(p);
+      const cullDist = isLm ? lmCullDist : bldgCullDist;
+      const itemLodDist = isLm ? lmLodDist : lodDist;
 
       let node;
       if (useLod1) {
         const lod = new THREE.LOD();
         lod.addLevel(proto0.clone(true), 0);
         if (proto1) {
-          lod.addLevel(proto1.clone(true), lodDist);
+          lod.addLevel(proto1.clone(true), itemLodDist);
           lodEnabled++;
         }
         lod.addLevel(new THREE.Object3D(), cullDist);
@@ -294,6 +317,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   }
 
   const syncHeights = (fn) => {
+    if (lm10aClearZones.length) clearGenericBoxes(scene, lm10aClearZones, THREE.Matrix4);
     if (typeof fn !== 'function') return;
     for (const { node, p } of mountedNodes) {
       if (p.use_abs_y) continue;
@@ -324,6 +348,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     hasLoaded: (p) => proto0Map.has(p.file),
     mountBatch: mountHeroBatch,
     onBatchMounted: () => {
+      if (lm10aClearZones.length) clearGenericBoxes(scene, lm10aClearZones, THREE.Matrix4);
       syncHeights(heightAt);
       if (typeof window !== 'undefined') window.__yhRegister?.(heroGroup);
     },

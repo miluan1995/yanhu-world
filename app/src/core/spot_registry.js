@@ -245,11 +245,36 @@ export function pointInPad(pad, x, z) {
   return Math.abs(lx) <= pad.halfX && Math.abs(lz) <= pad.halfZ;
 }
 
+const EXTRA_CLEAR_ZONES = [];
+
+export function registerClearZones(zones = []) {
+  if (!Array.isArray(zones) || !zones.length) return 0;
+  const seen = new Set(EXTRA_CLEAR_ZONES.map((z) => z.id));
+  let added = 0;
+  for (const z of zones) {
+    if (!z || !z.id || seen.has(z.id)) continue;
+    const hasObb = Number.isFinite(z.hx) && z.hx > 0 && Number.isFinite(z.hz) && z.hz > 0;
+    const hasCircle = Number.isFinite(z.r) && z.r > 0;
+    if (!Number.isFinite(z.cx) || !Number.isFinite(z.cz) || (!hasObb && !hasCircle)) continue;
+    seen.add(z.id);
+    const entry = { id: z.id, kind: z.kind || 'city', cx: z.cx, cz: z.cz, r: hasCircle ? z.r : 0 };
+    if (hasObb) {
+      entry.hx = z.hx;
+      entry.hz = z.hz;
+      entry.rot = Number.isFinite(z.rot) ? z.rot : 0;
+    }
+    EXTRA_CLEAR_ZONES.push(entry);
+    added++;
+  }
+  return added;
+}
+
 export function getAllClearZones() {
   const zones = [];
   for (const sp of Object.values(SPOTS)) {
     if (Array.isArray(sp.clearZones)) zones.push(...sp.clearZones);
   }
+  if (EXTRA_CLEAR_ZONES.length) zones.push(...EXTRA_CLEAR_ZONES);
   return zones;
 }
 
@@ -260,7 +285,7 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
   let clearedTris = 0;
   scene.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position) return;
-    if (o.userData?.cityGround || o.userData?.cityKind) return;
+    if (o.userData?.cityGround || o.userData?.cityKind || o.material?.userData?.cityKind) return;
     const nm = o.name || '';
     const isDistBld = nm === 'dist-bn' || nm === 'dist-bld';
     const isCityBld = nm === 'city-l0' || nm === 'city-l1' || nm === 'city-l2' || nm === 'city-band' || !!o.userData?.cityWalls;
@@ -277,34 +302,65 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
     const g = o.geometry;
     const posAttr = g.attributes.position;
     const idx = g.index;
+    const isUnsignedPos =
+      posAttr.array instanceof Uint16Array ||
+      posAttr.array instanceof Uint8Array ||
+      posAttr.array instanceof Uint32Array;
     o.updateMatrixWorld(true);
     const e = M4 ? M4.copy(o.matrixWorld).elements : o.matrixWorld.elements;
     const toW = (vi) => {
       const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
       return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
     };
-    let changed = false;
+    let posChanged = false;
+    let idxChanged = false;
     const cnt = idx ? idx.count : posAttr.count;
     for (let t = 0; t + 2 < cnt; t += 3) {
       const i0 = idx ? idx.getX(t) : t;
       const i1 = idx ? idx.getX(t + 1) : t + 1;
       const i2 = idx ? idx.getX(t + 2) : t + 2;
+      if (i0 === i1 || i1 === i2 || i0 === i2) continue;
       const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
       const cx = (p0[0] + p1[0] + p2[0]) / 3;
       const cz = (p0[1] + p1[1] + p2[1]) / 3;
       for (let k = 0; k < todo.length; k++) {
         const z = todo[k];
-        if (Math.hypot(cx - z.cx, cz - z.cz) < z.r) {
-          posAttr.setY(i0, -250);
-          posAttr.setY(i1, -250);
-          posAttr.setY(i2, -250);
-          changed = true;
+        const dx = cx - z.cx;
+        const dz = cz - z.cz;
+        let hit = false;
+        if (z.hx > 0 && z.hz > 0) {
+          const rot = z.rot || 0;
+          const c = Math.cos(rot);
+          const s = Math.sin(rot);
+          const lx = dx * c - dz * s;
+          const lz = dx * s + dz * c;
+          hit = Math.abs(lx) < z.hx && Math.abs(lz) < z.hz;
+        } else {
+          hit = Math.hypot(dx, dz) < z.r;
+        }
+        if (hit) {
+          if (idx) {
+            idx.setX(t + 1, i0);
+            idx.setX(t + 2, i0);
+            idxChanged = true;
+          } else if (isUnsignedPos && typeof posAttr.setXYZ === 'function') {
+            const x0 = posAttr.getX(i0), y0 = posAttr.getY(i0), z0 = posAttr.getZ(i0);
+            posAttr.setXYZ(i1, x0, y0, z0);
+            posAttr.setXYZ(i2, x0, y0, z0);
+            posChanged = true;
+          } else {
+            posAttr.setY(i0, -250);
+            posAttr.setY(i1, -250);
+            posAttr.setY(i2, -250);
+            posChanged = true;
+          }
           clearedTris++;
           break;
         }
       }
     }
-    if (changed) {
+    if (idxChanged) idx.needsUpdate = true;
+    if (posChanged) {
       posAttr.needsUpdate = true;
       g.computeBoundingSphere();
     }
