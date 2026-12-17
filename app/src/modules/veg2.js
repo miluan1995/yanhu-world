@@ -314,10 +314,12 @@ const _SP7 = [null, 'fatong', 'baila', 'nvzhen', 'yinxing', 'chuiliu', 'xuesong'
 const _SLOT7 = ['ve.guohuai', 've.fatong', 've.baila', 've.nvzhen_tree', 've.yinxing', 've.chuiliu', 've.xuesong'];
 const _pools7 = new Map();
 // round 6 (tris ≤ main): the build species (法桐, trees6 银杏 / 垂柳 / 雪松) carry ~3–5k-tri near trees vs ~0.5k for 白蜡 / 女贞 — in the city
-// pools they switch to their impostor at BIG_NEAR (38 m, as the park's mature trees) instead of FT_NEAR (60 m)
+// pools they switch to their impostor at BIG_NEAR_CITY (26 m) instead of FT_NEAR (60 m)
 export const CITY_HEAVY = new Set([1, 4, 5, 6]);
-// ?v2hnear= (m): city-pool switch distance of these heavy species (default BIG_NEAR, 38 m; park / plaza mature trees keep ?v2near)
-export const BIG_NEAR_CITY = Math.min(FT_NEAR, (() => { try { return +(new URLSearchParams(location.search).get('v2hnear') || BIG_NEAR); } catch { return BIG_NEAR; } })());
+// ?v2hnear= (m, default 26): city-pool switch distance of these heavy species (park / plaza mature trees keep ?v2near = 38 m).
+// 26 m (round-6 acceptance, SwiftShader list_city5): water_willow tris 4.06 M → 3.86 M (main 3.88 M), hedong 6.08 M → 5.97 M (main 6.07 M);
+// ?v2hnear=38 = ae90979
+export const BIG_NEAR_CITY = Math.min(FT_NEAR, (() => { try { return +(new URLSearchParams(location.search).get('v2hnear') || 26); } catch { return 26; } })());
 // 白蜡 / 女贞 (~0.6–0.8k-tri near trees, 2× the city 国槐's 0.35k) at 45 m (?v2cnear=, default 45): with the tile trees now split into species
 // (v2map) the city pools carry ~2× main's near trees on a street view, and their crowns also draw in every shadow cascade
 export const CITY_NEAR_LIGHT = Math.min(FT_NEAR, (() => { try { return +(new URLSearchParams(location.search).get('v2cnear') || 45); } catch { return 45; } })());
