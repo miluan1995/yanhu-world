@@ -58,7 +58,7 @@ export async function init(scene, { base }) {
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), obc = window.__slFarOBC;
       mat.onBeforeCompile = (sh, r) => { obc(sh, r); sh.uniforms.uRidge = { value: [new THREE.Vector4(), new THREE.Vector4()] }; };   // the backdrop shader without its own ridge hole
       mat.userData.hooks = ['slridge'];
-      const m = new THREE.Mesh(g, mat); m.name = 'sl-ridge'; m.castShadow = m.receiveShadow = false; m.layers.enable(6);   // layer 6: the mirror draws it when the camera is outside the strip
+      const m = new THREE.Mesh(g, mat); m.name = 'sl-ridge'; m.userData.aoKeep = true; m.castShadow = m.receiveShadow = false; m.layers.enable(6);   // layer 6: the mirror draws it when the camera is outside the strip
       scene.add(m); window.__yhRegister?.(m); roots.push(m);
       const RH = window.__slHoles?.ridge, hk = roots.length - 1; if (RH && RH.value[hk]) RH.value[hk].set(b.x0, b.z0, b.x0 + (nx - 1) * S, b.z0 + (nz - 1) * S);
       console.log('ridge:', b.file, nx + '×' + nz, 'verts', nv, 'tris', I.length / 3);

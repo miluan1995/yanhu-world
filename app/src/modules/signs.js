@@ -350,9 +350,28 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
     }
   }
 
+  // look-2 · 支路 / 小区路 / 人行路 lamps (work/look-2/RESEARCH.md B1, CJJ 45-2015 表 5.1.3 cut-off S ≤ 3H; 5.2.14 residential
+  // footpaths ≥ 3.5 m): residential / unclassified / service / living_street → the kit's 8 m cobra lamp on one side every 24 m;
+  // pedestrian / footway / path → a 4 m garden lamp (kitv's fu.lamp_garden form: cobra h 4, arm 0.35) every 15 m. Only where the
+  // road runs through built-up land (a building within 40 m; not salt / water / airport), so the 14 km rural 机耕路 stay dark.
+  const lampG = lampKit.item('cobra', { h: 4, arm: 0.35 });
+  const MINOR = { residential: 1, unclassified: 1, service: 1, living_street: 1, pedestrian: 2, footway: 2, path: 2 };
+  let minorLamps = 0; const MAX_MINOR = 3500;
+  for (const r of roads) {
+    const kind = MINOR[r.c]; if (!kind || !r.p || r.p.length < 2 || jfSkip.has(r.id)) continue;
+    const pts = rs(r.p, 2); if (pts.length < 2) continue;
+    const W = polyFrame(pts, pts.map(([x, z]) => heightAt(x, z) + 0.04 + ((r.w || 7) / 1000) + 0.15));
+    const sp = kind === 1 ? 24 : 15, hw = ((r.pw ?? r.w) || (kind === 1 ? 7 : 3)) * 0.5, off = hw + (kind === 1 ? 0.48 : 0.4);
+    for (let s = sp * 0.5; s <= W.len - 4 && minorLamps < MAX_MINOR; s += sp) {
+      const [x, y, z, tx, tz] = W.at(s), lx = x - tz * off, lz = z + tx * off;
+      if (placement && !placement.inBuilding(lx, lz, 40)) continue;
+      if (canPlacePoint(lx, lz, kind === 1 ? 0.6 : 0.4, kind === 1 ? 10 : 6, 7)) { lampKit.add(kind === 1 ? lamp8 : lampG, lx, y, lz, Math.atan2(-tx, -tz)); minorLamps++; }
+    }
+  }
+
   const stL = lampKit.build(root);
   const stR = railKit.build(root);
-  window.__m3city = { lamps, railBays, bollards, lampStats: stL, railStats: stR, medianKitSkip: kitMedianIds ? kitMedianIds.size : 0 };
+  window.__m3city = { lamps, minorLamps, railBays, bollards, lampStats: stL, railStats: stR, medianKitSkip: kitMedianIds ? kitMedianIds.size : 0 };
   const tick = () => { lampKit.night(lighting?.su?.sunPosition?.value); requestAnimationFrame(tick); };
   tick();
   return { lampKit, railKit };

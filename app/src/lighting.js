@@ -21,6 +21,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { cloudShadowUniforms, CUSHADOW } from './wind.js';   // cloud-1: shared cloud-shadow chunk + uniforms
 import { SKY2, S2, S2K, Sky2, S2_FOG_PARS, s2Uniforms } from './skylut.js';   // sky-1: Hillaire LUT sky + aerial perspective (?sky2=1)
+import { LAMPN } from './modules/lightpool.js';   // look-3: street-lamp light on instanced props at night
 
 // pass 2 · AO darkens indirect light only (scottstts / 0xDarkMatter render-pipeline.md §6, MIT — method).
 // Quick form: GTAO runs as a texture only; this pass applies it luminance-weighted (lit pixels — mostly direct
@@ -159,6 +160,10 @@ if (HFOG > 0) {
 // (Henyey-Greenstein-like pow(cosθ, g), sun colour × ?ascat=) so the haze in the sun's direction is warmer and brighter.
 // Display grade after it: AtmoGradeShader (split-tone, hue-selective saturation, levels) — own code.
 export const ATMO_ON = SL && QS.get('atmo') !== '0';
+// look-3: haze takes the photo's far-range hue (luminance .24); look-4 (RESEARCH.md A1, runevision 2025: mid-distance air is deep
+// blue, not the pale horizon colour): 60 % → 100 % — the horizon's grey in the in-scatter was the far range's red floor
+const FARHUE = new THREE.Color(0.0094, 0.288, 0.443), VHUE = 1;
+const NEV = 3;   // look-4: night exposure compensation, stops at sun −10° (exposure() below)
 export const ATMO = { on: ATMO_ON, horizon: { value: new THREE.Color(0.6, 0.65, 0.7) }, farTint: { value: new THREE.Color(0.24, 0.27, 0.28) },
   sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunScat: { value: new THREE.Color(0, 0, 0) }, scatG: { value: +(QS.get('ascatg') ?? 6) },
   scat: +(QS.get('ascat') ?? 0.35), farMix: +(QS.get('afarmix') ?? 1), mist: +(QS.get('amist') ?? 0.14) };
@@ -214,10 +219,12 @@ const AtmoGradeShader = {
       float L2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(L2), c, sat * (1.0 + (satG - 1.0) * wG + (satB - 1.0) * wB));
       // look-4: far land (中条山 + the plain beyond the lake, 2.5 → 5 km, ≥ 5–15 m above the brine; GTAO prepass depth, sky = 1)
+      // look-3: sky test d < 1 − 2e-7 (was 1 − 1e-5: with near 0.1 m every pixel past ~10 km read as sky, so the far half of the
+      // range was graded grey while its nearer spurs kept their colour — the hard-edged colour blocks on 中条山, causeway_noon)
       // keeps its own colour: the noon fit (sat .7, blue-grey .4) turned the dark teal-green range of the stills pale grey (?agfar=)
       float wF = 0.0, wN = 0.0;
       if (hasD > 0.5 && (farAmt > 0.0 || g3ag > 0.0)) { float d = texture2D(tDepth, vUv).x;
-        if (d < 0.99999) { vec4 vp = pInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vp /= vp.w;
+        if (d < 0.9999998) { vec4 vp = pInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vp /= vp.w;
           vec3 wp = (cWorld * vec4(vp.xyz, 1.0)).xyz;
           // grass-2 (?gr3=1, ?gr3ag): near vegetation seen from eye level keeps its own colour — the noon fit (yellow-green sat ×.385,
           // hue push to olive, blue split-tone in the shadows) was fitted to the drone stills; it made the eye-level verge colour of
@@ -438,7 +445,14 @@ export class Lighting {
   }
 
   // make a material CSM-aware and add optional shader hooks, keeping existing onBeforeCompile hooks
+  // look-3: every lit material also gets the street-lamp prop term (lightpool.js): a mesh near lamps carries lamp light aLampL
+  // (E · colour, summed over the lamps within reach; per instance, or per vertex on small static meshes) and direction aLampD,
+  // added to the direct diffuse at night as albedo × E × (0.25 + 0.75 N·L) — bollards, rails, bins and trees next to a lamp stop
+  // reading as black silhouettes. One branch on a uniform by day; meshes without the attributes read 0 (WebGL's constant attribute).
   register(root) {
+    const lampHook = (sh) => { sh.uniforms.uLampN = LAMPN;
+      sh.vertexShader = 'attribute vec4 aLampL; attribute vec3 aLampD; varying vec3 vLampL; varying vec3 vLampD;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vLampL = aLampL.rgb; vLampD = aLampD;');
+      sh.fragmentShader = 'uniform float uLampN; varying vec3 vLampL; varying vec3 vLampD;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif ( uLampN > 0.0 ) { vec3 lv = ( viewMatrix * vec4( vLampD, 0.0 ) ).xyz; float ll = length( lv ), nl = ll > 1e-5 ? max( dot( normal, lv / ll ), 0.0 ) : 0.0; reflectedLight.directDiffuse += material.diffuseColor * vLampL * uLampN * ( 0.25 + 0.75 * nl ); }'); };
     root.traverse((o) => {
       if (!o.isMesh && !o.isInstancedMesh) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -456,8 +470,9 @@ export class Lighting {
         if (this.csm) {
           this.csm.setupMaterial(m);
           const csmHook = m.onBeforeCompile;
-          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (ATMO_ON) Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: ATMO.sunScat, uAtmoG: ATMO.scatG }); cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); };
-        } else if (CUSHADOW) m.onBeforeCompile = (sh, r) => { cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); };   // cloud-1: projected cloud shadows (wind.js)
+          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (ATMO_ON) Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: ATMO.sunScat, uAtmoG: ATMO.scatG }); cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); lampHook(sh); };
+        } else if (CUSHADOW) m.onBeforeCompile = (sh, r) => { cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); lampHook(sh); };   // cloud-1: projected cloud shadows (wind.js)
+        else m.onBeforeCompile = (sh, r) => { if (hasOrig) orig.call(m, sh, r); lampHook(sh); };
         m.customProgramCacheKey = () => 'yh:' + (this.csm ? 'csm:' : '') + tag;
         m.needsUpdate = true;
       }
@@ -528,8 +543,16 @@ export class Lighting {
     const E = sunLum * Math.max(Math.sin(alt), 0) + skyE + 1e-4;
     const E0 = SUN_I * Math.sin(Math.PI / 3) + lum(skyAt(60).sky) * K;   // noon-ish reference
     const Eeff = Math.pow(E, 0.55) * Math.pow(E0, 0.45);   // pass-1: 0.75 → 0.55, dusk exposure 19.8 → 7.9 (darker, like the photos)
+    // look-4 (work/look-4/RESEARCH.md B1–B2: FC5 / AC Unity / WD2 exposure-compensation curve, Narkowicz 2016 / Krawczyk 2005 key
+    // value): a dark scene must come out darker. The partial adaptation still lifts a −12° night sky ×40 (the cap) — sky,
+    // clouds and every sky-lit surface came out as a flat grey sheet (f1eye_night). Below the sun's −2° the metered exposure is
+    // compensated down by NEV stops at −10°; lamps / windows / pools are display-referred (lampK = 1.2 / exposure) and keep their
+    // brightness, so each pool now stands out of a dark ground.
+    // merge-look4: main's player-only night ceiling (maxExp, 40 → 9.5) stays as a ceiling applied after the compensation, so the
+    // two never stack (at −8° the compensated value ≈ 5 is already under 9.5); shots and players get the same deep-night exposure.
+    const nevK = Math.pow(2, -NEV * THREE.MathUtils.smoothstep(-el, 2, 10));
     const maxExp = (!QS.get('shot') && el < -1) ? THREE.MathUtils.lerp(40, 9.5, THREE.MathUtils.smoothstep(-el, 1, 8)) : 40;
-    const wantExp = Math.min(EXPO * Math.PI / Eeff, maxExp);   // pass-1: 0.62 → 0.72; non-shot night capped to prevent blow-out
+    const wantExp = Math.min(Math.min(EXPO * Math.PI / Eeff, 40) * nevK, maxExp);   // pass-1: 0.62 → 0.72; non-shot night capped to prevent blow-out
     // While async sky/env PBO calibration is in flight (e.g. day->night click), hold previous exposure so daytime envRT is never multiplied by night exposure
     if (this._calBusy && this._calExp !== undefined && wantExp > this._calExp * 1.35) {
       this.exposure = this._calExp;
@@ -554,6 +577,10 @@ export class Lighting {
       // backdrop veil: the r3 teal (#5f8f93, ≈.24 luminance in the far shader's units) pulled toward the horizon's own hue
       const hl = Math.max(lum([hz.r, hz.g, hz.b]), 1e-5), tl = 0.24;
       ATMO.farTint.value.setRGB(0.1144, 0.2747, 0.2918).lerp(new THREE.Color(hz.r / hl * tl, hz.g / hl * tl, hz.b / hl * tl), ATMO.farMix);
+      // look-3 (user 12-16 「山的颜色不对」→ 深蓝绿): the veil over 中条山 takes 60 % of the photo's own far-range hue (v04_003 upper band
+      // 13/98/120 sRGB, at the same luminance) — with the horizon's pale hue alone the haze put a red floor of ~60–70 sRGB under the
+      // range (work/look-3/fit2.json: even a zero-red albedo rendered 60+), the photo's range sits at 13
+      ATMO.farTint.value.lerp(FARHUE, VHUE);
     }
     // grade strength follows daylight: low sun is already warm and saturated, the full day push turned dusk mustard (r2)
     if (this.grade) { const w = THREE.MathUtils.smoothstep(el, 3, 20), g = this.grade.uniforms, B = this.gradeBase;

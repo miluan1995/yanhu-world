@@ -1,48 +1,80 @@
-// look-1 · street-lamp light pools on the ground at night (work/look-1/RESEARCH.md §B).
-// Before: the lamp heads glowed (emissive) but nothing lit the ground — streets read near-black at night (street_night,
-// f1eye_night, bollard_night). Real-time lights per lamp are out (three.js is forward: every light costs in every lit pixel,
-// and changing the light count recompiles every material; Android/Arm guidance: no dynamic lights on mobile). Studios fake
-// city-scale lamp light as material (UE "City Lights": 3278 lamps, no light actors; open-earth NIGHT.md; Feature Library
-// "many lamps, few lights": pools on the ground in one instanced draw). So: every lamp a FurnKit places (city m3 cobra lamps,
-// kitv street-kit lamps, 盐湖大道 宫灯) registers the ground point under its head here, and all pools are ONE InstancedMesh:
-// a flat quad per lamp, elliptical falloff (long along the road, short across, centred a little out over the carriageway),
-// additive, no depth write, 3 cm above the lamp's base, attenuated by the scene fog's own transmittance (an additive pool
-// must not pick up the fog colour). Hidden by day (no draw, no tris); at night +1 draw, +2 tris per lamp, no textures.
-// Intensity follows the lamp heads' own night curve (FurnKit.night: sun +2° → −4°) × lighting.lampK (exposure-compensated).
-// ?lpool=0 off · ?lpool=<strength> (0.2) · ?lpmode=mul → DstColor·(1+pool) blending (lights the albedo, Mika decal lights)
+// look-1 · street-lamp light pools on the ground at night (work/look-1/RESEARCH.md §B); look-2 (work/look-2/RESEARCH.md §B):
+// pools hug kerb steps (view bias) and spill behind the pole onto the walk, and wall / garden lamps register here too.
+// look-3 (work/look-3/RESEARCH.md B): physical falloff, LED white on the street lamps, wall washes, lamp light on props.
+// Before look-1: the lamp heads glowed (emissive) but nothing lit the ground — streets read near-black at night. Real-time lights
+// per lamp are out (three.js is forward: every light costs in every lit pixel, and changing the light count recompiles every
+// material; Android/Arm guidance: no dynamic lights on mobile). Studios fake city-scale lamp light as material (UE "City Lights":
+// 3278 lamps, no light actors; Feature Library "many lamps, few lights": pools on the ground in one instanced draw). So: every lamp a
+// FurnKit places registers the ground point under its head here, and all pools are ONE InstancedMesh: a quad per lamp, additive, no
+// depth write, attenuated by the scene fog's own transmittance (an additive pool must not pick up the fog colour) and faded out
+// 1.5 → 3 km. Hidden by day (no draw, no tris); at night +1 draw, +2 tris per pool, no textures.
+// View bias (Unity URP decal "Mesh Bias: View Bias", look-2 RESEARCH B4): each vertex moves toward the camera by 0.45 m / sin(view
+// elevation) (≤ 3 m) — same pixel, nearer depth — so a kerb or paving step ≤ 0.45 m no longer cuts the pool.
+// look-3 · falloff: look-2's pools were flat, beige and overlapped into one bright sheet (f1eye_night). The ground under a lamp
+// at height h gets E(d) = I·cos³θ / h² = E0 · (1 + (d/h)²)^−3/2 (inverse square × Lambert cosine; Frostbite "Moving to PBR" §4.4),
+// windowed to 0 at the quad edge with Karis' smooth window (1 − (d/R)⁴)² (same notes) — between two lamps 30 m apart at 10.7 m
+// the ground falls to ~10 % of the peak, so each lamp reads as its own pool with darker gaps. Along the road the cut-off
+// luminaire throws further than across (ρ scaled 1/1.25 along, 1/0.9 across 【估】). Peak 0.12 (was 0.2).
+// look-3 · colour: 运城's main streets were re-lamped from high-pressure sodium to LED (运城晚报 2024-08-12, 2万+ lamps; 学苑路
+// 500 LED heads 2025-04); CJJ 45-2015 §4.1.3: LED CCT ≤ 5000 K, mid/low preferred → the cobra street lamps are a neutral LED white
+// 【估 ≈ 4000 K seen by a night-adapted eye/camera】; 宫灯 lanterns (金黄色仿古灯), garden and wall lamps stay warm (≈ 3000 K 【估】).
+// look-3 · wall washes: a wall lamp also lights its own wall (street_night: pools floated on black ground beside black walls): a
+// second, vertical quad on the wall under the lamp, same falloff.
+// look-3 · props: vertical street furniture (bollards, rails, bins, poles, trees …) never caught the pool (bollard_night: black
+// silhouettes). Every instanced mesh in the scene gets two per-instance attributes once (CPU, at load and when tiles stream in):
+// the lamp light reaching its base, E0 · h² / D² summed over the lamps within reach, and the mean direction to them (small static
+// meshes — street-kit chunks, walls — get it per vertex, vertical faces only); lighting.js
+// adds albedo × that × (0.25 + 0.75 N·L) at night (Unity light probes in spirit: one sample per object, no per-pixel lamp loop).
+// look-4: pools blend with MAX (overlaps never sum), a tighter street / lantern beam (BEAM), wall-lamp pools reach 3 h from the
+// wall, and props that share a geometry get their own geometry object so their lamp light is their own (bollard_night).
+// ?lpool=0 off
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-const LP = Q.get('lpool');
-export const LPOOL_ON = LP !== '0';
-const STRENGTH = LP && LP !== '1' && LP !== '0' && Number.isFinite(+LP) ? +LP : 0.2;
-const MUL = Q.get('lpmode') === 'mul';
+export const LPOOL_ON = Q.get('lpool') !== '0';
+// look-4: wall-lamp pool reach (× mount height, total quad size) and the street / lantern beam: ρ = d / (h / BEAM), so the pool
+// falls to half its peak at 0.35 h (was 0.77 h) — f1eye_night stood inside one 30 m pool that filled the whole walk as an even
+// grey sheet; with the tighter beam each lamp reads as its own pool with dark ground between (Colab sweep 1 / 1.6 / 2.2, kept 2.2)
+const WALLP = 6, BEAM = 2.2;
+const STRENGTH = 0.12, RHO_G = 0.2;   // pool peak (display-referred radiance under the head); ground albedo it stands for 【估】
+export const LAMP_LED = new THREE.Color(1.0, 0.95, 0.88), LAMP_WARM = new THREE.Color(1.0, 0.74, 0.45);   // linear
+// night × exposure factor for the prop term (lighting.js reads it); 0 by day
+export const LAMPN = { value: 0 };
 
-const pending = [];   // [x, y, z, along_x, along_z, lenAlong, lenAcross, k]
-let scene = null, mesh = null, timer = 0;
+const pending = [];   // [x, y, z, ax, ay, az (quad "along" axis), nx, ny, nz (quad normal), lenAlong, lenAcross, r, g, b]
+const lamps = [];     // heads: [x, y, z, h, r, g, b] (r g b = colour × k)
+let scene = null, mesh = null, timer = 0, lastAdd = 0;
+const heads = new Set();
 const mat = new THREE.ShaderMaterial({
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uI: { value: 0 }, uCol: { value: new THREE.Color(1.0, 0.78, 0.5) } }]),
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uI: { value: 0 } }]),
   vertexShader: `
-    varying vec2 vP; varying float vK;
+    varying vec2 vP, vR; varying vec3 vK;
     #include <fog_pars_vertex>
     void main() {
       vP = uv * 2.0 - 1.0;
+      // look-4: ρ = distance / mount height from the instance's own axes: |col0| = across size, |col2| = along size, |col1| = h
+      // (the quad is flat, so the normal column's length moves nothing); the cut-off luminaire throws ÷0.9 across, ÷1.25 along
+      vR = vP * 0.5 * vec2( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 2 ].xyz ) ) / ( length( instanceMatrix[ 1 ].xyz ) * vec2( 0.9, 1.25 ) );
       #ifdef USE_INSTANCING_COLOR
-        vK = instanceColor.r;
+        vK = instanceColor;
       #else
-        vK = 1.0;
+        vK = vec3(1.0);
       #endif
-      vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
+      vec4 wp = modelMatrix * instanceMatrix * vec4( position, 1.0 );
+      vec3 toC = cameraPosition - wp.xyz; float dC = max( length( toC ), 1e-3 );
+      wp.xyz += toC / dC * min( 0.45 / max( abs( toC.y ) / dC, 0.15 ), min( 3.0, dC * 0.5 ) );   // view bias: same pixel, nearer depth
+      vec4 mvPosition = viewMatrix * wp;
       gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
   fragmentShader: `
-    uniform float uI; uniform vec3 uCol; varying vec2 vP; varying float vK;
+    uniform float uI; varying vec2 vP, vR; varying vec3 vK;
     #include <fog_pars_fragment>
     void main() {
       float r2 = dot( vP, vP );
       if ( r2 >= 1.0 ) discard;
-      float f = ( 1.0 - r2 ); f *= f; f *= 0.4 + 0.6 * exp( - r2 * 6.0 );   // soft pool with a brighter core under the head
+      vec2 rho = vR;
+      float w = 1.0 - r2 * r2, f = pow( 1.0 + dot( rho, rho ), -1.5 ) * w * w;
       float T = 1.0;
       #ifdef USE_FOG
         #ifdef YH_HFOG
@@ -50,56 +82,136 @@ const mat = new THREE.ShaderMaterial({
         #else
           T = exp( - fogDensity * vFogDepth );
         #endif
-        T *= 1.0 - smoothstep( 2000.0, 4000.0, vFogDepth );
+        T *= 1.0 - smoothstep( 1500.0, 3000.0, vFogDepth );
       #endif
-      gl_FragColor = vec4( uCol * ( uI * vK * f * T ), 1.0 );
+      gl_FragColor = vec4( vK * ( uI * f * T ), 1.0 );
     }`,
   fog: true, transparent: true, depthWrite: false, depthTest: true,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-  blending: MUL ? THREE.CustomBlending : THREE.AdditiveBlending,
-  ...(MUL ? { blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation } : {}),
+  // look-4: MAX instead of additive — where pools overlap the ground takes the brighter one, never their sum (the summed
+  // overlaps were what turned a row of lanterns into one sheet); the night ground under them is ~0, so max ≈ add elsewhere
+  blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendEquationAlpha: THREE.MaxEquation,
 });
 mat.toneMapped = true;
 
 function rebuild() {
   timer = 0; if (!scene || !pending.length) return;
   if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh.dispose?.(); }
-  const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);   // local x = across the road, local z = along it
+  const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);   // local x = across, local z = along, local y = quad normal
   mesh = new THREE.InstancedMesh(g, mat, pending.length);
   const M = new THREE.Matrix4(), c = new THREE.Color();
-  pending.forEach(([x, y, z, ax, az, la, lc, k], i) => {
-    // basis: x̂ = across (az, −ax), ŷ = up, ẑ = along (ax, az); scaled (lc, 1, la)
-    M.set(az * lc, 0, ax * la, x, 0, 1, 0, y, -ax * lc, 0, az * la, z, 0, 0, 0, 1);
-    mesh.setMatrixAt(i, M); mesh.setColorAt(i, c.setRGB(k, k, k));
+  pending.forEach(([x, y, z, ax, ay, az, nx, ny, nz, la, lc, r, gg, b, h], i) => {
+    const cx = ny * az - nz * ay, cy = nz * ax - nx * az, cz = nx * ay - ny * ax;   // across = normal × along (right-handed: the quad's front faces its normal)
+    M.set(cx * lc, nx * h, ax * la, x, cy * lc, ny * h, ay * la, y, cz * lc, nz * h, az * la, z, 0, 0, 0, 1);   // |normal column| = h (look-4)
+    mesh.setMatrixAt(i, M); mesh.setColorAt(i, c.setRGB(r, gg, b));
   });
   mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.name = 'lamp-pools'; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.renderOrder = 1;
   mesh.visible = mat.uniforms.uI.value > 1e-4;
   scene.add(mesh);
-  window.__yhLampPools = { n: pending.length, tris: pending.length * 2 };
+  grid = null;
+  window.__yhLampPools = { n: pending.length, lamps: lamps.length, tris: pending.length * 2, props: propStats };
 }
 const schedule = () => { if (!timer) timer = setTimeout(rebuild, 400); };
 
 // lamp: base (x, y, z), yaw (FurnKit convention: local −x → world (−cos yaw, 0, sin yaw) = the arm over the road), reach (m from
-// the pole to the head), h (mount height), k (relative strength). double = a second head on the opposite arm.
-export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, double = false } = {}) {
+// the pole to the head), h (mount height), k (relative strength), warm (3000 K instead of LED white). double = a second head on
+// the opposite arm. wall: a wall lamp (−x = away from the wall): adds a wash quad on the wall itself.
+export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, double = false, warm = false, wall = false } = {}) {
   if (!LPOOL_ON) return;
-  const dx = -Math.cos(yaw), dz = Math.sin(yaw);                    // toward the road (the arm)
-  const ax = dz, az = -dx;                                          // along the road (perpendicular to the arm)
-  const la = 2.0 * h, lc = 1.4 * h, off = reach + 0.1 * h;          // cobra / Type II-ish spread 【估】: ~20 × 14 m at 10 m mounting (28–31 m spacing → darker gaps between pools)
-  for (const s of double ? [1, -1] : [1]) pending.push([x + s * dx * off, y + 0.03, z + s * dz * off, ax, az, la, lc, k]);
+  const dx = -Math.cos(yaw), dz = Math.sin(yaw);                    // toward the road (the arm) / out from the wall
+  const ax = dz, az = -dx;                                          // along the road / along the wall
+  const col = warm ? LAMP_WARM : LAMP_LED, r = col.r * k, g = col.g * k, b = col.b * k;
+  for (const s of double ? [1, -1] : [1]) {
+    const px = x + s * dx * reach, pz = z + s * dz * reach;
+    // look-3: the same lamp registered twice (street kit + city lamp layers on one pole) doubled its pool → skip a head within 3 m of one already here
+    const hk = Math.round(px / 3) + ',' + Math.round(pz / 3); if (heads.has(hk)) continue; heads.add(hk);
+    // look-4: a wall lamp's pool reaches 3 h out from its wall (was 1.15 h — street_night yards stayed black past 4 m); the half
+    // behind the head lies under the building and never shows. Street / garden lamps keep 3.2 h × 2.3 h.
+    if (wall) pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, WALLP * h, WALLP * h, r, g, b, h]);
+    else pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / BEAM]);
+    lamps.push([px, y + h, pz, h, r, g, b]);
+  }
+  // wash on the wall: vertical quad 0.05 m out, centred 1 m under the head, 2.3 h wide × 2.0 h tall, "along" = up
+  lastAdd = Date.now();
+  if (wall) pending.push([x + dx * 0.05, y + h - 1.0, z + dz * 0.05, 0, 1, 0, dx, 0, dz, 2.0 * h, 2.3 * h, r * 0.7, g * 0.7, b * 0.7, h]);
   schedule();
+}
+
+// ---- lamp light on props (per instance, CPU) ----
+let grid = null, propStats = { meshes: 0, lit: 0 };
+const GC = 32;
+function lampGrid() {
+  grid = new Map();
+  lamps.forEach((L, i) => { const k = Math.floor(L[0] / GC) + ',' + Math.floor(L[2] / GC); (grid.get(k) || grid.set(k, []).get(k)).push(i); });
+}
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
+const _n = new THREE.Vector3(), _nm = new THREE.Matrix3();
+// instanced: one sample per instance (its base + 0.5 m); plain mesh (street-kit chunks, walls ≤ 800 m across): one per vertex, 0 on
+// surfaces facing up (the ground already gets the pool quad: no double light)
+// look-4 · bollard_night: FurnKit chunks share one geometry per part, so every chunk's per-instance aLampL overwrote the same
+// geometry (the last chunk won, every other bollard read another chunk's light → black). A mesh that shares its geometry gets
+// its own geometry object over the same vertex buffers (no copy) before its lamp attributes are set.
+const geoOwner = new WeakMap();
+function ownGeometry(o) {
+  const s = o.geometry, own = geoOwner.get(s);
+  if (!own) { geoOwner.set(s, o); return s; }
+  if (own === o) return s;
+  const g = new THREE.BufferGeometry(); g.setIndex(s.index);
+  for (const k in s.attributes) if (k !== 'aLampL' && k !== 'aLampD') g.setAttribute(k, s.attributes[k]);
+  g.groups = s.groups.slice(); g.drawRange = { ...s.drawRange }; g.boundingBox = s.boundingBox; g.boundingSphere = s.boundingSphere; g.userData = s.userData;
+  o.geometry = g; geoOwner.set(g, o); return g;
+}
+function lightMesh(im) {
+  ownGeometry(im);
+  const inst = !!im.isInstancedMesh, pos = im.geometry.attributes.position, nrm = im.geometry.attributes.normal, n = inst ? im.count : pos.count;
+  const A = new Float32Array(4 * n), D = new Float32Array(3 * n); let any = 0;
+  im.updateWorldMatrix(true, false); if (!inst) _nm.getNormalMatrix(im.matrixWorld);
+  for (let i = 0; i < n; i++) {
+    if (inst) { im.getMatrixAt(i, _m); _p.setFromMatrixPosition(_m).applyMatrix4(im.matrixWorld); _p.y += 0.5; }
+    else { _p.fromBufferAttribute(pos, i).applyMatrix4(im.matrixWorld); if (nrm && _n.fromBufferAttribute(nrm, i).applyMatrix3(_nm).normalize().y > 0.7) continue; }
+    const px = _p.x, py = _p.y, pz = _p.z, gx = Math.floor(px / GC), gz = Math.floor(pz / GC);
+    let er = 0, eg = 0, eb = 0, lx = 0, ly = 0, lz = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of grid.get((gx + a) + ',' + (gz + b)) || []) {
+      const [x, y, z, h, r, g, bl] = lamps[j], dx = x - px, dy = y - py, dz = z - pz, dh2 = dx * dx + dz * dz, R = 2.6 * h;
+      if (dh2 >= R * R) continue;
+      const D2 = dh2 + dy * dy, q = dh2 / (R * R), w = (1 - q * q) ** 2, e = (STRENGTH / RHO_G) * h * h / Math.max(D2, 1) * w, inv = 1 / Math.sqrt(Math.max(D2, 1e-6));
+      er += r * e; eg += g * e; eb += bl * e; lx += dx * inv * e; ly += dy * inv * e; lz += dz * inv * e;
+    }
+    if (er + eg + eb > 1e-4) any++;
+    A[4 * i] = er; A[4 * i + 1] = eg; A[4 * i + 2] = eb; A[4 * i + 3] = 1; D[3 * i] = lx; D[3 * i + 1] = ly; D[3 * i + 2] = lz;
+  }
+  if (!any) { im.geometry.deleteAttribute('aLampL'); im.geometry.deleteAttribute('aLampD'); return; }   // nothing within reach: no attribute (the shader reads 0)
+  im.geometry.setAttribute('aLampL', inst ? new THREE.InstancedBufferAttribute(A, 4) : new THREE.BufferAttribute(A, 4));
+  im.geometry.setAttribute('aLampD', inst ? new THREE.InstancedBufferAttribute(D, 3) : new THREE.BufferAttribute(D, 3));
+  propStats.meshes++; propStats.lit += any;
+}
+// every lit mesh in the scene not done yet for the current lamp set (tiles stream in: re-run every 2 s once no lamp was added for
+// 1.5 s, cheap when nothing is new). Plain meshes only when ≤ 800 m across and ≤ 300 k vertices (props, kit chunks, not terrain).
+function lightProps() {
+  if (!scene || !lamps.length || Date.now() - lastAdd < 1500 || timer) return;
+  if (!grid) lampGrid();
+  scene.traverse((o) => {
+    if (!o.isMesh || o === mesh || o.userData.lampLit === lamps.length) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (!m || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial) || !o.geometry?.attributes?.position) return;
+    if (o.isInstancedMesh ? !o.count : (o.geometry.attributes.position.count > 300000 || (o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)).radius > 400)) return;
+    o.userData.lampLit = lamps.length; lightMesh(o);
+  });
+  if (window.__yhLampPools) window.__yhLampPools.props = propStats;
 }
 
 export function initLightPool(sc, lighting) {
   if (!LPOOL_ON) return;
   scene = sc; schedule();
+  setInterval(lightProps, 2000);
   const tick = () => {
     const L = lighting || window.__yhLighting, sd = L?.su?.sunPosition?.value;
     if (sd) {
       const el = Math.asin(Math.max(-1, Math.min(1, sd.y / (Math.hypot(sd.x, sd.y, sd.z) || 1))));
       const n = THREE.MathUtils.smoothstep(-el, -0.035, 0.07);       // same curve as the lamp heads (furniture.js FurnKit.night)
-      mat.uniforms.uI.value = n * STRENGTH * (MUL ? 40 : (L.lampK ?? 1));   // mul: a gain on the lit albedo (exposure-free); add: display-referred like the heads
+      mat.uniforms.uI.value = n * STRENGTH * (L.lampK ?? 1);   // display-referred like the heads
+      LAMPN.value = n * (L.lampK ?? 1);
       if (mesh) mesh.visible = n > 1e-3;
     }
     requestAnimationFrame(tick);
