@@ -19,3 +19,8 @@ export const cityTint = ([h, s, l]) => [h + 0.01 * (CITY_CROWN.sat > 1 ? 1 : 0),
 const qf = (k, d) => { const v = Q.get(k); return v === null || v === '' || isNaN(+v) ? d : +v; };
 export const CITY_FAR = Q.get('v2far') === '1' || !VEG2 ? null
   : { at: qf('v2farat', 0.22), grow: qf('v2fargrow', 1.13), bias: qf('v2farbias', 1.0), ramp: qf('v2farramp', 20), d3: Q.get('v2far3d') !== '0', diag: Q.get('v2fardiag') !== '0' };   // diag: +2 diagonal impostor cards (no X-shaped crown between the front / side views)
+// veg-integrate · park lookdev (n0park, pv2 slots only — street trees untouched): 雪松 read teal-blue and the 造型球 too dark next to the
+// broadleaf crowns. CEDAR_V3: greener grey-green deodar palette + warmer needle atlas (trees6 xuesong v3); ?v2cedar=1 = aba1a94 look.
+// TOPI_V2: brighter summer-green balls (near sprig shell, core and far ellipsoid; topiary v2); ?v2topi=1 = aba1a94 look. ?veg2=0 = off (backup).
+export const CEDAR_V3 = VEG2 && Q.get('v2cedar') !== '1';
+export const TOPI_V2 = VEG2 && Q.get('v2topi') !== '1';

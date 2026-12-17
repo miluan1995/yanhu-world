@@ -15,6 +15,7 @@
 // normal (bent), uv (atlas), color (season colour × AO), aSw (hang, phase)) → a pool draws bark + foliage + impostor = 3 draws.
 import * as THREE from 'three';
 import { CROWN_LIGHT, MIP_ALPHA } from './fatong.js';
+import { CEDAR_V3 } from './vegflags.js';
 
 export const TREES6 = {
   xuesong: {
@@ -196,7 +197,11 @@ function xuesong(P, season) {
 // wide, flat, near-horizontal tiers (shelves) with sky gaps between them; each tier is asymmetric (skew + random long / missing
 // limbs), lower tiers broad with limb and lateral tips drooping, upper ones short and slightly up-swept; plates lie flat on the upper
 // side (a thin second layer gives the shelf an edge), hanging sprays only at the fringe; the leader is long and nods over.
-const PAL_OLD = { any: [lin(0x62807a), lin(0x6c8a82), lin(0x78968c)], tip: lin(0x9cb3a6) };   // softer glaucous blue-green
+// v3 (veg-integrate park lookdev, ?v2cedar=1 = v2): the v2 glaucous palette (~164°) rendered teal-blue in the park next to the broadleaf
+// crowns → same lightness / saturation turned to ~135° grey-green (needle bloom keeps it greyer and cooler than the broadleaves, RESEARCH.md §1),
+// paler yellow-green new-growth tips; the needle strokes in the atlas lose their blue bias too.
+const PAL_OLD = CEDAR_V3 ? { any: [lin(0x618169), lin(0x6b8b73), lin(0x77977f)], tip: lin(0x9fb49b) }
+  : { any: [lin(0x62807a), lin(0x6c8a82), lin(0x78968c)], tip: lin(0x9cb3a6) };   // v2: softer glaucous blue-green
 function xuesongShelf(P, season) {
   const rnd = rng(P.seed), B = { P: [], N: [], UV: [], R: [], I: [] }, plates = [], hangs = [];
   const rB = P.dbh / 2, Ht = P.H - P.nod * 0.45, R0 = P.radial;
@@ -405,7 +410,7 @@ function atlasXuesong(size, seed) {
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'), rnd = rng(seed); g.lineCap = 'round';
   // needle rosette (short-shoot spur, 15–20 needles) / radiating needles
   const tuft = (x, y, len, n, base, spread = Math.PI * 2, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + (i / n - 0.5) * spread + (rnd() - 0.5) * 0.4, l = len * (0.6 + rnd() * 0.5), L = base * (0.8 + rnd() * 0.35);
-    g.strokeStyle = grey(L, [0.92, 1, 1.0]); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } };
+    g.strokeStyle = grey(L, CEDAR_V3 ? [0.96, 1, 0.95] : [0.92, 1, 1.0]); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } };
   for (let t = 0; t < 2; t++) inTile(g, size, 2, 2, t, (W, H) => {   // plate: top view of a flat spray, twig axis along +y from the bottom
     g.lineWidth = Math.max(1.4, W * 0.006);
     const axis = []; for (let i = 0; i <= 10; i++) axis.push([W / 2 + Math.sin(i * 0.7 + t) * W * 0.02, H * 0.06 + i / 10 * H * 0.86]);
