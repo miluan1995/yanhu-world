@@ -469,6 +469,7 @@ prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile, { pveg: _WANT_PVEG });
 if (_WANT_SL) await (await import('./saltlake.js')).init(scene, { world, renderer, camera, lighting, base: BASE, heightAt, hideChishenMiao: !!(_w7LmData?.placements?.some(p => p.arch === 'W7_01')) });   // 盐湖与全城扩展（真实玩家默认开，?sl=0 关闭；门禁镜头默认关）
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); on by default with _WANT_SL, ?city=0 off
+if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/streetpits.js')).expect(BASE + 'master_plan_pack.json');   // veg-integrate: city tiles wait for cityassembler's pit list (one street tree per spot; ?v2pits=1 off)
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
 { const q = new URLSearchParams(location.search); if ((q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
 if (CITY) terrainOracle.registerSource('city', { priority: 50, excludeBounds: world.extent, heightAt: (x, z) => CITY.heightAt(x, z) });

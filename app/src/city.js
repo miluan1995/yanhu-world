@@ -22,6 +22,7 @@ import { windSway } from './modules/vegetation.js';   // cloud-1
 import { FT2, FT_NEAR, impostor, farMaterial, farColour, nearPool, cityD2 } from './modules/fartree.js';   // det-fartree-1: ?ftree2=1 near 国槐 + baked impostor (default off)
 import { g4On, g4Tile, g4Hook } from './modules/ground4.js';   // city-ground-g4 (M2 R0)
 import { GR5, lawnSource } from './modules/grass.js';   // veg-kit-4 (?gr5=1, needs ?g4=1): 小区 / park turf of the g4 map gets the lawn blades + mid ring
+import { PITS_ON, whenReady as pitsReady, snapTile } from './modules/streetpits.js';   // veg-integrate: one street tree per spot (?v2pits=1 off)
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
@@ -116,7 +117,7 @@ async function build(scene, { camera, base, mats }) {
   const prep = (obj, lod, e) => {
     obj.updateMatrixWorld(true);
     const pts = []; obj.traverse(o => { if (o.isPoints && o.material?.name === 'city_treepts') pts.push(o); });
-    for (const o of pts) { const im = street.trees(o, lod); o.parent.remove(o); o.geometry.dispose(); if (im) obj.add(im); }
+    pts.forEach((o, k) => { const im = street.trees(o, lod, PITS_ON && e ? e.t.r + ',' + e.t.c + ':' + k : null); o.parent.remove(o); o.geometry.dispose(); if (im) obj.add(im); });
     obj.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return;
       const sm = street.mat(o); if (sm) { o.name = 'city-l' + lod; return; }
       const name = o.material?.name, g = o.geometry;
@@ -245,6 +246,7 @@ async function build(scene, { camera, base, mats }) {
       if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
         fetchGLB(e.t.files[lod]).then(async g => {
           if (G4 && lod < 2 && e.t.g4 && !e.g4tex) e.g4tex = await g4Tile(B, e.t.g4, window.__cityStats).catch(() => null);
+          if (PITS_ON && lod === 0 && pitsReady()) await pitsReady();   // veg-integrate: cityassembler's pit list first (snap trees into pits)
           const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
     }
@@ -404,13 +406,17 @@ function streetKit(Q) {
       if (nm === 'city_walk') { o.material.dispose?.(); o.material = walk; o.receiveShadow = true; o.castShadow = false; if (g.attributes.uv) g.deleteAttribute('uv'); return true; }
       if (nm === 'city_water') { o.material.dispose?.(); o.material = water; o.receiveShadow = true; o.castShadow = false; return true; }
       return false; },
-    trees(pts, lod) { if (off || Q.get('ctrees') === '0') return null;
+    trees(pts, lod, pitId = null) { if (off || Q.get('ctrees') === '0') return null;
       const P = pts.geometry.attributes.position, C = pts.geometry.attributes.color, n = P.count; if (!n) return null;
+      // veg-integrate (streetpits.js): world xz of every tree, snapped into the cityassembler 树池 it shares a spot with; tile registered
+      let SXZ = null; if (pitId) { const v0 = new THREE.Vector3(); SXZ = new Float64Array(n * 2);
+        for (let i = 0; i < n; i++) { v0.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld); SXZ[i * 2] = v0.x; SXZ[i * 2 + 1] = v0.z; } snapTile(pitId, SXZ); }
+      const at = (v, i) => { v.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld); if (SXZ) { v.x = SXZ[i * 2]; v.z = SXZ[i * 2 + 1]; } return v; };
       if (FT2) {   // det-fartree-1: one impostor instance per tree (6 tris, 1 draw per tile); matrices kept for the near pool
         if (!ftMat) { ftMat = farMaterial(); }
         const I = impostor(), im = new THREE.InstancedMesh(I.geo, ftMat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
         const vs = new Float32Array(n);
-        for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld);
+        for (let i = 0; i < n; i++) { at(v, i);
           const s = C ? C.getX(i) : 1, var_ = C ? C.getY(i) : 0.5, forest = C ? C.getZ(i) > 0.5 : false;
           q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
           M.compose(v, q, sc); im.setMatrixAt(i, M); im.setColorAt(i, farColour(cc, var_).multiplyScalar(forest ? 0.8 : 1)); vs[i] = var_; }
@@ -419,7 +425,7 @@ function streetKit(Q) {
         const g = new THREE.Group(); g.name = 'city-trees'; g.add(im); return g; }
       const g = new THREE.Group(); g.name = 'city-trees'; const ims = tg.map(geo => new THREE.InstancedMesh(geo, treeMat, n));
       const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
-      for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(pts.matrixWorld);
+      for (let i = 0; i < n; i++) { at(v, i);
         const s = C ? C.getX(i) : 1, var_ = C ? C.getY(i) : 0.5, forest = C ? C.getZ(i) > 0.5 : false;
         q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
         M.compose(v, q, sc); ims[0].setMatrixAt(i, M); ims[1].setMatrixAt(i, M);
