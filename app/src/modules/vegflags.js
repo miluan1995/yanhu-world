@@ -11,3 +11,11 @@ export const BIG_NEAR = +(Q.get('v2near') || 38);
 const qn = (k, d) => { const v = Q.get(k); return v === null || v === '' || isNaN(+v) ? (VEG2 ? d : 1) : +v; };   // ?veg2=0: all 1 (backup / previous look)
 export const CITY_CROWN = { scale: qn('v2crown', 1.15), dense: qn('v2dense', 1.35), sat: qn('v2sat', 1.25), lum: qn('v2lum', 0.95) };
 export const cityTint = ([h, s, l]) => [h + 0.01 * (CITY_CROWN.sat > 1 ? 1 : 0), Math.min(0.85, s * CITY_CROWN.sat), l * CITY_CROWN.lum];
+// veg-integrate · city far crowns (70 m aerial looked see-through / sparse next to the backup's solid ball crowns): city impostors only —
+// alpha threshold eases from the material's 0.5 to `at` and the texture is read `bias` mips softer from the switch distance outwards (fills the
+// gaps between cards into one solid crown), the card grows to `grow` about the crown centre, and the near↔far switch measures 3-D distance
+// (`d3`; street level ≈ unchanged, an aerial camera no longer cross-fades trees right below it → no screen-door grain). Ramp: near → near + `ramp` m.
+// ?v2far=1 = previous look (dbcecd8); ?veg2=0 = off; tuning knobs ?v2farat ?v2fargrow ?v2farbias ?v2farramp ?v2far3d=0 ?v2fardiag=0.
+const qf = (k, d) => { const v = Q.get(k); return v === null || v === '' || isNaN(+v) ? d : +v; };
+export const CITY_FAR = Q.get('v2far') === '1' || !VEG2 ? null
+  : { at: qf('v2farat', 0.22), grow: qf('v2fargrow', 1.13), bias: qf('v2farbias', 1.0), ramp: qf('v2farramp', 20), d3: Q.get('v2far3d') !== '0', diag: Q.get('v2fardiag') !== '0' };   // diag: +2 diagonal impostor cards (no X-shaped crown between the front / side views)

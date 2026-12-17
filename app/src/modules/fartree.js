@@ -9,7 +9,7 @@
 //   · 54–66 m: screen-door dither cross-fade (same hash on both sides), so the switch has no pop.
 // Sizes: the near tree is scaled by FT_SCALE so its crown matches the old lollipop's footprint (≈ 4.6 m × 5.9 m before instance scale).
 import * as THREE from 'three';
-import { vflag, CITY_CROWN, cityTint } from './vegflags.js';
+import { vflag, CITY_CROWN, cityTint, CITY_FAR } from './vegflags.js';
 import { M2, treeTrunk, leafCrownLobed, barkDetail } from './vegetation.js';
 import { GUOHUAI, leafCard } from './kitv.js';
 
@@ -23,19 +23,37 @@ const DITHER = (keep, near = FT_NEAR) => { const band = Math.min(BAND, near * 0.
   float ftF = smoothstep(${(near - band).toFixed(1)}, ${(near + band).toFixed(1)}, vFtD);
   if (${keep === 'far' ? 'ftH > ftF' : 'ftH <= ftF'}) discard; }`; };
 // veg-integrate: optional per-material switch distance `near` (m; default FT_NEAR) — big mature trees switch at ~38 m (?v2near=)
-function ditherMat(mat, keep, key, near = FT_NEAR) {
+// o (city trees, vegflags CITY_FAR): { d3 } switch on 3-D distance; far side also { fill: { at, grow, bias, ramp, c: crown centre } }
+function ditherMat(mat, keep, key, near = FT_NEAR, o = null) {
   const prev = mat.onBeforeCompile, gate = mat.userData.ftGate = { value: 1 };   // uFtGate 0 → no dither (other meshes sharing this material, ungate())
+  const d3 = !!(o && o.d3), F = keep === 'far' && o && o.fill ? o.fill : null, f1 = (x) => (+x).toFixed(3);
+  const R0 = F ? f1(near) : '', R1 = F ? f1(near + F.ramp) : '';
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uFtGate = gate;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFtD;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFtD;' + (F ? '\nvarying float vFtY;' : '')).replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 ip = vec3(0.0);
         #ifdef USE_INSTANCING
         ip = instanceMatrix[3].xyz;
         #endif
-        vFtD = distance((modelMatrix * vec4(ip, 1.0)).xz, cameraPosition.xz); }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFtD;\nuniform float uFtGate;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uFtGate > 0.5) {\n' + DITHER(keep, near) + '\n}');
+        ${d3 ? 'vFtD = distance((modelMatrix * vec4(ip, 1.0)).xyz, cameraPosition);' : 'vFtD = distance((modelMatrix * vec4(ip, 1.0)).xz, cameraPosition.xz);'}
+        ${F ? `vFtY = position.y; { vec3 ftC = vec3(${f1(F.c.x)}, ${f1(F.c.y)}, ${f1(F.c.z)}); transformed = ftC + (transformed - ftC) * mix(1.0, ${f1(F.grow)}, smoothstep(${R0}, ${R1}, vFtD)); }` : ''} }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFtD;\nuniform float uFtGate;' + (F ? '\nvarying float vFtY;' : '')).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uFtGate > 0.5) {\n' + DITHER(keep, near) + '\n}');
+    if (F) sh.fragmentShader = sh.fragmentShader
+      .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', `texture2D( map, vMapUv, ${f1(F.bias)} * smoothstep(${R0}, ${R1}, vFtD) * step(${f1(F.y0)}, vFtY) )`))
+      .replace('#include <alphatest_fragment>', `{ float ftR = smoothstep(${R0}, ${R1}, vFtD), ftK = ftR * step(${f1(F.y0)}, vFtY);   // fill only the crown band (trunk keeps 0.5 → stays thin)
+        vec3 ftN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));   // card plane (screen derivatives): edge-on cards → spokes / streaks, drop them
+        if (abs(dot(ftN, normalize(vViewPosition))) < 0.22 * ftR) discard;
+        #ifdef USE_ALPHATEST
+        if ( diffuseColor.a < mix( alphaTest, ${f1(F.at)}, ftK ) ) discard;
+        #endif
+      }`);
     if (keep === 'far') sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replace('normal = normal * faceDirection;', '')); };
-  const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => (pk ? pk.call(mat) : '') + 'ft2' + key + near; return mat;
+  const ok = o ? (d3 ? 'd3' : '') + (F ? [F.at, F.grow, F.bias, F.ramp, F.y0.toFixed(2)].join('_') : '') : '';
+  const pk = mat.customProgramCacheKey; mat.customProgramCacheKey = () => (pk ? pk.call(mat) : '') + 'ft2' + key + near + ok; return mat;
 }
+// veg-integrate: city tree options from CITY_FAR (null → previous behaviour); far side needs the impostor's crown centre
+export const cityOpt = (side, I = null) => !CITY_FAR ? null : side === 'far' ? { d3: CITY_FAR.d3, fill: { ...CITY_FAR, c: I.c, y0: I.cy0 } } : { d3: CITY_FAR.d3 };
+// pool radius test matching the switch metric (3-D under CITY_FAR.d3, else xz)
+export const cityD2 = (dx, dy, dz) => dx * dx + dz * dz + (CITY_FAR && CITY_FAR.d3 ? dy * dy : 0);
 
 // ── near tree (the existing 国槐 street tree) ──────────────────────────────────────────────────────────────────────────
 let NEAR = null;
@@ -60,7 +78,7 @@ export function fullerCrown(g, k) { if (!k || k === 1) return g; g.computeBoundi
 // ── impostor bake: 3 orthographic views of the near tree into a 1024×256 atlas ─────────────────────────────────────────
 let IMP = null;
 export function impostor(renderer = null) { if (IMP) return IMP; const N = nearTree(); const [h, s, l] = N.colour;
-  return (IMP = bakeImpostor({ trunk: N.trunk, crown: N.crown, crownMap: N.crownMat.map, barkColor: M2.bark.color, tint: new THREE.Color().setHSL(h, s, l), box: N.box, crownCentre: N.crownCentre, coverageMips: CITY_CROWN.dense > 1 ? 0.5 : undefined }, renderer)); }   // veg-integrate: coverage mips keep far crowns full
+  return (IMP = bakeImpostor({ trunk: N.trunk, crown: N.crown, crownMap: N.crownMat.map, barkColor: M2.bark.color, tint: new THREE.Color().setHSL(h, s, l), box: N.box, crownCentre: N.crownCentre, coverageMips: CITY_CROWN.dense > 1 ? 0.5 : undefined, diag: !!(CITY_FAR && CITY_FAR.diag) }, renderer)); }   // veg-integrate: coverage mips keep far crowns full
 // generic: any near tree (trunk + alpha-tested card crown with vertex colours) → { geo, mat, tex, bytes, F }
 export function bakeImpostor(N, renderer = null) {
   // no renderer handed in (city.js): bake in a throw-away WebGL context, read the pixels back, drop the context
@@ -97,7 +115,7 @@ export function bakeImpostor(N, renderer = null) {
   void A;
   const tex = new THREE.DataTexture(px, W, S, THREE.RGBAFormat); tex.colorSpace = THREE.LinearSRGBColorSpace; tex.flipY = false;   // RT rows are bottom-up = GL uv
   tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4; tex.needsUpdate = true;
-  if (N.coverageMips) { tex.mipmaps = coverageMips(px, W, S, S, N.coverageMips); tex.generateMipmaps = false; }   // opt-in (veg-trees6 垂柳): thin strands keep their coverage far away
+  if (N.coverageMips) { tex.mipmaps = coverageMips(px, W, S, S, N.coverageMips, !!N.diag); tex.generateMipmaps = false; }   // city diag: alpha-weighted colour (no dark rims)   // opt-in (veg-trees6 垂柳): thin strands keep their coverage far away
   // cards: front (XY plane, tile 0), side (ZY plane, tile 1), top (XZ plane at the crown centre, tile 2); u/v into the atlas
   const y0 = box.min.y, y1 = y0 + F, c = N.crownCentre, P = [], NN = [], UV = [], I = [];
   const quad = (pts, u0) => { const b = P.length / 3;
@@ -105,26 +123,34 @@ export function bakeImpostor(N, renderer = null) {
     I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   quad([[cx - F / 2, y0, 0, 0, 0], [cx + F / 2, y0, 0, 1, 0], [cx + F / 2, y1, 0, 1, 1], [cx - F / 2, y1, 0, 0, 1]], 0);
   quad([[0, y0, cz + F / 2, 0, 0], [0, y0, cz - F / 2, 1, 0], [0, y1, cz - F / 2, 1, 1], [0, y1, cz + F / 2, 0, 1]], 1);
+  if (N.diag) { const h = F / 2 / Math.SQRT2; N.crown.computeBoundingBox(); const yc = Math.max(y0, N.crown.boundingBox.min.y), vc = (yc - y0) / F;
+    // veg-integrate city (CITY_FAR.diag): two diagonal cards over the crown band only (front / side tiles; trunk stays on the 2 main cards → no double trunk) → 10 tris
+    quad([[cx - h, yc, cz - h, 0, vc], [cx + h, yc, cz + h, 1, vc], [cx + h, y1, cz + h, 1, 1], [cx - h, y1, cz - h, 0, 1]], 0);
+    quad([[cx - h, yc, cz + h, 0, vc], [cx + h, yc, cz - h, 1, vc], [cx + h, y1, cz - h, 1, 1], [cx - h, y1, cz + h, 0, 1]], 1); }
   const yt = c.y; quad([[cx - F / 2, yt, cz - F / 2, 0, 1], [cx + F / 2, yt, cz - F / 2, 1, 1], [cx + F / 2, yt, cz + F / 2, 1, 0], [cx - F / 2, yt, cz + F / 2, 0, 0]], 2);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); geo.setIndex(I);
+  if (N.diag) { const r = Math.SQRT1_2, F5 = [[0, 0, 1], [1, 0, 0], [r, 0, -r], [r, 0, r], [0, 1, 0]], a = [];   // card plane normals (fatongFar / trees6Far aFace, 5-card order)
+    for (const f of F5) for (let j = 0; j < 4; j++) a.push(...f); geo.setAttribute('aFace', new THREE.Float32BufferAttribute(a, 3)); }
   const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.88 });
-  return { geo, mat, tex, bytes: W * S * 4 * 4 / 3, F };
+  N.crown.computeBoundingBox();
+  return { geo, mat, tex, bytes: W * S * 4 * 4 / 3, F, c: c.clone(), cy0: N.crown.boundingBox.min.y };
 }
 
 // coverage-preserving mip chain (Castaño 2010 idea): box-filter each level from the previous one, then per tile scale its alpha so the
 // share of texels passing the alpha test (≥ ref) equals that of level 0 — thin, sparse detail (willow strands) no longer melts away
 // in the mips, so the far card keeps its outline and its see-through gaps instead of shrinking to the dense core.
-export function coverageMips(px, W, H, tile, ref = 0.5) {
+export function coverageMips(px, W, H, tile, ref = 0.5, aw = false) {   // aw: colour averaged by alpha (transparent black texels do not darken the rims)
   const levels = [{ data: px, width: W, height: H }], R = ref * 255, nT = Math.max(1, Math.round(W / tile));
   const cov = (d, w, h, x0, tw, s) => { let n = 0; for (let y = 0; y < h; y++) for (let x = x0; x < x0 + tw; x++) if (d[(y * w + x) * 4 + 3] * s >= R) n++; return n / (tw * h); };
   const ref0 = []; for (let t = 0; t < nT; t++) ref0.push(cov(px, W, H, t * tile, tile, 1));
   let src = px, w = W, h = H, tl = tile;
   while (w > 1 || h > 1) {
     const w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1), raw = new Uint8Array(w2 * h2 * 4);
-    for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) for (let c = 0; c < 4; c++) { let v = 0, n = 0;
-      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const xx = Math.min(w - 1, x * 2 + dx), yy = Math.min(h - 1, y * 2 + dy); v += src[(yy * w + xx) * 4 + c]; n++; }
-      raw[(y * w2 + x) * 4 + c] = v / n; }
+    for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) { const o4 = (y * w2 + x) * 4, J = [];
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) J.push((Math.min(h - 1, y * 2 + dy) * w + Math.min(w - 1, x * 2 + dx)) * 4);
+      let aS = 0; for (const j of J) aS += src[j + 3]; raw[o4 + 3] = aS / 4;
+      for (let c = 0; c < 3; c++) { let v = 0, vw = 0; for (const j of J) { v += src[j + c]; vw += src[j + c] * src[j + 3]; } raw[o4 + c] = aw && aS > 0 ? vw / aS : v / 4; } }
     const out = raw.slice(); tl = tl >> 1;
     if (tl >= 2) for (let t = 0; t < nT; t++) { const x0 = t * tl, target = ref0[t]; if (target <= 0) continue; let lo = 0.5, hi = 6;
       for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (cov(raw, w2, h2, x0, tl, m) < target) lo = m; else hi = m; }
@@ -135,10 +161,10 @@ export function coverageMips(px, W, H, tile, ref = 0.5) {
 }
 
 // materials with the cross-fade (impostor keeps the far side, the near pool the near side)
-export function farMaterial(renderer = null) { const I = impostor(renderer), m = I.mat.clone(); m.map = I.tex; return ditherMat(m, 'far', 'f'); }
-export function ditherNear(mat, key, near = FT_NEAR) { return ditherMat(mat, 'near', key, near); }
-export function ditherFar(mat, key, near = FT_NEAR) { return ditherMat(mat, 'far', key, near); }
-export function nearMaterials() { const N = nearTree(); return { trunk: ditherMat(N.trunkMat.clone(), 'near', 'nt'), crown: ditherMat(N.crownMat.clone(), 'near', 'nc') }; }
+export function farMaterial(renderer = null) { const I = impostor(renderer), m = I.mat.clone(); m.map = I.tex; return ditherMat(m, 'far', 'f', FT_NEAR, cityOpt('far', I)); }   // city.js / treelab: city far fill
+export function ditherNear(mat, key, near = FT_NEAR, o = null) { return ditherMat(mat, 'near', key, near, o); }
+export function ditherFar(mat, key, near = FT_NEAR, o = null) { return ditherMat(mat, 'far', key, near, o); }
+export function nearMaterials() { const N = nearTree(); const o = cityOpt('near'); return { trunk: ditherMat(N.trunkMat.clone(), 'near', 'nt', FT_NEAR, o), crown: ditherMat(N.crownMat.clone(), 'near', 'nc', FT_NEAR, o) }; }
 
 // global near pool: 2 instanced draws; set(list) takes [[matrixArray16, r, g, b], …] (city instance matrices)
 export function nearPool(max = 600) {

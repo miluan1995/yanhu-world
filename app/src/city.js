@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { windSway } from './modules/vegetation.js';   // cloud-1
-import { FT2, FT_NEAR, impostor, farMaterial, farColour, nearPool } from './modules/fartree.js';   // det-fartree-1: ?ftree2=1 near 国槐 + baked impostor (default off)
+import { FT2, FT_NEAR, impostor, farMaterial, farColour, nearPool, cityD2 } from './modules/fartree.js';   // det-fartree-1: ?ftree2=1 near 国槐 + baked impostor (default off)
 import { g4On, g4Tile, g4Hook } from './modules/ground4.js';   // city-ground-g4 (M2 R0)
 import { GR5, lawnSource } from './modules/grass.js';   // veg-kit-4 (?gr5=1, needs ?g4=1): 小区 / park turf of the g4 map gets the lawn blades + mid ring
 
@@ -270,13 +270,13 @@ async function build(scene, { camera, base, mats }) {
     // refresh when the camera moved ≥ 2 m OR the set of loaded tile objects changed (GPU run4: the first call ran before any tile
     // had loaded, out = [], and a static camera never refilled the pool → no near trees in the shots)
     let key = 0; for (const e of tiles.values()) if (e.obj[e.cur]) key += 1 + e.cur * 1000;
-    const p = camera.position; if (ftLast && ftLast.key === key && Math.hypot(p.x - ftLast.x, p.z - ftLast.z) < 2) return; ftLast = p.clone(); ftLast.key = key;
+    const p = camera.position; if (ftLast && ftLast.key === key && Math.hypot(p.x - ftLast.x, p.y - ftLast.y, p.z - ftLast.z) < 2) return; ftLast = p.clone(); ftLast.key = key;
     const R = FT_NEAR + 8, out = []; let dT = 0, dF = 0;
     for (const e of tiles.values()) { const o = e.obj[e.cur]; if (!o) continue;
       // plain tile-box distance (e.d subtracts the north-world hole and the view bias → GPU run: ftNear = 0 at citystreet)
       const bx = Math.max(e.t.x0 - p.x, 0, p.x - e.t.x0 - T), bz = Math.max(e.t.z0 - p.z, 0, p.z - e.t.z0 - T); if (bx * bx + bz * bz > R * R) continue;
       dT++; for (const im of o.userData.trees || []) { const L = im.userData.ft; if (!L) continue; dF++;
-        for (let i = 0; i < L.n; i++) { const dx = L.m[i * 16 + 12] - p.x, dz = L.m[i * 16 + 14] - p.z; if (dx * dx + dz * dz < R * R) out.push([L.m.subarray(i * 16, i * 16 + 16), L.v[i]]); } } }
+        for (let i = 0; i < L.n; i++) { if (cityD2(L.m[i * 16 + 12] - p.x, L.m[i * 16 + 13] - p.y, L.m[i * 16 + 14] - p.z) < R * R) out.push([L.m.subarray(i * 16, i * 16 + 16), L.v[i]]); } } }
     ftPool.userData.set(out); window.__cityStats.ftNear = out.length;
     const dbg = window.__cityStats.ftDbg = window.__cityStats.ftDbg || { calls: 0 }; dbg.calls++; Object.assign(dbg, { key, tilesNear: dT, ftMeshes: dF, out: out.length, cam: [+p.x.toFixed(1), +p.z.toFixed(1)], first: out[0] ? [+out[0][0][12].toFixed(1), +out[0][0][14].toFixed(1)] : null, rootPos: root.position.toArray() });
   };
