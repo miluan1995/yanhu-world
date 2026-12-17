@@ -247,7 +247,8 @@ async function build(scene, { camera, base, mats }) {
       if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
         fetchGLB(e.t.files[lod]).then(async g => {
           if (G4 && lod < 2 && e.t.g4 && !e.g4tex) e.g4tex = await g4Tile(B, e.t.g4, window.__cityStats).catch(() => null);
-          const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
+          const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s;
+          if (lod < 2) window.__yhTerrain?.notifyRegionReady?.(`city:${e.t.r}_${e.t.c}:l${lod}`, new Set(['hero_buildings', 'active_player'])); })
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)

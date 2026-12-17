@@ -450,6 +450,21 @@ async function build(scene, ctx) {
         let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of d.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
         const j0 = Math.max(0, Math.floor((x0 - 20 - T.x0) / T.step)), j1 = Math.min(T.nx - 1, Math.ceil((x1 + 20 - T.x0) / T.step)), i0 = Math.max(0, Math.floor((z0 - 20 - T.z0) / T.step)), i1 = Math.min(T.nz - 1, Math.ceil((z1 + 20 - T.z0) / T.step));
         for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * T.nx + j; if (Hs[k] > WL - 1 && nc(T.x0 + j * T.step, T.z0 + i * T.step) > 45) Hs[k] = WL - 1; } } } }
+  window.__slStripHeightAt = (x, z) => {
+    const fj = (x - T.x0) / T.step, fi = (z - T.z0) / T.step;
+    if (fj < 0 || fj > T.nx - 1 || fi < 0 || fi > T.nz - 1) return null;
+    const j0 = Math.min(Math.floor(fj), T.nx - 2), i0 = Math.min(Math.floor(fi), T.nz - 2);
+    const tx = fj - j0, tz = fi - i0;
+    const a = Hs[i0 * T.nx + j0], b = Hs[i0 * T.nx + j0 + 1];
+    const c = Hs[(i0 + 1) * T.nx + j0], d = Hs[(i0 + 1) * T.nx + j0 + 1];
+    const h = (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+    return Number.isFinite(h) && h > WL - 0.5 ? h : null;
+  };
+  window.__yhTerrain?.registerSource?.('saltlake_strip', {
+    priority: 55,
+    heightAt: (x, z) => (window.__slStripHeightAt ? window.__slStripHeightAt(x, z) : null),
+  });
+  window.__yhTerrain?.notifyRegionReady?.('saltlake_strip', new Set(['hero_buildings', 'active_player']));
   {
     const G = meta.ground, nx = T.nx, nz = T.nz, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
     for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j, x = T.x0 + j * T.step, z = T.z0 + i * T.step;

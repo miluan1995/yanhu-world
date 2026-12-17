@@ -59,6 +59,16 @@ export function createTerrainOracle({ isShot = false } = {}) {
     return Number.isFinite(h) ? h : null;
   };
 
+  const sampleGround = (x, z) => {
+    if (!isShot) {
+      for (const p of pads.values()) {
+        const ph = p.heightAt(x, z);
+        if (Number.isFinite(ph)) return ph;
+      }
+    }
+    return sampleBase(x, z);
+  };
+
   const sample = (x, z, refY = null) => {
     let groundY = null;
     if (!isShot) {
@@ -90,11 +100,12 @@ export function createTerrainOracle({ isShot = false } = {}) {
     return groundY;
   };
 
-  const notifyRegionReady = (region = 'unknown') => {
+  const notifyRegionReady = (region = 'unknown', filterIds = null) => {
     if (syncing) return;
     syncing = true;
     try {
-      for (const fn of syncers.values()) {
+      for (const [id, fn] of syncers.entries()) {
+        if (filterIds && !filterIds.has(id)) continue;
         try { fn(api, region); } catch (e) { console.warn('[TerrainOracle] sync error', region, e); }
       }
     } finally {
@@ -110,6 +121,7 @@ export function createTerrainOracle({ isShot = false } = {}) {
     registerSurfaceSampler,
     registerSync,
     sampleBase,
+    sampleGround,
     sampleSurface,
     sample,
     notifyRegionReady,

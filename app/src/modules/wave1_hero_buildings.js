@@ -247,11 +247,11 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       heroClearZones.push({ id: `lm10a_dist_${key}`, kind: 'dist', cx: p.x, cz: p.z, ...shape });
     } else if (enableOuterClear && /^(W4|W5|W7)_/.test(arch) && (Math.abs(p.x) >= 1600 || Math.abs(p.z) >= 1600)) {
       const dims = OUTER_HERO_BBOX[p.file] || [20.0, 16.0];
-      const hx = +(dims[0] * (p.sx || 1) * 0.5 + 2.5).toFixed(1);
-      const hz = +(dims[1] * (p.sz || 1) * 0.5 + 2.5).toFixed(1);
+      const hx = +(dims[0] * (p.sx || 1) * 0.5 + 1.0).toFixed(1);
+      const hz = +(dims[1] * (p.sz || 1) * 0.5 + 1.0).toFixed(1);
       const key = p.slot_id || p.bldg_id || `${arch}_${Math.round(p.x)}_${Math.round(p.z)}`;
-      heroClearZones.push({ id: `outer_city_${key}`, kind: 'city', cx: p.x, cz: p.z, hx, hz, rot: p.rot || 0 });
-      heroClearZones.push({ id: `outer_dist_${key}`, kind: 'dist', cx: p.x, cz: p.z, hx, hz, rot: p.rot || 0 });
+      heroClearZones.push({ id: `outer_city_${key}`, kind: 'city', cx: p.x, cz: p.z, hx, hz, rot: p.rot || 0, wholeBuilding: true });
+      heroClearZones.push({ id: `outer_dist_${key}`, kind: 'dist', cx: p.x, cz: p.z, hx, hz, rot: p.rot || 0, wholeBuilding: true });
     }
   }
   if (heroClearZones.length) {
@@ -343,14 +343,15 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     }
   }
 
-  const syncHeights = (fn) => {
-    if (heroClearZones.length) clearGenericBoxes(scene, heroClearZones, THREE.Matrix4);
+  const syncHeights = (fn, { skipClear = false, skipInstanced = false } = {}) => {
+    if (!skipClear && heroClearZones.length) clearGenericBoxes(scene, heroClearZones, THREE.Matrix4);
     if (typeof fn !== 'function') return;
     for (const { node, p } of mountedNodes) {
       if (p.use_abs_y) continue;
       const ny = sampleY(p, fn);
       if (Number.isFinite(ny)) node.position.y = ny;
     }
+    if (skipInstanced) return;
     const dummy = new THREE.Object3D();
     const mat4 = new THREE.Matrix4();
     for (const { im, localMatrix, list } of instancedGroups) {
@@ -445,7 +446,14 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   if (typeof window !== 'undefined') {
     window.__wave1Hero = handle;
     window.__syncHeroHeights = syncHeights;
-    window.__yhTerrain?.registerSync?.('hero_buildings', (oracle) => syncHeights(oracle.sample));
+    window.__yhTerrain?.registerSync?.('hero_buildings', (oracle, region) => {
+      const fn = oracle.sampleGround || oracle.sample;
+      if (typeof region === 'string' && region.startsWith('city:')) {
+        syncHeights(fn, { skipClear: true, skipInstanced: true });
+      } else {
+        syncHeights(fn);
+      }
+    });
   }
   return handle;
 }

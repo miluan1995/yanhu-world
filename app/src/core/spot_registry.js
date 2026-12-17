@@ -263,6 +263,7 @@ export function registerClearZones(zones = []) {
       entry.hz = z.hz;
       entry.rot = Number.isFinite(z.rot) ? z.rot : 0;
     }
+    if (z.wholeBuilding) entry.wholeBuilding = true;
     EXTRA_CLEAR_ZONES.push(entry);
     added++;
   }
@@ -278,11 +279,44 @@ export function getAllClearZones() {
   return zones;
 }
 
+function collapseTriangle(idx, posAttr, isUnsignedPos, t, i0, i1, i2) {
+  if (idx) {
+    idx.setX(t + 1, i0);
+    idx.setX(t + 2, i0);
+    return 'idx';
+  }
+  if (isUnsignedPos && typeof posAttr.setXYZ === 'function') {
+    const x0 = posAttr.getX(i0), y0 = posAttr.getY(i0), z0 = posAttr.getZ(i0);
+    posAttr.setXYZ(i1, x0, y0, z0);
+    posAttr.setXYZ(i2, x0, y0, z0);
+    return 'pos';
+  }
+  posAttr.setY(i0, -250);
+  posAttr.setY(i1, -250);
+  posAttr.setY(i2, -250);
+  return 'pos';
+}
+
+function zoneHitsCentroid(z, cx, cz) {
+  const dx = cx - z.cx;
+  const dz = cz - z.cz;
+  if (z.hx > 0 && z.hz > 0) {
+    const rot = z.rot || 0;
+    const c = Math.cos(rot);
+    const s = Math.sin(rot);
+    const lx = dx * c - dz * s;
+    const lz = dx * s + dz * c;
+    return Math.abs(lx) < z.hx && Math.abs(lz) < z.hz;
+  }
+  return Math.hypot(dx, dz) < z.r;
+}
+
 // Shared idempotent white-box suppression across district & city tiles
 export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor = null) {
   if (!scene || !zones.length) return 0;
   const M4 = Matrix4Ctor ? new Matrix4Ctor() : null;
   let clearedTris = 0;
+  const parentGroups = new Map();
   scene.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position) return;
     if (o.userData?.cityGround || o.userData?.cityKind || o.material?.userData?.cityKind) return;
@@ -290,80 +324,195 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
     const isDistBld = nm === 'dist-bn' || nm === 'dist-bld';
     const isCityBld = nm === 'city-l0' || nm === 'city-l1' || nm === 'city-l2' || nm === 'city-band' || !!o.userData?.cityWalls;
     if (!isDistBld && !isCityBld) return;
+    const key = o.parent || o;
+    if (!parentGroups.has(key)) parentGroups.set(key, []);
+    parentGroups.get(key).push({ o, isDistBld, isCityBld });
+  });
 
-    const matchingZones = zones.filter((z) => (z.kind === 'dist' && isDistBld) || (z.kind === 'city' && isCityBld));
-    if (!matchingZones.length) return;
+  for (const entries of parentGroups.values()) {
+    const meshStates = [];
+    const groupExpandedBoxes = [];
 
-    o.userData.__spotCleared = o.userData.__spotCleared || new Set();
-    const todo = matchingZones.filter((z) => !o.userData.__spotCleared.has(z.id));
-    if (!todo.length) return;
-    for (const z of todo) o.userData.__spotCleared.add(z.id);
+    for (const { o, isDistBld, isCityBld } of entries) {
+      const matchingZones = zones.filter((z) => (z.kind === 'dist' && isDistBld) || (z.kind === 'city' && isCityBld));
+      if (!matchingZones.length) continue;
 
-    const g = o.geometry;
-    const posAttr = g.attributes.position;
-    const idx = g.index;
-    const isUnsignedPos =
-      posAttr.array instanceof Uint16Array ||
-      posAttr.array instanceof Uint8Array ||
-      posAttr.array instanceof Uint32Array;
-    o.updateMatrixWorld(true);
-    const e = M4 ? M4.copy(o.matrixWorld).elements : o.matrixWorld.elements;
-    const toW = (vi) => {
-      const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
-      return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
-    };
-    let posChanged = false;
-    let idxChanged = false;
-    const cnt = idx ? idx.count : posAttr.count;
-    for (let t = 0; t + 2 < cnt; t += 3) {
-      const i0 = idx ? idx.getX(t) : t;
-      const i1 = idx ? idx.getX(t + 1) : t + 1;
-      const i2 = idx ? idx.getX(t + 2) : t + 2;
-      if (i0 === i1 || i1 === i2 || i0 === i2) continue;
-      const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
-      const cx = (p0[0] + p1[0] + p2[0]) / 3;
-      const cz = (p0[1] + p1[1] + p2[1]) / 3;
-      for (let k = 0; k < todo.length; k++) {
-        const z = todo[k];
-        const dx = cx - z.cx;
-        const dz = cz - z.cz;
-        let hit = false;
-        if (z.hx > 0 && z.hz > 0) {
-          const rot = z.rot || 0;
-          const c = Math.cos(rot);
-          const s = Math.sin(rot);
-          const lx = dx * c - dz * s;
-          const lz = dx * s + dz * c;
-          hit = Math.abs(lx) < z.hx && Math.abs(lz) < z.hz;
-        } else {
-          hit = Math.hypot(dx, dz) < z.r;
-        }
-        if (hit) {
-          if (idx) {
-            idx.setX(t + 1, i0);
-            idx.setX(t + 2, i0);
-            idxChanged = true;
-          } else if (isUnsignedPos && typeof posAttr.setXYZ === 'function') {
-            const x0 = posAttr.getX(i0), y0 = posAttr.getY(i0), z0 = posAttr.getZ(i0);
-            posAttr.setXYZ(i1, x0, y0, z0);
-            posAttr.setXYZ(i2, x0, y0, z0);
-            posChanged = true;
+      o.userData.__spotCleared = o.userData.__spotCleared || new Set();
+      const todo = matchingZones.filter((z) => !o.userData.__spotCleared.has(z.id));
+      if (!todo.length) continue;
+      for (const z of todo) o.userData.__spotCleared.add(z.id);
+
+      const g = o.geometry;
+      const posAttr = g.attributes.position;
+      const idx = g.index;
+      const isUnsignedPos =
+        posAttr.array instanceof Uint16Array ||
+        posAttr.array instanceof Uint8Array ||
+        posAttr.array instanceof Uint32Array;
+      o.updateMatrixWorld(true);
+      const e = M4 ? M4.copy(o.matrixWorld).elements : o.matrixWorld.elements;
+      const toW = (vi) => {
+        const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
+        return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
+      };
+      const st = { o, g, posAttr, idx, isUnsignedPos, toW, posChanged: false, idxChanged: false };
+      meshStates.push(st);
+
+      const markChanged = (kind) => {
+        if (kind === 'idx') st.idxChanged = true;
+        else st.posChanged = true;
+      };
+
+      const cnt = idx ? idx.count : posAttr.count;
+      const wholeHitTris = [];
+      for (let t = 0; t + 2 < cnt; t += 3) {
+        const i0 = idx ? idx.getX(t) : t;
+        const i1 = idx ? idx.getX(t + 1) : t + 1;
+        const i2 = idx ? idx.getX(t + 2) : t + 2;
+        if (i0 === i1 || i1 === i2 || i0 === i2) continue;
+        const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
+        const cx = (p0[0] + p1[0] + p2[0]) / 3;
+        const cz = (p0[1] + p1[1] + p2[1]) / 3;
+        const allowWhole = (o.name || '') !== 'city-l2';
+        let hitWhole = false;
+        let hitPerTri = false;
+        for (let k = 0; k < todo.length; k++) {
+          const z = todo[k];
+          if (!zoneHitsCentroid(z, cx, cz)) continue;
+          if (z.wholeBuilding && allowWhole) {
+            hitWhole = true;
           } else {
-            posAttr.setY(i0, -250);
-            posAttr.setY(i1, -250);
-            posAttr.setY(i2, -250);
-            posChanged = true;
+            hitPerTri = true;
+            break;
           }
+        }
+        if (hitPerTri) {
+          markChanged(collapseTriangle(idx, posAttr, isUnsignedPos, t, i0, i1, i2));
           clearedTris++;
-          break;
+        } else if (hitWhole) {
+          wholeHitTris.push({ t, cx, cz });
+        }
+      }
+
+      if (wholeHitTris.length > 0) {
+        let hMinX = Infinity, hMaxX = -Infinity, hMinZ = Infinity, hMaxZ = -Infinity;
+        for (const h of wholeHitTris) {
+          if (h.cx < hMinX) hMinX = h.cx;
+          if (h.cx > hMaxX) hMaxX = h.cx;
+          if (h.cz < hMinZ) hMinZ = h.cz;
+          if (h.cz > hMaxZ) hMaxZ = h.cz;
+        }
+        const winMinX = hMinX - 100, winMaxX = hMaxX + 100;
+        const winMinZ = hMinZ - 100, winMaxZ = hMaxZ + 100;
+        const hitTSet = new Set(wholeHitTris.map((h) => h.t));
+        const nearTris = [];
+        for (let t = 0; t + 2 < cnt; t += 3) {
+          const i0 = idx ? idx.getX(t) : t;
+          const i1 = idx ? idx.getX(t + 1) : t + 1;
+          const i2 = idx ? idx.getX(t + 2) : t + 2;
+          if (i0 === i1 || i1 === i2 || i0 === i2) continue;
+          const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
+          const cx = (p0[0] + p1[0] + p2[0]) / 3;
+          const cz = (p0[1] + p1[1] + p2[1]) / 3;
+          if (cx >= winMinX && cx <= winMaxX && cz >= winMinZ && cz <= winMaxZ) {
+            nearTris.push({ t, i0, i1, i2, p0, p1, p2, hit: hitTSet.has(t) });
+          }
+        }
+        const par = new Int32Array(nearTris.length);
+        for (let i = 0; i < par.length; i++) par[i] = i;
+        const find = (a) => {
+          while (par[a] !== a) {
+            par[a] = par[par[a]];
+            a = par[a];
+          }
+          return a;
+        };
+        const union = (a, b) => {
+          const ra = find(a), rb = find(b);
+          if (ra !== rb) par[ra] = rb;
+        };
+        const keyMap = new Map();
+        for (let i = 0; i < nearTris.length; i++) {
+          const tr = nearTris[i];
+          for (const p of [tr.p0, tr.p1, tr.p2]) {
+            const k = `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
+            if (keyMap.has(k)) union(i, keyMap.get(k));
+            else keyMap.set(k, i);
+          }
+        }
+        const hitRoots = new Set();
+        for (let i = 0; i < nearTris.length; i++) {
+          if (nearTris[i].hit) hitRoots.add(find(i));
+        }
+        const compBoxes = new Map();
+        for (let i = 0; i < nearTris.length; i++) {
+          const r = find(i);
+          if (!hitRoots.has(r)) continue;
+          let box = compBoxes.get(r);
+          if (!box) {
+            box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, list: [] };
+            compBoxes.set(r, box);
+          }
+          const tr = nearTris[i];
+          box.list.push(tr);
+          for (const p of [tr.p0, tr.p1, tr.p2]) {
+            if (p[0] < box.minX) box.minX = p[0];
+            if (p[0] > box.maxX) box.maxX = p[0];
+            if (p[1] < box.minZ) box.minZ = p[1];
+            if (p[1] > box.maxZ) box.maxZ = p[1];
+          }
+        }
+        for (const box of compBoxes.values()) {
+          if (box.maxX - box.minX <= 95 && box.maxZ - box.minZ <= 95) {
+            for (const tr of box.list) {
+              markChanged(collapseTriangle(idx, posAttr, isUnsignedPos, tr.t, tr.i0, tr.i1, tr.i2));
+              clearedTris++;
+            }
+            groupExpandedBoxes.push([box.minX - 0.5, box.maxX + 0.5, box.minZ - 0.5, box.maxZ + 0.5]);
+          } else {
+            for (const tr of box.list) {
+              if (!tr.hit) continue;
+              markChanged(collapseTriangle(idx, posAttr, isUnsignedPos, tr.t, tr.i0, tr.i1, tr.i2));
+              clearedTris++;
+            }
+          }
         }
       }
     }
-    if (idxChanged) idx.needsUpdate = true;
-    if (posChanged) {
-      posAttr.needsUpdate = true;
-      g.computeBoundingSphere();
+
+    if (groupExpandedBoxes.length > 0) {
+      for (const st of meshStates) {
+        const { g, posAttr, idx, isUnsignedPos, toW } = st;
+        const cnt = idx ? idx.count : posAttr.count;
+        for (let t = 0; t + 2 < cnt; t += 3) {
+          const i0 = idx ? idx.getX(t) : t;
+          const i1 = idx ? idx.getX(t + 1) : t + 1;
+          const i2 = idx ? idx.getX(t + 2) : t + 2;
+          if (i0 === i1 || i1 === i2 || i0 === i2) continue;
+          const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
+          const cx = (p0[0] + p1[0] + p2[0]) / 3;
+          const cz = (p0[1] + p1[1] + p2[1]) / 3;
+          for (let b = 0; b < groupExpandedBoxes.length; b++) {
+            const box = groupExpandedBoxes[b];
+            if (cx >= box[0] && cx <= box[1] && cz >= box[2] && cz <= box[3]) {
+              const kind = collapseTriangle(idx, posAttr, isUnsignedPos, t, i0, i1, i2);
+              if (kind === 'idx') st.idxChanged = true;
+              else st.posChanged = true;
+              clearedTris++;
+              break;
+            }
+          }
+        }
+      }
     }
-  });
+
+    for (const st of meshStates) {
+      if (st.idxChanged && st.idx) st.idx.needsUpdate = true;
+      if (st.posChanged) {
+        st.posAttr.needsUpdate = true;
+        st.g.computeBoundingSphere();
+      }
+    }
+  }
   return clearedTris;
 }
