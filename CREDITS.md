@@ -326,3 +326,11 @@ Python 移植），均为本仓库自写代码。
 |---|---|---|
 | `app/public/models/landmarks/gulou.glb` | 本项目纯程序化 Blender 5.3 + NumPy/Pillow 自研二层重檐歇山运城鼓楼 PBR GLB（MIT / 零 AI 生图、零外部下载；脚本 `tools/assets/build_gulou_textures.py` + `tools/assets/build_gulou_blender.py`，已通过 `blender-asset-qa` game 档 0 错误质检） | 运城鼓楼 `lm.gulou` v3（14×14×24 m 城台十字券洞 + 东侧登城石阶 + 灰瓦绿琉璃剪边重檐歇山顶 + 青绿斗拱彩绘 + 夜景泛光） |
 | `tools/assets/build_bus_b_grade.py`, `tools/assets/build_taxi_b_grade.py`, `tools/assets/make_bgrade_textures.py` | 本项目自研 Blender 5.3 B 档可交互公交/出租车建车与贴图脚本正式归档（MIT / 无第三方限制；已去除个人本地绝对路径） | 可完整复现 `veh_bus_dayun_b_grade.glb` 与 `veh_taxi_qinev_b_grade.glb`；同步复用至沿街静态坡道车队，消除 `veh.bus_pbr_v1` / `veh.taxi_pbr_v1` 缺口与原无脚本待核项 |
+
+## Phase 1 实时风雨雪雷电音效与盐湖/公园写实生态（`feat/weather-wildlife-phase1`）
+
+| 代码 / 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/src/third_party/allweatherjs/`（`precipitation.js`, `precipitation-core.js`, `lightning.js`, `weather/channel.js`, `weather/lightning.js`, `sound.js`, `sound-dsp.js`） | `maxliebscher/AllWeatherJS` v0.2.1（MIT License，全文见同目录 `LICENSE`） | 程序化实时斜风风雨雪与水花波纹（含建筑屋檐遮挡）、世界空间分支闪电、手势解锁立体声 AudioWorklet 天气音效 |
+| `app/src/third_party/animajs/`（`catalog.js`, `frame.js`, `group.js`, `batching.js`, `skin.js`, `legs.js`, `species.js`, `animals.js`, `birds.js`, `bird-support.js`, `gamebirds.js`, `twilight.js`, `litter.js`, `joints.js`） | `maxliebscher/animaJS` v0.5.0（MIT License，全文见同目录 `LICENSE` 与 `THIRD_PARTY.md`；含 `xr843/insect-world` MIT 署名 `credits/InsectWorld.txt`；明确排除 `extras/sculpts/`） | 写实关节骨骼动画运行时（纯程序+MIT，不含任何 AI 雕塑网格） |
+| `app/public/models/wildlife/animals-streets-far.glb`, `app/public/models/wildlife/animals-riverside-far.glb`, `app/public/models/wildlife/animals-waterbirds-far.glb`, `app/public/models/wildlife/animals-twilight-far.glb` | `maxliebscher/animaJS` v0.5.0 原生 MIT 低面关节包（4 包合计 `1.38 MB`，单种 1k–2k 面，零 `extras/sculpts/`） | 运城钟楼/鼓楼广场鸽群/喜鹊/楼燕、盐湖大天鹅/绿头鸭/大白鹭/苍鹭/红嘴鸥、夏夜公园飞行萤火虫 |
