@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-17 CST · 共 183 个资产 · main 62517d9
+更新: 2026-12-18 CST · 共 183 个资产 · main 83d2168
 
 按类别: 建筑模块 47 · 小摆件 32 · 特色建筑 22 · 纹理图集 22 · 树木 18 · 道路断面 12 · 公共载具 11 · 地面 5 · 行人 4 · 道路 3 · 天空 2 · 草 1 · 水 1 · 山 1 · 工具 1 · 贴图图集 1
 
-按状态: main 已上线 160 · 仅分支 18 · 缺口 3 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 160 · 仅分支 21 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -20,9 +20,11 @@
 | 资产 | 类别 | 最新版本 | 状态 | 分支 / flag | 面数 hi/lo | 下一步 |
 |---|---|---|---|---|---|---|
 | [M4 城市公交车低模（CC0）](veh.bus_cc0.md) `veh.bus_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 616 / ? | 跑渲染门禁后合 main |
+| [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v3 | 仅分支 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?vehstatic=0 关) | 12000 / ? | 用户审片前后对比图通过后合入 main |
 | [M4 家用轿车低模（CC0）](veh.car_cc0.md) `veh.car_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 464 / ? | 跑渲染门禁后合 main |
 | [M4 新能源车低模（CC0）](veh.ev_cc0.md) `veh.ev_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 488 / ? | 跑渲染门禁后合 main |
 | [M4 出租车低模（CC0）](veh.taxi_cc0.md) `veh.taxi_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 520 / ? | 跑渲染门禁后合 main |
+| [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v3 | 仅分支 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?vehstatic=0 关) | 10000 / ? | 用户审片前后对比图通过后合入 main |
 | [10C 老城空调外机与护罩](fu.10c_ac_outdoor_unit.md) `fu.10c_ac_outdoor_unit` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 104 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 站台组合座椅与分类垃圾桶](fu.10c_bench_bin_combo.md) `fu.10c_bench_bin_combo` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 180 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 花岗岩车止石与防撞柱组](fu.10c_curb_bollard_set.md) `fu.10c_curb_bollard_set` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 616 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
@@ -33,16 +35,17 @@
 | [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | 仅分支 | drive:G/out/s5_modular_house_kit_v1 / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | S5 阶段按街区建筑年代谱系动态实例化装配 |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
+| [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v3 | 仅分支 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?gulouglb=0 回落程序化) | 11454 / ? | 用户审片前后对比图通过后合入 main |
 | [9F S5 运城写实四边无缝 PBR 贴图组 (7套×1024 WebP)](tex.9f_seamless_pbr_kit.md) `tex.9f_seamless_pbr_kit` | 纹理图集 | v2 | 仅分支 | drive:G/out/s5_seamless_pbr_tex_v1 / 默认 | 套数 7 套 × 3 通道 (albedo/normal/roughness) | S5 接入 9C 建筑母模与老城立面材质替换 |
 | [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
 | [M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)](tex.legacy_m3_png_archive.md) `tex.legacy_m3_png_archive` | 纹理图集 | v1 | 仅分支 | origin/main~historical / 默认 | — | 维持当前主线 WebP 实现，不再启用旧 PNG |
 | [10D 运城昼间 4x4 室内视差窗景备份图集 (住宅+商圈)](tex.window_interior_10d_day.md) `tex.window_interior_10d_day` | 纹理图集 | v1 | 仅分支 | drive:G/out/s5_window_interior_night_v1 / 默认 | — | 后续可按需接入昼夜混合窗反射通道 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | main 上 flag 后（默认关） | main / ?sky2=1 (默认关; 实验大气 LUT) | — | F1 s2apfix gate |
-| [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2 | main 已上线 | main / 默认开 (?bgrade=0 关) | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
+| [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2.1 | main 已上线 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?bgrade=0 关) | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
 | [共享电动车 小蓝 (小彬/唐·大唐)](veh.ebike.md) `veh.ebike` | 公共载具 | v1 | main 已上线 | main / 默认开 (?veh=0 关) | 668 / ? | I2 骑行/解锁 (解锁卡、头盔、P点还车); v2 真实小蓝网格 (保留 presets.js 尺寸 + seat_/entry_ empties) |
 | [家用三厢轿车](veh.sedan_family.md) `veh.sedan_family` | 公共载具 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 3640 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
-| [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2 | main 已上线 | main / 默认开 (?bgrade=0 关) | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
+| [运城出租 比亚迪秦EV / 吉利帝豪EV](veh.taxi.md) `veh.taxi` | 公共载具 | v2.1 | main 已上线 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?bgrade=0 关) | 10000 / ? | 合并 main 并接入招手打车/巡游路线 |
 | [共享电驴 小蓝 v2](veh.xiaolan_v2.md) `veh.xiaolan_v2` | 公共载具 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 1428 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [盐滩/堤坝地面](env.saltflat.md) `env.saltflat` | 地面 | v1 | main 已上线 | main / 默认 | — | — |
 | [裸土（规划地面）](mat.bare_soil.md) `mat.bare_soil` | 地面 | v2 | main 已上线 | main / 默认开 (?g4=0 关) | — | R2: 农田（FARM crop_strip 在三种材质里没有对应物）; 实拍照片复核颜色 |
@@ -199,9 +202,6 @@
 | [盲道](xs.tactile.md) `xs.tactile` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 | [树池](xs.tree_pit.md) `xs.tree_pit` | 道路断面 | v1 | main 已上线 | main / 默认 | 482 / 2 | — |
 | [人行道(透水砖)](xs.walk.md) `xs.walk` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
-| [运城公交 大运纯电客车(上一版PBR外观)](veh.bus_pbr_v1.md) `veh.bus_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 45000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
-| [运城出租 比亚迪秦EV(上一版PBR外观)](veh.taxi_pbr_v1.md) `veh.taxi_pbr_v1` | 公共载具 | v2 | 缺口 | stab-1 / —（文件已撤出） | 38000 / ? | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
-| [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v2 | 缺口 | stab-1 / —（文件已撤出） | — | 用自研（Blender 程序化或 CC0）版本重做后再登记 |
 
 ## 已撤出（18）
 
