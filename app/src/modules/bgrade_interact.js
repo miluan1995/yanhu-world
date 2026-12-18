@@ -6,8 +6,8 @@
 //   - cell.bs : fu_bus_stop_yuncheng_pbr.glb (bus shelters grounded across footprint)
 //   - cell.b  : fu_bin_yuncheng_pbr_clean.glb (curbside classification bins)
 //   - cell.lg : fu_lamp_garden_yuncheng_pbr_clean.glb (PED / commercial garden lamps)
-//   - cell.vb : veh_bus_dayun_b_grade.glb (enterable) or veh_bus_dayun_yuncheng_pbr_clean.glb (slope-tilted to road grade)
-//   - cell.vt : veh_taxi_qinev_b_grade.glb (enterable) or veh_taxi_qinev_yuncheng_pbr_clean.glb (slope-tilted to road grade)
+//   - cell.vb : veh_bus_dayun_b_grade.glb (enterable & static slope-tilted fleet)
+//   - cell.vt : veh_taxi_qinev_b_grade.glb (enterable & static slope-tilted fleet)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -33,13 +33,14 @@ function getRoadGrid(roads) {
   const grid = new Map();
   const segs = [];
   for (const r of roads) {
-    if (!r?.p || r.p.length < 2 || ((r.pw ?? r.w) || 0) < 6) continue;
+    const rw = (r.pw ?? r.w) || 0;
+    if (!r?.p || r.p.length < 2 || rw < 6) continue;
     for (let i = 0; i + 1 < r.p.length; i++) {
       const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1];
       const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
       if (l2 < 0.25) continue;
       const si = segs.length;
-      segs.push([ax, az, dx, dz, l2]);
+      segs.push([ax, az, dx, dz, l2, rw * 0.5]);
       const minX = Math.floor(Math.min(ax, bx) / CELL) - 1;
       const maxX = Math.floor(Math.max(ax, bx) / CELL) + 1;
       const minZ = Math.floor(Math.min(az, bz) / CELL) - 1;
@@ -93,6 +94,37 @@ export function orientTowardNearestRoad(x, z, rawYaw, roads) {
     if (dot < 0) yaw += Math.PI;
   }
   return yaw;
+}
+
+/**
+ * Keep static slope-aligned vehicles cleanly inside the rendered carriageway half-width (r.pw ?? r.w) / 2,
+ * preventing kerb straddling or bus-shelter clipping where plan_n0.json narrowed r.pw relative to r.w.
+ */
+export function clampVehicleToCarriageway(x, z, halfVehW, roads) {
+  if (!Array.isArray(roads) || !roads.length) return { x, z, clamped: false };
+  const { CELL, grid, segs } = getRoadGrid(roads);
+  const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+  let bestD2 = 24 * 24;
+  let px = x, pz = z, hw = 0;
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      const arr = grid.get((cx + dx) + ',' + (cz + dz));
+      if (!arr) continue;
+      for (let i = 0; i < arr.length; i++) {
+        const s = segs[arr[i]];
+        const t = Math.max(0, Math.min(1, ((x - s[0]) * s[2] + (z - s[1]) * s[3]) / s[4]));
+        const qx = s[0] + s[2] * t, qz = s[1] + s[3] * t;
+        const d2 = (x - qx) * (x - qx) + (z - qz) * (z - qz);
+        if (d2 < bestD2) { bestD2 = d2; px = qx; pz = qz; hw = s[5]; }
+      }
+    }
+  }
+  if (!hw) return { x, z, clamped: false };
+  const dist = Math.sqrt(bestD2);
+  const maxLat = Math.max(0.5, hw - halfVehW - 0.55);
+  if (dist <= maxLat || dist < 1e-4) return { x, z, clamped: false };
+  const k = maxLat / dist;
+  return { x: px + (x - px) * k, z: pz + (z - pz) * k, clamped: true };
 }
 
 function lerpAngle(a, b, t) {
@@ -613,12 +645,14 @@ export function initBGradeInteract({
       const g = proto.scene.clone(true);
       g.name = key;
       g.scale.setScalar(scale);
-      const pose = computeSlopePose(sampleGround, x, z, rotY, halfWb, halfTr);
-      g.position.set(x, pose.y - proto.minY * scale, z);
+      const halfVehW = halfWb > 2 ? 1.5 : 0.95;
+      const pt = clampVehicleToCarriageway(x, z, halfVehW, roads);
+      const pose = computeSlopePose(sampleGround, pt.x, pt.z, rotY, halfWb, halfTr);
+      g.position.set(pt.x, pose.y - proto.minY * scale, pt.z);
       g.rotation.order = 'YXZ';
-      g.rotation.set(-pose.pitch, rotY + Math.PI, -pose.roll);
+      g.rotation.set(pose.pitch, rotY, pose.roll);
       root.add(g);
-      activeStaticVehs.set(key, { group: g, x, z });
+      activeStaticVehs.set(key, { group: g, x: pt.x, z: pt.z });
     });
   }
 
@@ -879,6 +913,8 @@ export function initBGradeInteract({
       spawnStaticProp(activeLamps, c.key, 'models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 3.50);
     }
 
+    const wantStaticVeh = typeof location === 'undefined' || new URLSearchParams(location.search).get('vehstatic') !== '0';
+
     candBusBay.sort((a, b) => a.d - b.d);
     for (const c of candBusBay.slice(0, 6)) {
       if (c.enterable) {
@@ -897,8 +933,8 @@ export function initBGradeInteract({
           1.0,
           c.road
         );
-      } else {
-        spawnSlopeVehicle(c.key, 'models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 5.2, 2.6, 1.0);
+      } else if (wantStaticVeh) {
+        spawnSlopeVehicle(c.key, 'models/vehicles/veh_bus_dayun_b_grade.glb', c.x, c.z, c.yaw, 1.0, 2.6, 1.0);
       }
     }
 
@@ -920,8 +956,8 @@ export function initBGradeInteract({
           0.78,
           c.road
         );
-      } else {
-        spawnSlopeVehicle(c.key, 'models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb', c.x, c.z, c.yaw, 2.35, 1.35, 0.78);
+      } else if (wantStaticVeh) {
+        spawnSlopeVehicle(c.key, 'models/vehicles/veh_taxi_qinev_b_grade.glb', c.x, c.z, c.yaw, 1.0, 1.35, 0.78);
       }
     }
 

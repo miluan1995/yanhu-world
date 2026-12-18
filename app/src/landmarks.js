@@ -1,5 +1,6 @@
 // 地标：钟楼 = Blender 精模 GLB（pipeline/blender/zhonglou.py，meshopt + KTX2）+ 钟楼广场与周边仿古体块；
-// GLB 未加载完 / 加载失败 / ?glb=0 时用程序化 tower.js 作为回退。鼓楼 = 同构造缩放占位（城台尺寸【待确认】）。
+// 鼓楼 = Blender 5.3 自研二层重檐歇山 PBR GLB（tools/assets/build_gulou_blender.py）；
+// GLB 未加载完 / 加载失败 / ?glb=0（或 ?gulouglb=0）时用程序化 tower.js 作为回退。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
@@ -54,13 +55,13 @@ function placeGLB(scene, L, file, onReady) {
         // pass 2 weathering (aging.js): AO grime everywhere except glass/metal/signs; per-kind stains/wear/dust
         if (!/glass|gold|iron|sign|guard|rail|alu|beast/i.test(n)) ageMasonry(o.material, {
           kind: /brick/i.test(n) ? 'brick' : /paving|apron|platform|asphalt/i.test(n) ? 'paving' : 'stone', groundY: L.y + 0.04,
-          tower: { x: L.x, z: L.z, rot: L.rot || 0, half: 10.4 } }); } } });
+          tower: { x: L.x, z: L.z, rot: L.rot || 0, half: (L.base || 20.8) / 2 } }); } } });
     if (window.__yhRegister) window.__yhRegister(root);
     root.position.set(L.x, L.y, L.z); root.rotation.y = L.rot || 0;
     scene.add(root); onReady && onReady(root);
     // bake-2 (default on since bake-8; ?bake=0 / ?lm=0 / ?lmzl=0 off): Blender/OptiX AO bake replaces the shipped TEXCOORD_1 aoMap (src/lightmap.js)
     const q = new URLSearchParams(location.search);
-    if (q.get('bake') !== '0' && q.get('lm') !== '0' && q.get('lmzl') !== '0') { window.__yhPending++;
+    if (file === 'zhonglou.glb' && q.get('bake') !== '0' && q.get('lm') !== '0' && q.get('lmzl') !== '0') { window.__yhPending++;
       import('./lightmap.js').then(m => m.applyZhonglouLm(root, file, THREE, MODELS + 'lm/')).catch(e => console.warn('zhonglou lm failed', e))
         .finally(() => { window.__yhPending--; }); }
     done();
@@ -79,15 +80,16 @@ function towerNight(scene, L, root) {
   // and are baked into the re-exported GLB — removed here so they don't apply twice.
   const spots = [], c = Math.cos(L.rot || 0), s = Math.sin(L.rot || 0);
   const W = (x, z) => new THREE.Vector3(L.x + x * c + z * s, L.y, L.z - x * s + z * c);
+  const half = 10.4;
   // pass 2: one wide, soft wash per face from further out (two spots at ±6 m drew two hard lobes either side of the
   // arch; the 2026-11 night frame shows an even cool-white wash), decay 2 + finite distance (was 1.6 / 1.5) 【估】
   for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
     const sp = new THREE.SpotLight(0xdfe6ff, 0, 45, 1.05, 1.0, 2);
     const p = W(dx * 19, dz * 19); p.y += 0.4; sp.position.copy(p);
-    sp.target.position.copy(W(dx * 10.4, dz * 10.4)); sp.target.position.y += 5.5;
+    sp.target.position.copy(W(dx * half, dz * half)); sp.target.position.y += 5.5;
     scene.add(sp, sp.target); spots.push(sp);
   }
-  const arch = new THREE.PointLight(0xffc27a, 0, 18, 2); arch.position.copy(W(0, 0)); arch.position.y += 3; scene.add(arch);
+  const arch = new THREE.PointLight(0xffc27a, 0, 18, 2); arch.position.copy(W(0, 0)); arch.position.y += 3.0; scene.add(arch);
   return (n, k = 1) => { // n: 0 day … 1 night; k: exposure compensation (lighting.lampK)
     for (const m of mats) m.emissiveIntensity = 0.3 * n * k;   // pass-1: 0.55 → 0.3 (walls read salmon/white)
     for (const sp of spots) sp.intensity = 900 * n * k;   // decay 2 from 9 m: ≈ old 170 @ decay 1.6 on the wall 【估, re-tuned by eye】
@@ -95,8 +97,42 @@ function towerNight(scene, L, root) {
   };
 }
 
+// Zero-extra-light dusk/night emissive handler for 运城鼓楼 (preserves city-wide NUM_SPOT_LIGHTS=4 / NUM_POINT_LIGHTS=1,
+// avoiding an ~88s D3D11 FXC shader recompile across the scene).
+function gulouNight(root) {
+  const warm = new THREE.Color(0xffb866);
+  const lantern = new THREE.Color(0xffca7a);
+  const wash = new THREE.Color(0xcad8ff);
+  const warmMats = new Set(), winMats = new Set(), wallMats = new Set();
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const m = o.material;
+    const n = m.name || '';
+    if (/gl_lattice_win/i.test(n)) {
+      winMats.add(m);
+    } else if (/gl_brick_base|gl_stone_trim/i.test(n)) {
+      wallMats.add(m);
+      if (!m.userData.lifted && /gl_brick_base/i.test(n)) {
+        m.color.multiplyScalar(1.12);
+        m.userData.lifted = 1;
+      }
+    } else {
+      warmMats.add(m);
+    }
+  });
+  for (const m of warmMats) { m.emissive = warm.clone(); if (m.map) m.emissiveMap = m.map; m.emissiveIntensity = 0; }
+  for (const m of winMats) { m.emissive = lantern.clone(); if (m.map) m.emissiveMap = m.map; m.emissiveIntensity = 0; }
+  for (const m of wallMats) { m.emissive = wash.clone(); if (m.map) m.emissiveMap = m.map; m.emissiveIntensity = 0; }
+  return (n, k = 1) => {
+    for (const m of warmMats) m.emissiveIntensity = 0.34 * n * k;
+    for (const m of winMats) m.emissiveIntensity = 0.90 * n * k;
+    for (const m of wallMats) m.emissiveIntensity = 0.24 * n * k;
+  };
+}
+
 export async function buildLandmarks(scene, list, renderer) {
   const col = [];
+  const useGulouGLB = useGLB && new URLSearchParams(location.search).get('gulouglb') !== '0';
   gltfLoader(renderer);
   for (const L of list) {
     const opts = L.kind === 'gulou'
@@ -117,7 +153,8 @@ export async function buildLandmarks(scene, list, renderer) {
         const pz = await (await fetch(MODELS + 'zhonglou_plaza.json')).json();
         for (const b of pz.blocks) col.push(colRec(b.p.map(([x, z]) => toWorld(L, x, z)), L.y + b.h));
       } catch (e) { console.warn('plaza collision json missing', e); }
-      // stab-1: lm_gulou_yuncheng_pbr.glb (Hunyuan3D-2.1, Muse 任务6) withdrawn; 鼓楼 keeps the procedural model, as at 7af3c03
+    } else if (L.kind === 'gulou' && useGulouGLB) {
+      placeGLB(scene, L, 'landmarks/gulou.glb', (root) => { scene.remove(t.group); L.glb = true; L.setNight = gulouNight(root); });
     }
   }
   return col;

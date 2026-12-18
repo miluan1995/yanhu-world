@@ -240,7 +240,7 @@ Python 移植），均为本仓库自写代码。
 |---|---|---|
 | `app/public/models/landmarks/lm_gulou_yuncheng_pbr.glb` | Hunyuan3D-2.1（Muse 任务6，单网格 + tex_0/tex_1 导出特征）；此前 CREDITS 未登记 | 已删除；鼓楼回落到 7af3c03 的程序化模型 |
 | `app/public/models/vehicles/veh_bus_dayun_yuncheng_pbr_clean.glb`, `app/public/models/vehicles/veh_taxi_qinev_yuncheng_pbr_clean.glb` | Hunyuan3D-2.1（Muse 任务6，单网格 + tex_0/tex_1）；此前 CREDITS 未登记 | 已删除；bgrade 静置车槽位跳过加载 |
-| `app/public/models/vehicles/veh_bus_dayun_b_grade.glb`, `app/public/models/vehicles/veh_taxi_qinev_b_grade.glb`（保留，flag `?sl=1&bgrade=1` 后） | 【待核】Blender 5.3 多部件（11 网格、命名门/座椅节点），提交 b2f8558 称“B 级可交互”；未见 Hunyuan 证据，也无原始 .blend | 保留在 flag 后，需补来源 |
+| `app/public/models/vehicles/veh_bus_dayun_b_grade.glb`, `app/public/models/vehicles/veh_taxi_qinev_b_grade.glb`（可上下车 + 静态坡道车队复用） | 本项目自研 Blender 5.3 + bmesh 程序化建模与程序化纹理生成（MIT / 无第三方限制；原始完整脚本已归档至 `tools/assets/build_bus_b_grade.py`、`tools/assets/build_taxi_b_grade.py`、`tools/assets/make_bgrade_textures.py`，清除原无源码待核状态） | 运城大运纯电公交（10.5 m 四门可开/16座内饰）与比亚迪秦EV出租车（4.68 m 流线四门/中控计价器），同时服务可进入车与沿街静态坡道车队 |
 
 ## S2 城市写实植被与生态包（`s2-park-veg-v2`，G任务8C）
 | 文件 / 数据 | 来源与许可 | 用途 |
@@ -317,3 +317,10 @@ Python 移植），均为本仓库自写代码。
 | 资产文件 | 来源与许可 | 说明 |
 |---|---|---|
 | `app/public/tex/campus_atlas_c.webp`, `app/public/tex/campus_atlas_n.webp`, `app/public/tex/campus_atlas_mr.webp` | 本项目纯程序化 Python（NumPy + Pillow）自研 PBR 材质图集（MIT / 零 AI 生图、零外部照片与第三方版权限制；脚本 `tools/assets/build_campus_pbr_atlas.py`） | S3 校园/小区 6 类构件 4×4 共享 PBR 贴图（漫反射/切线法线/金属度粗糙度，共 16 格对齐 GLB UV） |
+
+## 第 2 批自研 Blender 5.3 PBR 鼓楼与 B 档车辆脚本归档（`feat/batch2-gulou-bus-taxi-pbr`）
+
+| 资产文件 / 脚本 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/landmarks/gulou.glb` | 本项目纯程序化 Blender 5.3 + NumPy/Pillow 自研二层重檐歇山运城鼓楼 PBR GLB（MIT / 零 AI 生图、零外部下载；脚本 `tools/assets/build_gulou_textures.py` + `tools/assets/build_gulou_blender.py`，已通过 `blender-asset-qa` game 档 0 错误质检） | 运城鼓楼 `lm.gulou` v3（14×14×24 m 城台十字券洞 + 东侧登城石阶 + 灰瓦绿琉璃剪边重檐歇山顶 + 青绿斗拱彩绘 + 夜景泛光） |
+| `tools/assets/build_bus_b_grade.py`, `tools/assets/build_taxi_b_grade.py`, `tools/assets/make_bgrade_textures.py` | 本项目自研 Blender 5.3 B 档可交互公交/出租车建车与贴图脚本正式归档（MIT / 无第三方限制；已去除个人本地绝对路径） | 可完整复现 `veh_bus_dayun_b_grade.glb` 与 `veh_taxi_qinev_b_grade.glb`；同步复用至沿街静态坡道车队，消除 `veh.bus_pbr_v1` / `veh.taxi_pbr_v1` 缺口与原无脚本待核项 |
