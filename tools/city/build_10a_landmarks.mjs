@@ -9,6 +9,7 @@ const roadsN0 = JSON.parse(fs.readFileSync(path.join(PUB_DATA, 'roads.json'), 'u
 const atlas = JSON.parse(fs.readFileSync(path.join(PUB_DATA, 'city_atlas.json'), 'utf8'));
 const blds = JSON.parse(fs.readFileSync(path.join(PUB_DATA, 'buildings.json'), 'utf8')).b;
 const slMeta = JSON.parse(fs.readFileSync(path.join(PUB_DATA, 'saltlake/meta.json'), 'utf8'));
+const slBlds = JSON.parse(fs.readFileSync(path.join(PUB_DATA, 'saltlake/buildings.json'), 'utf8')).b || [];
 const slBuf = fs.readFileSync(path.join(PUB_DATA, 'saltlake', slMeta.terrain.file));
 const slTerr = new Float32Array(slBuf.buffer, slBuf.byteOffset, Math.floor(slBuf.byteLength / 4));
 
@@ -128,6 +129,18 @@ function checkCandidate(x, z, rot, spec) {
   if (spec.saltlakeDry && (minSlY < slMeta.water_level + 0.7 || maxSlY - minSlY > 2.4)) {
     return { ok: false, why: `saltlake_water_or_slope:${minSlY.toFixed(2)}..${maxSlY.toFixed(2)}` };
   }
+  if (spec.saltlakeDry) {
+    const minSlBldClear = spec.minSlBldClear ?? 22.0;
+    for (const [px, pz] of pts) {
+      for (const b of slBlds) {
+        for (const [bx, bz] of b.p || []) {
+          if (Math.hypot(px - bx, pz - bz) < minSlBldClear) {
+            return { ok: false, why: 'saltlake_building_overlap' };
+          }
+        }
+      }
+    }
+  }
   return { ok: true, minRoadEdge, minSlY, maxSlY };
 }
 
@@ -228,11 +241,12 @@ const SPECS = [
     name: '七彩盐湖东侧入口牌楼',
     zone: 'L0',
     bbox: [32.0, 9.37, 12.25],
-    tx: 2475.0,
-    tz: 2195.0,
+    tx: 2478.0,
+    tz: 2222.0,
     searchR: 48,
     saltlakeDry: true,
     minLandmarkDist: 100,
+    minSlBldClear: 22.0,
     frontNegZ: true,
   },
 ];

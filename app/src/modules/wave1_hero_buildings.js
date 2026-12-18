@@ -17,6 +17,21 @@ const SKIP_KIT_ARCHES = new Set(['W6_01', 'W6_03', 'W6_04']);
 const isKitPlacement = (p) => KIT_PREFIXES.some((k) => (p.arch || '').startsWith(k));
 const isLandmarkPlacement = (p) => /^(W7_|LM10A_)/.test(p.arch || '');
 
+export const OUTER_HERO_BBOX = {
+  'wave2/W2_03_civic_school_hospital_hero.glb': [27.1, 16.0],
+  'wave3/W3_01_mall_plaza_4f_hero.glb': [34.1, 26.5],
+  'wave4/W4_01_jinnan_courtyard_hero.glb': [14.2, 12.8],
+  'wave4/W4_02_civic_hospital_6f_hero.glb': [28.5, 21.1],
+  'wave4/W4_03_gas_ev_station_hero.glb': [24.0, 16.1],
+  'wave4/W4_04_park_octagon_pavilion_hero.glb': [11.3, 11.3],
+  'wave5/W5_01_newres_gate_house_hero.glb': [26.0, 8.1],
+  'wave5/W5_02_highway_toll_gate_hero.glb': [25.0, 15.1],
+  'wave5/W5_03_agri_greenhouse_hero.glb': [19.8, 10.6],
+  'wave5/W5_04_construction_site_kit_hero.glb': [20.6, 16.4],
+  'wave7/W7_03_sp_saltlake_deck_hero.glb': [8.2, 12.8],
+  'wave7/W7_04_sp_guandimiao_hero.glb': [13.8, 8.2],
+};
+
 export function filterKitPlacements(placements, { includeLegacyW6 = false } = {}) {
   const list = Array.isArray(placements) ? placements : [];
   if (includeLegacyW6) return list;
@@ -215,21 +230,33 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   const coreHeroList = [];
   const outerHeroList = [];
   const includeLegacyW6 = sp?.get('w6legacy') === '1';
+  const enableOuterClear = sp?.get('outerclear') !== '0';
 
-  const lm10aClearZones = [];
+  const heroClearZones = [];
   for (const p of placements) {
-    if (!String(p?.arch || '').startsWith('LM10A_') || p.zone === 'N0') continue;
-    const [bw = 36, , bd = 24] = Array.isArray(p.bbox_xyz_m) ? p.bbox_xyz_m : [36, 20, 24];
-    const hasObb = Number.isFinite(p.clear_hx) && p.clear_hx > 0 && Number.isFinite(p.clear_hz) && p.clear_hz > 0;
-    const r = Number.isFinite(p.clear_r) && p.clear_r > 0 ? p.clear_r : Math.ceil(Math.hypot(bw, bd) * 0.5 + 12);
-    const key = p.slot_id || p.id || `${Math.round(p.x)}_${Math.round(p.z)}`;
-    const shape = hasObb ? { hx: p.clear_hx, hz: p.clear_hz, rot: p.rot || 0 } : { r };
-    lm10aClearZones.push({ id: `lm10a_city_${key}`, kind: 'city', cx: p.x, cz: p.z, ...shape });
-    lm10aClearZones.push({ id: `lm10a_dist_${key}`, kind: 'dist', cx: p.x, cz: p.z, ...shape });
+    if (!p || isKitPlacement(p)) continue;
+    const arch = String(p.arch || '');
+    if (arch.startsWith('LM10A_')) {
+      if (p.zone === 'N0') continue;
+      const [bw = 36, , bd = 24] = Array.isArray(p.bbox_xyz_m) ? p.bbox_xyz_m : [36, 20, 24];
+      const hasObb = Number.isFinite(p.clear_hx) && p.clear_hx > 0 && Number.isFinite(p.clear_hz) && p.clear_hz > 0;
+      const r = Number.isFinite(p.clear_r) && p.clear_r > 0 ? p.clear_r : Math.ceil(Math.hypot(bw, bd) * 0.5 + 12);
+      const key = p.slot_id || p.id || `${Math.round(p.x)}_${Math.round(p.z)}`;
+      const shape = hasObb ? { hx: p.clear_hx, hz: p.clear_hz, rot: p.rot || 0 } : { r };
+      heroClearZones.push({ id: `lm10a_city_${key}`, kind: 'city', cx: p.x, cz: p.z, ...shape });
+      heroClearZones.push({ id: `lm10a_dist_${key}`, kind: 'dist', cx: p.x, cz: p.z, ...shape });
+    } else if (enableOuterClear && /^(W4|W5|W7)_/.test(arch) && (Math.abs(p.x) >= 1600 || Math.abs(p.z) >= 1600)) {
+      const dims = OUTER_HERO_BBOX[p.file] || [20.0, 16.0];
+      const hx = +(dims[0] * (p.sx || 1) * 0.5 + 1.0).toFixed(1);
+      const hz = +(dims[1] * (p.sz || 1) * 0.5 + 1.0).toFixed(1);
+      const key = p.slot_id || p.bldg_id || `${arch}_${Math.round(p.x)}_${Math.round(p.z)}`;
+      heroClearZones.push({ id: `outer_city_${key}`, kind: 'city', cx: p.x, cz: p.z, hx, hz, rot: p.rot || 0, wholeBuilding: true });
+      heroClearZones.push({ id: `outer_dist_${key}`, kind: 'dist', cx: p.x, cz: p.z, hx, hz, rot: p.rot || 0, wholeBuilding: true });
+    }
   }
-  if (lm10aClearZones.length) {
-    registerClearZones(lm10aClearZones);
-    clearGenericBoxes(scene, lm10aClearZones, THREE.Matrix4);
+  if (heroClearZones.length) {
+    registerClearZones(heroClearZones);
+    clearGenericBoxes(scene, heroClearZones, THREE.Matrix4);
   }
 
   for (const p of filterKitPlacements(placements, { includeLegacyW6 })) {
@@ -316,14 +343,15 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     }
   }
 
-  const syncHeights = (fn) => {
-    if (lm10aClearZones.length) clearGenericBoxes(scene, lm10aClearZones, THREE.Matrix4);
+  const syncHeights = (fn, { skipClear = false, skipInstanced = false } = {}) => {
+    if (!skipClear && heroClearZones.length) clearGenericBoxes(scene, heroClearZones, THREE.Matrix4);
     if (typeof fn !== 'function') return;
     for (const { node, p } of mountedNodes) {
       if (p.use_abs_y) continue;
       const ny = sampleY(p, fn);
       if (Number.isFinite(ny)) node.position.y = ny;
     }
+    if (skipInstanced) return;
     const dummy = new THREE.Object3D();
     const mat4 = new THREE.Matrix4();
     for (const { im, localMatrix, list } of instancedGroups) {
@@ -348,7 +376,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     hasLoaded: (p) => proto0Map.has(p.file),
     mountBatch: mountHeroBatch,
     onBatchMounted: () => {
-      if (lm10aClearZones.length) clearGenericBoxes(scene, lm10aClearZones, THREE.Matrix4);
+      if (heroClearZones.length) clearGenericBoxes(scene, heroClearZones, THREE.Matrix4);
       syncHeights(heightAt);
       if (typeof window !== 'undefined') window.__yhRegister?.(heroGroup);
     },
@@ -418,7 +446,14 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   if (typeof window !== 'undefined') {
     window.__wave1Hero = handle;
     window.__syncHeroHeights = syncHeights;
-    window.__yhTerrain?.registerSync?.('hero_buildings', (oracle) => syncHeights(oracle.sample));
+    window.__yhTerrain?.registerSync?.('hero_buildings', (oracle, region) => {
+      const fn = oracle.sampleGround || oracle.sample;
+      if (typeof region === 'string' && region.startsWith('city:')) {
+        syncHeights(fn, { skipClear: true, skipInstanced: true });
+      } else {
+        syncHeights(fn);
+      }
+    });
   }
   return handle;
 }

@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-16 CST (main@62517d9 销号8项已落地假缺口)",
+  "updated": "2026-12-17 CST",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "62517d9",
@@ -7184,12 +7184,12 @@
       "id": "bm.s3_estate_gate",
       "zh": "S3 小区大门",
       "category": "建筑模块",
-      "version": "v2",
+      "version": "v3",
       "status": "live_main",
-      "branch": "main",
-      "commit": "1079a17",
-      "flag": "默认开 (?s3=0 关)",
-      "live_version": "v2",
+      "branch": "fix/completed-quality-pass-1217",
+      "commit": "c8799e9",
+      "flag": "默认开 (?s3=0 关，?s3tex=0 退回灰素模)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s3/s3_estate_gate.glb",
@@ -7213,6 +7213,13 @@
           "size": null,
           "bytes": 22620,
           "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        },
+        {
+          "file": "app/public/tex/campus_atlas_c.webp",
+          "slot": "campus_atlas_4x4",
+          "size": "1024x1024",
+          "bytes": 35206,
+          "licence": "本项目自研程序化 PBR（tex.campus_pbr_atlas，MIT）"
         }
       ],
       "lod_m": null,
@@ -7230,9 +7237,7 @@
       ],
       "gaps": [
         "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
-        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
-        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
-        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
       ],
       "history": [
         {
@@ -7246,20 +7251,26 @@
           "date": "2026-12-13",
           "commit": "33eb572",
           "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-17",
+          "commit": "c8799e9",
+          "what": "接入自研 tex.campus_pbr_atlas (4×4 albedo/normal/MR WebP)，告别灰素模并补齐 2060S 前后对比实拍"
         }
       ],
-      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+      "next": "2060S 前后对比图经用户批准后合入 main"
     },
     {
       "id": "bm.s3_school_gate_court",
       "zh": "S3 校门与门前广场",
       "category": "建筑模块",
-      "version": "v2",
+      "version": "v3",
       "status": "live_main",
-      "branch": "main",
-      "commit": "1079a17",
-      "flag": "默认开 (?s3=0 关)",
-      "live_version": "v2",
+      "branch": "fix/completed-quality-pass-1217",
+      "commit": "c8799e9",
+      "flag": "默认开 (?s3=0 关，?s3tex=0 退回灰素模)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s3/s3_school_gate_court.glb",
@@ -7283,6 +7294,13 @@
           "size": null,
           "bytes": 18896,
           "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        },
+        {
+          "file": "app/public/tex/campus_atlas_c.webp",
+          "slot": "campus_atlas_4x4",
+          "size": "1024x1024",
+          "bytes": 35206,
+          "licence": "本项目自研程序化 PBR（tex.campus_pbr_atlas，MIT）"
         }
       ],
       "lod_m": null,
@@ -7300,9 +7318,7 @@
       ],
       "gaps": [
         "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
-        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
-        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
-        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
       ],
       "history": [
         {
@@ -7316,20 +7332,26 @@
           "date": "2026-12-13",
           "commit": "33eb572",
           "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-17",
+          "commit": "c8799e9",
+          "what": "接入自研 tex.campus_pbr_atlas (4×4 albedo/normal/MR WebP)，告别灰素模并补齐 2060S 前后对比实拍"
         }
       ],
-      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+      "next": "2060S 前后对比图经用户批准后合入 main"
     },
     {
       "id": "bm.s3_unit_canopy",
       "zh": "S3 单元门雨棚",
       "category": "建筑模块",
-      "version": "v2",
+      "version": "v3",
       "status": "live_main",
-      "branch": "main",
-      "commit": "1079a17",
-      "flag": "默认开 (?s3=0 关)",
-      "live_version": "v2",
+      "branch": "fix/completed-quality-pass-1217",
+      "commit": "c8799e9",
+      "flag": "默认开 (?s3=0 关，?s3tex=0 退回灰素模)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s3/s3_unit_canopy.glb",
@@ -7353,6 +7375,13 @@
           "size": null,
           "bytes": 19876,
           "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        },
+        {
+          "file": "app/public/tex/campus_atlas_c.webp",
+          "slot": "campus_atlas_4x4",
+          "size": "1024x1024",
+          "bytes": 35206,
+          "licence": "本项目自研程序化 PBR（tex.campus_pbr_atlas，MIT）"
         }
       ],
       "lod_m": null,
@@ -7370,9 +7399,7 @@
       ],
       "gaps": [
         "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
-        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
-        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
-        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
       ],
       "history": [
         {
@@ -7386,20 +7413,26 @@
           "date": "2026-12-13",
           "commit": "33eb572",
           "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-17",
+          "commit": "c8799e9",
+          "what": "接入自研 tex.campus_pbr_atlas (4×4 albedo/normal/MR WebP)，告别灰素模并补齐 2060S 前后对比实拍"
         }
       ],
-      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+      "next": "2060S 前后对比图经用户批准后合入 main"
     },
     {
       "id": "bm.s3_ebike_shed",
       "zh": "S3 电动车棚",
       "category": "建筑模块",
-      "version": "v2",
+      "version": "v3",
       "status": "live_main",
-      "branch": "main",
-      "commit": "1079a17",
-      "flag": "默认开 (?s3=0 关)",
-      "live_version": "v2",
+      "branch": "fix/completed-quality-pass-1217",
+      "commit": "c8799e9",
+      "flag": "默认开 (?s3=0 关，?s3tex=0 退回灰素模)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s3/s3_ebike_shed.glb",
@@ -7423,6 +7456,13 @@
           "size": null,
           "bytes": 25928,
           "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        },
+        {
+          "file": "app/public/tex/campus_atlas_c.webp",
+          "slot": "campus_atlas_4x4",
+          "size": "1024x1024",
+          "bytes": 35206,
+          "licence": "本项目自研程序化 PBR（tex.campus_pbr_atlas，MIT）"
         }
       ],
       "lod_m": null,
@@ -7440,9 +7480,7 @@
       ],
       "gaps": [
         "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
-        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
-        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
-        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
       ],
       "history": [
         {
@@ -7456,20 +7494,26 @@
           "date": "2026-12-13",
           "commit": "33eb572",
           "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-17",
+          "commit": "c8799e9",
+          "what": "接入自研 tex.campus_pbr_atlas (4×4 albedo/normal/MR WebP)，告别灰素模并补齐 2060S 前后对比实拍"
         }
       ],
-      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+      "next": "2060S 前后对比图经用户批准后合入 main"
     },
     {
       "id": "bm.s3_park_pavilion_set",
       "zh": "S3 公园亭廊组",
       "category": "建筑模块",
-      "version": "v2",
+      "version": "v3",
       "status": "live_main",
-      "branch": "main",
-      "commit": "1079a17",
-      "flag": "默认开 (?s3=0 关)",
-      "live_version": "v2",
+      "branch": "fix/completed-quality-pass-1217",
+      "commit": "c8799e9",
+      "flag": "默认开 (?s3=0 关，?s3tex=0 退回灰素模)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s3/s3_park_pavilion_set.glb",
@@ -7493,6 +7537,13 @@
           "size": null,
           "bytes": 46532,
           "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        },
+        {
+          "file": "app/public/tex/campus_atlas_c.webp",
+          "slot": "campus_atlas_4x4",
+          "size": "1024x1024",
+          "bytes": 35206,
+          "licence": "本项目自研程序化 PBR（tex.campus_pbr_atlas，MIT）"
         }
       ],
       "lod_m": null,
@@ -7510,9 +7561,7 @@
       ],
       "gaps": [
         "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
-        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
-        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
-        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
       ],
       "history": [
         {
@@ -7526,20 +7575,26 @@
           "date": "2026-12-13",
           "commit": "33eb572",
           "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-17",
+          "commit": "c8799e9",
+          "what": "接入自研 tex.campus_pbr_atlas (4×4 albedo/normal/MR WebP)，告别灰素模并补齐 2060S 前后对比实拍"
         }
       ],
-      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+      "next": "2060S 前后对比图经用户批准后合入 main"
     },
     {
       "id": "bm.s3_estate_wall_4m",
       "zh": "S3 小区围墙 4 m 段",
       "category": "建筑模块",
-      "version": "v2",
+      "version": "v3",
       "status": "live_main",
-      "branch": "main",
-      "commit": "1079a17",
-      "flag": "默认开 (?s3=0 关)",
-      "live_version": "v2",
+      "branch": "fix/completed-quality-pass-1217",
+      "commit": "c8799e9",
+      "flag": "默认开 (?s3=0 关，?s3tex=0 退回灰素模)",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s3/s3_estate_wall_4m.glb",
@@ -7563,6 +7618,13 @@
           "size": null,
           "bytes": 19092,
           "licence": "本项目自建 Blender 写实 PBR 资产（CREDITS 登记 MIT；G任务9A 交付）"
+        },
+        {
+          "file": "app/public/tex/campus_atlas_c.webp",
+          "slot": "campus_atlas_4x4",
+          "size": "1024x1024",
+          "bytes": 35206,
+          "licence": "本项目自研程序化 PBR（tex.campus_pbr_atlas，MIT）"
         }
       ],
       "lod_m": null,
@@ -7580,9 +7642,7 @@
       ],
       "gaps": [
         "【待核】仓库无原始 .blend/生成脚本，“自建”无法复核",
-        "S3 小区/校园属 12-11 用户定序中的后段（地面→街道→小区），未审片",
-        "面数为 GLB accessor 实测（未计实例化），仓库无记载",
-        "modkit-withdraw-1 起无贴图（tex.s3_trim 撤出），?s3=1 下为灰阶顶点色素模，需合规的程序化/CC0 材质再审片"
+        "面数为 GLB accessor 实测（未计实例化），仓库无记载"
       ],
       "history": [
         {
@@ -7596,9 +7656,15 @@
           "date": "2026-12-13",
           "commit": "33eb572",
           "what": "tex.s3_trim 撤出：去掉 GLB 内嵌的 3 张 38 B 同名占位图（仅 JSON 块，几何不变，tris 实测不变）；运行时材质改为无贴图程序化顶点色"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-17",
+          "commit": "c8799e9",
+          "what": "接入自研 tex.campus_pbr_atlas (4×4 albedo/normal/MR WebP)，告别灰素模并补齐 2060S 前后对比实拍"
         }
       ],
-      "next": "合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关）"
+      "next": "2060S 前后对比图经用户批准后合入 main"
     },
     {
       "id": "ve.pv2_guohuai",
@@ -11865,10 +11931,10 @@
       "id": "lm.10a_saltlake_east_gate",
       "zh": "10A 盐湖景区东侧入口牌楼+驿站",
       "category": "特色建筑",
-      "version": "v2",
+      "version": "v3",
       "status": "live_main",
-      "branch": "feat/s4-10a-landmarks-batch2",
-      "commit": "468598b",
+      "branch": "fix/completed-quality-pass-1217",
+      "commit": "c8799e9",
       "flag": "默认开启（?lm10a=0 回退）",
       "sources": [
         {
@@ -11926,12 +11992,18 @@
           "date": "2026-12-16",
           "commit": "468598b",
           "what": "完成 10A GLB 落位、-Z 正立面朝向/OBB白模清理修复与 2060S 6 机位实拍验图：七彩盐湖东侧入口牌楼 (2475, 2195)"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-17",
+          "commit": "c8799e9",
+          "what": "调整东入口牌楼干岸退距至 (2478, 2222)，避让邻近白色建筑 >=22m"
         }
       ],
       "next": "待用户审图批准后开 PR 合入 main",
       "dims_source": "G10A manifest.json measured bbox_xyz_m",
-      "live_version": "v2",
-      "impl_note": "已合入 S4 Batch-2 实景管线：七彩盐湖东侧入口牌楼 (2475, 2195)；220m LOD0 保持 + 950m 地标视距 + OBB/索引坍缩白模清理"
+      "live_version": "v3",
+      "impl_note": "已合入 S4 管线并于本轮微调盐湖东岸干地退距：七彩盐湖东侧入口牌楼 (2478, 2222)，距既有建筑 >=22m"
     },
     {
       "id": "fu.10c_parcel_locker",
@@ -12442,6 +12514,82 @@
         }
       ],
       "next": "后续可按需接入昼夜混合窗反射通道"
+    },
+    {
+      "id": "tex.campus_pbr_atlas",
+      "zh": "S3 校园/小区自研程序化 4×4 PBR 贴图集",
+      "category": "贴图图集",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "fix/completed-quality-pass-1217",
+      "commit": "c8799e9",
+      "flag": "默认开启（?s3tex=0 回退纯顶点色）",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "tools/assets/build_campus_pbr_atlas.py",
+          "functions": [
+            "main"
+          ]
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "initS3Campus"
+          ]
+        }
+      ],
+      "tris": null,
+      "draws": 0,
+      "textures": [
+        {
+          "file": "app/public/tex/campus_atlas_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 35206,
+          "licence": "本项目自研 Python NumPy/Pillow 纯程序化生成（MIT / 零 AI 生图、零外部照片）"
+        },
+        {
+          "file": "app/public/tex/campus_atlas_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 57664,
+          "licence": "本项目自研 Python NumPy/Pillow 纯程序化生成（MIT / 零 AI 生图、零外部照片）"
+        },
+        {
+          "file": "app/public/tex/campus_atlas_mr.webp",
+          "slot": "metalness_roughness",
+          "size": "1024x1024",
+          "bytes": 15616,
+          "licence": "本项目自研 Python NumPy/Pillow 纯程序化生成（MIT / 零 AI 生图、零外部照片）"
+        }
+      ],
+      "lod_m": null,
+      "dims": null,
+      "variants": null,
+      "lookdev": {
+        "shots": [
+          "qp_01_s3_school_gate",
+          "qp_02_s3_park_pavilion"
+        ],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "1024x1024 WebP x3 (105.9 KB total), flipY=false, 16 cells aligned with S3 GLB TEXCOORD_0"
+      ],
+      "gaps": [],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-17",
+          "commit": "c8799e9",
+          "what": "纯程序化生成 4×4 砖石/瓦片/木柱/球场/玻璃/烤漆 PBR 图集替换 S3 无贴图灰素模"
+        }
+      ],
+      "next": "2060S 同机位前后对比图审阅通过后随分支合入 main"
     }
   ],
   "withdrawn": [

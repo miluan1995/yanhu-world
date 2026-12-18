@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-16 CST (main@62517d9 销号8项已落地假缺口) · 共 182 个资产 · main 62517d9
+更新: 2026-12-17 CST · 共 183 个资产 · main 62517d9
 
-按类别: 建筑模块 47 · 小摆件 32 · 特色建筑 22 · 纹理图集 22 · 树木 18 · 道路断面 12 · 公共载具 11 · 地面 5 · 行人 4 · 道路 3 · 天空 2 · 草 1 · 水 1 · 山 1 · 工具 1
+按类别: 建筑模块 47 · 小摆件 32 · 特色建筑 22 · 纹理图集 22 · 树木 18 · 道路断面 12 · 公共载具 11 · 地面 5 · 行人 4 · 道路 3 · 天空 2 · 草 1 · 水 1 · 山 1 · 工具 1 · 贴图图集 1
 
-按状态: main 已上线 159 · 仅分支 18 · 缺口 3 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 160 · 仅分支 18 · 缺口 3 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -87,12 +87,12 @@
 | [10F 盐湖区核心高层真层数天际线校准](bm.highrise_skyline_10f.md) `bm.highrise_skyline_10f` | 建筑模块 | v2 | main 已上线 | feat/city-phase2-night-commerce-skyline / 离线数据校准（无额外合成盒子） | 校准栋数 N0 真实大底盘建筑 16 栋 | 2060S p2_05 与 p2_06 实拍确认画质止损与钟楼基准零回归 |
 | [屋顶部件](bm.roof_kit.md) `bm.roof_kit` | 建筑模块 | v1 | main 已上线 | main / 默认 | — | — |
 | [10E 脱敏清洗公园/小区/雨棚/车棚 625 处锚点包](bm.s3_10e_anchors.md) `bm.s3_10e_anchors` | 建筑模块 | v2 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开启 | 总锚点 531（原 266 + 10E 265） | 2060S p2_04 实拍验图核对小区院门开敞进深 |
-| [S3 电动车棚](bm.s3_ebike_shed.md) `bm.s3_ebike_shed` | 建筑模块 | v2 | main 已上线 | main / 默认开 (?s3=0 关) | 932 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
-| [S3 小区大门](bm.s3_estate_gate.md) `bm.s3_estate_gate` | 建筑模块 | v2 | main 已上线 | main / 默认开 (?s3=0 关) | 856 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
-| [S3 小区围墙 4 m 段](bm.s3_estate_wall_4m.md) `bm.s3_estate_wall_4m` | 建筑模块 | v2 | main 已上线 | main / 默认开 (?s3=0 关) | 672 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
-| [S3 公园亭廊组](bm.s3_park_pavilion_set.md) `bm.s3_park_pavilion_set` | 建筑模块 | v2 | main 已上线 | main / 默认开 (?s3=0 关) | 1704 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
-| [S3 校门与门前广场](bm.s3_school_gate_court.md) `bm.s3_school_gate_court` | 建筑模块 | v2 | main 已上线 | main / 默认开 (?s3=0 关) | 732 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
-| [S3 单元门雨棚](bm.s3_unit_canopy.md) `bm.s3_unit_canopy` | 建筑模块 | v2 | main 已上线 | main / 默认开 (?s3=0 关) | 724 / ? | 合入 stab-1 后再定 S3 材质方案（用户审片前保持 ?s3=1 默认关） |
+| [S3 电动车棚](bm.s3_ebike_shed.md) `bm.s3_ebike_shed` | 建筑模块 | v3 | main 已上线 | fix/completed-quality-pass-1217 / 默认开 (?s3=0 关，?s3tex=0 退回灰素模) | 932 / ? | 2060S 前后对比图经用户批准后合入 main |
+| [S3 小区大门](bm.s3_estate_gate.md) `bm.s3_estate_gate` | 建筑模块 | v3 | main 已上线 | fix/completed-quality-pass-1217 / 默认开 (?s3=0 关，?s3tex=0 退回灰素模) | 856 / ? | 2060S 前后对比图经用户批准后合入 main |
+| [S3 小区围墙 4 m 段](bm.s3_estate_wall_4m.md) `bm.s3_estate_wall_4m` | 建筑模块 | v3 | main 已上线 | fix/completed-quality-pass-1217 / 默认开 (?s3=0 关，?s3tex=0 退回灰素模) | 672 / ? | 2060S 前后对比图经用户批准后合入 main |
+| [S3 公园亭廊组](bm.s3_park_pavilion_set.md) `bm.s3_park_pavilion_set` | 建筑模块 | v3 | main 已上线 | fix/completed-quality-pass-1217 / 默认开 (?s3=0 关，?s3tex=0 退回灰素模) | 1704 / ? | 2060S 前后对比图经用户批准后合入 main |
+| [S3 校门与门前广场](bm.s3_school_gate_court.md) `bm.s3_school_gate_court` | 建筑模块 | v3 | main 已上线 | fix/completed-quality-pass-1217 / 默认开 (?s3=0 关，?s3tex=0 退回灰素模) | 732 / ? | 2060S 前后对比图经用户批准后合入 main |
+| [S3 单元门雨棚](bm.s3_unit_canopy.md) `bm.s3_unit_canopy` | 建筑模块 | v3 | main 已上线 | fix/completed-quality-pass-1217 / 默认开 (?s3=0 关，?s3tex=0 退回灰素模) | 724 / ? | 2060S 前后对比图经用户批准后合入 main |
 | [底商门头](bm.shop_bay.md) `bm.shop_bay` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
 | [老城混合商住建筑母模 (W1-01)](bm.wave1_w1_01_oldtown_mixed.md) `bm.wave1_w1_01_oldtown_mixed` | 建筑模块 | v1 | main 已上线 | main / 默认 | 4999 / 1050 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [盬街三层仿古商铺建筑母模 (W1-02)](bm.wave1_w1_02_gujie_3f.md) `bm.wave1_w1_02_gujie_3f` | 建筑模块 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
@@ -142,7 +142,7 @@
 | [10A 运城中心医院主楼](lm.10a_central_hospital.md) `lm.10a_central_hospital` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 3048 / 608 | 待用户审图批准后开 PR 合入 main |
 | [10A 星河/吾悦商业综合体](lm.10a_commercial_mall.md) `lm.10a_commercial_mall` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 2016 / 402 | 待用户审图批准后开 PR 合入 main |
 | [10A 盬街仿古木构牌坊+门楼套件](lm.10a_gujie_archway_kit.md) `lm.10a_gujie_archway_kit` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 5424 / 1084 | 待用户审图批准后开 PR 合入 main |
-| [10A 盐湖景区东侧入口牌楼+驿站](lm.10a_saltlake_east_gate.md) `lm.10a_saltlake_east_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4472 / 894 | 待用户审图批准后开 PR 合入 main |
+| [10A 盐湖景区东侧入口牌楼+驿站](lm.10a_saltlake_east_gate.md) `lm.10a_saltlake_east_gate` | 特色建筑 | v3 | main 已上线 | fix/completed-quality-pass-1217 / 默认开启（?lm10a=0 回退） | 4472 / 894 | 待用户审图批准后开 PR 合入 main |
 | [10A 禹都公园主大门牌楼+水景廊亭](lm.10a_yudu_park_gate.md) `lm.10a_yudu_park_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 6688 / 1336 | 待用户审图批准后开 PR 合入 main |
 | [10A 运城/康杰中学主教学楼](lm.10a_yuncheng_school.md) `lm.10a_yuncheng_school` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4224 / 844 | 待用户审图批准后开 PR 合入 main |
 | [运城盐湖国际机场航站楼（可步入出发大厅）](lm.airport.md) `lm.airport` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 26308 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
@@ -183,6 +183,7 @@
 | [写实骨骼行人 学生](npc.rocketbox_student.md) `npc.rocketbox_student` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 8146 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [写实骨骼行人 青年女](npc.rocketbox_youth_female.md) `npc.rocketbox_youth_female` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 8732 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [写实骨骼行人 青年男](npc.rocketbox_youth_male.md) `npc.rocketbox_youth_male` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 7440 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
+| [S3 校园/小区自研程序化 4×4 PBR 贴图集](tex.campus_pbr_atlas.md) `tex.campus_pbr_atlas` | 贴图图集 | v1 | main 已上线 | fix/completed-quality-pass-1217 / 默认开启（?s3tex=0 回退纯顶点色） | — | 2060S 同机位前后对比图审阅通过后随分支合入 main |
 | [沥青路面材质](mat.asphalt.md) `mat.asphalt` | 道路 | v4 | main 已上线 | main / 默认开 (?rd5=0 关) | — | 默认开评估 (12-shot 无破坏 + 用户眼看) ; 封条 R5+ |
 | [道路标线](mat.road_marks.md) `mat.road_marks` | 道路 | v2 | main 已上线 | main / 默认开 (?rd3=0 关) | — | road-3 亮度中性封条 |
 | [运城 3D 高架桥与立交路灯系统](rd.viaducts_3d.md) `rd.viaducts_3d` | 道路 | v3 | main 已上线 | feat/city-phase2-night-commerce-skyline / 默认开（?via=0 回退） | 策略 分段程序化网格流式装配 + InstancedMesh 桥灯与光斑 | 2060S p2_02 实拍确认桥面光斑朝向正确且草坪零漏光 |

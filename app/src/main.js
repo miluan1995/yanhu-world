@@ -109,6 +109,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 const fetchJSON = (f) => fetch(BASE + f).then(r => r.json());
 prog(0.05, '读取世界元数据');
 const world = await fetchJSON('world.json');
+const n0Bounds = Object.freeze({ ...world.extent });
 const T = world.terrain;
 prog(0.15, '地形 (Terrain Tiles / SRTM)');
 const Hgrid = new Float32Array(await (await fetch(BASE + T.file)).arrayBuffer());
@@ -123,11 +124,11 @@ const heightAt = (x, z) => {
 const terrainOracle = createTerrainOracle({ isShot: false });
 window.__yhTerrain = terrainOracle;
 terrainOracle.registerSource('n0', { priority: 10, heightAt });
-terrainOracle.registerSource('xiezhou', { priority: 60, excludeBounds: world.extent, heightAt: (x, z) => (window.__xzHeightAt ? window.__xzHeightAt(x, z) : null) });
-terrainOracle.registerSource('district', { priority: 40, excludeBounds: world.extent, heightAt: (x, z) => (window.__lmDistrictH ? window.__lmDistrictH(x, z) : null) });
+terrainOracle.registerSource('xiezhou', { priority: 60, excludeBounds: n0Bounds, heightAt: (x, z) => (window.__xzHeightAt ? window.__xzHeightAt(x, z) : null) });
+terrainOracle.registerSource('district', { priority: 40, excludeBounds: n0Bounds, heightAt: (x, z) => (window.__lmDistrictH ? window.__lmDistrictH(x, z) : null) });
 terrainOracle.registerSource('saltlake_far', {
   priority: 20,
-  excludeBounds: world.extent,
+  excludeBounds: n0Bounds,
   heightAt: (x, z) => {
     if (!window.__slFarHeightAt) return null;
     const h = window.__slFarHeightAt(x, z);
@@ -490,7 +491,7 @@ if (_WANT_SL) await (await import('./saltlake.js')).init(scene, { world, rendere
 // city-1/2: 盐湖区 urban base layer, streamed tiles (city.js); on by default with _WANT_SL, ?city=0 off
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
 { const q = new URLSearchParams(location.search); if ((q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1') CITY = await (await import('./city.js')).init(scene, { camera, base: BASE, mats: { wallMat, roofMat } }); }
-if (CITY) terrainOracle.registerSource('city', { priority: 50, excludeBounds: world.extent, heightAt: (x, z) => CITY.heightAt(x, z) });
+if (CITY) terrainOracle.registerSource('city', { priority: 50, excludeBounds: n0Bounds, heightAt: (x, z) => CITY.heightAt(x, z) });
 const baseGroundAtW = (x, z) => terrainOracle.sampleBase(x, z);
 const groundAtW = (x, z, refY = null) => terrainOracle.sample(x, z, refY);
 window.__yhBaseGroundAt = baseGroundAtW;
@@ -512,7 +513,7 @@ if (_WANT_SL) import('./district.js').then(m => m.init(scene, { camera, base: BA
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
 if (_QPLAY.get('lm6') !== '0') await (await import('./modules/citylandmarks.js')).init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads });   // 6 座核心可步入地标 GLB
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
-  (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: world.extent, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
+  (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: n0Bounds, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
 }
 _parkVegProto = await _parkVegPromise;
 if (_parkVegProto && _parkVegMod) {
@@ -520,9 +521,9 @@ if (_parkVegProto && _parkVegMod) {
     slotBuilders: _veg2 ? _veg2.parkSlotBuilders({ camera, renderer, prototypes: _parkVegProto }) : null });
 }
 if (_veg2) await _veg2.flushSaltmarsh(scene, camera, renderer).catch(e => console.warn('veg2 saltmarsh failed:', e));
-if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: world.extent, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...HIDDEN_BLDG_IDS, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto, veg2: _veg2, renderer });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
+if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: n0Bounds, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...HIDDEN_BLDG_IDS, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto, veg2: _veg2, renderer });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
-if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > world.extent.x0 && p.x < world.extent.x1 && p.z > world.extent.z0 && p.z < world.extent.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
+if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
 let s3campus = null;
 if (_WANT_S3) import('./modules/s3campus.js').then(m => { s3campus = m.initS3Campus({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('s3campus', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
@@ -639,7 +640,8 @@ const ctl = new Controls(renderer.domElement);
 window.__yhCtl = ctl;
 ctl.yaw = world.spawn.yaw ?? 0; ctl.pitch = 0.2; heading = ctl.yaw + Math.PI;
 const VEH = _QPLAY.get('veh') !== '0'; let veh = null;   // a1-one-view: same default under review cameras
-{ const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = groundAtW(pos.x, pos.z); window.__snapCam = true; } }
+let urlSpawnPos = null;
+{ const q = new URLSearchParams(location.search); if (q.get('d')) ctl.dist = +q.get('d'); if (q.get('p')) ctl.pitch = +q.get('p'); if (q.get('y')) ctl.yaw = +q.get('y'); if (q.get('t')) timeMode = q.get('t'); if (q.get('x')) { pos.x = +q.get('x'); pos.z = +q.get('z'); pos.y = groundAtW(pos.x, pos.z); urlSpawnPos = { x: pos.x, z: pos.z }; window.__snapCam = true; } }
 // photo / review camera: ?cam=lx,ly,lz,tx,ty,tz,vfov in 钟楼-local metres (x ⟂ 盬街, z = south along 盬街, y up)
 // module kit lookdev (user 12-05 13:21): ?sl=1&lookdev=veg|road|furn (or &shot=lookdev_<name>) = fixed camera of review shot
 // lookdev_<name>_noon in tools/shots/shots.json. veg / road (detail-2): close-up on the 盐湖大道 east belt (M2 vegetation / M1 road).
@@ -742,7 +744,17 @@ const SPOT_PLACES = [];
   });
   let activeSpot = null;
   const resnapActivePlayer = () => {
-    if (!activeSpot) return;
+    if (!activeSpot) {
+      if (urlSpawnPos && Math.hypot(pos.x - urlSpawnPos.x, pos.z - urlSpawnPos.z) < 1.5) {
+        const ny = terrainOracle.sampleGround(pos.x, pos.z) + 0.1;
+        if (Math.abs(ny - pos.y) > 0.08 && Math.abs(ny - pos.y) < 200) {
+          pos.y = ny;
+          player.position.copy(pos);
+          window.__snapCam = true;
+        }
+      }
+      return;
+    }
     const { id, wx, wz } = activeSpot;
     if (id === 'guandi' && window.__xz?.spawn && !activeSpot.snapped && Math.hypot(pos.x - wx, pos.z - wz) <= 12) {
       const gs = window.__xz.spawn;
@@ -763,6 +775,7 @@ const SPOT_PLACES = [];
   };
   terrainOracle.registerSync('active_player', resnapActivePlayer);
   const goSpot = (id) => {
+    urlSpawnPos = null;
     const sp = SPOTS[id]; if (!sp) return;
     const hasSl = _WANT_SL;
     if (sp.needSl && !hasSl) {
@@ -1084,7 +1097,7 @@ renderer.setAnimationLoop(() => {
     if (mode === 'walk') { const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag; }
     else if (mode === 'ebike') { legL.rotation.x = legR.rotation.x = -0.35; }
   } else if (mode === 'walk') { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
-  const E = world.extent, inN = (x, z) => x > E.x0 && x < E.x1 && z > E.z0 && z < E.z1;
+  const E = world.extent, inN = (x, z) => x > n0Bounds.x0 && x < n0Bounds.x1 && z > n0Bounds.z0 && z < n0Bounds.z1;
   if (!bgradeMounted) {
     const ground = groundAtW(pos.x, pos.z, pos.y);
     if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }

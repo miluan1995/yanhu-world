@@ -188,11 +188,11 @@
       "file": "lm10a/lm_saltlake_east_gate_lod0.glb",
       "name": "七彩盐湖东侧入口牌楼",
       "zone": "L0",
-      "x": 2475,
+      "x": 2478,
       "y": 0,
-      "z": 2195,
-      "rot": -1.0187,
-      "front_yaw": 2.1229,
+      "z": 2222,
+      "rot": -1.9554,
+      "front_yaw": 1.1862,
       "clear_r": 30,
       "clear_hx": 20,
       "clear_hz": 10.1,
@@ -204,7 +204,7 @@
         9.37,
         12.25
       ],
-      "road_edge_m": 23,
+      "road_edge_m": 24.2,
       "road_ref": "outer"
     }
   ]

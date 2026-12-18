@@ -58,15 +58,45 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
   const assetBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
   const dataBase = assetBase + 'data/';
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  // modkit-withdraw-1 (2026-12-13, user-approved): the shared trim sheet (unclear provenance) is withdrawn. The kit has no
-  // earlier textured version (it arrived with the trim in 18f7fe2), so it falls back to a procedural, texture-free material:
-  // the GLBs' baked vertex colours (COLOR_0) with constant roughness / no metal. Loads no image files.
+  // Procedural 4x4 PBR campus atlas (campus_atlas_{c,n,mr}.webp, ?s3tex=0 falls back to vertex colours only).
+  const useCampusTex = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('s3tex') === '0');
   const sharedMat = new THREE.MeshStandardMaterial({
-    roughness: 0.85,
-    metalness: 0.0,
+    roughness: useCampusTex ? 1.0 : 0.85,
+    metalness: useCampusTex ? 1.0 : 0.0,
     vertexColors: true,
     side: THREE.DoubleSide,
   });
+  let atlasReady = !useCampusTex;
+  if (useCampusTex) {
+    const texLoader = new THREE.TextureLoader();
+    const prepTex = (t, isSrgb) => {
+      t.flipY = false;
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = 4;
+      if (isSrgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+      return t;
+    };
+    const texBase = assetBase + 'tex/';
+    let pending = 3;
+    const onDone = () => {
+      if (--pending <= 0) {
+        atlasReady = true;
+        sharedMat.needsUpdate = true;
+        publishStats();
+      }
+    };
+    sharedMat.map = texLoader.load(texBase + 'campus_atlas_c.webp', (t) => { prepTex(t, true); onDone(); }, undefined, onDone);
+    prepTex(sharedMat.map, true);
+    sharedMat.normalMap = texLoader.load(texBase + 'campus_atlas_n.webp', (t) => { prepTex(t, false); onDone(); }, undefined, onDone);
+    prepTex(sharedMat.normalMap, false);
+    sharedMat.normalScale = new THREE.Vector2(0.85, 0.85);
+    const mrTex = texLoader.load(texBase + 'campus_atlas_mr.webp', (t) => { prepTex(t, false); onDone(); }, undefined, onDone);
+    prepTex(mrTex, false);
+    sharedMat.roughnessMap = mrTex;
+    sharedMat.metalnessMap = mrTex;
+  }
   if (lighting && typeof lighting.register === 'function') lighting.register(root);
 
   function sampleGround(x, z) {
@@ -177,6 +207,7 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
     }
     window.__s3Stats = {
       loaded: !!pack,
+      atlasReady,
       totalItems: pack?.items?.length || 0,
       active: spawned,
       byKind,
@@ -230,6 +261,7 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
     sharedMat.map?.dispose?.();
     sharedMat.normalMap?.dispose?.();
     sharedMat.roughnessMap?.dispose?.();
+    sharedMat.metalnessMap?.dispose?.();
     sharedMat.dispose?.();
     for (const m of plaqueMatCache.values()) {
       m.map?.dispose?.();
