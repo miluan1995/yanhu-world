@@ -282,6 +282,8 @@ Python 移植），均为本仓库自写代码。
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
 | `app/src/modules/veg2.js`, `app/src/modules/vegflags.js`, `app/src/modules/fartree.js`, `app/src/modules/fatong.js`, `app/src/modules/species.js`, `app/src/modules/topiary.js`, `app/src/modules/maidong.js`, `app/src/modules/hedge3.js` | 本项目自写代码（MIT，与仓库相同）；0 B 新文件，所有图集运行时绘制/烘焙 | 将法桐/白蜡/女贞/银杏/垂柳/雪松/芦苇/碱蓬/石楠球/金森球/麦冬/绿篱接入 parkveg.js、cityassembler.js、saltlake.js 与 yctex.js；国槐使用 ProcThreeTree GLB（`ve_guohuai.glb`）作为近景树并配 fartree 远景替身 |
+| `app/src/modules/streetpits.js` | 本项目自写代码（MIT）；无新数据文件，读取既有 `master_plan_pack.json` 树池 | 城市行道树吸入 cityassembler 树池（一点一棵树，veg-integrate 第五轮） |
+| `app/src/modules/v2map.js`, `tools/city/veg2_species_map.py`, `tools/city/veg2_water_mask.mjs`, `tools/city/veg2_water_mask.json`, `app/public/data/veg2_species_map.json` | 本项目自写代码与派生数据（MIT）。数据由 `data/plan/plan.geojson`（OSM ODbL 派生规划，路名/区块/渠化岛）、`master_plan_pack.json` 与 city_p 瓦片水面网格离线生成；树种规则依据运城公开报道（运城晚报、智新云、运城市政府等，见 work/veg-placement/PLACEMENT_PLAN.md §3）。无图像、无第三方资产 | `?v2map`（veg2 下默认开）：城区每个树池/瓦片树点的树种（法桐/银杏/国槐街、水岸垂柳、公园/机关/小区混栽）与渠化岛造型球 |
 
 ## 10B 写实交通工具与骨骼行人（`feat/viaducts-and-10b-mobility`）
 | 文件 / 资产 | 来源与许可 | 用途 |
