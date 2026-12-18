@@ -5,10 +5,10 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 公共载具 |
-| 最新版本 | **v2** |
+| 最新版本 | **v2.1** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v2 |
-| 分支 / 提交 | main / 1079a17 |
+| 分支 / 提交 | feat/batch2-gulou-bus-taxi-pbr / 652d2ab |
 | 开关 | 默认开 (?bgrade=0 关) |
 | 面数 hi / lo | 10000 / ? |
 | draws | 12 |
@@ -22,6 +22,8 @@
 ## 源文件
 - `app/public/models/vehicles/veh_taxi_qinev_b_grade.glb` — Body_Shell, Glass_Windows, Interior_Root, Door_FL, Door_FR, Door_RL, Door_RR, Steer_FL, Steer_FR, Seat_Driver, Seat_Pass_FR
 - `app/src/modules/bgrade_interact.js` — initBGradeInteract
+- `tools/assets/build_taxi_b_grade.py` 
+- `tools/assets/make_bgrade_textures.py` 
 
 ## 纹理
 - 无
@@ -38,7 +40,6 @@
 - 交互: 地图点目的地, 默认后排车窗视角, 计价器常显, 跳过同价/×4; 限速≈60 km/h【估】
 
 ## 已知缺口
-- 【待核】b_grade GLB 来源：Blender 5.3 多部件，无原始 .blend；未见 Hunyuan 证据
 - 待接入招手打车目的地寻路与计价跳表
 
 ## 历史
@@ -47,3 +48,4 @@
 | v0 | 2026-12-06 | — (research) | 研究入档: 型号/尺寸/外观专利/计价/交互参数 |
 | v1 | 2026-12-10 | b2f8558 | 上一版 Task6 PBR外观清理版入库 (veh_taxi_qinev_yuncheng_pbr_clean.glb，同步独立建卡 veh.taxi_pbr_v1 供远景/静置复用) |
 | v2 | 2026-12-10 | b2f8558 | B档可上车比亚迪秦EV出租车入库：流线三厢曲面、4扇铰链可开门、5座驾驶舱大屏计价器与上下车交互 |
+| v2.1 | 2026-12-18 | 652d2ab | 归档原自研 Blender 5.3 B档秦EV出租车与贴图脚本至 tools/assets/，补齐 MIT 溯源并消除【待核】缺口 |

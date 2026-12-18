@@ -5,10 +5,10 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 公共载具 |
-| 最新版本 | **v2** |
+| 最新版本 | **v2.1** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v2 |
-| 分支 / 提交 | main / 1079a17 |
+| 分支 / 提交 | feat/batch2-gulou-bus-taxi-pbr / 652d2ab |
 | 开关 | 默认开 (?bgrade=0 关) |
 | 面数 hi / lo | 12000 / ? |
 | draws | 14 |
@@ -22,6 +22,8 @@
 ## 源文件
 - `app/public/models/vehicles/veh_bus_dayun_b_grade.glb` — Body_Shell, Glass_Windows, Interior_Root, Door_Front_L, Door_Front_R, Door_Mid_L, Door_Mid_R, Steer_FL, Steer_FR, Seat_Driver, Seat_Pass_01
 - `app/src/modules/bgrade_interact.js` — initBGradeInteract
+- `tools/assets/build_bus_b_grade.py` 
+- `tools/assets/make_bgrade_textures.py` 
 
 ## 纹理
 - 无
@@ -40,7 +42,6 @@
 - 参考: REF.md 公交 19 张 (4 张 © chinabuses 仅本地); BLUEPRINTS.md; 大运无客车外观专利 (PATENTS.md)
 
 ## 已知缺口
-- 【待核】b_grade GLB 来源：Blender 5.3 多部件，无原始 .blend；未见 Hunyuan 证据
 - 待接入真实公交线路巡航与报站
 
 ## 历史
@@ -49,3 +50,4 @@
 | v0 | 2026-12-06 | — (research) | 研究入档: 型号/尺寸/车内国标/线路/交互参数 (det-veh-ref, det-veh-bp, det-veh-int, det-veh-int2) |
 | v1 | 2026-12-10 | b2f8558 | 上一版 Task6 PBR外观清理版入库 (veh_bus_dayun_yuncheng_pbr_clean.glb，同步独立建卡 veh.bus_pbr_v1 供远景/静置复用) |
 | v2 | 2026-12-10 | b2f8558 | B档可上车大运纯电公交入库：干净双面车身涂装、透明玻璃、4扇铰链可开门、16座全内饰与上下车交互 |
+| v2.1 | 2026-12-18 | 652d2ab | 归档原自研 Blender 5.3 B档大运公交与贴图脚本至 tools/assets/，补齐 MIT 溯源并消除【待核】缺口 |
