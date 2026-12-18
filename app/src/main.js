@@ -37,6 +37,7 @@ const _Q0 = new URLSearchParams(location.search);
 const _WANT_SL = _Q0.get('sl') !== '0';
 const _WANT_ASM = _WANT_SL && _Q0.get('asm') !== '0';
 const _WANT_BGRADE = _WANT_SL && _Q0.get('bgrade') !== '0';
+const _WANT_WILDLIFE = _WANT_SL && _Q0.get('wildlife') !== '0';
 const _WANT_CRUN = _Q0.get('crun') !== '0';   // a1-one-view: main's player default
 
 // ---------- renderer / quality tier (3-tier graceful fallback) ----------
@@ -527,6 +528,8 @@ let bgrade = null;
 if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
 let s3campus = null;
 if (_WANT_S3) import('./modules/s3campus.js').then(m => { s3campus = m.initS3Campus({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('s3campus', e));
+let wildlife = null;
+if (_WANT_WILDLIFE) import('./modules/wildlife.js').then(m => { wildlife = m.initWildlife({ scene, groundAt: baseGroundAtW, surfaceAt: groundAtW, base: BASE, mobile: isMobile }); }).catch(e => console.warn('wildlife', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
@@ -566,6 +569,21 @@ function pointInBuilding(x, y, z) {
     if (inside) return true;
   }
   return false;
+}
+function roofAt(x, z) {
+  const k = Math.floor(x / CG) + ',' + Math.floor(z / CG);
+  const list = colGrid.get(k); if (!list) return null;
+  let topY = null;
+  for (const rec of list) {
+    if (x < rec.minx || x > rec.maxx || z < rec.minz || z > rec.maxz) continue;
+    const p = rec.p, n = p.length; let inside = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const [xi, zi] = p[i], [xj, zj] = p[j];
+      if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+    }
+    if (inside && (topY === null || rec.top > topY)) topY = rec.top;
+  }
+  return topY;
 }
 function cameraCollide(tgt, cp) {
   const STEPS = 12;
@@ -688,7 +706,7 @@ if (_WANT_MAP) import('./map/minimap.js').then(m => m.initMap({ base: BASE, atla
   .then(u => { MAPUI = u; u.onToggle = (on) => { if (on) ctl.keys.clear(); }; }).catch(e => console.warn('map init failed', e));
 
 // ---------- weather / time ----------
-const weather = new Weather(scene, isMobile);
+const weather = new Weather(scene, isMobile, { groundAt: baseGroundAtW, roofAt });
 
 // ux-launch: collapsible control drawer, 6-landmark teleport, and 1-click photo mode (P / Esc)
 const SPOT_PLACES = [];
@@ -835,6 +853,10 @@ const SPOT_PLACES = [];
     player.position.copy(pos);
     window.__snapCam = true;
   };
+  window.__yhSetShotCam = (px, py, pz, tx, ty, tz, fov = 55) => {
+    shotCam = { p: new THREE.Vector3(px, py, pz), t: new THREE.Vector3(tx, ty, tz), fov };
+    document.body.classList.add('shot');
+  };
   tpMenu?.addEventListener('click', (e) => { const b = e.target.closest('button[data-tp]'); if (b) goSpot(b.dataset.tp); });
   const initSpot = new URLSearchParams(location.search).get('spot');
   if (initSpot && SPOTS[initSpot] && !shotCam) setTimeout(() => goSpot(initSpot), 300);
@@ -846,7 +868,16 @@ document.getElementById('panel').addEventListener('click', (e) => {
   if (b.dataset.w) { weather.setMode(b.dataset.w); document.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x === b)); const wxEl = document.getElementById('wx'); if (wxEl) wxEl.textContent = weather.label(); }
   if (b.dataset.t) { timeMode = b.dataset.t; document.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); }
 });
-weather.setMode('auto');
+const initWxQ = new URLSearchParams(location.search).get('wx');
+if (initWxQ && ['clear', 'rain', 'storm', 'snow', 'fog'].includes(initWxQ)) {
+  weather.setMode(initWxQ);
+  document.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x.dataset.w === initWxQ));
+} else {
+  weather.setMode('auto');
+}
+if (timeMode !== 'auto') {
+  document.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === timeMode));
+}
 
 // r5: the salt-lake strip's hero look is the summer 屿境 stills, but the fixed noon/dusk/night modes kept today's date —
 // a December sun (≈31° at noon, N faces of 中条山 in shadow) under a summer scene. With ?sl=1 the fixed modes now use a
@@ -875,6 +906,7 @@ function simDate() {
   if (CULLPX > 0) {
     scene.updateMatrixWorld(true);
     const skip = new Set(); player.traverse(o => skip.add(o));
+    for (const nm of ['WildlifeRoot', 'AllWeatherJS precipitation', 'AllWeatherJS lightning']) { const r = scene.getObjectByName(nm); if (r) r.traverse(o => skip.add(o)); }
     scene.traverse(o => { if (!o.isMesh || skip.has(o) || o.frustumCulled === false || o.isSkinnedMesh) return;
       let v = o; while (v) { if (!v.visible) return; v = v.parent; }
       let sp; if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp = o.boundingSphere.clone(); }
@@ -906,7 +938,7 @@ function buildFarLOD() {
   const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
   const cityRoot = scene.getObjectByName('city'); if (cityRoot) cityRoot.traverse(o => skip.add(o));   // city-1 tiles carry their own LODs
   const shp = scene.getObjectByName('shproxy'); if (shp) shp.traverse(o => skip.add(o));   // city-5: depth-only shadow proxies (were copied in as white speckles)
-  for (const name of ['Wave1_AAA_Hero_Buildings', 'bus-stops', 'amap_storefronts', 'ViaductsRoot', 'MobilityNpcRoot', 'veh-parked-v2']) { const r = scene.getObjectByName(name); if (r) r.traverse(o => skip.add(o)); }
+  for (const name of ['Wave1_AAA_Hero_Buildings', 'bus-stops', 'amap_storefronts', 'ViaductsRoot', 'MobilityNpcRoot', 'veh-parked-v2', 'WildlifeRoot', 'AllWeatherJS precipitation', 'AllWeatherJS lightning']) { const r = scene.getObjectByName(name); if (r) r.traverse(o => skip.add(o)); }
   window.__yhCull?.reset(); scene.updateMatrixWorld(true);
   const texMean = new Map(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const g2 = cv.getContext('2d', { willReadFrequently: true });
   const meanOf = (t) => { if (!t) return null; if (texMean.has(t)) return texMean.get(t); let c = null;
@@ -1146,6 +1178,7 @@ renderer.setAnimationLoop(() => {
   const lights = THREE.MathUtils.smoothstep(-s.alt, -0.05, 0.08); // on from ~3° above the horizon
   for (const l of landmarks) l.setNight && l.setNight(lights, lk);
   weather.update(dt, camera, pos);
+  if (wildlife) wildlife.update(dt, camera, { night: window.__yhNight || 0 });
 
   // r5: progressive GI bake (gi.js createProbeBaker) — a few probes per frame after the first frames, page stays interactive
   if (!giDone && window.__yhCull) window.__yhCull.reset();             // the GI cube renders see the full scene
@@ -1162,7 +1195,7 @@ renderer.setAnimationLoop(() => {
   // the far-city LOD copies them; ?nmerge=0 off
   if (!nMerged && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
-    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2')];
+    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2'), scene.getObjectByName('WildlifeRoot'), scene.getObjectByName('AllWeatherJS precipitation'), scene.getObjectByName('AllWeatherJS lightning')];
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player, ...dynRoots], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
     // city-5: depth-only shadow proxies per 200 m cell for the static casters (merge.js shadowProxies), before the distance

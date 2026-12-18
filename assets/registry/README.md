@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-18 CST · 共 191 个资产 · main 83d2168
+更新: 2026-12-18 CST · 共 195 个资产 · main 83d2168
 
-按类别: 建筑模块 47 · 小摆件 32 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 地面 5 · 草 4 · 行人 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1
+按类别: 建筑模块 47 · 小摆件 32 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1
 
-按状态: main 已上线 156 · 仅分支 33 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 156 · 仅分支 37 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -44,6 +44,10 @@
 | [雪松 (Cedrus deodara, 广场/机关前庭/陵园常绿)](ve.xuesong.md) `ve.xuesong` | 树木 | v3 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.xuesong 槽 (公园组团, mature, 近景 ≤38 m); ?v2cedar=1 = v2 灰蓝绿 (aba1a94); ?veg2=0 = 备份; lab: trees6lab.html?sp=xuesong | 11614 / 6 | 用户审片后: 接入烈士陵园/机关前庭 (flag); 如需更修长的喜马拉雅雪松感可再减层宽/增层数; 补 L1 中景 |
 | [银杏 (Ginkgo biloba, 行道树/公园, 实生雄株)](ve.yinxing.md) `ve.yinxing` | 树木 | v1 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.yinxing 槽 (公园组团, mature, 近景 ≤38 m); lab: trees6lab.html?sp=yinxing | 11516 / 6 | 用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身 |
 | [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v3 | 仅分支 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?gulouglb=0 回落程序化) | 11454 / ? | 用户审片前后对比图通过后合入 main |
+| [运城盐湖岸线涉禽与鸥类（大白鹭/苍鹭/红嘴鸥等，MIT animaJS far 关节包）](bio.wildlife_riverside_far.md) `bio.wildlife_riverside_far` | 生态 | v1 | 仅分支 | feat/weather-wildlife-phase1 / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
+| [运城城市广场与街区鸟群（鸽群/喜鹊/楼燕/斑鸠，MIT animaJS far 关节包）](bio.wildlife_streets_far.md) `bio.wildlife_streets_far` | 生态 | v1 | 仅分支 | feat/weather-wildlife-phase1 / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
+| [运城夏夜公园萤火虫与暮色昆虫（lesser-glow-worm，MIT animaJS far 关节包）](bio.wildlife_twilight_far.md) `bio.wildlife_twilight_far` | 生态 | v1 | 仅分支 | feat/weather-wildlife-phase1 / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
+| [运城盐湖游禽（大天鹅/绿头鸭/灰雁/骨顶鸡等，MIT animaJS far 关节包）](bio.wildlife_waterbirds_far.md) `bio.wildlife_waterbirds_far` | 生态 | v1 | 仅分支 | feat/weather-wildlife-phase1 / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
 | [9F S5 运城写实四边无缝 PBR 贴图组 (7套×1024 WebP)](tex.9f_seamless_pbr_kit.md) `tex.9f_seamless_pbr_kit` | 纹理图集 | v2 | 仅分支 | drive:G/out/s5_seamless_pbr_tex_v1 / 默认 | 套数 7 套 × 3 通道 (albedo/normal/roughness) | S5 接入 9C 建筑母模与老城立面材质替换 |
 | [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
 | [M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)](tex.legacy_m3_png_archive.md) `tex.legacy_m3_png_archive` | 纹理图集 | v1 | 仅分支 | origin/main~historical / 默认 | — | 维持当前主线 WebP 实现，不再启用旧 PNG |
