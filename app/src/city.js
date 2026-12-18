@@ -22,7 +22,7 @@ import { windSway } from './modules/vegetation.js';   // cloud-1
 import { FT2, FT_NEAR, impostor, farMaterial, farColour, nearPool, cityD2 } from './modules/fartree.js';   // det-fartree-1: ?ftree2=1 near 国槐 + baked impostor (default off)
 import { g4On, g4Tile, g4Hook } from './modules/ground4.js';   // city-ground-g4 (M2 R0)
 import { GR5, lawnSource } from './modules/grass.js';   // veg-kit-4 (?gr5=1, needs ?g4=1): 小区 / park turf of the g4 map gets the lawn blades + mid ring
-import { PITS_ON, whenReady as pitsReady, snapTile } from './modules/streetpits.js';   // veg-integrate: one street tree per spot (?v2pits=1 off)
+import { PITS_ON, whenReady as pitsReady, snapTile, setTileActive } from './modules/streetpits.js';   // veg-integrate: one street tree per spot (?v2pits=1 off)
 import { V2MAP, loadMap, tileSpeciesAt, V2MAP_STATS } from './modules/v2map.js';   // veg-integrate v2map: species per tile tree (?v2map=0 off)
 
 export async function init(scene, ctx) {
@@ -215,8 +215,11 @@ async function build(scene, { camera, base, mats, renderer = null }) {
     for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) { const dx = t.x0 + a * T / 2 - p.x, dz = t.z0 + b * T / 2 - p.z, L = Math.hypot(dx, dz);
       if (L < 1 || (dx * fx + dz * fz) / L > cosH) return true; }
     return false; };
-  const show = (e) => { const lod = e.cur; hideMask[e.idx] = lod === 2 ? 0 : 1; e.obj.forEach((o, k) => { if (o) o.visible = k === lod; }); };
-  const drop = (e, lod) => { const o = e.obj[lod]; if (!o) return; root.remove(o);
+  // round 7: a tile's street trees suppress the cityassembler pit trees only while its LOD0 is shown (streetpits.setTileActive) — otherwise the
+  // pits keep their own trees, as on main (GPU city_a70: LOD0 not yet in after the camera jump → both rows were empty)
+  const show = (e) => { const lod = e.cur; hideMask[e.idx] = lod === 2 ? 0 : 1; e.obj.forEach((o, k) => { if (o) o.visible = k === lod; });
+    if (PITS_ON) setTileActive(e.t.r + ',' + e.t.c, lod === 0 && !!e.obj[0]); };
+  const drop = (e, lod) => { const o = e.obj[lod]; if (!o) return; root.remove(o); if (PITS_ON && lod === 0) setTileActive(e.t.r + ',' + e.t.c, false);
     o.traverse(m => { m.userData?.veg2Release?.();   /* v2map: this tile's trees leave the shared species pools */ if (m.isMesh) { if (GR5) lawnSource(m, null, false); m.geometry.dispose(); if (groundMats.has(m.material?.uuid)) { m.material.map?.dispose(); m.material.dispose(); groundMats.delete(m.material.uuid); } } });
     e.obj[lod] = null; if (!e.obj[0] && !e.obj[1] && e.g4tex) { e.g4tex.dispose(); e.g4tex = null; } };
   let lastP = null;
@@ -248,13 +251,13 @@ async function build(scene, { camera, base, mats, renderer = null }) {
       if (e.obj[e.want]) { if (e.cur !== e.want) { e.cur = e.want; show(e); } continue; }
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
       const alt = e.obj[e.want === 0 ? 1 : 0]; if (alt && e.cur !== (e.want === 0 ? 1 : 0)) { e.cur = e.want === 0 ? 1 : 0; show(e); }
-      if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want;
+      if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want; window.__cityBusy++;   // round 7: busy until the tile is planted (was: only while the GLB fetch/parse ran → shots taken mid-load)
         fetchGLB(e.t.files[lod]).then(async g => {
           if (G4 && lod < 2 && e.t.g4 && !e.g4tex) e.g4tex = await g4Tile(B, e.t.g4, window.__cityStats).catch(() => null);
           if (PITS_ON && lod === 0 && pitsReady()) await pitsReady();   // veg-integrate: cityassembler's pit list first (snap trees into pits)
           if (v2m && lod === 0) await v2m;   // v2map: species map + veg2 before the trees are planted
           const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; })
-          .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; }); }
+          .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; window.__cityBusy--; }); }
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)
     if (DBA > 0) for (const [, e, v] of order) { const f = e.t.files[2]; if (!f) continue;

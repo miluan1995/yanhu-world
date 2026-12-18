@@ -373,7 +373,8 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
   const pitTreeGroup = (key, cand, gx, gz) => {
     const buckets = Array.from({ length: NSP }, () => []); let n = 0;
     for (const c of cand) { if (cityTreeNear(c[0], c[2], PIT_DROP)) continue; buckets[c[5]].push(c); n++; }
-    const g = new THREE.Group(); g.name = 'city-asm-pit-trees'; g.userData.n = n;
+    let sig = 0; cand.forEach((c, i) => { if (!cityTreeNear(c[0], c[2], PIT_DROP)) sig = (sig * 31 + i + 1) >>> 0; });
+    const g = new THREE.Group(); g.name = 'city-asm-pit-trees'; g.userData.n = n; g.userData.sig = sig;
     let seed = (gx * 19349663 ^ gz * 83492791) >>> 0 || 1;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Yax = new THREE.Vector3(0, 1, 0);
@@ -406,8 +407,8 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
   const refreshPitTrees = () => {
     for (const k of pitDirty) { const e = built.get(k); if (!e?.pitCand) continue;
       const old = e.grp.children.find(o => o.name === 'city-asm-pit-trees');
-      let keep = 0; for (const c of e.pitCand) if (!cityTreeNear(c[0], c[2], PIT_DROP)) keep++;
-      if ((old ? old.userData.n : 0) === keep) continue;
+      let keep = 0, sig = 0; e.pitCand.forEach((c, i) => { if (!cityTreeNear(c[0], c[2], PIT_DROP)) { keep++; sig = (sig * 31 + i + 1) >>> 0; } });   // round 7: tiles also switch off → compare the kept set, not only its size
+      if ((old ? old.userData.n : 0) === keep && (old ? old.userData.sig : 0) === sig) continue;
       if (old) { e.grp.remove(old); disposeCellGroup(old); old.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); }
       const tg = pitTreeGroup(k, e.pitCand, e.gx, e.gz); e.grp.add(tg.grp); lighting?.register?.(tg.grp); e.cnt.trees = tg.n;
     }
