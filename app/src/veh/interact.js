@@ -150,7 +150,7 @@ export function initVeh(o) {
       } else {
         rider.visible = seated;
       }
-      if (seated) o.avatar.visible = false; else if (o.getMode() !== 'car') o.avatar.visible = true;
+      if (seated || (o.getMode() === 'ebike' && o.riderBike?.getObjectByName?.('player-ebike-rider-10b'))) o.avatar.visible = false; else if (o.getMode() !== 'car') o.avatar.visible = true;
       const show = !trans && (riding >= 0 || target >= 0);
       act.style.display = show ? 'flex' : 'none'; if (show) act.lastChild.textContent = riding >= 0 ? '下车' : '骑车';
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.style.display = 'none'; }
