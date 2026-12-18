@@ -14,6 +14,17 @@ export const S3_MODEL_FILES = {
   estate_wall_4m: 'models/s3/s3_estate_wall_4m.glb',
 };
 
+export const S3_MICROPROP_FILES = {
+  ebike_corral: 'models/s3_microprops/fu_mp_ebike_corral.glb',
+  parcel_locker: 'models/s3_microprops/fu_mp_parcel_locker.glb',
+  notice_board: 'models/s3_microprops/fu_mp_notice_board.glb',
+  fire_hydrant: 'models/s3_microprops/fu_mp_fire_hydrant.glb',
+  box_substation: 'models/s3_microprops/fu_mp_box_substation.glb',
+  stone_table_set: 'models/s3_microprops/fu_mp_stone_table_set.glb',
+  umbrella_stall: 'models/s3_microprops/fu_mp_umbrella_stall.glb',
+  etransit_restroom: 'models/s3_microprops/fu_mp_etransit_restroom.glb',
+};
+
 // Signboard slot coordinates measured in step 2 (facing +Z, mounted as FrontSide child plane).
 export const S3_SIGN_SLOTS = {
   estate_gate: { x: -0.355, y: 3.94, z: 0.59, w: 3.70, h: 0.38, bg: '#1e2c3e', border: '#d8b46a', fg: '#f8e6b8' },
@@ -148,6 +159,111 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
   const active = new Map();
   const plaqueMatCache = new Map();
 
+  // S3-10C 8-piece street micro-props sub-streamer (?s3mp=0 off, shares S3CampusRoot)
+  const wantMicroprops = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('s3mp') === '0');
+  const MP_IN_DIST = 220;
+  const MP_OUT_DIST = 280;
+  const mpProtoCache = new Map();
+  const mpProtoPending = new Map();
+  const mpActive = new Map();
+  let mpPack = null;
+  let mpAtlasReady = !wantMicroprops;
+  const mpMat = new THREE.MeshStandardMaterial({
+    roughness: 1.0,
+    metalness: 1.0,
+    vertexColors: false,
+    side: THREE.FrontSide,
+  });
+  if (wantMicroprops) {
+    const mpTexLoader = new THREE.TextureLoader();
+    const prepMpTex = (t, isSrgb) => {
+      t.flipY = false;
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = 4;
+      if (isSrgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+      return t;
+    };
+    const mpTexBase = assetBase + 'tex/';
+    let mpPend = 3;
+    const onMpTex = () => {
+      if (--mpPend <= 0) {
+        mpAtlasReady = true;
+        mpMat.needsUpdate = true;
+        publishStats();
+      }
+    };
+    mpMat.map = mpTexLoader.load(mpTexBase + 's3_microprops_c.webp', (t) => { prepMpTex(t, true); onMpTex(); }, undefined, onMpTex);
+    prepMpTex(mpMat.map, true);
+    mpMat.normalMap = mpTexLoader.load(mpTexBase + 's3_microprops_n.webp', (t) => { prepMpTex(t, false); onMpTex(); }, undefined, onMpTex);
+    prepMpTex(mpMat.normalMap, false);
+    mpMat.normalScale = new THREE.Vector2(0.85, 0.85);
+    const mpMrTex = mpTexLoader.load(mpTexBase + 's3_microprops_mr.webp', (t) => { prepMpTex(t, false); onMpTex(); }, undefined, onMpTex);
+    prepMpTex(mpMrTex, false);
+    mpMat.roughnessMap = mpMrTex;
+    mpMat.metalnessMap = mpMrTex;
+  }
+
+  function loadMpProto(kind) {
+    const rel = S3_MICROPROP_FILES[kind];
+    if (!rel) return Promise.resolve(null);
+    if (mpProtoCache.has(kind)) return Promise.resolve(mpProtoCache.get(kind));
+    if (mpProtoPending.has(kind)) return mpProtoPending.get(kind);
+    const p = new Promise((resolve) => {
+      loader.load(
+        assetBase + rel,
+        (gltf) => {
+          gltf.scene.updateMatrixWorld(true);
+          gltf.scene.traverse((o) => {
+            if (!o.isMesh) return;
+            const prev = o.material;
+            o.material = mpMat;
+            o.castShadow = true;
+            o.receiveShadow = true;
+            if (prev && prev !== mpMat && typeof prev.dispose === 'function') prev.dispose();
+          });
+          const box = new THREE.Box3().setFromObject(gltf.scene);
+          const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+          const entry = { scene: gltf.scene, minY };
+          mpProtoCache.set(kind, entry);
+          mpProtoPending.delete(kind);
+          resolve(entry);
+        },
+        undefined,
+        (err) => {
+          console.warn('s3_microprops proto failed', kind, err);
+          mpProtoPending.delete(kind);
+          resolve(null);
+        }
+      );
+    });
+    mpProtoPending.set(kind, p);
+    return p;
+  }
+
+  function spawnMicroprop(it) {
+    if (mpActive.has(it.id)) return;
+    mpActive.set(it.id, { pending: true, item: it });
+    loadMpProto(it.kind).then((proto) => {
+      if (disposed || !proto || !mpActive.has(it.id)) return;
+      const half = (mpPack?.half && mpPack.half[it.kind]) || [1.2, 0.8];
+      const footY = sampleFootprintMinY(sampleGround, it.x, it.z, it.yaw, half[0], half[1]);
+      const yOff = -proto.minY;
+      const wrap = new THREE.Group();
+      wrap.name = it.id;
+      wrap.userData.s3Microprop = it.kind;
+      wrap.position.set(it.x, Number.isFinite(footY) ? footY : sampleGround(it.x, it.z), it.z);
+      wrap.rotation.y = it.yaw;
+      const meshRoot = proto.scene.clone(true);
+      meshRoot.position.y = yOff;
+      wrap.add(meshRoot);
+      root.add(wrap);
+      mpActive.set(it.id, { pending: false, group: wrap, x: it.x, z: it.z, kind: it.kind });
+      publishStats();
+    });
+  }
+
   function getPlaqueMat(name, slot) {
     const k = `${name}|${slot.bg}`;
     if (plaqueMatCache.has(k)) return plaqueMatCache.get(k);
@@ -205,30 +321,64 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
       spawned++;
       byKind[rec.kind] = (byKind[rec.kind] || 0) + 1;
     }
+    const mpByKind = {};
+    let mpSpawned = 0;
+    for (const rec of mpActive.values()) {
+      if (rec.pending) continue;
+      mpSpawned++;
+      mpByKind[rec.kind] = (mpByKind[rec.kind] || 0) + 1;
+    }
     window.__s3Stats = {
       loaded: !!pack,
       atlasReady,
       totalItems: pack?.items?.length || 0,
       active: spawned,
       byKind,
+      microprops: {
+        enabled: wantMicroprops,
+        loaded: !!mpPack,
+        atlasReady: mpAtlasReady,
+        total: mpPack?.items?.length || 0,
+        active: mpSpawned,
+        byKind: mpByKind,
+      },
     };
   }
 
   function refresh() {
-    if (disposed || !pack?.items) return;
-    const cands = [];
-    for (const it of pack.items) {
-      const d = Math.hypot(pos.x - it.x, pos.z - it.z);
-      if (d <= STREAM_IN_DIST) cands.push({ it, d });
-    }
-    cands.sort((a, b) => a.d - b.d);
-    for (const c of cands) spawnItem(c.it);
+    if (disposed) return;
+    if (pack?.items) {
+      const cands = [];
+      for (const it of pack.items) {
+        const d = Math.hypot(pos.x - it.x, pos.z - it.z);
+        if (d <= STREAM_IN_DIST) cands.push({ it, d });
+      }
+      cands.sort((a, b) => a.d - b.d);
+      for (const c of cands) spawnItem(c.it);
 
-    for (const [id, rec] of active.entries()) {
-      if (rec.pending) continue;
-      if (Math.hypot(pos.x - rec.x, pos.z - rec.z) > STREAM_OUT_DIST) {
-        if (rec.group) root.remove(rec.group);
-        active.delete(id);
+      for (const [id, rec] of active.entries()) {
+        if (rec.pending) continue;
+        if (Math.hypot(pos.x - rec.x, pos.z - rec.z) > STREAM_OUT_DIST) {
+          if (rec.group) root.remove(rec.group);
+          active.delete(id);
+        }
+      }
+    }
+    if (wantMicroprops && mpPack?.items) {
+      const mpCands = [];
+      for (const it of mpPack.items) {
+        const d = Math.hypot(pos.x - it.x, pos.z - it.z);
+        if (d <= MP_IN_DIST) mpCands.push({ it, d });
+      }
+      mpCands.sort((a, b) => a.d - b.d);
+      for (const c of mpCands) spawnMicroprop(c.it);
+
+      for (const [id, rec] of mpActive.entries()) {
+        if (rec.pending) continue;
+        if (Math.hypot(pos.x - rec.x, pos.z - rec.z) > MP_OUT_DIST) {
+          if (rec.group) root.remove(rec.group);
+          mpActive.delete(id);
+        }
       }
     }
     publishStats();
@@ -244,8 +394,20 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
     })
     .catch((e) => console.warn('s3_campus_pack fetch', e));
 
+  if (wantMicroprops) {
+    fetch(dataBase + 's3_microprops_pack.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!disposed && j && Array.isArray(j.items)) {
+          mpPack = j;
+          refresh();
+        }
+      })
+      .catch((e) => console.warn('s3_microprops_pack fetch', e));
+  }
+
   function update(dt) {
-    if (disposed || !pack) return;
+    if (disposed || (!pack && !mpPack)) return;
     timer += dt;
     if (timer >= 0.85) {
       timer = 0;
@@ -257,12 +419,18 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
     if (disposed) return;
     disposed = true;
     active.clear();
+    mpActive.clear();
     scene.remove(root);
     sharedMat.map?.dispose?.();
     sharedMat.normalMap?.dispose?.();
     sharedMat.roughnessMap?.dispose?.();
     sharedMat.metalnessMap?.dispose?.();
     sharedMat.dispose?.();
+    mpMat.map?.dispose?.();
+    mpMat.normalMap?.dispose?.();
+    mpMat.roughnessMap?.dispose?.();
+    mpMat.metalnessMap?.dispose?.();
+    mpMat.dispose?.();
     for (const m of plaqueMatCache.values()) {
       m.map?.dispose?.();
       m.dispose?.();
@@ -270,8 +438,14 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
     plaqueMatCache.clear();
   }
 
-  const api = { update, refresh, dispose, active, root };
+  const api = { update, refresh, dispose, active, mpActive, root };
   window.__s3Campus = api;
-  window.__s3Stats = { loaded: false, totalItems: 0, active: 0, byKind: {} };
+  window.__s3Stats = {
+    loaded: false,
+    totalItems: 0,
+    active: 0,
+    byKind: {},
+    microprops: { enabled: wantMicroprops, loaded: false, atlasReady: mpAtlasReady, total: 0, active: 0, byKind: {} },
+  };
   return api;
 }

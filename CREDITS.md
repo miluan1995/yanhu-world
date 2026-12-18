@@ -334,3 +334,11 @@ Python 移植），均为本仓库自写代码。
 | `app/src/third_party/allweatherjs/`（`precipitation.js`, `precipitation-core.js`, `lightning.js`, `weather/channel.js`, `weather/lightning.js`, `sound.js`, `sound-dsp.js`） | `maxliebscher/AllWeatherJS` v0.2.1（MIT License，全文见同目录 `LICENSE`） | 程序化实时斜风风雨雪与水花波纹（含建筑屋檐遮挡）、世界空间分支闪电、手势解锁立体声 AudioWorklet 天气音效 |
 | `app/src/third_party/animajs/`（`catalog.js`, `frame.js`, `group.js`, `batching.js`, `skin.js`, `legs.js`, `species.js`, `animals.js`, `birds.js`, `bird-support.js`, `gamebirds.js`, `twilight.js`, `litter.js`, `joints.js`） | `maxliebscher/animaJS` v0.5.0（MIT License，全文见同目录 `LICENSE` 与 `THIRD_PARTY.md`；含 `xr843/insect-world` MIT 署名 `credits/InsectWorld.txt`；明确排除 `extras/sculpts/`） | 写实关节骨骼动画运行时（纯程序+MIT，不含任何 AI 雕塑网格） |
 | `app/public/models/wildlife/animals-streets-far.glb`, `app/public/models/wildlife/animals-riverside-far.glb`, `app/public/models/wildlife/animals-waterbirds-far.glb`, `app/public/models/wildlife/animals-twilight-far.glb` | `maxliebscher/animaJS` v0.5.0 原生 MIT 低面关节包（4 包合计 `1.38 MB`，单种 1k–2k 面，零 `extras/sculpts/`） | 运城钟楼/鼓楼广场鸽群/喜鹊/楼燕、盐湖大天鹅/绿头鸭/大白鹭/苍鹭/红嘴鸥、夏夜公园飞行萤火虫 |
+
+## S3 10C 街头 8 件生活微件（`feat/s3-10c-microprops`）
+
+| 资产 / 脚本文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/s3_microprops/fu_mp_ebike_corral.glb`, `app/public/models/s3_microprops/fu_mp_parcel_locker.glb`, `app/public/models/s3_microprops/fu_mp_notice_board.glb`, `app/public/models/s3_microprops/fu_mp_fire_hydrant.glb`, `app/public/models/s3_microprops/fu_mp_box_substation.glb`, `app/public/models/s3_microprops/fu_mp_stone_table_set.glb`, `app/public/models/s3_microprops/fu_mp_umbrella_stall.glb`, `app/public/models/s3_microprops/fu_mp_etransit_restroom.glb` | 本项目纯程序化 Blender 5.3 自研资产（MIT License / 零外部下载、零 AI 模型、零真实商标；生成脚本 `tools/s3/build_10c_microprops.py`） | 运城小区/公园/街区 8 件街头生活微件（单件 72–508 tris、5.9–31.0 KB、`worldMinY = 0`、正面朝 `+Z`） |
+| `app/public/tex/s3_microprops_c.webp`, `app/public/tex/s3_microprops_n.webp`, `app/public/tex/s3_microprops_mr.webp` | 本项目纯程序化 Python（NumPy + Pillow）自研 4×4 PBR 图集（MIT License / 零照片像素；生成脚本 `tools/s3/build_10c_textures.py`） | 1024×1024 4×4 共享 PBR 图集（三图合计 58.0 KB：反照率 / 切线法线 / 粗糙度金属度） |
+| `app/public/data/s3_microprops_pack.json` | 本项目零碰撞世界米制落位包（由 `tools/s3/build_10c_microprops_pack.mjs` 生成，零 PII/经纬度） | 全城 210 处小区大门/公园/街区微件点位（距车行道 >= 2.05 m、0 撞楼、已接入 `app/src/modules/s3campus.js` `?s3mp=0` 开关） |
