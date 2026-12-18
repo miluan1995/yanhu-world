@@ -14314,6 +14314,898 @@
         }
       ],
       "next": "用户审片同意后随 feat/weather-wildlife-phase1 并入 main"
+    },
+    {
+      "id": "tex.s3_microprops",
+      "zh": "S3 10C 街头 8 件微件共享程序化 4×4 PBR 图集（c/n/mr）",
+      "category": "材质贴图",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s3-10c-microprops",
+      "commit": "8ba7884",
+      "flag": "默认开 (?s3mp=0 关; 需 ?s3=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "tools/s3/build_10c_textures.py",
+          "functions": [
+            "make_cell",
+            "height_to_normal"
+          ]
+        },
+        {
+          "path": "app/public/tex/s3_microprops_c.webp",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/s3_microprops_n.webp",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/s3_microprops_mr.webp",
+          "functions": []
+        }
+      ],
+      "impl_note": "100% 纯程序化 NumPy+Pillow 自研 1024x1024 4x4 PBR 图集（含反照率、切线法线、G粗糙度/B金属度，共 58 KB），零外部照片与 AI 生图",
+      "tris": {
+        "hi": 0,
+        "lo": 0,
+        "other": null
+      },
+      "draws": "全 8 件微件共享 1 份 MeshStandardMaterial",
+      "textures": [
+        {
+          "file": "app/public/tex/s3_microprops_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 18240,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 32416,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "bytes": 8774,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        }
+      ],
+      "lod_m": [
+        220,
+        null
+      ],
+      "dims": {
+        "size_px": [
+          1024,
+          1024
+        ],
+        "grid": [
+          4,
+          4
+        ]
+      },
+      "dims_source": "tools/s3/build_10c_textures.py",
+      "variants": [
+        "albedo",
+        "normal",
+        "mr"
+      ],
+      "lookdev": {
+        "shots": [
+          "mp_01_estate_gate_life",
+          "mp_02_park_rest_set",
+          "mp_03_street_commercial_kit",
+          "mp_04_ebike_hydrant"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-18 (err=0, failReq=0)",
+        "image": "ws:s3_10c_microprops_before_after/sheet_s3_10c_microprops_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT 自研 NumPy+Pillow 程序化 PBR 4×4 图集，三图合计 <= 220 KB"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-18",
+          "commit": "8ba7884",
+          "what": "自研生成 S3 10C 4×4 PBR 图集 (58.0 KB)"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
+    },
+    {
+      "id": "fu.s3mp_ebike_corral",
+      "zh": "共享电驴电子围栏停放框桩（10C自研MIT）",
+      "category": "街具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s3-10c-microprops",
+      "commit": "8ba7884",
+      "flag": "默认开 (?s3mp=0 关; 需 ?s3=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_ebike_corral.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s3/build_10c_microprops.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "spawnMicroprop"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 低模 GLB (508 tris, 31716 B)，worldMinY=0、正面朝 +Z、干净 4x4 UV 对齐 s3_microprops_{c,n,mr}.webp，由 s3campus.js 按 220m 距离流式挂载并贴合地面",
+      "tris": {
+        "hi": 508,
+        "lo": 508,
+        "other": {
+          "bytes": 31716
+        }
+      },
+      "draws": "按需共享 1 份 PBR 材质挂于 S3CampusRoot",
+      "textures": [
+        {
+          "file": "app/public/tex/s3_microprops_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 18240,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 32416,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "bytes": 8774,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        }
+      ],
+      "lod_m": [
+        220,
+        null
+      ],
+      "dims": {
+        "w": 3.2,
+        "d": 1.1,
+        "h": 0.85
+      },
+      "dims_source": "tools/s3/build_10c_microprops.py",
+      "variants": [
+        "lod0"
+      ],
+      "lookdev": {
+        "shots": [
+          "mp_01_estate_gate_life",
+          "mp_02_park_rest_set",
+          "mp_03_street_commercial_kit",
+          "mp_04_ebike_hydrant"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-18 (err=0, failReq=0)",
+        "image": "ws:s3_10c_microprops_before_after/sheet_s3_10c_microprops_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 800 tris, <= 80 KB, worldMinY=0, 零商标）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-18",
+          "commit": "8ba7884",
+          "what": "Blender 5.3 确定性生成 fu_mp_ebike_corral.glb (508 tris, 31716 B)"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
+    },
+    {
+      "id": "fu.s3mp_parcel_locker",
+      "zh": "无商标社区智能快递柜（10C自研MIT）",
+      "category": "街具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s3-10c-microprops",
+      "commit": "8ba7884",
+      "flag": "默认开 (?s3mp=0 关; 需 ?s3=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_parcel_locker.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s3/build_10c_microprops.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "spawnMicroprop"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 低模 GLB (96 tris, 7736 B)，worldMinY=0、正面朝 +Z、干净 4x4 UV 对齐 s3_microprops_{c,n,mr}.webp，由 s3campus.js 按 220m 距离流式挂载并贴合地面",
+      "tris": {
+        "hi": 96,
+        "lo": 96,
+        "other": {
+          "bytes": 7736
+        }
+      },
+      "draws": "按需共享 1 份 PBR 材质挂于 S3CampusRoot",
+      "textures": [
+        {
+          "file": "app/public/tex/s3_microprops_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 18240,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 32416,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "bytes": 8774,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        }
+      ],
+      "lod_m": [
+        220,
+        null
+      ],
+      "dims": {
+        "w": 2.74,
+        "d": 0.88,
+        "h": 2.15
+      },
+      "dims_source": "tools/s3/build_10c_microprops.py",
+      "variants": [
+        "lod0"
+      ],
+      "lookdev": {
+        "shots": [
+          "mp_01_estate_gate_life",
+          "mp_02_park_rest_set",
+          "mp_03_street_commercial_kit",
+          "mp_04_ebike_hydrant"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-18 (err=0, failReq=0)",
+        "image": "ws:s3_10c_microprops_before_after/sheet_s3_10c_microprops_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 800 tris, <= 80 KB, worldMinY=0, 零商标）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-18",
+          "commit": "8ba7884",
+          "what": "Blender 5.3 确定性生成 fu_mp_parcel_locker.glb (96 tris, 7736 B)"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
+    },
+    {
+      "id": "fu.s3mp_notice_board",
+      "zh": "社区便民公告宣传栏（10C自研MIT）",
+      "category": "街具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s3-10c-microprops",
+      "commit": "8ba7884",
+      "flag": "默认开 (?s3mp=0 关; 需 ?s3=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_notice_board.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s3/build_10c_microprops.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "spawnMicroprop"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 低模 GLB (108 tris, 8576 B)，worldMinY=0、正面朝 +Z、干净 4x4 UV 对齐 s3_microprops_{c,n,mr}.webp，由 s3campus.js 按 220m 距离流式挂载并贴合地面",
+      "tris": {
+        "hi": 108,
+        "lo": 108,
+        "other": {
+          "bytes": 8576
+        }
+      },
+      "draws": "按需共享 1 份 PBR 材质挂于 S3CampusRoot",
+      "textures": [
+        {
+          "file": "app/public/tex/s3_microprops_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 18240,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 32416,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "bytes": 8774,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        }
+      ],
+      "lod_m": [
+        220,
+        null
+      ],
+      "dims": {
+        "w": 2.48,
+        "d": 0.42,
+        "h": 2.3
+      },
+      "dims_source": "tools/s3/build_10c_microprops.py",
+      "variants": [
+        "lod0"
+      ],
+      "lookdev": {
+        "shots": [
+          "mp_01_estate_gate_life",
+          "mp_02_park_rest_set",
+          "mp_03_street_commercial_kit",
+          "mp_04_ebike_hydrant"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-18 (err=0, failReq=0)",
+        "image": "ws:s3_10c_microprops_before_after/sheet_s3_10c_microprops_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 800 tris, <= 80 KB, worldMinY=0, 零商标）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-18",
+          "commit": "8ba7884",
+          "what": "Blender 5.3 确定性生成 fu_mp_notice_board.glb (108 tris, 8576 B)"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
+    },
+    {
+      "id": "fu.s3mp_fire_hydrant",
+      "zh": "市政红色地上消火栓（10C自研MIT）",
+      "category": "街具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s3-10c-microprops",
+      "commit": "8ba7884",
+      "flag": "默认开 (?s3mp=0 关; 需 ?s3=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_fire_hydrant.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s3/build_10c_microprops.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "spawnMicroprop"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 低模 GLB (480 tris, 29244 B)，worldMinY=0、正面朝 +Z、干净 4x4 UV 对齐 s3_microprops_{c,n,mr}.webp，由 s3campus.js 按 220m 距离流式挂载并贴合地面",
+      "tris": {
+        "hi": 480,
+        "lo": 480,
+        "other": {
+          "bytes": 29244
+        }
+      },
+      "draws": "按需共享 1 份 PBR 材质挂于 S3CampusRoot",
+      "textures": [
+        {
+          "file": "app/public/tex/s3_microprops_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 18240,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 32416,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "bytes": 8774,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        }
+      ],
+      "lod_m": [
+        220,
+        null
+      ],
+      "dims": {
+        "w": 0.44,
+        "d": 0.44,
+        "h": 0.94
+      },
+      "dims_source": "tools/s3/build_10c_microprops.py",
+      "variants": [
+        "lod0"
+      ],
+      "lookdev": {
+        "shots": [
+          "mp_01_estate_gate_life",
+          "mp_02_park_rest_set",
+          "mp_03_street_commercial_kit",
+          "mp_04_ebike_hydrant"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-18 (err=0, failReq=0)",
+        "image": "ws:s3_10c_microprops_before_after/sheet_s3_10c_microprops_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 800 tris, <= 80 KB, worldMinY=0, 零商标）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-18",
+          "commit": "8ba7884",
+          "what": "Blender 5.3 确定性生成 fu_mp_fire_hydrant.glb (480 tris, 29244 B)"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
+    },
+    {
+      "id": "fu.s3mp_box_substation",
+      "zh": "人行道灰绿箱式变电站（10C自研MIT）",
+      "category": "街具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s3-10c-microprops",
+      "commit": "8ba7884",
+      "flag": "默认开 (?s3mp=0 关; 需 ?s3=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_box_substation.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s3/build_10c_microprops.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "spawnMicroprop"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 低模 GLB (72 tris, 6056 B)，worldMinY=0、正面朝 +Z、干净 4x4 UV 对齐 s3_microprops_{c,n,mr}.webp，由 s3campus.js 按 220m 距离流式挂载并贴合地面",
+      "tris": {
+        "hi": 72,
+        "lo": 72,
+        "other": {
+          "bytes": 6056
+        }
+      },
+      "draws": "按需共享 1 份 PBR 材质挂于 S3CampusRoot",
+      "textures": [
+        {
+          "file": "app/public/tex/s3_microprops_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 18240,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 32416,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "bytes": 8774,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        }
+      ],
+      "lod_m": [
+        220,
+        null
+      ],
+      "dims": {
+        "w": 2.88,
+        "d": 1.88,
+        "h": 2.35
+      },
+      "dims_source": "tools/s3/build_10c_microprops.py",
+      "variants": [
+        "lod0"
+      ],
+      "lookdev": {
+        "shots": [
+          "mp_01_estate_gate_life",
+          "mp_02_park_rest_set",
+          "mp_03_street_commercial_kit",
+          "mp_04_ebike_hydrant"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-18 (err=0, failReq=0)",
+        "image": "ws:s3_10c_microprops_before_after/sheet_s3_10c_microprops_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 800 tris, <= 80 KB, worldMinY=0, 零商标）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-18",
+          "commit": "8ba7884",
+          "what": "Blender 5.3 确定性生成 fu_mp_box_substation.glb (72 tris, 6056 B)"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
+    },
+    {
+      "id": "fu.s3mp_stone_table_set",
+      "zh": "公园花岗岩石桌石凳组（10C自研MIT）",
+      "category": "街具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s3-10c-microprops",
+      "commit": "8ba7884",
+      "flag": "默认开 (?s3mp=0 关; 需 ?s3=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_stone_table_set.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s3/build_10c_microprops.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "spawnMicroprop"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 低模 GLB (500 tris, 30136 B)，worldMinY=0、正面朝 +Z、干净 4x4 UV 对齐 s3_microprops_{c,n,mr}.webp，由 s3campus.js 按 220m 距离流式挂载并贴合地面",
+      "tris": {
+        "hi": 500,
+        "lo": 500,
+        "other": {
+          "bytes": 30136
+        }
+      },
+      "draws": "按需共享 1 份 PBR 材质挂于 S3CampusRoot",
+      "textures": [
+        {
+          "file": "app/public/tex/s3_microprops_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 18240,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 32416,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "bytes": 8774,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        }
+      ],
+      "lod_m": [
+        220,
+        null
+      ],
+      "dims": {
+        "w": 1.8,
+        "d": 1.8,
+        "h": 0.76
+      },
+      "dims_source": "tools/s3/build_10c_microprops.py",
+      "variants": [
+        "lod0"
+      ],
+      "lookdev": {
+        "shots": [
+          "mp_01_estate_gate_life",
+          "mp_02_park_rest_set",
+          "mp_03_street_commercial_kit",
+          "mp_04_ebike_hydrant"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-18 (err=0, failReq=0)",
+        "image": "ws:s3_10c_microprops_before_after/sheet_s3_10c_microprops_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 800 tris, <= 80 KB, worldMinY=0, 零商标）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-18",
+          "commit": "8ba7884",
+          "what": "Blender 5.3 确定性生成 fu_mp_stone_table_set.glb (500 tris, 30136 B)"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
+    },
+    {
+      "id": "fu.s3mp_umbrella_stall",
+      "zh": "盬街户外遮阳伞小摊位（10C自研MIT）",
+      "category": "街具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s3-10c-microprops",
+      "commit": "8ba7884",
+      "flag": "默认开 (?s3mp=0 关; 需 ?s3=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_umbrella_stall.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s3/build_10c_microprops.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "spawnMicroprop"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 低模 GLB (256 tris, 16380 B)，worldMinY=0、正面朝 +Z、干净 4x4 UV 对齐 s3_microprops_{c,n,mr}.webp，由 s3campus.js 按 220m 距离流式挂载并贴合地面",
+      "tris": {
+        "hi": 256,
+        "lo": 256,
+        "other": {
+          "bytes": 16380
+        }
+      },
+      "draws": "按需共享 1 份 PBR 材质挂于 S3CampusRoot",
+      "textures": [
+        {
+          "file": "app/public/tex/s3_microprops_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 18240,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 32416,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "bytes": 8774,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        }
+      ],
+      "lod_m": [
+        220,
+        null
+      ],
+      "dims": {
+        "w": 2.64,
+        "d": 2.64,
+        "h": 2.47
+      },
+      "dims_source": "tools/s3/build_10c_microprops.py",
+      "variants": [
+        "lod0"
+      ],
+      "lookdev": {
+        "shots": [
+          "mp_01_estate_gate_life",
+          "mp_02_park_rest_set",
+          "mp_03_street_commercial_kit",
+          "mp_04_ebike_hydrant"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-18 (err=0, failReq=0)",
+        "image": "ws:s3_10c_microprops_before_after/sheet_s3_10c_microprops_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 800 tris, <= 80 KB, worldMinY=0, 零商标）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-18",
+          "commit": "8ba7884",
+          "what": "Blender 5.3 确定性生成 fu_mp_umbrella_stall.glb (256 tris, 16380 B)"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
+    },
+    {
+      "id": "fu.s3mp_etransit_restroom",
+      "zh": "城市公交电子站牌与模块化公厕微亭（10C自研MIT）",
+      "category": "街具",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s3-10c-microprops",
+      "commit": "8ba7884",
+      "flag": "默认开 (?s3mp=0 关; 需 ?s3=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_etransit_restroom.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s3/build_10c_microprops.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s3campus.js",
+          "functions": [
+            "spawnMicroprop"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 低模 GLB (96 tris, 7740 B)，worldMinY=0、正面朝 +Z、干净 4x4 UV 对齐 s3_microprops_{c,n,mr}.webp，由 s3campus.js 按 220m 距离流式挂载并贴合地面",
+      "tris": {
+        "hi": 96,
+        "lo": 96,
+        "other": {
+          "bytes": 7740
+        }
+      },
+      "draws": "按需共享 1 份 PBR 材质挂于 S3CampusRoot",
+      "textures": [
+        {
+          "file": "app/public/tex/s3_microprops_c.webp",
+          "slot": "albedo",
+          "size": "1024x1024",
+          "bytes": 18240,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "bytes": 32416,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        },
+        {
+          "file": "app/public/tex/s3_microprops_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "bytes": 8774,
+          "licence": "MIT (self-authored NumPy+Pillow)"
+        }
+      ],
+      "lod_m": [
+        220,
+        null
+      ],
+      "dims": {
+        "w": 3.4,
+        "d": 1.82,
+        "h": 2.7
+      },
+      "dims_source": "tools/s3/build_10c_microprops.py",
+      "variants": [
+        "lod0"
+      ],
+      "lookdev": {
+        "shots": [
+          "mp_01_estate_gate_life",
+          "mp_02_park_rest_set",
+          "mp_03_street_commercial_kit",
+          "mp_04_ebike_hydrant"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-18 (err=0, failReq=0)",
+        "image": "ws:s3_10c_microprops_before_after/sheet_s3_10c_microprops_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 800 tris, <= 80 KB, worldMinY=0, 零商标）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-18",
+          "commit": "8ba7884",
+          "what": "Blender 5.3 确定性生成 fu_mp_etransit_restroom.glb (96 tris, 7740 B)"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
     }
   ],
   "withdrawn": [

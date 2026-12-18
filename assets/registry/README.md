@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-18 CST · 共 195 个资产 · main 83d2168
+更新: 2026-12-18 CST · 共 204 个资产 · main 83d2168
 
-按类别: 建筑模块 47 · 小摆件 32 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1
+按类别: 建筑模块 47 · 小摆件 32 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 156 · 仅分支 37 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 156 · 仅分支 46 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -35,6 +35,7 @@
 | [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | 仅分支 | drive:G/out/s5_modular_house_kit_v1 / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | S5 阶段按街区建筑年代谱系动态实例化装配 |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
+| [S3 10C 街头 8 件微件共享程序化 4×4 PBR 图集（c/n/mr）](tex.s3_microprops.md) `tex.s3_microprops` | 材质贴图 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 0 / 0 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
 | [白蜡](ve.baila.md) `ve.baila` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.baila 槽 (公园组团) 与 cityassembler 白蜡行道树; lab: specieslab.html?sp=baila&ft=1 | ? / 6 | 用户确认后接入魏风街等路段或 pv2 槽位 (flag) |
 | [垂柳 (Salix babylonica, 水岸/公园, 旧行道树)](ve.chuiliu.md) `ve.chuiliu` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.chuiliu 槽 (公园 + 盐湖东岸 ≤12, mature, 近景 ≤38 m); lab: trees6lab.html?sp=chuiliu | 14444 / 6 | 用户审片后: 接入禹都湖/涑水河岸 (flag); 秋季替身复测; 补 L1 中景 |
 | [法桐/悬铃木 (二球悬铃木 行道树)](ve.fatong.md) `ve.fatong` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2, ?veg2=0 关) — 替换 pv2 ve.fatong 槽 (钟楼广场锚点, mature, 近景 ≤38 m + 替身) 与 cityassembler 法桐行道树 (?m3all=1, young, 每格 1 draw 替身 + 全局近景池); lab: specieslab.html?sp=fatong | 12984 / 6 | 用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相 |
@@ -56,6 +57,14 @@
 | [芦苇(含芦花, 盐湖湿地芦苇荡)](ve.luwei.md) `ve.luwei` | 草 | v1 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.luwei 点与 yctex AI 芦苇卡, 共享 saltmarsh 实例, 默认秋季; lab: saltmarshlab.html | 76 / 6 | 用户确认后: 盐湖落位 (卤水边/畦沟/鸭子池芦苇带); Colab GPU 复核阴影与性能 |
 | [麦冬(细叶麦冬, 树池/花坛边缘)](ve.maidong.md) `ve.maidong` | 草 | v1 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2; ?gr5=0 关观景台花坛) — 观景台花坛边缘 + 替换 pv2 ve.maidong 点 (每点一小块簇); groundlab.html | 123534 / ? | 用户确认后: 城区树池/花坛边缘接入; 盐湖观景台镜头 |
 | [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v6 | 仅分支 | veg-integrate / veg-integrate: ?gr5 默认开 (?veg2; ?gr5=0 关) = 8–31 m 中环草丛 + 地面拉色 (gr5gp 默认 0.6) + 观景台麦冬; 城区 ?g4=1 草坪通道 (未在 GPU 上测) | 299280 / ? | 用户看对比图 (veg_kit4_groundpull.jpg) 后决定是否合并 ?gr5=1 / 拉色强度; 城区 GPU 验证 |
+| [人行道灰绿箱式变电站（10C自研MIT）](fu.s3mp_box_substation.md) `fu.s3mp_box_substation` | 街具 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 72 / 72 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
+| [共享电驴电子围栏停放框桩（10C自研MIT）](fu.s3mp_ebike_corral.md) `fu.s3mp_ebike_corral` | 街具 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 508 / 508 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
+| [城市公交电子站牌与模块化公厕微亭（10C自研MIT）](fu.s3mp_etransit_restroom.md) `fu.s3mp_etransit_restroom` | 街具 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 96 / 96 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
+| [市政红色地上消火栓（10C自研MIT）](fu.s3mp_fire_hydrant.md) `fu.s3mp_fire_hydrant` | 街具 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 480 / 480 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
+| [社区便民公告宣传栏（10C自研MIT）](fu.s3mp_notice_board.md) `fu.s3mp_notice_board` | 街具 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 108 / 108 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
+| [无商标社区智能快递柜（10C自研MIT）](fu.s3mp_parcel_locker.md) `fu.s3mp_parcel_locker` | 街具 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 96 / 96 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
+| [公园花岗岩石桌石凳组（10C自研MIT）](fu.s3mp_stone_table_set.md) `fu.s3mp_stone_table_set` | 街具 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 500 / 500 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
+| [盬街户外遮阳伞小摊位（10C自研MIT）](fu.s3mp_umbrella_stall.md) `fu.s3mp_umbrella_stall` | 街具 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 256 / 256 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | main 上 flag 后（默认关） | main / ?sky2=1 (默认关; 实验大气 LUT) | — | F1 s2apfix gate |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2.1 | main 已上线 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?bgrade=0 关) | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
