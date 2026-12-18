@@ -163,6 +163,7 @@ export const ATMO_ON = SL && QS.get('atmo') !== '0';
 // look-3: haze takes the photo's far-range hue (luminance .24); look-4 (RESEARCH.md A1, runevision 2025: mid-distance air is deep
 // blue, not the pale horizon colour): 60 % → 100 % — the horizon's grey in the in-scatter was the far range's red floor
 const FARHUE = new THREE.Color(0.0094, 0.288, 0.443), VHUE = 1;
+const NIGHT_FILL = 0.3, NIGHT_MOON = 0.34;   // night-fill: hemisphere / moon floor × lampK (were 1.9 / 0.85, constructor comment)
 const NEV = 3;   // look-4: night exposure compensation, stops at sun −10° (exposure() below)
 export const ATMO = { on: ATMO_ON, horizon: { value: new THREE.Color(0.6, 0.65, 0.7) }, farTint: { value: new THREE.Color(0.24, 0.27, 0.28) },
   sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunScat: { value: new THREE.Color(0, 0, 0) }, scatG: { value: +(QS.get('ascatg') ?? 6) },
@@ -318,10 +319,18 @@ export class Lighting {
     u.skyZL = { value: +(QS.get('skyzl') ?? (SL ? SL_SKY.zl : 1)) };
     u.skyView = { value: +(QS.get('skyview') ?? (SL ? SL_SKY.view : 2.6)) };   // a1-one-view: main's player value
     this._baseSkyView = u.skyView.value; this._baseSkyHzn = u.skyHzn.value;
-    this.nightFill = new THREE.HemisphereLight(0x88a8dc, 0x3c4556, 0);
+    // night readability floor (4d0c4d7 / d7eab46, 12-14 "night readability": before look-1 there were no lamp pools and streets read
+    // black). night-fill (work/night-fill/RESEARCH.md): at 1.9 / 0.85 this floor lit the ground to ≈ 0.08 display luminance, against
+    // a lamp-pool peak of ≈ 0.14 that blends by MAX — every pool vanished into one flat blue-grey sheet (f1eye_night, street_night).
+    // Studio practice (FC5 SIGGRAPH 2018: brighter blue moon + a minimum ambient; Level Design Book: directional, not flat, ambient)
+    // keeps a floor *below* the local lights, so the floor stays but is shaped: the ground (sky colour, up-facing) gets ≈ 1/6 of what
+    // it got, so between lamps it falls to ≈ 1/10 of a pool peak; the hemisphere's ground colour is lifted so walls (half sky, half
+    // ground) lose less than the ground; and the moon sits low (25°, was 48°) so walls facing it keep a blue edge while the ground
+    // gets sin 25°. Colab sweep (fill 0 / 0.35 / 0.2 / 0.12 ×): 0 left the open plaza pitch black, 0.35 still hid the pools.
+    this.nightFill = new THREE.HemisphereLight(0x88a8dc, 0x6a7c9a, 0);
     scene.add(this.nightFill);
     this.nightMoon = new THREE.DirectionalLight(0x9ab8e8, 0);
-    this.nightMoon.position.set(-40, 70, 50); scene.add(this.nightMoon);
+    this.nightMoon.position.set(-57, 42, 71); scene.add(this.nightMoon);
     // r8 (?skycy=, 0 = r7): the causeway hero still's open sky is a deep cyan (sRGB 37/182/211, hue 190°) where Preetham +
     // haze gives a lavender-blue (122/169/206, hue 206°): the target camera's polariser / white balance strips red from the
     // blue sky. View-only like skyView (the env/IBL capture runs with 0, so ambient light is not tinted); its mirror image
@@ -563,8 +572,8 @@ export class Lighting {
     this.renderer.toneMappingExposure = this.exposure;
     this.su.skyNight.value = nightK / Math.max(this.exposure, 1.0);
     this.lampK = 1.2 / this.exposure;   // artificial lights/emissives are display-referred: tuned at exposure ≈1.2 【估】
-    if (this.nightFill) this.nightFill.intensity = THREE.MathUtils.smoothstep(4 - el, 0, 8) * 1.9 * this.lampK;
-    if (this.nightMoon) this.nightMoon.intensity = THREE.MathUtils.smoothstep(2 - el, 0, 8) * 0.85 * this.lampK;
+    if (this.nightFill) this.nightFill.intensity = THREE.MathUtils.smoothstep(4 - el, 0, 8) * NIGHT_FILL * this.lampK;
+    if (this.nightMoon) this.nightMoon.intensity = THREE.MathUtils.smoothstep(2 - el, 0, 8) * NIGHT_MOON * this.lampK;
     // fog
     const k = 3.912 / Math.max(vis, 50);
     this.scene.fog.density = k;

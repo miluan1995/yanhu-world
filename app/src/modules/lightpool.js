@@ -36,6 +36,9 @@ export const LPOOL_ON = Q.get('lpool') !== '0';
 // falls to half its peak at 0.35 h (was 0.77 h) — f1eye_night stood inside one 30 m pool that filled the whole walk as an even
 // grey sheet; with the tighter beam each lamp reads as its own pool with dark ground between (Colab sweep 1 / 1.6 / 2.2, kept 2.2)
 const WALLP = 6, BEAM = 2.2;
+// night-fill: lamp light on props × PROPK — once main's night floor was cut the lamp-lit tree canopies and bollards stood out as
+// bright yellow-green / white (Colab sweep 1 vs 0.6); ground pools keep STRENGTH
+const PROPK = 0.55;
 const STRENGTH = 0.12, RHO_G = 0.2;   // pool peak (display-referred radiance under the head); ground albedo it stands for 【估】
 export const LAMP_LED = new THREE.Color(1.0, 0.95, 0.88), LAMP_WARM = new THREE.Color(1.0, 0.74, 0.45);   // linear
 // night × exposure factor for the prop term (lighting.js reads it); 0 by day
@@ -211,7 +214,7 @@ export function initLightPool(sc, lighting) {
       const el = Math.asin(Math.max(-1, Math.min(1, sd.y / (Math.hypot(sd.x, sd.y, sd.z) || 1))));
       const n = THREE.MathUtils.smoothstep(-el, -0.035, 0.07);       // same curve as the lamp heads (furniture.js FurnKit.night)
       mat.uniforms.uI.value = n * STRENGTH * (L.lampK ?? 1);   // display-referred like the heads
-      LAMPN.value = n * (L.lampK ?? 1);
+      LAMPN.value = n * (L.lampK ?? 1) * PROPK;
       if (mesh) mesh.visible = n > 1e-3;
     }
     requestAnimationFrame(tick);
