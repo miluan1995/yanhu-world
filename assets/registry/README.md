@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-18 CST · 共 183 个资产 · main 83d2168
+更新: 2026-12-18 CST · 共 191 个资产 · main 83d2168
 
-按类别: 建筑模块 47 · 小摆件 32 · 特色建筑 22 · 纹理图集 22 · 树木 18 · 道路断面 12 · 公共载具 11 · 地面 5 · 行人 4 · 道路 3 · 天空 2 · 草 1 · 水 1 · 山 1 · 工具 1 · 贴图图集 1
+按类别: 建筑模块 47 · 小摆件 32 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 地面 5 · 草 4 · 行人 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1
 
-按状态: main 已上线 160 · 仅分支 21 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 156 · 仅分支 33 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -35,11 +35,23 @@
 | [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | 仅分支 | drive:G/out/s5_modular_house_kit_v1 / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | S5 阶段按街区建筑年代谱系动态实例化装配 |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
+| [白蜡](ve.baila.md) `ve.baila` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.baila 槽 (公园组团) 与 cityassembler 白蜡行道树; lab: specieslab.html?sp=baila&ft=1 | ? / 6 | 用户确认后接入魏风街等路段或 pv2 槽位 (flag) |
+| [垂柳 (Salix babylonica, 水岸/公园, 旧行道树)](ve.chuiliu.md) `ve.chuiliu` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.chuiliu 槽 (公园 + 盐湖东岸 ≤12, mature, 近景 ≤38 m); lab: trees6lab.html?sp=chuiliu | 14444 / 6 | 用户审片后: 接入禹都湖/涑水河岸 (flag); 秋季替身复测; 补 L1 中景 |
+| [法桐/悬铃木 (二球悬铃木 行道树)](ve.fatong.md) `ve.fatong` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2, ?veg2=0 关) — 替换 pv2 ve.fatong 槽 (钟楼广场锚点, mature, 近景 ≤38 m + 替身) 与 cityassembler 法桐行道树 (?m3all=1, young, 每格 1 draw 替身 + 全局近景池); lab: specieslab.html?sp=fatong | 12984 / 6 | 用户审片后: 选定路段 (河东街) 接入 ftree2 池 (flag); 补 L1 中景 (少而大的卡) 与冬季裸枝季相 |
+| [大叶女贞(常绿乔木)](ve.nvzhen_tree.md) `ve.nvzhen_tree` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.nvzhen_tree 槽与 cityassembler 女贞行道树; lab: specieslab.html?sp=nvzhen&ft=1 | ? / 6 | 用户确认后接入魏风街等路段或 pv2 槽位 (flag) |
+| [造型球(红叶石楠球/金叶女贞球/大叶黄杨毛球)](ve.topiary_ball.md) `ve.topiary_ball` | 树木 | v2 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.hongye_shinan / ve.jinsen_nvzhen 单丛 (钟楼花盆 + 公园): 红叶石楠球 / 金叶女贞球, 实例化 (每种 3 draws); ?v2topi=1 = v1 暗色 (aba1a94); ?veg2=0 = 备份; lab: topiarylab.html | 2388 / 224 | 用户确认后合批并接入公园/路口节点 (flag) |
+| [通用近景真树+远景替身套件](ve.tree_kit.md) `ve.tree_kit` | 树木 | v1 | 仅分支 | veg-integrate / veg-integrate: ?slimp / ?ftree2 默认开 (?veg2; =0 关) — 盐湖大道 4 排国槐替身 + 城区瓦片国槐近景池/替身; 另给 pv2 国槐 glb 套替身 (公园/城区) | ? / 6 | 用户确认后: 套到法桐/其它树种; GPU 实景复核 |
+| [雪松 (Cedrus deodara, 广场/机关前庭/陵园常绿)](ve.xuesong.md) `ve.xuesong` | 树木 | v3 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.xuesong 槽 (公园组团, mature, 近景 ≤38 m); ?v2cedar=1 = v2 灰蓝绿 (aba1a94); ?veg2=0 = 备份; lab: trees6lab.html?sp=xuesong | 11614 / 6 | 用户审片后: 接入烈士陵园/机关前庭 (flag); 如需更修长的喜马拉雅雪松感可再减层宽/增层数; 补 L1 中景 |
+| [银杏 (Ginkgo biloba, 行道树/公园, 实生雄株)](ve.yinxing.md) `ve.yinxing` | 树木 | v1 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.yinxing 槽 (公园组团, mature, 近景 ≤38 m); lab: trees6lab.html?sp=yinxing | 11516 / 6 | 用户审片后: 选定场景 (雪松→烈士陵园/机关前庭, 垂柳→禹都湖/涑水河岸, 银杏→西高速口/人民北路) 接入池 (flag); 补 L1 中景与更好的远景替身 |
 | [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v3 | 仅分支 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?gulouglb=0 回落程序化) | 11454 / ? | 用户审片前后对比图通过后合入 main |
 | [9F S5 运城写实四边无缝 PBR 贴图组 (7套×1024 WebP)](tex.9f_seamless_pbr_kit.md) `tex.9f_seamless_pbr_kit` | 纹理图集 | v2 | 仅分支 | drive:G/out/s5_seamless_pbr_tex_v1 / 默认 | 套数 7 套 × 3 通道 (albedo/normal/roughness) | S5 接入 9C 建筑母模与老城立面材质替换 |
 | [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
 | [M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)](tex.legacy_m3_png_archive.md) `tex.legacy_m3_png_archive` | 纹理图集 | v1 | 仅分支 | origin/main~historical / 默认 | — | 维持当前主线 WebP 实现，不再启用旧 PNG |
 | [10D 运城昼间 4x4 室内视差窗景备份图集 (住宅+商圈)](tex.window_interior_10d_day.md) `tex.window_interior_10d_day` | 纹理图集 | v1 | 仅分支 | drive:G/out/s5_window_interior_night_v1 / 默认 | — | 后续可按需接入昼夜混合窗反射通道 |
+| [碱蓬(盐地碱蓬 红 / 碱蓬 绿, 盐湖盐生植物)](ve.jianpeng.md) `ve.jianpeng` | 草 | v1 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.jianpeng 点与 yctex AI 碱蓬卡 (?yctex=1&sl=1), 共享一个 saltmarsh 实例 (3 draws), 默认秋季; lab: saltmarshlab.html | 182 / 6 | 用户确认后: 盐湖落位 (卤水边红碱蓬带 / 堤埝内绿碱蓬斑块) 并接入地面 tint; Colab GPU 复核 |
+| [芦苇(含芦花, 盐湖湿地芦苇荡)](ve.luwei.md) `ve.luwei` | 草 | v1 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.luwei 点与 yctex AI 芦苇卡, 共享 saltmarsh 实例, 默认秋季; lab: saltmarshlab.html | 76 / 6 | 用户确认后: 盐湖落位 (卤水边/畦沟/鸭子池芦苇带); Colab GPU 复核阴影与性能 |
+| [麦冬(细叶麦冬, 树池/花坛边缘)](ve.maidong.md) `ve.maidong` | 草 | v1 | 仅分支 | veg-integrate / veg-integrate: 默认开 (?veg2; ?gr5=0 关观景台花坛) — 观景台花坛边缘 + 替换 pv2 ve.maidong 点 (每点一小块簇); groundlab.html | 123534 / ? | 用户确认后: 城区树池/花坛边缘接入; 盐湖观景台镜头 |
+| [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v6 | 仅分支 | veg-integrate / veg-integrate: ?gr5 默认开 (?veg2; ?gr5=0 关) = 8–31 m 中环草丛 + 地面拉色 (gr5gp 默认 0.6) + 观景台麦冬; 城区 ?g4=1 草坪通道 (未在 GPU 上测) | 299280 / ? | 用户看对比图 (veg_kit4_groundpull.jpg) 后决定是否合并 ?gr5=1 / 拉色强度; 城区 GPU 验证 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | main 上 flag 后（默认关） | main / ?sky2=1 (默认关; 实验大气 LUT) | — | F1 s2apfix gate |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2.1 | main 已上线 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?bgrade=0 关) | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
@@ -123,12 +135,9 @@
 | [城区休憩长椅市政构件 (W8-03)](bm.wave8_w8_03_fu_bench.md) `bm.wave8_w8_03_fu_bench` | 建筑模块 | v1 | main 已上线 | main / 默认 | 524 / 123 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [现代裙楼与悬挑阳台构件 (W8-04)](bm.wave8_w8_04_new_podium_balcony.md) `bm.wave8_w8_04_new_podium_balcony` | 建筑模块 | v1 | main 已上线 | main / 默认 | 406 / 95 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [高层屋顶装饰冠构架 (W8-05)](bm.wave8_w8_05_new_roof_crown.md) `bm.wave8_w8_05_new_roof_crown` | 建筑模块 | v1 | main 已上线 | main / 默认 | 312 / 73 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
-| [白蜡](ve.baila.md) `ve.baila` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree 已替代) | 350 / 24 | —（已由 ProcThreeTree ve_baila.glb / ve.pv2_baila 实装上线） |
-| [法桐/悬铃木](ve.fatong.md) `ve.fatong` | 树木 | v1 | main 已上线 | main / 默认 | 900 / 40 | — |
 | [国槐(行道树)](ve.guohuai.md) `ve.guohuai` | 树木 | v3 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree 已上 main) | 672 / ? | R3b: 叶卡 alphaTest/A2C + 密度 ×2–3 (≤300 叶 tris) + 冠幅收至 ≤3.2 m → 重拍 4 镜头; 骨架 R2 可采纳 |
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
-| [大叶女贞(常绿乔木)](ve.nvzhen_tree.md) `ve.nvzhen_tree` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree 已替代) | 350 / 24 | —（已由 ProcThreeTree ve_nvzhen_tree.glb / ve.pv2_nvzhen_tree 实装上线） |
 | [parkveg v2 白蜡](ve.pv2_baila.md) `ve.pv2_baila` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [parkveg v2 垂柳](ve.pv2_chuiliu.md) `ve.pv2_chuiliu` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [parkveg v2 法桐](ve.pv2_fatong.md) `ve.pv2_fatong` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 2284 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
@@ -181,7 +190,6 @@
 | [雨雪雾光晕 RGBA 精灵图集（AI）](tex.weather_vfx_ai.md) `tex.weather_vfx_ai` | 纹理图集 | v1 | main 已上线 | main / 默认开 (?yctex=0 关) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [10D 运城商圈办公盬街夜景 4x4 室内视差图集](tex.window_interior_10d_comm.md) `tex.window_interior_10d_comm` | 纹理图集 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / ?iwin10d=0 关闭 | — | 按白昼反光效果评估是否联动日间图集 |
 | [10D 运城住宅夜景 4x4 室内视差图集](tex.window_interior_10d_res.md) `tex.window_interior_10d_res` | 纹理图集 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / ?iwin10d=0 关闭 | — | 按白昼反光效果评估是否联动日间图集 |
-| [草坪/麦冬](ve.turf.md) `ve.turf` | 草 | v5 | main 已上线 | main / 默认开 (defaults-on-1: R0 带亮度 + R1b 成簇草丛, 含 grass-2 视高草); 关闭 &gr4b=0 (或 ?gr4=0 / ?gr2=0) = 旧默认; ?gr4=1&gr4b=0 = 仅 R0; 旋钮 gr4ts/gr4tp/gr4br/gr4bt/gr4bl | 299280 / ? | 干草丛概率 under gr4b; 7.8 m 环外无草 |
 | [写实骨骼行人 长者](npc.rocketbox_elder.md) `npc.rocketbox_elder` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 6842 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [写实骨骼行人 学生](npc.rocketbox_student.md) `npc.rocketbox_student` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 8146 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |
 | [写实骨骼行人 青年女](npc.rocketbox_youth_female.md) `npc.rocketbox_youth_female` | 行人 | v1 | main 已上线 | feat/viaducts-and-10b-mobility / 默认开（?npc10b=0 回退） | 8732 / ? | 已合入 feat/viaducts-and-10b-mobility 主干级联审片并登记为 live_main |

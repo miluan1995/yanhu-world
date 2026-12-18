@@ -4,11 +4,49 @@
 //   - 绿化：国槐 / 法桐 / 白蜡 / 大叶女贞 4 树种 + 铸铁树池（自动避让既有 city-trees 防重影）
 //   - N0 建筑外挂（> 265 m）：按标签在真实临路入口挂底商招牌/雨棚，在住宅/老楼挂载 3D 空调外机与防盗窗笼
 import * as THREE from 'three';
-import { FurnKit } from './furniture.js';
+import { FurnKit, ITEMS as FURN_ITEMS, furnMaterials } from './furniture.js';
+import { PROPD, propWear } from './propwear.js';
 import { M2, treeTrunk, leafCrownLobed, barkDetail, windSway } from './vegetation.js';
 import { computeSegmentSlope } from './terrain_snap.js';
+import { PITS_ON, setPack, sharedPack, cityTreeNear, onTrees, DROP as PIT_DROP } from './streetpits.js';   // veg-integrate: one street tree per spot (?v2pits=1 off)
+import { V2MAP, loadMap, pitSpecies, mapData, DROP as V2DROP } from './v2map.js';   // veg-integrate v2map: 7 species on the pits (?v2map=0 off)
 
 const CELL = 500;
+// veg-integrate round 6 (tris ≤ main): with streetpits every master_plan grate stays (~8× main's grates on a street view), so under ?veg2 the
+// grates leave the per-cell furniture kit for ONE camera pool: the 4-bar cast grate within 60 m, the flat plate to 300 m, none beyond,
+// frustum-culled on the CPU (2 draws city-wide instead of one per cell). Same geometry / material as FurnKit's treeGrate.
+const GRATE_HI = 60, GRATE_LO = 300;
+class GratePool {
+  constructor(camera, root) {
+    const G = FURN_ITEMS.treeGrate(), mats = furnMaterials(), mat = mats.rail; if (PROPD) propWear(mat, 'rail');
+    mat.userData.shared = true; this.camera = camera; this.sets = new Map(); this.dirty = true; this.last = null;
+    this.fr = new THREE.Frustum(); this.PM = new THREE.Matrix4(); this.sph = new THREE.Sphere(new THREE.Vector3(), 1.2);
+    this.mk = (geo, cap, name) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.name = name; geo.userData.shared = true; root.add(m); return m; };
+    this.hi = this.mk(G.hi[0][0], 2048, 'veg2-grates-hi'); this.lo = this.mk(G.lo[0][0], 8192, 'veg2-grates-lo');
+    const tick = () => { const p = camera.position, q = camera.quaternion, L = this.last;
+      if (this.dirty || !L || Math.hypot(p.x - L.x, p.z - L.z) >= 2 || Math.abs(q.dot(L.q)) < 0.99996 || camera.fov !== L.fov || camera.aspect !== L.aspect) this.pack();
+      requestAnimationFrame(tick); };
+    tick();
+  }
+  cell(id, list) { const a = new Float32Array(list.length * 4); list.forEach((g, i) => a.set(g, i * 4)); this.sets.set(id, a); this.dirty = true;
+    const ref = new THREE.Object3D(); ref.name = 'veg2-grates-ref'; ref.userData.veg2Release = () => { if (this.sets.get(id) === a) { this.sets.delete(id); this.dirty = true; } }; return ref; }   // a rebuilt cell's newer set stays
+  grow(which, n) { const old = this[which]; if (n <= old.instanceMatrix.count) return; old.parent.remove(old); old.dispose();
+    this[which] = this.mk(old.geometry, Math.ceil(n * 1.5), old.name); }
+  pack() {
+    const cam = this.camera, p = cam.position; this.dirty = false; this.last = { x: p.x, z: p.z, q: cam.quaternion.clone(), fov: cam.fov, aspect: cam.aspect };
+    cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(this.PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const H = [], Lo = [], R2 = GRATE_LO * GRATE_LO, H2 = GRATE_HI * GRATE_HI;
+    for (const a of this.sets.values()) for (let i = 0; i < a.length; i += 4) { const dx = a[i] - p.x, dz = a[i + 2] - p.z, d2 = dx * dx + dz * dz; if (d2 > R2) continue;
+      this.sph.center.set(a[i], a[i + 1], a[i + 2]); if (!this.fr.intersectsSphere(this.sph)) continue; (d2 < H2 ? H : Lo).push(i, a); }
+    for (const [which, list] of [['hi', H], ['lo', Lo]]) { const n = list.length / 2; this.grow(which, n); const m = this[which], A = m.instanceMatrix.array;
+      for (let k = 0; k < n; k++) { const i = list[k * 2], a = list[k * 2 + 1], c = Math.cos(a[i + 3]), s = Math.sin(a[i + 3]), o = k * 16;
+        A[o] = c; A[o + 1] = 0; A[o + 2] = -s; A[o + 3] = 0; A[o + 4] = 0; A[o + 5] = 1; A[o + 6] = 0; A[o + 7] = 0; A[o + 8] = s; A[o + 9] = 0; A[o + 10] = c; A[o + 11] = 0;
+        A[o + 12] = a[i]; A[o + 13] = a[i + 1]; A[o + 14] = a[i + 2]; A[o + 15] = 1; }
+      m.count = n; m.instanceMatrix.needsUpdate = true; }
+    if (typeof window !== 'undefined') window.__gratePool = { hi: H.length / 2, lo: Lo.length / 2, cells: this.sets.size };
+  }
+}
+
 const ACTIVE_R = 1;       // 相机周边 ±1 格（1.5 km × 1.5 km，与 800 ms 节流均衡稳帧）
 const EVICT_DIST = 1450;  // 超 1.45 km 淘汰 LRU 缓存
 const MAX_CACHED = 10;
@@ -113,10 +151,13 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     : (base.replace(/\/+$/, '') + '/data/');
 
   const [pack, bTags] = await Promise.all([
-    fetch(dataBase + 'master_plan_pack.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    sharedPack() || fetch(dataBase + 'master_plan_pack.json').then(r => (r.ok ? r.json() : null)).catch(() => null),   // veg-integrate: streetpits fetched it already (PITS_ON)
     fetch(dataBase + 'n0_bldg_tags.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
   ]);
+  setPack(pack);   // veg-integrate (streetpits.js): city.js snaps its street trees into these pits (no-op unless PITS_ON)
   if (!pack?.cells) return null;
+  const M7 = !!(veg2 && V2MAP && (await loadMap(dataBase)) && veg2.cityPool7);   // v2map: species per pit (法桐 / 银杏 / 国槐 streets, 垂柳 water edge, park drives)
+  const spOf = M7 ? (key, i, sp0) => pitSpecies(key, i, sp0) : (key, i, sp0) => sp0;
 
   const n0x0 = (worldExtent?.x0 ?? -820);
   const n0x1 = (worldExtent?.x1 ?? 2463);
@@ -168,17 +209,21 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
   windSway(leafMat, 'crown');
   leafMat.userData.shared = true;
 
-  const SPECIES_SLOTS = ['ve.guohuai', 've.fatong', 've.baila', 've.nvzhen_tree'];
-  const SPECIES_SCALES = [0.74, 0.68, 0.76, 0.76];
+  const SPECIES_SLOTS = ['ve.guohuai', 've.fatong', 've.baila', 've.nvzhen_tree', 've.yinxing', 've.chuiliu', 've.xuesong'];   // 4–6: v2map only
+  const SPECIES_SCALES = [0.74, 0.68, 0.76, 0.76, 0.78, 0.8, 0.76];
   // veg-integrate (?veg2): 法桐 / 白蜡 / 女贞 → our procedural trees, 国槐 → the pv2 glb + our impostor; per cell 1 far draw per species,
   // one global near pool per species (2 draws). Sizes: pv2's own height × SPECIES_SCALES, i.e. the pv2 street-tree rule unchanged.
   const V2_SP = [null, 'fatong', 'baila', 'nvzhen'];
   const v2root = veg2 ? new THREE.Group() : null; if (v2root) { v2root.name = 'city-assembler-veg2'; scene.add(v2root); }
+  const GP = veg2 && PITS_ON ? new GratePool(camera, v2root) : null;   // round 6: grates in one camera pool (?veg2 + streetpits)
   const makeVeg2Species = (idx) => {
     if (!veg2) return null;
+    if (M7) try { const P7 = veg2.cityPool7(idx, { renderer, camera, scene, proto: parkVeg, targetH: veg2.PV2_H[SPECIES_SLOTS[idx]] * SPECIES_SCALES[idx] });   // v2map: shared merged pool
+      if (P7) return { veg2Pool: P7.pool, scaleMul: P7.scaleMul, hsl: [0, 0, 0] }; } catch (e) { console.warn('veg2 city pool7 failed:', SPECIES_SLOTS[idx], e); }
     try {
       const slot = SPECIES_SLOTS[idx], targetH = veg2.PV2_H[slot] * SPECIES_SCALES[idx];
-      const K = idx === 0 ? veg2.pv2GlbKit(parkVeg?.bySlot?.get(slot), slot, renderer) : veg2.treeKit(V2_SP[idx], veg2.pickAge(slot, targetH), renderer);
+      const K = idx === 0 ? (veg2.PV2GH ? veg2.pv2GlbKit(parkVeg?.bySlot?.get(slot), slot, renderer, undefined, { city: true }) : veg2.ftKit(renderer)) :   // round 6: one 国槐 (ours)
+        veg2.treeKit(V2_SP[idx], veg2.pickAge(slot, targetH), renderer, veg2.cityNear(idx), { city: true });   // city: fuller greener crowns; round 6: 法桐 near 38 m, 白蜡 / 女贞 45 m
       if (!K) return null;
       K.I.geo.userData.shared = true; K.farMat.userData.shared = true;
       return { veg2Pool: new veg2.CityPool(K, camera, v2root), scaleMul: K.pv2 ? SPECIES_SCALES[idx] : targetH / K.H, hsl: [0, 0, 0] };
@@ -228,6 +273,8 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
       hsl: [0.29, 0.42, 0.18],
     }),
   ];
+  if (M7) for (let idx = 4; idx < 7; idx++) SPECIES_ASSETS.push(makeVeg2Species(idx) || SPECIES_ASSETS[0]);   // v2map: 银杏 / 垂柳 / 雪松 (fallback 国槐)
+  const NSP = SPECIES_ASSETS.length;
 
   const hedgeGeo = makeHedgeGeo();
   const hedgeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
@@ -275,7 +322,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     const wp = new THREE.Vector3();
     scene.traverse((o) => {
       if (!o.isInstancedMesh) return;
-      if (o.name !== 'city-trees' && o.name !== 'kit2-trees-cell') return;
+      if ((PITS_ON || o.name !== 'city-trees') && o.name !== 'kit2-trees-cell') return;   // PITS_ON: city trees come from streetpits (any load order)
       o.updateWorldMatrix(true, false);
       for (let i = 0; i < o.count; i++) {
         o.getMatrixAt(i, m);
@@ -321,6 +368,60 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     }
     window.__cityAsmStats = { ...stats };
   };
+
+  // veg-integrate (streetpits.js): the pit trees of one cell (one Group, rebuilt when city tiles register their trees)
+  const pitTreeGroup = (key, cand, gx, gz) => {
+    const buckets = Array.from({ length: NSP }, () => []); let n = 0;
+    for (const c of cand) { if (cityTreeNear(c[0], c[2], PIT_DROP)) continue; buckets[c[5]].push(c); n++; }
+    let sig = 0; cand.forEach((c, i) => { if (!cityTreeNear(c[0], c[2], PIT_DROP)) sig = (sig * 31 + i + 1) >>> 0; });
+    const g = new THREE.Group(); g.name = 'city-asm-pit-trees'; g.userData.n = n; g.userData.sig = sig;
+    let seed = (gx * 19349663 ^ gz * 83492791) >>> 0 || 1;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Yax = new THREE.Vector3(0, 1, 0);
+    const pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
+    for (let spIdx = 0; spIdx < NSP; spIdx++) {
+      const list = buckets[spIdx];
+      if (!list.length) continue;
+      const asset = SPECIES_ASSETS[spIdx];
+      if (asset.veg2Pool) { g.add(asset.veg2Pool.cell(key + ':' + spIdx, list, asset.scaleMul)); continue; }
+      const imT = new THREE.InstancedMesh(asset.trunkGeo, asset.trunkMat, list.length);
+      const imC = new THREE.InstancedMesh(asset.crownGeo, asset.leafMat, list.length);
+      const [hh, ss, ll] = asset.hsl, mul = asset.scaleMul || 1;
+      list.forEach(([x, y, z, yaw, sc], idx) => {
+        const fs = sc * mul;
+        q.setFromAxisAngle(Yax, yaw);
+        M.compose(pos.set(x, y, z), q, scl.set(fs, fs, fs));
+        imT.setMatrixAt(idx, M); imC.setMatrixAt(idx, M);
+        if (!asset.isParkVeg) imC.setColorAt(idx, col.setHSL(hh + (rnd() - 0.5) * 0.03, ss, ll * (0.9 + rnd() * 0.2)));
+        else imC.setColorAt(idx, col.setRGB(0.92 + rnd() * 0.18, 0.93 + rnd() * 0.16, 0.88 + rnd() * 0.14));
+      });
+      imT.receiveShadow = imC.receiveShadow = true; imC.userData.noAO = true;
+      if (imC.instanceColor) imC.instanceColor.needsUpdate = true;
+      imT.computeBoundingSphere(); imC.computeBoundingSphere();
+      g.add(imT, imC);
+    }
+    return { grp: g, n };
+  };
+  const pitDirty = new Set();
+  if (PITS_ON) onTrees(({ x0, x1, z0, z1 }) => { for (const [k, e] of built) if (e.pitCand?.length && x1 >= e.x0 - 5 && x0 <= e.x1 + 5 && z1 >= e.z0 - 5 && z0 <= e.z1 + 5) pitDirty.add(k); });
+  const refreshPitTrees = () => {
+    for (const k of pitDirty) { const e = built.get(k); if (!e?.pitCand) continue;
+      const old = e.grp.children.find(o => o.name === 'city-asm-pit-trees');
+      let keep = 0, sig = 0; e.pitCand.forEach((c, i) => { if (!cityTreeNear(c[0], c[2], PIT_DROP)) { keep++; sig = (sig * 31 + i + 1) >>> 0; } });   // round 7: tiles also switch off → compare the kept set, not only its size
+      if ((old ? old.userData.n : 0) === keep && (old ? old.userData.sig : 0) === sig) continue;
+      if (old) { e.grp.remove(old); disposeCellGroup(old); old.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); }
+      const tg = pitTreeGroup(k, e.pitCand, e.gx, e.gz); e.grp.add(tg.grp); lighting?.register?.(tg.grp); e.cnt.trees = tg.n;
+    }
+    pitDirty.clear();
+  };
+  if (PITS_ON) window.__pitsCheck = (R = 150) => {   // review harness: grates / pit trees / pit trees still beside a city tree, within R m of the camera
+    const p = camera.position, o = { grates: 0, pitTrees: 0, pitTreesBesideCityTree: 0, cityTreeInGrate: 0 };
+    for (const e of built.values()) for (const c of e.pitCand || []) { if (Math.hypot(c[0] - p.x, c[2] - p.z) > R) continue; o.grates++;
+      if (cityTreeNear(c[0], c[2], 0.05)) o.cityTreeInGrate++; else if (!cityTreeNear(c[0], c[2], PIT_DROP)) o.pitTrees++; }
+    for (const e of built.values()) { const g = e.grp.children.find(c => c.name === 'city-asm-pit-trees'); if (!g) continue;
+      g.traverse(m => { if (!m.isInstancedMesh || m.name === 'veg2-city-near') return; const a = m.instanceMatrix.array;
+        for (let i = 0; i < m.count; i++) { const x = a[i * 16 + 12], z = a[i * 16 + 14]; if (Math.hypot(x - p.x, z - p.z) > R) continue; if (cityTreeNear(x, z, PIT_DROP)) o.pitTreesBesideCityTree++; } }); }
+    return o; };
 
   const buildCell = (gx, gz, alreadyLod0 = false) => {
     const key = gx + ',' + gz;
@@ -520,16 +621,39 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     }
 
     // 7) 多树种行道树 + 铸铁树池（严防与既有 city-trees 重影双树）
-    if (cellData?.t?.length) {
+    let pitCand = null; const grates = [];
+    if (PITS_ON && cellData?.t?.length) {   // veg-integrate: every grate stays; its own tree only where no city tree stands (re-checked as tiles load)
+      const T = cellData.t;
+      const existGrid = gatherExistingTreesInCell(x0, x1, z0, z1);   // kit2 trees only (old rule: no pit at all there)
+      let seed = (gx * 73856093 ^ gz * 19349663) >>> 0 || 1;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      pitCand = [];
+      for (let i = 0; i + 2 < T.length; i += 3) {
+        const x = T[i] * 0.1, z = T[i + 1] * 0.1, spIdx = spOf(key, i / 3, T[i + 2] & 3);
+        if (z > 1350 || spIdx === V2DROP) continue;   // v2map: pit inside drawn water → no tree
+        if (hasExistingTreeNear(existGrid, x, z, 4.6)) continue;
+        const y = sampleY(x, z);
+        if (y === null) continue;
+        sawValidY = true;
+        if (!probe) probe = [x, z, y];
+        const sc = 0.88 + rnd() * 0.24;
+        const yaw = rnd() * 6.283;
+        pitCand.push([x, y, z, yaw, sc, spIdx]);
+        if (GP) grates.push([x, y + 0.01, z, yaw]); else fk.add(kPit, x, y + 0.01, z, yaw);
+        cnt.treePits++;
+      }
+      const tg = pitTreeGroup(key, pitCand, gx, gz);
+      if (tg) { grp.add(tg.grp); cnt.trees = tg.n; }
+    } else if (cellData?.t?.length) {
       const T = cellData.t;
       const existGrid = gatherExistingTreesInCell(x0, x1, z0, z1);
-      const buckets = [[], [], [], []];
+      const buckets = Array.from({ length: NSP }, () => []);
       let seed = (gx * 73856093 ^ gz * 19349663) >>> 0 || 1;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
       for (let i = 0; i + 2 < T.length; i += 3) {
-        const x = T[i] * 0.1, z = T[i + 1] * 0.1, spIdx = T[i + 2] & 3;
-        if (z > 1350) continue;
+        const x = T[i] * 0.1, z = T[i + 1] * 0.1, spIdx = spOf(key, i / 3, T[i + 2] & 3);
+        if (z > 1350 || spIdx === V2DROP) continue;   // v2map: pit inside drawn water → no tree
         if (hasExistingTreeNear(existGrid, x, z, 4.6)) continue;
         const y = sampleY(x, z);
         if (y === null) continue;
@@ -544,7 +668,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
 
       const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Yax = new THREE.Vector3(0, 1, 0);
       const pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
-      for (let spIdx = 0; spIdx < 4; spIdx++) {
+      for (let spIdx = 0; spIdx < NSP; spIdx++) {
         const list = buckets[spIdx];
         if (!list.length) continue;
         const asset = SPECIES_ASSETS[spIdx];
@@ -680,13 +804,19 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     }
 
     if (!sawValidY) return null;
+    if (GP && grates.length) grp.add(GP.cell(key, grates));
     fk.build(grp);
     if (!grp.children.length) return null;
+    // v2map: 平交渠化 islands (plan `ic`) → one red-tip-photinia ball ringed by 4 golden-privet balls (舜帝街×安邑西路 渠化岛 组团)
+    if (M7 && veg2.ballGroup) for (const [bx, bz] of mapData().balls) { if (bx < x0 || bx >= x1 || bz < z0 || bz >= z1) continue;
+      const by = sampleY(bx, bz); if (by === null) continue; const R = 1.7, A = [], B = [[bx, by, bz, 0, 1.15]];
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4, x = bx + Math.cos(a) * R, z = bz + Math.sin(a) * R, y = sampleY(x, z); A.push([x, y ?? by, z, a, 0.85]); }
+      Promise.all([veg2.ballGroup('hongye_shinan', B, camera), veg2.ballGroup('jinye_nvzhen', A, camera)]).then(gs => { if (built.get(key)?.grp !== grp) { gs.forEach(g => disposeCellGroup(g)); return; } gs.forEach(g => { g.name = 'v2map-ic-balls'; grp.add(g); }); lighting?.register?.(grp); }).catch(e => console.warn('v2map balls', e)); }
     root.add(grp);
     lighting?.register?.(grp);
 
     const entry = {
-      gx, gz,
+      gx, gz, pitCand, x0, x1, z0, z1,
       cx: x0 + CELL * 0.5, cz: z0 + CELL * 0.5,
       grp, fk,
       probeX: probe ? probe[0] : (x0 + CELL * 0.5),
@@ -752,6 +882,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     }
 
     evictFarIfNeeded(cx, cz);
+    if (pitDirty.size) refreshPitTrees();   // veg-integrate: drop pit trees under newly loaded city trees
 
     const sunDir = lighting?.su?.sunPosition?.value;
     if (sunDir) {
