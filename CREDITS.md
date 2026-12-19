@@ -334,3 +334,10 @@ Python 移植），均为本仓库自写代码。
 | `app/src/third_party/allweatherjs/`（`precipitation.js`, `precipitation-core.js`, `lightning.js`, `weather/channel.js`, `weather/lightning.js`, `sound.js`, `sound-dsp.js`） | `maxliebscher/AllWeatherJS` v0.2.1（MIT License，全文见同目录 `LICENSE`） | 程序化实时斜风风雨雪与水花波纹（含建筑屋檐遮挡）、世界空间分支闪电、手势解锁立体声 AudioWorklet 天气音效 |
 | `app/src/third_party/animajs/`（`catalog.js`, `frame.js`, `group.js`, `batching.js`, `skin.js`, `legs.js`, `species.js`, `animals.js`, `birds.js`, `bird-support.js`, `gamebirds.js`, `twilight.js`, `litter.js`, `joints.js`） | `maxliebscher/animaJS` v0.5.0（MIT License，全文见同目录 `LICENSE` 与 `THIRD_PARTY.md`；含 `xr843/insect-world` MIT 署名 `credits/InsectWorld.txt`；明确排除 `extras/sculpts/`） | 写实关节骨骼动画运行时（纯程序+MIT，不含任何 AI 雕塑网格） |
 | `app/public/models/wildlife/animals-streets-far.glb`, `app/public/models/wildlife/animals-riverside-far.glb`, `app/public/models/wildlife/animals-waterbirds-far.glb`, `app/public/models/wildlife/animals-twilight-far.glb` | `maxliebscher/animaJS` v0.5.0 原生 MIT 低面关节包（4 包合计 `1.38 MB`，单种 1k–2k 面，零 `extras/sculpts/`） | 运城钟楼/鼓楼广场鸽群/喜鹊/楼燕、盐湖大天鹅/绿头鸭/大白鹭/苍鹭/红嘴鸥、夏夜公园飞行萤火虫 |
+
+## Phase 2 驾驶体验全面升级（`feat/strada-driving-phase2`）
+
+| 代码 / 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/src/third_party/strada/LICENSE`, `app/src/third_party/strada/sonic-power.js`, `app/src/third_party/strada/sonic-road.js`, `app/src/third_party/strada/instruments.js`, `app/src/third_party/strada/touch.js`, `app/src/third_party/strada/drive-dsp.js` | `Leonxlnx/Strada`（MIT License，原文见同目录 `LICENSE`，剔除 143 MB 意大利赛道资产，仅抽取纯 JS 引擎波导音频、胎噪/雨噪合成、SVG 转速速度表与触控驾驶模块） | 720° 曲轴脉冲引擎声浪、干湿路面与手刹滑移胎噪、圆形转速表与向量车速数字、手机端滑屏方向盘与双拇指油门刹车踏板 |
+| `app/src/modules/strada_drive.js` | 本项目自研驾驶集成模块（MIT，物理子步结构借鉴 `Leonxlnx/Strada` `chassis.js` MIT） | 120 Hz 开放世界车辆动力学、悬架俯仰侧倾与坡度贴合、4 档驾驶视角（追尾/广角/引擎盖/驾驶舱）、`?strada=0` 一键回退 |
