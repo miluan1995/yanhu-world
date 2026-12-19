@@ -13,7 +13,7 @@
 | 面数 hi / lo | 140 / 26 |
 | draws | 2 |
 | LOD 距离 (m) | [60, 400] |
-| 尺寸 | {"clr": 5.5, "panel": [4.0, 2.2]} |
+| 尺寸 | {"clr": 5.5, "panel": [4, 2.2]} |
 | 变体 | guide, guideG, tour |
 | 研究 | — |
 | 报告 | ws:work/kit-1/REPORT.md |

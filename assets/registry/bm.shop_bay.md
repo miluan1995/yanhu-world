@@ -13,7 +13,7 @@
 | 面数 hi / lo | per_bay 0 |
 | draws | 0 |
 | LOD 距离 (m) | facade_detail_px |
-| 尺寸 | {"sign_h_max": 2.0, "sign_zone": "一层门楣以上、二层窗下"} |
+| 尺寸 | {"sign_h_max": 2, "sign_zone": "一层门楣以上、二层窗下"} |
 | 变体 | glass_front, shutter |
 | 研究 | — |
 | 报告 | ws:work/kit-1/REPORT.md |

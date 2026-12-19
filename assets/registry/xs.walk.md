@@ -13,7 +13,7 @@
 | 面数 hi / lo | per_2m 2 |
 | draws | 0 |
 | LOD 距离 (m) | ribbon |
-| 尺寸 | {"w": [2.0, 5.0]} |
+| 尺寸 | {"w": [2, 5]} |
 | 变体 | paver_grey, paver_red_old, granite_slab |
 | 研究 | — |
 | 报告 | ws:work/kit-1/REPORT.md |

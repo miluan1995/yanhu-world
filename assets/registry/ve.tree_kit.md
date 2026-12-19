@@ -13,7 +13,7 @@
 | 面数 hi / lo | ? / 6 |
 | draws | cwroad +7 (399→406), aerial −7 (315→308) |
 | LOD 距离 (m) | [60, None] |
-| 尺寸 | {"dbh": 0.15, "clear_stem": 2.8, "crown": 3.0} |
+| 尺寸 | {"dbh": 0.15, "clear_stem": 2.8, "crown": 3} |
 | 变体 | saltlake_guohuai |
 | 研究 | ws:work/veg-kit-1/RESEARCH.md |
 | 报告 | ws:work/veg-kit-1/REPORT.md |

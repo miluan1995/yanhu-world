@@ -13,7 +13,7 @@
 | 面数 hi / lo | 11516 / 6 |
 | draws | 每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8–9 (含地面/路/水 + 阴影 pass) |
 | LOD 距离 (m) | [60, None] |
-| 尺寸 | {"young": {"dbh": 0.11, "clear_stem": 2.2, "height": 6.5, "crown": 2.8}, "mature": {"dbh": 0.36, "clear_stem": 2.8, "height": 13, "crown": 8.0}} |
+| 尺寸 | {"young": {"dbh": 0.11, "clear_stem": 2.2, "height": 6.5, "crown": 2.8}, "mature": {"dbh": 0.36, "clear_stem": 2.8, "height": 13, "crown": 8}} |
 | 尺寸来源 | RESEARCH.md (ws:work/veg-trees6/RESEARCH.md) 规格表, 多为【估】; 实测 bbox (node probe) young 2.80×6.36×2.68 m, mature 8.11×13.77×10.08 m |
 | 变体 | young, mature, summer, autumn |
 | 研究 | ws:work/veg-trees6/RESEARCH.md |

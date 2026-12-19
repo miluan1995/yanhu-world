@@ -13,7 +13,7 @@
 | 面数 hi / lo | ? / 6 |
 | draws | lab 6 → 8 (近景) / 4 (远景) |
 | LOD 距离 (m) | [60, None] |
-| 尺寸 | {"dbh": 0.1, "clear_stem": 2.2, "crown": 3.0, "height": 5.4} |
+| 尺寸 | {"dbh": 0.1, "clear_stem": 2.2, "crown": 3, "height": 5.4} |
 | 变体 | single, multi_stem |
 | 研究 | ws:work/veg-kit-2/RESEARCH.md |
 | 报告 | ws:work/veg-kit-2/REPORT.md |
