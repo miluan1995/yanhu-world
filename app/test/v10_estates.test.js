@@ -137,3 +137,49 @@ test('courtyard & city shard fixes: orphan W8 kit filter, Yuxi east shards, and 
   ], THREE.Matrix4);
   assert.equal(cleared, 12, `expected all 12 triangles of 115m slab cleared, got ${cleared}`);
 });
+
+test('v10_courtyards_pack.json: sanitized pilot schema, zero building overlaps, and runtime hygiene', () => {
+  const estates = JSON.parse(fs.readFileSync(path.join(APP, 'public/data/v10_estates_pack.json'), 'utf8'));
+  const estateById = new Map(estates.communities.map((c) => [c.id, c]));
+
+  const yardPath = path.join(APP, 'public/data/v10_courtyards_pack.json');
+  assert.ok(fs.existsSync(yardPath), 'missing v10_courtyards_pack.json');
+  const raw = fs.readFileSync(yardPath, 'utf8');
+  assert.doesNotMatch(raw, /[\u4e00-\u9fff]/, 'courtyard pack must not contain Chinese characters');
+  assert.doesNotMatch(raw, /"(lat|lon|lng|latitude|longitude)"/i, 'courtyard pack must not contain lat/lon');
+
+  const yard = JSON.parse(raw);
+  assert.equal(yard.version, 1);
+  assert.ok(Array.isArray(yard.communities) && yard.communities.length >= 3);
+
+  for (const pid of ['v10c04', 'v10c06', 'v10c17']) {
+    const yc = yard.communities.find((c) => c.id === pid);
+    assert.ok(yc, `missing pilot courtyard ${pid}`);
+    const ec = estateById.get(pid);
+    assert.ok(yc.plaza && yc.plaza.hx >= 9 && yc.plaza.hz >= 9, `${pid} invalid plaza`);
+    assert.ok(yc.paths?.length >= 3, `${pid} missing walkways`);
+    assert.ok(yc.trees?.length >= 25, `${pid} too few trees`);
+    assert.ok(yc.shrubs?.length >= 20, `${pid} too few shrubs`);
+    assert.ok(yc.lamps?.length >= 12, `${pid} too few lamps`);
+
+    // Zero plaza overlap with any building footprint
+    for (const b of ec.buildings) {
+      const hitPlaza = Math.abs(yc.plaza.cx - b.dx) < (yc.plaza.hx + b.hx) && Math.abs(yc.plaza.cz - b.dz) < (yc.plaza.hz + b.hz);
+      assert.equal(hitPlaza, false, `${pid} plaza overlaps ${b.name}`);
+    }
+    // Zero tree overlap with any building footprint
+    for (const [dx, dz, sp] of yc.trees) {
+      assert.ok([0, 1, 2, 3, 4, 6].includes(sp), `${pid} unexpected cityPool7 species index ${sp}`);
+      for (const b of ec.buildings) {
+        const hit = Math.abs(dx - b.dx) < b.hx && Math.abs(dz - b.dz) < b.hz;
+        assert.equal(hit, false, `${pid} tree (${dx},${dz}) overlaps ${b.name}`);
+      }
+    }
+  }
+
+  for (const rel of ['src/modules/v10estates.js', 'src/modules/v10courtyard.js']) {
+    const src = fs.readFileSync(path.join(APP, rel), 'utf8');
+    assert.doesNotMatch(src, /three\/examples\/jsm\//, `${rel} must not import three/examples/jsm/`);
+    assert.doesNotMatch(src, /\bTHREE\.Clock\b/, `${rel} must not use THREE.Clock`);
+  }
+});
