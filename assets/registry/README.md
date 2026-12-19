@@ -33,7 +33,7 @@
 | [10C 市政箱式变电站/配电箱](fu.10c_power_transformer.md) `fu.10c_power_transformer` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 96 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 共享电驴/单车停车排架](fu.10c_shared_bike_dock.md) `fu.10c_shared_bike_dock` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 388 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [V10试点·鑫地理想城24栋（Kit_03简欧真石漆）](bldg.v10_c04_xindi.md) `bldg.v10_c04_xindi` | 建筑 | v1 | 仅分支 | feat/v10-pilot-c04-xindi / 默认开 (?v10=0 关; 需 ?sl=1) | 140620 / 45172 | 待用户目视拍板后合入 main 或继续批量转换已到位的其余 28 个小区 |
+| [V10试点·鑫地理想城24栋（Kit_03简欧真石漆）](bldg.v10_c04_xindi.md) `bldg.v10_c04_xindi` | 建筑 | v2 | 仅分支 | feat/v10-pilot-c04-xindi / 默认开 (?v10=0 关; 需 ?sl=1) | 118748 / 45172 | 待用户目视拍板后合入 main 或继续批量转换已到位的其余 28 个小区 |
 | [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | 仅分支 | drive:G/out/s5_modular_house_kit_v1 / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | S5 阶段按街区建筑年代谱系动态实例化装配 |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
 | [S3 10C 街头 8 件微件共享程序化 4×4 PBR 图集（c/n/mr）](tex.s3_microprops.md) `tex.s3_microprops` | 材质贴图 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 0 / 0 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |

@@ -5,12 +5,12 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 建筑 |
-| 最新版本 | **v1** |
+| 最新版本 | **v2** |
 | 状态 | 仅分支 (`branch_only`) |
 | main 上版本 | — |
-| 分支 / 提交 | feat/v10-pilot-c04-xindi / ee1e61a |
+| 分支 / 提交 | feat/v10-pilot-c04-xindi / 38f5f95 |
 | 开关 | 默认开 (?v10=0 关; 需 ?sl=1) |
-| 面数 hi / lo | 140620 / 45172 |
+| 面数 hi / lo | 118748 / 45172 |
 | draws | 共享 1 份 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m） |
 | LOD 距离 (m) | [420, 2400] |
 | 尺寸 | {"w": 454, "d": 345, "h": 62} |
@@ -29,24 +29,24 @@
 - `app/src/modules/v10estates.js` — initV10Estates
 
 ## 纹理
-- app/public/tex/v10_kit03_c.webp · slot albedo · 2048x2048 · 99826 B · 许可 MIT (self-authored NumPy+Pillow)
-- app/public/tex/v10_kit03_n.webp · slot normal · 1024x1024 · 33708 B · 许可 MIT (self-authored NumPy+Pillow)
-- app/public/tex/v10_kit03_mr.webp · slot metalnessRoughness · 1024x1024 · 7256 B · 许可 MIT (self-authored NumPy+Pillow)
-- app/public/tex/v10_kit03_e.webp · slot emissive · 1024x1024 · 3880 B · 许可 MIT (self-authored NumPy+Pillow)
+- app/public/tex/v10_kit03_c.webp · slot albedo · 2048x2048 · 118724 B · 许可 MIT (self-authored NumPy+Pillow)
+- app/public/tex/v10_kit03_n.webp · slot normal · 1024x1024 · 35506 B · 许可 MIT (self-authored NumPy+Pillow)
+- app/public/tex/v10_kit03_mr.webp · slot metalnessRoughness · 1024x1024 · 7178 B · 许可 MIT (self-authored NumPy+Pillow)
+- app/public/tex/v10_kit03_e.webp · slot emissive · 1024x1024 · 3550 B · 许可 MIT (self-authored NumPy+Pillow)
 
 ## Lookdev
 - 镜头: v10_01_c04_aerial_day, v10_02_c04_closeup_s4dedup_day, v10_03_c04_aerial_night
-- 最新运行: RTX 2060 SUPER LOD0 2026-12-19 (3 pairs, err=0, failReq=0)
+- 最新运行: RTX 2060 SUPER LOD0 2026-12-19 v2 polish (3 pairs, em=0.989, err=0, failReq=0)
 - 图: ws:v10_53_communities/pilot_04/sheet_v10_pilot04_before_after.png
 
 ## 真实规格/参照
 - 无损剔除隐藏面 + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4
 
 ## 已知缺口
-- 夜间窗光偏柔和 (night=0.24 时 em=0.384)，批量推广时建议提高发光系数至 ~2.8
 - V10 源楼高普遍低于 city_p/tower_heights 约 10-30%，需确认是否保留源高度
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-19 | ee1e61a | 完成 id 04 鑫地·理想城 24 栋无损转模、Kit_03 去白重上色、自动去重 s4hr-044/064 与 RTX 2060 SUPER 3 组日夜实拍 |
+| v2 | 2026-12-19 | 38f5f95 | 精修暖驼砂岩/深古铜配色、屋顶重映射深灰防水卷材、初夜发光曲线提至 0.989、无损锐边共享顶点压降 LOD0 至 6.35 MB（118,748 tris）并通过 3 组 RTX 2060 SUPER 重拍 |
