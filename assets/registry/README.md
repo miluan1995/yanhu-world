@@ -4,7 +4,7 @@
 
 按类别: 建筑模块 47 · 小摆件 32 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 街具 8 · 地面 5 · 建筑 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 160 · 仅分支 47 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 161 · 仅分支 46 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -33,7 +33,6 @@
 | [10C 市政箱式变电站/配电箱](fu.10c_power_transformer.md) `fu.10c_power_transformer` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 96 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 共享电驴/单车停车排架](fu.10c_shared_bike_dock.md) `fu.10c_shared_bike_dock` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 388 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [V10试点·鑫地理想城24栋（Kit_03简欧真石漆）](bldg.v10_c04_xindi.md) `bldg.v10_c04_xindi` | 建筑 | v2 | 仅分支 | feat/v10-pilot-c04-xindi / 默认开 (?v10=0 关; 需 ?sl=1) | 118748 / 45172 | 待用户目视拍板后合入 main 或继续批量转换已到位的其余 28 个小区 |
 | [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | 仅分支 | drive:G/out/s5_modular_house_kit_v1 / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | S5 阶段按街区建筑年代谱系动态实例化装配 |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
 | [S3 10C 街头 8 件微件共享程序化 4×4 PBR 图集（c/n/mr）](tex.s3_microprops.md) `tex.s3_microprops` | 材质贴图 | v1 | 仅分支 | feat/s3-10c-microprops / 默认开 (?s3mp=0 关; 需 ?s3=1) | 0 / 0 | 完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main |
@@ -108,6 +107,7 @@
 | [现代玻璃幕墙超高层 15F（S4自研MIT）](bldg.s4_hr_curtain_tower.md) `bldg.s4_hr_curtain_tower` | 建筑 | v3 | main 已上线 | main / 默认开 (?s4hr=0 关; 需 ?sl=1) | 1416 / 72 | —（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main） |
 | [2010s 真石漆公建化高层 19F（S4自研MIT）](bldg.s4_hr_stonepaint_slab.md) `bldg.s4_hr_stonepaint_slab` | 建筑 | v3 | main 已上线 | main / 默认开 (?s4hr=0 关; 需 ?sl=1) | 5648 / 228 | —（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main） |
 | [2000s 瓷砖多层/小高层 12F（S4自研MIT）](bldg.s4_hr_tile_midrise.md) `bldg.s4_hr_tile_midrise` | 建筑 | v3 | main 已上线 | main / 默认开 (?s4hr=0 关; 需 ?sl=1) | 2520 / 104 | —（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main） |
+| [V10试点·鑫地理想城24栋（Kit_03简欧真石漆）](bldg.v10_c04_xindi.md) `bldg.v10_c04_xindi` | 建筑 | v2 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | 118748 / 45172 | 已合入 main 上线；其余 28 个已到位 V10 小区在独立分支批量推进并走多风格包实拍门禁 |
 | [空调外机](bm.ac_unit.md) `bm.ac_unit` | 建筑模块 | v1.1 | main 已上线 | main / 默认 | 12 / 0 | det-bldg-1 R3: 1P 0.78×0.54×0.26 / 2P 0.90×0.68×0.34 + 2 托架 + 前脸着色, ≤60 tris, draw +0 |
 | [封闭阳台开间](bm.bay_balcony.md) `bm.bay_balcony` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
 | [老式红砖/青砖低层](bm.bay_low_brick.md) `bm.bay_low_brick` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |

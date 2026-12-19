@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 建筑 |
 | 最新版本 | **v2** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | feat/v10-pilot-c04-xindi / 38f5f95 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v2 |
+| 分支 / 提交 | main / 38f5f95 |
 | 开关 | 默认开 (?v10=0 关; 需 ?sl=1) |
 | 面数 hi / lo | 118748 / 45172 |
 | draws | 共享 1 份 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m） |
@@ -18,7 +18,7 @@
 | 变体 | lod0, lod1 |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | 待用户目视拍板后合入 main 或继续批量转换已到位的其余 28 个小区 |
+| 下一步 | 已合入 main 上线；其余 28 个已到位 V10 小区在独立分支批量推进并走多风格包实拍门禁 |
 
 ## 源文件
 - `app/public/models/v10_estates/v10_c04_xindi_lod0.glb` 

@@ -15696,11 +15696,11 @@
       "zh": "V10试点·鑫地理想城24栋（Kit_03简欧真石漆）",
       "category": "建筑",
       "version": "v2",
-      "status": "branch_only",
-      "branch": "feat/v10-pilot-c04-xindi",
+      "status": "live_main",
+      "branch": "main",
       "commit": "38f5f95",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v2",
       "sources": [
         {
           "path": "app/public/models/v10_estates/v10_c04_xindi_lod0.glb",
@@ -15816,7 +15816,7 @@
           "what": "精修暖驼砂岩/深古铜配色、屋顶重映射深灰防水卷材、初夜发光曲线提至 0.989、无损锐边共享顶点压降 LOD0 至 6.35 MB（118,748 tris）并通过 3 组 RTX 2060 SUPER 重拍"
         }
       ],
-      "next": "待用户目视拍板后合入 main 或继续批量转换已到位的其余 28 个小区"
+      "next": "已合入 main 上线；其余 28 个已到位 V10 小区在独立分支批量推进并走多风格包实拍门禁"
     }
   ],
   "withdrawn": [
