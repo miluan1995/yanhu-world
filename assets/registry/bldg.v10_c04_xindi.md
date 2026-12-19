@@ -5,10 +5,10 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 建筑 |
-| 最新版本 | **v2** |
+| 最新版本 | **v3** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v2 |
-| 分支 / 提交 | main / 38f5f95 |
+| 分支 / 提交 | feat/v10-batch29-estates / 85a5734 |
 | 开关 | 默认开 (?v10=0 关; 需 ?sl=1) |
 | 面数 hi / lo | 118748 / 45172 |
 | draws | 共享 1 份 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m） |
@@ -18,7 +18,7 @@
 | 变体 | lod0, lod1 |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | 已合入 main 上线；其余 28 个已到位 V10 小区在独立分支批量推进并走多风格包实拍门禁 |
+| 下一步 | 随 feat/v10-batch29-estates 停在合并门禁待用户拍板上线量化版 |
 
 ## 源文件
 - `app/public/models/v10_estates/v10_c04_xindi_lod0.glb` 
@@ -36,8 +36,8 @@
 
 ## Lookdev
 - 镜头: v10_01_c04_aerial_day, v10_02_c04_closeup_s4dedup_day, v10_03_c04_aerial_night
-- 最新运行: RTX 2060 SUPER LOD0 2026-12-19 v2 polish (3 pairs, em=0.989, err=0, failReq=0)
-- 图: ws:v10_53_communities/pilot_04/sheet_v10_pilot04_before_after.png
+- 最新运行: RTX 2060 SUPER LOD0 2026-12-19 batch29 night regression (em=0.989, err=0, failReq=0)
+- 图: ws:v10_53_communities/batch_29/sheet_v10_batch29_6kits_before_after.png
 
 ## 真实规格/参照
 - 无损剔除隐藏面 + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4
@@ -50,3 +50,4 @@
 |---|---|---|---|
 | v1 | 2026-12-19 | ee1e61a | 完成 id 04 鑫地·理想城 24 栋无损转模、Kit_03 去白重上色、自动去重 s4hr-044/064 与 RTX 2060 SUPER 3 组日夜实拍 |
 | v2 | 2026-12-19 | 38f5f95 | 精修暖驼砂岩/深古铜配色、屋顶重映射深灰防水卷材、初夜发光曲线提至 0.989、无损锐边共享顶点压降 LOD0 至 6.35 MB（118,748 tris）并通过 3 组 RTX 2060 SUPER 重拍 |
+| v3 | 2026-12-19 | 85a5734 | gltfpack 无损浮点 UV 量化压缩（LOD0 6.35 MB→2.26 MB、LOD1 2.30 MB→0.89 MB，-64%），初夜回归 em=0.989 零回退（线上仍为已合入的 v2 @ 38f5f95） |
