@@ -274,7 +274,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
           if (PITS_ON && lod === 0 && pitsReady()) await pitsReady();   // veg-integrate: cityassembler's pit list first (snap trees into pits)
           if (v2m && lod === 0) await v2m;   // v2map: species map + veg2 before the trees are planted
           const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s;
-          if (lod < 2) window.__yhTerrain?.notifyRegionReady?.(`city:${e.t.r}_${e.t.c}:l${lod}`, new Set(['hero_buildings', 'active_player', 's4_highrises'])); })
+          if (lod < 2) window.__yhTerrain?.notifyRegionReady?.(`city:${e.t.r}_${e.t.c}:l${lod}`, new Set(['hero_buildings', 'active_player', 's4_highrises', 'v10_estates'])); })
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; window.__cityBusy--; }); }
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)

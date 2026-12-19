@@ -15690,6 +15690,133 @@
         }
       ],
       "next": "—（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main）"
+    },
+    {
+      "id": "bldg.v10_c04_xindi",
+      "zh": "V10试点·鑫地理想城24栋（Kit_03简欧真石漆）",
+      "category": "建筑",
+      "version": "v2",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "38f5f95",
+      "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
+      "live_version": "v2",
+      "sources": [
+        {
+          "path": "app/public/models/v10_estates/v10_c04_xindi_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c04_xindi_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/data/v10_estates_pack.json",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/convert_v10_community.py",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/build_v10_kit_textures.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/v10estates.js",
+          "functions": [
+            "initV10Estates"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 无损精修版（暖驼砂岩 #C7B08E + 深古铜窗框 #8D7960 + 深灰花岗岩基座 + 深灰防水卷材屋顶 + 锐边共面共享顶点 + 非线性初夜发光曲线 em=0.989@night=0.24）：LOD0 118,748 tris / 6.35 MB，LOD1 45,172 tris / 2.30 MB，共享 161.1 KB 自研 MIT PBR+Emissive 4x4 图集，自动去重 s4hr-044 / s4hr-064",
+      "tris": {
+        "hi": 118748,
+        "lo": 45172,
+        "other": {
+          "buildings": 24,
+          "bytes_lod0": 6662200,
+          "bytes_lod1": 2407656
+        }
+      },
+      "draws": "共享 1 份 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
+      "textures": [
+        {
+          "file": "app/public/tex/v10_kit03_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 118724
+        },
+        {
+          "file": "app/public/tex/v10_kit03_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 35506
+        },
+        {
+          "file": "app/public/tex/v10_kit03_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 7178
+        },
+        {
+          "file": "app/public/tex/v10_kit03_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 3550
+        }
+      ],
+      "lod_m": [
+        420,
+        2400
+      ],
+      "dims": {
+        "w": 454,
+        "d": 345,
+        "h": 62
+      },
+      "dims_source": "tools/v10/convert_v10_community.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "v10_01_c04_aerial_day",
+          "v10_02_c04_closeup_s4dedup_day",
+          "v10_03_c04_aerial_night"
+        ],
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 v2 polish (3 pairs, em=0.989, err=0, failReq=0)",
+        "image": "ws:v10_53_communities/pilot_04/sheet_v10_pilot04_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "无损剔除隐藏面 + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4"
+      ],
+      "gaps": [
+        "V10 源楼高普遍低于 city_p/tower_heights 约 10-30%，需确认是否保留源高度"
+      ],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "ee1e61a",
+          "what": "完成 id 04 鑫地·理想城 24 栋无损转模、Kit_03 去白重上色、自动去重 s4hr-044/064 与 RTX 2060 SUPER 3 组日夜实拍"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-19",
+          "commit": "38f5f95",
+          "what": "精修暖驼砂岩/深古铜配色、屋顶重映射深灰防水卷材、初夜发光曲线提至 0.989、无损锐边共享顶点压降 LOD0 至 6.35 MB（118,748 tris）并通过 3 组 RTX 2060 SUPER 重拍"
+        }
+      ],
+      "next": "已合入 main 上线；其余 28 个已到位 V10 小区在独立分支批量推进并走多风格包实拍门禁"
     }
   ],
   "withdrawn": [

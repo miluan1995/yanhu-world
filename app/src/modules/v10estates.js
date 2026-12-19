@@ -1,0 +1,356 @@
+// V10 community estates streamer (?v10=0 off, needs ?sl=1).
+// Loads optimized MIT PBR + Emissive 4x4 semantic atlasGLBs converted from V10 packages,
+// deduplicates overlapping S4 outer high-rises via window.__v10ExcludeS4, clears underlying
+// city_p/district generic boxes per-building, and grounds each building on exact terrain height.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { registerClearZones, clearGenericBoxes } from '../core/spot_registry.js';
+
+const STREAM_IN_DIST = 2600;
+const STREAM_OUT_DIST = 3100;
+const LOD1_DIST = 420;
+const CULL_DIST = 2400;
+const NIGHT_EMISSIVE_MAX = 2.4;
+
+export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null, base = './' }) {
+  const root = new THREE.Group();
+  root.name = 'V10EstatesRoot';
+  scene.add(root);
+
+  const assetBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
+  const dataBase = assetBase + 'data/';
+  const texBase = assetBase + 'tex/';
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const texLoader = new THREE.TextureLoader();
+
+  const kitMats = new Map();
+  const kitReady = new Map();
+  const kitPromises = new Map();
+
+  function prepTex(t, isSrgb) {
+    t.flipY = false;
+    t.wrapS = THREE.ClampToEdgeWrapping;
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    t.anisotropy = 4;
+    if (isSrgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  }
+
+  function ensureKitMat(kit) {
+    if (kitMats.has(kit)) return kitMats.get(kit);
+    const mat = new THREE.MeshStandardMaterial({
+      roughness: 1.0,
+      metalness: 1.0,
+      vertexColors: true,
+      side: THREE.FrontSide,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.0,
+    });
+    kitMats.set(kit, mat);
+    kitReady.set(kit, false);
+
+    let pending = 4;
+    const p = new Promise((resolve) => {
+      const done = () => {
+        if (--pending <= 0) {
+          kitReady.set(kit, true);
+          mat.needsUpdate = true;
+          publishStats();
+          resolve(mat);
+        }
+      };
+      mat.map = texLoader.load(texBase + `v10_${kit}_c.webp`, (t) => { prepTex(t, true); done(); }, undefined, done);
+      prepTex(mat.map, true);
+      mat.normalMap = texLoader.load(texBase + `v10_${kit}_n.webp`, (t) => { prepTex(t, false); done(); }, undefined, done);
+      prepTex(mat.normalMap, false);
+      mat.normalScale = new THREE.Vector2(0.85, 0.85);
+      const mrTex = texLoader.load(texBase + `v10_${kit}_mr.webp`, (t) => { prepTex(t, false); done(); }, undefined, done);
+      prepTex(mrTex, false);
+      mat.roughnessMap = mrTex;
+      mat.metalnessMap = mrTex;
+      mat.emissiveMap = texLoader.load(texBase + `v10_${kit}_e.webp`, (t) => { prepTex(t, true); done(); }, undefined, done);
+      prepTex(mat.emissiveMap, true);
+    });
+    kitPromises.set(kit, p);
+    return mat;
+  }
+
+  if (lighting && typeof lighting.register === 'function') lighting.register(root);
+
+  const l2Ray = new THREE.Raycaster();
+  const l2Origin = new THREE.Vector3();
+  const l2Down = new THREE.Vector3(0, -1, 0);
+  const l2Cache = new Map();
+  let lastCityLoads = typeof window !== 'undefined' ? (window.__cityStats?.loads || 0) : 0;
+
+  function sampleCityL2Ground(x, z) {
+    const key = `${Math.round(x)},${Math.round(z)}`;
+    if (l2Cache.has(key)) return l2Cache.get(key);
+    const l2 = scene.getObjectByName('city-l2');
+    if (!l2) return null;
+    l2Origin.set(x, 260, z);
+    l2Ray.set(l2Origin, l2Down);
+    const hits = l2Ray.intersectObject(l2, false);
+    let bestY = null;
+    for (const h of hits) {
+      if (!h.face || h.face.normal.y <= 0.7 || h.point.y <= -40) continue;
+      if (bestY === null || h.point.y < bestY) bestY = h.point.y;
+    }
+    l2Cache.set(key, bestY);
+    return bestY;
+  }
+
+  function sampleGround(x, z) {
+    if (typeof window !== 'undefined' && typeof window.__city?.heightAt === 'function') {
+      const ch = window.__city.heightAt(x, z);
+      if (Number.isFinite(ch) && ch > -40) return ch;
+    }
+    const l2h = sampleCityL2Ground(x, z);
+    if (Number.isFinite(l2h) && l2h > -40) return l2h;
+    const g = typeof groundAt === 'function' ? groundAt(x, z) : NaN;
+    if (Number.isFinite(g) && g > -40) return g;
+    const h = typeof heightAt === 'function' ? heightAt(x, z) : 0;
+    return Number.isFinite(h) ? h : 0;
+  }
+
+  function loadSingleGlb(relPath, mat, castShadow) {
+    return new Promise((resolve) => {
+      loader.load(
+        assetBase + relPath,
+        (gltf) => {
+          gltf.scene.updateMatrixWorld(true);
+          gltf.scene.traverse((o) => {
+            if (!o.isMesh) return;
+            const prev = o.material;
+            o.material = mat;
+            o.castShadow = castShadow;
+            o.receiveShadow = true;
+            if (prev && prev !== mat && typeof prev.dispose === 'function') prev.dispose();
+          });
+          resolve(gltf.scene);
+        },
+        undefined,
+        (err) => {
+          console.warn('[v10estates] glb failed', relPath, err);
+          resolve(null);
+        }
+      );
+    });
+  }
+
+  let pack = null;
+  let clearZones = [];
+  let disposed = false;
+  let timer = 0.85;
+  const active = new Map();
+
+  function publishStats() {
+    let spawned = 0;
+    let bldgs = 0;
+    let em = 0;
+    for (const mat of kitMats.values()) {
+      em = Math.max(em, mat.emissiveIntensity);
+    }
+    for (const rec of active.values()) {
+      if (rec.pending) continue;
+      spawned++;
+      bldgs += rec.comm.buildings?.length || 0;
+    }
+    const allReady = kitReady.size > 0 && [...kitReady.values()].every(Boolean);
+    window.__v10Stats = {
+      loaded: !!pack,
+      atlasReady: allReady,
+      total: pack?.communities?.length || 0,
+      active: spawned,
+      buildings: bldgs,
+      excludeS4Count: typeof window !== 'undefined' && window.__v10ExcludeS4 ? window.__v10ExcludeS4.size : 0,
+      emissiveIntensity: +em.toFixed(3),
+    };
+  }
+
+  function groundCommunityNode(comm, lodNode, fn = sampleGround) {
+    const bmap = new Map();
+    for (const b of comm.buildings || []) bmap.set(b.name, b);
+    const apply = (grp) => {
+      if (!grp) return;
+      for (const ch of grp.children) {
+        const info = bmap.get(ch.name);
+        if (!info) continue;
+        const gy = fn(comm.cx + info.dx, comm.cz + info.dz);
+        if (Number.isFinite(gy) && Math.abs(ch.position.y - gy) > 0.02) {
+          ch.position.y = gy;
+        }
+      }
+    };
+    for (const lvl of lodNode.levels || []) apply(lvl.object);
+  }
+
+  function mountCommunity(comm) {
+    if (active.has(comm.id)) return Promise.resolve();
+    active.set(comm.id, { pending: true, comm });
+    const mat = ensureKitMat(comm.kit || 'kit03');
+    return Promise.all([
+      loadSingleGlb(comm.lod0, mat, true),
+      loadSingleGlb(comm.lod1, mat, false),
+    ]).then(([lod0, lod1]) => {
+      if (disposed || !lod0 || !active.has(comm.id)) return;
+      const lod = new THREE.LOD();
+      lod.name = comm.id;
+      lod.userData.v10Community = comm;
+      lod.addLevel(lod0, 0);
+      if (lod1) lod.addLevel(lod1, LOD1_DIST);
+      lod.addLevel(new THREE.Object3D(), CULL_DIST);
+      lod.position.set(comm.cx, 0, comm.cz);
+      groundCommunityNode(comm, lod);
+      root.add(lod);
+      active.set(comm.id, { pending: false, node: lod, comm });
+      if (clearZones.length) clearGenericBoxes(scene, clearZones, THREE.Matrix4);
+      publishStats();
+    });
+  }
+
+  function refresh(focusX = pos.x, focusZ = pos.z) {
+    if (disposed || !pack?.communities) return [];
+    const promises = [];
+    for (const comm of pack.communities) {
+      const d = Math.hypot(focusX - comm.cx, focusZ - comm.cz);
+      if (d <= STREAM_IN_DIST) promises.push(mountCommunity(comm));
+    }
+    for (const [id, rec] of active.entries()) {
+      if (rec.pending) continue;
+      if (Math.hypot(focusX - rec.comm.cx, focusZ - rec.comm.cz) > STREAM_OUT_DIST) {
+        if (rec.node) root.remove(rec.node);
+        active.delete(id);
+      }
+    }
+    publishStats();
+    return promises;
+  }
+
+  function syncHeights(fn = sampleGround) {
+    if (disposed) return;
+    if (clearZones.length) clearGenericBoxes(scene, clearZones, THREE.Matrix4);
+    for (const rec of active.values()) {
+      if (rec.pending || !rec.node) continue;
+      groundCommunityNode(rec.comm, rec.node, fn);
+    }
+  }
+
+  const packPromise = fetch(dataBase + 'v10_estates_pack.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (disposed || !j || !Array.isArray(j.communities)) return;
+      pack = j;
+      clearZones = [];
+      const excl = (typeof window !== 'undefined' && window.__v10ExcludeS4 instanceof Set)
+        ? window.__v10ExcludeS4
+        : new Set();
+
+      for (const comm of pack.communities) {
+        ensureKitMat(comm.kit || 'kit03');
+        for (const sid of comm.excludeS4 || []) excl.add(sid);
+        for (const b of comm.buildings || []) {
+          const shape = {
+            hx: (b.hx || 10) + 1.5,
+            hz: (b.hz || 10) + 1.5,
+            rot: 0,
+          };
+          clearZones.push({
+            id: `v10_city_${comm.id}_${b.name}`,
+            kind: 'city',
+            cx: comm.cx + b.dx,
+            cz: comm.cz + b.dz,
+            ...shape,
+            wholeBuilding: true,
+          });
+          clearZones.push({
+            id: `v10_dist_${comm.id}_${b.name}`,
+            kind: 'dist',
+            cx: comm.cx + b.dx,
+            cz: comm.cz + b.dz,
+            ...shape,
+            wholeBuilding: true,
+          });
+        }
+      }
+      if (typeof window !== 'undefined') {
+        window.__v10ExcludeS4 = excl;
+        // Immediately unmount any overlapping S4 towers already spawned
+        window.__s4Highrises?.refresh?.();
+      }
+      if (clearZones.length) {
+        registerClearZones(clearZones);
+        clearGenericBoxes(scene, clearZones, THREE.Matrix4);
+      }
+      refresh();
+    })
+    .catch((e) => console.warn('[v10estates] pack fetch', e));
+
+  async function ensureLoaded(px, pz) {
+    await packPromise;
+    await Promise.all([...kitPromises.values()]);
+    if (disposed) return;
+    const fx = Number.isFinite(px) ? px : pos.x;
+    const fz = Number.isFinite(pz) ? pz : pos.z;
+    const ps = refresh(fx, fz);
+    if (ps.length) await Promise.all(ps);
+    if (typeof window !== 'undefined') window.__s4Highrises?.refresh?.(fx, fz);
+    syncHeights();
+  }
+
+  function update(dt, night = 0) {
+    if (disposed) return;
+    const n = Math.max(0, Math.min(1, Number.isFinite(night) ? night : 0));
+    const em = n > 0.01 ? Math.min(NIGHT_EMISSIVE_MAX, Math.pow(n, 0.65) * 2.5) : 0.0;
+    for (const mat of kitMats.values()) mat.emissiveIntensity = em;
+    if (typeof window !== 'undefined') {
+      const curLoads = window.__cityStats?.loads || 0;
+      if (curLoads !== lastCityLoads) {
+        lastCityLoads = curLoads;
+        syncHeights();
+      }
+    }
+    if (!pack) return;
+    timer += dt;
+    if (timer >= 0.9) {
+      timer = 0;
+      refresh();
+    }
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    active.clear();
+    scene.remove(root);
+    for (const mat of kitMats.values()) {
+      mat.map?.dispose?.();
+      mat.normalMap?.dispose?.();
+      mat.roughnessMap?.dispose?.();
+      mat.metalnessMap?.dispose?.();
+      mat.emissiveMap?.dispose?.();
+      mat.dispose?.();
+    }
+    kitMats.clear();
+  }
+
+  const api = { update, refresh, syncHeights, ensureLoaded, dispose, active, root };
+  if (typeof window !== 'undefined') {
+    window.__v10Estates = api;
+    window.__v10Stats = {
+      loaded: false,
+      atlasReady: false,
+      total: 0,
+      active: 0,
+      buildings: 0,
+      excludeS4Count: 0,
+      emissiveIntensity: 0,
+    };
+    window.__yhTerrain?.registerSync?.('v10_estates', (oracle) => {
+      syncHeights(oracle.sampleGround || oracle.sample);
+    });
+  }
+  return api;
+}
