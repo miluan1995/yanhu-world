@@ -13,7 +13,7 @@
 | 面数 hi / lo | 672 / ? |
 | draws | 2 |
 | LOD 距离 (m) | [55, 400] |
-| 尺寸 | {"dbh": 0.15, "clear_stem": 2.8, "crown": 3.0} |
+| 尺寸 | {"dbh": 0.15, "clear_stem": 2.8, "crown": 3} |
 | 变体 | young_dbh15, mature |
 | 研究 | ws:work/det-tree-1/RESEARCH.md |
 | 报告 | ws:work/det-tree-1/REPORT.md |

@@ -13,7 +13,7 @@
 | 面数 hi / lo | 348 / 24 |
 | draws | 2 |
 | LOD 距离 (m) | [90, 900] |
-| 尺寸 | {"h": 1.8, "wall": 0.5, "bay": 3.0} |
+| 尺寸 | {"h": 1.8, "wall": 0.5, "bay": 3} |
 | 变体 | brick_iron |
 | 研究 | — |
 | 报告 | ws:work/kit-1/REPORT.md |

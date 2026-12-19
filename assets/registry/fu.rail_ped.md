@@ -13,7 +13,7 @@
 | 面数 hi / lo | 216 / 24 |
 | draws | 0 |
 | LOD 距离 (m) | [90, 900] |
-| 尺寸 | {"panel": 2.0, "h": 1.05, "bar": 0.13} |
+| 尺寸 | {"panel": 2, "h": 1.05, "bar": 0.13} |
 | 变体 | galvanized |
 | 研究 | ws:work/det-prop-1/RESEARCH.md |
 | 报告 | ws:work/det-prop-1/REPORT.md |

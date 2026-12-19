@@ -13,7 +13,7 @@
 | 面数 hi / lo | 76 / 6 |
 | draws | 2 |
 | LOD 距离 (m) | [6, 400, 600] |
-| 尺寸 | {"culm_h_m": [1.0, 2.2], "culm_d_mm": 6, "leaf_len_m": [0.22, 0.48], "leaf_w_m": [0.012, 0.022], "plume_h_m": [0.26, 0.3], "density_culms_m2": 45} |
+| 尺寸 | {"culm_h_m": [1, 2.2], "culm_d_mm": 6, "leaf_len_m": [0.22, 0.48], "leaf_w_m": [0.012, 0.022], "plume_h_m": [0.26, 0.3], "density_culms_m2": 45} |
 | 尺寸来源 | work/veg-saltmarsh/RESEARCH.md: FOC 秆 ≥2 m Ø~6 mm, 叶 ≤50 × 1–3 cm, 圆锥花序 20–50 × ~10 cm; 运城 2003: 芦苇群落 60–100 cm (5 月) 盖度 60–80 %; 盐生芦苇 21–310 秆/m² 文献范围; 预设值【估】 |
 | 变体 | season summer (绿叶, 紫褐幼穗) / autumn (黄绿叶, 银褐芦花) / winter (金黄秆叶, 灰白芦花) |
 | 研究 | ws:work/veg-saltmarsh/RESEARCH.md |

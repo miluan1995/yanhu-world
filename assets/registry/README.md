@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-18 CST · 共 204 个资产 · main 83d2168
+更新: 2026-12-19 · 共 208 个资产 · main 83d2168
 
-按类别: 建筑模块 47 · 小摆件 32 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
+按类别: 建筑模块 47 · 小摆件 32 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 建筑 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 156 · 仅分支 46 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 160 · 仅分支 46 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -103,6 +103,10 @@
 | [波形梁护栏](fu.wbeam.md) `fu.wbeam` | 小摆件 | v1 | main 已上线 | main / 默认 | 152 / 24 | — |
 | [街具磨损材质(着色器)](mat.propwear.md) `mat.propwear` | 小摆件 | v2 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) | 0 / 0 | 已合 main (?propd=1 默认关); 时间稳定性(动图)待验 |
 | [建筑 lookdev 台](tool.lookdev.bldg.md) `tool.lookdev.bldg` | 工具 | v1 | main 已上线 | det-bldg-1 / &bcam=2m|15m|80m|night (shots lookdev_bldg_*) | 0 / 0 | — |
+| [晋南红砖公建办公楼 8F（S4自研MIT）](bldg.s4_hr_civic_brick.md) `bldg.s4_hr_civic_brick` | 建筑 | v3 | main 已上线 | main / 默认开 (?s4hr=0 关; 需 ?sl=1) | 4204 / 108 | —（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main） |
+| [现代玻璃幕墙超高层 15F（S4自研MIT）](bldg.s4_hr_curtain_tower.md) `bldg.s4_hr_curtain_tower` | 建筑 | v3 | main 已上线 | main / 默认开 (?s4hr=0 关; 需 ?sl=1) | 1416 / 72 | —（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main） |
+| [2010s 真石漆公建化高层 19F（S4自研MIT）](bldg.s4_hr_stonepaint_slab.md) `bldg.s4_hr_stonepaint_slab` | 建筑 | v3 | main 已上线 | main / 默认开 (?s4hr=0 关; 需 ?sl=1) | 5648 / 228 | —（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main） |
+| [2000s 瓷砖多层/小高层 12F（S4自研MIT）](bldg.s4_hr_tile_midrise.md) `bldg.s4_hr_tile_midrise` | 建筑 | v3 | main 已上线 | main / 默认开 (?s4hr=0 关; 需 ?sl=1) | 2520 / 104 | —（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main） |
 | [空调外机](bm.ac_unit.md) `bm.ac_unit` | 建筑模块 | v1.1 | main 已上线 | main / 默认 | 12 / 0 | det-bldg-1 R3: 1P 0.78×0.54×0.26 / 2P 0.90×0.68×0.34 + 2 托架 + 前脸着色, ≤60 tris, draw +0 |
 | [封闭阳台开间](bm.bay_balcony.md) `bm.bay_balcony` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
 | [老式红砖/青砖低层](bm.bay_low_brick.md) `bm.bay_low_brick` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |

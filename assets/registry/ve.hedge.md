@@ -13,7 +13,7 @@
 | 面数 hi / lo | per_m 40 |
 | draws | 1 |
 | LOD 距离 (m) | [55, 400] |
-| 尺寸 | {"h": [0.6, 1.0]} |
+| 尺寸 | {"h": [0.6, 1]} |
 | 变体 | hongye_shinan, jinsen_nvzhen, ball_1m |
 | 研究 | — |
 | 报告 | ws:work/kit-1/REPORT.md |

@@ -13,7 +13,7 @@
 | 面数 hi / lo | 11454 / ? |
 | draws | 10 |
 | LOD 距离 (m) | — |
-| 尺寸 | {"L": 14.0, "W": 14.0, "H": 24.0} |
+| 尺寸 | {"L": 14, "W": 14, "H": 24} |
 | 尺寸来源 | 运城鼓楼建筑规范 + app/src/landmarks.js base=14m top=24m |
 | 变体 | — |
 | 研究 | ws:work/lm-1/RESEARCH.md §C (gj-kit 11 件) |

@@ -13,7 +13,7 @@
 | 面数 hi / lo | per_2m 2 |
 | draws | 0 |
 | LOD 距离 (m) | ribbon |
-| 尺寸 | {"w": [2.0, 6.0]} |
+| 尺寸 | {"w": [2, 6]} |
 | 变体 | concrete_top |
 | 研究 | — |
 | 报告 | ws:work/kit-1/REPORT.md |

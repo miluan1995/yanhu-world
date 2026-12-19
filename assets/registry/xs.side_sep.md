@@ -13,7 +13,7 @@
 | 面数 hi / lo | per_2m 2 |
 | draws | 0 |
 | LOD 距离 (m) | ribbon+cards |
-| 尺寸 | {"w": [2.0, 4.0]} |
+| 尺寸 | {"w": [2, 4]} |
 | 变体 | hedge_trees |
 | 研究 | — |
 | 报告 | ws:work/kit-1/REPORT.md |
