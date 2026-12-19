@@ -1,16 +1,19 @@
 // V10 community courtyard renderer (?v10yard=0 off, runs alongside v10estates.js).
 // Pure MIT runtime module (no legacy JSM addons, no legacy Clock, zero repo asset bloat):
-//  - Reuses veg2.js cityPool7() merged far+near pools for Yuncheng native trees (0 leaked rAF loops)
-//  - Reuses veg2.js ballGroup() for clipped shrubs (cleanly released via veg2Release)
+//  - Reuses veg2.js cityPool7() merged far+near pools for ALL 7 Yuncheng tree species incl. 5=chuiliu (willow by water)
+//  - Reuses veg2.js ballGroup() for clipped shrubs & cityHedge() + hedge3.js for 3D leaf-sprig hedges
+//  - Reuses models/s3/s3_park_pavilion_set.glb + tex/campus_atlas_{c,n,mr}.webp for courtyard pavilions
 //  - Reuses lightpool.js addLampPool() so courtyard warm ground pools share the single city draw call
-//  - Builds terrain-conforming stone-paver central plaza + mirror pool + coping + walkways with buried curbs
+//  - Renders feathered turf lawn islands (renderOrder 0), darker granite plaza + mirror pool + slate walkways
 //    (polygonOffset -1 so lightpool.js -2 always wins depth at night)
 import * as THREE from 'three';
-import { cityPool7, ballGroup } from './veg2.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { cityPool7, ballGroup, cityHedge } from './veg2.js';
 import { addLampPool } from './lightpool.js';
 
 const SHRUB_KINDS = ['hongye_shinan', 'daye_huangyang', 'jinye_nvzhen'];
-const TREE_TARGET_H = { 0: 9.2, 1: 10.4, 2: 8.6, 3: 6.8, 4: 9.0, 5: 8.2, 6: 9.5 };
+const TREE_TARGET_H = { 0: 9.2, 1: 10.4, 2: 8.6, 3: 6.8, 4: 9.0, 5: 8.4, 6: 9.5 };
 const YARD_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('v10yard') === '0';
 
 function detYaw(seed) {
@@ -25,7 +28,8 @@ function makePaverTexture() {
   cv.width = sz;
   cv.height = sz;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#9E9B93';
+  // Grounded Yuncheng warm-grey granite mortar
+  ctx.fillStyle = '#6E6B64';
   ctx.fillRect(0, 0, sz, sz);
   const rows = 8;
   const cols = 4;
@@ -35,10 +39,10 @@ function makePaverTexture() {
     const off = (r % 2) * (cw * 0.5);
     for (let c = -1; c <= cols; c++) {
       const h = Math.sin((r * 31 + c * 17) * 12.9898) * 43758.5453;
-      const v = Math.floor(((h - Math.floor(h)) - 0.5) * 20);
-      const R = Math.min(255, Math.max(0, 168 + v));
-      const G = Math.min(255, Math.max(0, 164 + v));
-      const B = Math.min(255, Math.max(0, 154 + v));
+      const v = Math.floor(((h - Math.floor(h)) - 0.5) * 24);
+      const R = Math.min(255, Math.max(0, 143 + v));
+      const G = Math.min(255, Math.max(0, 139 + v));
+      const B = Math.min(255, Math.max(0, 130 + v));
       ctx.fillStyle = `rgb(${R},${G},${B})`;
       ctx.fillRect(c * cw + off + 1.5, r * rh + 1.5, cw - 3, rh - 3);
     }
@@ -58,17 +62,18 @@ function makeWalkwayTexture() {
   cv.width = sz;
   cv.height = sz;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#787A7E';
+  // Crisp slate-asphalt walkway center
+  ctx.fillStyle = '#565A60';
   ctx.fillRect(0, 0, sz, sz);
-  for (let i = 0; i < 1600; i++) {
+  for (let i = 0; i < 1800; i++) {
     const x = (Math.sin(i * 19.1) * 0.5 + 0.5) * sz;
     const y = (Math.sin(i * 73.7) * 0.5 + 0.5) * sz;
-    const v = 104 + (i % 34);
-    ctx.fillStyle = `rgba(${v},${v},${v - 2},0.38)`;
+    const v = 74 + (i % 28);
+    ctx.fillStyle = `rgba(${v},${v + 2},${v + 4},0.38)`;
     ctx.fillRect(x, y, 2, 2);
   }
   // Subtle paving cross-joints
-  ctx.strokeStyle = 'rgba(72,74,78,0.45)';
+  ctx.strokeStyle = 'rgba(42,44,48,0.50)';
   ctx.lineWidth = 2;
   for (let y = 0; y < sz; y += 64) {
     ctx.beginPath();
@@ -76,13 +81,53 @@ function makeWalkwayTexture() {
     ctx.lineTo(sz, y);
     ctx.stroke();
   }
-  // Warm stone border stripes along edges
-  ctx.fillStyle = '#9F9B92';
-  ctx.fillRect(0, 0, 14, sz);
-  ctx.fillRect(sz - 14, 0, 14, sz);
+  // Grounded warm-grey stone edge curbs
+  ctx.fillStyle = '#8A867D';
+  ctx.fillRect(0, 0, 16, sz);
+  ctx.fillRect(sz - 16, 0, 16, sz);
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeLawnTexture() {
+  if (typeof document === 'undefined') return null;
+  const sz = 256;
+  const cv = document.createElement('canvas');
+  cv.width = sz;
+  cv.height = sz;
+  const ctx = cv.getContext('2d');
+  // Mottled Yuncheng summer turf with soft feathered alpha border on outer 20%
+  const img = ctx.createImageData(sz, sz);
+  const d = img.data;
+  for (let y = 0; y < sz; y++) {
+    const ny = (y / (sz - 1)) * 2 - 1;
+    for (let x = 0; x < sz; x++) {
+      const nx = (x / (sz - 1)) * 2 - 1;
+      const edge = Math.max(Math.abs(nx), Math.abs(ny));
+      const ell = Math.hypot(nx * 0.92, ny * 0.92);
+      const t = Math.max(0, Math.min(1, (1.0 - Math.max(edge, ell * 0.96)) / 0.28));
+      const alpha = t * t * (3 - 2 * t);
+      const n1 = Math.sin(x * 0.08 + y * 0.05) * Math.cos(x * 0.06 - y * 0.09);
+      const n2 = Math.sin(x * 0.37 + y * 0.29) * 0.5 + Math.cos(x * 0.43 - y * 0.31) * 0.5;
+      const mix = (n1 * 0.6 + n2 * 0.4);
+      const R = Math.min(255, Math.max(0, Math.round(80 + mix * 14)));
+      const G = Math.min(255, Math.max(0, Math.round(112 + mix * 16)));
+      const B = Math.min(255, Math.max(0, Math.round(54 + mix * 9)));
+      const idx = (y * sz + x) * 4;
+      d[idx] = R;
+      d[idx + 1] = G;
+      d[idx + 2] = B;
+      d[idx + 3] = Math.round(alpha * 228);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   return tex;
@@ -121,7 +166,6 @@ function buildPlazaGeometry(comm, plaza, sampleGround, yLift = 0.09, skirtDrop =
     }
   }
 
-  // Perimeter curb skirt so sloped ground never shows gaps under the plaza edge
   const addSkirtEdge = (vIds) => {
     for (let i = 0; i < vIds.length - 1; i++) {
       const a = vIds[i];
@@ -155,13 +199,49 @@ function buildPlazaGeometry(comm, plaza, sampleGround, yLift = 0.09, skirtDrop =
   return g;
 }
 
+function buildLawnsGeometry(comm, lawns, sampleGround, yLift = 0.035) {
+  const pos = [];
+  const uvs = [];
+  const idx = [];
+  for (const [cx, cz, hx, hz] of lawns || []) {
+    const nx = Math.max(2, Math.ceil((hx * 2) / 6.0));
+    const nz = Math.max(2, Math.ceil((hz * 2) / 6.0));
+    const base = pos.length / 3;
+    for (let iz = 0; iz <= nz; iz++) {
+      const fz = iz / nz;
+      const lz = -hz + fz * (hz * 2);
+      for (let ix = 0; ix <= nx; ix++) {
+        const fx = ix / nx;
+        const lx = -hx + fx * (hx * 2);
+        const gy = sampleGround(comm.cx + cx + lx, comm.cz + cz + lz);
+        pos.push(cx + lx, gy + yLift, cz + lz);
+        uvs.push(fx, fz);
+      }
+    }
+    const stride = nx + 1;
+    for (let iz = 0; iz < nz; iz++) {
+      for (let ix = 0; ix < nx; ix++) {
+        const a = base + iz * stride + ix;
+        const b = a + 1;
+        const c = a + stride;
+        const d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 function buildWaterAndCoping(comm, water, sampleGround) {
   const [wx0, wz0, whx, whz] = water;
   const cxW = comm.cx + wx0;
   const czW = comm.cz + wz0;
-  const baseY = sampleGround(cxW, czW);
-  // Use max corner height so water doesn't sink into a mild slope
-  let topG = baseY;
+  let topG = sampleGround(cxW, czW);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const gy = sampleGround(cxW + sx * whx, czW + sz * whz);
     if (Number.isFinite(gy) && gy > topG) topG = gy;
@@ -171,7 +251,6 @@ function buildWaterAndCoping(comm, water, sampleGround) {
   wg.rotateX(-Math.PI / 2);
   wg.translate(wx0, waterY, wz0);
 
-  // Coping rim around pool (4 raised stone bars dropping to -0.5m)
   const cw = 0.72;
   const ch = 0.78;
   const cy = waterY + 0.11 - ch * 0.5;
@@ -203,7 +282,7 @@ function buildWaterAndCoping(comm, water, sampleGround) {
   return { wg, cg };
 }
 
-function buildWalkwaysGeometry(comm, paths, sampleGround, yLift = 0.065, curbDrop = 0.35) {
+function buildWalkwaysGeometry(comm, paths, sampleGround, yLift = 0.068, curbDrop = 0.35) {
   const pos = [];
   const uvs = [];
   const idx = [];
@@ -215,7 +294,6 @@ function buildWalkwaysGeometry(comm, paths, sampleGround, yLift = 0.065, curbDro
     const hw = (p.w || 3.4) * 0.5;
     let dist = 0;
 
-    // Resample polyline into smooth <= 4m steps
     const dense = [];
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i];
@@ -231,7 +309,6 @@ function buildWalkwaysGeometry(comm, paths, sampleGround, yLift = 0.065, curbDro
     dense.push(pts[pts.length - 1]);
     if (dense.length < 2) continue;
 
-    // Compute per-station left/right mitered normals
     const baseV = pos.length / 3;
     for (let i = 0; i < dense.length; i++) {
       const [cx, cz] = dense[i];
@@ -253,7 +330,6 @@ function buildWalkwaysGeometry(comm, paths, sampleGround, yLift = 0.065, curbDro
       const cy = Math.max(ly, ry);
       const vCoord = dist / 5.0;
 
-      // 4 verts per station: [0=leftCurbBot, 1=leftTop, 2=rightTop, 3=rightCurbBot]
       pos.push(
         lx, cy - curbDrop, lz,
         lx, cy, lz,
@@ -266,11 +342,8 @@ function buildWalkwaysGeometry(comm, paths, sampleGround, yLift = 0.065, curbDro
     for (let i = 0; i < dense.length - 1; i++) {
       const a = baseV + i * 4;
       const b = a + 4;
-      // Top surface (facing +Y)
       idx.push(a + 1, a + 2, b + 1, b + 1, a + 2, b + 2);
-      // Left curb skirt
       idx.push(a + 0, a + 1, b + 0, b + 0, a + 1, b + 1);
-      // Right curb skirt
       idx.push(a + 2, a + 3, b + 2, b + 2, a + 3, b + 3);
     }
   }
@@ -287,24 +360,26 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
   const enabled = !YARD_OFF;
   const assetBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
   const dataBase = assetBase + 'data/';
+  const texBase = assetBase + 'tex/';
   const root = new THREE.Group();
   root.name = 'V10CourtyardsGroup';
   parent.add(root);
 
   const byId = new Map();
-  const mounted = new Map(); // comm.id -> record
+  const mounted = new Map();
   const registeredLampComms = new Set();
   let packLoaded = false;
   let disposed = false;
   let lastNight = 0;
 
-  // Shared lightweight procedural materials (0 B repo files)
+  // Shared procedural materials (0 B repo files)
   const plazaTex = makePaverTexture();
   const walkTex = makeWalkwayTexture();
+  const lawnTex = makeLawnTexture();
   const plazaMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: plazaTex || undefined,
-    roughness: 0.88,
+    roughness: 0.90,
     metalness: 0.02,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -314,16 +389,28 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
   const walkMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: walkTex || undefined,
-    roughness: 0.86,
+    roughness: 0.88,
     metalness: 0.02,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
     side: THREE.DoubleSide,
   });
+  const lawnMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: lawnTex || undefined,
+    roughness: 0.96,
+    metalness: 0.0,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: 0,
+    polygonOffsetUnits: 0,
+    side: THREE.DoubleSide,
+  });
   const copingMat = new THREE.MeshStandardMaterial({
-    color: 0xbab4a8,
-    roughness: 0.72,
+    color: 0x9c968b,
+    roughness: 0.76,
     metalness: 0.04,
   });
   const waterMat = new THREE.MeshStandardMaterial({
@@ -333,6 +420,14 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
+  });
+  const hedgeCoreGeo = new THREE.BoxGeometry(1, 0.86, 0.78);
+  hedgeCoreGeo.translate(0, 0.43, 0);
+  hedgeCoreGeo.userData.shared = true;
+  const hedgeCoreMat = new THREE.MeshStandardMaterial({
+    color: 0x4c6b2c,
+    roughness: 0.92,
+    metalness: 0.0,
   });
   const bollardBodyGeo = new THREE.CylinderGeometry(0.11, 0.13, 1.05, 8);
   bollardBodyGeo.translate(0, 0.525, 0);
@@ -353,13 +448,86 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     emissiveIntensity: 0.0,
   });
 
+  // Lazily activated existing 3D hedge strip controller (veg2.js -> hedge3.js leaf-sprig cards ≤ 55m)
+  let hedgeCtrl = null;
+  let hedgeCtrlP = null;
+  function ensureHedgeCtrl() {
+    if (!camera || disposed) return Promise.resolve(null);
+    if (hedgeCtrl) return Promise.resolve(hedgeCtrl);
+    if (hedgeCtrlP) return hedgeCtrlP;
+    hedgeCtrlP = cityHedge(root, camera, { W: 55, maxSegs: 96 })
+      .then((c) => { hedgeCtrl = c; return c; })
+      .catch((e) => { console.warn('[v10courtyard] cityHedge', e); return null; });
+    return hedgeCtrlP;
+  }
+
+  // Lazily loaded existing Chinese courtyard pavilion (s3_park_pavilion_set.glb + campus_atlas PBR)
+  let pavProto = null;
+  let pavProtoP = null;
+  let pavMat = null;
+  function ensurePavilionProto() {
+    if (!enabled || disposed) return Promise.resolve(null);
+    if (pavProto) return Promise.resolve(pavProto);
+    if (pavProtoP) return pavProtoP;
+    pavProtoP = new Promise((resolve) => {
+      try {
+        const tl = new THREE.TextureLoader();
+        const prep = (t, srgb) => {
+          t.flipY = false;
+          t.wrapS = THREE.ClampToEdgeWrapping;
+          t.wrapT = THREE.ClampToEdgeWrapping;
+          t.anisotropy = 4;
+          if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+          t.needsUpdate = true;
+          return t;
+        };
+        pavMat = new THREE.MeshStandardMaterial({ roughness: 1.0, metalness: 1.0, vertexColors: true, side: THREE.DoubleSide });
+        pavMat.map = prep(tl.load(texBase + 'campus_atlas_c.webp'), true);
+        pavMat.normalMap = prep(tl.load(texBase + 'campus_atlas_n.webp'), false);
+        pavMat.normalScale = new THREE.Vector2(0.85, 0.85);
+        const mr = prep(tl.load(texBase + 'campus_atlas_mr.webp'), false);
+        pavMat.roughnessMap = mr;
+        pavMat.metalnessMap = mr;
+
+        const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+        loader.load(
+          assetBase + 'models/s3/s3_park_pavilion_set.glb',
+          (gltf) => {
+            gltf.scene.updateMatrixWorld(true);
+            gltf.scene.traverse((o) => {
+              if (!o.isMesh) return;
+              const prev = o.material;
+              o.material = pavMat;
+              o.castShadow = true;
+              o.receiveShadow = true;
+              if (prev && prev !== pavMat && typeof prev.dispose === 'function') prev.dispose();
+            });
+            const box = new THREE.Box3().setFromObject(gltf.scene);
+            const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+            pavProto = { scene: gltf.scene, minY };
+            resolve(pavProto);
+          },
+          undefined,
+          (err) => { console.warn('[v10courtyard] pavilion glb', err); resolve(null); }
+        );
+      } catch (e) {
+        console.warn('[v10courtyard] pavilion init', e);
+        resolve(null);
+      }
+    });
+    return pavProtoP;
+  }
+
   function publishStats() {
-    let trees = 0, shrubs = 0, lamps = 0, paths = 0;
+    let trees = 0, shrubs = 0, lamps = 0, paths = 0, hedges = 0, lawns = 0, pavilions = 0;
     for (const r of mounted.values()) {
       trees += r.data.trees?.length || 0;
       shrubs += r.data.shrubs?.length || 0;
       lamps += r.data.lamps?.length || 0;
       paths += r.data.paths?.length || 0;
+      hedges += r.data.hedges?.length || 0;
+      lawns += r.data.lawns?.length || 0;
+      if (r.data.pavilion) pavilions++;
     }
     if (typeof window !== 'undefined') {
       window.__v10YardStats = {
@@ -370,6 +538,9 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
         shrubs,
         lamps,
         paths,
+        hedges,
+        lawns,
+        pavilions,
       };
     }
   }
@@ -386,10 +557,8 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
         .catch((e) => console.warn('[v10courtyard] pack fetch', e))
     : Promise.resolve();
 
-  function populateTrees(rec, sampleGround) {
-    for (const ref of rec.treeRefs) {
-      ref.userData?.veg2Release?.();
-    }
+  async function populateTrees(rec, sampleGround) {
+    for (const ref of rec.treeRefs) ref.userData?.veg2Release?.();
     rec.treeRefs = [];
     if (!camera || !renderer || !rec.data.trees?.length) return;
     const bySp = new Map();
@@ -402,15 +571,19 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       bySp.get(sp).push([wx, gy, wz, detYaw(i + 17 + dx * 0.13 + dz * 0.07), sc]);
     }
     for (const [spIdx, pts] of bySp.entries()) {
+      if (disposed || !mounted.has(rec.comm.id)) return;
       const tH = TREE_TARGET_H[spIdx] || 9.0;
       try {
         const entry = cityPool7(spIdx, { renderer, camera, scene, targetH: tH });
-        if (!entry) continue;
-        const ref = entry.pool.cell(`v10y_${rec.comm.id}_${spIdx}`, pts, entry.scaleMul);
-        rec.treeRefs.push(ref);
+        if (entry) {
+          const ref = entry.pool.cell(`v10y_${rec.comm.id}_${spIdx}`, pts, entry.scaleMul);
+          rec.treeRefs.push(ref);
+        }
       } catch (e) {
         console.warn('[v10courtyard] tree pool', spIdx, e);
       }
+      // Yield between species so runtime impostor baking never starves the main thread
+      await new Promise((r) => setTimeout(r, 0));
     }
   }
 
@@ -433,12 +606,11 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     for (const [kd, pts] of byKind.entries()) {
       const kind = SHRUB_KINDS[kd] || 'daye_huangyang';
       try {
-        const sg = await ballGroup(kind, pts, camera, { mul: 0.92, maxNear: 40 });
+        const sg = await ballGroup(kind, pts, camera, { mul: 0.92, maxNear: 28 });
         if (disposed || !mounted.has(rec.comm.id)) {
           sg.userData?.veg2Release?.();
           continue;
         }
-        // ballGroup places in world coordinates; counteract rec.group.position
         sg.position.set(-rec.comm.cx, 0, -rec.comm.cz);
         rec.group.add(sg);
         rec.shrubGroups.push(sg);
@@ -446,6 +618,38 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
         console.warn('[v10courtyard] shrub group', kind, e);
       }
     }
+  }
+
+  async function populateHedges(rec, sampleGround) {
+    const segs = rec.data.hedges || [];
+    if (!segs.length) return;
+    const ctrl = await ensureHedgeCtrl();
+    if (!ctrl || disposed || !mounted.has(rec.comm.id)) return;
+    const rows = [];
+    for (const [ax, az, bx, bz] of segs) {
+      const wax = rec.comm.cx + ax, waz = rec.comm.cz + az;
+      const wbx = rec.comm.cx + bx, wbz = rec.comm.cz + bz;
+      rows.push([wax, sampleGround(wax, waz), waz, wbx, sampleGround(wbx, wbz), wbz]);
+    }
+    ctrl.add(rec.comm.id, rows);
+  }
+
+  async function populatePavilion(rec, sampleGround) {
+    if (rec.pavObj) {
+      rec.group.remove(rec.pavObj);
+      rec.pavObj = null;
+    }
+    if (!rec.data.pavilion) return;
+    const proto = await ensurePavilionProto();
+    if (!proto || disposed || !mounted.has(rec.comm.id)) return;
+    const [dx, dz, yaw] = rec.data.pavilion;
+    const gy = sampleGround(rec.comm.cx + dx, rec.comm.cz + dz);
+    const inst = proto.scene.clone(true);
+    inst.name = `v10_pavilion_${rec.comm.id}`;
+    inst.position.set(dx, gy + 0.09 - proto.minY, dz);
+    inst.rotation.y = yaw || 0;
+    rec.group.add(inst);
+    rec.pavObj = inst;
   }
 
   function rebuildStaticMeshes(rec, sampleGround) {
@@ -460,7 +664,22 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     rec.staticGrp = sg;
     rec.group.add(sg);
 
-    // 1) Central plaza + optional mirror pool + coping
+    // 0) Feathered courtyard green-belt lawn pads (below walkways & light pools)
+    if (rec.data.lawns?.length) {
+      const lg = buildLawnsGeometry(rec.comm, rec.data.lawns, sampleGround);
+      if (lg.attributes.position.count > 0) {
+        const lm = new THREE.Mesh(lg, lawnMat);
+        lm.receiveShadow = true;
+        lm.castShadow = false;
+        lm.renderOrder = 0;
+        lm.name = `v10_lawns_${rec.comm.id}`;
+        sg.add(lm);
+      } else {
+        lg.dispose();
+      }
+    }
+
+    // 1) Central granite plaza + optional mirror pool + coping
     if (rec.data.plaza) {
       const pg = buildPlazaGeometry(rec.comm, rec.data.plaza, sampleGround);
       const pm = new THREE.Mesh(pg, plazaMat);
@@ -482,7 +701,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       }
     }
 
-    // 2) Walkways ribbon
+    // 2) Slate-asphalt walkways ribbon with stone curbs
     if (rec.data.paths?.length) {
       const wg = buildWalkwaysGeometry(rec.comm, rec.data.paths, sampleGround);
       if (wg.attributes.position.count > 0) {
@@ -496,7 +715,34 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       }
     }
 
-    // 3) Bollard night lamps (instanced body + warm emissive head) + lightpool.js registration (once)
+    // 3) Clipped hedge core boxes (visible at mid/aerial range; leaf sprigs layer on ≤ 55m)
+    const hedges = rec.data.hedges || [];
+    if (hedges.length) {
+      const imH = new THREE.InstancedMesh(hedgeCoreGeo, hedgeCoreMat, hedges.length);
+      imH.castShadow = true;
+      imH.receiveShadow = true;
+      const mat4 = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      const up = new THREE.Vector3(0, 1, 0);
+      const p = new THREE.Vector3();
+      const s = new THREE.Vector3();
+      for (let i = 0; i < hedges.length; i++) {
+        const [ax, az, bx, bz] = hedges[i];
+        const mx = (ax + bx) * 0.5;
+        const mz = (az + bz) * 0.5;
+        const len = Math.max(1.0, Math.hypot(bx - ax, bz - az));
+        const yaw = Math.atan2(-(bz - az), bx - ax);
+        const gy = sampleGround(rec.comm.cx + mx, rec.comm.cz + mz);
+        q.setFromAxisAngle(up, yaw);
+        mat4.compose(p.set(mx, gy, mz), q, s.set(len, 1, 1));
+        imH.setMatrixAt(i, mat4);
+      }
+      imH.instanceMatrix.needsUpdate = true;
+      imH.name = `v10_hedge_cores_${rec.comm.id}`;
+      sg.add(imH);
+    }
+
+    // 4) Bollard night lamps (instanced body + warm emissive head) + warmer/wider lightpool.js registration (once)
     const lamps = rec.data.lamps || [];
     if (lamps.length) {
       const imBody = new THREE.InstancedMesh(bollardBodyGeo, bollardBodyMat, lamps.length);
@@ -516,7 +762,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
         imBody.setMatrixAt(i, mat4);
         imHead.setMatrixAt(i, mat4);
         if (registerNow) {
-          addLampPool(wx, gy, wz, yaw || 0, { reach: 0, h: 3.4, k: 1.05, warm: true });
+          addLampPool(wx, gy, wz, yaw || 0, { reach: 0, h: 5.4, k: 1.65, warm: true });
         }
       }
       if (registerNow) registeredLampComms.add(rec.comm.id);
@@ -539,8 +785,21 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     return s;
   }
 
+  function makeFastGround(sampleGround) {
+    const cache = new Map();
+    return (wx, wz) => {
+      const qx = Math.round(wx * 0.25) * 4;
+      const qz = Math.round(wz * 0.25) * 4;
+      const k = `${qx},${qz}`;
+      if (cache.has(k)) return cache.get(k);
+      const y = sampleGround(qx, qz);
+      cache.set(k, y);
+      return y;
+    };
+  }
+
   async function mount(comm, sampleGround) {
-    if (!enabled || disposed) return;
+    if (!enabled || disposed || mounted.has(comm.id)) return;
     await packPromise;
     if (disposed || mounted.has(comm.id)) return;
     const data = byId.get(comm.id);
@@ -551,12 +810,17 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     grp.position.set(comm.cx, 0, comm.cz);
     root.add(grp);
 
-    const rec = { comm, data, group: grp, staticGrp: null, treeRefs: [], shrubGroups: [], lastSig: groundSig(comm, data, sampleGround) };
+    const fg = makeFastGround(sampleGround);
+    const rec = { comm, data, group: grp, staticGrp: null, pavObj: null, treeRefs: [], shrubGroups: [], lastSig: groundSig(comm, data, fg), lastSyncMs: Date.now() };
     mounted.set(comm.id, rec);
 
-    rebuildStaticMeshes(rec, sampleGround);
-    populateTrees(rec, sampleGround);
-    await populateShrubs(rec, sampleGround);
+    rebuildStaticMeshes(rec, fg);
+    await Promise.all([
+      populateTrees(rec, fg),
+      populateShrubs(rec, fg),
+      populateHedges(rec, fg),
+      populatePavilion(rec, fg),
+    ]);
     publishStats();
   }
 
@@ -570,6 +834,11 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       rec.group.remove(sg);
     }
     rec.shrubGroups = [];
+    if (hedgeCtrl) hedgeCtrl.remove(commId);
+    if (rec.pavObj) {
+      rec.group.remove(rec.pavObj);
+      rec.pavObj = null;
+    }
     if (rec.staticGrp) {
       rec.staticGrp.traverse((o) => {
         if (o.isMesh && o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
@@ -582,13 +851,20 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
 
   function syncHeights(sampleGround) {
     if (!enabled || disposed) return;
+    const now = Date.now();
+    let fg = null;
     for (const rec of mounted.values()) {
-      const sig = groundSig(rec.comm, rec.data, sampleGround);
-      if (Math.abs(sig - rec.lastSig) <= 0.25) continue;
+      if (now - (rec.lastSyncMs || 0) < 1500) continue;
+      if (!fg) fg = makeFastGround(sampleGround);
+      const sig = groundSig(rec.comm, rec.data, fg);
+      if (Math.abs(sig - rec.lastSig) <= 0.6) continue;
       rec.lastSig = sig;
-      rebuildStaticMeshes(rec, sampleGround);
-      populateTrees(rec, sampleGround);
-      populateShrubs(rec, sampleGround);
+      rec.lastSyncMs = now;
+      rebuildStaticMeshes(rec, fg);
+      populateTrees(rec, fg);
+      populateShrubs(rec, fg);
+      populateHedges(rec, fg);
+      populatePavilion(rec, fg);
     }
   }
 
@@ -597,7 +873,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     const n = Math.max(0, Math.min(1, Number.isFinite(night) ? night : 0));
     if (Math.abs(n - lastNight) > 0.005) {
       lastNight = n;
-      bollardHeadMat.emissiveIntensity = n > 0.01 ? Math.pow(n, 0.7) * 3.0 : 0.0;
+      bollardHeadMat.emissiveIntensity = n > 0.01 ? Math.pow(n, 0.65) * 3.6 : 0.0;
     }
   }
 
@@ -608,14 +884,24 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     parent.remove(root);
     plazaTex?.dispose?.();
     walkTex?.dispose?.();
+    lawnTex?.dispose?.();
     plazaMat.dispose();
     walkMat.dispose();
+    lawnMat.dispose();
     copingMat.dispose();
     waterMat.dispose();
+    hedgeCoreGeo.dispose();
+    hedgeCoreMat.dispose();
     bollardBodyGeo.dispose();
     bollardHeadGeo.dispose();
     bollardBodyMat.dispose();
     bollardHeadMat.dispose();
+    if (pavMat) {
+      pavMat.map?.dispose?.();
+      pavMat.normalMap?.dispose?.();
+      pavMat.roughnessMap?.dispose?.();
+      pavMat.dispose?.();
+    }
   }
 
   publishStats();

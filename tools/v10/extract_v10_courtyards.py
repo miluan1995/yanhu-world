@@ -143,6 +143,15 @@ def find_free_plaza(raw_cx: float, raw_cz: float, bldgs: list[dict], pad: float 
             z += step
         x += step
 
+    # Dense compact clusters fallback: also accept candidates in outer ring around buildings
+    if not candidates or all(pt_hits_bldg(cx, cz, bldgs, pad + 3.0) for cx, cz in candidates):
+        cx_avg = sum(b["dx"] for b in bldgs) / max(1, len(bldgs))
+        cz_avg = sum(b["dz"] for b in bldgs) / max(1, len(bldgs))
+        for r in (20.0, 35.0, 55.0):
+            for ang in range(0, 360, 30):
+                ra = math.radians(ang)
+                candidates.append((cx_avg + math.cos(ra) * r, cz_avg + math.sin(ra) * r))
+
     best = None
     best_score = -1.0
     for cx, cz in candidates:
@@ -173,8 +182,31 @@ def find_free_plaza(raw_cx: float, raw_cz: float, bldgs: list[dict], pad: float 
                     best = (cx, cz, hx, hz)
 
     if best is None:
-        # Fallback tiny open spot at estate centroid
-        best = (round(raw_cx, 1), round(raw_cz, 1), 10.0, 10.0)
+        # Second pass: accept smaller pocket plaza (hx/hz >= 5.0m) guaranteed collision-free
+        for cx, cz in candidates:
+            if pt_hits_bldg(cx, cz, bldgs, pad + 3.0):
+                continue
+            lo, hi = 4.0, 9.5
+            best_s = 0.0
+            for _ in range(8):
+                mid = (lo + hi) * 0.5
+                if not rect_overlaps_bldg(cx, cz, mid, mid, bldgs, 0.8):
+                    best_s = mid
+                    lo = mid
+                else:
+                    hi = mid
+            if best_s >= 4.5:
+                area = (2.0 * best_s) ** 2
+                dist = math.hypot(cx - raw_cx, cz - raw_cz)
+                score = area * (1.0 / (1.0 + dist / 85.0))
+                if score > best_score:
+                    best_score = score
+                    best = (cx, cz, best_s, best_s)
+    if best is None:
+        # Dense compact cluster fallback: tiny collision-free node outside south edge
+        cx_avg = sum(b["dx"] for b in bldgs) / max(1, len(bldgs))
+        cz_max = max(b["dz"] + b["hz"] for b in bldgs)
+        best = (round(cx_avg, 1), round(cz_max + 8.5, 1), 6.0, 6.0)
 
     cx, cz, hx, hz = [round(v, 1) for v in best]
     water = None
@@ -332,7 +364,7 @@ def build_walkways(plaza: dict, bldgs: list[dict], cell: float = 4.0) -> list[di
         # Find nearest existing spine node
         best_goal = min(spine_nodes, key=lambda c: abs(c[0] - sn[0]) + abs(c[1] - sn[1]))
         dist_m = (abs(best_goal[0] - sn[0]) + abs(best_goal[1] - sn[1])) * cell
-        if dist_m <= 5.0:
+        if dist_m <= 5.0 or dist_m > 65.0:
             continue
         route = astar(sn, best_goal, spine_nodes)
         if len(route) >= 2:
@@ -365,6 +397,118 @@ def thin_points(cands: list[tuple[float, float, float]], min_dist: float, cap: i
             if len(out) >= cap:
                 break
     return out
+
+
+def build_hedges(plaza: dict, paths: list[dict], bldgs: list[dict]) -> list[list[float]]:
+    """Build 4-12m clipped hedge segments around plaza edges (leaving 6m walkway openings) and main spines."""
+    segs: list[list[float]] = []
+    px, pz, phx, phz = plaza["cx"], plaza["cz"], plaza["hx"], plaza["hz"]
+    off = 0.9
+    gap = 3.6  # half-opening = 3.6m -> 7.2m wide entrance
+    # North & south plaza borders
+    for side_z in (pz - phz - off, pz + phz + off):
+        if phx > gap + 4.0:
+            segs.append([px - phx + 1.0, side_z, px - gap, side_z])
+            segs.append([px + gap, side_z, px + phx - 1.0, side_z])
+    # West & east plaza borders
+    for side_x in (px - phx - off, px + phx + off):
+        if phz > gap + 4.0:
+            segs.append([side_x, pz - phz + 1.0, side_x, pz - gap])
+            segs.append([side_x, pz + gap, side_x, pz + phz - 1.0])
+
+    # Filter out any segment whose samples hit buildings or main walkways
+    out: list[list[float]] = []
+    def seg_clear(ax: float, az: float, bx: float, bz: float) -> bool:
+        L = math.hypot(bx - ax, bz - az)
+        if L < 3.5:
+            return False
+        n = max(2, int(math.ceil(L / 2.5)))
+        for k in range(n + 1):
+            t = k / n
+            x = ax + (bx - ax) * t
+            z = az + (bz - az) * t
+            if pt_hits_bldg(x, z, bldgs, 1.8):
+                return False
+        return True
+
+    for s in segs:
+        if seg_clear(*s):
+            out.append([round(v, 1) for v in s])
+
+    # Add selective hedge strips along main w>=3.8 walkways
+    for p in paths:
+        if p["w"] < 3.8:
+            continue
+        pts = p["pts"]
+        for i in range(len(pts) - 1):
+            ax, az = pts[i]
+            bx, bz = pts[i + 1]
+            L = math.hypot(bx - ax, bz - az)
+            if L < 14.0:
+                continue
+            ux, uz = (bx - ax) / L, (bz - az) / L
+            nx_, nz_ = -uz, ux
+            side = 1.0 if ((i + int(ax)) % 2 == 0) else -1.0
+            # Inset 3.5m from endpoints to leave walkway intersections clear
+            d_off = p["w"] * 0.5 + 0.85
+            s_len = min(12.0, L - 7.0)
+            if s_len < 4.5:
+                continue
+            mid = L * 0.5
+            sx = ax + ux * (mid - s_len * 0.5) + nx_ * side * d_off
+            sz = az + uz * (mid - s_len * 0.5) + nz_ * side * d_off
+            ex = ax + ux * (mid + s_len * 0.5) + nx_ * side * d_off
+            ez = az + uz * (mid + s_len * 0.5) + nz_ * side * d_off
+            if not pt_in_rect((sx + ex) * 0.5, (sz + ez) * 0.5, px, pz, phx + 1.0, phz + 1.0):
+                if seg_clear(sx, sz, ex, ez):
+                    out.append([round(sx, 1), round(sz, 1), round(ex, 1), round(ez, 1)])
+            if len(out) >= 32:
+                return out
+    return out[:32]
+
+
+def build_lawns(plaza: dict, trees: list[tuple[float, float, float]], bldgs: list[dict], max_count: int) -> list[list[float]]:
+    """Generate 4-14 soft green-island turf pads under open courtyard tree pockets."""
+    lawns: list[list[float]] = []
+    px, pz, phx, phz = plaza["cx"], plaza["cz"], plaza["hx"], plaza["hz"]
+    # Sort candidate tree centers deterministically
+    cands = [(x, z) for x, z, _ in trees]
+    for cx, cz in cands:
+        if len(lawns) >= max_count:
+            break
+        if pt_in_rect(cx, cz, px, pz, phx + 5.0, phz + 5.0):
+            continue
+        if any(math.hypot(cx - lx, cz - lz) < 20.0 for lx, lz, _, _ in lawns):
+            continue
+        # Grow rectangle up to 16m half-extent clear of buildings
+        best = None
+        for size in (16.0, 13.0, 10.5, 8.0, 6.2):
+            if (not rect_overlaps_bldg(cx, cz, size, size * 0.85, bldgs, 1.2)
+                    and not (abs(cx - px) < phx + size + 1.0 and abs(cz - pz) < phz + size * 0.85 + 1.0)):
+                best = (round(cx, 1), round(cz, 1), round(size, 1), round(size * 0.85, 1))
+                break
+        if best:
+            lawns.append(list(best))
+    return lawns
+
+
+def pick_pavilion(plaza: dict, bldgs: list[dict]) -> list[float] | None:
+    """Place 1 Chinese courtyard pavilion slot at a clear corner of large plazas (hx>=14, hz>=14)."""
+    if plaza["hx"] < 14.0 or plaza["hz"] < 14.0 or not plaza.get("water"):
+        return None
+    px, pz, phx, phz = plaza["cx"], plaza["cz"], plaza["hx"], plaza["hz"]
+    _, _, wx, wz = plaza["water"]
+    # Prefer corners outside water coping
+    corners = [
+        (px + (wx + phx) * 0.5, pz - (wz + phz) * 0.5, 0.0),
+        (px - (wx + phx) * 0.5, pz - (wz + phz) * 0.5, math.pi * 0.5),
+        (px + (wx + phx) * 0.5, pz + (wz + phz) * 0.5, -math.pi * 0.5),
+        (px - (wx + phx) * 0.5, pz + (wz + phz) * 0.5, math.pi),
+    ]
+    for cx, cz, yaw in corners:
+        if not pt_hits_bldg(cx, cz, bldgs, 4.2):
+            return [round(cx, 1), round(cz, 1), round(yaw, 2)]
+    return None
 
 
 def extract_community(comm: dict, blend_path: str) -> dict:
@@ -424,22 +568,48 @@ def extract_community(comm: dict, blend_path: str) -> dict:
         and not pt_near_paths(x, z, paths, 1.9)
     ]
 
-    area_factor = max(0.5, min(1.6, len(bldgs) / 30.0))
-    tree_cap = int(max(35, min(105, round(65 * area_factor))))
-    shrub_cap = int(max(25, min(75, round(48 * area_factor))))
-    thinned_trees = thin_points(filt_trees, min_dist=9.0, cap=tree_cap)
-    thinned_shrubs = thin_points(filt_shrubs, min_dist=4.2, cap=shrub_cap)
+    area_factor = max(0.65, min(1.85, len(bldgs) / 28.0))
+    tree_cap = int(max(65, min(175, round(105 * area_factor))))
+    shrub_cap = int(max(45, min(110, round(72 * area_factor))))
+    thinned_trees = thin_points(filt_trees, min_dist=6.0, cap=tree_cap)
+
+    # Supplement open-courtyard trees deterministically if raw filtered count < 55% of cap
+    if len(thinned_trees) < int(tree_cap * 0.55):
+        xs_b = [b["dx"] for b in bldgs]
+        zs_b = [b["dz"] for b in bldgs]
+        gx0, gx1 = min(xs_b) - 8.0, max(xs_b) + 8.0
+        gz0, gz1 = min(zs_b) - 8.0, max(zs_b) + 8.0
+        extra_cands = []
+        step = 11.0
+        gx = gx0
+        while gx <= gx1:
+            gz = gz0
+            while gz <= gz1:
+                jx = gx + (det_rand(f"{cid}:ex:{gx:.1f}:{gz:.1f}") - 0.5) * 4.5
+                jz = gz + (det_rand(f"{cid}:ez:{gx:.1f}:{gz:.1f}") - 0.5) * 4.5
+                if (not pt_hits_bldg(jx, jz, bldgs, 4.2)
+                        and not pt_in_rect(jx, jz, plaza["cx"], plaza["cz"], plaza["hx"], plaza["hz"], 1.5)
+                        and not pt_near_paths(jx, jz, paths, 3.0)):
+                    sc = 0.88 + det_rand(f"{cid}:es:{gx:.1f}:{gz:.1f}") * 0.32
+                    extra_cands.append((jx, jz, sc))
+                gz += step
+            gx += step
+        extra_cands.sort(key=lambda t: det_rand(f"{cid}:esort:{t[0]:.1f}:{t[1]:.1f}"))
+        combined = thinned_trees + extra_cands
+        thinned_trees = thin_points(combined, min_dist=7.5, cap=tree_cap)
+
+    thinned_shrubs = thin_points(filt_shrubs, min_dist=3.0, cap=shrub_cap)
 
     # Supplement shrubs along plaza border corners if sparse
-    if len(thinned_shrubs) < 20:
+    if len(thinned_shrubs) < 28:
         px, pz, phx, phz = plaza["cx"], plaza["cz"], plaza["hx"], plaza["hz"]
         for sx in (-1, 1):
             for sz in (-1, 1):
-                for off in (1.5, 5.5, 9.5):
+                for off in (1.5, 5.0, 8.5, 12.0):
                     for cx, cz in ((px + sx * (phx - off), pz + sz * (phz - 1.2)), (px + sx * (phx - 1.2), pz + sz * (phz - off))):
                         if not pt_hits_bldg(cx, cz, bldgs, 1.2) and not pt_near_paths(cx, cz, paths, 1.5):
                             thinned_shrubs.append((cx, cz, 0.95))
-        thinned_shrubs = thin_points(thinned_shrubs, min_dist=3.6, cap=shrub_cap)
+        thinned_shrubs = thin_points(thinned_shrubs, min_dist=2.8, cap=shrub_cap)
 
     sp_palette = KIT_TREES.get(kit, [0, 2, 3])
     sh_palette = KIT_SHRUBS.get(kit, [0, 1, 2])
@@ -448,6 +618,29 @@ def extract_community(comm: dict, blend_path: str) -> dict:
         r = det_rand(f"{cid}:tsp:{i}:{x:.1f}:{z:.1f}")
         sp = sp_palette[int(r * len(sp_palette)) % len(sp_palette)]
         trees_out.append([round(x, 1), round(z, 1), sp, round(sc, 2)])
+
+    # Activate 7th veg2 species: weeping willows (sp=5, chuiliu) beside mirror water pools
+    willows_added = 0
+    if plaza.get("water"):
+        wx0, wz0, whx, whz = plaza["water"]
+        for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            lx = wx0 + sx * (whx + 2.2)
+            lz = wz0 + sz * (whz + 2.2)
+            if not pt_hits_bldg(lx, lz, bldgs, 2.5) and not pt_near_paths(lx, lz, paths, 1.8):
+                # Keep clear of pavilion corner if placed
+                trees_out.append([round(lx, 1), round(lz, 1), 5, 0.96])
+                willows_added += 1
+                if willows_added >= 3:
+                    break
+
+    hedges_out = build_hedges(plaza, paths, bldgs)
+    lawn_cap = int(max(4, min(14, round(8 * area_factor))))
+    lawns_out = build_lawns(plaza, thinned_trees, bldgs, max_count=lawn_cap)
+    pavilion_out = pick_pavilion(plaza, bldgs)
+    if pavilion_out:
+        # Remove any willow sitting right on top of the pavilion footprint
+        pvx, pvz = pavilion_out[0], pavilion_out[1]
+        trees_out = [t for t in trees_out if math.hypot(t[0] - pvx, t[1] - pvz) >= 4.2]
 
     shrubs_out = []
     for i, (x, z, sc) in enumerate(thinned_shrubs):
@@ -509,13 +702,16 @@ def extract_community(comm: dict, blend_path: str) -> dict:
     tree_hits = sum(1 for x, z, _, _ in trees_out if pt_hits_bldg(x, z, bldgs, 0.5))
     plaza_hit = rect_overlaps_bldg(plaza["cx"], plaza["cz"], plaza["hx"], plaza["hz"], bldgs, 0.0)
     print(f"[yard] {cid} ({kit}) plaza=({plaza['cx']},{plaza['cz']} {plaza['hx']*2:.0f}x{plaza['hz']*2:.0f} hit={plaza_hit}) "
-          f"water={'Y' if plaza['water'] else 'N'} paths={len(paths)} trees={len(trees_out)}/{len(raw_trees)} (hit={tree_hits}) "
-          f"shrubs={len(shrubs_out)}/{len(raw_shrubs)} lamps={len(lamps_out)}")
+          f"water={'Y' if plaza['water'] else 'N'} pav={'Y' if pavilion_out else 'N'} paths={len(paths)} hedges={len(hedges_out)} lawns={len(lawns_out)} "
+          f"trees={len(trees_out)}/{len(raw_trees)} (hit={tree_hits}) shrubs={len(shrubs_out)}/{len(raw_shrubs)} lamps={len(lamps_out)}")
     return {
         "id": cid,
         "kit": kit,
         "plaza": plaza,
+        "pavilion": pavilion_out,
         "paths": paths,
+        "hedges": hedges_out,
+        "lawns": lawns_out,
         "trees": trees_out,
         "shrubs": shrubs_out,
         "lamps": lamps_out,
