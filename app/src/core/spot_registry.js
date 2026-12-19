@@ -355,6 +355,15 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
         const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
         return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
       };
+      const toW3 = (vi) => {
+        const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
+        return [
+          e[0] * x + e[4] * y + e[8] * z + e[12],
+          e[1] * x + e[5] * y + e[9] * z + e[13],
+          e[2] * x + e[6] * y + e[10] * z + e[14],
+        ];
+      };
+      const isL2Mesh = (o.name || '') === 'city-l2';
       const st = { o, g, posAttr, idx, isUnsignedPos, toW, posChanged: false, idxChanged: false };
       meshStates.push(st);
 
@@ -370,6 +379,24 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
         const i1 = idx ? idx.getX(t + 1) : t + 1;
         const i2 = idx ? idx.getX(t + 2) : t + 2;
         if (i0 === i1 || i1 === i2 || i0 === i2) continue;
+        // city-l2 merges both 50 m LOD2 terrain triangles and building boxes into one mesh;
+        // never collapse large flat horizontal terrain triangles (prevents sky holes under S4/outer clear zones).
+        if (isL2Mesh) {
+          const w0 = toW3(i0), w1 = toW3(i1), w2 = toW3(i2);
+          const ux = w1[0] - w0[0], uy = w1[1] - w0[1], uz = w1[2] - w0[2];
+          const vx = w2[0] - w0[0], vy = w2[1] - w0[1], vz = w2[2] - w0[2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const nLen = Math.hypot(nx, ny, nz);
+          if (nLen > 1e-6) {
+            const absNy = Math.abs(ny) / nLen;
+            const maxEdgeXZ = Math.max(
+              Math.hypot(ux, uz),
+              Math.hypot(w2[0] - w1[0], w2[2] - w1[2]),
+              Math.hypot(vx, vz)
+            );
+            if (absNy > 0.7 && maxEdgeXZ > 36.0) continue;
+          }
+        }
         const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
         const cx = (p0[0] + p1[0] + p2[0]) / 3;
         const cz = (p0[1] + p1[1] + p2[1]) / 3;

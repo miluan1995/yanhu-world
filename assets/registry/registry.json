@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-18 CST",
+  "updated": "2026-12-19",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "83d2168",
@@ -275,8 +275,8 @@
       "lod_m": "ribbon",
       "dims": {
         "w": [
-          2.0,
-          5.0
+          2,
+          5
         ]
       },
       "variants": [
@@ -474,8 +474,8 @@
       "lod_m": "ribbon",
       "dims": {
         "w": [
-          2.0,
-          6.0
+          2,
+          6
         ]
       },
       "variants": [
@@ -541,7 +541,7 @@
       "dims": {
         "w": [
           1.5,
-          6.0
+          6
         ]
       },
       "variants": [
@@ -616,8 +616,8 @@
       "lod_m": "ribbon+cards",
       "dims": {
         "w": [
-          2.0,
-          4.0
+          2,
+          4
         ]
       },
       "variants": [
@@ -1112,7 +1112,7 @@
         2600
       ],
       "dims": {
-        "h": 10.0
+        "h": 10
       },
       "variants": [
         "causeway"
@@ -1263,7 +1263,7 @@
       "dims": {
         "h": [
           6.5,
-          7.0
+          7
         ],
         "arm": [
           7,
@@ -1344,7 +1344,7 @@
         400
       ],
       "dims": {
-        "h": 3.0
+        "h": 3
       },
       "variants": [
         "post"
@@ -1495,7 +1495,7 @@
       "dims": {
         "clr": 5.5,
         "panel": [
-          4.0,
+          4,
           2.2
         ]
       },
@@ -1734,7 +1734,7 @@
         900
       ],
       "dims": {
-        "panel": 2.0,
+        "panel": 2,
         "h": 1.05,
         "bar": 0.13
       },
@@ -1834,7 +1834,7 @@
         400
       ],
       "dims": {
-        "post_sp": 4.0,
+        "post_sp": 4,
         "beam": [
           0.31,
           0.085
@@ -2097,7 +2097,7 @@
       "dims": {
         "h": 1.8,
         "wall": 0.5,
-        "bay": 3.0
+        "bay": 3
       },
       "variants": [
         "brick_iron"
@@ -2251,7 +2251,7 @@
       ],
       "dims": {
         "w": 0.9,
-        "h": 1.0
+        "h": 1
       },
       "variants": [
         "pair_green_grey"
@@ -2331,7 +2331,7 @@
       "dims": {
         "l": [
           1.2,
-          2.0
+          2
         ]
       },
       "variants": [
@@ -2838,7 +2838,7 @@
       ],
       "lod_m": "facade_detail_px",
       "dims": {
-        "sign_h_max": 2.0,
+        "sign_h_max": 2,
         "sign_zone": "一层门楣以上、二层窗下"
       },
       "variants": [
@@ -3387,7 +3387,7 @@
       "dims": {
         "dbh": 0.15,
         "clear_stem": 2.8,
-        "crown": 3.0
+        "crown": 3
       },
       "variants": [
         "young_dbh15",
@@ -3827,7 +3827,7 @@
       "dims": {
         "dbh": 0.1,
         "clear_stem": 2.2,
-        "crown": 3.0,
+        "crown": 3,
         "height": 5.4
       },
       "variants": [
@@ -3928,7 +3928,7 @@
       "dims": {
         "h": [
           0.6,
-          1.0
+          1
         ]
       },
       "variants": [
@@ -4882,9 +4882,9 @@
       ],
       "lod_m": null,
       "dims": {
-        "L": 14.0,
-        "W": 14.0,
-        "H": 24.0
+        "L": 14,
+        "W": 14,
+        "H": 24
       },
       "variants": null,
       "lookdev": {
@@ -11967,7 +11967,7 @@
       "dims": {
         "w": 29.6,
         "h": 9.72,
-        "d": 8.0
+        "d": 8
       },
       "lookdev": {
         "shots": [],
@@ -12037,7 +12037,7 @@
       "textures": [],
       "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
-        "w": 38.0,
+        "w": 38,
         "h": 48.9,
         "d": 22.4
       },
@@ -12109,7 +12109,7 @@
       "textures": [],
       "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
-        "w": 42.0,
+        "w": 42,
         "h": 27.02,
         "d": 20.6
       },
@@ -12181,7 +12181,7 @@
       "textures": [],
       "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
-        "w": 44.0,
+        "w": 44,
         "h": 25.78,
         "d": 26.3
       },
@@ -12325,7 +12325,7 @@
       "textures": [],
       "lod_m": "0..220m LOD0 / 220..950m LOD1 (外圈 2400m 流式加载)",
       "dims": {
-        "w": 32.0,
+        "w": 32,
         "h": 9.37,
         "d": 12.25
       },
@@ -12620,7 +12620,7 @@
       "lod_m": null,
       "dims": {
         "w": 2.65,
-        "h": 1.0,
+        "h": 1,
         "d": 0.48
       },
       "lookdev": {
@@ -13009,7 +13009,7 @@
       "dims": {
         "dbh": 0.15,
         "clear_stem": 2.8,
-        "crown": 3.0
+        "crown": 3
       },
       "variants": [
         "saltlake_guohuai"
@@ -13176,7 +13176,7 @@
           "dbh": 0.11,
           "skirt": 0.5,
           "height": 5.5,
-          "crown": 3.0
+          "crown": 3
         },
         "mature": {
           "dbh": 0.45,
@@ -13360,8 +13360,8 @@
           "dbh": 0.13,
           "branch_point": 2.2,
           "height": 5.5,
-          "crown": 4.0,
-          "curtain_bottom": 1.0
+          "crown": 4,
+          "curtain_bottom": 1
         },
         "mature": {
           "dbh": 0.45,
@@ -13547,7 +13547,7 @@
           "dbh": 0.36,
           "clear_stem": 2.8,
           "height": 13,
-          "crown": 8.0
+          "crown": 8
         }
       },
       "variants": [
@@ -13972,7 +13972,7 @@
       ],
       "dims": {
         "culm_h_m": [
-          1.0,
+          1,
           2.2
         ],
         "culm_d_mm": 6,
@@ -15206,6 +15206,450 @@
         }
       ],
       "next": "完成 RTX 2060 SUPER 实拍审片后待用户批复并入 main"
+    },
+    {
+      "id": "bldg.s4_hr_curtain_tower",
+      "zh": "现代玻璃幕墙超高层 15F（S4自研MIT）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s4-12district-highrises",
+      "commit": "pending",
+      "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s4_highrises/s4_hr_curtain_tower_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s4_highrises/s4_hr_curtain_tower_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s4/build_s4_highrise_models.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s4highrises.js",
+          "functions": [
+            "initS4Highrises"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 1416 tris / 117.0 KB, LOD1 72 tris / 7.1 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误",
+      "tris": {
+        "hi": 1416,
+        "lo": 72,
+        "other": {
+          "bytes_lod0": 119780,
+          "bytes_lod1": 7320
+        }
+      },
+      "draws": "共享 1 份 PBR+Emissive 材质挂于 S4HighrisesRoot（流式 2400m / LOD1 380m / 剔除 2200m）",
+      "textures": [
+        {
+          "file": "app/public/tex/s4_highrise_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 125350
+        },
+        {
+          "file": "app/public/tex/s4_highrise_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 59008
+        },
+        {
+          "file": "app/public/tex/s4_highrise_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 19356
+        },
+        {
+          "file": "app/public/tex/s4_highrise_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 18178
+        }
+      ],
+      "lod_m": [
+        380,
+        2200
+      ],
+      "dims": {
+        "w": 26,
+        "d": 20,
+        "h": 54
+      },
+      "dims_source": "tools/s4/build_s4_highrise_models.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "s4_01_p5_east_curtain_day",
+          "s4_02_p6_north_stonepaint_day",
+          "s4_03_p4_brick_tile_day",
+          "s4_04_p6_night_emissive"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-19 (err=0, failReq=0)",
+        "image": "ws:s4_highrise_before_after/sheet_s4_highrises_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 6000 tris, <= 500 KB, true LOD1, 8/8 qa_check pass）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "pending",
+          "what": "Blender 5.3 确定性生成 curtain_tower LOD0/LOD1 并通过 8/8 qa_check 及 7/7 空间零冲突校验"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 4 组日夜前后对比审片后待用户批复并入 main"
+    },
+    {
+      "id": "bldg.s4_hr_stonepaint_slab",
+      "zh": "2010s 真石漆公建化高层 19F（S4自研MIT）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s4-12district-highrises",
+      "commit": "pending",
+      "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s4_highrises/s4_hr_stonepaint_slab_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s4_highrises/s4_hr_stonepaint_slab_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s4/build_s4_highrise_models.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s4highrises.js",
+          "functions": [
+            "initS4Highrises"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 5648 tris / 473.5 KB, LOD1 228 tris / 20.3 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误",
+      "tris": {
+        "hi": 5648,
+        "lo": 228,
+        "other": {
+          "bytes_lod0": 484864,
+          "bytes_lod1": 20784
+        }
+      },
+      "draws": "共享 1 份 PBR+Emissive 材质挂于 S4HighrisesRoot（流式 2400m / LOD1 380m / 剔除 2200m）",
+      "textures": [
+        {
+          "file": "app/public/tex/s4_highrise_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 125350
+        },
+        {
+          "file": "app/public/tex/s4_highrise_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 59008
+        },
+        {
+          "file": "app/public/tex/s4_highrise_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 19356
+        },
+        {
+          "file": "app/public/tex/s4_highrise_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 18178
+        }
+      ],
+      "lod_m": [
+        380,
+        2200
+      ],
+      "dims": {
+        "w": 28,
+        "d": 16,
+        "h": 60
+      },
+      "dims_source": "tools/s4/build_s4_highrise_models.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "s4_01_p5_east_curtain_day",
+          "s4_02_p6_north_stonepaint_day",
+          "s4_03_p4_brick_tile_day",
+          "s4_04_p6_night_emissive"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-19 (err=0, failReq=0)",
+        "image": "ws:s4_highrise_before_after/sheet_s4_highrises_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 6000 tris, <= 500 KB, true LOD1, 8/8 qa_check pass）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "pending",
+          "what": "Blender 5.3 确定性生成 stonepaint_slab LOD0/LOD1 并通过 8/8 qa_check 及 7/7 空间零冲突校验"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 4 组日夜前后对比审片后待用户批复并入 main"
+    },
+    {
+      "id": "bldg.s4_hr_tile_midrise",
+      "zh": "2000s 瓷砖多层/小高层 12F（S4自研MIT）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s4-12district-highrises",
+      "commit": "pending",
+      "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s4_highrises/s4_hr_tile_midrise_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s4_highrises/s4_hr_tile_midrise_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s4/build_s4_highrise_models.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s4highrises.js",
+          "functions": [
+            "initS4Highrises"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 2520 tris / 212.6 KB, LOD1 104 tris / 9.9 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误",
+      "tris": {
+        "hi": 2520,
+        "lo": 104,
+        "other": {
+          "bytes_lod0": 217684,
+          "bytes_lod1": 10176
+        }
+      },
+      "draws": "共享 1 份 PBR+Emissive 材质挂于 S4HighrisesRoot（流式 2400m / LOD1 380m / 剔除 2200m）",
+      "textures": [
+        {
+          "file": "app/public/tex/s4_highrise_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 125350
+        },
+        {
+          "file": "app/public/tex/s4_highrise_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 59008
+        },
+        {
+          "file": "app/public/tex/s4_highrise_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 19356
+        },
+        {
+          "file": "app/public/tex/s4_highrise_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 18178
+        }
+      ],
+      "lod_m": [
+        380,
+        2200
+      ],
+      "dims": {
+        "w": 24,
+        "d": 15,
+        "h": 36
+      },
+      "dims_source": "tools/s4/build_s4_highrise_models.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "s4_01_p5_east_curtain_day",
+          "s4_02_p6_north_stonepaint_day",
+          "s4_03_p4_brick_tile_day",
+          "s4_04_p6_night_emissive"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-19 (err=0, failReq=0)",
+        "image": "ws:s4_highrise_before_after/sheet_s4_highrises_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 6000 tris, <= 500 KB, true LOD1, 8/8 qa_check pass）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "pending",
+          "what": "Blender 5.3 确定性生成 tile_midrise LOD0/LOD1 并通过 8/8 qa_check 及 7/7 空间零冲突校验"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 4 组日夜前后对比审片后待用户批复并入 main"
+    },
+    {
+      "id": "bldg.s4_hr_civic_brick",
+      "zh": "晋南红砖公建办公楼 8F（S4自研MIT）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/s4-12district-highrises",
+      "commit": "pending",
+      "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/s4_highrises/s4_hr_civic_brick_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s4_highrises/s4_hr_civic_brick_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/s4/build_s4_highrise_models.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/s4highrises.js",
+          "functions": [
+            "initS4Highrises"
+          ]
+        }
+      ],
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 4204 tris / 352.1 KB, LOD1 108 tris / 10.2 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误",
+      "tris": {
+        "hi": 4204,
+        "lo": 108,
+        "other": {
+          "bytes_lod0": 360508,
+          "bytes_lod1": 10468
+        }
+      },
+      "draws": "共享 1 份 PBR+Emissive 材质挂于 S4HighrisesRoot（流式 2400m / LOD1 380m / 剔除 2200m）",
+      "textures": [
+        {
+          "file": "app/public/tex/s4_highrise_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 125350
+        },
+        {
+          "file": "app/public/tex/s4_highrise_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 59008
+        },
+        {
+          "file": "app/public/tex/s4_highrise_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 19356
+        },
+        {
+          "file": "app/public/tex/s4_highrise_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 18178
+        }
+      ],
+      "lod_m": [
+        380,
+        2200
+      ],
+      "dims": {
+        "w": 26,
+        "d": 16,
+        "h": 27
+      },
+      "dims_source": "tools/s4/build_s4_highrise_models.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "s4_01_p5_east_curtain_day",
+          "s4_02_p6_north_stonepaint_day",
+          "s4_03_p4_brick_tile_day",
+          "s4_04_p6_night_emissive"
+        ],
+        "latest_run": "RTX 2060 SUPER 2026-12-19 (err=0, failReq=0)",
+        "image": "ws:s4_highrise_before_after/sheet_s4_highrises_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "MIT Blender 5.3 自研（<= 6000 tris, <= 500 KB, true LOD1, 8/8 qa_check pass）"
+      ],
+      "gaps": [],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "pending",
+          "what": "Blender 5.3 确定性生成 civic_brick LOD0/LOD1 并通过 8/8 qa_check 及 7/7 空间零冲突校验"
+        }
+      ],
+      "next": "完成 RTX 2060 SUPER 4 组日夜前后对比审片后待用户批复并入 main"
     }
   ],
   "withdrawn": [
