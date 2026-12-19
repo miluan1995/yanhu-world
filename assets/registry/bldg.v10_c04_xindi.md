@@ -7,8 +7,8 @@
 | 类别 | 建筑 |
 | 最新版本 | **v3** |
 | 状态 | main 已上线 (`live_main`) |
-| main 上版本 | v2 |
-| 分支 / 提交 | feat/v10-batch29-estates / 85a5734 |
+| main 上版本 | v3 |
+| 分支 / 提交 | main / 85a5734 |
 | 开关 | 默认开 (?v10=0 关; 需 ?sl=1) |
 | 面数 hi / lo | 118748 / 45172 |
 | draws | 共享 1 份 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m） |
@@ -18,7 +18,7 @@
 | 变体 | lod0, lod1 |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | 随 feat/v10-batch29-estates 停在合并门禁待用户拍板上线量化版 |
+| 下一步 | 已随批量 29 小区合入 main 上线（无损浮点 UV 量化版）；待剩余 24 个大型小区上传后继续推进 |
 
 ## 源文件
 - `app/public/models/v10_estates/v10_c04_xindi_lod0.glb` 

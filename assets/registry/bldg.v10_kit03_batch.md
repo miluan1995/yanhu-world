@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 建筑 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | feat/v10-batch29-estates / 85a5734 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 85a5734 |
 | 开关 | 默认开 (?v10=0 关; 需 ?sl=1) |
 | 面数 hi / lo | communities 5, buildings 89, bytes_lod0 9487880, bytes_lod1 3726656 |
 | draws | 按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m） |
@@ -18,7 +18,7 @@
 | 变体 | lod0, lod1 |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | 停在 feat/v10-batch29-estates 合并门禁，待用户目视拍板后合入 main |
+| 下一步 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
 
 ## 源文件
 - `app/public/models/v10_estates/v10_c22_dongjun_lod0.glb` 

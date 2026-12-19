@@ -15697,10 +15697,10 @@
       "category": "建筑",
       "version": "v3",
       "status": "live_main",
-      "branch": "feat/v10-batch29-estates",
+      "branch": "main",
       "commit": "85a5734",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
-      "live_version": "v2",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/v10_estates/v10_c04_xindi_lod0.glb",
@@ -15822,18 +15822,18 @@
           "what": "gltfpack 无损浮点 UV 量化压缩（LOD0 6.35 MB→2.26 MB、LOD1 2.30 MB→0.89 MB，-64%），初夜回归 em=0.989 零回退（线上仍为已合入的 v2 @ 38f5f95）"
         }
       ],
-      "next": "随 feat/v10-batch29-estates 停在合并门禁待用户拍板上线量化版"
+      "next": "已随批量 29 小区合入 main 上线（无损浮点 UV 量化版）；待剩余 24 个大型小区上传后继续推进"
     },
     {
       "id": "bldg.v10_kit01_estates",
       "zh": "V10批量·Kit_01现代公建化4小区（外滩首府等98栋）",
       "category": "建筑",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/v10-batch29-estates",
+      "status": "live_main",
+      "branch": "main",
       "commit": "85a5734",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/v10_estates/v10_c06_waitan_lod0.glb",
@@ -15961,18 +15961,18 @@
           "what": "批量无损量化转换 4 个小区（98 栋），通过 RTX 2060 SUPER 同机位实拍对比"
         }
       ],
-      "next": "停在 feat/v10-batch29-estates 合并门禁，待用户目视拍板后合入 main"
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
     },
     {
       "id": "bldg.v10_kit02_estates",
       "zh": "V10批量·Kit_02新中式禅意3小区（御溪苑等108栋）",
       "category": "建筑",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/v10-batch29-estates",
+      "status": "live_main",
+      "branch": "main",
       "commit": "85a5734",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/v10_estates/v10_c20_yuxi_lod0.glb",
@@ -16092,18 +16092,18 @@
           "what": "批量无损量化转换 3 个小区（108 栋），通过 RTX 2060 SUPER 同机位实拍对比"
         }
       ],
-      "next": "停在 feat/v10-batch29-estates 合并门禁，待用户目视拍板后合入 main"
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
     },
     {
       "id": "bldg.v10_kit03_batch",
       "zh": "V10批量·Kit_03简欧真石漆5小区（东郡/天茂城等89栋）",
       "category": "建筑",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/v10-batch29-estates",
+      "status": "live_main",
+      "branch": "main",
       "commit": "85a5734",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/v10_estates/v10_c22_dongjun_lod0.glb",
@@ -16239,18 +16239,18 @@
           "what": "批量无损量化转换 5 个小区（89 栋），通过 RTX 2060 SUPER 同机位实拍对比"
         }
       ],
-      "next": "停在 feat/v10-batch29-estates 合并门禁，待用户目视拍板后合入 main"
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
     },
     {
       "id": "bldg.v10_kit04_estates",
       "zh": "V10批量·Kit_04现代简约双色7小区（荟萃/现代城等144栋）",
       "category": "建筑",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/v10-batch29-estates",
+      "status": "live_main",
+      "branch": "main",
       "commit": "85a5734",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/v10_estates/v10_c15_huicui_n_lod0.glb",
@@ -16402,18 +16402,18 @@
           "what": "批量无损量化转换 7 个小区（144 栋），通过 RTX 2060 SUPER 同机位实拍对比"
         }
       ],
-      "next": "停在 feat/v10-batch29-estates 合并门禁，待用户目视拍板后合入 main"
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
     },
     {
       "id": "bldg.v10_kit05_estates",
       "zh": "V10批量·Kit_05单位多层6小区（禹都/金地花苑等128栋）",
       "category": "建筑",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/v10-batch29-estates",
+      "status": "live_main",
+      "branch": "main",
       "commit": "85a5734",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/v10_estates/v10_c10_yudu_lod0.glb",
@@ -16557,18 +16557,18 @@
           "what": "批量无损量化转换 6 个小区（128 栋），通过 RTX 2060 SUPER 同机位实拍对比"
         }
       ],
-      "next": "停在 feat/v10-batch29-estates 合并门禁，待用户目视拍板后合入 main"
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
     },
     {
       "id": "bldg.v10_kit06_estates",
       "zh": "V10批量·Kit_06晋南红砖步梯3小区（钟楼/和平/民政67栋）",
       "category": "建筑",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/v10-batch29-estates",
+      "status": "live_main",
+      "branch": "main",
       "commit": "85a5734",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/v10_estates/v10_c17_zhonglou_lod0.glb",
@@ -16688,7 +16688,7 @@
           "what": "批量无损量化转换 3 个小区（67 栋），通过 RTX 2060 SUPER 同机位实拍对比"
         }
       ],
-      "next": "停在 feat/v10-batch29-estates 合并门禁，待用户目视拍板后合入 main"
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
     }
   ],
   "withdrawn": [
