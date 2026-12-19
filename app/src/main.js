@@ -224,24 +224,48 @@ const _v10PackN0 = (_spMain.get('v10') !== '0' && _WANT_SL)
   ? await fetchJSON('v10_estates_pack.json').catch(() => null)
   : null;
 const _v10N0Boxes = [];
+const _v10N0Hulls = [];
+const _convexHull2D = (pts) => {
+  const s = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], hi = [];
+  for (const p of s) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = s.length - 1; i >= 0; i--) { const p = s[i]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+  lo.pop(); hi.pop();
+  return lo.concat(hi);
+};
+const _ptInConvex = (x, z, hull) => {
+  if (hull.length < 3) return false;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i], b = hull[(i + 1) % hull.length];
+    if ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false;
+  }
+  return true;
+};
 if (_v10PackN0 && Array.isArray(_v10PackN0.communities)) {
   for (const comm of _v10PackN0.communities) {
     if (comm.cx < n0Bounds.x0 - 600 || comm.cx > n0Bounds.x1 + 600 || comm.cz < n0Bounds.z0 - 600 || comm.cz > n0Bounds.z1 + 600) continue;
+    const centers = [];
     for (const b of comm.buildings || []) {
       const bx = comm.cx + b.dx, bz = comm.cz + b.dz;
       const hx = (b.hx || 8) + 2.5, hz = (b.hz || 8) + 2.5;
       _v10N0Boxes.push([bx - hx, bx + hx, bz - hz, bz + hz]);
+      centers.push([bx, bz]);
     }
+    if (centers.length >= 4) _v10N0Hulls.push(_convexHull2D(centers));
   }
 }
 const _hitV10N0 = (p) => {
-  if (!_v10N0Boxes.length || !p || p.length < 3) return false;
+  if ((!_v10N0Boxes.length && !_v10N0Hulls.length) || !p || p.length < 3) return false;
   let cx = 0, cz = 0;
   for (const [x, z] of p) { cx += x; cz += z; }
   cx /= p.length; cz /= p.length;
   for (let i = 0; i < _v10N0Boxes.length; i++) {
     const box = _v10N0Boxes[i];
     if (cx >= box[0] && cx <= box[1] && cz >= box[2] && cz <= box[3]) return true;
+  }
+  for (let i = 0; i < _v10N0Hulls.length; i++) {
+    if (_ptInConvex(cx, cz, _v10N0Hulls[i])) return true;
   }
   return false;
 };
