@@ -189,9 +189,24 @@ async function build(scene, { camera, base, mats, renderer = null }) {
   const g2 = mergeGeometries(parts); parts.forEach(g => g.dispose()); g2.computeBoundingSphere();
   const NTL = man.tiles.length, hideMask = new Float32Array(NTL);   // city-2: 72 tiles (rows 8–9 only where there is land)
   const l2Mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
-  l2Mat.onBeforeCompile = (sh) => { sh.uniforms.uHide = { value: hideMask };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTile; uniform float uHide[' + NTL + '];')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nif (uHide[int(aTile + 0.5)] > 0.5) gl_Position = vec4(0.0, 0.0, -2.0, 1.0);'); };
+  const L2WIN = Q.get('cwin') !== '0';
+  l2Mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uHide = { value: hideMask };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aTile; uniform float uHide[' + NTL + '];' + (L2WIN ? '\nvarying vec3 vL2P;' : ''))
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>' + (L2WIN ? '\nvL2P = (modelMatrix * vec4(transformed, 1.0)).xyz;' : ''))
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif (uHide[int(aTile + 0.5)] > 0.5) gl_Position = vec4(0.0, 0.0, -2.0, 1.0);');
+    if (L2WIN) {
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vL2P;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 nW = normalize(cross(dFdx(vL2P), dFdy(vL2P))); vec2 t = normalize(vec2(-nW.z, nW.x) + 1e-5); vec2 g = vec2(dot(vL2P.xz, t) / 3.4, vL2P.y / 3.0);
+        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(nW.y), 0.5);
+        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
+        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`);
+    }
+  };
+  l2Mat.customProgramCacheKey = () => (L2WIN ? 'city-l2-win' : 'city-l2');
   const l2Mesh = new THREE.Mesh(g2, l2Mat); l2Mesh.name = 'city-l2'; l2Mesh.receiveShadow = false; l2Mesh.castShadow = false; root.add(l2Mesh);
   window.__yhRegister?.(l2Mesh);
   // LOD0/LOD1 live on layer 5 only: the main camera (and its shadow pass) sees them, the planar mirror (layer 0) reflects LOD2
@@ -259,7 +274,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
           if (PITS_ON && lod === 0 && pitsReady()) await pitsReady();   // veg-integrate: cityassembler's pit list first (snap trees into pits)
           if (v2m && lod === 0) await v2m;   // v2map: species map + veg2 before the trees are planted
           const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s;
-          if (lod < 2) window.__yhTerrain?.notifyRegionReady?.(`city:${e.t.r}_${e.t.c}:l${lod}`, new Set(['hero_buildings', 'active_player'])); })
+          if (lod < 2) window.__yhTerrain?.notifyRegionReady?.(`city:${e.t.r}_${e.t.c}:l${lod}`, new Set(['hero_buildings', 'active_player', 's4_highrises'])); })
           .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; window.__cityBusy--; }); }
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)

@@ -15,7 +15,8 @@ const N0_BOX = { x0: -819.63, x1: 2461.73, z0: -2297.62, z1: 1694.4 };
 
 test('s4_highrises_pack.json is sanitized, valid, and strictly outer-district', () => {
   const pack = JSON.parse(fs.readFileSync(path.join(PUB_DIR, 'data', 's4_highrises_pack.json'), 'utf8'));
-  assert.ok(Array.isArray(pack.items) && pack.items.length >= 75, `expected >= 75 items, got ${pack.items?.length}`);
+  assert.equal(pack.v, 3, `expected footprint-locked pack v3, got ${pack.v}`);
+  assert.ok(Array.isArray(pack.items) && pack.items.length >= 150, `expected >= 150 real-footprint items, got ${pack.items?.length}`);
   const bannedKeys = new Set(['lat', 'lon', 'latitude', 'longitude', 'name', 'url', 'email', 'phone', 'address']);
   for (const it of pack.items) {
     for (const k of Object.keys(it)) {
@@ -23,13 +24,13 @@ test('s4_highrises_pack.json is sanitized, valid, and strictly outer-district', 
     }
     assert.ok(ARCHS.includes(it.arch), `invalid arch ${it.arch}`);
     assert.ok(Number.isFinite(it.x) && Number.isFinite(it.z) && Number.isFinite(it.rot));
+    assert.ok(it.sx >= 0.55 && it.sx <= 1.80, `${it.id} sx ${it.sx} out of range`);
+    assert.ok(it.sz >= 0.55 && it.sz <= 1.80, `${it.id} sz ${it.sz} out of range`);
+    assert.ok(it.sy >= 0.60 && it.sy <= 1.80, `${it.id} sy ${it.sy} out of range`);
     const inN0 = it.x >= N0_BOX.x0 && it.x <= N0_BOX.x1 && it.z >= N0_BOX.z0 && it.z <= N0_BOX.z1;
     assert.ok(!inN0, `${it.id} inside N0 core box`);
     assert.ok(it.z <= 1450, `${it.id} inside saltlake band`);
   }
-  const p1 = pack.items.filter((i) => i.zone === 'P1').length;
-  const p3 = pack.items.filter((i) => i.zone === 'P3').length;
-  assert.ok(p1 >= 6 && p3 >= 6, `expected augmented P1/P3 >= 6, got P1=${p1}, P3=${p3}`);
 });
 
 test('all 8 S4 GLBs (<= 500 KB) and 4 atlas WebP textures (<= 230 KB total) exist', () => {
@@ -65,6 +66,10 @@ test('s4highrises.js follows repo license/perf invariants and is wired into main
   assert.match(mainSrc, /modules\/s4highrises\.js/);
   assert.match(mainSrc, /S4HighrisesRoot/);
   assert.match(mainSrc, /s4highrises\.update\(dt,\s*window\.__yhNight \|\| 0\)/);
+
+  const citySrc = fs.readFileSync(path.join(APP_DIR, 'src', 'city.js'), 'utf8');
+  assert.ok(citySrc.includes('city-l2-win'), 'city.js l2Mat must add procedural window grid');
+  assert.ok(citySrc.includes("'s4_highrises'"), 'city.js notifyRegionReady must include s4_highrises');
 });
 
 test('clearGenericBoxes preserves 50 m horizontal city-l2 terrain triangles while collapsing vertical walls', async () => {

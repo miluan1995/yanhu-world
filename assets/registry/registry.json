@@ -15211,10 +15211,10 @@
       "id": "bldg.s4_hr_curtain_tower",
       "zh": "现代玻璃幕墙超高层 15F（S4自研MIT）",
       "category": "建筑",
-      "version": "v1",
+      "version": "v3",
       "status": "branch_only",
       "branch": "feat/s4-12district-highrises",
-      "commit": "pending",
+      "commit": "53c1f88+v3",
       "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
       "live_version": null,
       "sources": [
@@ -15235,9 +15235,13 @@
           "functions": [
             "initS4Highrises"
           ]
+        },
+        {
+          "path": "tools/s4/build_s4_from_footprints.py",
+          "functions": []
         }
       ],
-      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 1416 tris / 117.0 KB, LOD1 72 tris / 7.1 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误",
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 1416 tris / 117.0 KB, LOD1 72 tris / 7.1 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误；v3真足迹锁位：本母模 13 栋（全包 165 栋，0.00m 误差，含 city-l2 程序化窗格）",
       "tris": {
         "hi": 1416,
         "lo": 72,
@@ -15293,12 +15297,12 @@
       ],
       "lookdev": {
         "shots": [
-          "s4_01_p5_east_curtain_day",
-          "s4_02_p6_north_stonepaint_day",
-          "s4_03_p4_brick_tile_day",
-          "s4_04_p6_night_emissive"
+          "s4_01_p6_curtain_slab_lod0_day",
+          "s4_02_p5_stonepaint_tile_lod0_day",
+          "s4_03_p4_civic_brick_lod0_day",
+          "s4_04_p6_night_lod0_emissive"
         ],
-        "latest_run": "RTX 2060 SUPER 2026-12-19 (err=0, failReq=0)",
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 (4 pairs, err=0, failReq=0)",
         "image": "ws:s4_highrise_before_after/sheet_s4_highrises_before_after.png"
       },
       "research": null,
@@ -15314,18 +15318,24 @@
           "date": "2026-12-19",
           "commit": "pending",
           "what": "Blender 5.3 确定性生成 curtain_tower LOD0/LOD1 并通过 8/8 qa_check 及 7/7 空间零冲突校验"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-19",
+          "commit": "pending",
+          "what": "替换为真实 OSM/GloBFP 足迹 1:1 锁位包（本类 13 / 全包 165 栋），接入 city-l2 程序化窗格与 region-ready 自动贴地"
         }
       ],
-      "next": "完成 RTX 2060 SUPER 4 组日夜前后对比审片后待用户批复并入 main"
+      "next": "完成 LOD0 完整底图 RTX 2060 SUPER 4 组日夜同机位实拍并等待用户批复并入 main"
     },
     {
       "id": "bldg.s4_hr_stonepaint_slab",
       "zh": "2010s 真石漆公建化高层 19F（S4自研MIT）",
       "category": "建筑",
-      "version": "v1",
+      "version": "v3",
       "status": "branch_only",
       "branch": "feat/s4-12district-highrises",
-      "commit": "pending",
+      "commit": "53c1f88+v3",
       "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
       "live_version": null,
       "sources": [
@@ -15346,9 +15356,13 @@
           "functions": [
             "initS4Highrises"
           ]
+        },
+        {
+          "path": "tools/s4/build_s4_from_footprints.py",
+          "functions": []
         }
       ],
-      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 5648 tris / 473.5 KB, LOD1 228 tris / 20.3 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误",
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 5648 tris / 473.5 KB, LOD1 228 tris / 20.3 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误；v3真足迹锁位：本母模 55 栋（全包 165 栋，0.00m 误差，含 city-l2 程序化窗格）",
       "tris": {
         "hi": 5648,
         "lo": 228,
@@ -15404,12 +15418,12 @@
       ],
       "lookdev": {
         "shots": [
-          "s4_01_p5_east_curtain_day",
-          "s4_02_p6_north_stonepaint_day",
-          "s4_03_p4_brick_tile_day",
-          "s4_04_p6_night_emissive"
+          "s4_01_p6_curtain_slab_lod0_day",
+          "s4_02_p5_stonepaint_tile_lod0_day",
+          "s4_03_p4_civic_brick_lod0_day",
+          "s4_04_p6_night_lod0_emissive"
         ],
-        "latest_run": "RTX 2060 SUPER 2026-12-19 (err=0, failReq=0)",
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 (4 pairs, err=0, failReq=0)",
         "image": "ws:s4_highrise_before_after/sheet_s4_highrises_before_after.png"
       },
       "research": null,
@@ -15425,18 +15439,24 @@
           "date": "2026-12-19",
           "commit": "pending",
           "what": "Blender 5.3 确定性生成 stonepaint_slab LOD0/LOD1 并通过 8/8 qa_check 及 7/7 空间零冲突校验"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-19",
+          "commit": "pending",
+          "what": "替换为真实 OSM/GloBFP 足迹 1:1 锁位包（本类 55 / 全包 165 栋），接入 city-l2 程序化窗格与 region-ready 自动贴地"
         }
       ],
-      "next": "完成 RTX 2060 SUPER 4 组日夜前后对比审片后待用户批复并入 main"
+      "next": "完成 LOD0 完整底图 RTX 2060 SUPER 4 组日夜同机位实拍并等待用户批复并入 main"
     },
     {
       "id": "bldg.s4_hr_tile_midrise",
       "zh": "2000s 瓷砖多层/小高层 12F（S4自研MIT）",
       "category": "建筑",
-      "version": "v1",
+      "version": "v3",
       "status": "branch_only",
       "branch": "feat/s4-12district-highrises",
-      "commit": "pending",
+      "commit": "53c1f88+v3",
       "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
       "live_version": null,
       "sources": [
@@ -15457,9 +15477,13 @@
           "functions": [
             "initS4Highrises"
           ]
+        },
+        {
+          "path": "tools/s4/build_s4_from_footprints.py",
+          "functions": []
         }
       ],
-      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 2520 tris / 212.6 KB, LOD1 104 tris / 9.9 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误",
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 2520 tris / 212.6 KB, LOD1 104 tris / 9.9 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误；v3真足迹锁位：本母模 67 栋（全包 165 栋，0.00m 误差，含 city-l2 程序化窗格）",
       "tris": {
         "hi": 2520,
         "lo": 104,
@@ -15515,12 +15539,12 @@
       ],
       "lookdev": {
         "shots": [
-          "s4_01_p5_east_curtain_day",
-          "s4_02_p6_north_stonepaint_day",
-          "s4_03_p4_brick_tile_day",
-          "s4_04_p6_night_emissive"
+          "s4_01_p6_curtain_slab_lod0_day",
+          "s4_02_p5_stonepaint_tile_lod0_day",
+          "s4_03_p4_civic_brick_lod0_day",
+          "s4_04_p6_night_lod0_emissive"
         ],
-        "latest_run": "RTX 2060 SUPER 2026-12-19 (err=0, failReq=0)",
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 (4 pairs, err=0, failReq=0)",
         "image": "ws:s4_highrise_before_after/sheet_s4_highrises_before_after.png"
       },
       "research": null,
@@ -15536,18 +15560,24 @@
           "date": "2026-12-19",
           "commit": "pending",
           "what": "Blender 5.3 确定性生成 tile_midrise LOD0/LOD1 并通过 8/8 qa_check 及 7/7 空间零冲突校验"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-19",
+          "commit": "pending",
+          "what": "替换为真实 OSM/GloBFP 足迹 1:1 锁位包（本类 67 / 全包 165 栋），接入 city-l2 程序化窗格与 region-ready 自动贴地"
         }
       ],
-      "next": "完成 RTX 2060 SUPER 4 组日夜前后对比审片后待用户批复并入 main"
+      "next": "完成 LOD0 完整底图 RTX 2060 SUPER 4 组日夜同机位实拍并等待用户批复并入 main"
     },
     {
       "id": "bldg.s4_hr_civic_brick",
       "zh": "晋南红砖公建办公楼 8F（S4自研MIT）",
       "category": "建筑",
-      "version": "v1",
+      "version": "v3",
       "status": "branch_only",
       "branch": "feat/s4-12district-highrises",
-      "commit": "pending",
+      "commit": "53c1f88+v3",
       "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
       "live_version": null,
       "sources": [
@@ -15568,9 +15598,13 @@
           "functions": [
             "initS4Highrises"
           ]
+        },
+        {
+          "path": "tools/s4/build_s4_from_footprints.py",
+          "functions": []
         }
       ],
-      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 4204 tris / 352.1 KB, LOD1 108 tris / 10.2 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误",
+      "impl_note": "Blender 5.3 纯程序化自研 MIT 高层母模 (LOD0 4204 tris / 352.1 KB, LOD1 108 tris / 10.2 KB)，含 2.5m 地下埋深裙边 (grade y=0)、4 层顶点色做旧、真退进窗洞/阳台/屋顶 MEP，共享 s4_highrise_{c,n,mr,e}.webp 夜间内景发光图集，8/8 qa_check 零错误；v3真足迹锁位：本母模 30 栋（全包 165 栋，0.00m 误差，含 city-l2 程序化窗格）",
       "tris": {
         "hi": 4204,
         "lo": 108,
@@ -15626,12 +15660,12 @@
       ],
       "lookdev": {
         "shots": [
-          "s4_01_p5_east_curtain_day",
-          "s4_02_p6_north_stonepaint_day",
-          "s4_03_p4_brick_tile_day",
-          "s4_04_p6_night_emissive"
+          "s4_01_p6_curtain_slab_lod0_day",
+          "s4_02_p5_stonepaint_tile_lod0_day",
+          "s4_03_p4_civic_brick_lod0_day",
+          "s4_04_p6_night_lod0_emissive"
         ],
-        "latest_run": "RTX 2060 SUPER 2026-12-19 (err=0, failReq=0)",
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 (4 pairs, err=0, failReq=0)",
         "image": "ws:s4_highrise_before_after/sheet_s4_highrises_before_after.png"
       },
       "research": null,
@@ -15647,9 +15681,15 @@
           "date": "2026-12-19",
           "commit": "pending",
           "what": "Blender 5.3 确定性生成 civic_brick LOD0/LOD1 并通过 8/8 qa_check 及 7/7 空间零冲突校验"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-19",
+          "commit": "pending",
+          "what": "替换为真实 OSM/GloBFP 足迹 1:1 锁位包（本类 30 / 全包 165 栋），接入 city-l2 程序化窗格与 region-ready 自动贴地"
         }
       ],
-      "next": "完成 RTX 2060 SUPER 4 组日夜前后对比审片后待用户批复并入 main"
+      "next": "完成 LOD0 完整底图 RTX 2060 SUPER 4 组日夜同机位实拍并等待用户批复并入 main"
     }
   ],
   "withdrawn": [
