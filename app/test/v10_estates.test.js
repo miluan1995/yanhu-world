@@ -7,37 +7,89 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(__dirname, '..');
 
-test('v10_estates_pack.json: valid sanitized pilot schema and S4 deduplication IDs', () => {
+test('v10_estates_pack.json: valid sanitized 29-community schema and S4 deduplication IDs', () => {
   const packPath = path.join(APP, 'public/data/v10_estates_pack.json');
   const raw = fs.readFileSync(packPath, 'utf8');
   assert.doesNotMatch(raw, /[\u4e00-\u9fff]/, 'pack must not contain Chinese names/PII');
   assert.doesNotMatch(raw, /"(lat|lon|lng|latitude|longitude)"/i, 'pack must not contain lat/lon');
   const pack = JSON.parse(raw);
   assert.equal(pack.v, 1);
-  assert.ok(Array.isArray(pack.communities) && pack.communities.length >= 1);
+  assert.ok(Array.isArray(pack.communities), 'communities must be array');
+  assert.equal(pack.communities.length, 29, `expected 29 communities, got ${pack.communities.length}`);
+  const totalBldgs = pack.communities.reduce((s, c) => s + (c.buildings?.length || 0), 0);
+  assert.equal(totalBldgs, 658, `expected 658 buildings, got ${totalBldgs}`);
+
+  const allExcl = new Set();
+  for (const c of pack.communities) {
+    assert.match(c.kit, /^kit0[1-6]$/, `unexpected kit ${c.kit} on ${c.id}`);
+    for (const s of c.excludeS4 || []) allExcl.add(s);
+  }
+  for (const sid of ['s4hr-040', 's4hr-041', 's4hr-042', 's4hr-044', 's4hr-064']) {
+    assert.ok(allExcl.has(sid), `missing expected S4 deduplication id ${sid}`);
+  }
   const c04 = pack.communities.find((c) => c.id === 'v10c04');
-  assert.ok(c04, 'missing pilot v10c04');
-  assert.equal(c04.kit, 'kit03');
-  assert.equal(c04.buildings.length, 24);
-  assert.ok(c04.excludeS4.includes('s4hr-044'));
-  assert.ok(c04.excludeS4.includes('s4hr-064'));
+  assert.ok(c04 && c04.kit === 'kit03' && c04.buildings.length === 24);
 });
 
-test('v10_estates pilot GLBs and Kit03 PBR+Emissive WebPs exist within budgets', () => {
-  const lod0 = path.join(APP, 'public/models/v10_estates/v10_c04_xindi_lod0.glb');
-  const lod1 = path.join(APP, 'public/models/v10_estates/v10_c04_xindi_lod1.glb');
-  for (const [p, maxBytes] of [[lod0, 7_000_000], [lod1, 2_600_000]]) {
-    const buf = fs.readFileSync(p);
-    assert.equal(buf.toString('ascii', 0, 4), 'glTF', `${path.basename(p)} bad glTF magic`);
-    assert.ok(buf.length > 10_000 && buf.length <= maxBytes, `${path.basename(p)} size ${buf.length} exceeds budget ${maxBytes}`);
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+test('v10_estates all 58 quantized GLBs and 24 Kit01-06 PBR+Emissive WebPs exist within budgets and preserve full 4x4 atlas UVs', async () => {
+  await MeshoptDecoder.ready;
+  const pack = JSON.parse(fs.readFileSync(path.join(APP, 'public/data/v10_estates_pack.json'), 'utf8'));
+  let totalGlbBytes = 0;
+  for (const c of pack.communities) {
+    for (const [rel, maxBytes] of [[c.lod0, 8_000_000], [c.lod1, 4_000_000]]) {
+      const p = path.join(APP, 'public', rel);
+      assert.ok(fs.existsSync(p), `missing GLB ${rel}`);
+      const buf = fs.readFileSync(p);
+      assert.equal(buf.toString('ascii', 0, 4), 'glTF', `${path.basename(p)} bad glTF magic`);
+      assert.ok(buf.length > 1024 && buf.length <= maxBytes, `${path.basename(p)} size ${buf.length} exceeds ${maxBytes}`);
+      totalGlbBytes += buf.length;
+
+      // Guard against gltfpack -vt 12 shrinking TEXCOORD_0 into cell (0,0) when placeholder mat has no texture
+      const jlen = buf.readUInt32LE(12);
+      const j = JSON.parse(buf.slice(20, 20 + jlen).toString('utf8'));
+      const bin = buf.subarray(20 + jlen + 8);
+      const accU = j.accessors[j.meshes[0].primitives[0].attributes.TEXCOORD_0];
+      assert.ok(accU, `${path.basename(p)} missing TEXCOORD_0`);
+      assert.equal(accU.componentType, 5126, `${path.basename(p)} TEXCOORD_0 must be FLOAT32 (gltfpack -vtf)`);
+      const bv = j.bufferViews[accU.bufferView];
+      const ext = bv.extensions.EXT_meshopt_compression;
+      const dst = new Uint8Array(ext.count * ext.byteStride);
+      MeshoptDecoder.decodeGltfBuffer(
+        dst,
+        ext.count,
+        ext.byteStride,
+        new Uint8Array(bin.buffer, bin.byteOffset + (ext.byteOffset || 0), ext.byteLength),
+        ext.mode,
+        ext.filter || 'NONE'
+      );
+      const f = new Float32Array(dst.buffer);
+      let maxU = 0;
+      let maxV = 0;
+      const cells = new Set();
+      for (let i = 0; i < accU.count; i++) {
+        const u = f[i * 2];
+        const v = f[i * 2 + 1];
+        if (u > maxU) maxU = u;
+        if (v > maxV) maxV = v;
+        cells.add(`${Math.floor(u * 4)},${Math.floor(v * 4)}`);
+      }
+      assert.ok(maxU >= 0.7 && maxV >= 0.5 && cells.size >= 4, `${path.basename(p)} collapsed UVs: max=(${maxU.toFixed(2)},${maxV.toFixed(2)}) cells=${cells.size}`);
+    }
   }
+  assert.ok(totalGlbBytes <= 120 * 1024 * 1024, `total V10 GLBs exceed 120 MB: ${totalGlbBytes}`);
+
   let texBytes = 0;
-  for (const name of ['v10_kit03_c.webp', 'v10_kit03_n.webp', 'v10_kit03_mr.webp', 'v10_kit03_e.webp']) {
-    const p = path.join(APP, 'public/tex', name);
-    assert.ok(fs.existsSync(p), `missing texture ${name}`);
-    texBytes += fs.statSync(p).size;
+  for (let k = 1; k <= 6; k++) {
+    for (const slot of ['c', 'n', 'mr', 'e']) {
+      const name = `v10_kit0${k}_${slot}.webp`;
+      const p = path.join(APP, 'public/tex', name);
+      assert.ok(fs.existsSync(p), `missing texture ${name}`);
+      texBytes += fs.statSync(p).size;
+    }
   }
-  assert.ok(texBytes <= 360 * 1024, `Kit03 textures too large: ${texBytes}`);
+  assert.ok(texBytes <= 1.5 * 1024 * 1024, `Kit01-06 textures too large: ${texBytes}`);
 });
 
 test('v10estates wiring in s4highrises.js, main.js, and city.js', () => {
@@ -47,6 +99,8 @@ test('v10estates wiring in s4highrises.js, main.js, and city.js', () => {
   assert.match(main, /v10estates\.js/);
   assert.match(main, /V10EstatesRoot/);
   assert.match(main, /_QPLAY\.get\('v10'\)/);
+  assert.match(main, /_v10N0Boxes/, 'main.js must suppress overlapping N0 buildings under V10 communities');
+  assert.doesNotMatch(main, /_v10Skip\s*=\s*b0\.f\s*!==\s*'zl13'/, 'main.js must also suppress legacy zl13 Zhonglou boxes under v10c17');
   const city = fs.readFileSync(path.join(APP, 'src/city.js'), 'utf8');
   assert.match(city, /'v10_estates'/);
 });

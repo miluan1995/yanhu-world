@@ -220,6 +220,31 @@ const W1_HIDE = new Set([
   ...(_w4HeroData?.hide_idx || []), ...(_w5HeroData?.hide_idx || []), ...(_w7LmData?.hide_idx || []),
   ...(_lm10aData?.hide_idx || []),
 ]);
+const _v10PackN0 = (_spMain.get('v10') !== '0' && _WANT_SL)
+  ? await fetchJSON('v10_estates_pack.json').catch(() => null)
+  : null;
+const _v10N0Boxes = [];
+if (_v10PackN0 && Array.isArray(_v10PackN0.communities)) {
+  for (const comm of _v10PackN0.communities) {
+    if (comm.cx < n0Bounds.x0 - 600 || comm.cx > n0Bounds.x1 + 600 || comm.cz < n0Bounds.z0 - 600 || comm.cz > n0Bounds.z1 + 600) continue;
+    for (const b of comm.buildings || []) {
+      const bx = comm.cx + b.dx, bz = comm.cz + b.dz;
+      const hx = (b.hx || 8) + 2.5, hz = (b.hz || 8) + 2.5;
+      _v10N0Boxes.push([bx - hx, bx + hx, bz - hz, bz + hz]);
+    }
+  }
+}
+const _hitV10N0 = (p) => {
+  if (!_v10N0Boxes.length || !p || p.length < 3) return false;
+  let cx = 0, cz = 0;
+  for (const [x, z] of p) { cx += x; cz += z; }
+  cx /= p.length; cz /= p.length;
+  for (let i = 0; i < _v10N0Boxes.length; i++) {
+    const box = _v10N0Boxes[i];
+    if (cx >= box[0] && cx <= box[1] && cz >= box[2] && cz <= box[3]) return true;
+  }
+  return false;
+};
 // street pipeline (?streets=1, streets.js): footprints rebuilt as Blender street blocks stay out of the chunks (collision kept)
 const STM = await streetsManifest(BASE), STH = streetsHidden(STM);
 const HIDDEN_BLDG_IDS = new Set(STH);
@@ -254,7 +279,9 @@ const BLDG_DOOR = new Map(); window.__bldgDoor = BLDG_DOOR; let kitSliceN = 0;
 for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
   if (ROAD_HIDE.has(bI)) { bIdx++; continue; }
-  if (W1_HIDE.has(bI)) {
+  const _v10Skip = _hitV10N0(b0.p);
+  if (W1_HIDE.has(bI) || _v10Skip) {
+    if (_v10Skip) HIDDEN_BLDG_IDS.add(b0.id || ('N' + String(bI).padStart(5, '0')));
     const p = b0.p;
     if (p && p.length >= 3) {
       let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
