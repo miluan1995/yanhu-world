@@ -239,9 +239,11 @@ export function initS4Highrises({ scene, pos, heightAt, groundAt, lighting = nul
 
   function refresh(focusX = pos.x, focusZ = pos.z) {
     if (disposed || !pack?.items) return [];
+    const excl = typeof window !== 'undefined' ? window.__v10ExcludeS4 : null;
     const promises = [];
     const cands = [];
     for (const it of pack.items) {
+      if (excl && excl.has(it.id)) continue;
       const d = Math.hypot(focusX - it.x, focusZ - it.z);
       if (d <= STREAM_IN_DIST) cands.push({ it, d });
     }
@@ -250,7 +252,7 @@ export function initS4Highrises({ scene, pos, heightAt, groundAt, lighting = nul
 
     for (const [id, rec] of active.entries()) {
       if (rec.pending) continue;
-      if (Math.hypot(focusX - rec.item.x, focusZ - rec.item.z) > STREAM_OUT_DIST) {
+      if ((excl && excl.has(id)) || Math.hypot(focusX - rec.item.x, focusZ - rec.item.z) > STREAM_OUT_DIST) {
         if (rec.node) root.remove(rec.node);
         active.delete(id);
       }

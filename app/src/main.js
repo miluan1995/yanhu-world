@@ -421,6 +421,7 @@ const _WANT_M3ALL = _QPLAY.get('m3all') !== '0';
 const _WANT_PVEG = _QPLAY.get('pveg') !== '0';
 const _WANT_S3 = _QPLAY.get('s3') !== '0';
 const _WANT_S4HR = _QPLAY.get('s4hr') !== '0' && _WANT_SL;
+const _WANT_V10 = _QPLAY.get('v10') !== '0' && _WANT_SL;
 let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0;
 // veg-integrate (?veg2, default on): our procedural kit replaces every pv2 slot but 国槐 (glb kept as the near tree + our impostor) → those glbs are not fetched
 const _V2SKIP = VEG2 ? new Set([...(new URLSearchParams(location.search).get('v2pvgh') === '1' ? [] : ['ve.guohuai']), 've.baila', 've.fatong', 've.nvzhen_tree', 've.chuiliu', 've.yinxing', 've.xuesong', 've.hongye_shinan', 've.jinsen_nvzhen', 've.maidong', 've.luwei', 've.jianpeng']) : null;
@@ -532,6 +533,8 @@ let s3campus = null;
 if (_WANT_S3) import('./modules/s3campus.js').then(m => { s3campus = m.initS3Campus({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('s3campus', e));
 let s4highrises = null;
 if (_WANT_S4HR) import('./modules/s4highrises.js').then(m => { s4highrises = m.initS4Highrises({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('s4highrises', e));
+let v10estates = null;
+if (_WANT_V10) import('./modules/v10estates.js').then(m => { v10estates = m.initV10Estates({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('v10estates', e));
 let wildlife = null;
 if (_WANT_WILDLIFE) import('./modules/wildlife.js').then(m => { wildlife = m.initWildlife({ scene, groundAt: baseGroundAtW, surfaceAt: groundAtW, base: BASE, mobile: isMobile }); }).catch(e => console.warn('wildlife', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
@@ -946,7 +949,7 @@ function buildFarLOD() {
   const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
   const cityRoot = scene.getObjectByName('city'); if (cityRoot) cityRoot.traverse(o => skip.add(o));   // city-1 tiles carry their own LODs
   const shp = scene.getObjectByName('shproxy'); if (shp) shp.traverse(o => skip.add(o));   // city-5: depth-only shadow proxies (were copied in as white speckles)
-  for (const name of ['Wave1_AAA_Hero_Buildings', 'bus-stops', 'amap_storefronts', 'S4HighrisesRoot', 'ViaductsRoot', 'MobilityNpcRoot', 'veh-parked-v2', 'WildlifeRoot', 'AllWeatherJS precipitation', 'AllWeatherJS lightning']) { const r = scene.getObjectByName(name); if (r) r.traverse(o => skip.add(o)); }
+  for (const name of ['Wave1_AAA_Hero_Buildings', 'bus-stops', 'amap_storefronts', 'S4HighrisesRoot', 'V10EstatesRoot', 'ViaductsRoot', 'MobilityNpcRoot', 'veh-parked-v2', 'WildlifeRoot', 'AllWeatherJS precipitation', 'AllWeatherJS lightning']) { const r = scene.getObjectByName(name); if (r) r.traverse(o => skip.add(o)); }
   window.__yhCull?.reset(); scene.updateMatrixWorld(true);
   const texMean = new Map(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const g2 = cv.getContext('2d', { willReadFrequently: true });
   const meanOf = (t) => { if (!t) return null; if (texMean.has(t)) return texMean.get(t); let c = null;
@@ -1192,6 +1195,7 @@ renderer.setAnimationLoop(() => {
   }
   if (s3campus) s3campus.update(dt);
   if (s4highrises) s4highrises.update(dt, window.__yhNight || 0);
+  if (v10estates) v10estates.update(dt, window.__yhNight || 0);
   if (_VIADUCTS) _VIADUCTS.update(camera, window.__yhNight || 0);
   if (mobilityNpc) mobilityNpc.update(dt, { speed: driveFrameSpeed !== null ? driveFrameSpeed : (((fwd || side) && !(veh && veh.busy) && !bgradeMounted) ? speed : 0), run, mode, pos });
   player.position.copy(pos); player.rotation.y = heading;
@@ -1243,7 +1247,7 @@ renderer.setAnimationLoop(() => {
   // the far-city LOD copies them; ?nmerge=0 off
   if (!nMerged && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
-    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('S4HighrisesRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2'), scene.getObjectByName('WildlifeRoot'), scene.getObjectByName('AllWeatherJS precipitation'), scene.getObjectByName('AllWeatherJS lightning')];
+    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('S4HighrisesRoot'), scene.getObjectByName('V10EstatesRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2'), scene.getObjectByName('WildlifeRoot'), scene.getObjectByName('AllWeatherJS precipitation'), scene.getObjectByName('AllWeatherJS lightning')];
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player, ...dynRoots], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
     // city-5: depth-only shadow proxies per 200 m cell for the static casters (merge.js shadowProxies), before the distance
