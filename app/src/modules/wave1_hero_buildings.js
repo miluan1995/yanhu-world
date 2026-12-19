@@ -32,10 +32,14 @@ export const OUTER_HERO_BBOX = {
   'wave7/W7_04_sp_guandimiao_hero.glb': [13.8, 8.2],
 };
 
-export function filterKitPlacements(placements, { includeLegacyW6 = false } = {}) {
+export function filterKitPlacements(placements, { includeLegacyW6 = false, hiddenBldgIds = null } = {}) {
   const list = Array.isArray(placements) ? placements : [];
-  if (includeLegacyW6) return list;
-  return list.filter((p) => !SKIP_KIT_ARCHES.has(p?.arch || ''));
+  const hasHidden = hiddenBldgIds instanceof Set && hiddenBldgIds.size > 0;
+  return list.filter((p) => {
+    if (!includeLegacyW6 && SKIP_KIT_ARCHES.has(p?.arch || '')) return false;
+    if (hasHidden && isKitPlacement(p) && p?.bldg_id && hiddenBldgIds.has(p.bldg_id)) return false;
+    return true;
+  });
 }
 
 function prepareProto(proto, { castShadow = true } = {}) {
@@ -259,7 +263,8 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     clearGenericBoxes(scene, heroClearZones, THREE.Matrix4);
   }
 
-  for (const p of filterKitPlacements(placements, { includeLegacyW6 })) {
+  const _hiddenIds = typeof window !== 'undefined' && window.__hiddenBldgIds instanceof Set ? window.__hiddenBldgIds : null;
+  for (const p of filterKitPlacements(placements, { includeLegacyW6, hiddenBldgIds: _hiddenIds })) {
     if (isKitPlacement(p)) kitList.push(p);
     else if ((p.arch || '').startsWith('LM10A_')) {
       if (Math.abs(p.x) < 1600 && Math.abs(p.z) < 1600) coreHeroList.push(p);

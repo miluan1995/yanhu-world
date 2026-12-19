@@ -245,7 +245,11 @@ export function pointInPad(pad, x, z) {
   return Math.abs(lx) <= pad.halfX && Math.abs(lz) <= pad.halfZ;
 }
 
-const EXTRA_CLEAR_ZONES = [];
+const EXTRA_CLEAR_ZONES = [
+  // Two roofless wall shards in base city_p t_5_5_l0 east of Yuxi (c20), >24m from nearest intact building
+  { id: 'yuxi_east_shard_1', kind: 'city', cx: 3056.0, cz: -2314.0, hx: 22.0, hz: 15.0, rot: 0, wholeBuilding: true },
+  { id: 'yuxi_east_shard_2', kind: 'city', cx: 3096.6, cz: -2339.1, hx: 6.0, hz: 6.5, rot: 0, wholeBuilding: true },
+];
 
 export function registerClearZones(zones = []) {
   if (!Array.isArray(zones) || !zones.length) return 0;
@@ -490,7 +494,7 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
           }
         }
         for (const box of compBoxes.values()) {
-          if (box.maxX - box.minX <= 95 && box.maxZ - box.minZ <= 95) {
+          if (box.maxX - box.minX <= 160 && box.maxZ - box.minZ <= 160 && box.list.length <= 2000) {
             for (const tr of box.list) {
               markChanged(collapseTriangle(idx, posAttr, isUnsignedPos, tr.t, tr.i0, tr.i1, tr.i2));
               clearedTris++;

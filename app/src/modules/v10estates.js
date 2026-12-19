@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { registerClearZones, clearGenericBoxes } from '../core/spot_registry.js';
+import { registerClearZones, clearGenericBoxes, getAllClearZones } from '../core/spot_registry.js';
 
 const STREAM_IN_DIST = 2600;
 const STREAM_OUT_DIST = 3100;
@@ -278,6 +278,9 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
         window.__v10ExcludeS4 = excl;
         // Immediately unmount any overlapping S4 towers already spawned
         window.__s4Highrises?.refresh?.();
+      }
+      for (const z of getAllClearZones()) {
+        if (z.id.startsWith('yuxi_east_shard_')) clearZones.push(z);
       }
       if (clearZones.length) {
         registerClearZones(clearZones);

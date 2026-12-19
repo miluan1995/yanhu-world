@@ -100,7 +100,40 @@ test('v10estates wiring in s4highrises.js, main.js, and city.js', () => {
   assert.match(main, /V10EstatesRoot/);
   assert.match(main, /_QPLAY\.get\('v10'\)/);
   assert.match(main, /_v10N0Boxes/, 'main.js must suppress overlapping N0 buildings under V10 communities');
+  assert.match(main, /_v10N0Hulls/, 'main.js must suppress stub buildings inside N0 V10 community convex hulls');
   assert.doesNotMatch(main, /_v10Skip\s*=\s*b0\.f\s*!==\s*'zl13'/, 'main.js must also suppress legacy zl13 Zhonglou boxes under v10c17');
   const city = fs.readFileSync(path.join(APP, 'src/city.js'), 'utf8');
   assert.match(city, /'v10_estates'/);
+});
+
+test('courtyard & city shard fixes: orphan W8 kit filter, Yuxi east shards, and 115m wholeBuilding clear', async () => {
+  const { filterKitPlacements } = await import('../src/modules/wave1_hero_buildings.js');
+  const sample = [
+    { arch: 'W8_04', bldg_id: 'B04118' },
+    { arch: 'W8_05', bldg_id: 'B04118' },
+    { arch: 'W8_02', bldg_id: 'B04122' },
+    { arch: 'W8_04', bldg_id: 'B09999' },
+    { arch: 'W4_01', bldg_id: 'B04118' },
+  ];
+  const kept = filterKitPlacements(sample, { hiddenBldgIds: new Set(['B04118', 'B04122']) });
+  assert.equal(kept.length, 2, 'only unhidden W8_04 and non-kit W4_01 should remain');
+  assert.deepEqual(kept.map((x) => `${x.arch}:${x.bldg_id}`), ['W8_04:B09999', 'W4_01:B04118']);
+
+  const { getAllClearZones, clearGenericBoxes } = await import('../src/core/spot_registry.js');
+  const zones = getAllClearZones();
+  assert.ok(zones.some((z) => z.id === 'yuxi_east_shard_1'), 'missing yuxi_east_shard_1');
+  assert.ok(zones.some((z) => z.id === 'yuxi_east_shard_2'), 'missing yuxi_east_shard_2');
+
+  // Verify a 115m-wide connected building slab is cleared wholly (no hollow frame left behind)
+  const THREE = await import('three');
+  const scene = new THREE.Scene();
+  const geo = new THREE.BoxGeometry(115, 40, 20);
+  geo.translate(1400, 20, -4190);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial());
+  mesh.name = 'city-l0';
+  scene.add(mesh);
+  const cleared = clearGenericBoxes(scene, [
+    { id: 'test_115m_slab', kind: 'city', cx: 1400, cz: -4185, hx: 30, hz: 20, rot: 0, wholeBuilding: true },
+  ], THREE.Matrix4);
+  assert.equal(cleared, 12, `expected all 12 triangles of 115m slab cleared, got ${cleared}`);
 });
