@@ -66,6 +66,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--cz", type=float, required=True)
     ap.add_argument("--exclude-s4", default="")
     ap.add_argument("--skirt-m", type=float, default=2.5)
+    ap.add_argument("--gltfpack-cli", default="")
     return ap.parse_args(argv)
 
 
@@ -355,7 +356,8 @@ def process_building(obj: bpy.types.Object, shared_mat: bpy.types.Material, skir
     return info, mat_face_counts
 
 
-def export_selected(objs: list[bpy.types.Object], out_path: Path) -> int:
+def export_selected(objs: list[bpy.types.Object], out_path: Path, gltfpack_cli: str = "") -> int:
+    import subprocess
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.data.validate(verbose=False)
@@ -363,8 +365,10 @@ def export_selected(objs: list[bpy.types.Object], out_path: Path) -> int:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    use_pack = bool(gltfpack_cli)
+    target_path = out_path.with_suffix(".raw.glb") if use_pack else out_path
     bpy.ops.export_scene.gltf(
-        filepath=str(out_path),
+        filepath=str(target_path),
         export_format="GLB",
         use_selection=True,
         export_yup=True,
@@ -376,9 +380,26 @@ def export_selected(objs: list[bpy.types.Object], out_path: Path) -> int:
         export_vertex_color="NAME",
         export_vertex_color_name="Col",
         export_image_format="AUTO",
-        export_meshopt_compression_enable=True,
+        export_meshopt_compression_enable=not use_pack,
         export_draco_mesh_compression_enable=False,
     )
+    if use_pack:
+        # Quantized Meshopt: -kv preserves TEXCOORD_0 on textureless placeholder mat;
+        # -vtf keeps FLOAT32 UVs so UVs are NEVER shrunk by missing KHR_texture_transform!
+        subprocess.run(
+            [
+                "node", gltfpack_cli,
+                "-i", str(target_path),
+                "-o", str(out_path),
+                "-cc", "-kn", "-km", "-kv",
+                "-vn", "8", "-vt", "16", "-vp", "14", "-vtf",
+            ],
+            check=True,
+        )
+        try:
+            target_path.unlink()
+        except OSError:
+            pass
     return out_path.stat().st_size
 
 
@@ -422,9 +443,10 @@ def main() -> None:
 
     lod0_tris = sum(tri_count(o) for o in bldgs)
     lod0_path = OUT_MODELS / f"v10_{args.slug}_lod0.glb"
-    lod0_bytes = export_selected(bldgs, lod0_path)
+    lod0_bytes = export_selected(bldgs, lod0_path, gltfpack_cli=args.gltfpack_cli)
     print(f"[convert_v10] EXPORTED LOD0 (lossless): {lod0_path.name}  tris={lod0_tris}  bytes={lod0_bytes/1024:.1f} KB")
-    print(f"[convert_v10] Bldg_007 LOD0 surviving tris by mat: {bldg007_counts}")
+    if bldg007_counts is not None:
+        print(f"[convert_v10] Bldg_007 LOD0 surviving tris by mat: {bldg007_counts}")
 
     # Process LOD1 (100% lossless silhouette: drop LowEGlass, Trim, BalGlass; keep Wall/Podium/Rooms/Crown/Roof)
     lod1_objs = []
@@ -438,9 +460,10 @@ def main() -> None:
 
     lod1_tris = sum(tri_count(o) for o in lod1_objs)
     lod1_path = OUT_MODELS / f"v10_{args.slug}_lod1.glb"
-    lod1_bytes = export_selected(lod1_objs, lod1_path)
+    lod1_bytes = export_selected(lod1_objs, lod1_path, gltfpack_cli=args.gltfpack_cli)
     print(f"[convert_v10] EXPORTED LOD1 (lossless): {lod1_path.name}  tris={lod1_tris}  bytes={lod1_bytes/1024:.1f} KB")
-    print(f"[convert_v10] Bldg_007 LOD1 surviving tris by mat: {bldg007_l1}")
+    if bldg007_l1 is not None:
+        print(f"[convert_v10] Bldg_007 LOD1 surviving tris by mat: {bldg007_l1}")
 
     # Write sanitized v10_estates_pack.json
     excl = [s.strip() for s in args.exclude_s4.split(",") if s.strip()]
@@ -470,6 +493,7 @@ def main() -> None:
         pack = json.loads(OUT_PACK.read_text(encoding="utf-8"))
         comms = [c for c in pack.get("communities", []) if c.get("id") != comm_id]
         comms.append(entry)
+        comms.sort(key=lambda c: c["id"])
         pack["v"] = 1
         pack["communities"] = comms
     else:

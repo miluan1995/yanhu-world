@@ -249,7 +249,6 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
         : new Set();
 
       for (const comm of pack.communities) {
-        ensureKitMat(comm.kit || 'kit03');
         for (const sid of comm.excludeS4 || []) excl.add(sid);
         for (const b of comm.buildings || []) {
           const shape = {
@@ -290,12 +289,12 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
 
   async function ensureLoaded(px, pz) {
     await packPromise;
-    await Promise.all([...kitPromises.values()]);
     if (disposed) return;
     const fx = Number.isFinite(px) ? px : pos.x;
     const fz = Number.isFinite(pz) ? pz : pos.z;
     const ps = refresh(fx, fz);
     if (ps.length) await Promise.all(ps);
+    if (kitPromises.size) await Promise.all([...kitPromises.values()]);
     if (typeof window !== 'undefined') window.__s4Highrises?.refresh?.(fx, fz);
     syncHeights();
   }

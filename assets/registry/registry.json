@@ -15695,12 +15695,12 @@
       "id": "bldg.v10_c04_xindi",
       "zh": "V10试点·鑫地理想城24栋（Kit_03简欧真石漆）",
       "category": "建筑",
-      "version": "v2",
+      "version": "v3",
       "status": "live_main",
       "branch": "main",
-      "commit": "38f5f95",
+      "commit": "85a5734",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
-      "live_version": "v2",
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/v10_estates/v10_c04_xindi_lod0.glb",
@@ -15729,14 +15729,14 @@
           ]
         }
       ],
-      "impl_note": "Blender 5.3 无损精修版（暖驼砂岩 #C7B08E + 深古铜窗框 #8D7960 + 深灰花岗岩基座 + 深灰防水卷材屋顶 + 锐边共面共享顶点 + 非线性初夜发光曲线 em=0.989@night=0.24）：LOD0 118,748 tris / 6.35 MB，LOD1 45,172 tris / 2.30 MB，共享 161.1 KB 自研 MIT PBR+Emissive 4x4 图集，自动去重 s4hr-044 / s4hr-064",
+      "impl_note": "Blender 5.3 无损精修版 + gltfpack 无损浮点 UV 量化压缩（-64%）：LOD0 2.26 MB，LOD1 0.89 MB，共享 161.1 KB 自研 MIT PBR+Emissive 4x4 图集，自动去重 s4hr-044 / s4hr-064",
       "tris": {
         "hi": 118748,
         "lo": 45172,
         "other": {
           "buildings": 24,
-          "bytes_lod0": 6662200,
-          "bytes_lod1": 2407656
+          "bytes_lod0": 2365976,
+          "bytes_lod1": 929520
         }
       },
       "draws": "共享 1 份 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
@@ -15790,8 +15790,8 @@
           "v10_02_c04_closeup_s4dedup_day",
           "v10_03_c04_aerial_night"
         ],
-        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 v2 polish (3 pairs, em=0.989, err=0, failReq=0)",
-        "image": "ws:v10_53_communities/pilot_04/sheet_v10_pilot04_before_after.png"
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 batch29 night regression (em=0.989, err=0, failReq=0)",
+        "image": "ws:v10_53_communities/batch_29/sheet_v10_batch29_6kits_before_after.png"
       },
       "research": null,
       "report": null,
@@ -15814,9 +15814,881 @@
           "date": "2026-12-19",
           "commit": "38f5f95",
           "what": "精修暖驼砂岩/深古铜配色、屋顶重映射深灰防水卷材、初夜发光曲线提至 0.989、无损锐边共享顶点压降 LOD0 至 6.35 MB（118,748 tris）并通过 3 组 RTX 2060 SUPER 重拍"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-19",
+          "commit": "85a5734",
+          "what": "gltfpack 无损浮点 UV 量化压缩（LOD0 6.35 MB→2.26 MB、LOD1 2.30 MB→0.89 MB，-64%），初夜回归 em=0.989 零回退（线上仍为已合入的 v2 @ 38f5f95）"
         }
       ],
-      "next": "已合入 main 上线；其余 28 个已到位 V10 小区在独立分支批量推进并走多风格包实拍门禁"
+      "next": "已随批量 29 小区合入 main 上线（无损浮点 UV 量化版）；待剩余 24 个大型小区上传后继续推进"
+    },
+    {
+      "id": "bldg.v10_kit01_estates",
+      "zh": "V10批量·Kit_01现代公建化4小区（外滩首府等98栋）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "85a5734",
+      "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/v10_estates/v10_c06_waitan_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c06_waitan_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c39_gongyuandao_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c39_gongyuandao_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c47_yunhuwan_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c47_yunhuwan_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c52_xinghe_xtd_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c52_xinghe_xtd_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/batch_convert_v10.py",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/build_v10_kit_textures.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/v10estates.js",
+          "functions": [
+            "initV10Estates"
+          ]
+        }
+      ],
+      "impl_note": "银灰铝板幕墙 + 深枪灰金属框 + 炭灰花岗岩基座 + 深灰防水屋面（id 06/39/47/52）；gltfpack 无损浮点 UV 量化 Meshopt 压缩（LOD0 8.01 MB / LOD1 3.24 MB）",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "communities": 4,
+          "buildings": 98,
+          "bytes_lod0": 8393876,
+          "bytes_lod1": 3395460
+        }
+      },
+      "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
+      "textures": [
+        {
+          "file": "app/public/tex/v10_kit01_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 68438
+        },
+        {
+          "file": "app/public/tex/v10_kit01_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 17082
+        },
+        {
+          "file": "app/public/tex/v10_kit01_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 7164
+        },
+        {
+          "file": "app/public/tex/v10_kit01_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 3304
+        }
+      ],
+      "lod_m": [
+        420,
+        2400
+      ],
+      "dims": {
+        "communities": 4,
+        "buildings": 98
+      },
+      "dims_source": "tools/v10/batch_convert_v10.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "v10b_01_kit01_c06_waitan_day"
+        ],
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 batch29 (12/12 shots, err=0, failReq=0)",
+        "image": "ws:v10_53_communities/batch_29/sheet_v10_batch29_6kits_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
+      ],
+      "gaps": [
+        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
+      ],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "85a5734",
+          "what": "批量无损量化转换 4 个小区（98 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        }
+      ],
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+    },
+    {
+      "id": "bldg.v10_kit02_estates",
+      "zh": "V10批量·Kit_02新中式禅意3小区（御溪苑等108栋）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "85a5734",
+      "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/v10_estates/v10_c20_yuxi_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c20_yuxi_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c34_yuze_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c34_yuze_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c37_hanlin_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c37_hanlin_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/batch_convert_v10.py",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/build_v10_kit_textures.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/v10estates.js",
+          "functions": [
+            "initV10Estates"
+          ]
+        }
+      ],
+      "impl_note": "米灰洞石 + 深咖古铜檐口 + 深黛瓦楞屋面 + 暖灰石材基座（id 20/34/37）；gltfpack 无损浮点 UV 量化 Meshopt 压缩（LOD0 7.07 MB / LOD1 2.90 MB）",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "communities": 3,
+          "buildings": 108,
+          "bytes_lod0": 7417372,
+          "bytes_lod1": 3043112
+        }
+      },
+      "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
+      "textures": [
+        {
+          "file": "app/public/tex/v10_kit02_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 121308
+        },
+        {
+          "file": "app/public/tex/v10_kit02_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 36332
+        },
+        {
+          "file": "app/public/tex/v10_kit02_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 7732
+        },
+        {
+          "file": "app/public/tex/v10_kit02_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 3460
+        }
+      ],
+      "lod_m": [
+        420,
+        2400
+      ],
+      "dims": {
+        "communities": 3,
+        "buildings": 108
+      },
+      "dims_source": "tools/v10/batch_convert_v10.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "v10b_02_kit02_c20_yuxi_day"
+        ],
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 batch29 (12/12 shots, err=0, failReq=0)",
+        "image": "ws:v10_53_communities/batch_29/sheet_v10_batch29_6kits_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
+      ],
+      "gaps": [
+        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
+      ],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "85a5734",
+          "what": "批量无损量化转换 3 个小区（108 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        }
+      ],
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+    },
+    {
+      "id": "bldg.v10_kit03_batch",
+      "zh": "V10批量·Kit_03简欧真石漆5小区（东郡/天茂城等89栋）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "85a5734",
+      "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/v10_estates/v10_c22_dongjun_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c22_dongjun_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c31_tianmaocheng_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c31_tianmaocheng_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c36_ouxiang_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c36_ouxiang_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c43_lvgu_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c43_lvgu_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c46_yishi_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c46_yishi_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/batch_convert_v10.py",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/build_v10_kit_textures.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/v10estates.js",
+          "functions": [
+            "initV10Estates"
+          ]
+        }
+      ],
+      "impl_note": "复用已上线 v2 暖驼砂岩/深古铜图集（id 22/31/36/43/46；id 04 单独登记于 bldg.v10_c04_xindi）；gltfpack 无损浮点 UV 量化 Meshopt 压缩（LOD0 9.05 MB / LOD1 3.55 MB）",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "communities": 5,
+          "buildings": 89,
+          "bytes_lod0": 9487880,
+          "bytes_lod1": 3726656
+        }
+      },
+      "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
+      "textures": [
+        {
+          "file": "app/public/tex/v10_kit03_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 118724
+        },
+        {
+          "file": "app/public/tex/v10_kit03_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 35506
+        },
+        {
+          "file": "app/public/tex/v10_kit03_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 7178
+        },
+        {
+          "file": "app/public/tex/v10_kit03_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 3550
+        }
+      ],
+      "lod_m": [
+        420,
+        2400
+      ],
+      "dims": {
+        "communities": 5,
+        "buildings": 89
+      },
+      "dims_source": "tools/v10/batch_convert_v10.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "v10b_06_kit03_c04_quant_night"
+        ],
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 batch29 (12/12 shots, err=0, failReq=0)",
+        "image": "ws:v10_53_communities/batch_29/sheet_v10_batch29_6kits_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
+      ],
+      "gaps": [
+        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
+      ],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "85a5734",
+          "what": "批量无损量化转换 5 个小区（89 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        }
+      ],
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+    },
+    {
+      "id": "bldg.v10_kit04_estates",
+      "zh": "V10批量·Kit_04现代简约双色7小区（荟萃/现代城等144栋）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "85a5734",
+      "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/v10_estates/v10_c15_huicui_n_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c15_huicui_n_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c24_huicui_s_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c24_huicui_s_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c26_xiandaicheng_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c26_xiandaicheng_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c40_zhongxin_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c40_zhongxin_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c41_qinshui_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c41_qinshui_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c45_xinrui_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c45_xinrui_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c48_cuilin_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c48_cuilin_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/batch_convert_v10.py",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/build_v10_kit_textures.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/v10estates.js",
+          "functions": [
+            "initV10Estates"
+          ]
+        }
+      ],
+      "impl_note": "暖浅灰真石漆 + 石墨灰窗框 + 深灰防水屋面（id 15/24/26/40/41/45/48）；gltfpack 无损浮点 UV 量化 Meshopt 压缩（LOD0 13.98 MB / LOD1 5.55 MB）",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "communities": 7,
+          "buildings": 144,
+          "bytes_lod0": 14655700,
+          "bytes_lod1": 5816024
+        }
+      },
+      "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
+      "textures": [
+        {
+          "file": "app/public/tex/v10_kit04_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 117638
+        },
+        {
+          "file": "app/public/tex/v10_kit04_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 36164
+        },
+        {
+          "file": "app/public/tex/v10_kit04_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 6740
+        },
+        {
+          "file": "app/public/tex/v10_kit04_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 3592
+        }
+      ],
+      "lod_m": [
+        420,
+        2400
+      ],
+      "dims": {
+        "communities": 7,
+        "buildings": 144
+      },
+      "dims_source": "tools/v10/batch_convert_v10.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "v10b_03_kit04_c26_xiandai_day"
+        ],
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 batch29 (12/12 shots, err=0, failReq=0)",
+        "image": "ws:v10_53_communities/batch_29/sheet_v10_batch29_6kits_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
+      ],
+      "gaps": [
+        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
+      ],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "85a5734",
+          "what": "批量无损量化转换 7 个小区（144 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        }
+      ],
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+    },
+    {
+      "id": "bldg.v10_kit05_estates",
+      "zh": "V10批量·Kit_05单位多层6小区（禹都/金地花苑等128栋）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "85a5734",
+      "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/v10_estates/v10_c10_yudu_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c10_yudu_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c23_guanlv_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c23_guanlv_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c28_xinglin_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c28_xinglin_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c44_jindi_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c44_jindi_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c49_jinshui_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c49_jinshui_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c50_fengxi_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c50_fengxi_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/batch_convert_v10.py",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/build_v10_kit_textures.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/v10estates.js",
+          "functions": [
+            "initV10Estates"
+          ]
+        }
+      ],
+      "impl_note": "浅米灰细条瓷砖 + 灰褐漆面窗框 + 深灰屋面，自动去重 s4hr-041/042（id 10/23/28/44/49/50）；gltfpack 无损浮点 UV 量化 Meshopt 压缩（LOD0 8.37 MB / LOD1 4.47 MB）",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "communities": 6,
+          "buildings": 128,
+          "bytes_lod0": 8773084,
+          "bytes_lod1": 4691412
+        }
+      },
+      "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
+      "textures": [
+        {
+          "file": "app/public/tex/v10_kit05_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 74286
+        },
+        {
+          "file": "app/public/tex/v10_kit05_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 28050
+        },
+        {
+          "file": "app/public/tex/v10_kit05_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 10838
+        },
+        {
+          "file": "app/public/tex/v10_kit05_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 3632
+        }
+      ],
+      "lod_m": [
+        420,
+        2400
+      ],
+      "dims": {
+        "communities": 6,
+        "buildings": 128
+      },
+      "dims_source": "tools/v10/batch_convert_v10.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "v10b_04_kit05_c44_jindi_s4_day"
+        ],
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 batch29 (12/12 shots, err=0, failReq=0)",
+        "image": "ws:v10_53_communities/batch_29/sheet_v10_batch29_6kits_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
+      ],
+      "gaps": [
+        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
+      ],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "85a5734",
+          "what": "批量无损量化转换 6 个小区（128 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        }
+      ],
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+    },
+    {
+      "id": "bldg.v10_kit06_estates",
+      "zh": "V10批量·Kit_06晋南红砖步梯3小区（钟楼/和平/民政67栋）",
+      "category": "建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "85a5734",
+      "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/v10_estates/v10_c17_zhonglou_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c17_zhonglou_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c38_heping_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c38_heping_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c51_minzheng_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c51_minzheng_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/batch_convert_v10.py",
+          "functions": []
+        },
+        {
+          "path": "tools/v10/build_v10_kit_textures.py",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/v10estates.js",
+          "functions": [
+            "initV10Estates"
+          ]
+        }
+      ],
+      "impl_note": "风化红砖错缝砌体 + 水泥窗套 + 深灰屋面，自动剔除 N0 旧 zl13 28 栋占位楼并去重 s4hr-040（id 17/38/51）；gltfpack 无损浮点 UV 量化 Meshopt 压缩（LOD0 3.95 MB / LOD1 2.06 MB）",
+      "tris": {
+        "hi": null,
+        "lo": null,
+        "other": {
+          "communities": 3,
+          "buildings": 67,
+          "bytes_lod0": 4146776,
+          "bytes_lod1": 2155328
+        }
+      },
+      "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
+      "textures": [
+        {
+          "file": "app/public/tex/v10_kit06_c.webp",
+          "slot": "albedo",
+          "size": "2048x2048",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 113658
+        },
+        {
+          "file": "app/public/tex/v10_kit06_n.webp",
+          "slot": "normal",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 41468
+        },
+        {
+          "file": "app/public/tex/v10_kit06_mr.webp",
+          "slot": "metalnessRoughness",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 9310
+        },
+        {
+          "file": "app/public/tex/v10_kit06_e.webp",
+          "slot": "emissive",
+          "size": "1024x1024",
+          "licence": "MIT (self-authored NumPy+Pillow)",
+          "bytes": 3554
+        }
+      ],
+      "lod_m": [
+        420,
+        2400
+      ],
+      "dims": {
+        "communities": 3,
+        "buildings": 67
+      },
+      "dims_source": "tools/v10/batch_convert_v10.py",
+      "variants": [
+        "lod0",
+        "lod1"
+      ],
+      "lookdev": {
+        "shots": [
+          "v10b_05_kit06_c17_zhonglou_n0_day"
+        ],
+        "latest_run": "RTX 2060 SUPER LOD0 2026-12-19 batch29 (12/12 shots, err=0, failReq=0)",
+        "image": "ws:v10_53_communities/batch_29/sheet_v10_batch29_6kits_before_after.png"
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
+      ],
+      "gaps": [
+        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
+      ],
+      "kit_status": "ready",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-19",
+          "commit": "85a5734",
+          "what": "批量无损量化转换 3 个小区（67 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        }
+      ],
+      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
     }
   ],
   "withdrawn": [
