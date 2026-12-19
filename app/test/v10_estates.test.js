@@ -26,7 +26,7 @@ test('v10_estates_pack.json: valid sanitized pilot schema and S4 deduplication I
 test('v10_estates pilot GLBs and Kit03 PBR+Emissive WebPs exist within budgets', () => {
   const lod0 = path.join(APP, 'public/models/v10_estates/v10_c04_xindi_lod0.glb');
   const lod1 = path.join(APP, 'public/models/v10_estates/v10_c04_xindi_lod1.glb');
-  for (const [p, maxBytes] of [[lod0, 8_500_000], [lod1, 2_500_000]]) {
+  for (const [p, maxBytes] of [[lod0, 7_000_000], [lod1, 2_600_000]]) {
     const buf = fs.readFileSync(p);
     assert.equal(buf.toString('ascii', 0, 4), 'glTF', `${path.basename(p)} bad glTF magic`);
     assert.ok(buf.length > 10_000 && buf.length <= maxBytes, `${path.basename(p)} size ${buf.length} exceeds budget ${maxBytes}`);

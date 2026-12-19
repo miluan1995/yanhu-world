@@ -75,30 +75,28 @@ def make_cell(name: str, sz: int, seed: int):
     v = yy / float(sz)
 
     if name == "Arch_Wall":
-        # Warm Yuncheng sandstone-beige true-stone-paint (#D4C4A8) + stone speckle + horizontal reveal joints
-        base = hex_rgb("#D4C4A8")
+        # Richer warm Yuncheng camel-sandstone true-stone-paint (#C7B08E) — resists noon washout
+        base = hex_rgb("#C7B08E")
         n_fine = rng.normal(0.0, 1.0, (sz, sz)).astype(np.float32)
         n_mid = tileable_noise(rng, sz, 16)
         n_big = tileable_noise(rng, sz, 5)
-        grain = n_fine * 4.5 + n_mid * 10.0 + n_big * 9.0
-        # Slight warm/cool stone-paint speckle dots
-        speck = (rng.random((sz, sz)) < 0.06).astype(np.float32) * (-16.0)
+        grain = n_fine * 5.5 + n_mid * 12.0 + n_big * 10.0
+        speck = (rng.random((sz, sz)) < 0.08).astype(np.float32) * (-20.0)
         c = base[None, None, :] + grain[..., None] + speck[..., None]
-        h = 0.5 + n_fine * 0.08 + n_mid * 0.14
-        # Horizontal course grooves (4 courses per tile) + subtle vertical panel seams
+        h = 0.5 + n_fine * 0.09 + n_mid * 0.16
         cy = (yy % (sz // 4))
-        groove_h = ((cy < max(1, sz // 160)) | (cy >= sz // 4 - max(1, sz // 256))).astype(np.float32)
+        groove_h = ((cy < max(1, sz // 140)) | (cy >= sz // 4 - max(1, sz // 240))).astype(np.float32)
         cx = (xx % (sz // 2))
-        groove_v = (cx < max(1, sz // 256)).astype(np.float32) * 0.65
+        groove_v = (cx < max(1, sz // 240)).astype(np.float32) * 0.72
         groove = np.clip(groove_h + groove_v, 0.0, 1.0)
-        c -= groove[..., None] * 26.0
-        h -= groove * 0.35
-        rgh = 0.78 + n_mid * 0.08 + groove * 0.08
+        c -= groove[..., None] * 30.0
+        h -= groove * 0.38
+        rgh = 0.80 + n_mid * 0.08 + groove * 0.08
         met[:] = 0.0
 
     elif name == "Arch_Podium":
-        # Dark flamed grey-brown granite ashlar (#54504B) with staggered block joints
-        base = hex_rgb("#54504B")
+        # Dark neutral charcoal granite ashlar (#484542) with monochrome block value variation
+        base = hex_rgb("#484542")
         n_fine = rng.normal(0.0, 1.0, (sz, sz)).astype(np.float32)
         n_mid = tileable_noise(rng, sz, 20)
         row_h = sz // 4
@@ -121,15 +119,15 @@ def make_cell(name: str, sz: int, seed: int):
         met[:] = 0.05
 
     elif name == "Arch_Trim":
-        # Warm champagne-travertine trim (#C4AE8A)
-        base = hex_rgb("#C4AE8A")
+        # Distinct warm bronze-taupe window frames & mullions (#8D7960) — strong contrast vs camel walls
+        base = hex_rgb("#8D7960")
         n_mid = tileable_noise(rng, sz, 10)
         streak = tileable_noise(rng, sz, 32)
         bands = np.sin(v * np.pi * 6.0) * 5.0
-        c = base[None, None, :] + n_mid[..., None] * 7.0 + streak[..., None] * 4.0 + bands[..., None]
-        h = 0.5 + bands * 0.02 + n_mid * 0.06
-        rgh = 0.65 + n_mid * 0.06
-        met[:] = 0.08
+        c = base[None, None, :] + n_mid[..., None] * 8.0 + streak[..., None] * 4.5 + bands[..., None]
+        h = 0.5 + bands * 0.02 + n_mid * 0.08
+        rgh = 0.58 + n_mid * 0.06
+        met[:] = 0.18
 
     elif name == "Arch_LowEGlass":
         # Deep architectural blue-slate Low-E glazing (#2A4458) with subtle reflection gradient & mullions
@@ -170,28 +168,28 @@ def make_cell(name: str, sz: int, seed: int):
         met[:] = 0.44
 
     elif name == "Arch_RoomLitWarm":
-        # Day: recessed dark blue-grey reflective glazing (#2D4558); Night emissive: warm golden-amber (#FFB866)
-        top = hex_rgb("#355269")
-        bot = hex_rgb("#223647")
+        # Day: deep blue-slate reflective glazing (#243D52); Night emissive: vivid warm golden-amber (#FFC66B)
+        top = hex_rgb("#2C4860")
+        bot = hex_rgb("#1C3244")
         c = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None] + tileable_noise(rng, sz, 8)[..., None] * 3.0
-        vign = np.clip(1.0 - 0.35 * ((u - 0.5) ** 2 + (v - 0.45) ** 2) * 2.4, 0.55, 1.0)
-        ceil_band = np.clip(1.0 - v * 1.4, 0.0, 1.0) * 0.35
-        drape = ((u < 0.14) | (u > 0.86)).astype(np.float32) * 0.45
-        em_col = hex_rgb("#FFB866")
-        em = em_col[None, None, :] * np.clip(vign + ceil_band - drape * 0.55, 0.25, 1.0)[..., None] * 0.95
+        vign = np.clip(1.0 - 0.25 * ((u - 0.5) ** 2 + (v - 0.45) ** 2) * 2.0, 0.72, 1.0)
+        ceil_band = np.clip(1.0 - v * 1.3, 0.0, 1.0) * 0.25
+        drape = ((u < 0.12) | (u > 0.88)).astype(np.float32) * 0.35
+        em_col = hex_rgb("#FFC66B")
+        em = em_col[None, None, :] * np.clip(vign + ceil_band - drape * 0.45, 0.45, 1.0)[..., None]
         rgh[:] = 0.16
         met[:] = 0.42
 
     elif name == "Arch_RoomLitSoft":
-        # Day: recessed blue-slate reflective glazing (#344E63); Night emissive: soft ivory-gold (#FFE0A8)
-        top = hex_rgb("#3E5D75")
-        bot = hex_rgb("#2A4052")
+        # Day: deep blue-slate reflective glazing (#2B465C); Night emissive: vivid soft ivory-gold (#FFE6B0)
+        top = hex_rgb("#35556E")
+        bot = hex_rgb("#21384B")
         c = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None] + tileable_noise(rng, sz, 8)[..., None] * 3.0
-        vign = np.clip(1.0 - 0.32 * ((u - 0.5) ** 2 + (v - 0.5) ** 2) * 2.2, 0.58, 1.0)
-        blind = (np.sin(v * np.pi * 16.0) * 0.04 + 0.96)
-        drape = ((u < 0.10) | (u > 0.90)).astype(np.float32) * 0.35
-        em_col = hex_rgb("#FFE0A8")
-        em = em_col[None, None, :] * np.clip(vign * blind - drape * 0.45, 0.25, 1.0)[..., None] * 0.88
+        vign = np.clip(1.0 - 0.22 * ((u - 0.5) ** 2 + (v - 0.5) ** 2) * 1.8, 0.74, 1.0)
+        blind = (np.sin(v * np.pi * 16.0) * 0.03 + 0.97)
+        drape = ((u < 0.09) | (u > 0.91)).astype(np.float32) * 0.28
+        em_col = hex_rgb("#FFE6B0")
+        em = em_col[None, None, :] * np.clip(vign * blind - drape * 0.38, 0.45, 1.0)[..., None]
         rgh[:] = 0.16
         met[:] = 0.40
 
@@ -206,22 +204,22 @@ def make_cell(name: str, sz: int, seed: int):
         met[:] = 0.40
 
     elif name == "Arch_CrownLED":
-        # Warm linear crown LED strip (#D8C8A0 albedo, #FFD080 emissive)
+        # Warm linear crown LED strip (#D8C8A0 albedo, vivid #FFD982 emissive)
         base = hex_rgb("#D8C8A0")
-        band = np.clip(1.0 - np.abs(v - 0.5) * 1.4, 0.35, 1.0)
+        band = np.clip(1.0 - np.abs(v - 0.5) * 1.2, 0.55, 1.0)
         c = base[None, None, :] * (0.85 + 0.2 * band[..., None])
-        em = hex_rgb("#FFD080")[None, None, :] * (0.65 + 0.35 * band[..., None])
+        em = hex_rgb("#FFD982")[None, None, :] * (0.75 + 0.25 * band[..., None])
         rgh[:] = 0.32
         met[:] = 0.10
 
     elif name == "Arch_RoofMembrane":
-        # Weathered grey SBS waterproof roof membrane (#767A7E) with seam grid
-        base = hex_rgb("#767A7E")
-        n_big = tileable_noise(rng, sz, 6) * 12.0
-        n_fine = rng.normal(0.0, 1.0, (sz, sz)).astype(np.float32) * 4.0
-        seam = ((yy % (sz // 4)) < max(2, sz // 140)).astype(np.float32)
-        c = base[None, None, :] + n_big[..., None] + n_fine[..., None] - seam[..., None] * 18.0
-        h = 0.5 + n_big * 0.01 - seam * 0.18
+        # Weathered slate-grey SBS waterproof roof membrane (#62676D) with crisp seam grid
+        base = hex_rgb("#62676D")
+        n_big = tileable_noise(rng, sz, 6) * 14.0
+        n_fine = rng.normal(0.0, 1.0, (sz, sz)).astype(np.float32) * 4.5
+        seam = ((yy % (sz // 4)) < max(2, sz // 130)).astype(np.float32)
+        c = base[None, None, :] + n_big[..., None] + n_fine[..., None] - seam[..., None] * 20.0
+        h = 0.5 + n_big * 0.01 - seam * 0.20
         rgh = 0.86 + n_big * 0.005
         met[:] = 0.0
 

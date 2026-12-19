@@ -11,7 +11,7 @@ const STREAM_IN_DIST = 2600;
 const STREAM_OUT_DIST = 3100;
 const LOD1_DIST = 420;
 const CULL_DIST = 2400;
-const NIGHT_EMISSIVE_SCALE = 1.6;
+const NIGHT_EMISSIVE_MAX = 2.4;
 
 export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null, base = './' }) {
   const root = new THREE.Group();
@@ -303,7 +303,8 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
   function update(dt, night = 0) {
     if (disposed) return;
     const n = Math.max(0, Math.min(1, Number.isFinite(night) ? night : 0));
-    for (const mat of kitMats.values()) mat.emissiveIntensity = n * NIGHT_EMISSIVE_SCALE;
+    const em = n > 0.01 ? Math.min(NIGHT_EMISSIVE_MAX, Math.pow(n, 0.65) * 2.5) : 0.0;
+    for (const mat of kitMats.values()) mat.emissiveIntensity = em;
     if (typeof window !== 'undefined') {
       const curLoads = window.__cityStats?.loads || 0;
       if (curLoads !== lastCityLoads) {

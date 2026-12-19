@@ -208,12 +208,20 @@ def process_building(obj: bpy.types.Object, shared_mat: bpy.types.Material, skir
             to_drop.append(f)
             continue
         if mode == "lod0" and m_name in LOD0_CULL_MATS:
-            if f.calc_area() < 0.06:
+            area = f.calc_area()
+            if m_name == "Arch_Trim" and area < 0.08:
+                to_drop.append(f)
+                continue
+            if m_name != "Arch_Trim" and area < 0.06:
                 to_drop.append(f)
                 continue
             fc = f.calc_center_median()
             n = f.normal
             if abs(n.z) < 0.5 and (fc.x * n.x + fc.y * n.y) < 0.0:
+                to_drop.append(f)
+                continue
+            # Narrow upper-floor sill undersides invisible from aerial & courtyard (keep ground canopy fc.z <= 6.0)
+            if m_name == "Arch_Trim" and n.z < -0.7 and fc.z > 6.0 and area < 0.35:
                 to_drop.append(f)
                 continue
             if m_name in BACKING_MATS and abs(n.z) > 0.5:
@@ -252,10 +260,32 @@ def process_building(obj: bpy.types.Object, shared_mat: bpy.types.Material, skir
         bm.loops.layers.color.remove(bm.loops.layers.color[existing_c])
     col_layer = bm.loops.layers.color.new("Col")
 
+    # Remap flat upper roof caps from pale Wall/Trim -> slate-grey Arch_RoofMembrane
+    def eff_mat_name(face) -> str:
+        mn = orig_mat_names[face.material_index] if 0 <= face.material_index < len(orig_mat_names) else "Arch_Wall"
+        if mn in ("Arch_Wall", "Arch_Trim") and face.normal.z > 0.85 and face.calc_center_median().z > z_top_local - 3.5 and face.calc_area() > 6.0:
+            return "Arch_RoofMembrane"
+        return mn
+
+    # Merge disconnected coplanar quad verts first so split_edges shares identical flat-normal verts cleanly
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
+    bm.normal_update()
+
+    # Split sharp edges (>22 deg) and semantic material seams so coplanar quads share verts with flat normals
+    bm.edges.ensure_lookup_table()
+    sharp_edges = []
+    for e in bm.edges:
+        if len(e.link_faces) == 2:
+            f0, f1 = e.link_faces[0], e.link_faces[1]
+            if eff_mat_name(f0) != eff_mat_name(f1) or e.calc_face_angle(0.0) > math.radians(22.0):
+                sharp_edges.append(e)
+    if sharp_edges:
+        bmesh.ops.split_edges(bm, edges=sharp_edges)
+    bm.normal_update()
+
     tint = det_tint(obj.name)
     for f in bm.faces:
-        m_idx = f.material_index
-        m_name = orig_mat_names[m_idx] if 0 <= m_idx < len(orig_mat_names) else "Arch_Wall"
+        m_name = eff_mat_name(f)
         mat_face_counts[m_name] += 1
         col_i, row_i, tile_m = MAT_CELLS.get(m_name, DEFAULT_CELL)
         u0, u1, v0, v1 = cell_uv_bounds(col_i, row_i)
@@ -304,7 +334,7 @@ def process_building(obj: bpy.types.Object, shared_mat: bpy.types.Material, skir
     me.materials.append(shared_mat)
     for p in me.polygons:
         p.material_index = 0
-        p.use_smooth = False
+        p.use_smooth = True  # sharp edges (>22 deg) & material seams are already split -> flat normals + shared coplanar verts
     me.validate(verbose=False)
     me.update()
 
