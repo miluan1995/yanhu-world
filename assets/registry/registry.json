@@ -15212,11 +15212,11 @@
       "zh": "现代玻璃幕墙超高层 15F（S4自研MIT）",
       "category": "建筑",
       "version": "v3",
-      "status": "branch_only",
-      "branch": "feat/s4-12district-highrises",
-      "commit": "53c1f88+v3",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "5831a82",
       "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s4_highrises/s4_hr_curtain_tower_lod0.glb",
@@ -15326,18 +15326,18 @@
           "what": "替换为真实 OSM/GloBFP 足迹 1:1 锁位包（本类 13 / 全包 165 栋），接入 city-l2 程序化窗格与 region-ready 自动贴地"
         }
       ],
-      "next": "完成 LOD0 完整底图 RTX 2060 SUPER 4 组日夜同机位实拍并等待用户批复并入 main"
+      "next": "—（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main）"
     },
     {
       "id": "bldg.s4_hr_stonepaint_slab",
       "zh": "2010s 真石漆公建化高层 19F（S4自研MIT）",
       "category": "建筑",
       "version": "v3",
-      "status": "branch_only",
-      "branch": "feat/s4-12district-highrises",
-      "commit": "53c1f88+v3",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "5831a82",
       "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s4_highrises/s4_hr_stonepaint_slab_lod0.glb",
@@ -15447,18 +15447,18 @@
           "what": "替换为真实 OSM/GloBFP 足迹 1:1 锁位包（本类 55 / 全包 165 栋），接入 city-l2 程序化窗格与 region-ready 自动贴地"
         }
       ],
-      "next": "完成 LOD0 完整底图 RTX 2060 SUPER 4 组日夜同机位实拍并等待用户批复并入 main"
+      "next": "—（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main）"
     },
     {
       "id": "bldg.s4_hr_tile_midrise",
       "zh": "2000s 瓷砖多层/小高层 12F（S4自研MIT）",
       "category": "建筑",
       "version": "v3",
-      "status": "branch_only",
-      "branch": "feat/s4-12district-highrises",
-      "commit": "53c1f88+v3",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "5831a82",
       "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s4_highrises/s4_hr_tile_midrise_lod0.glb",
@@ -15568,18 +15568,18 @@
           "what": "替换为真实 OSM/GloBFP 足迹 1:1 锁位包（本类 67 / 全包 165 栋），接入 city-l2 程序化窗格与 region-ready 自动贴地"
         }
       ],
-      "next": "完成 LOD0 完整底图 RTX 2060 SUPER 4 组日夜同机位实拍并等待用户批复并入 main"
+      "next": "—（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main）"
     },
     {
       "id": "bldg.s4_hr_civic_brick",
       "zh": "晋南红砖公建办公楼 8F（S4自研MIT）",
       "category": "建筑",
       "version": "v3",
-      "status": "branch_only",
-      "branch": "feat/s4-12district-highrises",
-      "commit": "53c1f88+v3",
+      "status": "live_main",
+      "branch": "main",
+      "commit": "5831a82",
       "flag": "默认开 (?s4hr=0 关; 需 ?sl=1)",
-      "live_version": null,
+      "live_version": "v3",
       "sources": [
         {
           "path": "app/public/models/s4_highrises/s4_hr_civic_brick_lod0.glb",
@@ -15689,7 +15689,7 @@
           "what": "替换为真实 OSM/GloBFP 足迹 1:1 锁位包（本类 30 / 全包 165 栋），接入 city-l2 程序化窗格与 region-ready 自动贴地"
         }
       ],
-      "next": "完成 LOD0 完整底图 RTX 2060 SUPER 4 组日夜同机位实拍并等待用户批复并入 main"
+      "next": "—（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main）"
     }
   ],
   "withdrawn": [
