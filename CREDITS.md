@@ -341,3 +341,11 @@ Python 移植），均为本仓库自写代码。
 |---|---|---|
 | `app/src/third_party/strada/LICENSE`, `app/src/third_party/strada/sonic-power.js`, `app/src/third_party/strada/sonic-road.js`, `app/src/third_party/strada/instruments.js`, `app/src/third_party/strada/touch.js`, `app/src/third_party/strada/drive-dsp.js` | `Leonxlnx/Strada`（MIT License，原文见同目录 `LICENSE`，剔除 143 MB 意大利赛道资产，仅抽取纯 JS 引擎波导音频、胎噪/雨噪合成、SVG 转速速度表与触控驾驶模块） | 720° 曲轴脉冲引擎声浪、干湿路面与手刹滑移胎噪、圆形转速表与向量车速数字、手机端滑屏方向盘与双拇指油门刹车踏板 |
 | `app/src/modules/strada_drive.js` | 本项目自研驾驶集成模块（MIT，物理子步结构借鉴 `Leonxlnx/Strada` `chassis.js` MIT） | 120 Hz 开放世界车辆动力学、悬架俯仰侧倾与坡度贴合、4 档驾驶视角（追尾/广角/引擎盖/驾驶舱）、`?strada=0` 一键回退 |
+
+## S3 10C 街头 8 件生活微件（`feat/s3-10c-microprops`）
+
+| 资产 / 脚本文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/s3_microprops/fu_mp_ebike_corral.glb`, `app/public/models/s3_microprops/fu_mp_parcel_locker.glb`, `app/public/models/s3_microprops/fu_mp_notice_board.glb`, `app/public/models/s3_microprops/fu_mp_fire_hydrant.glb`, `app/public/models/s3_microprops/fu_mp_box_substation.glb`, `app/public/models/s3_microprops/fu_mp_stone_table_set.glb`, `app/public/models/s3_microprops/fu_mp_umbrella_stall.glb`, `app/public/models/s3_microprops/fu_mp_etransit_restroom.glb` | 本项目纯程序化 Blender 5.3 自研资产（MIT License / 零外部下载、零 AI 模型、零真实商标；生成脚本 `tools/s3/build_10c_microprops.py`） | 运城小区/公园/街区 8 件街头生活微件（单件 72–508 tris、5.9–31.0 KB、`worldMinY = 0`、正面朝 `+Z`） |
+| `app/public/tex/s3_microprops_c.webp`, `app/public/tex/s3_microprops_n.webp`, `app/public/tex/s3_microprops_mr.webp` | 本项目纯程序化 Python（NumPy + Pillow）自研 4×4 PBR 图集（MIT License / 零照片像素；生成脚本 `tools/s3/build_10c_textures.py`） | 1024×1024 4×4 共享 PBR 图集（三图合计 58.0 KB：反照率 / 切线法线 / 粗糙度金属度） |
+| `app/public/data/s3_microprops_pack.json` | 本项目零碰撞世界米制落位包（由 `tools/s3/build_10c_microprops_pack.mjs` 生成，零 PII/经纬度） | 全城小区围墙/盬街/公交站/公园凉亭石板面 8 类微件精准落位包（遵循 7 条真实城市规划空间规则，已接入 `app/src/modules/s3campus.js` `?s3mp=0` 开关） |
