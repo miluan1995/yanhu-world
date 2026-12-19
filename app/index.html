@@ -26,7 +26,7 @@
   #toast{position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(15,22,32,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f8fafc;border:1px solid rgba(216,195,154,.45);border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.45;z-index:9;opacity:0;pointer-events:none;transition:opacity .3s;text-align:center;max-width:86vw}
   #toast.show{opacity:1}
   #photoexit{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;background:rgba(15,22,32,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;z-index:12}
-  body.photo #hud,body.photo #topbar,body.photo #panel,body.photo #tpmenu,body.photo #help,body.photo #credit,body.photo #joy,body.photo #jump,body.photo #toast,body.photo #yhMini,body.photo #yhMap{display:none!important}
+  body.photo #hud,body.photo #topbar,body.photo #panel,body.photo #tpmenu,body.photo #help,body.photo #credit,body.photo #joy,body.photo #jump,body.photo #toast,body.photo #yhMini,body.photo #yhMap,body.photo #stradaHud,body.photo #stradaTouch{display:none!important}
   body.photo #photoexit{display:block}
   #help{position:fixed;left:12px;bottom:12px;color:#f8fafc;background:rgba(15,22,32,.52);border-radius:8px;padding:4px 9px;font-size:12px;text-shadow:0 1px 2px #000a;z-index:5;pointer-events:none}
   #credit{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:11px;color:#f1f5f9;background:rgba(15,22,32,.52);border-radius:6px;padding:2px 7px;text-shadow:0 1px 2px #000;z-index:5}
@@ -71,7 +71,7 @@
 <script>/* stab-1: the 10 lm6 teleports exist only when ?lm6=1 (landmarks default off) */(function(){if(new URLSearchParams(location.search).get('lm6')!=='1')document.querySelectorAll('[data-lm6="1"]').forEach(function(b){b.remove();});})();</script>
 <div id="toast"></div>
 <button id="photoexit" aria-label="退出拍照模式">退出拍照 (P)</button>
-<div id="help">WASD/方向键 移动 · Shift 跑 · 空格 跳 · M 地图 · P 拍照 · 1/2/3 步行/电动车/汽车</div>
+<div id="help">WASD/方向键 移动 · Shift 跑 · 空格 跳/手刹 · C 切视角 · M 地图 · P 拍照 · 1/2/3 步行/电动车/汽车</div>
 <div id="credit">数据 © OpenStreetMap 贡献者 (ODbL) · Overture Maps · 3D-GloBFP · ESA WorldCover · Copernicus GLO-30</div>
 <div id="joy"><i></i></div><button id="jump">跳</button>
 <script type="module" src="/src/main.js"></script>

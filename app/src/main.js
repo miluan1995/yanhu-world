@@ -39,6 +39,7 @@ const _WANT_ASM = _WANT_SL && _Q0.get('asm') !== '0';
 const _WANT_BGRADE = _WANT_SL && _Q0.get('bgrade') !== '0';
 const _WANT_WILDLIFE = _WANT_SL && _Q0.get('wildlife') !== '0';
 const _WANT_CRUN = _Q0.get('crun') !== '0';   // a1-one-view: main's player default
+const _WANT_STRADA = _Q0.get('strada') !== '0';
 
 // ---------- renderer / quality tier (3-tier graceful fallback) ----------
 prog(0.02, '初始化 WebGL 渲染引擎');
@@ -645,7 +646,7 @@ player.traverse(o => { if (o.isMesh) o.castShadow = true; });
 
 const MODES = { walk: { v: 1.6, run: 4.5, r: 0.35, label: '步行' }, ebike: { v: 7, run: 11, r: 0.6, label: '电动车' }, car: { v: 12, run: 22, r: 1.3, label: '汽车' } };
 let mode = 'walk';
-function setMode(m) { mode = m; avatar.visible = m !== 'car'; ebike.visible = m === 'ebike'; car.visible = m === 'car';
+function setMode(m) { mode = m; avatar.visible = m !== 'car' && !(m === 'ebike' && ebike.getObjectByName('player-ebike-rider-10b')); ebike.visible = m === 'ebike'; car.visible = m === 'car';
   avatar.position.y = m === 'ebike' ? 0.08 : 0; legL.visible = legR.visible = m !== 'car';
   legL.rotation.x = legR.rotation.x = m === 'ebike' ? -0.35 : 0;
   document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
@@ -678,7 +679,7 @@ let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.g
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
   const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
   document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();
-if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #topbar,body.shot #panel,body.shot #tpmenu,body.shot #toast,body.shot #photoexit,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump,body.shot #yhMini,body.shot #yhMap{display:none!important}'; document.head.appendChild(st); }
+if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #topbar,body.shot #panel,body.shot #tpmenu,body.shot #toast,body.shot #photoexit,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump,body.shot #yhMini,body.shot #yhMap,body.shot #stradaHud,body.shot #stradaTouch{display:none!important}'; document.head.appendChild(st); }
 window.__frames = 0;
 // pass 2: probe-grid sky occlusion, baked once after the GLBs are in (?gi=0 off; ?gi=plaza → that grid only)
 // r8: off by default on the salt-lake strip (?sl=1): the probe grids cover only 钟楼广场 / 盬街 in the city, yet the bake
@@ -694,6 +695,10 @@ ctl.onKey = (k) => {
   }
   if (bgrade?.isMounted?.() && (k === '1' || k === '2' || k === '3')) {
     bgrade.toggleBoard();
+  }
+  if ((k === 'c' || k === 'C') && stradaDrive && (stradaDrive.isActiveDriving() || bgrade?.isMounted?.())) {
+    stradaDrive.cycleCamView();
+    return;
   }
   if (VEH) { if (veh) { if (k === '1' || k === '2' || k === '3') veh.modeKey(k === '1' ? 'walk' : k === '2' ? 'ebike' : 'car'); else veh.key(k); } return; }
   if (k === '1') setMode('walk'); if (k === '2') setMode('ebike'); if (k === '3') setMode('car');
@@ -1104,6 +1109,31 @@ if (_QPLAY.get('npc10b') !== '0') {
     setMode(mode);
   }).catch(e => console.warn('mobility_npc init failed', e));
 }
+let stradaDrive = null;
+if (_WANT_STRADA) {
+  import('./modules/strada_drive.js').then((m) => {
+    stradaDrive = m.initStradaDrive({
+      pos,
+      player,
+      avatar,
+      car,
+      ebike,
+      groundAt: groundAtW,
+      baseGroundAt: baseGroundAtW,
+      pushOut,
+      CITY,
+      world,
+      camera,
+      ctl,
+      isMobile,
+      getMode: () => mode,
+      setMode: (m) => (veh ? veh.modeKey(m) : setMode(m)),
+      getHeading: () => heading,
+      setHeading: (h) => { heading = h; },
+      getTiltCarrier: () => (veh?.customRider?.visible ? veh.customRider : null),
+    });
+  }).catch((e) => console.warn('strada_drive init failed', e));
+}
 
 // ---------- loop ----------
 const timer = new THREE.Timer(); timer.connect(document);   // r183+: Timer replaces Clock (pass 2)
@@ -1118,47 +1148,61 @@ renderer.setAnimationLoop(() => {
   if (veh) veh.pre(dt);   // det-veh-1: mount / dismount transition (input ignored while busy)
   const M = MODES[mode];
   // movement
-  const { fwd, side, run, jump } = MAPUI && MAPUI.open ? { fwd: 0, side: 0, run: false, jump: false } : ctl.input();   // map-1: full map open = game input paused
+  const mapOpen = !!(MAPUI && MAPUI.open);
+  const { fwd, side, run, jump } = mapOpen ? { fwd: 0, side: 0, run: false, jump: false } : ctl.input();   // map-1: full map open = game input paused
   let speed = (run ? M.run : M.v) * (mode === 'walk' ? 1 : 1); if (veh && veh.riding) speed = Math.min(speed, veh.vMax);   // det-veh-1: 小蓝 25 km/h cap
   const bgradeMounted = !!(bgrade && bgrade.mounted);
-  if ((fwd || side) && !(veh && veh.busy) && !bgradeMounted) {
-    const ang = ctl.yaw + Math.atan2(-side, fwd);
-    const want = ang + Math.PI;
-    heading += Math.atan2(Math.sin(want - heading), Math.cos(want - heading)) * Math.min(1, dt * (mode === 'walk' ? 10 : 4));
-    const mag = Math.min(1, Math.hypot(fwd, side));
-    pos.x -= Math.sin(ang) * speed * mag * dt; pos.z -= Math.cos(ang) * speed * mag * dt;
-    if (mode === 'walk') { const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag; }
-    else if (mode === 'ebike') { legL.rotation.x = legR.rotation.x = -0.35; }
-  } else if (mode === 'walk') { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
-  const E = world.extent, inN = (x, z) => x > n0Bounds.x0 && x < n0Bounds.x1 && z > n0Bounds.z0 && z < n0Bounds.z1;
-  if (!bgradeMounted) {
-    const ground = groundAtW(pos.x, pos.z, pos.y);
-    if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
-    vy -= 9.8 * dt; pos.y += vy * dt;
-    if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
-    pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y);
-    const EX = (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : E); pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
+  let driveFrameSpeed = null;
+  if (stradaDrive && stradaDrive.isActiveDriving() && !(veh && veh.busy) && !bgradeMounted) {
+    driveFrameSpeed = stradaDrive.step({ dt, input: { fwd, side, run, jump }, mapOpen, veh, bgrade, n0Bounds });
+  } else {
+    if ((fwd || side) && !(veh && veh.busy) && !bgradeMounted) {
+      const ang = ctl.yaw + Math.atan2(-side, fwd);
+      const want = ang + Math.PI;
+      heading += Math.atan2(Math.sin(want - heading), Math.cos(want - heading)) * Math.min(1, dt * (mode === 'walk' ? 10 : 4));
+      const mag = Math.min(1, Math.hypot(fwd, side));
+      pos.x -= Math.sin(ang) * speed * mag * dt; pos.z -= Math.cos(ang) * speed * mag * dt;
+      if (mode === 'walk') { const t = timer.getElapsed() * (run ? 11 : 7); legL.rotation.x = Math.sin(t) * 0.6 * mag; legR.rotation.x = -Math.sin(t) * 0.6 * mag; }
+      else if (mode === 'ebike') { legL.rotation.x = legR.rotation.x = -0.35; }
+    } else if (mode === 'walk') { legL.rotation.x *= 0.8; legR.rotation.x *= 0.8; }
+    const E = world.extent, inN = (x, z) => x > n0Bounds.x0 && x < n0Bounds.x1 && z > n0Bounds.z0 && z < n0Bounds.z1;
+    if (!bgradeMounted) {
+      const ground = groundAtW(pos.x, pos.z, pos.y);
+      if (jump && onGround && mode === 'walk') { vy = 4.5; onGround = false; }
+      vy -= 9.8 * dt; pos.y += vy * dt;
+      if (pos.y <= ground) { pos.y = ground; vy = 0; onGround = true; }
+      pushOut(pos, M.r, pos.y); if (CITY && !inN(pos.x, pos.z)) CITY.pushOut(pos, M.r, pos.y);
+      const EX = (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : E); pos.x = Math.min(Math.max(pos.x, EX.x0 + 5), EX.x1 - 5); pos.z = Math.min(Math.max(pos.z, EX.z0 + 5), EX.z1 - 5);
+    }
   }
   if (bgrade) {
-    bgrade.update(dt, (MAPUI && MAPUI.open) ? { fwd: 0, side: 0, run: false } : { fwd, side, run });
+    bgrade.update(dt, mapOpen ? { fwd: 0, side: 0, run: false } : { fwd, side, run });
     if (bgrade.mounted) {
       heading = bgrade.mountedYaw();
-      if (Math.abs(bgrade.mountedSpeed()) > 0.5) ctl.yaw = bgrade.lerpAngle(ctl.yaw, heading, Math.min(1, dt * 2.5));
+      if (Math.abs(bgrade.mountedSpeed()) > 0.5 && !(stradaDrive && stradaDrive.getState?.().camView)) {
+        ctl.yaw = bgrade.lerpAngle(ctl.yaw, heading, Math.min(1, dt * 2.5));
+      }
     }
+  }
+  if (stradaDrive && (bgradeMounted || !stradaDrive.isActiveDriving())) {
+    stradaDrive.step({ dt, input: { fwd, side, run, jump }, mapOpen, veh, bgrade, n0Bounds });
   }
   if (s3campus) s3campus.update(dt);
   if (_VIADUCTS) _VIADUCTS.update(camera, window.__yhNight || 0);
-  if (mobilityNpc) mobilityNpc.update(dt, { speed: ((fwd || side) && !(veh && veh.busy) && !bgradeMounted) ? speed : 0, run, mode, pos });
+  if (mobilityNpc) mobilityNpc.update(dt, { speed: driveFrameSpeed !== null ? driveFrameSpeed : (((fwd || side) && !(veh && veh.busy) && !bgradeMounted) ? speed : 0), run, mode, pos });
   player.position.copy(pos); player.rotation.y = heading;
   if (veh) veh.post(dt);
 
   // camera
-  const dist = ctl.dist * ((veh && veh.camMul()) || (bgrade && bgrade.camDistMul && bgrade.camDistMul()) || (mode === 'car' ? 2.2 : mode === 'ebike' ? 1.4 : 1));
-  const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
-  const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
-  cp.y = Math.max(cp.y, groundAtW(cp.x, cp.z) + 0.5);
-  if (!shotCam) cameraCollide(tgt, cp);
-  camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam) { camera.position.copy(cp); window.__snapCam = false; } camera.lookAt(tgt);
+  const stradaCamUsed = !shotCam && stradaDrive && stradaDrive.applyCamera(dt, cameraCollide);
+  if (!stradaCamUsed) {
+    const dist = ctl.dist * ((veh && veh.camMul()) || (bgrade && bgrade.camDistMul && bgrade.camDistMul()) || (mode === 'car' ? 2.2 : mode === 'ebike' ? 1.4 : 1));
+    const tgt = new THREE.Vector3(pos.x, pos.y + (mode === 'car' ? 1.8 : 1.5), pos.z);
+    const cp = new THREE.Vector3(Math.sin(ctl.yaw) * Math.cos(ctl.pitch), Math.sin(ctl.pitch), Math.cos(ctl.yaw) * Math.cos(ctl.pitch)).multiplyScalar(dist).add(tgt);
+    cp.y = Math.max(cp.y, groundAtW(cp.x, cp.z) + 0.5);
+    if (!shotCam) cameraCollide(tgt, cp);
+    camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam) { camera.position.copy(cp); window.__snapCam = false; } camera.lookAt(tgt);
+  }
   if (shotCam) { camera.position.copy(shotCam.p); camera.fov = shotCam.fov; camera.updateProjectionMatrix(); camera.lookAt(shotCam.t); player.visible = false; }
 
   // sun & sky
