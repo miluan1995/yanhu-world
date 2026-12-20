@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 草 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | veg-integrate / cb0331f |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 6850d2f |
 | 开关 | veg-integrate: 默认开 (?veg2; ?gr5=0 关观景台花坛) — 观景台花坛边缘 + 替换 pv2 ve.maidong 点 (每点一小块簇); groundlab.html |
 | 面数 hi / lo | 123534 / ? |
 | draws | 2 |

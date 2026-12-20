@@ -2,6 +2,7 @@
 // 默认玩家开启，门禁镜头 (?cam= / ?lookdev= / ?shot=) 自动隔离关闭，?pveg=0|1 可显式覆盖。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const PARK_VEG_SLOTS = [
@@ -521,6 +522,7 @@ export async function loadParkVegPrototypes(base = './', { skip = null } = {}) {
   const cleanBase = base.endsWith('/') ? base : base + '/';
   const texLoader = new THREE.TextureLoader();
   const gltfLoader = new GLTFLoader();
+  gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
   const [barkC, barkN] = await Promise.all([
     texLoader.loadAsync(cleanBase + 'tex/veg/bark_pbr_c.webp'),

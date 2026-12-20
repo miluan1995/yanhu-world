@@ -6,6 +6,7 @@
 // ?gain= overrides the impostor tone gain (FATONG_FAR_GAIN) for near/far matching; ?ftnear= (fartree) forces all-near / all-far.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { FT_NEAR, bakeImpostor, ditherNear, ditherFar } from './modules/fartree.js';
 import { speciesTree, SPECIES } from './modules/species.js';
 import { fatongFar } from './modules/fatong.js';
@@ -38,7 +39,9 @@ else sun.position.set(C.position.x - 60, 120, C.position.z - 10);
 let nearN = 0, poolDraws = 0;
 async function build() {
   if (!NEW) {   // old: the pv2 glb (flag-only today) instanced as is
-    const gl = await new GLTFLoader().loadAsync(`/models/veg/${SPECIES[sp].id.replace('ve.', 've_')}.glb`); gl.scene.updateMatrixWorld(true);
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+    const gl = await gltfLoader.loadAsync(`/models/veg/${SPECIES[sp].id.replace('ve.', 've_')}.glb`); gl.scene.updateMatrixWorld(true);
     gl.scene.traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, mats.length), L = o.matrixWorld;
       mats.forEach(([m], i) => { M.fromArray(m).multiply(L); im.setMatrixAt(i, M); }); im.castShadow = im.receiveShadow = true; S.add(im); });
     return; }

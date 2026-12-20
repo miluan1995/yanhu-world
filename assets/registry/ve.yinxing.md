@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | veg-integrate / 4636663 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 6850d2f |
 | 开关 | veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.yinxing 槽 (公园组团, mature, 近景 ≤38 m); lab: trees6lab.html?sp=yinxing |
 | 面数 hi / lo | 11516 / 6 |
 | draws | 每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8–9 (含地面/路/水 + 阴影 pass) |

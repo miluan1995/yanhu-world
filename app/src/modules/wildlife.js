@@ -4,6 +4,7 @@
 // 3. 夏夜公园与绿篱：lesser-glow-worm（夜晚柔光飞行萤火虫，白天自动隐身）
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { insectLibrary, disposeInsectLibrary } from '../third_party/animajs/catalog.js';
 import { makeAnimalGroup } from '../third_party/animajs/batching.js';
 import { makeInsectView, makeSurface, TAU } from '../third_party/animajs/frame.js';
@@ -53,6 +54,7 @@ export function initWildlife({ scene, groundAt, surfaceAt = null, waterY = SALTL
 
   const publicRoot = base.replace(/data\/?$/, '');
   const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const view = makeInsectView({
     maxDistance: mobile ? 180 : 280,
     nearSpans: 32,

@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | veg-integrate / e66be75 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 6850d2f |
 | 开关 | veg-integrate: ?slimp / ?ftree2 默认开 (?veg2; =0 关) — 盐湖大道 4 排国槐替身 + 城区瓦片国槐近景池/替身; 另给 pv2 国槐 glb 套替身 (公园/城区) |
 | 面数 hi / lo | ? / 6 |
 | draws | cwroad +7 (399→406), aerial −7 (315→308) |

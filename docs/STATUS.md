@@ -1,4 +1,4 @@
-# 网上运城 · 项目全貌（知识树）— updated 2026-12-16 CST
+# 网上运城 · 项目全貌（知识树）— updated 2026-12-20 CST
 > 项目全貌（公开版）。参考照片仅本地使用，不在仓库。
 
 ## 0 目标（北极星，不变）
@@ -99,3 +99,11 @@
 - **资产台账全面收口与 gate-v2 合入（2026-12-16）**：在 `bed92a1` 基础上完成 8 项已实现假缺口转正（`8530826`），将已从磁盘与 `glbkit.js` 剔除的卡通救护车 `veh.w2_ambulance` 归档至 `withdrawn`，并合入 `origin/gate-v2`（`0e83fc2`，同卡 A/B 渲染门禁 `ci-gate-v2.yml`）。此前未经目检推送的程序化鼓楼/公交/出租车（`f3bbfec`）因载具外观不达标已全量回退。现 **`live_main` 153、`branch_only` 24、`gap` 3、`live_flag` 1、`research` 1**（另 18 项 `withdrawn`），`registry_check.py --unregistered` 0 错 0 缺 0 未登记，`repo_rules.py` 11/11 通过。
 - **S4 10A 核心地标上线与本轮质量补齐（`main@642a8bb` + `fix/completed-quality-pass-1217`）**：PR #41 已将 S4 Batch-2 6 座核心地标（8 处核验点位）并入 `main@642a8bb` 并完成 Pages 上线（Run `50014113719`）。分支 `fix/completed-quality-pass-1217` 补齐三项已完成模块遗留：新增纯程序化 `campus_atlas_{c,n,mr}.webp`（105.9 KB）恢复 S3 531 处构件写实材质；将外围 Wave 4/5/7 59 处建筑纳入 `clearGenericBoxes` 旋转 OBB 清理；调整盐湖东入口牌楼退距至 `(2478.0, 2222.0)` 让开既有白楼。
 - **当前剩余待办**：3 项真缺口待高精 PBR 重做并先出图目检后再入库（`lm.gulou` 鼓楼、`veh.bus_pbr_v1` 大运公交、`veh.taxi_pbr_v1` 秦EV出租车）；`branch_only` 18 项（含 `10C` 街道微件、`9C`/`9F` S5 资产及历史分支 CC0 车辆）、`live_flag` 1 项（`env.sky` `?sky2=1`）与 `research` 1 项（`env.mtn` `?tr2=1`）。
+
+## 12 增量进展（2026-12-17 – 2026-12-20 CST · main@850c2fd 主线同步与排雷修复）
+- **主线推进（PR #41–#52，至 `main@850c2fd`）**：陆续合入 S4 10A 6 地标（`642a8bb`）、校园 PBR 材质与 OBB 清理（`83d2168`）、自建鼓楼 `landmarks/gulou.glb` 与 B 级静置载具（`153d007`）、`veg-integrate` 12 槽位植被（`6850d2f`）、AllWeatherJS + animaJS 野生生物（`2ee820d`）、Strada 驾驶（`244fd23`）、S3 10C 8 类微件（`962b9ce`）、S4 165 栋外围高层（`f98144b`）、V10 29 个小区 6 套立面与院落景观（`d87a7b1` / `ce2c4b4` / `850c2fd`）及玉溪/钟楼片区清理（`e260d44`）。
+- **2026-12-20 顺序排雷修复（本地未推送）**：
+  - 补齐 `parkveg.js`、`wildlife.js`、`specieslab.js` 的 `MeshoptDecoder` 挂载，修复 8 个 `EXT_meshopt_compression` 植被 GLB 加载报错；
+  - 同步本地台账 `assets/registry/registry.json` 至 `850c2fd`：将 PR #43/#44/#45/#47 已入主线的 28 项 `branch_only` 资产转正为 `live_main`（现 `live_main` 195、`branch_only` 18、`live_flag` 1、`research` 1，另 18 项 `withdrawn`，0 错 0 缺 0 未登记）；
+  - 清理 `bgrade_interact.js` 中残留的已删车辆 `WITHDRAWN` 死引用；
+  - 待用户目检定夺：PR #43 自建鼓楼 + B 级载具 vs 此前选定的 `#1 WebP PBR` 版本；模型总包体（200 个 GLB，115.73 MB）待下一轮做增量压缩优化。

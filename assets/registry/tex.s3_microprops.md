@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 材质贴图 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | feat/s3-10c-microprops / 8ba7884 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 962b9ce |
 | 开关 | 默认开 (?s3mp=0 关; 需 ?s3=1) |
 | 面数 hi / lo | 0 / 0 |
 | draws | 全 8 件微件共享 1 份 MeshStandardMaterial |

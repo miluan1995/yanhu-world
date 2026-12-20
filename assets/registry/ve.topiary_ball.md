@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v2** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | v1 |
-| 分支 / 提交 | veg-integrate / 9c6f603 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v2 |
+| 分支 / 提交 | main / 6850d2f |
 | 开关 | veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.hongye_shinan / ve.jinsen_nvzhen 单丛 (钟楼花盆 + 公园): 红叶石楠球 / 金叶女贞球, 实例化 (每种 3 draws); ?v2topi=1 = v1 暗色 (aba1a94); ?veg2=0 = 备份; lab: topiarylab.html |
 | 面数 hi / lo | 2388 / 224 |
 | draws | 2 近 / 1 远 每球 (lab 未合批) |

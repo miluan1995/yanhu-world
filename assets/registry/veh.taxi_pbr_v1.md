@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 公共载具 |
 | 最新版本 | **v3** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | feat/batch2-gulou-bus-taxi-pbr / 652d2ab |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v3 |
+| 分支 / 提交 | main / 153d007 |
 | 开关 | 默认开 (?vehstatic=0 关) |
 | 面数 hi / lo | 10000 / ? |
 | draws | 12 |

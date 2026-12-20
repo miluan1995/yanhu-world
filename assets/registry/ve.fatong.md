@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v2** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | v1 |
-| 分支 / 提交 | veg-integrate / 1503e39 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v2 |
+| 分支 / 提交 | main / 6850d2f |
 | 开关 | veg-integrate: 默认开 (?veg2, ?veg2=0 关) — 替换 pv2 ve.fatong 槽 (钟楼广场锚点, mature, 近景 ≤38 m + 替身) 与 cityassembler 法桐行道树 (?m3all=1, young, 每格 1 draw 替身 + 全局近景池); lab: specieslab.html?sp=fatong |
 | 面数 hi / lo | 12984 / 6 |
 | draws | 每树种池 3 (近景树皮 1 + 近景叶 1 + 替身 1); lab 整帧 8 (含地面/路 + 阴影 pass) |

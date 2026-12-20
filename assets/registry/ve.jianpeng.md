@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 草 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | veg-integrate / 4c9248f+03d4ba1 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 6850d2f |
 | 开关 | veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.jianpeng 点与 yctex AI 碱蓬卡 (?yctex=1&sl=1), 共享一个 saltmarsh 实例 (3 draws), 默认秋季; lab: saltmarshlab.html |
 | 面数 hi / lo | 182 / 6 |
 | draws | 2 |

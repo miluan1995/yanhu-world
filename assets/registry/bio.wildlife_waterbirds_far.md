@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 生态 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | feat/weather-wildlife-phase1 / 73ce5bd |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 2ee820d |
 | 开关 | 默认开 (?wildlife=0 关闭; 需 ?sl=1) |
 | 面数 hi / lo | 2118 / 1092 |
 | draws | 按物种 InstancedMesh 分批提交（1–6 draws/群落） |

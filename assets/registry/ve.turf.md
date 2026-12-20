@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 草 |
 | 最新版本 | **v6** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | v5 |
-| 分支 / 提交 | veg-integrate / cb0331f+7b78a86 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v6 |
+| 分支 / 提交 | main / 6850d2f |
 | 开关 | veg-integrate: ?gr5 默认开 (?veg2; ?gr5=0 关) = 8–31 m 中环草丛 + 地面拉色 (gr5gp 默认 0.6) + 观景台麦冬; 城区 ?g4=1 草坪通道 (未在 GPU 上测) |
 | 面数 hi / lo | 299280 / ? |
 | draws | 1 (近环) + 1 (v6 中环, ?gr5=1) |

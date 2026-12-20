@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v2** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | v1 |
-| 分支 / 提交 | veg-integrate / b1b4fab |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v2 |
+| 分支 / 提交 | main / 6850d2f |
 | 开关 | veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.baila 槽 (公园组团) 与 cityassembler 白蜡行道树; lab: specieslab.html?sp=baila&ft=1 |
 | 面数 hi / lo | ? / 6 |
 | draws | lab 6 → 8 (近景) / 4 (远景) |
