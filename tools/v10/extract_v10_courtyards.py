@@ -511,6 +511,95 @@ def pick_pavilion(plaza: dict, bldgs: list[dict]) -> list[float] | None:
     return None
 
 
+def build_microprops(cid: str, plaza: dict, pavilion: list[float] | None, paths: list[dict], bldgs: list[dict], trees: list[list[float]]) -> list[list[float]]:
+    """Place Chinese residential courtyard micro-props: 0=stone_table_set, 1=notice_board, 2=ebike_shed."""
+    props: list[list[float]] = []
+    px, pz, phx, phz = plaza["cx"], plaza["cz"], plaza["hx"], plaza["hz"]
+    water = plaza.get("water")
+
+    def clear_of_pav(x: float, z: float, d: float) -> bool:
+        return (not pavilion) or math.hypot(x - pavilion[0], z - pavilion[1]) >= d
+
+    def clear_of_water(x: float, z: float, pad: float) -> bool:
+        return (not water) or (not pt_in_rect(x, z, water[0], water[1], water[2], water[3], pad))
+
+    def clear_of_props(x: float, z: float, d: float) -> bool:
+        return all(math.hypot(x - ox, z - oz) >= d for _, ox, oz, _ in props)
+
+    # 0) stone_table_set (1.54x1.54m): 1-2 sets at clear plaza corners opposite the pavilion
+    if phx >= 8.0 and phz >= 8.0:
+        wx = water[2] if water else 0.0
+        wz = water[3] if water else 0.0
+        off_x = (wx + phx) * 0.5 if water else phx * 0.58
+        off_z = (wz + phz) * 0.5 if water else phz * 0.58
+        st_cands = [
+            (px - off_x, pz + off_z, 0.25),
+            (px + off_x, pz + off_z, -0.35),
+            (px - off_x, pz - off_z, 0.55),
+            (px + off_x, pz - off_z, -0.2),
+        ]
+        st_added = 0
+        for cx, cz, yaw in st_cands:
+            if (not pt_hits_bldg(cx, cz, bldgs, 2.5)
+                    and clear_of_water(cx, cz, 2.0)
+                    and clear_of_pav(cx, cz, 5.2)
+                    and clear_of_props(cx, cz, 5.0)):
+                props.append([0, round(cx, 1), round(cz, 1), round(yaw, 2)])
+                st_added += 1
+                if st_added >= (2 if min(phx, phz) >= 14.0 else 1):
+                    break
+
+    # 1) notice_board (2.48x0.42m): 1-2 boards just outside main plaza south/east entrance
+    nb_cands = [
+        (px + 5.2, pz + phz + 1.6, 0.0),
+        (px - 5.2, pz + phz + 1.6, 0.0),
+        (px + phx + 1.6, pz + 5.2, math.pi * 0.5),
+        (px + phx + 1.6, pz - 5.2, math.pi * 0.5),
+    ]
+    nb_added = 0
+    for cx, cz, yaw in nb_cands:
+        if (not pt_hits_bldg(cx, cz, bldgs, 2.2)
+                and clear_of_water(cx, cz, 2.0)
+                and clear_of_pav(cx, cz, 4.0)
+                and clear_of_props(cx, cz, 4.0)):
+            props.append([1, round(cx, 1), round(cz, 1), round(yaw, 2)])
+            nb_added += 1
+            if nb_added >= (2 if len(bldgs) >= 24 else 1):
+                break
+
+    # 2) ebike_shed (6x3m): 1 shed (<25 bldgs) or 2 sheds (>=25 bldgs) in clear side courtyard bays
+    shed_target = 2 if len(bldgs) >= 25 else 1
+    xs_b = [b["dx"] for b in bldgs]
+    zs_b = [b["dz"] for b in bldgs]
+    x0, x1 = min(xs_b) - 10.0, max(xs_b) + 10.0
+    z0, z1 = min(zs_b) - 10.0, max(zs_b) + 10.0
+    shed_cands = []
+    gx = x0
+    while gx <= x1:
+        gz = z0
+        while gz <= z1:
+            if (not pt_hits_bldg(gx, gz, bldgs, 4.8)
+                    and not pt_in_rect(gx, gz, px, pz, phx + 4.5, phz + 4.5)
+                    and not pt_near_paths(gx, gz, paths, 3.8)):
+                d_plaza = math.hypot(gx - px, gz - pz)
+                shed_cands.append((d_plaza, gx, gz))
+            gz += 10.0
+        gx += 10.0
+    # Prefer mid-courtyard pockets close to plaza & buildings (not far outside the estate)
+    shed_cands.sort(key=lambda t: (abs(t[0] - 58.0), det_rand(f"{cid}:sh:{t[1]:.0f}:{t[2]:.0f}")))
+    shed_added = 0
+    for _, cx, cz in shed_cands:
+        if not clear_of_props(cx, cz, 26.0):
+            continue
+        yaw = round(math.atan2(px - cx, pz - cz), 2)
+        props.append([2, round(cx, 1), round(cz, 1), yaw])
+        shed_added += 1
+        if shed_added >= shed_target:
+            break
+
+    return props
+
+
 def extract_community(comm: dict, blend_path: str) -> dict:
     cid = comm["id"]
     kit = comm["kit"]
@@ -642,6 +731,22 @@ def extract_community(comm: dict, blend_path: str) -> dict:
         pvx, pvz = pavilion_out[0], pavilion_out[1]
         trees_out = [t for t in trees_out if math.hypot(t[0] - pvx, t[1] - pvz) >= 4.2]
 
+    props_out = build_microprops(cid, plaza, pavilion_out, paths, bldgs, trees_out)
+    # Keep trees cleanly clear of placed courtyard props
+    if props_out:
+        filtered_t = []
+        for t in trees_out:
+            tx, tz = t[0], t[1]
+            hit_p = False
+            for pk, ox, oz, _ in props_out:
+                clear_r = 3.6 if pk == 2 else 2.0
+                if math.hypot(tx - ox, tz - oz) < clear_r:
+                    hit_p = True
+                    break
+            if not hit_p:
+                filtered_t.append(t)
+        trees_out = filtered_t
+
     shrubs_out = []
     for i, (x, z, sc) in enumerate(thinned_shrubs):
         r = det_rand(f"{cid}:ssp:{i}:{x:.1f}:{z:.1f}")
@@ -702,13 +807,14 @@ def extract_community(comm: dict, blend_path: str) -> dict:
     tree_hits = sum(1 for x, z, _, _ in trees_out if pt_hits_bldg(x, z, bldgs, 0.5))
     plaza_hit = rect_overlaps_bldg(plaza["cx"], plaza["cz"], plaza["hx"], plaza["hz"], bldgs, 0.0)
     print(f"[yard] {cid} ({kit}) plaza=({plaza['cx']},{plaza['cz']} {plaza['hx']*2:.0f}x{plaza['hz']*2:.0f} hit={plaza_hit}) "
-          f"water={'Y' if plaza['water'] else 'N'} pav={'Y' if pavilion_out else 'N'} paths={len(paths)} hedges={len(hedges_out)} lawns={len(lawns_out)} "
+          f"water={'Y' if plaza['water'] else 'N'} pav={'Y' if pavilion_out else 'N'} props={len(props_out)} paths={len(paths)} hedges={len(hedges_out)} lawns={len(lawns_out)} "
           f"trees={len(trees_out)}/{len(raw_trees)} (hit={tree_hits}) shrubs={len(shrubs_out)}/{len(raw_shrubs)} lamps={len(lamps_out)}")
     return {
         "id": cid,
         "kit": kit,
         "plaza": plaza,
         "pavilion": pavilion_out,
+        "props": props_out,
         "paths": paths,
         "hedges": hedges_out,
         "lawns": lawns_out,

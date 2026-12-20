@@ -93,6 +93,31 @@ function makeWalkwayTexture() {
   return tex;
 }
 
+function hash2(ix, iy, seed) {
+  let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
+function vnoise2(u, v, freq, seed) {
+  const x = u * freq;
+  const y = v * freq;
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy, seed);
+  const b = hash2(ix + 1, iy, seed);
+  const c = hash2(ix, iy + 1, seed);
+  const d = hash2(ix + 1, iy + 1, seed);
+  const ab = a + (b - a) * sx;
+  const cd = c + (d - c) * sx;
+  return ab + (cd - ab) * sy;
+}
+
 function makeLawnTexture() {
   if (typeof document === 'undefined') return null;
   const sz = 256;
@@ -100,28 +125,28 @@ function makeLawnTexture() {
   cv.width = sz;
   cv.height = sz;
   const ctx = cv.getContext('2d');
-  // Mottled Yuncheng summer turf with soft feathered alpha border on outer 20%
+  // Smooth 3-octave value-noise Yuncheng olive turf (zero periodic stripes / zero oblique moiré)
   const img = ctx.createImageData(sz, sz);
   const d = img.data;
   for (let y = 0; y < sz; y++) {
-    const ny = (y / (sz - 1)) * 2 - 1;
+    const v = y / (sz - 1);
+    const ny = v * 2 - 1;
     for (let x = 0; x < sz; x++) {
-      const nx = (x / (sz - 1)) * 2 - 1;
+      const u = x / (sz - 1);
+      const nx = u * 2 - 1;
       const edge = Math.max(Math.abs(nx), Math.abs(ny));
-      const ell = Math.hypot(nx * 0.92, ny * 0.92);
-      const t = Math.max(0, Math.min(1, (1.0 - Math.max(edge, ell * 0.96)) / 0.28));
+      const ell = Math.hypot(nx * 0.94, ny * 0.94);
+      const t = Math.max(0, Math.min(1, (1.0 - Math.max(edge, ell * 0.96)) / 0.34));
       const alpha = t * t * (3 - 2 * t);
-      const n1 = Math.sin(x * 0.08 + y * 0.05) * Math.cos(x * 0.06 - y * 0.09);
-      const n2 = Math.sin(x * 0.37 + y * 0.29) * 0.5 + Math.cos(x * 0.43 - y * 0.31) * 0.5;
-      const mix = (n1 * 0.6 + n2 * 0.4);
-      const R = Math.min(255, Math.max(0, Math.round(80 + mix * 14)));
-      const G = Math.min(255, Math.max(0, Math.round(112 + mix * 16)));
-      const B = Math.min(255, Math.max(0, Math.round(54 + mix * 9)));
+      const n = (vnoise2(u, v, 8, 11) * 0.55 + vnoise2(u, v, 20, 29) * 0.30 + vnoise2(u, v, 48, 53) * 0.15) - 0.5;
+      const R = Math.min(255, Math.max(0, Math.round(68 + n * 16)));
+      const G = Math.min(255, Math.max(0, Math.round(86 + n * 18)));
+      const B = Math.min(255, Math.max(0, Math.round(40 + n * 10)));
       const idx = (y * sz + x) * 4;
       d[idx] = R;
       d[idx + 1] = G;
       d[idx + 2] = B;
-      d[idx + 3] = Math.round(alpha * 228);
+      d[idx + 3] = Math.round(alpha * 205);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -461,65 +486,138 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     return hedgeCtrlP;
   }
 
-  // Lazily loaded existing Chinese courtyard pavilion (s3_park_pavilion_set.glb + campus_atlas PBR)
-  let pavProto = null;
-  let pavProtoP = null;
+  // Lazily loaded existing S3 courtyard structures (campus_atlas PBR, vertexColors: true, DoubleSide)
+  const campusLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   let pavMat = null;
-  function ensurePavilionProto() {
+  const campusProtoCache = new Map();
+  const campusProtoPending = new Map();
+  function ensureCampusMat() {
+    if (pavMat) return pavMat;
+    const tl = new THREE.TextureLoader();
+    const prep = (t, srgb) => {
+      t.flipY = false;
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = 4;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+      return t;
+    };
+    pavMat = new THREE.MeshStandardMaterial({ roughness: 1.0, metalness: 1.0, vertexColors: true, side: THREE.DoubleSide });
+    pavMat.map = prep(tl.load(texBase + 'campus_atlas_c.webp'), true);
+    pavMat.normalMap = prep(tl.load(texBase + 'campus_atlas_n.webp'), false);
+    pavMat.normalScale = new THREE.Vector2(0.85, 0.85);
+    const mr = prep(tl.load(texBase + 'campus_atlas_mr.webp'), false);
+    pavMat.roughnessMap = mr;
+    pavMat.metalnessMap = mr;
+    return pavMat;
+  }
+  function loadCampusProto(rel) {
     if (!enabled || disposed) return Promise.resolve(null);
-    if (pavProto) return Promise.resolve(pavProto);
-    if (pavProtoP) return pavProtoP;
-    pavProtoP = new Promise((resolve) => {
+    if (campusProtoCache.has(rel)) return Promise.resolve(campusProtoCache.get(rel));
+    if (campusProtoPending.has(rel)) return campusProtoPending.get(rel);
+    const p = new Promise((resolve) => {
       try {
-        const tl = new THREE.TextureLoader();
-        const prep = (t, srgb) => {
-          t.flipY = false;
-          t.wrapS = THREE.ClampToEdgeWrapping;
-          t.wrapT = THREE.ClampToEdgeWrapping;
-          t.anisotropy = 4;
-          if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-          t.needsUpdate = true;
-          return t;
-        };
-        pavMat = new THREE.MeshStandardMaterial({ roughness: 1.0, metalness: 1.0, vertexColors: true, side: THREE.DoubleSide });
-        pavMat.map = prep(tl.load(texBase + 'campus_atlas_c.webp'), true);
-        pavMat.normalMap = prep(tl.load(texBase + 'campus_atlas_n.webp'), false);
-        pavMat.normalScale = new THREE.Vector2(0.85, 0.85);
-        const mr = prep(tl.load(texBase + 'campus_atlas_mr.webp'), false);
-        pavMat.roughnessMap = mr;
-        pavMat.metalnessMap = mr;
-
-        const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-        loader.load(
-          assetBase + 'models/s3/s3_park_pavilion_set.glb',
+        const mat = ensureCampusMat();
+        campusLoader.load(
+          assetBase + rel,
           (gltf) => {
             gltf.scene.updateMatrixWorld(true);
             gltf.scene.traverse((o) => {
               if (!o.isMesh) return;
               const prev = o.material;
-              o.material = pavMat;
+              o.material = mat;
               o.castShadow = true;
               o.receiveShadow = true;
-              if (prev && prev !== pavMat && typeof prev.dispose === 'function') prev.dispose();
+              if (prev && prev !== mat && typeof prev.dispose === 'function') prev.dispose();
             });
             const box = new THREE.Box3().setFromObject(gltf.scene);
             const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
-            pavProto = { scene: gltf.scene, minY };
-            resolve(pavProto);
+            const entry = { scene: gltf.scene, minY };
+            campusProtoCache.set(rel, entry);
+            campusProtoPending.delete(rel);
+            resolve(entry);
           },
           undefined,
-          (err) => { console.warn('[v10courtyard] pavilion glb', err); resolve(null); }
+          (err) => { console.warn('[v10courtyard] campus glb', rel, err); campusProtoPending.delete(rel); resolve(null); }
         );
       } catch (e) {
-        console.warn('[v10courtyard] pavilion init', e);
+        console.warn('[v10courtyard] campus init', rel, e);
+        campusProtoPending.delete(rel);
         resolve(null);
       }
     });
-    return pavProtoP;
+    campusProtoPending.set(rel, p);
+    return p;
+  }
+  const ensurePavilionProto = () => loadCampusProto('models/s3/s3_park_pavilion_set.glb');
+
+  // Lazily loaded existing S3-10C micro-props (s3_microprops PBR, vertexColors: false, FrontSide)
+  let mpMat = null;
+  const mpProtoCache = new Map();
+  const mpProtoPending = new Map();
+  function ensureMpMat() {
+    if (mpMat) return mpMat;
+    const tl = new THREE.TextureLoader();
+    const prep = (t, srgb) => {
+      t.flipY = false;
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = 4;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+      return t;
+    };
+    mpMat = new THREE.MeshStandardMaterial({ roughness: 1.0, metalness: 1.0, vertexColors: false, side: THREE.FrontSide });
+    mpMat.map = prep(tl.load(texBase + 's3_microprops_c.webp'), true);
+    mpMat.normalMap = prep(tl.load(texBase + 's3_microprops_n.webp'), false);
+    mpMat.normalScale = new THREE.Vector2(0.85, 0.85);
+    const mr = prep(tl.load(texBase + 's3_microprops_mr.webp'), false);
+    mpMat.roughnessMap = mr;
+    mpMat.metalnessMap = mr;
+    return mpMat;
+  }
+  function loadMpProto(rel) {
+    if (!enabled || disposed) return Promise.resolve(null);
+    if (mpProtoCache.has(rel)) return Promise.resolve(mpProtoCache.get(rel));
+    if (mpProtoPending.has(rel)) return mpProtoPending.get(rel);
+    const p = new Promise((resolve) => {
+      try {
+        const mat = ensureMpMat();
+        campusLoader.load(
+          assetBase + rel,
+          (gltf) => {
+            gltf.scene.updateMatrixWorld(true);
+            gltf.scene.traverse((o) => {
+              if (!o.isMesh) return;
+              const prev = o.material;
+              o.material = mat;
+              o.castShadow = true;
+              o.receiveShadow = true;
+              if (prev && prev !== mat && typeof prev.dispose === 'function') prev.dispose();
+            });
+            const box = new THREE.Box3().setFromObject(gltf.scene);
+            const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+            const entry = { scene: gltf.scene, minY };
+            mpProtoCache.set(rel, entry);
+            mpProtoPending.delete(rel);
+            resolve(entry);
+          },
+          undefined,
+          (err) => { console.warn('[v10courtyard] mp glb', rel, err); mpProtoPending.delete(rel); resolve(null); }
+        );
+      } catch (e) {
+        console.warn('[v10courtyard] mp init', rel, e);
+        mpProtoPending.delete(rel);
+        resolve(null);
+      }
+    });
+    mpProtoPending.set(rel, p);
+    return p;
   }
 
   function publishStats() {
-    let trees = 0, shrubs = 0, lamps = 0, paths = 0, hedges = 0, lawns = 0, pavilions = 0;
+    let trees = 0, shrubs = 0, lamps = 0, paths = 0, hedges = 0, lawns = 0, pavilions = 0, props = 0;
     for (const r of mounted.values()) {
       trees += r.data.trees?.length || 0;
       shrubs += r.data.shrubs?.length || 0;
@@ -527,6 +625,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       paths += r.data.paths?.length || 0;
       hedges += r.data.hedges?.length || 0;
       lawns += r.data.lawns?.length || 0;
+      props += r.data.props?.length || 0;
       if (r.data.pavilion) pavilions++;
     }
     if (typeof window !== 'undefined') {
@@ -541,6 +640,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
         hedges,
         lawns,
         pavilions,
+        props,
       };
     }
   }
@@ -650,6 +750,36 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     inst.rotation.y = yaw || 0;
     rec.group.add(inst);
     rec.pavObj = inst;
+  }
+
+  async function populateProps(rec, sampleGround) {
+    if (rec.propsGrp) {
+      rec.group.remove(rec.propsGrp);
+      rec.propsGrp = null;
+    }
+    const items = rec.data.props || [];
+    if (!items.length) return;
+    const pGroup = new THREE.Group();
+    pGroup.name = `V10YardProps_${rec.comm.id}`;
+    const plaza = rec.data.plaza;
+    const jobs = items.map(async ([kind, dx, dz, yaw]) => {
+      let proto = null;
+      if (kind === 0) proto = await loadMpProto('models/s3_microprops/fu_mp_stone_table_set.glb');
+      else if (kind === 1) proto = await loadMpProto('models/s3_microprops/fu_mp_notice_board.glb');
+      else if (kind === 2) proto = await loadCampusProto('models/s3/s3_ebike_shed.glb');
+      if (!proto || disposed || !mounted.has(rec.comm.id)) return;
+      const inPlaza = plaza && Math.abs(dx - plaza.cx) <= plaza.hx && Math.abs(dz - plaza.cz) <= plaza.hz;
+      const lift = inPlaza ? 0.09 : 0.02;
+      const gy = sampleGround(rec.comm.cx + dx, rec.comm.cz + dz);
+      const inst = proto.scene.clone(true);
+      inst.position.set(dx, gy + lift - proto.minY, dz);
+      inst.rotation.y = yaw || 0;
+      pGroup.add(inst);
+    });
+    await Promise.all(jobs);
+    if (disposed || !mounted.has(rec.comm.id)) return;
+    rec.group.add(pGroup);
+    rec.propsGrp = pGroup;
   }
 
   function rebuildStaticMeshes(rec, sampleGround) {
@@ -811,7 +941,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     root.add(grp);
 
     const fg = makeFastGround(sampleGround);
-    const rec = { comm, data, group: grp, staticGrp: null, pavObj: null, treeRefs: [], shrubGroups: [], lastSig: groundSig(comm, data, fg), lastSyncMs: Date.now() };
+    const rec = { comm, data, group: grp, staticGrp: null, pavObj: null, propsGrp: null, treeRefs: [], shrubGroups: [], lastSig: groundSig(comm, data, fg), lastSyncMs: Date.now() };
     mounted.set(comm.id, rec);
 
     rebuildStaticMeshes(rec, fg);
@@ -820,6 +950,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       populateShrubs(rec, fg),
       populateHedges(rec, fg),
       populatePavilion(rec, fg),
+      populateProps(rec, fg),
     ]);
     publishStats();
   }
@@ -838,6 +969,10 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     if (rec.pavObj) {
       rec.group.remove(rec.pavObj);
       rec.pavObj = null;
+    }
+    if (rec.propsGrp) {
+      rec.group.remove(rec.propsGrp);
+      rec.propsGrp = null;
     }
     if (rec.staticGrp) {
       rec.staticGrp.traverse((o) => {
@@ -865,6 +1000,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       populateShrubs(rec, fg);
       populateHedges(rec, fg);
       populatePavilion(rec, fg);
+      populateProps(rec, fg);
     }
   }
 
@@ -901,6 +1037,12 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       pavMat.normalMap?.dispose?.();
       pavMat.roughnessMap?.dispose?.();
       pavMat.dispose?.();
+    }
+    if (mpMat) {
+      mpMat.map?.dispose?.();
+      mpMat.normalMap?.dispose?.();
+      mpMat.roughnessMap?.dispose?.();
+      mpMat.dispose?.();
     }
   }
 
