@@ -6,6 +6,7 @@ invokes headless Blender 5.3 + convert_v10_community.py + local gltfpack CLI.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import subprocess
@@ -24,29 +25,54 @@ ALIGNED_JSON = Path(r"C:\Users\admin\.gemini\antigravity\brain\bcf4a727-fe30-467
 SEARCH_DIRS = [
     Path(r"C:\Users\admin\.gemini\antigravity\brain\bcf4a727-fe30-467c-9d8e-16ebc9622560\v10_53_communities\pilot_04"),
     Path(r"C:\Users\admin\.gemini\antigravity\brain\bcf4a727-fe30-467c-9d8e-16ebc9622560\v10_53_communities\batch_29\blends"),
+    Path(r"C:\Users\admin\.gemini\antigravity\brain\bcf4a727-fe30-467c-9d8e-16ebc9622560\v10_53_communities\batch_24_large\blends"),
 ]
 
 # Pure ASCII slugs (no Chinese in runtime data / filenames)
 SLUGS = {
+    0: "c00_huangjinshuian",
+    1: "c01_sijilvcheng",
+    2: "c02_wuzhouguanlan",
+    3: "c03_yuxiangyuan",
     4: "c04_xindi",
+    5: "c05_xinghecheng",
     6: "c06_waitan",
+    7: "c07_yangguangcheng",
+    8: "c08_yanhucheng",
+    9: "c09_jinxiu_s",
     10: "c10_yudu",
+    11: "c11_chunmuyuan",
+    12: "c12_haitian",
+    13: "c13_jinxiu_n",
+    14: "c14_xinhemingdu",
     15: "c15_huicui_n",
+    16: "c16_shuianhuating",
     17: "c17_zhonglou",
+    18: "c18_yijinghuating",
+    19: "c19_meijingtiancheng",
     20: "c20_yuxi",
+    21: "c21_xingfuli",
     22: "c22_dongjun",
     23: "c23_guanlv",
     24: "c24_huicui_s",
+    25: "c25_yuqinyuan",
     26: "c26_xiandaicheng",
+    27: "c27_ziwei",
     28: "c28_xinglin",
+    29: "c29_hengda",
+    30: "c30_yayuan_d",
     31: "c31_tianmaocheng",
+    32: "c32_chunyuan_a",
+    33: "c33_junyuan_c",
     34: "c34_yuze",
+    35: "c35_xiuyuan_b",
     36: "c36_ouxiang",
     37: "c37_hanlin",
     38: "c38_heping",
     39: "c39_gongyuandao",
     40: "c40_zhongxin",
     41: "c41_qinshui",
+    42: "c42_yanhuyayuan",
     43: "c43_lvgu",
     44: "c44_jindi",
     45: "c45_xinrui",
@@ -79,18 +105,23 @@ def style_to_kit(style_id: str) -> str:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", default="", help="Comma-separated numeric community IDs")
+    args = ap.parse_args()
+    target_ids = sorted(int(x.strip()) for x in args.only.split(",") if x.strip()) if args.only else sorted(SLUGS)
+
     aligned = json.loads(ALIGNED_JSON.read_text(encoding="utf-8"))
     comm_by_id = {c["id"]: c for c in aligned["communities"]}
     blend_map = find_blend_map()
 
-    missing = [cid for cid in sorted(SLUGS) if cid not in blend_map]
+    missing = [cid for cid in target_ids if cid not in blend_map]
     if missing:
         print("MISSING .blend files for ids:", missing, file=sys.stderr)
         sys.exit(2)
 
     t0 = time.time()
     stats = []
-    for cid in sorted(SLUGS):
+    for cid in target_ids:
         slug = SLUGS[cid]
         c = comm_by_id[cid]
         kit = style_to_kit(c["styleId"])

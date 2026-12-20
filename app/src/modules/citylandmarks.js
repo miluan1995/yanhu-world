@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { attachNightFacade, syncNightFacade } from '../core/night_facade.js';
 import { SPOTS, pointInPad } from '../core/spot_registry.js';
+import { addLampPool } from './lightpool.js';
 
 /**
  * Evaluate each building footprint vertex range [start[i], start[i+1]) by its 2D world centroid.
@@ -120,6 +121,7 @@ export const CITY_LANDMARKS = [
       const r = Math.hypot(lx, lz);
       if (r <= 9.0) return 0.9;
       if (r <= 10.4) return 0.45;
+      if (r <= 28.0) return 0.14;
       return null;
     },
     tpLocal: [0, 26],
@@ -497,10 +499,65 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         }
         grp.add(steps);
       }
+      if (lm.spot === 'nanfeng') {
+        const apron = new THREE.Group();
+        apron.name = 'nanfeng_ceremonial_plaza';
+        const innerMat = new THREE.MeshStandardMaterial({ color: 0xa49f96, roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const borderMat = new THREE.MeshStandardMaterial({ color: 0x676560, roughness: 0.86, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const postMat = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.45, metalness: 0.65 });
+        const lanternMat = new THREE.MeshStandardMaterial({ name: 'NanfengBollardGlass', color: 0xffe8c2, roughness: 0.25, metalness: 0.0 });
+        const topY = 0.14;
+        const skirtBottom = -0.65;
+        const hAll = topY - skirtBottom;
+        // Outer dark-grey stone border ring + skirt (r=28m)
+        const outerDisk = new THREE.Mesh(new THREE.CylinderGeometry(28.0, 28.4, hAll, 48), borderMat);
+        outerDisk.position.y = skirtBottom + hAll * 0.5;
+        outerDisk.receiveShadow = true;
+        apron.add(outerDisk);
+        // Inner warm-grey granite field (r=24m)
+        const innerDisk = new THREE.Mesh(new THREE.CylinderGeometry(24.0, 24.0, 0.04, 48), innerMat);
+        innerDisk.position.y = topY + 0.005 - 0.02;
+        innerDisk.receiveShadow = true;
+        apron.add(innerDisk);
+        // 4 radiating axial granite approach walks (r=24..38m)
+        for (let k = 0; k < 4; k++) {
+          const ang = k * Math.PI * 0.5;
+          const walkMesh = new THREE.Mesh(new THREE.BoxGeometry(7.0, hAll - 0.02, 14.0), innerMat);
+          walkMesh.position.set(Math.sin(ang) * 31.0, skirtBottom + (hAll - 0.02) * 0.5, Math.cos(ang) * 31.0);
+          walkMesh.rotation.y = ang;
+          walkMesh.receiveShadow = true;
+          apron.add(walkMesh);
+        }
+        // 8 perimeter night bollards at r=25.5m (with warm lightpool registrations)
+        const postGeo = new THREE.CylinderGeometry(0.11, 0.14, 1.15, 8);
+        const headGeo = new THREE.CylinderGeometry(0.10, 0.10, 0.26, 8);
+        const cR = Math.cos(lm.rot || 0), sR = Math.sin(lm.rot || 0);
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+          const lx = Math.sin(a) * 25.5;
+          const lz = Math.cos(a) * 25.5;
+          const post = new THREE.Mesh(postGeo, postMat);
+          post.position.set(lx, topY + 0.575, lz);
+          post.castShadow = true;
+          post.receiveShadow = true;
+          const head = new THREE.Mesh(headGeo, lanternMat);
+          head.position.set(lx, topY + 1.25, lz);
+          apron.add(post, head);
+          const wx = lm.x + lx * cR + lz * sR;
+          const wz = lm.z - lx * sR + lz * cR;
+          addLampPool(wx, y + topY, wz, 0, { reach: 0, h: 5.2, k: 1.55, warm: true });
+        }
+        grp.add(apron);
+      }
       rec.nightFacade = attachNightFacade(grp, {
         isShot: false,
         PointLightCtor: THREE.PointLight,
-        uplights: lm.id === 'w516653665' ? [{ x: -22, y: 12, z: 34 }, { x: 22, y: 12, z: 34 }] : [],
+        uplights: lm.id === 'w516653665'
+          ? [
+              { x: -22, y: 12, z: 34, intensity: 16, distance: 44, decay: 2.0 },
+              { x: 22, y: 12, z: 34, intensity: 16, distance: 44, decay: 2.0 },
+            ]
+          : [],
       });
       rootGroup.add(grp);
       lighting?.register?.(grp);

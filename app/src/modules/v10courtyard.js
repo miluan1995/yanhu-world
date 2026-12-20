@@ -158,9 +158,107 @@ function makeLawnTexture() {
   return tex;
 }
 
-function buildPlazaGeometry(comm, plaza, sampleGround, yLift = 0.09, skirtDrop = 0.55) {
+function makeNoticePosterTexture() {
+  if (typeof document === 'undefined') return null;
+  const w = 512;
+  const h = 256;
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext('2d');
+  // Warm ivory bulletin board backing
+  ctx.fillStyle = '#F2EDE2';
+  ctx.fillRect(0, 0, w, h);
+  // Subtle framed inner margin
+  ctx.strokeStyle = '#C9C1B2';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(8, 8, w - 16, h - 16);
+  // Deep slate-blue header bar + terracotta accent stripe
+  ctx.fillStyle = '#234263';
+  ctx.fillRect(14, 14, w - 28, 40);
+  ctx.fillStyle = '#C44B3A';
+  ctx.fillRect(14, 54, w - 28, 5);
+  // Crisp abstract header title blocks
+  ctx.fillStyle = '#F7F3EA';
+  ctx.fillRect(28, 28, 128, 12);
+  ctx.fillStyle = '#8FB0D0';
+  ctx.fillRect(170, 31, 64, 7);
+  ctx.fillStyle = '#E5C67E';
+  ctx.fillRect(w - 92, 28, 64, 12);
+  // Left sheet: community announcement card
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(24, 72, 150, 156);
+  ctx.strokeStyle = '#D5CFC3';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 72, 150, 156);
+  ctx.fillStyle = '#C44B3A';
+  ctx.fillRect(36, 86, 62, 10);
+  ctx.fillStyle = '#4A5564';
+  for (let i = 0; i < 6; i++) {
+    const rw = i === 5 ? 84 : (116 - (i % 2) * 14);
+    ctx.fillRect(36, 108 + i * 16, rw, 6);
+  }
+  ctx.fillStyle = '#D4B26A';
+  ctx.beginPath();
+  ctx.arc(146, 206, 11, 0, Math.PI * 2);
+  ctx.fill();
+  // Middle sheet: stylized Yuncheng landscape / park graphic notice
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(186, 72, 140, 156);
+  ctx.strokeRect(186, 72, 140, 156);
+  ctx.fillStyle = '#7AA7C7';
+  ctx.fillRect(196, 82, 120, 74);
+  ctx.fillStyle = '#F3DFA2';
+  ctx.beginPath();
+  ctx.arc(286, 106, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#4D7366';
+  ctx.beginPath();
+  ctx.moveTo(196, 156);
+  ctx.lineTo(234, 118);
+  ctx.lineTo(266, 142);
+  ctx.lineTo(294, 122);
+  ctx.lineTo(316, 156);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#567B42';
+  ctx.fillRect(196, 146, 120, 10);
+  ctx.fillStyle = '#234263';
+  ctx.fillRect(198, 168, 86, 8);
+  ctx.fillStyle = '#6D7682';
+  for (let i = 0; i < 3; i++) {
+    ctx.fillRect(198, 186 + i * 12, 114 - (i === 2 ? 32 : 0), 5);
+  }
+  // Right sheet: neighborhood map / schedule strips
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(338, 72, 150, 156);
+  ctx.strokeRect(338, 72, 150, 156);
+  ctx.fillStyle = '#2E6B5E';
+  ctx.fillRect(350, 86, 76, 10);
+  const rows = [
+    ['#234263', 102],
+    ['#C44B3A', 84],
+    ['#2E6B5E', 114],
+    ['#D09234', 92],
+  ];
+  rows.forEach(([col, bw], idx) => {
+    const ry = 110 + idx * 27;
+    ctx.fillStyle = col;
+    ctx.fillRect(350, ry, 10, 16);
+    ctx.fillStyle = '#555E6A';
+    ctx.fillRect(366, ry + 1, bw, 5);
+    ctx.fillStyle = '#9AA2AC';
+    ctx.fillRect(366, ry + 10, bw - 22, 4);
+  });
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function buildPlazaGeometry(comm, plaza, sampleGround, yLift = 0.24, skirtDrop = 0.70) {
   const { cx, cz, hx, hz } = plaza;
-  const cell = 4.0;
+  const cell = 3.0;
   const nx = Math.max(2, Math.ceil((hx * 2) / cell));
   const nz = Math.max(2, Math.ceil((hz * 2) / cell));
   const pos = [];
@@ -175,7 +273,13 @@ function buildPlazaGeometry(comm, plaza, sampleGround, yLift = 0.09, skirtDrop =
       const lx = -hx + fx * (hx * 2);
       const wx = comm.cx + cx + lx;
       const wz = comm.cz + cz + lz;
-      const gy = sampleGround(wx, wz);
+      const gy = Math.max(
+        sampleGround(wx, wz),
+        sampleGround(wx + 1.5, wz),
+        sampleGround(wx - 1.5, wz),
+        sampleGround(wx, wz + 1.5),
+        sampleGround(wx, wz - 1.5)
+      );
       pos.push(cx + lx, gy + yLift, cz + lz);
       uvs.push((lx + hx) / 6.0, (lz + hz) / 6.0);
     }
@@ -267,18 +371,24 @@ function buildWaterAndCoping(comm, water, sampleGround) {
   const cxW = comm.cx + wx0;
   const czW = comm.cz + wz0;
   let topG = sampleGround(cxW, czW);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const gy = sampleGround(cxW + sx * whx, czW + sz * whz);
-    if (Number.isFinite(gy) && gy > topG) topG = gy;
+  const gnx = Math.max(2, Math.ceil(((whx + 1.5) * 2) / 3.0));
+  const gnz = Math.max(2, Math.ceil(((whz + 1.5) * 2) / 3.0));
+  for (let iz = 0; iz <= gnz; iz++) {
+    const wz = czW - (whz + 1.5) + (iz / gnz) * ((whz + 1.5) * 2);
+    for (let ix = 0; ix <= gnx; ix++) {
+      const wx = cxW - (whx + 1.5) + (ix / gnx) * ((whx + 1.5) * 2);
+      const gy = sampleGround(wx, wz);
+      if (Number.isFinite(gy) && gy > topG) topG = gy;
+    }
   }
-  const waterY = topG + 0.16;
+  const waterY = topG + 0.30;
   const wg = new THREE.PlaneGeometry(whx * 2, whz * 2);
   wg.rotateX(-Math.PI / 2);
   wg.translate(wx0, waterY, wz0);
 
   const cw = 0.72;
-  const ch = 0.78;
-  const cy = waterY + 0.11 - ch * 0.5;
+  const ch = 0.88;
+  const cy = waterY + 0.14 - ch * 0.5;
   const bars = [
     [wx0, cy, wz0 - whz - cw * 0.5, whx * 2 + cw * 2, ch, cw],
     [wx0, cy, wz0 + whz + cw * 0.5, whx * 2 + cw * 2, ch, cw],
@@ -445,7 +555,18 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
+    side: THREE.FrontSide,
   });
+  const noticePosterTex = makeNoticePosterTexture();
+  const noticePosterMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: noticePosterTex || undefined,
+    roughness: 0.68,
+    metalness: 0.0,
+    side: THREE.FrontSide,
+  });
+  const noticePosterGeo = new THREE.PlaneGeometry(2.00, 1.04);
+  noticePosterGeo.userData.shared = true;
   const hedgeCoreGeo = new THREE.BoxGeometry(1, 0.86, 0.78);
   hedgeCoreGeo.translate(0, 0.43, 0);
   hedgeCoreGeo.userData.shared = true;
@@ -533,6 +654,18 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
             });
             const box = new THREE.Box3().setFromObject(gltf.scene);
             const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+            if (rel.includes('fu_mp_notice_board')) {
+              const pFront = new THREE.Mesh(noticePosterGeo, noticePosterMat);
+              pFront.position.set(0, 1.44, 0.108);
+              pFront.castShadow = false;
+              pFront.receiveShadow = true;
+              const pBack = new THREE.Mesh(noticePosterGeo, noticePosterMat);
+              pBack.position.set(0, 1.44, -0.108);
+              pBack.rotation.y = Math.PI;
+              pBack.castShadow = false;
+              pBack.receiveShadow = true;
+              gltf.scene.add(pFront, pBack);
+            }
             const entry = { scene: gltf.scene, minY };
             campusProtoCache.set(rel, entry);
             campusProtoPending.delete(rel);
@@ -598,6 +731,18 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
             });
             const box = new THREE.Box3().setFromObject(gltf.scene);
             const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+            if (rel.includes('fu_mp_notice_board')) {
+              const pFront = new THREE.Mesh(noticePosterGeo, noticePosterMat);
+              pFront.position.set(0, 1.44, 0.108);
+              pFront.castShadow = false;
+              pFront.receiveShadow = true;
+              const pBack = new THREE.Mesh(noticePosterGeo, noticePosterMat);
+              pBack.position.set(0, 1.44, -0.108);
+              pBack.rotation.y = Math.PI;
+              pBack.castShadow = false;
+              pBack.receiveShadow = true;
+              gltf.scene.add(pFront, pBack);
+            }
             const entry = { scene: gltf.scene, minY };
             mpProtoCache.set(rel, entry);
             mpProtoPending.delete(rel);
@@ -746,7 +891,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     const gy = sampleGround(rec.comm.cx + dx, rec.comm.cz + dz);
     const inst = proto.scene.clone(true);
     inst.name = `v10_pavilion_${rec.comm.id}`;
-    inst.position.set(dx, gy + 0.09 - proto.minY, dz);
+    inst.position.set(dx, gy + 0.24 - proto.minY, dz);
     inst.rotation.y = yaw || 0;
     rec.group.add(inst);
     rec.pavObj = inst;
@@ -769,7 +914,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       else if (kind === 2) proto = await loadCampusProto('models/s3/s3_ebike_shed.glb');
       if (!proto || disposed || !mounted.has(rec.comm.id)) return;
       const inPlaza = plaza && Math.abs(dx - plaza.cx) <= plaza.hx && Math.abs(dz - plaza.cz) <= plaza.hz;
-      const lift = inPlaza ? 0.09 : 0.02;
+      const lift = inPlaza ? 0.24 : 0.02;
       const gy = sampleGround(rec.comm.cx + dx, rec.comm.cz + dz);
       const inst = proto.scene.clone(true);
       inst.position.set(dx, gy + lift - proto.minY, dz);
@@ -1026,6 +1171,9 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     lawnMat.dispose();
     copingMat.dispose();
     waterMat.dispose();
+    noticePosterTex?.dispose?.();
+    noticePosterMat.dispose();
+    noticePosterGeo.dispose();
     hedgeCoreGeo.dispose();
     hedgeCoreMat.dispose();
     bollardBodyGeo.dispose();

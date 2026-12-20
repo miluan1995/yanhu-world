@@ -32,6 +32,7 @@ OUT_PACK = REPO / "app" / "public" / "data" / "v10_courtyards_pack.json"
 DEFAULT_BLEND_DIRS = [
     r"C:\Users\admin\.gemini\antigravity\brain\bcf4a727-fe30-467c-9d8e-16ebc9622560\v10_53_communities\pilot_04",
     r"C:\Users\admin\.gemini\antigravity\brain\bcf4a727-fe30-467c-9d8e-16ebc9622560\v10_53_communities\batch_29\blends",
+    r"C:\Users\admin\.gemini\antigravity\brain\bcf4a727-fe30-467c-9d8e-16ebc9622560\v10_53_communities\batch_24_large\blends",
 ]
 
 # Exact veg2.js cityPool7 species indices: 0=guohuai, 1=fatong, 2=baila, 3=nvzhen, 4=yinxing, 6=xuesong
@@ -549,12 +550,15 @@ def build_microprops(cid: str, plaza: dict, pavilion: list[float] | None, paths:
                 if st_added >= (2 if min(phx, phz) >= 14.0 else 1):
                     break
 
-    # 1) notice_board (2.48x0.42m): 1-2 boards just outside main plaza south/east entrance
+    # 1) notice_board (2.48x0.42m): 1-2 boards seated INSIDE plaza edge, clear of outer perimeter hedges
+    nb_off = max(2.2, min(5.2, min(phx, phz) - 2.6))
+    nb_in_z = max(1.4, phz - 1.5)
+    nb_in_x = max(1.4, phx - 1.5)
     nb_cands = [
-        (px + 5.2, pz + phz + 1.6, 0.0),
-        (px - 5.2, pz + phz + 1.6, 0.0),
-        (px + phx + 1.6, pz + 5.2, math.pi * 0.5),
-        (px + phx + 1.6, pz - 5.2, math.pi * 0.5),
+        (px + nb_off, pz + nb_in_z, 0.0),
+        (px - nb_off, pz + nb_in_z, 0.0),
+        (px + nb_in_x, pz + nb_off, math.pi * 0.5),
+        (px + nb_in_x, pz - nb_off, math.pi * 0.5),
     ]
     nb_added = 0
     for cx, cz, yaw in nb_cands:
@@ -713,8 +717,8 @@ def extract_community(comm: dict, blend_path: str) -> dict:
     if plaza.get("water"):
         wx0, wz0, whx, whz = plaza["water"]
         for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-            lx = wx0 + sx * (whx + 2.2)
-            lz = wz0 + sz * (whz + 2.2)
+            lx = wx0 + sx * (whx + 3.4)
+            lz = wz0 + sz * (whz + 3.4)
             if not pt_hits_bldg(lx, lz, bldgs, 2.5) and not pt_near_paths(lx, lz, paths, 1.8):
                 # Keep clear of pavilion corner if placed
                 trees_out.append([round(lx, 1), round(lz, 1), 5, 0.96])

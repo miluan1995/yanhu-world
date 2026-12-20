@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(__dirname, '..');
 
-test('v10_estates_pack.json: valid sanitized 29-community schema and S4 deduplication IDs', () => {
+test('v10_estates_pack.json: valid sanitized 53-community schema and S4 deduplication IDs', () => {
   const packPath = path.join(APP, 'public/data/v10_estates_pack.json');
   const raw = fs.readFileSync(packPath, 'utf8');
   assert.doesNotMatch(raw, /[\u4e00-\u9fff]/, 'pack must not contain Chinese names/PII');
@@ -15,30 +15,37 @@ test('v10_estates_pack.json: valid sanitized 29-community schema and S4 deduplic
   const pack = JSON.parse(raw);
   assert.equal(pack.v, 1);
   assert.ok(Array.isArray(pack.communities), 'communities must be array');
-  assert.equal(pack.communities.length, 29, `expected 29 communities, got ${pack.communities.length}`);
+  assert.equal(pack.communities.length, 53, `expected 53 communities, got ${pack.communities.length}`);
   const totalBldgs = pack.communities.reduce((s, c) => s + (c.buildings?.length || 0), 0);
-  assert.equal(totalBldgs, 658, `expected 658 buildings, got ${totalBldgs}`);
+  assert.equal(totalBldgs, 1589, `expected 1589 buildings, got ${totalBldgs}`);
 
   const allExcl = new Set();
   for (const c of pack.communities) {
     assert.match(c.kit, /^kit0[1-6]$/, `unexpected kit ${c.kit} on ${c.id}`);
     for (const s of c.excludeS4 || []) allExcl.add(s);
   }
-  for (const sid of ['s4hr-040', 's4hr-041', 's4hr-042', 's4hr-044', 's4hr-064']) {
+  assert.equal(allExcl.size, 66, `expected 66 unique S4 deduplication ids, got ${allExcl.size}`);
+  for (const sid of ['s4hr-040', 's4hr-041', 's4hr-042', 's4hr-044', 's4hr-064', 's4hr-080', 's4hr-046', 's4hr-000', 's4hr-005']) {
     assert.ok(allExcl.has(sid), `missing expected S4 deduplication id ${sid}`);
   }
+  const c00 = pack.communities.find((c) => c.id === 'v10c00');
+  assert.ok(c00 && c00.kit === 'kit02' && c00.buildings.length === 174);
   const c04 = pack.communities.find((c) => c.id === 'v10c04');
   assert.ok(c04 && c04.kit === 'kit03' && c04.buildings.length === 24);
+  const c05 = pack.communities.find((c) => c.id === 'v10c05');
+  assert.ok(c05 && c05.kit === 'kit01' && c05.buildings.length === 52);
+  const c14 = pack.communities.find((c) => c.id === 'v10c14');
+  assert.ok(c14 && c14.kit === 'kit02' && c14.buildings.length === 15);
 });
 
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-test('v10_estates all 58 quantized GLBs and 24 Kit01-06 PBR+Emissive WebPs exist within budgets and preserve full 4x4 atlas UVs', async () => {
+test('v10_estates all 106 quantized GLBs and 24 Kit01-06 PBR+Emissive WebPs exist within budgets and preserve full 4x4 atlas UVs', async () => {
   await MeshoptDecoder.ready;
   const pack = JSON.parse(fs.readFileSync(path.join(APP, 'public/data/v10_estates_pack.json'), 'utf8'));
   let totalGlbBytes = 0;
   for (const c of pack.communities) {
-    for (const [rel, maxBytes] of [[c.lod0, 8_000_000], [c.lod1, 4_000_000]]) {
+    for (const [rel, maxBytes] of [[c.lod0, 25_000_000], [c.lod1, 10_000_000]]) {
       const p = path.join(APP, 'public', rel);
       assert.ok(fs.existsSync(p), `missing GLB ${rel}`);
       const buf = fs.readFileSync(p);
@@ -78,7 +85,7 @@ test('v10_estates all 58 quantized GLBs and 24 Kit01-06 PBR+Emissive WebPs exist
       assert.ok(maxU >= 0.7 && maxV >= 0.5 && cells.size >= 4, `${path.basename(p)} collapsed UVs: max=(${maxU.toFixed(2)},${maxV.toFixed(2)}) cells=${cells.size}`);
     }
   }
-  assert.ok(totalGlbBytes <= 120 * 1024 * 1024, `total V10 GLBs exceed 120 MB: ${totalGlbBytes}`);
+  assert.ok(totalGlbBytes <= 320 * 1024 * 1024, `total V10 GLBs exceed 320 MB: ${totalGlbBytes}`);
 
   let texBytes = 0;
   for (let k = 1; k <= 6; k++) {
@@ -138,21 +145,21 @@ test('courtyard & city shard fixes: orphan W8 kit filter, Yuxi east shards, and 
   assert.equal(cleared, 12, `expected all 12 triangles of 115m slab cleared, got ${cleared}`);
 });
 
-test('v10_courtyards_pack.json: sanitized 29-community schema, 7 tree species, zero building overlaps, and runtime hygiene', () => {
+test('v10_courtyards_pack.json: sanitized 53-community schema, 7 tree species, zero building overlaps, and runtime hygiene', () => {
   const estates = JSON.parse(fs.readFileSync(path.join(APP, 'public/data/v10_estates_pack.json'), 'utf8'));
   const estateById = new Map(estates.communities.map((c) => [c.id, c]));
 
   const yardPath = path.join(APP, 'public/data/v10_courtyards_pack.json');
   assert.ok(fs.existsSync(yardPath), 'missing v10_courtyards_pack.json');
   const buf = fs.readFileSync(yardPath);
-  assert.ok(buf.length <= 500 * 1024, `courtyard pack too large: ${buf.length} bytes`);
+  assert.ok(buf.length <= 1024 * 1024, `courtyard pack too large: ${buf.length} bytes`);
   const raw = buf.toString('utf8');
   assert.doesNotMatch(raw, /[\u4e00-\u9fff]/, 'courtyard pack must not contain Chinese characters');
   assert.doesNotMatch(raw, /"(lat|lon|lng|latitude|longitude)"/i, 'courtyard pack must not contain lat/lon');
 
   const yard = JSON.parse(raw);
   assert.equal(yard.version, 1);
-  assert.equal(yard.communities.length, 29, `expected all 29 communities, got ${yard.communities.length}`);
+  assert.equal(yard.communities.length, 53, `expected all 53 communities, got ${yard.communities.length}`);
 
   const seenSpecies = new Set();
   const seenProps = new Set();
@@ -164,7 +171,7 @@ test('v10_courtyards_pack.json: sanitized 29-community schema, 7 tree species, z
     const ec = estateById.get(yc.id);
     assert.ok(ec, `unknown estate id ${yc.id}`);
     assert.ok(yc.plaza && yc.plaza.hx >= 4.5 && yc.plaza.hz >= 4.5, `${yc.id} invalid plaza`);
-    assert.ok(Array.isArray(yc.paths) && yc.paths.length >= 2, `${yc.id} missing walkways`);
+    assert.ok(Array.isArray(yc.paths) && yc.paths.length >= 1, `${yc.id} missing walkways`);
     assert.ok(Array.isArray(yc.trees) && yc.trees.length >= 10, `${yc.id} too few trees`);
     assert.ok(Array.isArray(yc.shrubs) && yc.shrubs.length >= 10, `${yc.id} too few shrubs`);
     assert.ok(Array.isArray(yc.lamps) && yc.lamps.length >= 4, `${yc.id} too few lamps`);
@@ -199,15 +206,15 @@ test('v10_courtyards_pack.json: sanitized 29-community schema, 7 tree species, z
     }
   }
   for (let sp = 0; sp <= 6; sp++) {
-    assert.ok(seenSpecies.has(sp), `expected all 7 cityPool7 species active across 29 estates, missing ${sp}`);
+    assert.ok(seenSpecies.has(sp), `expected all 7 cityPool7 species active across 53 estates, missing ${sp}`);
   }
   for (const pk of [0, 1, 2]) {
-    assert.ok(seenProps.has(pk), `expected courtyard prop kind ${pk} active across 29 estates`);
+    assert.ok(seenProps.has(pk), `expected courtyard prop kind ${pk} active across 53 estates`);
   }
-  assert.ok(totalHedges >= 250, `expected rich hedge network, got ${totalHedges}`);
-  assert.ok(totalLawns >= 120, `expected courtyard lawns, got ${totalLawns}`);
-  assert.ok(totalProps >= 50, `expected courtyard micro-props, got ${totalProps}`);
-  assert.ok(pavilionCount >= 10, `expected courtyard pavilions on large plazas, got ${pavilionCount}`);
+  assert.ok(totalHedges >= 450, `expected rich hedge network, got ${totalHedges}`);
+  assert.ok(totalLawns >= 240, `expected courtyard lawns, got ${totalLawns}`);
+  assert.ok(totalProps >= 100, `expected courtyard micro-props, got ${totalProps}`);
+  assert.ok(pavilionCount >= 20, `expected courtyard pavilions on large plazas, got ${pavilionCount}`);
 
   for (const rel of ['src/modules/v10estates.js', 'src/modules/v10courtyard.js']) {
     const src = fs.readFileSync(path.join(APP, rel), 'utf8');

@@ -10,13 +10,13 @@ export function classifyNightMaterial(name = '', props = {}) {
     return { color: 0xffd89e, maxI: 0.48, role: 'glass' };
   }
   if (/boldyellow|gold|amber|sign|accent/i.test(n)) {
-    return { color: 0xffd070, maxI: 0.42, role: 'accent' };
+    return { color: 0xffd070, maxI: 0.22, role: 'accent' };
   }
   if (/whitealum|alum|facade|panel|cladding|wall/i.test(n)) {
-    return { color: 0xffe8c8, maxI: 0.32, role: 'facade' };
+    return { color: 0xffe8c8, maxI: 0.08, role: 'facade' };
   }
   if (/charcoal|champagne|steel|metal|frame|mullion/i.test(n) || (props.metalness >= 0.7 && props.roughness <= 0.45)) {
-    return { color: 0xd8c6a8, maxI: 0.22, role: 'metal' };
+    return { color: 0xd8c6a8, maxI: 0.08, role: 'metal' };
   }
   return null;
 }
