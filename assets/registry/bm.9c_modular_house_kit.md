@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 建筑模块 |
 | 最新版本 | **v3** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | drive:G/out/s5_modular_house_kit_v1 / — |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v3 |
+| 分支 / 提交 | main / — |
 | 开关 | 默认 |
 | 面数 hi / lo | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris |
 | draws | — |
@@ -17,10 +17,25 @@
 | 变体 | — |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | S5 阶段按街区建筑年代谱系动态实例化装配 |
+| 下一步 | 按街区建筑年代谱系接入程序化实例化装配 |
 
 ## 源文件
-- —
+- `app/public/models/s5_modular/s5_house_00s_whitetile.glb` 
+- `app/public/models/s5_modular/s5_house_00s_whitetile_lod1.glb` 
+- `app/public/models/s5_modular/s5_house_10s_stonepaint.glb` 
+- `app/public/models/s5_modular/s5_house_10s_stonepaint_lod1.glb` 
+- `app/public/models/s5_modular/s5_house_80s_redbrick.glb` 
+- `app/public/models/s5_modular/s5_house_80s_redbrick_lod1.glb` 
+- `app/public/models/s5_modular/s5_house_90s_prefab_grey.glb` 
+- `app/public/models/s5_modular/s5_house_90s_prefab_grey_lod1.glb` 
+- `app/public/models/s5_modular/s5_house_modern_curtain.glb` 
+- `app/public/models/s5_modular/s5_house_modern_curtain_lod1.glb` 
+- `app/public/models/s5_modular/s5_house_oldtown_shop.glb` 
+- `app/public/models/s5_modular/s5_house_oldtown_shop_lod1.glb` 
+- `app/public/models/s5_modular/s5_house_suburb_selfbuilt.glb` 
+- `app/public/models/s5_modular/s5_house_suburb_selfbuilt_lod1.glb` 
+- `app/public/models/s5_modular/s5_roof_balcony_parts.glb` 
+- `app/public/models/s5_modular/s5_roof_balcony_parts_lod1.glb` 
 
 ## 纹理
 - 无
@@ -35,9 +50,10 @@
 - 80s 红砖(3872/216)、90s 灰预制(3820/192)、00s 白瓷砖(3102/80)、10s 真石漆(2520/72)、现代幕墙(608/144)、老城商铺(674/80)、郊区自建(788/180)、屋顶阳台件(224/152)
 
 ## 已知缺口
-- s5_kit_v3_qa_sheet.jpg 目检通过，待 S5 阶段接入 7 大谱系程序化拼装
+- —
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v3 | 2026-12-16 | — | 云盘 G/out 9C kit_specs_v3.json 全量盘点建档 |
+| v3 | 2026-12-21 | main | 从云盘 G/out 解压合入 app/public/models/s5_modular/（16 个 GLB），完成实机图验收并转正 |

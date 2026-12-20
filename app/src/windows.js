@@ -17,6 +17,10 @@ export function window10dConfig() {
       residential: 'tex/windows/res_interior_night.webp',
       commercial: 'tex/windows/comm_interior_night.webp',
     },
+    atlasesDay: {
+      residential: 'tex/windows/res_interior_day.webp',
+      commercial: 'tex/windows/comm_interior_day.webp',
+    },
     grid: [4, 4],
     parallaxDepth: 0.44,
     maxEmissiveGuardrail: 1.35,

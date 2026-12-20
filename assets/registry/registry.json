@@ -1,6 +1,6 @@
 {
   "schema": "yanhu-asset/1",
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "about": "运城/网上运城 可复用资产档案: 每个资产一条, version = 最新版本 (可能仅在分支), live_version = main 上默认可见的版本. ws: 前缀 = 项目工作区路径 (仓库外). 【待确认】未知, 【估】估计, 【推断】推断.",
   "refs": {
     "main": "83d2168",
@@ -12366,100 +12366,6 @@
       "impl_note": "已合入 S4 管线并于本轮微调盐湖东岸干地退距：七彩盐湖东侧入口牌楼 (2478, 2222)，距既有建筑 >=22m"
     },
     {
-      "id": "fu.10c_parcel_locker",
-      "zh": "10C 小区无商标智能快递柜",
-      "category": "小摆件",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_street_microprops_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
-      "tris": {
-        "hi": 72,
-        "lo": null,
-        "other": null
-      },
-      "draws": null,
-      "textures": [],
-      "lod_m": null,
-      "dims": {
-        "w": 3.3,
-        "h": 2.27,
-        "d": 0.96
-      },
-      "lookdev": {
-        "shots": [],
-        "latest_run": null,
-        "image": null
-      },
-      "research": null,
-      "report": null,
-      "spec": [
-        "G任务10C 交付（84.5 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
-      ],
-      "gaps": [
-        "待按人行道与小区门口锚点接入实例化"
-      ],
-      "history": [
-        {
-          "v": "v1",
-          "date": "2026-12-16",
-          "commit": "—",
-          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
-        }
-      ],
-      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
-      "dims_source": "G10C manifest.json measured bbox_xyz_m"
-    },
-    {
-      "id": "fu.10c_shared_bike_dock",
-      "zh": "10C 共享电驴/单车停车排架",
-      "category": "小摆件",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_street_microprops_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
-      "tris": {
-        "hi": 388,
-        "lo": null,
-        "other": null
-      },
-      "draws": null,
-      "textures": [],
-      "lod_m": null,
-      "dims": {
-        "w": 3.4,
-        "h": 1.2,
-        "d": 0.42
-      },
-      "lookdev": {
-        "shots": [],
-        "latest_run": null,
-        "image": null
-      },
-      "research": null,
-      "report": null,
-      "spec": [
-        "G任务10C 交付（90.3 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
-      ],
-      "gaps": [
-        "待按人行道与小区门口锚点接入实例化"
-      ],
-      "history": [
-        {
-          "v": "v1",
-          "date": "2026-12-16",
-          "commit": "—",
-          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
-        }
-      ],
-      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
-      "dims_source": "G10C manifest.json measured bbox_xyz_m"
-    },
-    {
       "id": "fu.10c_ac_outdoor_unit",
       "zh": "10C 老城空调外机与护罩",
       "category": "小摆件",
@@ -12494,100 +12400,6 @@
       ],
       "gaps": [
         "扇叶共享 Trim UV 贴图错位待微调后上线"
-      ],
-      "history": [
-        {
-          "v": "v1",
-          "date": "2026-12-16",
-          "commit": "—",
-          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
-        }
-      ],
-      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
-      "dims_source": "G10C manifest.json measured bbox_xyz_m"
-    },
-    {
-      "id": "fu.10c_power_transformer",
-      "zh": "10C 市政箱式变电站/配电箱",
-      "category": "小摆件",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_street_microprops_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
-      "tris": {
-        "hi": 96,
-        "lo": null,
-        "other": null
-      },
-      "draws": null,
-      "textures": [],
-      "lod_m": null,
-      "dims": {
-        "w": 2.52,
-        "h": 2.4,
-        "d": 1.62
-      },
-      "lookdev": {
-        "shots": [],
-        "latest_run": null,
-        "image": null
-      },
-      "research": null,
-      "report": null,
-      "spec": [
-        "G任务10C 交付（84.9 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
-      ],
-      "gaps": [
-        "箱门共享 Trim UV 贴图错位待微调后上线"
-      ],
-      "history": [
-        {
-          "v": "v1",
-          "date": "2026-12-16",
-          "commit": "—",
-          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
-        }
-      ],
-      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
-      "dims_source": "G10C manifest.json measured bbox_xyz_m"
-    },
-    {
-      "id": "fu.10c_fire_hydrant_cn",
-      "zh": "10C 国标地上式红色消火栓",
-      "category": "小摆件",
-      "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_street_microprops_v1",
-      "commit": "—",
-      "flag": null,
-      "sources": [],
-      "tris": {
-        "hi": 364,
-        "lo": null,
-        "other": null
-      },
-      "draws": null,
-      "textures": [],
-      "lod_m": null,
-      "dims": {
-        "w": 0.48,
-        "h": 0.92,
-        "d": 0.48
-      },
-      "lookdev": {
-        "shots": [],
-        "latest_run": null,
-        "image": null
-      },
-      "research": null,
-      "report": null,
-      "spec": [
-        "G任务10C 交付（90.5 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
-      ],
-      "gaps": [
-        "待按人行道与小区门口锚点接入实例化"
       ],
       "history": [
         {
@@ -12746,11 +12558,76 @@
       "zh": "9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)",
       "category": "建筑模块",
       "version": "v3",
-      "status": "branch_only",
-      "branch": "drive:G/out/s5_modular_house_kit_v1",
+      "status": "live_main",
+      "branch": "main",
       "commit": "—",
       "flag": null,
-      "sources": [],
+      "sources": [
+        {
+          "path": "app/public/models/s5_modular/s5_house_00s_whitetile.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_00s_whitetile_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_10s_stonepaint.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_10s_stonepaint_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_80s_redbrick.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_80s_redbrick_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_90s_prefab_grey.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_90s_prefab_grey_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_modern_curtain.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_modern_curtain_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_oldtown_shop.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_oldtown_shop_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_suburb_selfbuilt.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_house_suburb_selfbuilt_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_roof_balcony_parts.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/s5_modular/s5_roof_balcony_parts_lod1.glb",
+          "functions": []
+        }
+      ],
       "tris": {
         "hi": null,
         "lo": null,
@@ -12774,29 +12651,40 @@
         "G任务9C (kit_specs_v3.json): 16 GLBs (Meshopt+WebP, zip 3,375.4 KB)",
         "80s 红砖(3872/216)、90s 灰预制(3820/192)、00s 白瓷砖(3102/80)、10s 真石漆(2520/72)、现代幕墙(608/144)、老城商铺(674/80)、郊区自建(788/180)、屋顶阳台件(224/152)"
       ],
-      "gaps": [
-        "s5_kit_v3_qa_sheet.jpg 目检通过，待 S5 阶段接入 7 大谱系程序化拼装"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v3",
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 9C kit_specs_v3.json 全量盘点建档"
+        },
+        {
+          "v": "v3",
+          "date": "2026-12-21",
+          "commit": "main",
+          "what": "从云盘 G/out 解压合入 app/public/models/s5_modular/（16 个 GLB），完成实机图验收并转正"
         }
       ],
-      "next": "S5 阶段按街区建筑年代谱系动态实例化装配"
+      "next": "按街区建筑年代谱系接入程序化实例化装配",
+      "live_version": "v3",
+      "impl_note": "16 个 v3 GLB（3.63 MB，Meshopt+WebP，头部校验 bad=0）已合入 app/public/models/s5_modular/，已完成 80s 红砖楼与老城商铺 Three.js 实机预览验收"
     },
     {
       "id": "tex.9f_seamless_pbr_kit",
       "zh": "9F S5 运城写实四边无缝 PBR 贴图组 (7套×1024 WebP)",
       "category": "纹理图集",
       "version": "v2",
-      "status": "branch_only",
-      "branch": "drive:G/out/s5_seamless_pbr_tex_v1",
+      "status": "live_main",
+      "branch": "main",
       "commit": "—",
       "flag": null,
-      "sources": [],
+      "sources": [
+        {
+          "path": "app/public/tex/s5/manifest.json",
+          "functions": []
+        }
+      ],
       "tris": {
         "hi": null,
         "lo": null,
@@ -12805,7 +12693,155 @@
         }
       },
       "draws": null,
-      "textures": [],
+      "textures": [
+        {
+          "file": "app/public/tex/s5/era2000_white_ceramic_tile_albedo.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 200944,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/era2000_white_ceramic_tile_normal.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 64908,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/era2000_white_ceramic_tile_roughness.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 84044,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/era8090_pebble_dash_albedo.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 555316,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/era8090_pebble_dash_normal.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 414758,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/era8090_pebble_dash_roughness.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 179662,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/jinnan_weathered_blue_brick_albedo.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 495576,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/jinnan_weathered_blue_brick_normal.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 307670,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/jinnan_weathered_blue_brick_roughness.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 165028,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/night_warm_curtain_windows_albedo.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 133472,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/night_warm_curtain_windows_normal.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 36000,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/night_warm_curtain_windows_roughness.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 69168,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/north_summer_dusty_asphalt_albedo.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 653034,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/north_summer_dusty_asphalt_normal.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 470882,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/north_summer_dusty_asphalt_roughness.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 292024,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/oldtown_shutter_dado_albedo.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 360776,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/oldtown_shutter_dado_normal.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 161062,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/oldtown_shutter_dado_roughness.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 205064,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/yanhu_salt_crust_mud_albedo.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 559042,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/yanhu_salt_crust_mud_normal.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 438936,
+          "licence": "MIT (G9F S5 project asset)"
+        },
+        {
+          "file": "app/public/tex/s5/yanhu_salt_crust_mud_roughness.webp",
+          "slot": "pbr",
+          "size": 1024,
+          "bytes": 282294,
+          "licence": "MIT (G9F S5 project asset)"
+        }
+      ],
       "lod_m": null,
       "dims": null,
       "lookdev": {
@@ -12820,7 +12856,7 @@
         "包含：jinnan_weathered_blue_brick / era8090_pebble_dash / era2000_white_ceramic_tile / north_summer_dusty_asphalt / yanhu_salt_crust_mud / oldtown_shutter_dado / night_warm_curtain_windows"
       ],
       "gaps": [
-        "tiling_qa_v2.png 接缝与物理粗糙度目检通过，待按 S5 模块化墙面材质接入"
+        "oldtown_shutter_dado 为 horiz_only，接入材质时仅做横向平铺"
       ],
       "history": [
         {
@@ -12828,27 +12864,65 @@
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 9F manifest_v2.json 验收补录进总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-21",
+          "commit": "main",
+          "what": "从云盘 G/out 解压合入 app/public/tex/s5/（21 张 WebP + manifest.json），测试与构建通过"
         }
       ],
-      "next": "S5 接入 9C 建筑母模与老城立面材质替换"
+      "next": "按 S5 材质计划逐步挂接到街区建筑与老城立面",
+      "live_version": "v2",
+      "impl_note": "7 组共 21 张 1024x1024 WebP 无缝 PBR 贴图与 manifest.json 已合入 app/public/tex/s5/（oldtown_shutter_dado 为 horiz_only 仅横向平铺）"
     },
     {
       "id": "tex.window_interior_10d_day",
       "zh": "10D 运城昼间 4x4 室内视差窗景备份图集 (住宅+商圈)",
       "category": "纹理图集",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s5_window_interior_night_v1",
+      "status": "live_main",
+      "branch": "main",
       "commit": "—",
-      "flag": null,
-      "sources": [],
+      "flag": "?iwin10d=0 关闭",
+      "sources": [
+        {
+          "path": "app/public/tex/windows/res_interior_day.webp",
+          "functions": []
+        },
+        {
+          "path": "app/public/tex/windows/comm_interior_day.webp",
+          "functions": []
+        },
+        {
+          "path": "app/src/windows.js",
+          "functions": [
+            "window10dConfig"
+          ]
+        }
+      ],
       "tris": {
         "hi": null,
         "lo": null,
         "other": null
       },
       "draws": null,
-      "textures": [],
+      "textures": [
+        {
+          "file": "app/public/tex/windows/res_interior_day.webp",
+          "slot": "interior_day_4x4",
+          "size": 1024,
+          "bytes": 149812,
+          "licence": "MIT (G10-10D project asset)"
+        },
+        {
+          "file": "app/public/tex/windows/comm_interior_day.webp",
+          "slot": "interior_day_4x4",
+          "size": 1024,
+          "bytes": 206180,
+          "licence": "MIT (G10-10D project asset)"
+        }
+      ],
       "lod_m": null,
       "dims": null,
       "lookdev": {
@@ -12862,18 +12936,24 @@
         "res_interior_day.webp (149,812 B) + comm_interior_day.webp (206,180 B)",
         "与夜间版 res_interior_night.webp / comm_interior_night.webp 格位像素级严丝合缝"
       ],
-      "gaps": [
-        "主线当前已启用夜间亮灯图集供夜间视差渲染，昼间版留存云盘作日照反射补充"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10D 昼间 4x4 图集补录归档"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "main",
+          "what": "合入主线并配置 window10dConfig().atlasesDay，测试与构建通过"
         }
       ],
-      "next": "后续可按需接入昼夜混合窗反射通道"
+      "next": "按白昼反光效果决定是否将 atlasesDay 联动进白天视差渲染通道",
+      "live_version": "v1",
+      "impl_note": "已接入主线 app/public/tex/windows/，在 app/src/windows.js 的 window10dConfig() 新增 atlasesDay 字段（保留夜间 atlases 兼容既有测试）"
     },
     {
       "id": "tex.campus_pbr_atlas",
@@ -18029,6 +18109,242 @@
         "date": "2026-12-16",
         "by": "用户",
         "reason": "Kenney 卡通低模急救车与写实 PBR 风格冲突，已从磁盘（app/public/models/m4/）与 glbkit.js 剔除，台账移入 withdrawn"
+      }
+    },
+    {
+      "id": "fu.10c_parcel_locker",
+      "zh": "10C 小区无商标智能快递柜",
+      "category": "小摆件",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 72,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 3.3,
+        "h": 2.27,
+        "d": 0.96
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（84.5 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "待按人行道与小区门口锚点接入实例化"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-21",
+          "commit": "ee013b0",
+          "what": "归档撤出：已被主线实装资产 fu.s3mp_parcel_locker 替代，避免重复记账（用户 2026-12-21 确认归档）"
+        }
+      ],
+      "next": "已归档（由主线 fu.s3mp_parcel_locker 替代）；保留主线 s3_microprops 版本",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m",
+      "withdrawn": {
+        "date": "2026-12-21",
+        "by": "用户",
+        "reason": "已被主线实装资产 fu.s3mp_parcel_locker 替代，避免重复记账（用户 2026-12-21 确认归档）",
+        "superseded_by": "fu.s3mp_parcel_locker"
+      }
+    },
+    {
+      "id": "fu.10c_shared_bike_dock",
+      "zh": "10C 共享电驴/单车停车排架",
+      "category": "小摆件",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 388,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 3.4,
+        "h": 1.2,
+        "d": 0.42
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（90.3 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "待按人行道与小区门口锚点接入实例化"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-21",
+          "commit": "ee013b0",
+          "what": "归档撤出：已被主线实装资产 fu.s3mp_ebike_corral 替代，避免重复记账（用户 2026-12-21 确认归档）"
+        }
+      ],
+      "next": "已归档（由主线 fu.s3mp_ebike_corral 替代）；保留主线 s3_microprops 版本",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m",
+      "withdrawn": {
+        "date": "2026-12-21",
+        "by": "用户",
+        "reason": "已被主线实装资产 fu.s3mp_ebike_corral 替代，避免重复记账（用户 2026-12-21 确认归档）",
+        "superseded_by": "fu.s3mp_ebike_corral"
+      }
+    },
+    {
+      "id": "fu.10c_power_transformer",
+      "zh": "10C 市政箱式变电站/配电箱",
+      "category": "小摆件",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 96,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 2.52,
+        "h": 2.4,
+        "d": 1.62
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（84.9 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "箱门共享 Trim UV 贴图错位待微调后上线"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-21",
+          "commit": "ee013b0",
+          "what": "归档撤出：已被主线实装资产 fu.s3mp_box_substation 替代，避免重复记账（用户 2026-12-21 确认归档）"
+        }
+      ],
+      "next": "已归档（由主线 fu.s3mp_box_substation 替代）；保留主线 s3_microprops 版本",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m",
+      "withdrawn": {
+        "date": "2026-12-21",
+        "by": "用户",
+        "reason": "已被主线实装资产 fu.s3mp_box_substation 替代，避免重复记账（用户 2026-12-21 确认归档）",
+        "superseded_by": "fu.s3mp_box_substation"
+      }
+    },
+    {
+      "id": "fu.10c_fire_hydrant_cn",
+      "zh": "10C 国标地上式红色消火栓",
+      "category": "小摆件",
+      "version": "v2",
+      "status": "withdrawn",
+      "branch": "drive:G/out/s3_street_microprops_v1",
+      "commit": "—",
+      "flag": null,
+      "sources": [],
+      "tris": {
+        "hi": 364,
+        "lo": null,
+        "other": null
+      },
+      "draws": null,
+      "textures": [],
+      "lod_m": null,
+      "dims": {
+        "w": 0.48,
+        "h": 0.92,
+        "d": 0.48
+      },
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": null,
+      "report": null,
+      "spec": [
+        "G任务10C 交付（90.5 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
+      ],
+      "gaps": [
+        "待按人行道与小区门口锚点接入实例化"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-16",
+          "commit": "—",
+          "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-21",
+          "commit": "ee013b0",
+          "what": "归档撤出：已被主线实装资产 fu.s3mp_fire_hydrant 替代，避免重复记账（用户 2026-12-21 确认归档）"
+        }
+      ],
+      "next": "已归档（由主线 fu.s3mp_fire_hydrant 替代）；保留主线 s3_microprops 版本",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m",
+      "withdrawn": {
+        "date": "2026-12-21",
+        "by": "用户",
+        "reason": "已被主线实装资产 fu.s3mp_fire_hydrant 替代，避免重复记账（用户 2026-12-21 确认归档）",
+        "superseded_by": "fu.s3mp_fire_hydrant"
       }
     }
   ],

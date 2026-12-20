@@ -1,0 +1,77 @@
+{
+  "version": "v2_photoreal",
+  "resolution": 1024,
+  "format": "webp",
+  "sets": [
+    {
+      "id": "jinnan_weathered_blue_brick",
+      "mode": "periodic_brick",
+      "albedo": "jinnan_weathered_blue_brick_albedo.webp",
+      "normal": "jinnan_weathered_blue_brick_normal.webp",
+      "roughness": "jinnan_weathered_blue_brick_roughness.webp",
+      "albedo_kb": 484.0,
+      "normal_kb": 300.5,
+      "roughness_kb": 161.2
+    },
+    {
+      "id": "era8090_pebble_dash",
+      "mode": "organic",
+      "albedo": "era8090_pebble_dash_albedo.webp",
+      "normal": "era8090_pebble_dash_normal.webp",
+      "roughness": "era8090_pebble_dash_roughness.webp",
+      "albedo_kb": 542.3,
+      "normal_kb": 405.0,
+      "roughness_kb": 175.5
+    },
+    {
+      "id": "era2000_white_ceramic_tile",
+      "mode": "periodic_brick",
+      "albedo": "era2000_white_ceramic_tile_albedo.webp",
+      "normal": "era2000_white_ceramic_tile_normal.webp",
+      "roughness": "era2000_white_ceramic_tile_roughness.webp",
+      "albedo_kb": 196.2,
+      "normal_kb": 63.4,
+      "roughness_kb": 82.1
+    },
+    {
+      "id": "north_summer_dusty_asphalt",
+      "mode": "organic",
+      "albedo": "north_summer_dusty_asphalt_albedo.webp",
+      "normal": "north_summer_dusty_asphalt_normal.webp",
+      "roughness": "north_summer_dusty_asphalt_roughness.webp",
+      "albedo_kb": 637.7,
+      "normal_kb": 459.8,
+      "roughness_kb": 285.2
+    },
+    {
+      "id": "yanhu_salt_crust_mud",
+      "mode": "organic",
+      "albedo": "yanhu_salt_crust_mud_albedo.webp",
+      "normal": "yanhu_salt_crust_mud_normal.webp",
+      "roughness": "yanhu_salt_crust_mud_roughness.webp",
+      "albedo_kb": 545.9,
+      "normal_kb": 428.6,
+      "roughness_kb": 275.7
+    },
+    {
+      "id": "oldtown_shutter_dado",
+      "mode": "horiz_only",
+      "albedo": "oldtown_shutter_dado_albedo.webp",
+      "normal": "oldtown_shutter_dado_normal.webp",
+      "roughness": "oldtown_shutter_dado_roughness.webp",
+      "albedo_kb": 352.3,
+      "normal_kb": 157.3,
+      "roughness_kb": 200.3
+    },
+    {
+      "id": "night_warm_curtain_windows",
+      "mode": "grid_4x4",
+      "albedo": "night_warm_curtain_windows_albedo.webp",
+      "normal": "night_warm_curtain_windows_normal.webp",
+      "roughness": "night_warm_curtain_windows_roughness.webp",
+      "albedo_kb": 130.3,
+      "normal_kb": 35.2,
+      "roughness_kb": 67.5
+    }
+  ]
+}

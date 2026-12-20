@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-20 · 共 215 个资产 · main 83d2168
+更新: 2026-12-21 · 共 211 个资产 · main 83d2168
 
-按类别: 建筑模块 47 · 小摆件 32 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
+按类别: 建筑模块 47 · 小摆件 28 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 195 · 仅分支 18 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 198 · 仅分支 11 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -26,17 +26,10 @@
 | [10C 老城空调外机与护罩](fu.10c_ac_outdoor_unit.md) `fu.10c_ac_outdoor_unit` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 104 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 站台组合座椅与分类垃圾桶](fu.10c_bench_bin_combo.md) `fu.10c_bench_bin_combo` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 180 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 花岗岩车止石与防撞柱组](fu.10c_curb_bollard_set.md) `fu.10c_curb_bollard_set` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 616 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 国标地上式红色消火栓](fu.10c_fire_hydrant_cn.md) `fu.10c_fire_hydrant_cn` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 364 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 小区无商标智能快递柜](fu.10c_parcel_locker.md) `fu.10c_parcel_locker` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 72 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 市政箱式变电站/配电箱](fu.10c_power_transformer.md) `fu.10c_power_transformer` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 96 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 共享电驴/单车停车排架](fu.10c_shared_bike_dock.md) `fu.10c_shared_bike_dock` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 388 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | 仅分支 | drive:G/out/s5_modular_house_kit_v1 / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | S5 阶段按街区建筑年代谱系动态实例化装配 |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
-| [9F S5 运城写实四边无缝 PBR 贴图组 (7套×1024 WebP)](tex.9f_seamless_pbr_kit.md) `tex.9f_seamless_pbr_kit` | 纹理图集 | v2 | 仅分支 | drive:G/out/s5_seamless_pbr_tex_v1 / 默认 | 套数 7 套 × 3 通道 (albedo/normal/roughness) | S5 接入 9C 建筑母模与老城立面材质替换 |
 | [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
 | [M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)](tex.legacy_m3_png_archive.md) `tex.legacy_m3_png_archive` | 纹理图集 | v1 | 仅分支 | origin/main~historical / 默认 | — | 维持当前主线 WebP 实现，不再启用旧 PNG |
-| [10D 运城昼间 4x4 室内视差窗景备份图集 (住宅+商圈)](tex.window_interior_10d_day.md) `tex.window_interior_10d_day` | 纹理图集 | v1 | 仅分支 | drive:G/out/s5_window_interior_night_v1 / 默认 | — | 后续可按需接入昼夜混合窗反射通道 |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
 | [天空穹顶/大气](env.sky.md) `env.sky` | 天空 | v2 | main 上 flag 后（默认关） | main / ?sky2=1 (默认关; 实验大气 LUT) | — | F1 s2apfix gate |
 | [运城公交 大运纯电动城市客车](veh.bus.md) `veh.bus` | 公共载具 | v2.1 | main 已上线 | feat/batch2-gulou-bus-taxi-pbr / 默认开 (?bgrade=0 关) | 12000 / ? | 合并 main 并接入1路/6路沿线停靠载客 |
@@ -88,6 +81,7 @@
 | [V10批量·Kit_04现代简约双色7小区（荟萃/现代城等144栋）](bldg.v10_kit04_estates.md) `bldg.v10_kit04_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 7, buildings 144, bytes_lod0 14655700, bytes_lod1 5816024 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
 | [V10批量·Kit_05单位多层6小区（禹都/金地花苑等128栋）](bldg.v10_kit05_estates.md) `bldg.v10_kit05_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 6, buildings 128, bytes_lod0 8773084, bytes_lod1 4691412 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
 | [V10批量·Kit_06晋南红砖步梯3小区（钟楼/和平/民政67栋）](bldg.v10_kit06_estates.md) `bldg.v10_kit06_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 3, buildings 67, bytes_lod0 4146776, bytes_lod1 2155328 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
+| [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | main 已上线 | main / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | 按街区建筑年代谱系接入程序化实例化装配 |
 | [空调外机](bm.ac_unit.md) `bm.ac_unit` | 建筑模块 | v1.1 | main 已上线 | main / 默认 | 12 / 0 | det-bldg-1 R3: 1P 0.78×0.54×0.26 / 2P 0.90×0.68×0.34 + 2 托架 + 前脸着色, ≤60 tris, draw +0 |
 | [封闭阳台开间](bm.bay_balcony.md) `bm.bay_balcony` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
 | [老式红砖/青砖低层](bm.bay_low_brick.md) `bm.bay_low_brick` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
@@ -184,6 +178,7 @@
 | [运城城市广场与街区鸟群（鸽群/喜鹊/楼燕/斑鸠，MIT animaJS far 关节包）](bio.wildlife_streets_far.md) `bio.wildlife_streets_far` | 生态 | v1 | main 已上线 | main / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
 | [运城夏夜公园萤火虫与暮色昆虫（lesser-glow-worm，MIT animaJS far 关节包）](bio.wildlife_twilight_far.md) `bio.wildlife_twilight_far` | 生态 | v1 | main 已上线 | main / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
 | [运城盐湖游禽（大天鹅/绿头鸭/灰雁/骨顶鸡等，MIT animaJS far 关节包）](bio.wildlife_waterbirds_far.md) `bio.wildlife_waterbirds_far` | 生态 | v1 | main 已上线 | main / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
+| [9F S5 运城写实四边无缝 PBR 贴图组 (7套×1024 WebP)](tex.9f_seamless_pbr_kit.md) `tex.9f_seamless_pbr_kit` | 纹理图集 | v2 | main 已上线 | main / 默认 | 套数 7 套 × 3 通道 (albedo/normal/roughness) | 按 S5 材质计划逐步挂接到街区建筑与老城立面 |
 | [沥青/标线/井盖俯视图集（AI 自研）](tex.city_asphalt_manhole.md) `tex.city_asphalt_manhole` | 纹理图集 | v1 | main 已上线 | main / ?yctex=1 (默认关) | — | 确认 xs.road / xs.decal 是否立项; 图集其余部分是否用于 M3 路面 |
 | [候车亭立面组件图集（AI 自研）](tex.city_bus_shelter.md) `tex.city_bus_shelter` | 纹理图集 | v1 | main 已上线 | main / ?busst=1 (默认关) | — | 随 fu.bus_stop 一起验收 |
 | [老小区外墙立面图集（AI 自研）](tex.city_old_res.md) `tex.city_old_res` | 纹理图集 | v1 | main 已上线 | main / ?yctex=1 (默认关) | — | 随 M5 建筑语义确认 fac.old_res 是否单独立项 |
@@ -201,6 +196,7 @@
 | [parkveg 共享树皮（c/n）](tex.veg_bark.md) `tex.veg_bark` | 纹理图集 | v1 | main 已上线 | main / 默认开 (?pveg=0 关) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [雨雪雾光晕 RGBA 精灵图集（AI）](tex.weather_vfx_ai.md) `tex.weather_vfx_ai` | 纹理图集 | v1 | main 已上线 | main / 默认开 (?yctex=0 关) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [10D 运城商圈办公盬街夜景 4x4 室内视差图集](tex.window_interior_10d_comm.md) `tex.window_interior_10d_comm` | 纹理图集 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / ?iwin10d=0 关闭 | — | 按白昼反光效果评估是否联动日间图集 |
+| [10D 运城昼间 4x4 室内视差窗景备份图集 (住宅+商圈)](tex.window_interior_10d_day.md) `tex.window_interior_10d_day` | 纹理图集 | v1 | main 已上线 | main / ?iwin10d=0 关闭 | — | 按白昼反光效果决定是否将 atlasesDay 联动进白天视差渲染通道 |
 | [10D 运城住宅夜景 4x4 室内视差图集](tex.window_interior_10d_res.md) `tex.window_interior_10d_res` | 纹理图集 | v1 | main 已上线 | feat/city-phase2-night-commerce-skyline / ?iwin10d=0 关闭 | — | 按白昼反光效果评估是否联动日间图集 |
 | [碱蓬(盐地碱蓬 红 / 碱蓬 绿, 盐湖盐生植物)](ve.jianpeng.md) `ve.jianpeng` | 草 | v1 | main 已上线 | main / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.jianpeng 点与 yctex AI 碱蓬卡 (?yctex=1&sl=1), 共享一个 saltmarsh 实例 (3 draws), 默认秋季; lab: saltmarshlab.html | 182 / 6 | 用户确认后: 盐湖落位 (卤水边红碱蓬带 / 堤埝内绿碱蓬斑块) 并接入地面 tint; Colab GPU 复核 |
 | [芦苇(含芦花, 盐湖湿地芦苇荡)](ve.luwei.md) `ve.luwei` | 草 | v1 | main 已上线 | main / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.luwei 点与 yctex AI 芦苇卡, 共享 saltmarsh 实例, 默认秋季; lab: saltmarshlab.html | 76 / 6 | 用户确认后: 盐湖落位 (卤水边/畦沟/鸭子池芦苇带); Colab GPU 复核阴影与性能 |
@@ -235,11 +231,15 @@
 | [树池](xs.tree_pit.md) `xs.tree_pit` | 道路断面 | v1 | main 已上线 | main / 默认 | 482 / 2 | — |
 | [人行道(透水砖)](xs.walk.md) `xs.walk` | 道路断面 | v1 | main 已上线 | main / 默认 | per_2m 2 | — |
 
-## 已撤出（18）
+## 已撤出（22）
 
 | 资产 | 类别 | 版本 | 日期 | 批准人 | 原因 |
 |---|---|---|---|---|---|
 | [Wave-2 救护车（CC0）](veh.w2_ambulance.md) `veh.w2_ambulance` | 公共载具 | v2 | 2026-12-16 | 用户 | Kenney 卡通低模急救车与写实 PBR 风格冲突，已从磁盘（app/public/models/m4/）与 glbkit.js 剔除，台账移入 withdrawn |
+| [10C 国标地上式红色消火栓](fu.10c_fire_hydrant_cn.md) `fu.10c_fire_hydrant_cn` | 小摆件 | v2 | 2026-12-21 | 用户 | 已被主线实装资产 fu.s3mp_fire_hydrant 替代，避免重复记账（用户 2026-12-21 确认归档） |
+| [10C 小区无商标智能快递柜](fu.10c_parcel_locker.md) `fu.10c_parcel_locker` | 小摆件 | v2 | 2026-12-21 | 用户 | 已被主线实装资产 fu.s3mp_parcel_locker 替代，避免重复记账（用户 2026-12-21 确认归档） |
+| [10C 市政箱式变电站/配电箱](fu.10c_power_transformer.md) `fu.10c_power_transformer` | 小摆件 | v2 | 2026-12-21 | 用户 | 已被主线实装资产 fu.s3mp_box_substation 替代，避免重复记账（用户 2026-12-21 确认归档） |
+| [10C 共享电驴/单车停车排架](fu.10c_shared_bike_dock.md) `fu.10c_shared_bike_dock` | 小摆件 | v2 | 2026-12-21 | 用户 | 已被主线实装资产 fu.s3mp_ebike_corral 替代，避免重复记账（用户 2026-12-21 确认归档） |
 | [M4 轻量公交亭备选低模（CC0）](fu.bus_stop_cc0.md) `fu.bus_stop_cc0` | 小摆件 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 玩具风低模，与运城写实不符（stab-1 中本无 GLB 文件，只撤登记与引用） |
 | [M4 充电站低模（CC0）](fu.charge_station.md) `fu.charge_station` | 小摆件 | v2 | 2026-12-13 | 用户 | kayquer kit-cidade 玩具风低模，与运城写实不符 |
 | [Wave-2 公园长椅（CC0）](fu.w2_bench_painted.md) `fu.w2_bench_painted` | 小摆件 | v2 | 2026-12-13 | 用户 | Poly Haven 长椅像室内长凳，不像运城街道/公园长椅 |

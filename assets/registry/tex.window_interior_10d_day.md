@@ -6,10 +6,10 @@
 |---|---|
 | 类别 | 纹理图集 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | drive:G/out/s5_window_interior_night_v1 / — |
-| 开关 | 默认 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / — |
+| 开关 | ?iwin10d=0 关闭 |
 | 面数 hi / lo | — |
 | draws | — |
 | LOD 距离 (m) | — |
@@ -17,13 +17,16 @@
 | 变体 | — |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | 后续可按需接入昼夜混合窗反射通道 |
+| 下一步 | 按白昼反光效果决定是否将 atlasesDay 联动进白天视差渲染通道 |
 
 ## 源文件
-- —
+- `app/public/tex/windows/res_interior_day.webp` 
+- `app/public/tex/windows/comm_interior_day.webp` 
+- `app/src/windows.js` — window10dConfig
 
 ## 纹理
-- 无
+- app/public/tex/windows/res_interior_day.webp · slot interior_day_4x4 · 1024 · 149812 B · 许可 MIT (G10-10D project asset)
+- app/public/tex/windows/comm_interior_day.webp · slot interior_day_4x4 · 1024 · 206180 B · 许可 MIT (G10-10D project asset)
 
 ## Lookdev
 - 镜头: —
@@ -35,9 +38,10 @@
 - 与夜间版 res_interior_night.webp / comm_interior_night.webp 格位像素级严丝合缝
 
 ## 已知缺口
-- 主线当前已启用夜间亮灯图集供夜间视差渲染，昼间版留存云盘作日照反射补充
+- —
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-16 | — | 云盘 G/out 10D 昼间 4x4 图集补录归档 |
+| v1 | 2026-12-21 | main | 合入主线并配置 window10dConfig().atlasesDay，测试与构建通过 |
