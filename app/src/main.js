@@ -40,6 +40,7 @@ const _WANT_BGRADE = _WANT_SL && _Q0.get('bgrade') !== '0';
 const _WANT_WILDLIFE = _WANT_SL && _Q0.get('wildlife') !== '0';
 const _WANT_CRUN = _Q0.get('crun') !== '0';   // a1-one-view: main's player default
 const _WANT_STRADA = _Q0.get('strada') !== '0';
+const _WANT_STUDIO = _Q0.get('studio') === '1' || _Q0.get('shot') === 'studio';
 
 // ---------- renderer / quality tier (3-tier graceful fallback) ----------
 prog(0.02, '初始化 WebGL 渲染引擎');
@@ -1167,6 +1168,24 @@ if (_QPLAY.get('npc10b') !== '0') {
   }).catch(e => console.warn('mobility_npc init failed', e));
 }
 let stradaDrive = null;
+let studio = null;
+if (_WANT_STUDIO) {
+  import('./modules/studio.js').then((m) => {
+    studio = m.initStudio({
+      scene,
+      lighting,
+      weather,
+      base: import.meta.env.BASE_URL,
+      isShot: _Q0.get('shot') === 'studio',
+      setTimeMode: (t) => {
+        timeMode = t;
+        document.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+      },
+    });
+    shotCam = { p: studio.cam.p.clone(), t: studio.cam.t.clone(), fov: studio.cam.fov };
+    if (_Q0.get('shot') === 'studio') document.body.classList.add('shot');
+  }).catch((e) => console.warn('studio init failed', e));
+}
 if (_WANT_STRADA) {
   import('./modules/strada_drive.js').then((m) => {
     stradaDrive = m.initStradaDrive({
@@ -1281,6 +1300,7 @@ renderer.setAnimationLoop(() => {
   const lights = THREE.MathUtils.smoothstep(-s.alt, -0.05, 0.08); // on from ~3° above the horizon
   for (const l of landmarks) l.setNight && l.setNight(lights, lk);
   weather.update(dt, camera, pos);
+  if (studio) studio.update(dt, window.__yhNight || 0);
   if (wildlife) wildlife.update(dt, camera, { night: window.__yhNight || 0 });
 
   // r5: progressive GI bake (gi.js createProbeBaker) — a few probes per frame after the first frames, page stays interactive

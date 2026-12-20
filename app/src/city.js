@@ -151,6 +151,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
         if (e.g4tex) g4Hook(m, e.g4tex, gDetail);
         if (GR5 && lod === 0 && e.g4tex) lawnSource(o, e.g4tex);   // veg-kit-4: g4 green channel = turf → grass.js masks
         else if (gDetail) { m.onBeforeCompile = gDetail; m.userData.hookKey = 'city-ground-c5'; m.customProgramCacheKey = () => 'city-ground-c5'; }
+        m.userData.wetKind = 'ground';
         groundMats.set(m.uuid, m); o.receiveShadow = true; o.castShadow = false; o.userData.cityGround = true;
       } else if (name === 'city_vcw') {   // city-6/c8: LOD1 window grid uses per-building bay/floor in TEXCOORD_2
         const bf = g.attributes.uv2;
@@ -410,6 +411,7 @@ function streetKit(Q, v2mOf = () => null) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.72, 0.68), white * on * wear);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.44, 0.08), yel * on * wear); } }`); };
   road.userData.cityKind = 'city_road';
+  road.userData.wetKind = 'asphalt';
   // kerbs / sidewalks / plazas: vertex colour × 0.5 m paver joints (uv = metres) + mottling
   const walk = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   walk.onBeforeCompile = (sh) => { worldPos(sh);
@@ -419,6 +421,7 @@ function streetKit(Q, v2mOf = () => null) {
           j = smoothstep(0.5 - fw, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.3, 0.9, fw * 4.0)); h = stH(floor(p * vec2(2.0, 4.0))); }
         float n = stN(p * 0.5) * 0.5 + h * 0.5; diffuseColor.rgb *= (0.86 + 0.24 * n) * (1.0 - 0.28 * j); }`); };
   walk.userData.cityKind = 'city_walk';
+  walk.userData.wetKind = 'paving';
   const water = new THREE.MeshStandardMaterial({ color: 0x2f4a4c, roughness: 0.1, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   water.userData.cityKind = 'city_water';
   // trees: one low-poly broadleaf (5-sided trunk + 20-face crown), flat shaded, vertex colours; instance scale / tint from COLOR_0

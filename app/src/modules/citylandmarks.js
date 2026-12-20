@@ -503,7 +503,9 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         const apron = new THREE.Group();
         apron.name = 'nanfeng_ceremonial_plaza';
         const innerMat = new THREE.MeshStandardMaterial({ color: 0xa49f96, roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        innerMat.userData.wetKind = 'paving';
         const borderMat = new THREE.MeshStandardMaterial({ color: 0x676560, roughness: 0.86, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        borderMat.userData.wetKind = 'paving';
         const postMat = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.45, metalness: 0.65 });
         const lanternMat = new THREE.MeshStandardMaterial({ name: 'NanfengBollardGlass', color: 0xffe8c2, roughness: 0.25, metalness: 0.0 });
         const topY = 0.14;
