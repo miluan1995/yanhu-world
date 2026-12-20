@@ -585,7 +585,7 @@ if (_WANT_S3) import('./modules/s3campus.js').then(m => { s3campus = m.initS3Cam
 let s4highrises = null;
 if (_WANT_S4HR) import('./modules/s4highrises.js').then(m => { s4highrises = m.initS4Highrises({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('s4highrises', e));
 let v10estates = null;
-if (_WANT_V10) import('./modules/v10estates.js').then(m => { v10estates = m.initV10Estates({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('v10estates', e));
+if (_WANT_V10) import('./modules/v10estates.js').then(m => { v10estates = m.initV10Estates({ scene, camera, renderer, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('v10estates', e));
 let wildlife = null;
 if (_WANT_WILDLIFE) import('./modules/wildlife.js').then(m => { wildlife = m.initWildlife({ scene, groundAt: baseGroundAtW, surfaceAt: groundAtW, base: BASE, mobile: isMobile }); }).catch(e => console.warn('wildlife', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);

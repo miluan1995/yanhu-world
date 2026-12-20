@@ -137,3 +137,81 @@ test('courtyard & city shard fixes: orphan W8 kit filter, Yuxi east shards, and 
   ], THREE.Matrix4);
   assert.equal(cleared, 12, `expected all 12 triangles of 115m slab cleared, got ${cleared}`);
 });
+
+test('v10_courtyards_pack.json: sanitized 29-community schema, 7 tree species, zero building overlaps, and runtime hygiene', () => {
+  const estates = JSON.parse(fs.readFileSync(path.join(APP, 'public/data/v10_estates_pack.json'), 'utf8'));
+  const estateById = new Map(estates.communities.map((c) => [c.id, c]));
+
+  const yardPath = path.join(APP, 'public/data/v10_courtyards_pack.json');
+  assert.ok(fs.existsSync(yardPath), 'missing v10_courtyards_pack.json');
+  const buf = fs.readFileSync(yardPath);
+  assert.ok(buf.length <= 500 * 1024, `courtyard pack too large: ${buf.length} bytes`);
+  const raw = buf.toString('utf8');
+  assert.doesNotMatch(raw, /[\u4e00-\u9fff]/, 'courtyard pack must not contain Chinese characters');
+  assert.doesNotMatch(raw, /"(lat|lon|lng|latitude|longitude)"/i, 'courtyard pack must not contain lat/lon');
+
+  const yard = JSON.parse(raw);
+  assert.equal(yard.version, 1);
+  assert.equal(yard.communities.length, 29, `expected all 29 communities, got ${yard.communities.length}`);
+
+  const seenSpecies = new Set();
+  const seenProps = new Set();
+  let pavilionCount = 0;
+  let totalHedges = 0;
+  let totalLawns = 0;
+  let totalProps = 0;
+  for (const yc of yard.communities) {
+    const ec = estateById.get(yc.id);
+    assert.ok(ec, `unknown estate id ${yc.id}`);
+    assert.ok(yc.plaza && yc.plaza.hx >= 4.5 && yc.plaza.hz >= 4.5, `${yc.id} invalid plaza`);
+    assert.ok(Array.isArray(yc.paths) && yc.paths.length >= 2, `${yc.id} missing walkways`);
+    assert.ok(Array.isArray(yc.trees) && yc.trees.length >= 10, `${yc.id} too few trees`);
+    assert.ok(Array.isArray(yc.shrubs) && yc.shrubs.length >= 10, `${yc.id} too few shrubs`);
+    assert.ok(Array.isArray(yc.lamps) && yc.lamps.length >= 4, `${yc.id} too few lamps`);
+    assert.ok(Array.isArray(yc.props) && yc.props.length >= 1, `${yc.id} missing courtyard props`);
+    totalHedges += (yc.hedges || []).length;
+    totalLawns += (yc.lawns || []).length;
+    totalProps += yc.props.length;
+    if (yc.pavilion) pavilionCount++;
+
+    // Zero plaza overlap with any building footprint
+    for (const b of ec.buildings) {
+      const hitPlaza = Math.abs(yc.plaza.cx - b.dx) < (yc.plaza.hx + b.hx) && Math.abs(yc.plaza.cz - b.dz) < (yc.plaza.hz + b.hz);
+      assert.equal(hitPlaza, false, `${yc.id} plaza overlaps ${b.name}`);
+    }
+    // Zero prop overlap with any building footprint
+    for (const [pk, px, pz] of yc.props) {
+      assert.ok([0, 1, 2].includes(pk), `${yc.id} unexpected prop kind ${pk}`);
+      seenProps.add(pk);
+      for (const b of ec.buildings) {
+        const hit = Math.abs(px - b.dx) < b.hx && Math.abs(pz - b.dz) < b.hz;
+        assert.equal(hit, false, `${yc.id} prop kind=${pk} (${px},${pz}) overlaps ${b.name}`);
+      }
+    }
+    // Zero tree overlap with any building footprint
+    for (const [dx, dz, sp] of yc.trees) {
+      assert.ok([0, 1, 2, 3, 4, 5, 6].includes(sp), `${yc.id} unexpected cityPool7 species index ${sp}`);
+      seenSpecies.add(sp);
+      for (const b of ec.buildings) {
+        const hit = Math.abs(dx - b.dx) < b.hx && Math.abs(dz - b.dz) < b.hz;
+        assert.equal(hit, false, `${yc.id} tree (${dx},${dz}) overlaps ${b.name}`);
+      }
+    }
+  }
+  for (let sp = 0; sp <= 6; sp++) {
+    assert.ok(seenSpecies.has(sp), `expected all 7 cityPool7 species active across 29 estates, missing ${sp}`);
+  }
+  for (const pk of [0, 1, 2]) {
+    assert.ok(seenProps.has(pk), `expected courtyard prop kind ${pk} active across 29 estates`);
+  }
+  assert.ok(totalHedges >= 250, `expected rich hedge network, got ${totalHedges}`);
+  assert.ok(totalLawns >= 120, `expected courtyard lawns, got ${totalLawns}`);
+  assert.ok(totalProps >= 50, `expected courtyard micro-props, got ${totalProps}`);
+  assert.ok(pavilionCount >= 10, `expected courtyard pavilions on large plazas, got ${pavilionCount}`);
+
+  for (const rel of ['src/modules/v10estates.js', 'src/modules/v10courtyard.js']) {
+    const src = fs.readFileSync(path.join(APP, rel), 'utf8');
+    assert.doesNotMatch(src, /three\/examples\/jsm\//, `${rel} must not import three/examples/jsm/`);
+    assert.doesNotMatch(src, /\bTHREE\.Clock\b/, `${rel} must not use THREE.Clock`);
+  }
+});

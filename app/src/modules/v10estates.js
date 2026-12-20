@@ -6,17 +6,21 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { registerClearZones, clearGenericBoxes, getAllClearZones } from '../core/spot_registry.js';
+import { initV10Courtyards } from './v10courtyard.js';
 
 const STREAM_IN_DIST = 2600;
 const STREAM_OUT_DIST = 3100;
+const YARD_IN_DIST = 650;
+const YARD_OUT_DIST = 900;
 const LOD1_DIST = 420;
 const CULL_DIST = 2400;
 const NIGHT_EMISSIVE_MAX = 2.4;
 
-export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null, base = './' }) {
+export function initV10Estates({ scene, camera = null, renderer = null, pos, heightAt, groundAt, lighting = null, base = './' }) {
   const root = new THREE.Group();
   root.name = 'V10EstatesRoot';
   scene.add(root);
+  const courtyards = initV10Courtyards({ scene, parent: root, camera, renderer, base });
 
   const assetBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
   const dataBase = assetBase + 'data/';
@@ -85,14 +89,18 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
   const l2Cache = new Map();
   let lastCityLoads = typeof window !== 'undefined' ? (window.__cityStats?.loads || 0) : 0;
 
+  let cachedL2 = null;
   function sampleCityL2Ground(x, z) {
-    const key = `${Math.round(x)},${Math.round(z)}`;
+    // 16m cell cache + cached city-l2 ref avoids thousands of un-accelerated Raycaster scans on courtyard vertices
+    const qx = Math.round(x / 16) * 16;
+    const qz = Math.round(z / 16) * 16;
+    const key = `${qx},${qz}`;
     if (l2Cache.has(key)) return l2Cache.get(key);
-    const l2 = scene.getObjectByName('city-l2');
-    if (!l2) return null;
-    l2Origin.set(x, 260, z);
+    if (!cachedL2 || !cachedL2.parent) cachedL2 = scene.getObjectByName('city-l2');
+    if (!cachedL2) return null;
+    l2Origin.set(qx, 260, qz);
     l2Ray.set(l2Origin, l2Down);
-    const hits = l2Ray.intersectObject(l2, false);
+    const hits = l2Ray.intersectObject(cachedL2, false);
     let bestY = null;
     for (const h of hits) {
       if (!h.face || h.face.normal.y <= 0.7 || h.point.y <= -40) continue;
@@ -142,6 +150,7 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
 
   let pack = null;
   let clearZones = [];
+  const commClearZones = new Map();
   let disposed = false;
   let timer = 0.85;
   const active = new Map();
@@ -187,7 +196,7 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
     for (const lvl of lodNode.levels || []) apply(lvl.object);
   }
 
-  function mountCommunity(comm) {
+  function mountCommunity(comm, fx = pos.x, fz = pos.z) {
     if (active.has(comm.id)) return Promise.resolve();
     active.set(comm.id, { pending: true, comm });
     const mat = ensureKitMat(comm.kit || 'kit03');
@@ -206,8 +215,12 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
       groundCommunityNode(comm, lod);
       root.add(lod);
       active.set(comm.id, { pending: false, node: lod, comm });
-      if (clearZones.length) clearGenericBoxes(scene, clearZones, THREE.Matrix4);
+      const dYard = Math.hypot(fx - comm.cx, fz - comm.cz);
+      const yp = dYard <= YARD_IN_DIST ? courtyards.mount(comm, sampleGround) : Promise.resolve();
+      const cZones = commClearZones.get(comm.id);
+      if (cZones?.length) clearGenericBoxes(scene, cZones, THREE.Matrix4);
       publishStats();
+      return yp;
     });
   }
 
@@ -216,26 +229,40 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
     const promises = [];
     for (const comm of pack.communities) {
       const d = Math.hypot(focusX - comm.cx, focusZ - comm.cz);
-      if (d <= STREAM_IN_DIST) promises.push(mountCommunity(comm));
+      if (d <= STREAM_IN_DIST) promises.push(mountCommunity(comm, focusX, focusZ));
     }
     for (const [id, rec] of active.entries()) {
       if (rec.pending) continue;
-      if (Math.hypot(focusX - rec.comm.cx, focusZ - rec.comm.cz) > STREAM_OUT_DIST) {
+      const d = Math.hypot(focusX - rec.comm.cx, focusZ - rec.comm.cz);
+      if (d > STREAM_OUT_DIST) {
         if (rec.node) root.remove(rec.node);
+        courtyards.unmount(id);
         active.delete(id);
+      } else if (d <= YARD_IN_DIST) {
+        promises.push(courtyards.mount(rec.comm, sampleGround));
+      } else if (d > YARD_OUT_DIST) {
+        courtyards.unmount(id);
       }
     }
     publishStats();
     return promises;
   }
 
-  function syncHeights(fn = sampleGround) {
+  function syncHeights(fn = sampleGround, { clear = false } = {}) {
     if (disposed) return;
-    if (clearZones.length) clearGenericBoxes(scene, clearZones, THREE.Matrix4);
+    if (clear) {
+      const actZones = [];
+      for (const rec of active.values()) {
+        const cz = commClearZones.get(rec.comm.id);
+        if (cz?.length) actZones.push(...cz);
+      }
+      if (actZones.length) clearGenericBoxes(scene, actZones, THREE.Matrix4);
+    }
     for (const rec of active.values()) {
       if (rec.pending || !rec.node) continue;
       groundCommunityNode(rec.comm, rec.node, fn);
     }
+    courtyards.syncHeights(fn);
   }
 
   const packPromise = fetch(dataBase + 'v10_estates_pack.json')
@@ -244,11 +271,13 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
       if (disposed || !j || !Array.isArray(j.communities)) return;
       pack = j;
       clearZones = [];
+      commClearZones.clear();
       const excl = (typeof window !== 'undefined' && window.__v10ExcludeS4 instanceof Set)
         ? window.__v10ExcludeS4
         : new Set();
 
       for (const comm of pack.communities) {
+        const perComm = [];
         for (const sid of comm.excludeS4 || []) excl.add(sid);
         for (const b of comm.buildings || []) {
           const shape = {
@@ -256,31 +285,38 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
             hz: (b.hz || 10) + 1.5,
             rot: 0,
           };
-          clearZones.push({
+          const zCity = {
             id: `v10_city_${comm.id}_${b.name}`,
             kind: 'city',
             cx: comm.cx + b.dx,
             cz: comm.cz + b.dz,
             ...shape,
             wholeBuilding: true,
-          });
-          clearZones.push({
+          };
+          const zDist = {
             id: `v10_dist_${comm.id}_${b.name}`,
             kind: 'dist',
             cx: comm.cx + b.dx,
             cz: comm.cz + b.dz,
             ...shape,
             wholeBuilding: true,
-          });
+          };
+          clearZones.push(zCity, zDist);
+          perComm.push(zCity, zDist);
         }
+        commClearZones.set(comm.id, perComm);
       }
       if (typeof window !== 'undefined') {
         window.__v10ExcludeS4 = excl;
         // Immediately unmount any overlapping S4 towers already spawned
         window.__s4Highrises?.refresh?.();
       }
+      const c20Zones = commClearZones.get('v10c20');
       for (const z of getAllClearZones()) {
-        if (z.id.startsWith('yuxi_east_shard_')) clearZones.push(z);
+        if (z.id.startsWith('yuxi_east_shard_')) {
+          clearZones.push(z);
+          if (c20Zones) c20Zones.push(z);
+        }
       }
       if (clearZones.length) {
         registerClearZones(clearZones);
@@ -297,9 +333,10 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
     const fz = Number.isFinite(pz) ? pz : pos.z;
     const ps = refresh(fx, fz);
     if (ps.length) await Promise.all(ps);
+    await courtyards.ready;
     if (kitPromises.size) await Promise.all([...kitPromises.values()]);
     if (typeof window !== 'undefined') window.__s4Highrises?.refresh?.(fx, fz);
-    syncHeights();
+    syncHeights(sampleGround, { clear: true });
   }
 
   function update(dt, night = 0) {
@@ -307,11 +344,12 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
     const n = Math.max(0, Math.min(1, Number.isFinite(night) ? night : 0));
     const em = n > 0.01 ? Math.min(NIGHT_EMISSIVE_MAX, Math.pow(n, 0.65) * 2.5) : 0.0;
     for (const mat of kitMats.values()) mat.emissiveIntensity = em;
+    courtyards.update(n);
     if (typeof window !== 'undefined') {
       const curLoads = window.__cityStats?.loads || 0;
       if (curLoads !== lastCityLoads) {
         lastCityLoads = curLoads;
-        syncHeights();
+        syncHeights(sampleGround, { clear: true });
       }
     }
     if (!pack) return;
@@ -325,6 +363,7 @@ export function initV10Estates({ scene, pos, heightAt, groundAt, lighting = null
   function dispose() {
     if (disposed) return;
     disposed = true;
+    courtyards.dispose();
     active.clear();
     scene.remove(root);
     for (const mat of kitMats.values()) {

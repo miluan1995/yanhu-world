@@ -41,133 +41,133 @@ CELLS = {
     "Arch_Coping": (1, 3),
 }
 
-# Distinct Yuncheng architectural style palettes
+# Distinct Yuncheng architectural style palettes (v2: lifted sky-reflective windows, stronger inter-kit contrast)
 KIT_PROFILES = {
-    "kit01": {  # 现代公建化 (silver-grey aluminum curtain + dark charcoal granite + gunmetal trim)
+    "kit01": {  # 现代公建化 (crisp cool silver-titanium aluminum + deep slate-obsidian podium + cyan-blue glass)
         "seed_offset": 1000,
         "wall_mode": "aluminum",
-        "wall": "#B6BCC4",
-        "podium": "#3B3E44",
-        "trim": "#464C55",
-        "trim_met": 0.62,
-        "trim_rgh": 0.36,
-        "lowe_top": "#31536F",
-        "lowe_bot": "#1D3549",
-        "bal_top": "#4F718A",
-        "bal_bot": "#344E63",
+        "wall": "#C5CFD9",
+        "podium": "#30353E",
+        "trim": "#3E4550",
+        "trim_met": 0.64,
+        "trim_rgh": 0.34,
+        "lowe_top": "#5E89AD",
+        "lowe_bot": "#3A5E7C",
+        "bal_top": "#749AB8",
+        "bal_bot": "#517490",
         "roof_mode": "membrane",
-        "roof": "#585E66",
-        "coping": "#3D4249",
-        "crown_em": "#DCEBFF",
-        "crown_base": "#C4D0DC",
+        "roof": "#555C66",
+        "coping": "#3A4048",
+        "crown_em": "#E4F0FF",
+        "crown_base": "#CAD6E2",
         "warm_em": "#FFD082",
-        "soft_em": "#E8F0FF",
+        "soft_em": "#E8F1FF",
         "lit_scale": 1.0,
     },
-    "kit02": {  # 新中式禅意 (warm limestone + dark espresso-bronze eaves + slate-tile roof)
+    "kit02": {  # 新中式禅意 (warm ivory-limestone + deep espresso-bronze eaves + slate-indigo tile roof)
         "seed_offset": 2000,
         "wall_mode": "stucco",
-        "wall": "#C5BCB0",
-        "podium": "#44413E",
-        "trim": "#4A3B31",
-        "trim_met": 0.28,
-        "trim_rgh": 0.48,
-        "lowe_top": "#335066",
-        "lowe_bot": "#1D2F3E",
-        "bal_top": "#566F80",
-        "bal_bot": "#3B4F5E",
+        "wall": "#DDD2C0",
+        "podium": "#3E3B38",
+        "trim": "#3D2C21",
+        "trim_met": 0.30,
+        "trim_rgh": 0.44,
+        "lowe_top": "#5B7D96",
+        "lowe_bot": "#3B586E",
+        "bal_top": "#7290A5",
+        "bal_bot": "#526D80",
         "roof_mode": "tile",
-        "roof": "#3E4248",
-        "coping": "#3A332E",
-        "crown_em": "#FFD588",
-        "crown_base": "#C9B896",
+        "roof": "#353B45",
+        "coping": "#332A23",
+        "crown_em": "#FFD88A",
+        "crown_base": "#D2C09C",
         "warm_em": "#FFC466",
-        "soft_em": "#FFE5B2",
+        "soft_em": "#FFE6B5",
         "lit_scale": 1.0,
     },
-    "kit03": {  # 简欧暖驼真石漆 (approved v2 exact baseline!)
+    "kit03": {  # 简欧暖驼真石漆 (warm camel stucco + crisp warm stone trim + lifted sky-blue glass)
         "seed_offset": 3000,
         "wall_mode": "stucco",
-        "wall": "#C7B08E",
-        "podium": "#484542",
-        "trim": "#8D7960",
+        "wall": "#CEB38B",
+        "podium": "#46423E",
+        "trim": "#9A8366",
         "trim_met": 0.18,
-        "trim_rgh": 0.58,
-        "lowe_top": "#355770",
-        "lowe_bot": "#1E3344",
-        "bal_top": "#5A7B90",
-        "bal_bot": "#3E586B",
+        "trim_rgh": 0.56,
+        "lowe_top": "#5C82A0",
+        "lowe_bot": "#3A5A75",
+        "bal_top": "#7597B0",
+        "bal_bot": "#52728A",
         "roof_mode": "membrane",
-        "roof": "#62676D",
-        "coping": "#4A4E54",
-        "crown_em": "#FFD982",
-        "crown_base": "#D8C8A0",
+        "roof": "#60666D",
+        "coping": "#484D54",
+        "crown_em": "#FFDC88",
+        "crown_base": "#DCCA9F",
         "warm_em": "#FFC66B",
-        "soft_em": "#FFE6B0",
+        "soft_em": "#FFE8B8",
         "lit_scale": 1.0,
     },
-    "kit04": {  # 现代简约双色 (warm light-grey stucco + graphite trim + medium-dark granite)
+    "kit04": {  # 现代简约双色 (crisp warm off-white/greige stucco + bold graphite-slate trim)
         "seed_offset": 4000,
         "wall_mode": "stucco",
-        "wall": "#B8B3AA",
-        "podium": "#4E5156",
-        "trim": "#5A5E65",
-        "trim_met": 0.25,
-        "trim_rgh": 0.48,
-        "lowe_top": "#32526B",
-        "lowe_bot": "#1C3142",
-        "bal_top": "#537286",
-        "bal_bot": "#3A5263",
+        "wall": "#D4D0C7",
+        "podium": "#484C52",
+        "trim": "#434952",
+        "trim_met": 0.28,
+        "trim_rgh": 0.45,
+        "lowe_top": "#587E9C",
+        "lowe_bot": "#385770",
+        "bal_top": "#6F93AE",
+        "bal_bot": "#4F6E87",
         "roof_mode": "membrane",
-        "roof": "#5E636A",
-        "coping": "#464A50",
-        "crown_em": "#FFE0A0",
-        "crown_base": "#D0C8B8",
+        "roof": "#595F68",
+        "coping": "#40454C",
+        "crown_em": "#FFE2A6",
+        "crown_base": "#D6CEC0",
         "warm_em": "#FFC972",
-        "soft_em": "#FFEBCA",
+        "soft_em": "#FFEDD0",
         "lit_scale": 1.0,
     },
-    "kit05": {  # 90s-2000s 单位多层 (light beige-grey ceramic strips + taupe-brown frames + weathered concrete)
+    "kit05": {  # 90s-2000s 单位多层 (warm cream-ochre ceramic tile strips + warm taupe-brown trim)
         "seed_offset": 5000,
         "wall_mode": "tile_strip",
-        "wall": "#C4BCB0",
-        "podium": "#6C6D6B",
-        "trim": "#766F66",
+        "wall": "#D3C2A3",
+        "podium": "#73726E",
+        "trim": "#6D6153",
         "trim_met": 0.08,
-        "trim_rgh": 0.68,
-        "lowe_top": "#31485A",
-        "lowe_bot": "#1E2E3B",
-        "bal_top": "#526876",
-        "bal_bot": "#3B4D59",
+        "trim_rgh": 0.66,
+        "lowe_top": "#526F85",
+        "lowe_bot": "#375063",
+        "bal_top": "#688296",
+        "bal_bot": "#4C6475",
         "roof_mode": "membrane",
         "roof": "#5C5F62",
-        "coping": "#525456",
+        "coping": "#525355",
         "crown_em": "#FFD180",
-        "crown_base": "#C8BEA8",
-        "warm_em": "#FFBA5C",
-        "soft_em": "#FFE0A3",
-        "lit_scale": 0.90,
+        "crown_base": "#CDC0A6",
+        "warm_em": "#FFBC5E",
+        "soft_em": "#FFE2A8",
+        "lit_scale": 0.94,
     },
-    "kit06": {  # 晋南老旧红砖步梯楼 (weathered terracotta red brick + cement grey sills + dark asphalt roof)
+    "kit06": {  # 晋南老旧红砖步梯楼 (rich weathered terracotta red brick + dusty blue-grey sky glass)
         "seed_offset": 6000,
         "wall_mode": "red_brick",
-        "wall": "#9E5B47",
+        "wall": "#AA5942",
         "podium": "#5E5C59",
-        "trim": "#8E8B84",
+        "trim": "#9A968E",
         "trim_met": 0.04,
-        "trim_rgh": 0.78,
-        "lowe_top": "#2E404D",
-        "lowe_bot": "#1B2832",
-        "bal_top": "#54636C",
-        "bal_bot": "#3B4850",
+        "trim_rgh": 0.76,
+        "lowe_top": "#4D677A",
+        "lowe_bot": "#334A5B",
+        "bal_top": "#647B8C",
+        "bal_bot": "#4A6070",
         "roof_mode": "membrane",
-        "roof": "#56585A",
+        "roof": "#56585B",
         "coping": "#4E4D4B",
-        "crown_em": "#FFCB70",
-        "crown_base": "#B5A894",
-        "warm_em": "#FFB352",
-        "soft_em": "#FFDDA0",
-        "lit_scale": 0.85,
+        "crown_em": "#FFCC72",
+        "crown_base": "#BDB09A",
+        "warm_em": "#FFB656",
+        "soft_em": "#FFE0A8",
+        "lit_scale": 0.92,
     },
 }
 
@@ -323,69 +323,82 @@ def make_cell(name: str, sz: int, seed: int, prof: dict):
     elif name == "Arch_LowEGlass":
         top = hex_rgb(prof["lowe_top"])
         bot = hex_rgb(prof["lowe_bot"])
-        grad = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None]
-        diag = np.sin((u * 0.9 + v * 0.45) * np.pi * 2.0) * 8.0
+        sky_band = np.clip(1.0 - v * 1.4, 0.0, 1.0) * 16.0
+        grad = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None] + sky_band[..., None]
+        diag = np.sin((u * 0.9 + v * 0.45) * np.pi * 2.0) * 10.0
         n_s = tileable_noise(rng, sz, 8) * 5.0
         c = grad + diag[..., None] + n_s[..., None]
         mull = ((xx % (sz // 2) < max(2, sz // 128)) | (yy % (sz // 2) < max(2, sz // 128))).astype(np.float32)
-        c = c * (1.0 - mull[..., None]) + hex_rgb("#3E434B")[None, None, :] * mull[..., None]
-        rgh = 0.14 * (1.0 - mull) + 0.42 * mull
-        met = 0.45 * (1.0 - mull) + 0.72 * mull
+        c = c * (1.0 - mull[..., None]) + hex_rgb("#4F5660")[None, None, :] * mull[..., None]
+        rgh = 0.11 * (1.0 - mull) + 0.40 * mull
+        met = 0.34 * (1.0 - mull) + 0.68 * mull
         h = 0.48 + mull * 0.15
 
     elif name == "Arch_BalGlass":
         top = hex_rgb(prof["bal_top"])
         bot = hex_rgb(prof["bal_bot"])
-        grad = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None]
+        sky_band = np.clip(1.0 - v * 1.25, 0.0, 1.0) * 12.0
+        grad = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None] + sky_band[..., None]
         n_s = tileable_noise(rng, sz, 12) * 4.0
         c = grad + n_s[..., None]
         edge = ((yy < max(3, sz // 48)) | (yy > sz - max(3, sz // 48))).astype(np.float32)
-        c = c * (1.0 - edge[..., None]) + hex_rgb("#4C5158")[None, None, :] * edge[..., None]
-        rgh = 0.22 * (1.0 - edge) + 0.40 * edge
-        met = 0.30 * (1.0 - edge) + 0.75 * edge
+        c = c * (1.0 - edge[..., None]) + hex_rgb("#5A6068")[None, None, :] * edge[..., None]
+        rgh = 0.18 * (1.0 - edge) + 0.38 * edge
+        met = 0.26 * (1.0 - edge) + 0.72 * edge
         h = 0.5 + edge * 0.12
 
     elif name == "Arch_RoomDark":
-        top = hex_rgb("#263E52")
-        bot = hex_rgb("#162634")
-        grad = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None]
-        depth = 0.88 + 0.14 * np.sin((u * 0.8 + v * 0.4) * np.pi * 2.0)
-        c = grad * depth[..., None] + tileable_noise(rng, sz, 8)[..., None] * 3.5
-        rgh[:] = 0.16
-        met[:] = 0.44
+        top = hex_rgb("#4B6C85")
+        bot = hex_rgb("#314D63")
+        sky_band = np.clip(1.0 - v * 1.5, 0.0, 1.0) * 18.0
+        grad = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None] + sky_band[..., None]
+        depth = 0.90 + 0.14 * np.sin((u * 0.8 + v * 0.4) * np.pi * 2.0)
+        c = grad * depth[..., None] + tileable_noise(rng, sz, 8)[..., None] * 4.0
+        frame = ((xx < max(2, sz // 96)) | (xx >= sz - max(2, sz // 96)) | (yy < max(2, sz // 96)) | (yy >= sz - max(2, sz // 96))).astype(np.float32)
+        c = c * (1.0 - frame[..., None]) + hex_rgb("#4C535D")[None, None, :] * frame[..., None]
+        rgh = 0.13 * (1.0 - frame) + 0.42 * frame
+        met = 0.32 * (1.0 - frame) + 0.65 * frame
 
     elif name == "Arch_RoomLitWarm":
-        top = hex_rgb("#2C4860")
-        bot = hex_rgb("#1C3244")
-        c = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None] + tileable_noise(rng, sz, 8)[..., None] * 3.0
+        top = hex_rgb("#50728C")
+        bot = hex_rgb("#345168")
+        sky_band = np.clip(1.0 - v * 1.5, 0.0, 1.0) * 16.0
+        c = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None] + sky_band[..., None] + tileable_noise(rng, sz, 8)[..., None] * 3.5
         vign = np.clip(1.0 - 0.25 * ((u - 0.5) ** 2 + (v - 0.45) ** 2) * 2.0, 0.72, 1.0)
         ceil_band = np.clip(1.0 - v * 1.3, 0.0, 1.0) * 0.25
         drape = ((u < 0.12) | (u > 0.88)).astype(np.float32) * 0.35
         em_col = hex_rgb(prof["warm_em"])
         em = em_col[None, None, :] * (np.clip(vign + ceil_band - drape * 0.45, 0.45, 1.0) * prof["lit_scale"])[..., None]
-        rgh[:] = 0.16
-        met[:] = 0.42
+        rgh[:] = 0.14
+        met[:] = 0.32
 
     elif name == "Arch_RoomLitSoft":
-        top = hex_rgb("#35556E")
-        bot = hex_rgb("#21384B")
-        c = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None] + tileable_noise(rng, sz, 8)[..., None] * 3.0
+        top = hex_rgb("#587A94")
+        bot = hex_rgb("#3A5870")
+        sky_band = np.clip(1.0 - v * 1.5, 0.0, 1.0) * 15.0
+        c = top[None, None, :] * (1.0 - v[..., None]) + bot[None, None, :] * v[..., None] + sky_band[..., None] + tileable_noise(rng, sz, 8)[..., None] * 3.5
         vign = np.clip(1.0 - 0.22 * ((u - 0.5) ** 2 + (v - 0.5) ** 2) * 1.8, 0.74, 1.0)
         blind = (np.sin(v * np.pi * 16.0) * 0.03 + 0.97)
         drape = ((u < 0.09) | (u > 0.91)).astype(np.float32) * 0.28
         em_col = hex_rgb(prof["soft_em"])
         em = em_col[None, None, :] * (np.clip(vign * blind - drape * 0.38, 0.45, 1.0) * prof["lit_scale"])[..., None]
-        rgh[:] = 0.16
-        met[:] = 0.40
+        rgh[:] = 0.14
+        met[:] = 0.30
 
     elif name == "Arch_Curtain":
-        base = hex_rgb("#2E475C")
-        folds = np.sin(u * np.pi * 14.0) * 6.5 + np.sin(u * np.pi * 7.0 + 0.8) * 3.0
-        sheen = (0.92 + 0.16 * (1.0 - v))
+        # Lifted sheer-behind-sky-glass daylight tone + soft warm backlit glow at night (~38-44% estate lit ratio)
+        base = hex_rgb("#58758C")
+        fold_wave = np.sin(u * np.pi * 14.0) * 0.5 + 0.5
+        folds = np.sin(u * np.pi * 14.0) * 7.5 + np.sin(u * np.pi * 7.0 + 0.8) * 3.5
+        sheen = (0.94 + 0.18 * (1.0 - v))
         c = base[None, None, :] * sheen[..., None] + folds[..., None]
+        vign = np.clip(1.0 - 0.28 * ((u - 0.5) ** 2 + (v - 0.48) ** 2) * 2.0, 0.65, 1.0)
+        em_col = hex_rgb(prof["warm_em"])
+        em_mask = (0.52 * (0.65 + 0.35 * fold_wave) * vign * prof["lit_scale"])
+        em = em_col[None, None, :] * em_mask[..., None]
         h = 0.5 + folds * 0.006
-        rgh[:] = 0.18
-        met[:] = 0.40
+        rgh[:] = 0.16
+        met[:] = 0.28
 
     elif name == "Arch_CrownLED":
         base = hex_rgb(prof["crown_base"])
@@ -490,12 +503,6 @@ def main() -> None:
     TEX_DIR.mkdir(parents=True, exist_ok=True)
     grand = 0
     for k in [x.strip() for x in args.kits.split(",") if x.strip()]:
-        if k == "kit03" and (TEX_DIR / "v10_kit03_c.webp").exists():
-            # Preserve approved PR #49 kit03 files untouched byte-for-byte
-            kbytes = sum((TEX_DIR / f"v10_kit03_{s}.webp").stat().st_size for s in ("c", "n", "mr", "e"))
-            print(f"KEEP existing approved v10_kit03: {kbytes / 1024:.1f} KB")
-            grand += kbytes
-            continue
         print(f"Building v10_{k}...")
         grand += build_kit(k)
     print(f"GRAND TOTAL all kits: {grand / 1024:.1f} KB ({grand / 1024 / 1024:.2f} MB)")
