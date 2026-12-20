@@ -220,7 +220,27 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
   } else { stoneM = pbr('large_grey_tiles', 2); stoneM.color.setRGB(0.74, 0.86, 1.07); }
   add(stone, ageMasonry(po(stoneM, -2), { kind: 'paving' }), 2, true);
   const kerbM = ageMasonry(new THREE.MeshStandardMaterial({ color: 0xa9a7a0, roughness: 0.9, side: THREE.DoubleSide }), { kind: 'kerb' });
-  add(kerbs.concat(median), kerbM, 2);   // street-merge-1: the kerbed median top shares the kerb material (one mesh, no extra draw)
+  add(kerbs, kerbM, 2);
+  let medianTex = null;
+  if (typeof document !== 'undefined') {
+    const sz = 256, cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#475736'; ctx.fillRect(0, 0, sz, sz);
+    let sd = 913;
+    for (let i = 0; i < 3600; i++) {
+      sd = (sd * 16807) % 2147483647; const x = sd % sz;
+      sd = (sd * 16807) % 2147483647; const y = sd % sz;
+      sd = (sd * 16807) % 2147483647; const v = sd % 3;
+      ctx.fillStyle = v === 0 ? 'rgba(92,110,64,0.42)' : v === 1 ? 'rgba(54,68,38,0.46)' : 'rgba(116,104,76,0.28)';
+      ctx.fillRect(x, y, 3, 3);
+    }
+    medianTex = new THREE.CanvasTexture(cv);
+    medianTex.colorSpace = THREE.SRGBColorSpace;
+    medianTex.wrapS = THREE.RepeatWrapping; medianTex.wrapT = THREE.RepeatWrapping;
+    medianTex.repeat.set(1 / 6, 1 / 6); medianTex.anisotropy = 4;
+  }
+  const medianM = po(new THREE.MeshStandardMaterial({ map: medianTex || undefined, color: medianTex ? 0xffffff : 0x4b5c38, roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide }), -2);
+  add(median, medianM, 2);
   const mk = (k) => { const t = markingTexture(k); t.repeat.set(1, k === 'dash' ? 1 / 6 : 1 / 4); return po(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, depthWrite: false }), -4); };
   for (const g of dash) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / 0.16); }
   for (const g of dbl) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / 0.4); }

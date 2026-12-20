@@ -44,6 +44,13 @@ MAT_CELLS = {
     "Arch_Coping": (1, 3, 2.5),
 }
 DEFAULT_CELL = MAT_CELLS["Arch_Wall"]
+MAT_ALIASES = {
+    "Arch_ChampagneLimestone": "Arch_Wall",
+    "Arch_DarkGranitePodium": "Arch_Podium",
+    "Arch_DarkBronze": "Arch_Trim",
+    "Arch_BalconyGlass": "Arch_BalGlass",
+    "Arch_SheerCurtain": "Arch_Curtain",
+}
 UV_PAD = 0.012
 CELL_SZ = 0.25
 
@@ -179,7 +186,7 @@ def build_shared_placeholder_mat(kit: str) -> bpy.types.Material:
 def process_building(obj: bpy.types.Object, shared_mat: bpy.types.Material, skirt_m: float, mode: str = "lod0") -> tuple[dict, Counter]:
     mw = obj.matrix_world.copy()
     me = obj.data
-    orig_mat_names = [m.name if m else "Arch_Wall" for m in me.materials]
+    orig_mat_names = [MAT_ALIASES.get(m.name, m.name) if m else "Arch_Wall" for m in me.materials]
 
     bmin, bmax = obj_world_bbox(obj)
     bx = (bmin.x + bmax.x) * 0.5
@@ -408,7 +415,7 @@ def main() -> None:
     OUT_MODELS.mkdir(parents=True, exist_ok=True)
     OUT_PACK.parent.mkdir(parents=True, exist_ok=True)
 
-    bldgs = sorted([o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Bldg_")], key=lambda o: o.name)
+    bldgs = sorted([o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("Bldg_", "Xinhe_"))], key=lambda o: o.name)
     rooftop = bpy.data.objects.get("Hero_Rooftop_Details")
     keep_set = set(bldgs)
     if rooftop:
