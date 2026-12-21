@@ -26,6 +26,7 @@ import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from '.
 import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
 import { createTerrainOracle } from './core/terrain_oracle.js';
 import { buildSurfaceTriIndex } from './core/surface_index.js';
+import { SLIVER_FIX_ON, CIVIC_FIX_ON, evaluateBuildingSliver, applyCivicOverride } from './core/bldg_sanitise.js';
 import { SPOTS } from './core/spot_registry.js';
 import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
@@ -302,6 +303,8 @@ if (KIT_MODE === 'slice') { const segs = [];
 // (mesh.userData.bldg = {ids, start}; window.__bldgAt(mesh, faceIndex) → footprint id) and BLDG_DOOR keeps an entrance anchor per
 // building where the facade data has one (facades.json se = road-facing shop edges: midpoint at ground, outward normal)
 const BLDG_DOOR = new Map(); window.__bldgDoor = BLDG_DOOR; let kitSliceN = 0;
+const _sliverStats = { enabled: SLIVER_FIX_ON, civicEnabled: CIVIC_FIX_ON, hidden: 0, capped: 0, civicOverridden: 0 };
+if (typeof window !== 'undefined') window.__yhSliverStats = _sliverStats;
 for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
   if (ROAD_HIDE.has(bI)) { bIdx++; continue; }
@@ -321,13 +324,23 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
     bIdx++; continue;
   }
   const BID = b0.id || ('N' + String(bI).padStart(5, '0'));   // stable building id (22 hand-placed boxes have no footprint id → index id)
-  const fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
+  let fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
+  let rfOv = FB.rf[bI];
+  if (CIVIC_FIX_ON && b0.f !== 'zl13') {
+    const ov = applyCivicOverride(BID, fac, rfOv, true);
+    if (ov.fac !== fac) { fac = ov.fac; rfOv = ov.rf; _sliverStats.civicOverridden++; }
+  }
   const fBay = fac ? fac.bay : 3.4; let fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
   const shopB = R13 && fac && fac.shop && fac.s !== 6; let gH = shopB ? (GH[fac.s] || 4.2) : fFl;
   let b = b0; const lv = R13 && FB.lv && FB.lv[bI];
   if (lv && fac && fac.floor) b = { ...b0, h: (shopB ? gH + (lv - 1) * fFl : lv * fFl) };   // OSM building:levels wins over GloBFP height
   const fe = BFL && BFL[BID];   // module-m4 (user 15:01): editable floors / storey table wins (bldg_floors.json)
   if (fe) { fFl = fe[1]; if (fe[2] && shopB) { gH = fe[2]; b = { ...b, h: gH + (fe[0] - 1) * fFl }; } else b = { ...b, h: fe[0] * fFl }; }
+  if (SLIVER_FIX_ON && b0.f !== 'zl13' && !b0.fac) {
+    const sl = evaluateBuildingSliver(b0.p, b.h);
+    if (sl.action === 'hide') { HIDDEN_BLDG_IDS.add(BID); _sliverStats.hidden++; bIdx++; continue; }
+    if (sl.action === 'cap') { b = { ...b, h: sl.h }; _sliverStats.capped++; }
+  }
   const p = b.p; if (p.length < 3) continue;
   // ensure CCW in x/-z plane for ShapeUtils
   const contour = p.map(([x, z]) => new THREE.Vector2(x, -z));
@@ -369,7 +382,7 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   // r13 roof kit + canopies → extra roof vertices with their own colours (aRoof kind ≠ 0)
   let kit = null;
   if (R13) {
-    kit = new RoofAcc(); const o = obb(p), kind = roofKind(fac, b, bI, o, FB.rf[bI]);
+    kit = new RoofAcc(); const o = obb(p), kind = roofKind(fac, b, bI, o, rfOv);
     buildRoof(kit, b, bI, p, y1, fac, fac ? new THREE.Color(fac.color) : c, kind, o);
     const se = shopB && FB.se && FB.se[bI];
     if (se) { let A2 = 0; for (let k = 0; k < p.length; k++) { const a = p[k], q = p[(k + 1) % p.length]; A2 += a[0] * q[1] - q[0] * a[1]; }
