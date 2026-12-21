@@ -26,7 +26,20 @@ const LEAF_AT = Q.get('v2at') ? +Q.get('v2at') : null;
 export const PV2GH = (() => { try { return new URLSearchParams(location.search).get('v2pvgh') === '1'; } catch { return false; } })();
 // ?ptt=0: rollback switch to procedural trees6.js for pilot species (chuiliu / yinxing)
 export const PTT_ON = (() => { try { return new URLSearchParams(location.search).get('ptt') !== '0'; } catch { return true; } })();
-export const PTT_SPECIES = { chuiliu: 'models/veg_ptt/ptt_chuiliu.glb', yinxing: 'models/veg_ptt/ptt_yinxing.glb' };
+export const PTT_SPECIES = {
+  guohuai: 'models/veg_ptt/ptt_guohuai.glb',
+  fatong: 'models/veg_ptt/ptt_fatong.glb',
+  yinxing: 'models/veg_ptt/ptt_yinxing.glb',
+  chuiliu: 'models/veg_ptt/ptt_chuiliu.glb',
+  xuesong: 'models/veg_ptt/ptt_xuesong.glb',
+};
+const PTT_IMP_CFG = {
+  chuiliu: { coverageMips: undefined, bakeAt: 0.48, farAt: 0.52, skipFill: true },
+  xuesong: { coverageMips: 0.35, bakeAt: 0.45, farAt: 0.48, skipFill: false },
+  guohuai: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
+  fatong: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
+  yinxing: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
+};
 const _pttAssets = new Map();
 let _pttPromise = null;
 export const V2_STATS = { slots: {}, city: {}, bakeMs: 0, atlasBytes: 0, ptt: { enabled: PTT_ON, loaded: [] } };
@@ -179,18 +192,19 @@ export function treeKit(sp, age, renderer, near = null, { city = false } = {}) {
   _kits.set(key, K); return K;
 }
 
-/** MIT ProcThreeTree v2.20.0 pilot GLB kit (chuiliu / yinxing) with auto-baked matching far impostor + dither LOD. */
+/** MIT ProcThreeTree v2.20.0 GLB kit (5 Yuncheng flagship species) with species-tuned far impostor sharpness + dither LOD. */
 export function pttGlbKit(asset, sp, renderer, near = FT_NEAR, { city = false } = {}) {
   const key = 'ptt|' + sp + '|' + near + (city ? '|city' : ''); if (_kits.has(key)) return _kits.get(key);
   if (!asset?.trunkGeo || !asset?.crownGeo) return null;
+  const cfg = PTT_IMP_CFG[sp] || { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false };
   const trunkGeo = asset.trunkGeo;
-  const crownGeo = city ? fullerCrown(asset.crownGeo.clone(), 1.06) : asset.crownGeo;
+  const crownGeo = city ? fullerCrown(asset.crownGeo.clone(), sp === 'chuiliu' ? 1.02 : 1.05) : asset.crownGeo;
   trunkGeo.computeBoundingBox(); crownGeo.computeBoundingBox();
   const box = trunkGeo.boundingBox.clone().union(crownGeo.boundingBox);
   const map = asset.leafMat?.map || null;
   const crownBakeMat = new THREE.MeshStandardMaterial({
     map,
-    alphaTest: 0.42,
+    alphaTest: cfg.bakeAt,
     side: THREE.DoubleSide,
     color: new THREE.Color(1, 1, 1),
     roughness: 0.85,
@@ -206,12 +220,15 @@ export function pttGlbKit(asset, sp, renderer, near = FT_NEAR, { city = false } 
     tint: null,
     box,
     crownCentre: crownGeo.boundingBox.getCenter(new THREE.Vector3()),
-    coverageMips: 0.5,
-    diag: city && !!(CITY_FAR && CITY_FAR.diag),
+    coverageMips: cfg.coverageMips,
+    diag: city && !cfg.skipFill && !!(CITY_FAR && CITY_FAR.diag),
   }, renderer);
   V2_STATS.bakeMs += performance.now() - t0; V2_STATS.atlasBytes += I.bytes;
-  const farMat = ditherFar(I.mat.clone(), 'v2ptt' + sp + (city ? 'city' : '') + 'f', near, city ? cityOpt('far', I) : null);
+  // Sharpen drooping willow far impostor by omitting aggressive puffball fill bias/expansion
+  const farOpt = city ? (cfg.skipFill ? { d3: CITY_FAR?.d3 } : cityOpt('far', I)) : null;
+  const farMat = ditherFar(I.mat.clone(), 'v2ptt' + sp + (city ? 'city' : '') + 'f', near, farOpt);
   farMat.map = I.tex;
+  farMat.alphaTest = cfg.farAt;
   const crownMat = dn(asset.leafMat, 'v2ptt' + sp + 'c', near, city ? cityOpt('near') : null);
   const trunkMat = dn(asset.trunkMat, 'v2ptt' + sp + 't', near, city ? cityOpt('near') : null);
   const N = { trunk: trunkGeo, crown: crownGeo };
@@ -381,9 +398,9 @@ export function parkSlotBuilders({ camera, renderer, prototypes }) {
     V2_STATS.slots[slot] = { trees: pts.length, sp: K.sp, age: K.age, near: K.near, mul: +mul.toFixed(2), trisNear: K.trisNear };
   };
   for (const s of Object.keys(SLOT_SP)) B.set(s, treeSlot(s));
-  B.set('ve.guohuai', async (root, pts) => { const K = PV2GH ? pv2GlbKit(prototypes?.bySlot?.get('ve.guohuai'), 've.guohuai', renderer) : ftKit(renderer);   // round 6: one 国槐 (ours)
+  B.set('ve.guohuai', async (root, pts) => { const K = (PTT_ON && _pttAssets.has('guohuai')) ? pttGlbKit(_pttAssets.get('guohuai'), 'guohuai', renderer, Math.min(BIG_NEAR, FT_NEAR)) : (PV2GH ? pv2GlbKit(prototypes?.bySlot?.get('ve.guohuai'), 've.guohuai', renderer) : ftKit(renderer));   // round 6 / ptt wave2: one 国槐
     if (!K) return false; const mul = K.pv2 ? 1 : Math.min(1.35, Math.max(0.6, PV2_H['ve.guohuai'] / K.H));
-    root.add(treeGroup(K, pts, camera, { mul, name: 'veg2-ve.guohuai' })); V2_STATS.slots['ve.guohuai'] = { trees: pts.length, kit: K.ft ? 'ft' : 'pv2glb', near: K.near, mul: +mul.toFixed(2) }; });
+    root.add(treeGroup(K, pts, camera, { mul, name: 'veg2-ve.guohuai' })); V2_STATS.slots['ve.guohuai'] = { trees: pts.length, kit: K.ptt ? 'ptt' : (K.ft ? 'ft' : 'pv2glb'), near: K.near, mul: +mul.toFixed(2) }; });
   // pv2 shrub (1.0–1.1 m crown, placed with +0.56 m lift in planters) → clipped balls of the same species family
   const ball = (kind) => async (root, pts) => root.add(await ballGroup(kind, pts, camera, { mul: 0.95 }));
   B.set('ve.hongye_shinan', ball('hongye_shinan'));
@@ -479,7 +496,9 @@ export function cityPool7(idx, { renderer, camera, scene, proto = null, targetH 
   const slot = _SLOT7[idx], tH = targetH ?? PV2_H[slot] * 0.76;
   let e = _pools7.get(idx);
   if (!e) {
-    const K = idx === 0 ? (PV2GH ? pv2GlbKit(proto?.bySlot?.get(slot), slot, renderer, undefined, { city: true }) : ftKit(renderer)) : treeKit(_SP7[idx], pickAge(slot, tH), renderer, cityNear(idx), { city: true });
+    const K = idx === 0
+      ? ((PTT_ON && _pttAssets.has('guohuai')) ? pttGlbKit(_pttAssets.get('guohuai'), 'guohuai', renderer, BIG_NEAR_CITY, { city: true }) : (PV2GH ? pv2GlbKit(proto?.bySlot?.get(slot), slot, renderer, undefined, { city: true }) : ftKit(renderer)))
+      : treeKit(_SP7[idx], pickAge(slot, tH), renderer, cityNear(idx), { city: true });
     if (!K) return null;
     K.I.geo.userData.shared = true; K.farMat.userData.shared = true;
     let root = scene.getObjectByName('veg2-city-pools'); if (!root) { root = new THREE.Group(); root.name = 'veg2-city-pools'; scene.add(root); }
