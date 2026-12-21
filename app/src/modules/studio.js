@@ -401,10 +401,14 @@ export function initStudio({ scene, lighting, weather, base = './', isShot = fal
   lighting?.register?.(root);
 
   const state = { keyOn: true, fillOn: true, expTrim: 0, baseSunMul: 1 };
-  if (isShot && typeof document !== 'undefined') {
-    const st = document.createElement('style');
-    st.textContent = '#hud,#topbar,#panel,#tpmenu,#toast,#photoexit,#help,#credit,#joy,#jump,#yhMini,#yhMap,#stradaHud,#stradaTouch{display:none!important}';
-    document.head.appendChild(st);
+  let hideStyle = null;
+  if (typeof document !== 'undefined') {
+    hideStyle = document.createElement('style');
+    hideStyle.id = 'yhStudioHideStyle';
+    hideStyle.textContent = isShot
+      ? '#hud,#topbar,#panel,#tpmenu,#toast,#photoexit,#help,#credit,#joy,#jump,#yhMini,#yhMap,#stradaHud,#stradaTouch{display:none!important}'
+      : '#yhMini,#yhMap,#stradaHud,#stradaTouch{display:none!important}';
+    document.head.appendChild(hideStyle);
   }
   const hud = isShot ? null : buildStudioHud({
     weather,
@@ -447,6 +451,7 @@ export function initStudio({ scene, lighting, weather, base = './', isShot = fal
 
   function dispose() {
     hud?.dispose?.();
+    hideStyle?.remove?.();
     scene.remove(root);
     for (const d of disposables) d?.dispose?.();
   }

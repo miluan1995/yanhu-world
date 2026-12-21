@@ -65,6 +65,9 @@ test('studio.js defaults HUD to collapsed with ?studiohud=1 override and H hotke
   assert.match(src, /ev\.key === 'h' \|\| ev\.key === 'H'/, 'H hotkey toggles HUD');
   assert.match(src, /hudCollapsed/, 'window.__yhStudio exposes hudCollapsed');
   assert.match(src, /let collapsed = !openParam;/, 'defaults collapsed when ?studiohud=1 absent');
+  assert.match(src, /yhStudioHideStyle/, 'studio mode manages minimap hide style');
+  assert.match(src, /hideStyle\?\.remove\?\.\(\)/, 'studio dispose removes hide style');
+  assert.match(src, /'#yhMini,#yhMap,#stradaHud,#stradaTouch\{display:none!important\}'/, 'interactive studio hides minimap');
 });
 
 test('veg2.js tightens chuiliu far impostor threshold and keeps skipFill', () => {
