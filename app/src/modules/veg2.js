@@ -10,6 +10,8 @@
 //   · cityassembler.js hedges: box core kept + hedge3 leaf-sprig cards in a camera window (cityHedge)
 // Sizes: each procedural preset is scaled to pv2's own target height × pv2's placement scale (pv2 rules unchanged).
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool, fullerCrown, cityOpt, cityD2, nearTree, impostor, nearMaterials, farMaterial, farColour } from './fartree.js';
 import { speciesTree } from './species.js';
 import { fatongFar } from './fatong.js';
@@ -22,8 +24,109 @@ const TREE_SEASON = Q.get('season') === 'autumn' ? 'autumn' : 'summer';   // tre
 const LEAF_AT = Q.get('v2at') ? +Q.get('v2at') : null;
 // ?v2pvgh=1: round-5 behaviour (main's ProcThreeTree 国槐 glb on pits / park slots beside our city-tile 国槐)
 export const PV2GH = (() => { try { return new URLSearchParams(location.search).get('v2pvgh') === '1'; } catch { return false; } })();
-export const V2_STATS = { slots: {}, city: {}, bakeMs: 0, atlasBytes: 0 };
+// ?ptt=0: rollback switch to procedural trees6.js for pilot species (chuiliu / yinxing)
+export const PTT_ON = (() => { try { return new URLSearchParams(location.search).get('ptt') !== '0'; } catch { return true; } })();
+export const PTT_SPECIES = { chuiliu: 'models/veg_ptt/ptt_chuiliu.glb', yinxing: 'models/veg_ptt/ptt_yinxing.glb' };
+const _pttAssets = new Map();
+let _pttPromise = null;
+export const V2_STATS = { slots: {}, city: {}, bakeMs: 0, atlasBytes: 0, ptt: { enabled: PTT_ON, loaded: [] } };
 if (typeof window !== 'undefined') window.__veg2 = V2_STATS;
+
+function softenCrownNormals(geo, blend = 0.55) {
+  const pos = geo.attributes.position;
+  if (!pos) return geo;
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  const nrm = geo.attributes.normal;
+  geo.computeBoundingBox();
+  const c = geo.boundingBox.getCenter(new THREE.Vector3());
+  const sz = geo.boundingBox.getSize(new THREE.Vector3());
+  const r = Math.max(0.5, Math.hypot(sz.x, sz.y, sz.z) * 0.5);
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), rn = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    rn.set(v.x - c.x, (v.y - c.y) * 0.65 + r * 0.55, v.z - c.z);
+    if (rn.lengthSq() > 1e-6) rn.normalize(); else rn.set(0, 1, 0);
+    if (rn.y < 0.14) { rn.y = 0.14; rn.normalize(); }
+    n.fromBufferAttribute(nrm, i).lerp(rn, blend).normalize();
+    nrm.setXYZ(i, n.x, n.y, n.z);
+  }
+  nrm.needsUpdate = true;
+  return geo;
+}
+
+/** Preload MIT ProcThreeTree v2.20.0 pilot species GLBs (chuiliu / yinxing). Safe no-op when ?ptt=0. */
+export function preloadPttSpecies(base = '') {
+  if (!PTT_ON || typeof fetch !== 'function') return Promise.resolve(_pttAssets);
+  if (_pttPromise) return _pttPromise;
+  const pfx = base && !base.endsWith('/') ? base + '/' : (base || '');
+  _pttPromise = Promise.resolve(MeshoptDecoder.ready).then(() => {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    return Promise.all(Object.entries(PTT_SPECIES).map(([sp, rel]) => new Promise((resolve) => {
+    loader.load(pfx + rel, (gltf) => {
+      try {
+        gltf.scene.updateMatrixWorld(true);
+        let trunkGeo = null, crownGeo = null, trunkMat = null, leafMat = null;
+        gltf.scene.traverse((o) => {
+          if (!o.isMesh || !o.geometry) return;
+          const nm = (o.name || o.parent?.name || '').toLowerCase();
+          const m = Array.isArray(o.material) ? o.material[0] : o.material;
+          const isLeaf = nm.includes('crown') || nm.includes('leaf') || m?.alphaTest > 0 || /leaf/i.test(m?.name || '');
+          const g = o.geometry.clone();
+          for (const attrName of ['position', 'normal', 'uv']) {
+            const srcA = g.attributes[attrName];
+            if (!srcA) continue;
+            if (srcA.isInterleavedBufferAttribute || srcA.normalized || !(srcA.array instanceof Float32Array)) {
+              const itemSize = srcA.itemSize, out = new Float32Array(srcA.count * itemSize);
+              for (let i = 0; i < srcA.count; i++) for (let c = 0; c < itemSize; c++) {
+                out[i * itemSize + c] = c === 0 ? srcA.getX(i) : c === 1 ? srcA.getY(i) : c === 2 ? srcA.getZ(i) : srcA.getW(i);
+              }
+              g.setAttribute(attrName, new THREE.BufferAttribute(out, itemSize));
+            }
+          }
+          g.applyMatrix4(o.matrixWorld);
+          g.computeBoundingBox();
+          g.computeBoundingSphere();
+          if (isLeaf && !crownGeo) {
+            crownGeo = softenCrownNormals(g, 0.45);
+            leafMat = m.clone();
+            leafMat.alphaTest = LEAF_AT || 0.42;
+            leafMat.transparent = false;
+            leafMat.depthWrite = true;
+            leafMat.side = THREE.DoubleSide;
+            leafMat.roughness = 0.80;
+            leafMat.metalness = 0.0;
+          } else if (!trunkGeo) {
+            trunkGeo = g;
+            trunkMat = m.clone();
+            trunkMat.roughness = 0.90;
+            trunkMat.metalness = 0.0;
+          }
+        });
+        if (trunkGeo && crownGeo && trunkMat && leafMat) {
+          const box = trunkGeo.boundingBox.clone().union(crownGeo.boundingBox);
+          const H = box.max.y - box.min.y;
+          if (Number.isFinite(H) && H >= 2 && H <= 25) {
+            trunkGeo.userData.shared = true;
+            crownGeo.userData.shared = true;
+            _pttAssets.set(sp, { trunkGeo, crownGeo, trunkMat, leafMat });
+            if (!V2_STATS.ptt.loaded.includes(sp)) V2_STATS.ptt.loaded.push(sp);
+          } else {
+            console.warn('veg2 ptt rejected bad bounds:', sp, H);
+          }
+        }
+      } catch (err) {
+        console.warn('veg2 ptt parse failed:', sp, err);
+      }
+      resolve();
+    }, undefined, (err) => {
+      console.warn('veg2 ptt load failed:', sp, err);
+      resolve();
+    });
+  })));
+  }).then(() => _pttAssets);
+  return _pttPromise;
+}
 
 // pv2 target heights (park_veg_v2_meta.json target_height_m) — pv2 placement scales were tuned against these
 export const PV2_H = { 've.guohuai': 8.5, 've.baila': 8.0, 've.fatong': 9.5, 've.nvzhen_tree': 6.5, 've.chuiliu': 7.5, 've.yinxing': 8.5, 've.xuesong': 9.0 };
@@ -47,6 +150,7 @@ const tintOf = (c) => new THREE.Color().setHSL(c[0], c[1], c[2]);
 export function treeKit(sp, age, renderer, near = null, { city = false } = {}) {   // city: cityassembler street trees → CITY_CROWN (fuller, greener)
   const big = age === 'mature' && sp !== 'baila' && sp !== 'nvzhen';
   near = near ?? (big ? Math.min(BIG_NEAR, FT_NEAR) : FT_NEAR);
+  if (PTT_ON && _pttAssets.has(sp)) return pttGlbKit(_pttAssets.get(sp), sp, renderer, near, { city });
   const key = sp + '|' + (age || '-') + '|' + near + (city ? '|city' : ''); if (_kits.has(key)) return _kits.get(key);
   const FAT = sp === 'fatong', T6 = sp === 'xuesong' || sp === 'chuiliu' || sp === 'yinxing';
   let N = speciesTree(sp, null, { age: age || 'mature', season: TREE_SEASON, cardsMul: city ? CITY_CROWN.dense : 1 });
@@ -72,6 +176,52 @@ export function treeKit(sp, age, renderer, near = null, { city = false } = {}) {
   const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   const K = { sp, age, near, N, I, farMat, crownMat, trunkMat, H, vc, noRecvFar: !!(TREES6_FAR[sp] || {}).noRecv,
     trisNear: tris(N.trunk) + tris(N.crown) };
+  _kits.set(key, K); return K;
+}
+
+/** MIT ProcThreeTree v2.20.0 pilot GLB kit (chuiliu / yinxing) with auto-baked matching far impostor + dither LOD. */
+export function pttGlbKit(asset, sp, renderer, near = FT_NEAR, { city = false } = {}) {
+  const key = 'ptt|' + sp + '|' + near + (city ? '|city' : ''); if (_kits.has(key)) return _kits.get(key);
+  if (!asset?.trunkGeo || !asset?.crownGeo) return null;
+  const trunkGeo = asset.trunkGeo;
+  const crownGeo = city ? fullerCrown(asset.crownGeo.clone(), 1.06) : asset.crownGeo;
+  trunkGeo.computeBoundingBox(); crownGeo.computeBoundingBox();
+  const box = trunkGeo.boundingBox.clone().union(crownGeo.boundingBox);
+  const map = asset.leafMat?.map || null;
+  const crownBakeMat = new THREE.MeshStandardMaterial({
+    map,
+    alphaTest: 0.42,
+    side: THREE.DoubleSide,
+    color: new THREE.Color(1, 1, 1),
+    roughness: 0.85,
+    metalness: 0.0,
+  });
+  const t0 = performance.now();
+  const I = bakeImpostor({
+    trunk: trunkGeo,
+    crown: crownGeo,
+    crownMap: map,
+    crownBakeMat,
+    barkColor: new THREE.Color(0x6b5f51),
+    tint: null,
+    box,
+    crownCentre: crownGeo.boundingBox.getCenter(new THREE.Vector3()),
+    coverageMips: 0.5,
+    diag: city && !!(CITY_FAR && CITY_FAR.diag),
+  }, renderer);
+  V2_STATS.bakeMs += performance.now() - t0; V2_STATS.atlasBytes += I.bytes;
+  const farMat = ditherFar(I.mat.clone(), 'v2ptt' + sp + (city ? 'city' : '') + 'f', near, city ? cityOpt('far', I) : null);
+  farMat.map = I.tex;
+  const crownMat = dn(asset.leafMat, 'v2ptt' + sp + 'c', near, city ? cityOpt('near') : null);
+  const trunkMat = dn(asset.trunkMat, 'v2ptt' + sp + 't', near, city ? cityOpt('near') : null);
+  const N = { trunk: trunkGeo, crown: crownGeo };
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const K = {
+    sp, age: 'ptt', near, N, I, farMat, crownMat, trunkMat,
+    H: box.max.y - Math.min(0, box.min.y), ptt: true,
+    vc: (c, v) => c.setRGB(0.93 + 0.14 * v, 0.96 + 0.08 * (1 - v), 0.91 + 0.10 * v),
+    trisNear: tris(N.trunk) + tris(N.crown),
+  };
   _kits.set(key, K); return K;
 }
 

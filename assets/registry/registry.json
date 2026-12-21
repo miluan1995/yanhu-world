@@ -16769,6 +16769,134 @@
         }
       ],
       "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+    },
+    {
+      "id": "ve.ptt_chuiliu",
+      "zh": "ProcThreeTree v2.20.0 垂柳试点",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/procthreetree-pilot",
+      "commit": "9764027",
+      "flag": "默认开 (?ptt=0 回退 trees6.js)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/veg_ptt/ptt_chuiliu.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/veg2.js",
+          "functions": [
+            "preloadPttSpecies",
+            "pttGlbKit"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 7214,
+        "lo": null,
+        "other": null
+      },
+      "draws": 2,
+      "textures": [
+        {
+          "file": "app/public/models/veg_ptt/ptt_chuiliu.glb",
+          "slot": "albedo+alpha",
+          "size": 512,
+          "bytes": 244992,
+          "licence": "SamG-Coder/ProcThreeTree v2.20.0 (MIT License, commit 3f0e5cf6)"
+        }
+      ],
+      "lod_m": 26,
+      "dims": "H 7.5 m (preset target_height_m)",
+      "variants": "1 seed (seed=42, branchCards=crossed)",
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "https://github.com/SamG-Coder/ProcThreeTree",
+      "report": null,
+      "spec": [
+        "CREDITS.md · ProcThreeTree v2.20.0 MIT Weeping Willow (Salix babylonica), gltfpack -noq -c -kn"
+      ],
+      "gaps": [
+        "等待用户目视审批改前后对比图后合入 main"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "feat/procthreetree-pilot",
+          "what": "试点导出 Meshopt GLB 并接入 veg2.js（?ptt=0 可回退）"
+        }
+      ],
+      "next": "目视审片通过后合入 main"
+    },
+    {
+      "id": "ve.ptt_yinxing",
+      "zh": "ProcThreeTree v2.20.0 银杏试点",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/procthreetree-pilot",
+      "commit": "9764027",
+      "flag": "默认开 (?ptt=0 回退 trees6.js)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/veg_ptt/ptt_yinxing.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/veg2.js",
+          "functions": [
+            "preloadPttSpecies",
+            "pttGlbKit"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 6742,
+        "lo": null,
+        "other": null
+      },
+      "draws": 2,
+      "textures": [
+        {
+          "file": "app/public/models/veg_ptt/ptt_yinxing.glb",
+          "slot": "albedo+alpha",
+          "size": 512,
+          "bytes": 244156,
+          "licence": "SamG-Coder/ProcThreeTree v2.20.0 (MIT License, commit 3f0e5cf6)"
+        }
+      ],
+      "lod_m": 26,
+      "dims": "H 8.5 m (preset target_height_m)",
+      "variants": "1 seed (seed=108, summer green, branchCards=crossed)",
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "https://github.com/SamG-Coder/ProcThreeTree",
+      "report": null,
+      "spec": [
+        "CREDITS.md · ProcThreeTree v2.20.0 MIT Ginkgo (Ginkgo biloba), autumn=0 summer override, gltfpack -noq -c -kn"
+      ],
+      "gaps": [
+        "等待用户目视审批改前后对比图后合入 main"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "feat/procthreetree-pilot",
+          "what": "试点导出 Meshopt GLB 并接入 veg2.js（?ptt=0 可回退）"
+        }
+      ],
+      "next": "目视审片通过后合入 main"
     }
   ],
   "withdrawn": [
