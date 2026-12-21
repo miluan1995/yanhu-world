@@ -223,10 +223,21 @@ export function shadowProxies(scene, camera, { skipRoots = [], cell = 200 } = {}
   const lights = []; scene.traverse(o => { if (o.isLight && o.shadow) lights.push(o); });
   console.log('shadow proxies: casters', nIn, '→', live.length, 'proxies, lights', lights.length);
   window.__shProxy = { casters: nIn, proxies: live.length, dropped: 0 };
+  const shpCullOn = new URLSearchParams(location.search).get('shpcull') !== '0';
+  const cp = new THREE.Vector3();
+  const SHP_MAX_D = 550; // CSM maxFar is 420 m; proxies beyond 550 m cannot cast visible pixels
   let k = 0;
   return { update() {
     const mask = camera.layers.mask | (1 << SHL);
     for (const l of lights) l.shadow.camera.layers.mask = mask;
+    if (shpCullOn && (k & 7) === 0) {
+      cp.setFromMatrixPosition(camera.matrixWorld);
+      for (let i = 0; i < live.length; i++) {
+        const pm = live[i].pm, sp2 = pm.geometry.boundingSphere;
+        if (!sp2) continue;
+        pm.visible = cp.distanceTo(sp2.center) - sp2.radius <= SHP_MAX_D;
+      }
+    }
     if ((k++ % 60) !== 59) return;
     for (let i = live.length - 1; i >= 0; i--) { const e = live[i];
       if (e.parts.some((o, j) => !o.matrixWorld.equals(e.mw[j]))) { for (const o of e.parts) o.castShadow = true; holder.remove(e.pm); e.pm.geometry.dispose(); live.splice(i, 1); window.__shProxy.dropped++; } } } };

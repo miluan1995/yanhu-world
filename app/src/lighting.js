@@ -406,8 +406,24 @@ export class Lighting {
         ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
         // atmo-grade-1: meshes flagged userData.noAO (the ground-mist sheets: position-only, transparent) stay out of the AO
         // normal/depth prepass — run x_* showed the sheets' missing normals turned AO to ≈0 over all near water (×0.15)
-        { const pv = ao._overrideVisibility.bind(ao); ao._overrideVisibility = function () { pv(); const cache = this._visibilityCache;
-          this.scene.traverse(o => { if (o.visible && o.userData.noAO) { o.visible = false; cache.push(o); } }); }; }
+        { const pv = ao._overrideVisibility.bind(ao), useNoAoCache = QS.get('noaocache') !== '0';
+          let noAoList = [], noAoTick = 0, noAoChildren = -1;
+          const isAncVis = (o) => { let p = o.parent; while (p) { if (!p.visible) return false; p = p.parent; } return true; };
+          ao._overrideVisibility = function () { pv(); const cache = this._visibilityCache;
+            if (!useNoAoCache) {
+              this.scene.traverse(o => { if (o.visible && o.userData.noAO) { o.visible = false; cache.push(o); } });
+              return;
+            }
+            if (this.scene.children.length !== noAoChildren || (noAoTick++ % 30) === 0) {
+              noAoList = [];
+              this.scene.traverse(o => { if (o.userData.noAO) noAoList.push(o); });
+              noAoChildren = this.scene.children.length;
+              noAoTick = 0;
+            }
+            for (let i = 0; i < noAoList.length; i++) {
+              const o = noAoList[i];
+              if (o.parent && o.visible && o.userData.noAO && isAncVis(o)) { o.visible = false; cache.push(o); }
+            } }; }
 
         ao.output = GTAOPass.OUTPUT.Diffuse;   // pass 2: GTAO only produces the AO texture; AOComposite applies it
         comp.addPass(ao);

@@ -1083,28 +1083,32 @@ const _surfIdxCache = new WeakMap();
 const _surfIdxOn = new URLSearchParams(location.search).get('surfidx') !== '0';
 let _surfMeshes = [];
 let _surfMeshesAt = 0;
+let _surfChildCount = -1;
 const _surfCache = new Map();
 const surfaceGroundAtW = (x, z) => {
   const now = performance.now();
   const key = Math.round(x * 2) + ',' + Math.round(z * 2);
   const hit = _surfCache.get(key);
   if (hit && now - hit.t < 1000) return hit.y;
-  if (now - _surfMeshesAt > 1500) {
+  if (scene.children.length !== _surfChildCount || now - _surfMeshesAt > 5000) {
     _surfMeshesAt = now;
+    _surfChildCount = scene.children.length;
     const list = [];
     scene.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || !o.visible) return;
       const nm = o.name || '';
       const ck = o.userData?.cityKind || o.material?.userData?.cityKind || '';
       if (nm === 'dist-roads' || o.userData?.isRoadSurface || ck === 'road' || ck === 'walk' || nm === 'city_road' || nm === 'city_walk') {
-        _surfBox.setFromObject(o);
+        const g = o.geometry;
+        if (g && !g.boundingBox) g.computeBoundingBox();
+        if (g?.boundingBox) { _surfBox.copy(g.boundingBox).applyMatrix4(o.matrixWorld); } else { _surfBox.setFromObject(o); }
         let idxObj = null;
         if (_surfIdxOn) {
-          const cached = _surfIdxCache.get(o.geometry);
+          const cached = _surfIdxCache.get(g);
           if (cached && cached.mesh === o) idxObj = cached;
           else {
             idxObj = buildSurfaceTriIndex(o, 16);
-            if (idxObj) _surfIdxCache.set(o.geometry, idxObj);
+            if (idxObj) _surfIdxCache.set(g, idxObj);
           }
         }
         list.push({ m: o, idx: idxObj, x0: _surfBox.min.x, x1: _surfBox.max.x, z0: _surfBox.min.z, z1: _surfBox.max.z });
