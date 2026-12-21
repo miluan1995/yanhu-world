@@ -31,11 +31,9 @@ export const PTT_SPECIES = {
   fatong: 'models/veg_ptt/ptt_fatong.glb',
   yinxing: 'models/veg_ptt/ptt_yinxing.glb',
   chuiliu: 'models/veg_ptt/ptt_chuiliu.glb',
-  xuesong: 'models/veg_ptt/ptt_xuesong.glb',
 };
 const PTT_IMP_CFG = {
   chuiliu: { coverageMips: undefined, bakeAt: 0.48, farAt: 0.52, skipFill: true },
-  xuesong: { coverageMips: 0.35, bakeAt: 0.45, farAt: 0.48, skipFill: false },
   guohuai: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
   fatong: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
   yinxing: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
