@@ -27,6 +27,41 @@ import { GR2, GR5, grassField, grassBench, coverageTexture, salineCanvas } from 
 import { hedgeStrip } from './modules/hedge3.js';   // det-hedge-3: ?hedge3=1 new clipped hedge (default off)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
+export async function fetchFloat32(url, { retries = 2, fetchFn = fetch, delayMs = 250 } = {}) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetchFn(url);
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        if ([429, 502, 503, 504].includes(res.status) && attempt < retries) {
+          await new Promise((r) => setTimeout(r, delayMs * (attempt + 1)));
+          continue;
+        }
+        console.warn('saltlake binary fetch failed:', res.status, url);
+        return null;
+      }
+      const ab = await res.arrayBuffer();
+      if (!ab || ab.byteLength === 0 || (ab.byteLength % 4) !== 0) {
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, delayMs * (attempt + 1)));
+          continue;
+        }
+        console.warn('saltlake binary unaligned byteLength:', ab?.byteLength, url);
+        return null;
+      }
+      return new Float32Array(ab);
+    } catch (err) {
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, delayMs * (attempt + 1)));
+        continue;
+      }
+      console.warn('saltlake binary fetch error:', url, err);
+      return null;
+    }
+  }
+  return null;
+}
+
 const Q = new URLSearchParams(location.search);
 const SLV1 = Q.get('slv1') === '1';
 const DET = Q.get('det') !== '0';
@@ -441,7 +476,8 @@ async function build(scene, ctx) {
   if (ctx.world && ctx.world.extent) { const E = ctx.world.extent; E.x1 = Math.max(E.x1, meta.extent.x1); E.z1 = Math.max(E.z1, meta.extent.z1); }
 
   // ---------- terrain ----------
-  const Hs = new Float32Array(await (await fetch(B + T.file)).arrayBuffer());
+  const Hs = await fetchFloat32(B + T.file);
+  if (!Hs) throw new Error('saltlake terrain unavailable: ' + T.file);
   // r9: with the near-causeway dykes submerged (?dsub), the 30 m DEM still pokes 1–4 m above WL in their footprints (brown
   // flats in the causeway shot where the summer still shows open water) → clamp terrain inside a submerged dyke's bbox (+20 m)
   // to WL − 1 m, except within 45 m of the causeway centreline (its own embankment)
@@ -506,8 +542,11 @@ async function build(scene, ctx) {
   } catch (e) { console.warn('s2 ground', e); }
   let farLOD = null;
   // ---------- far backdrop: 中条山 + lake shores (AWS terrarium z12, 100 m grid, chunked LOD) ----------
-  {
-    const FH = new Float32Array(await (await fetch(B + far.file)).arrayBuffer()), nx = far.nx, nz = far.nz;
+  const FH = await fetchFloat32(B + far.file);
+  if (!FH) {
+    console.warn('saltlake far backdrop skipped (fetchFloat32 returned null):', far.file);
+  } else {
+    const nx = far.nx, nz = far.nz;
     // colour + normal per grid vertex (full-res normals from central differences)
     const col = new Float32Array(nx * nz * 3), nrm = new Float32Array(nx * nz * 3), st = far.step;
     const Hf = (i, j) => FH[Math.min(Math.max(i, 0), nz - 1) * nx + Math.min(Math.max(j, 0), nx - 1)];
@@ -651,7 +690,10 @@ async function build(scene, ctx) {
     // chunk relief > 300 m, 100 m for 100–300 m, 200 m below), draped with a 25 m baked colour (summer palette + broad
     // spur/valley curvature + two-sided hillshade, derived from the DEM only). Same fog/teal veil as the far mesh.
     if (FACE) {
-      const GH = new Float32Array(await (await fetch(B + face.file)).arrayBuffer()), gnx = face.nx, gnz = face.nz, gs = face.step;
+      const GH = await fetchFloat32(B + face.file);
+      if (!GH) console.warn('saltlake face skipped (fetchFloat32 returned null):', face.file);
+      else {
+      const gnx = face.nx, gnz = face.nz, gs = face.step;
       const ftex = await loader.loadAsync(B + face.tex); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
       // city-10: the bake's plain north / west of the lake takes the S2 ground colour (same weight as the far backdrop)
       if (S2G) { const im = ftex.image, tw = im.width, th = im.height, cv = document.createElement('canvas'); cv.width = tw; cv.height = th;
@@ -762,6 +804,7 @@ async function build(scene, ctx) {
         const ga = fchunk(i0, j0, i1 - i0, Math.min(S * 2, 8), j1 - j0); ga.userData.tile = g.userData.tile; aoGeos.push(ga); }   // look-4: prepass copy
       const aoM = mergeTiles(aoGeos);
       mergeTiles(faceGeos).forEach((g, k) => { const m = new THREE.Mesh(g, facm); m.name = 'sl-face'; m.userData.aoKeep = true; m.userData.aoGeo = aoM[k]; root.add(m); farMeshes.push(m); });   // look-3 aoKeep / look-4 aoGeo: merge.js gtaoDistance
+      }
     }
     const mirFar = new THREE.Mesh(gMir, fm); mirFar.visible = false; mirFar.name = 'sl-far-mirror'; root.add(mirFar);
     farLOD = { fine: MIRFACE && FACE ? farMeshes.filter(m => m.name !== 'sl-face') : farMeshes, mir: mirFar };
@@ -770,8 +813,11 @@ async function build(scene, ctx) {
     // hub 80 m / rotor 41 m 【估】). One instanced draw each, fogged like the backdrop. ?vill=0 / ?wind=0 off.
     try {
       if (Q.get('vill') !== '0') {
-        const V0 = new Float32Array(await (await fetch(B + 'villages.bin')).arrayBuffer()), keepV = [];
-        for (let i = 0; i < V0.length / 7; i++) if (!inCityXZ(V0[i * 7], V0[i * 7 + 2])) keepV.push(i);   // city-2: real footprints there
+        const V0 = await fetchFloat32(B + 'villages.bin');
+        const keepV = [];
+        if (V0) {
+          for (let i = 0; i < V0.length / 7; i++) if (!inCityXZ(V0[i * 7], V0[i * 7 + 2])) keepV.push(i);   // city-2: real footprints there
+        }
         const V = new Float32Array(keepV.length * 7); keepV.forEach((k, i) => V.set(V0.subarray(k * 7, k * 7 + 7), i * 7)); const n = keepV.length;
         if (n) {
           const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);

@@ -16899,11 +16899,11 @@
       "zh": "ProcThreeTree v2.20.0 国槐",
       "category": "树木",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/procthreetree-wave2",
+      "status": "live_main",
+      "branch": "main",
       "commit": "a77577a",
       "flag": "默认开 (?ptt=0 回退程序化旧树)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/veg_ptt/ptt_guohuai.glb",
@@ -16945,9 +16945,7 @@
       "spec": [
         "CREDITS.md · ProcThreeTree v2.20.0 MIT (seed=77, spread=0.46, compound-leaf), gltfpack -noq -c -kn"
       ],
-      "gaps": [
-        "等待用户目视审批后合入 main"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -16956,18 +16954,18 @@
           "what": "Wave 2 导出并完成 RTX 2060 SUPER 改前后对比拍摄"
         }
       ],
-      "next": "等用户审批决定合入或重调雪松"
+      "next": "已合入 main（PR #56）"
     },
     {
       "id": "ve.ptt_fatong",
       "zh": "ProcThreeTree v2.20.0 法桐",
       "category": "树木",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/procthreetree-wave2",
+      "status": "live_main",
+      "branch": "main",
       "commit": "a77577a",
       "flag": "默认开 (?ptt=0 回退程序化旧树)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/veg_ptt/ptt_fatong.glb",
@@ -17009,9 +17007,7 @@
       "spec": [
         "CREDITS.md · ProcThreeTree v2.20.0 MIT (seed=55, spread=0.50, palmate maple-leaf), gltfpack -noq -c -kn"
       ],
-      "gaps": [
-        "等待用户目视审批后合入 main"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -17020,7 +17016,7 @@
           "what": "Wave 2 导出并完成 RTX 2060 SUPER 改前后对比拍摄"
         }
       ],
-      "next": "等用户审批决定合入或重调雪松"
+      "next": "已合入 main（PR #56）"
     }
   ],
   "withdrawn": [

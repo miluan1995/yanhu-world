@@ -119,14 +119,17 @@ function makeLabelMat(track, text) {
 
 function buildStudioHud({ weather, setTimeMode, state, onToggle }) {
   if (typeof document === 'undefined') return null;
+  const openParam = (() => { try { return new URLSearchParams(location.search).get('studiohud') === '1'; } catch { return false; } })();
+  let collapsed = !openParam;
   const el = document.createElement('div');
   el.id = 'yhStudioHud';
-  el.style.cssText = 'position:fixed;right:14px;top:58px;z-index:20;width:248px;background:rgba(16,20,26,.86);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:12px;color:#edf1f7;font:12px/1.45 "Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);';
+  el.style.cssText = `position:fixed;right:14px;top:58px;z-index:20;width:${collapsed ? '176px' : '248px'};background:rgba(16,20,26,.86);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:${collapsed ? '8px 10px' : '12px'};color:#edf1f7;font:12px/1.45 "Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);`;
   el.innerHTML = `
-    <div style="font-weight:700;font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+    <div style="font-weight:700;font-size:12px;margin-bottom:${collapsed ? '0' : '8px'};display:flex;justify-content:space-between;align-items:center;gap:6px;">
       <span>材质灯光验收棚</span>
-      <span style="font-size:10px;color:#8cb8ff;border:1px solid rgba(140,184,255,.35);padding:1px 6px;border-radius:4px;">STUDIO</span>
+      <button data-st-collapse style="font-size:11px;color:#8cb8ff;border:1px solid rgba(140,184,255,.35);background:rgba(43,50,61,.65);padding:1px 6px;border-radius:4px;cursor:pointer;">${collapsed ? '展开 ▾' : '收起 ▴'}</button>
     </div>
+    <div id="yhStBody" style="display:${collapsed ? 'none' : 'block'};">
     <div style="margin-bottom:6px;color:#b8c2d0;">时段</div>
     <div style="display:flex;gap:4px;margin-bottom:8px;">
       <button data-st-t="noon" style="flex:1;padding:4px 0;border-radius:5px;border:1px solid rgba(255,255,255,.18);background:#2b323d;color:#fff;cursor:pointer;">正午(1)</button>
@@ -150,12 +153,26 @@ function buildStudioHud({ weather, setTimeMode, state, onToggle }) {
       <button data-st-reset style="padding:3px 8px;border-radius:5px;border:1px solid rgba(255,255,255,.18);background:#2b323d;color:#fff;cursor:pointer;">R</button>
     </div>
     <div id="yhStReadout" style="font-size:11px;color:#9aa8bc;border-top:1px solid rgba(255,255,255,.12);padding-top:6px;">初始化中…</div>
+    </div>
   `;
   document.body.appendChild(el);
+
+  const applyCollapsed = () => {
+    el.style.width = collapsed ? '176px' : '248px';
+    el.style.padding = collapsed ? '8px 10px' : '12px';
+    const hdr = el.firstElementChild;
+    if (hdr) hdr.style.marginBottom = collapsed ? '0' : '8px';
+    const body = el.querySelector('#yhStBody');
+    if (body) body.style.display = collapsed ? 'none' : 'block';
+    const btn = el.querySelector('[data-st-collapse]');
+    if (btn) btn.textContent = collapsed ? '展开 ▾' : '收起 ▴';
+  };
+  const toggleHud = () => { collapsed = !collapsed; applyCollapsed(); };
 
   el.addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
+    if (b.hasAttribute('data-st-collapse')) { toggleHud(); onToggle?.(); return; }
     if (b.dataset.stT) setTimeMode?.(b.dataset.stT);
     if (b.dataset.stW !== undefined) {
       const wv = +b.dataset.stW;
@@ -186,6 +203,7 @@ function buildStudioHud({ weather, setTimeMode, state, onToggle }) {
       onToggle?.();
     } else if (ev.key === '[') { state.expTrim = Math.max(-2.0, state.expTrim - 0.2); onToggle?.(); }
     else if (ev.key === ']') { state.expTrim = Math.min(2.0, state.expTrim + 0.2); onToggle?.(); }
+    else if (ev.key === 'h' || ev.key === 'H') { toggleHud(); onToggle?.(); }
     else if (ev.key === 'r' || ev.key === 'R') {
       state.keyOn = true; state.fillOn = true; state.expTrim = 0;
       setWetnessOverride(0); weather?.setMode?.('clear'); setTimeMode?.('noon'); onToggle?.();
@@ -194,6 +212,8 @@ function buildStudioHud({ weather, setTimeMode, state, onToggle }) {
   window.addEventListener('keydown', onKey);
 
   return {
+    isCollapsed: () => collapsed,
+    toggleHud,
     refresh(lighting) {
       const keyBtn = el.querySelector('[data-st-key]');
       const fillBtn = el.querySelector('[data-st-fill]');
@@ -381,10 +401,14 @@ export function initStudio({ scene, lighting, weather, base = './', isShot = fal
   lighting?.register?.(root);
 
   const state = { keyOn: true, fillOn: true, expTrim: 0, baseSunMul: 1 };
-  if (isShot && typeof document !== 'undefined') {
-    const st = document.createElement('style');
-    st.textContent = '#hud,#topbar,#panel,#tpmenu,#toast,#photoexit,#help,#credit,#joy,#jump,#yhMini,#yhMap,#stradaHud,#stradaTouch{display:none!important}';
-    document.head.appendChild(st);
+  let hideStyle = null;
+  if (typeof document !== 'undefined') {
+    hideStyle = document.createElement('style');
+    hideStyle.id = 'yhStudioHideStyle';
+    hideStyle.textContent = isShot
+      ? '#hud,#topbar,#panel,#tpmenu,#toast,#photoexit,#help,#credit,#joy,#jump,#yhMini,#yhMap,#stradaHud,#stradaTouch{display:none!important}'
+      : '#yhMini,#yhMap,#stradaHud,#stradaTouch{display:none!important}';
+    document.head.appendChild(hideStyle);
   }
   const hud = isShot ? null : buildStudioHud({
     weather,
@@ -419,12 +443,15 @@ export function initStudio({ scene, lighting, weather, base = './', isShot = fal
         keyOn: state.keyOn,
         fillOn: state.fillOn,
         expTrim: +state.expTrim.toFixed(2),
+        hudCollapsed: hud ? hud.isCollapsed() : true,
+        toggleHud: () => hud?.toggleHud?.(),
       };
     }
   }
 
   function dispose() {
     hud?.dispose?.();
+    hideStyle?.remove?.();
     scene.remove(root);
     for (const d of disposables) d?.dispose?.();
   }
