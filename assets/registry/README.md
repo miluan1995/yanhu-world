@@ -4,7 +4,7 @@
 
 按类别: 建筑模块 47 · 小摆件 28 · 树木 28 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 202 · 仅分支 12 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 204 · 仅分支 10 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -23,10 +23,8 @@
 | [M4 家用轿车低模（CC0）](veh.car_cc0.md) `veh.car_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 464 / ? | 跑渲染门禁后合 main |
 | [M4 新能源车低模（CC0）](veh.ev_cc0.md) `veh.ev_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 488 / ? | 跑渲染门禁后合 main |
 | [M4 出租车低模（CC0）](veh.taxi_cc0.md) `veh.taxi_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 520 / ? | 跑渲染门禁后合 main |
-| [10C 老城空调外机与护罩](fu.10c_ac_outdoor_unit.md) `fu.10c_ac_outdoor_unit` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 104 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 站台组合座椅与分类垃圾桶](fu.10c_bench_bin_combo.md) `fu.10c_bench_bin_combo` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 180 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 花岗岩车止石与防撞柱组](fu.10c_curb_bollard_set.md) `fu.10c_curb_bollard_set` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 616 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [10C 老城空调外机与护罩](fu.10c_ac_outdoor_unit.md) `fu.10c_ac_outdoor_unit` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 104 / ? | 重做写实版或归档至 withdrawn |
+| [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 重做写实版或归档至 withdrawn |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
 | [ProcThreeTree v2.20.0 尖顶雪松](ve.ptt_xuesong.md) `ve.ptt_xuesong` | 树木 | v1 | 仅分支 | feat/procthreetree-xuesong / 默认开 (?ptt=0 回退 trees6.js) | 9136 / ? | 目视审片通过后合入 main |
 | [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
@@ -46,6 +44,8 @@
 | [草地底色（规划地面）](mat.turf.md) `mat.turf` | 地面 | v1 | main 已上线 | main / 默认开 (?g4=0 关) | — | R1: 与 ve.turf 草叶衔接; 实拍照片复核颜色 |
 | [N0 G4 地面权重图](tex.n0_g4.md) `tex.n0_g4` | 地面 | v1 | main 已上线 | main / 默认开 (?g4=0 关) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [积云](env.clouds.md) `env.clouds` | 天空 | v1 | main 已上线 | main / 默认 | — | — |
+| [10C 站台组合座椅与分类垃圾桶](fu.10c_bench_bin_combo.md) `fu.10c_bench_bin_combo` | 小摆件 | v1 | main 已上线 | main / 默认 | 180 / ? | 按站台/人行道点位挂载实例化 |
+| [10C 花岗岩车止石与防撞柱组](fu.10c_curb_bollard_set.md) `fu.10c_curb_bollard_set` | 小摆件 | v1 | main 已上线 | main / 默认 | 616 / ? | 按路口/路沿隔离点位挂载实例化 |
 | [分类垃圾桶](fu.bin.md) `fu.bin` | 小摆件 | v3 | main 已上线 | main / 默认开 (?bgrade=0 关) | 200 / 12 | 补作者与贴图来源；用户审片后再决定是否默认开 |
 | [石墩/阻车桩](fu.bollard.md) `fu.bollard` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 150 / 16 | 已合 main (?propd=1 默认关); 夜景反光带待入镜验证 |
 | [公交站亭](fu.bus_stop.md) `fu.bus_stop` | 小摆件 | v3 | main 已上线 | main / 默认开 (?bgrade=0 关) | 1200 / 40 | 补作者与贴图来源；用户审片后再决定是否默认开 |
@@ -76,11 +76,11 @@
 | [2010s 真石漆公建化高层 19F（S4自研MIT）](bldg.s4_hr_stonepaint_slab.md) `bldg.s4_hr_stonepaint_slab` | 建筑 | v3 | main 已上线 | main / 默认开 (?s4hr=0 关; 需 ?sl=1) | 5648 / 228 | —（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main） |
 | [2000s 瓷砖多层/小高层 12F（S4自研MIT）](bldg.s4_hr_tile_midrise.md) `bldg.s4_hr_tile_midrise` | 建筑 | v3 | main 已上线 | main / 默认开 (?s4hr=0 关; 需 ?sl=1) | 2520 / 104 | —（已通过 RTX 2060 SUPER LOD0 4 组实拍门禁并合入 main） |
 | [V10试点·鑫地理想城24栋（Kit_03简欧真石漆）](bldg.v10_c04_xindi.md) `bldg.v10_c04_xindi` | 建筑 | v3 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | 118748 / 45172 | 已随批量 29 小区合入 main 上线（无损浮点 UV 量化版）；待剩余 24 个大型小区上传后继续推进 |
-| [V10批量·Kit_01现代公建化4小区（外滩首府等98栋）](bldg.v10_kit01_estates.md) `bldg.v10_kit01_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 4, buildings 98, bytes_lod0 8393876, bytes_lod1 3395460 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
-| [V10批量·Kit_02新中式禅意3小区（御溪苑等108栋）](bldg.v10_kit02_estates.md) `bldg.v10_kit02_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 3, buildings 108, bytes_lod0 7417372, bytes_lod1 3043112 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
-| [V10批量·Kit_03简欧真石漆5小区（东郡/天茂城等89栋）](bldg.v10_kit03_batch.md) `bldg.v10_kit03_batch` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 5, buildings 89, bytes_lod0 9487880, bytes_lod1 3726656 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
-| [V10批量·Kit_04现代简约双色7小区（荟萃/现代城等144栋）](bldg.v10_kit04_estates.md) `bldg.v10_kit04_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 7, buildings 144, bytes_lod0 14655700, bytes_lod1 5816024 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
-| [V10批量·Kit_05单位多层6小区（禹都/金地花苑等128栋）](bldg.v10_kit05_estates.md) `bldg.v10_kit05_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 6, buildings 128, bytes_lod0 8773084, bytes_lod1 4691412 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
+| [V10批量·Kit_01现代公建化4小区（外滩首府等98栋）](bldg.v10_kit01_estates.md) `bldg.v10_kit01_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 7, buildings 233, bytes_lod0 24646860, bytes_lod1 9700748 | 全量 53/53 V10 小区已合入 main 并完成台账登记 |
+| [V10批量·Kit_02新中式禅意3小区（御溪苑等108栋）](bldg.v10_kit02_estates.md) `bldg.v10_kit02_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 11, buildings 432, bytes_lod0 57239996, bytes_lod1 21241232 | 全量 53/53 V10 小区已合入 main 并完成台账登记 |
+| [V10批量·Kit_03简欧真石漆5小区（东郡/天茂城等89栋）](bldg.v10_kit03_batch.md) `bldg.v10_kit03_batch` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 12, buildings 354, bytes_lod0 66424744, bytes_lod1 24924828 | 全量 53/53 V10 小区已合入 main 并完成台账登记 |
+| [V10批量·Kit_04现代简约双色7小区（荟萃/现代城等144栋）](bldg.v10_kit04_estates.md) `bldg.v10_kit04_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 12, buildings 283, bytes_lod0 41893092, bytes_lod1 16047860 | 全量 53/53 V10 小区已合入 main 并完成台账登记 |
+| [V10批量·Kit_05单位多层6小区（禹都/金地花苑等128栋）](bldg.v10_kit05_estates.md) `bldg.v10_kit05_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 7, buildings 196, bytes_lod0 13639072, bytes_lod1 7268240 | 全量 53/53 V10 小区已合入 main 并完成台账登记 |
 | [V10批量·Kit_06晋南红砖步梯3小区（钟楼/和平/民政67栋）](bldg.v10_kit06_estates.md) `bldg.v10_kit06_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 3, buildings 67, bytes_lod0 4146776, bytes_lod1 2155328 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
 | [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | main 已上线 | main / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | 按街区建筑年代谱系接入程序化实例化装配 |
 | [空调外机](bm.ac_unit.md) `bm.ac_unit` | 建筑模块 | v1.1 | main 已上线 | main / 默认 | 12 / 0 | det-bldg-1 R3: 1P 0.78×0.54×0.26 / 2P 0.90×0.68×0.34 + 2 托架 + 前脸着色, ≤60 tris, draw +0 |

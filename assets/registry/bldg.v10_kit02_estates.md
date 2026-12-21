@@ -8,17 +8,17 @@
 | 最新版本 | **v1** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | main / 85a5734 |
+| 分支 / 提交 | main / cea3c41 |
 | 开关 | 默认开 (?v10=0 关; 需 ?sl=1) |
-| 面数 hi / lo | communities 3, buildings 108, bytes_lod0 7417372, bytes_lod1 3043112 |
+| 面数 hi / lo | communities 11, buildings 432, bytes_lod0 57239996, bytes_lod1 21241232 |
 | draws | 按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m） |
 | LOD 距离 (m) | [420, 2400] |
-| 尺寸 | {"communities": 3, "buildings": 108} |
+| 尺寸 | {"communities": 11, "buildings": 432} |
 | 尺寸来源 | tools/v10/batch_convert_v10.py |
 | 变体 | lod0, lod1 |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
+| 下一步 | 全量 53/53 V10 小区已合入 main 并完成台账登记 |
 
 ## 源文件
 - `app/public/models/v10_estates/v10_c20_yuxi_lod0.glb` 
@@ -27,6 +27,22 @@
 - `app/public/models/v10_estates/v10_c34_yuze_lod1.glb` 
 - `app/public/models/v10_estates/v10_c37_hanlin_lod0.glb` 
 - `app/public/models/v10_estates/v10_c37_hanlin_lod1.glb` 
+- `app/public/models/v10_estates/v10_c00_huangjinshuian_lod0.glb` 
+- `app/public/models/v10_estates/v10_c00_huangjinshuian_lod1.glb` 
+- `app/public/models/v10_estates/v10_c14_xinhemingdu_lod0.glb` 
+- `app/public/models/v10_estates/v10_c14_xinhemingdu_lod1.glb` 
+- `app/public/models/v10_estates/v10_c25_yuqinyuan_lod0.glb` 
+- `app/public/models/v10_estates/v10_c25_yuqinyuan_lod1.glb` 
+- `app/public/models/v10_estates/v10_c27_ziwei_lod0.glb` 
+- `app/public/models/v10_estates/v10_c27_ziwei_lod1.glb` 
+- `app/public/models/v10_estates/v10_c30_yayuan_d_lod0.glb` 
+- `app/public/models/v10_estates/v10_c30_yayuan_d_lod1.glb` 
+- `app/public/models/v10_estates/v10_c32_chunyuan_a_lod0.glb` 
+- `app/public/models/v10_estates/v10_c32_chunyuan_a_lod1.glb` 
+- `app/public/models/v10_estates/v10_c33_junyuan_c_lod0.glb` 
+- `app/public/models/v10_estates/v10_c33_junyuan_c_lod1.glb` 
+- `app/public/models/v10_estates/v10_c35_xiuyuan_b_lod0.glb` 
+- `app/public/models/v10_estates/v10_c35_xiuyuan_b_lod1.glb` 
 - `tools/v10/batch_convert_v10.py` 
 - `tools/v10/build_v10_kit_textures.py` 
 - `app/src/modules/v10estates.js` — initV10Estates
@@ -46,9 +62,10 @@
 - 无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0
 
 ## 已知缺口
-- 保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘
+- —
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-19 | 85a5734 | 批量无损量化转换 3 个小区（108 栋），通过 RTX 2060 SUPER 同机位实拍对比 |
+| v1 | 2026-12-21 | cea3c41 | 补录 PR #53 新增 8 个大型小区（16 个 GLB，324 栋），全套累计 11 小区 / 432 栋 |

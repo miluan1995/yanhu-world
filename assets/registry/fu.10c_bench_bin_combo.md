@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 小摆件 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | drive:G/out/s3_street_microprops_v1 / — |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / — |
 | 开关 | 默认 |
 | 面数 hi / lo | 180 / ? |
 | draws | — |
@@ -18,10 +18,10 @@
 | 变体 | — |
 | 研究 | — |
 | 报告 | — |
-| 下一步 | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| 下一步 | 按站台/人行道点位挂载实例化 |
 
 ## 源文件
-- —
+- `app/public/models/s3_microprops/fu_mp_bench_bin_combo.glb` 
 
 ## 纹理
 - 无
@@ -35,9 +35,10 @@
 - G任务10C 交付（86.4 KB，1x Photoreal PBR Trim 共用，worldMinY=0）
 
 ## 已知缺口
-- 待按人行道与小区门口锚点接入实例化
+- 独立嵌入式 trim 材质，待按站台/人行道点位挂载实例化
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-16 | — | 云盘 G/out 10C manifest.json 验收归档入总台账 |
+| v1 | 2026-12-21 | main | 从云盘 s3_street_microprops_v1 落盘至 app/public/models/s3_microprops/ 并转正合入主线（保留自带嵌入式 WebP trim PBR 材质） |
