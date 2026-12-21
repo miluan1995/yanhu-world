@@ -644,7 +644,7 @@ export function kitProps(scene, walls, camera) {
   for (let i = 0; i < P.count; i++) { const front = N.getZ(i) > 0.5, k = front ? 0.62 : (N.getY(i) > 0.5 ? 0.86 : 0.78); cols[i * 3] = cols[i * 3 + 1] = cols[i * 3 + 2] = k; }
   g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   const mat = new THREE.MeshStandardMaterial({ color: 0xdcddda, vertexColors: true, roughness: 0.6, metalness: 0.1 });
-  const im = new THREE.InstancedMesh(g, mat, MAX); im.count = 0; im.castShadow = true; im.receiveShadow = true; im.name = 'kit-ac'; im.frustumCulled = false;
+  const im = new THREE.InstancedMesh(g, mat, MAX); im.count = 0; im.castShadow = Q.get('kitacsh') === '1'; im.receiveShadow = true; im.name = 'kit-ac'; im.frustumCulled = false; im.userData.noAO = true;
   scene.add(im);
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(0.82, 0.56, 0.28), v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   let last = null; const bid = im.userData.bid = new Array(MAX);   // phase 2: instance → footprint id

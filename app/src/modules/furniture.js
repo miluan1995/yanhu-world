@@ -293,7 +293,9 @@ export class FurnKit {
           for (const [geo, mk] of parts) { if (PROPD) propWear(this.mats[mk], mk);   // det-prop-1: wear layers (shader only)
             const im = new THREE.InstancedMesh(geo, this.mats[mk], ts.length);
             ts.forEach(([x, y, z, yaw, sz], i) => { q.setFromAxisAngle(Yax, yaw); M.compose(p.set(x - cx, y - cy, z - cz), q, s.set(1, 1, sz)); im.setMatrixAt(i, M); });
-            im.userData.ids = ts.map(t => t[5]); im.computeBoundingSphere(); im.castShadow = this.shadows; im.receiveShadow = true; g.add(im);
+            im.userData.ids = ts.map(t => t[5]); im.computeBoundingSphere(); im.castShadow = this.shadows; im.receiveShadow = true;
+            if (id.startsWith('acUnit3D') || id.startsWith('burglarCage')) im.userData.noAO = true;
+            g.add(im);
             this.stats.draws++; this.stats.tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * ts.length; }
           return g; };
         // LOD distances are measured from the chunk centre: widen by the chunk's own radius so no instance switches early

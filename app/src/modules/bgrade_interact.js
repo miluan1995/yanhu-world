@@ -11,18 +11,22 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sampleFootprintMinY, computeSlopePose } from './terrain_snap.js';
 import { clusterSignalIntersections, evalSignalState, buildBusRoute, stepBusVehicle, stepTaxiVehicle } from './transit_sim.js';
 
 const CELL = 500;
 
 // Shared lightweight geometry for vehicular 3-lens cantilever signal heads attached atop fu_signal_ped_rig
+const _mastG = new THREE.BoxGeometry(0.11, 1.45, 0.11); _mastG.translate(0, 2.52, 0);
+const _armG = new THREE.BoxGeometry(0.10, 0.10, 1.35); _armG.translate(0, 3.16, 0.62);
 const VEH_SIG_GEO = {
-  mast: new THREE.BoxGeometry(0.11, 1.45, 0.11),
-  arm: new THREE.BoxGeometry(0.10, 0.10, 1.35),
+  poleMerged: mergeGeometries([_mastG, _armG]),
   housing: new THREE.BoxGeometry(0.26, 0.72, 0.20),
   lens: new THREE.CylinderGeometry(0.085, 0.085, 0.23, 14).rotateX(Math.PI * 0.5),
 };
+const _SHARED_SIG_POLE_MAT = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.45, metalness: 0.65 });
+const _SHARED_SIG_BOX_MAT = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.5, metalness: 0.4 });
 const _UP_AXIS = new THREE.Vector3(0, 1, 0);
 const _roadGridCache = new WeakMap();
 
@@ -299,8 +303,9 @@ function makeCountdownTexture(sec, colorHex) {
 }
 
 export function initBGradeInteract({
-  scene, pos, player, heightAt, groundAt, roads = [], pushOut = null, getBounds = null, canInteract = null, base = './', s3Transit = false,
+  scene, pos, player, camera = null, heightAt, groundAt, roads = [], pushOut = null, getBounds = null, canInteract = null, base = './', s3Transit = false,
 }) {
+  const _bgCullOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('bgcull') !== '0';
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group();
   root.name = 'BGradeInteractRoot';
@@ -369,6 +374,7 @@ export function initBGradeInteract({
   let nearVeh = null;
   let elapsed = 0;
   let streamTimer = 0.85;
+  let cullTimer = 0.25;
   let disposed = false;
 
   const mpPromise = fetch(dataBase + 'master_plan_pack.json')
@@ -555,6 +561,7 @@ export function initBGradeInteract({
       };
       g.traverse((o) => {
         if (!o.isMesh) return;
+        o.castShadow = false;
         if (o.name === 'Lamp_Countdown' || o.name === 'Lens_Top28') {
           o.material = o.material.clone();
           o.material.color.setHex(0xffffff);
@@ -576,21 +583,16 @@ export function initBGradeInteract({
       // Attach vehicular 3-lens cantilever head atop fu_signal_ped_rig (kept at constant 1.63x scale)
       const vehHead = new THREE.Group();
       vehHead.scale.setScalar(1.63);
-      const poleMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.45, metalness: 0.65 });
-      const boxMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.5, metalness: 0.4 });
       const matVehRed = new THREE.MeshStandardMaterial({ color: 0x260c0c, emissive: 0xff2f28, emissiveIntensity: 0, roughness: 0.25 });
       const matVehYel = new THREE.MeshStandardMaterial({ color: 0x281e06, emissive: 0xffb81c, emissiveIntensity: 0, roughness: 0.25 });
       const matVehGrn = new THREE.MeshStandardMaterial({ color: 0x082210, emissive: 0x1ee870, emissiveIntensity: 0, roughness: 0.25 });
-      rec.clonedMats.push(poleMat, boxMat, matVehRed, matVehYel, matVehGrn);
+      rec.clonedMats.push(matVehRed, matVehYel, matVehGrn);
       rec.matVehRed = matVehRed;
       rec.matVehYel = matVehYel;
       rec.matVehGrn = matVehGrn;
 
-      const mast = new THREE.Mesh(VEH_SIG_GEO.mast, poleMat);
-      mast.position.set(0, 2.52, 0);
-      const arm = new THREE.Mesh(VEH_SIG_GEO.arm, poleMat);
-      arm.position.set(0, 3.16, 0.62);
-      const housing = new THREE.Mesh(VEH_SIG_GEO.housing, boxMat);
+      const pole = new THREE.Mesh(VEH_SIG_GEO.poleMerged, _SHARED_SIG_POLE_MAT);
+      const housing = new THREE.Mesh(VEH_SIG_GEO.housing, _SHARED_SIG_BOX_MAT);
       housing.position.set(0, 2.86, 1.22);
       const lRed = new THREE.Mesh(VEH_SIG_GEO.lens, matVehRed);
       lRed.name = 'VehLamp_Red';
@@ -601,7 +603,7 @@ export function initBGradeInteract({
       const lGrn = new THREE.Mesh(VEH_SIG_GEO.lens, matVehGrn);
       lGrn.name = 'VehLamp_Green';
       lGrn.position.set(0, 2.66, 1.22);
-      vehHead.add(mast, arm, housing, lRed, lYel, lGrn);
+      vehHead.add(pole, housing, lRed, lYel, lGrn);
       wrap.add(vehHead);
 
       root.add(wrap);
@@ -626,6 +628,9 @@ export function initBGradeInteract({
       const yOff = -proto.minY * scale;
       g.position.set(x, (Number.isFinite(y) ? y : sampleGround(x, z)) + yOff, z);
       g.rotation.y = rotY;
+      if (!useFootprint) {
+        g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+      }
       root.add(g);
       map.set(key, { group: g, x, z });
     });
@@ -1055,6 +1060,27 @@ export function initBGradeInteract({
     };
   }
 
+  function applyDistanceCull() {
+    if (!_bgCullOn) return;
+    const ref = camera?.position || pos;
+    if (!ref) return;
+    const rx = ref.x, rz = ref.z;
+    const cullMap = (map, maxD) => {
+      const d2Max = maxD * maxD;
+      for (const rec of map.values()) {
+        if (!rec.group) continue;
+        const dx = rec.x - rx, dz = rec.z - rz;
+        rec.group.visible = (dx * dx + dz * dz) <= d2Max;
+      }
+    };
+    cullMap(activeBins, 100);
+    cullMap(activeLamps, 150);
+    cullMap(activeSignals, 150);
+    cullMap(activeBusStops, 220);
+    cullMap(activeGantries, 220);
+    cullMap(activeStaticVehs, 220);
+  }
+
   function update(dt, input = null) {
     if (disposed) return;
     elapsed += dt;
@@ -1062,6 +1088,11 @@ export function initBGradeInteract({
     if (streamTimer >= 0.9) {
       streamTimer = 0;
       updateCityStreaming();
+    }
+    cullTimer += dt;
+    if (cullTimer >= 0.25) {
+      cullTimer = 0;
+      applyDistanceCull();
     }
     updateSignals();
 

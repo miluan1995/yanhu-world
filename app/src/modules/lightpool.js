@@ -32,6 +32,13 @@ import * as THREE from 'three';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 export const LPOOL_ON = Q.get('lpool') !== '0';
+const LP_OPT = Q.get('lpopt') !== '0';
+export function shouldRunLightProps({ lampN, lampsLen, now, lastAdd, hasTimer, lpOpt = true } = {}) {
+  if (!lampsLen || hasTimer) return false;
+  if (now - lastAdd < 1500) return false;
+  if (lpOpt && !(lampN > 1e-4)) return false;
+  return true;
+}
 // look-4: wall-lamp pool reach (× mount height, total quad size) and the street / lantern beam: ρ = d / (h / BEAM), so the pool
 // falls to half its peak at 0.35 h (was 0.77 h) — f1eye_night stood inside one 30 m pool that filled the whole walk as an even
 // grey sheet; with the tighter beam each lamp reads as its own pool with dark ground between (Colab sweep 1 / 1.6 / 2.2, kept 2.2)
@@ -192,15 +199,38 @@ function lightMesh(im) {
 // every lit mesh in the scene not done yet for the current lamp set (tiles stream in: re-run every 2 s once no lamp was added for
 // 1.5 s, cheap when nothing is new). Plain meshes only when ≤ 800 m across and ≤ 300 k vertices (props, kit chunks, not terrain).
 function lightProps() {
-  if (!scene || !lamps.length || Date.now() - lastAdd < 1500 || timer) return;
+  if (!scene || !shouldRunLightProps({ lampN: LAMPN.value, lampsLen: lamps.length, now: Date.now(), lastAdd, hasTimer: !!timer, lpOpt: LP_OPT })) return;
   if (!grid) lampGrid();
+  const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const _now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const pending = [];
   scene.traverse((o) => {
     if (!o.isMesh || o === mesh || o.userData.lampLit === lamps.length) return;
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
     if (!m || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial) || !o.geometry?.attributes?.position) return;
     if (o.isInstancedMesh ? !o.count : (o.geometry.attributes.position.count > 300000 || (o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)).radius > 400)) return;
-    o.userData.lampLit = lamps.length; lightMesh(o);
+    if (LP_OPT && o.userData.lampLit > 0 && o.userData.lampLit < lamps.length) {
+      const sp = o.isInstancedMesh ? (o.boundingSphere || (o.computeBoundingSphere(), o.boundingSphere)) : o.geometry.boundingSphere;
+      if (sp) {
+        _p.copy(sp.center).applyMatrix4(o.matrixWorld);
+        let nearNew = false;
+        const maxR = (sp.radius || 0) + 120;
+        const maxR2 = maxR * maxR;
+        for (let j = o.userData.lampLit; j < lamps.length; j++) {
+          const lm = lamps[j], dx = lm[0] - _p.x, dz = lm[2] - _p.z;
+          if (dx * dx + dz * dz <= maxR2) { nearNew = true; break; }
+        }
+        if (!nearNew) { o.userData.lampLit = lamps.length; return; }
+      }
+    }
+    pending.push(o);
   });
+  for (let i = 0; i < pending.length; i++) {
+    if (LP_OPT && i > 0 && _now() - t0 > 4) break;
+    const o = pending[i];
+    o.userData.lampLit = lamps.length;
+    lightMesh(o);
+  }
   if (window.__yhLampPools) window.__yhLampPools.props = propStats;
 }
 

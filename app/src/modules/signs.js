@@ -185,8 +185,8 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
     return o;
   };
   const DENY_Z = new Set(['WATER', 'SALT', 'AIR']);
-  const lampKit = registerSigns(new FurnKit({ name: 'city-m3', chunk: 400, shadows: true }));
-  const railKit = new FurnKit({ name: 'city-m3-rail', chunk: 300, shadows: false });
+  const lampKit = registerSigns(new FurnKit({ name: 'city-m3', chunk: 800, shadows: true }));
+  const railKit = new FurnKit({ name: 'city-m3-rail', chunk: 600, shadows: false });
   const lamp10 = lampKit.item('cobra', { h: 10 });
   const lamp8 = lampKit.item('cobra', { h: 8 });
   const lampDbl = lampKit.item('cobra', { h: 10, double: true });
