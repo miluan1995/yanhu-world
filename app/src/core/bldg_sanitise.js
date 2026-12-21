@@ -94,6 +94,11 @@ export const NANFENG_CIVIC_OVERRIDES = Object.freeze({
   B05540: Object.freeze({ s: 12, shop: 0, color: '#e2dcd0', bay: 3.9, floor: 3.6, rf: 'f' }),
 });
 
+/** True when a building is reclassified as a civic hall (no shop signs / awnings / AC / cages). */
+export function isCivicOverridden(bid, enabled = CIVIC_FIX_ON) {
+  return !!(enabled && bid && NANFENG_CIVIC_OVERRIDES[bid]);
+}
+
 /** Apply civic backdrop override when enabled (?civicfix=0 rolls back cleanly). */
 export function applyCivicOverride(bid, fac, rf, enabled = CIVIC_FIX_ON) {
   if (!enabled || !bid) return { fac, rf };

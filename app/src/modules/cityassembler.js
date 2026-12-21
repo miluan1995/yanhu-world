@@ -9,7 +9,8 @@ import { PROPD, propWear } from './propwear.js';
 import { M2, treeTrunk, leafCrownLobed, barkDetail, windSway } from './vegetation.js';
 import { computeSegmentSlope } from './terrain_snap.js';
 import { PITS_ON, setPack, sharedPack, cityTreeNear, onTrees, DROP as PIT_DROP } from './streetpits.js';   // veg-integrate: one street tree per spot (?v2pits=1 off)
-import { V2MAP, loadMap, pitSpecies, mapData, DROP as V2DROP } from './v2map.js';   // veg-integrate v2map: 7 species on the pits (?v2map=0 off)
+import { V2MAP, loadMap, pitSpecies, mapData, DROP as V2DROP } from './v2map.js';
+import { isCivicOverridden } from '../core/bldg_sanitise.js';   // veg-integrate v2map: 7 species on the pits (?v2map=0 off)
 
 const CELL = 500;
 // veg-integrate round 6 (tris ≤ main): with streetpits every master_plan grate stays (~8× main's grates on a street view), so under ?veg2 the
@@ -711,6 +712,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
       for (const entry of bList) {
         const { idx, b, cx, cz, entEdge, floors, useCode, clutterCode } = entry;
         if ((hiddenBldgs && (hiddenBldgs.has(idx) || (b.id && hiddenBldgs.has(b.id)))) || (liveHidden && b.id && liveHidden.has(b.id))) continue;
+        if (isCivicOverridden(b.id)) continue;   // civic halls (bldg_sanitise.js): no shop signs / awnings / AC / cages
         const pts = b.p;
         const baseY = Number(b.y || 0);
         const maxWallY = baseY + Math.max(0, Number(b.h || 0) - 1.0);

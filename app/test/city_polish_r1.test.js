@@ -6,8 +6,9 @@ import {
   polyAreaAndMinWidth,
   evaluateBuildingSliver,
   applyCivicOverride,
+  isCivicOverridden,
 } from '../src/core/bldg_sanitise.js';
-import { lampPoolStrength, lampPoolBeam } from '../src/modules/lightpool.js';
+import { lampPoolStrength, lampPoolBeam, lampPoolThrow } from '../src/modules/lightpool.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
@@ -60,6 +61,17 @@ test('lampPoolStrength and lampPoolBeam boost arterial lamps only and preserve p
   const lpSrc = fs.readFileSync(path.join(ROOT, 'app/src/modules/lightpool.js'), 'utf8');
   assert.match(lpSrc, /const PROP_STRENGTH = 0\.12/, 'prop lighting stays decoupled from ground pool boost');
   assert.match(lpSrc, /lpool_boost/, '?lpool_boost=0 rollback switch present');
+});
+
+test('civic halls drop shop props and arterial pools throw over the carriageway', () => {
+  assert.equal(isCivicOverridden('B05540', true), true);
+  assert.equal(isCivicOverridden('B05540', false), false);
+  assert.equal(isCivicOverridden('B99999', true), false);
+  const caSrc = fs.readFileSync(path.join(ROOT, 'app/src/modules/cityassembler.js'), 'utf8');
+  assert.match(caSrc, /isCivicOverridden\(b\.id\)/);
+  assert.ok(lampPoolThrow(10.7, true) > 3);
+  assert.equal(lampPoolThrow(4, true), 0);
+  assert.equal(lampPoolThrow(10.7, false), 0);
 });
 
 test('main.js integrates sliver sanitiser and civic override with hidden-id sync', () => {

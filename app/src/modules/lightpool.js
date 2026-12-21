@@ -40,6 +40,10 @@ export function lampPoolStrength(boost = LPOOL_BOOST) {
 export function lampPoolBeam(h, boost = LPOOL_BOOST) {
   return boost && h >= 7.5 ? 1.65 : 2.2;
 }
+// asymmetric street luminaire (cut-off cobra head): the ground pool peaks ahead of the head, over the lanes, not under it
+export function lampPoolThrow(h, boost = LPOOL_BOOST) {
+  return boost && h >= 7.5 ? +(0.35 * h).toFixed(2) : 0;
+}
 export function shouldRunLightProps({ lampN, lampsLen, now, lastAdd, hasTimer, lpOpt = true } = {}) {
   if (!lampsLen || hasTimer) return false;
   if (now - lastAdd < 1500) return false;
@@ -146,7 +150,7 @@ export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, doubl
     // look-4: a wall lamp's pool reaches 3 h out from its wall (was 1.15 h — street_night yards stayed black past 4 m); the half
     // behind the head lies under the building and never shows. Street / garden lamps keep 3.2 h × 2.3 h.
     if (wall) pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, WALLP * h, WALLP * h, r, g, b, h]);
-    else pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / lampPoolBeam(h)]);
+    else { const tw = lampPoolThrow(h); pending.push([px + s * dx * tw, y + 0.03, pz + s * dz * tw, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / lampPoolBeam(h)]); }
     lamps.push([px, y + h, pz, h, r, g, b]);
   }
   // wash on the wall: vertical quad 0.05 m out, centred 1 m under the head, 2.3 h wide × 2.0 h tall, "along" = up
