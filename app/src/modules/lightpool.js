@@ -32,7 +32,14 @@ import * as THREE from 'three';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 export const LPOOL_ON = Q.get('lpool') !== '0';
+export const LPOOL_BOOST = Q.get('lpool_boost') !== '0';
 const LP_OPT = Q.get('lpopt') !== '0';
+export function lampPoolStrength(boost = LPOOL_BOOST) {
+  return boost ? 0.22 : 0.12;
+}
+export function lampPoolBeam(h, boost = LPOOL_BOOST) {
+  return boost && h >= 7.5 ? 1.65 : 2.2;
+}
 export function shouldRunLightProps({ lampN, lampsLen, now, lastAdd, hasTimer, lpOpt = true } = {}) {
   if (!lampsLen || hasTimer) return false;
   if (now - lastAdd < 1500) return false;
@@ -44,9 +51,9 @@ export function shouldRunLightProps({ lampN, lampsLen, now, lastAdd, hasTimer, l
 // grey sheet; with the tighter beam each lamp reads as its own pool with dark ground between (Colab sweep 1 / 1.6 / 2.2, kept 2.2)
 const WALLP = 6, BEAM = 2.2;
 // night-fill: lamp light on props × PROPK — once main's night floor was cut the lamp-lit tree canopies and bollards stood out as
-// bright yellow-green / white (Colab sweep 1 vs 0.6); ground pools keep STRENGTH
+// bright yellow-green / white (Colab sweep 1 vs 0.6); ground pools use lampPoolStrength() while props stay on PROP_STRENGTH
 const PROPK = 0.55;
-const STRENGTH = 0.12, RHO_G = 0.2;   // pool peak (display-referred radiance under the head); ground albedo it stands for 【估】
+const PROP_STRENGTH = 0.12, RHO_G = 0.2;   // prop-lighting peak (unchanged); ground albedo it stands for 【估】
 export const LAMP_LED = new THREE.Color(1.0, 0.95, 0.88), LAMP_WARM = new THREE.Color(1.0, 0.74, 0.45);   // linear
 // night × exposure factor for the prop term (lighting.js reads it); 0 by day
 export const LAMPN = { value: 0 };
@@ -139,7 +146,7 @@ export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, doubl
     // look-4: a wall lamp's pool reaches 3 h out from its wall (was 1.15 h — street_night yards stayed black past 4 m); the half
     // behind the head lies under the building and never shows. Street / garden lamps keep 3.2 h × 2.3 h.
     if (wall) pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, WALLP * h, WALLP * h, r, g, b, h]);
-    else pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / BEAM]);
+    else pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / lampPoolBeam(h)]);
     lamps.push([px, y + h, pz, h, r, g, b]);
   }
   // wash on the wall: vertical quad 0.05 m out, centred 1 m under the head, 2.3 h wide × 2.0 h tall, "along" = up
@@ -185,7 +192,7 @@ function lightMesh(im) {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of grid.get((gx + a) + ',' + (gz + b)) || []) {
       const [x, y, z, h, r, g, bl] = lamps[j], dx = x - px, dy = y - py, dz = z - pz, dh2 = dx * dx + dz * dz, R = 2.6 * h;
       if (dh2 >= R * R) continue;
-      const D2 = dh2 + dy * dy, q = dh2 / (R * R), w = (1 - q * q) ** 2, e = (STRENGTH / RHO_G) * h * h / Math.max(D2, 1) * w, inv = 1 / Math.sqrt(Math.max(D2, 1e-6));
+      const D2 = dh2 + dy * dy, q = dh2 / (R * R), w = (1 - q * q) ** 2, e = (PROP_STRENGTH / RHO_G) * h * h / Math.max(D2, 1) * w, inv = 1 / Math.sqrt(Math.max(D2, 1e-6));
       er += r * e; eg += g * e; eb += bl * e; lx += dx * inv * e; ly += dy * inv * e; lz += dz * inv * e;
     }
     if (er + eg + eb > 1e-4) any++;
@@ -243,7 +250,7 @@ export function initLightPool(sc, lighting) {
     if (sd) {
       const el = Math.asin(Math.max(-1, Math.min(1, sd.y / (Math.hypot(sd.x, sd.y, sd.z) || 1))));
       const n = THREE.MathUtils.smoothstep(-el, -0.035, 0.07);       // same curve as the lamp heads (furniture.js FurnKit.night)
-      mat.uniforms.uI.value = n * STRENGTH * (L.lampK ?? 1);   // display-referred like the heads
+      mat.uniforms.uI.value = n * lampPoolStrength() * (L.lampK ?? 1);   // display-referred like the heads
       LAMPN.value = n * (L.lampK ?? 1) * PROPK;
       if (mesh) mesh.visible = n > 1e-3;
     }

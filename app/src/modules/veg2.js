@@ -29,6 +29,8 @@ export const PTT_ON = (() => { try { return new URLSearchParams(location.search)
 export const PTT_SPECIES = {
   guohuai: 'models/veg_ptt/ptt_guohuai.glb',
   fatong: 'models/veg_ptt/ptt_fatong.glb',
+  baila: 'models/veg_ptt/ptt_baila.glb',
+  nvzhen: 'models/veg_ptt/ptt_nvzhen.glb',
   yinxing: 'models/veg_ptt/ptt_yinxing.glb',
   chuiliu: 'models/veg_ptt/ptt_chuiliu.glb',
   xuesong: 'models/veg_ptt/ptt_xuesong.glb',
@@ -38,6 +40,8 @@ const PTT_IMP_CFG = {
   xuesong: { coverageMips: 0.30, bakeAt: 0.46, farAt: 0.50, skipFill: true },
   guohuai: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
   fatong: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
+  baila: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
+  nvzhen: { coverageMips: 0.42, bakeAt: 0.45, farAt: 0.49, skipFill: false },
   yinxing: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
 };
 const _pttAssets = new Map();
@@ -192,7 +196,7 @@ export function treeKit(sp, age, renderer, near = null, { city = false } = {}) {
   _kits.set(key, K); return K;
 }
 
-/** MIT ProcThreeTree v2.20.0 GLB kit (5 Yuncheng flagship species) with species-tuned far impostor sharpness + dither LOD. */
+/** MIT ProcThreeTree v2.20.0 GLB kit (7 Yuncheng flagship species) with species-tuned far impostor sharpness + dither LOD. */
 export function pttGlbKit(asset, sp, renderer, near = FT_NEAR, { city = false } = {}) {
   const key = 'ptt|' + sp + '|' + near + (city ? '|city' : ''); if (_kits.has(key)) return _kits.get(key);
   if (!asset?.trunkGeo || !asset?.crownGeo) return null;
@@ -490,7 +494,7 @@ export const BIG_NEAR_CITY = Math.min(FT_NEAR, (() => { try { return +(new URLSe
 // 白蜡 / 女贞 (~0.6–0.8k-tri near trees, 2× the city 国槐's 0.35k) at 45 m (?v2cnear=, default 45): with the tile trees now split into species
 // (v2map) the city pools carry ~2× main's near trees on a street view, and their crowns also draw in every shadow cascade
 export const CITY_NEAR_LIGHT = Math.min(FT_NEAR, (() => { try { return +(new URLSearchParams(location.search).get('v2cnear') || 45); } catch { return 45; } })());
-export const cityNear = (idx) => (CITY_HEAVY.has(idx) ? BIG_NEAR_CITY : idx === 2 || idx === 3 ? CITY_NEAR_LIGHT : null);
+export const cityNear = (idx) => (CITY_HEAVY.has(idx) ? BIG_NEAR_CITY : idx === 2 || idx === 3 ? (PTT_ON ? BIG_NEAR_CITY : CITY_NEAR_LIGHT) : null);
 /** idx 0–6 (v2map SPECIES7) → { pool, K, scaleMul(targetH) } ; 0 = the pv2 国槐 glb kit (needs the parkveg prototype). */
 export function cityPool7(idx, { renderer, camera, scene, proto = null, targetH = null }) {
   const slot = _SLOT7[idx], tH = targetH ?? PV2_H[slot] * 0.76;

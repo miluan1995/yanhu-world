@@ -14,6 +14,8 @@ const FILES = [
   { name: 'ptt_guohuai.glb', maxBytes: 460800 },
   { name: 'ptt_fatong.glb', maxBytes: 460800 },
   { name: 'ptt_xuesong.glb', maxBytes: 460800 },
+  { name: 'ptt_baila.glb', maxBytes: 460800 },
+  { name: 'ptt_nvzhen.glb', maxBytes: 460800 },
 ];
 
 test('ProcThreeTree pilot GLBs exist, valid glTF header, and fit size budget', () => {
@@ -42,6 +44,8 @@ test('veg2.js wires ProcThreeTree pilot cleanly with ?ptt=0 rollback and runtime
   assert.match(src, /PTT_IMP_CFG/, 'species-specific impostor sharpness config present');
   assert.match(src, /skipFill:\s*true/, 'chuiliu far impostor skips puffball fill bloat');
   assert.match(src, /_pttAssets\.has\('guohuai'\)/, 'guohuai wired in parkSlotBuilders and cityPool7');
+  assert.match(src, /baila:\s*'models\/veg_ptt\/ptt_baila\.glb'/, 'baila wired in PTT_SPECIES');
+  assert.match(src, /nvzhen:\s*'models\/veg_ptt\/ptt_nvzhen\.glb'/, 'nvzhen wired in PTT_SPECIES');
   assert.match(src, /xuesong:\s*\{[^}]*skipFill:\s*true/, 'xuesong conical impostor skips puffball fill bloat');
   assert.match(src, /BIG_NEAR_CITY/, 'guohuai city pool uses BIG_NEAR_CITY');
   assert.ok(!src.includes('three/examples/jsm/'), 'no legacy JSM import in veg2.js');
