@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-21 · 共 211 个资产 · main 83d2168
+更新: 2026-12-21 · 共 213 个资产 · main 83d2168
 
-按类别: 建筑模块 47 · 小摆件 28 · 树木 23 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
+按类别: 建筑模块 47 · 小摆件 28 · 树木 25 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 198 · 仅分支 11 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 198 · 仅分支 13 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -28,6 +28,8 @@
 | [10C 花岗岩车止石与防撞柱组](fu.10c_curb_bollard_set.md) `fu.10c_curb_bollard_set` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 616 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
+| [ProcThreeTree v2.20.0 垂柳试点](ve.ptt_chuiliu.md) `ve.ptt_chuiliu` | 树木 | v1 | 仅分支 | feat/procthreetree-pilot / 默认开 (?ptt=0 回退 trees6.js) | 7214 / ? | 目视审片通过后合入 main |
+| [ProcThreeTree v2.20.0 银杏试点](ve.ptt_yinxing.md) `ve.ptt_yinxing` | 树木 | v1 | 仅分支 | feat/procthreetree-pilot / 默认开 (?ptt=0 回退 trees6.js) | 6742 / ? | 目视审片通过后合入 main |
 | [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
 | [M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)](tex.legacy_m3_png_archive.md) `tex.legacy_m3_png_archive` | 纹理图集 | v1 | 仅分支 | origin/main~historical / 默认 | — | 维持当前主线 WebP 实现，不再启用旧 PNG |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
