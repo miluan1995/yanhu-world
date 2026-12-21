@@ -17017,6 +17017,70 @@
         }
       ],
       "next": "已合入 main（PR #56）"
+    },
+    {
+      "id": "ve.ptt_xuesong",
+      "zh": "ProcThreeTree v2.20.0 尖顶雪松",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/procthreetree-xuesong",
+      "commit": "4c59b9b",
+      "flag": "默认开 (?ptt=0 回退 trees6.js)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/veg_ptt/ptt_xuesong.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/veg2.js",
+          "functions": [
+            "preloadPttSpecies",
+            "pttGlbKit"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 9136,
+        "lo": null,
+        "other": null
+      },
+      "draws": 2,
+      "textures": [
+        {
+          "file": "app/public/models/veg_ptt/ptt_xuesong.glb",
+          "slot": "albedo+alpha",
+          "size": 512,
+          "bytes": 327604,
+          "licence": "SamG-Coder/ProcThreeTree v2.20.0 (MIT License, commit 3f0e5cf6)"
+        }
+      ],
+      "lod_m": 26,
+      "dims": "H 9.0 m, top/bot=0.36 monotonic spire",
+      "variants": "Blue Spruce skeleton + Deodar green, seed=33",
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "https://github.com/SamG-Coder/ProcThreeTree",
+      "report": null,
+      "spec": [
+        "CREDITS.md · ProcThreeTree v2.20.0 MIT Blue Spruce conical spire (top/bot=0.36), gltfpack -noq -c -kn"
+      ],
+      "gaps": [
+        "等待用户目视审批尖顶雪松对比图后合入 main"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "feat/procthreetree-xuesong",
+          "what": "以 Blue Spruce 尖顶骨架重导并完成 RTX 2060 SUPER 改前后对比"
+        }
+      ],
+      "next": "目视审片通过后合入 main"
     }
   ],
   "withdrawn": [
