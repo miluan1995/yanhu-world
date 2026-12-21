@@ -8,6 +8,7 @@ import { createLightning } from './third_party/allweatherjs/lightning.js';
 import { strokeAt, leaderTime } from './third_party/allweatherjs/weather/lightning.js';
 import { createWeatherSound } from './third_party/allweatherjs/sound.js';
 import soundDspUrl from './third_party/allweatherjs/sound-dsp.js?url';
+import { updateWetness } from './modules/wetness.js';
 
 const LAT = 35.0153, LON = 110.9910;
 const WMO = (c) => c === 0 ? '晴' : c <= 2 ? '少云' : c === 3 ? '阴' : c <= 48 ? '雾' : c <= 57 ? '毛毛雨' : c <= 67 ? '雨' : c <= 77 ? '雪' : c <= 82 ? '阵雨' : c <= 86 ? '阵雪' : '雷雨';
@@ -428,9 +429,12 @@ export class Weather {
           soundReady: this._soundReady,
         };
       }
+      updateWetness(dt, { rain: rainAmt, storm: isStorm, fog: this.k === 'fog', snow: isSnow, frozen: FROZEN });
       return;
     }
 
+    const legacyRain = isStorm ? 1.0 : isRain ? 0.82 : 0;
+    updateWetness(dt, { rain: legacyRain, storm: isStorm, fog: this.k === 'fog', snow: isSnow, frozen: FROZEN });
     if (!this.pts.visible) return;
     const p = this.p, t = performance.now() / 1000;
     for (let i = 0; i < this.N; i++) {

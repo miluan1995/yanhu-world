@@ -22,6 +22,7 @@ import { SunLight } from 'three/addons/lights/SunLight.js';
 import { cloudShadowUniforms, CUSHADOW } from './wind.js';   // cloud-1: shared cloud-shadow chunk + uniforms
 import { SKY2, S2, S2K, Sky2, S2_FOG_PARS, s2Uniforms } from './skylut.js';   // sky-1: Hillaire LUT sky + aerial perspective (?sky2=1)
 import { LAMPN } from './modules/lightpool.js';   // look-3: street-lamp light on instanced props at night
+import { wetSurfaceHook } from './modules/wetness.js';
 
 // pass 2 · AO darkens indirect light only (scottstts / 0xDarkMatter render-pipeline.md §6, MIT — method).
 // Quick form: GTAO runs as a texture only; this pass applies it luminance-weighted (lit pixels — mostly direct
@@ -475,13 +476,14 @@ export class Lighting {
         if (this.registered.has(m)) continue;
         this.registered.add(m);
         const orig = m.onBeforeCompile, hasOrig = orig !== THREE.Material.prototype.onBeforeCompile;
-        const tag = (m.userData.hooks || []).join('+') + (hasOrig ? (m.userData.hookKey ? '+hk:' + m.userData.hookKey : '+own' + m.uuid.slice(0, 4)) : '');   // city-5: hookKey = one shared program for materials with the same hook (city tile grounds)
+        const wetKind = m.userData?.wetKind || null;
+        const tag = (m.userData.hooks || []).join('+') + (hasOrig ? (m.userData.hookKey ? '+hk:' + m.userData.hookKey : '+own' + m.uuid.slice(0, 4)) : '') + (wetKind ? '+wet:' + wetKind : '');   // city-5: hookKey = one shared program for materials with the same hook (city tile grounds)
         if (this.csm) {
           this.csm.setupMaterial(m);
           const csmHook = m.onBeforeCompile;
-          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (ATMO_ON) Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: ATMO.sunScat, uAtmoG: ATMO.scatG }); cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); lampHook(sh); };
-        } else if (CUSHADOW) m.onBeforeCompile = (sh, r) => { cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); lampHook(sh); };   // cloud-1: projected cloud shadows (wind.js)
-        else m.onBeforeCompile = (sh, r) => { if (hasOrig) orig.call(m, sh, r); lampHook(sh); };
+          m.onBeforeCompile = (sh, r) => { csmHook(sh, r); if (ATMO_ON) Object.assign(sh.uniforms, { uAtmoSunDir: ATMO.sunDir, uAtmoScat: ATMO.sunScat, uAtmoG: ATMO.scatG }); cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); if (wetKind) wetSurfaceHook(sh, wetKind); lampHook(sh); };
+        } else if (CUSHADOW) m.onBeforeCompile = (sh, r) => { cloudShadowUniforms(sh); s2Uniforms(sh); if (hasOrig) orig.call(m, sh, r); if (wetKind) wetSurfaceHook(sh, wetKind); lampHook(sh); };   // cloud-1: projected cloud shadows (wind.js)
+        else m.onBeforeCompile = (sh, r) => { if (hasOrig) orig.call(m, sh, r); if (wetKind) wetSurfaceHook(sh, wetKind); lampHook(sh); };
         m.customProgramCacheKey = () => 'yh:' + (this.csm ? 'csm:' : '') + tag;
         m.needsUpdate = true;
       }

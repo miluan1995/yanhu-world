@@ -236,7 +236,7 @@ function makeMaterials() {
   texClr.anisotropy = 4;
 
   return {
-    asphalt: new THREE.MeshStandardMaterial({ map: texAsphalt, roughness: 0.90, metalness: 0.04 }),
+    asphalt: Object.assign(new THREE.MeshStandardMaterial({ map: texAsphalt, roughness: 0.90, metalness: 0.04 }), { userData: { wetKind: 'asphalt' } }),
     concrete: new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.88, metalness: 0.05 }),
     barrier: new THREE.MeshStandardMaterial({ map: texBarrier, roughness: 0.84, metalness: 0.05 }),
     railBed: new THREE.MeshStandardMaterial({ map: texRail, roughness: 0.92, metalness: 0.06 }),

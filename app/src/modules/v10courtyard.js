@@ -521,6 +521,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     polygonOffsetUnits: -1,
     side: THREE.DoubleSide,
   });
+  plazaMat.userData.wetKind = 'paving';
   const walkMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: walkTex || undefined,
@@ -531,6 +532,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     polygonOffsetUnits: -1,
     side: THREE.DoubleSide,
   });
+  walkMat.userData.wetKind = 'paving';
   const lawnMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: lawnTex || undefined,
