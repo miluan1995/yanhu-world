@@ -360,7 +360,7 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
     if (!STH.has(b0.id)) {
       if (kitOn) kitWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, h: b.h, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
         nF: Math.max(b.h / fFl - (fac.shop ? Math.max(4.3 - Math.max(fFl, 2.5), 0) / Math.max(fFl, 2.5) : 0), 1), seed: 0, st: fac.s, shop: fac.shop });
-      clutterWalls.push({ ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
+      clutterWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
     }
   }
   const mk = (v, nn, uu) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); return g; };
@@ -590,7 +590,7 @@ let v10estates = null;
 if (_WANT_V10) import('./modules/v10estates.js').then(m => { v10estates = m.initV10Estates({ scene, camera, renderer, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('v10estates', e));
 let wildlife = null;
 if (_WANT_WILDLIFE) import('./modules/wildlife.js').then(m => { wildlife = m.initWildlife({ scene, groundAt: baseGroundAtW, surfaceAt: groundAtW, base: BASE, mobile: isMobile }); }).catch(e => console.warn('wildlife', e));
-if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile);
+if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile, HIDDEN_BLDG_IDS);
 buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
 lighting.register(scene);
 

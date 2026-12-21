@@ -8,11 +8,13 @@ import * as THREE from 'three';
 function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
 const SIGNS = [0xb0302c, 0x2c56a0, 0xd2a52a, 0x2f7a48, 0xe8e4da, 0x8a2a6a, 0xc4502a];
 
-// walls: [{ ax, az, bx, bz, nx, nz, g (ground y), h (height), zl }]
-export function buildClutter(scene, walls, center, R = 260, mobile = false) {
+// walls: [{ id, ax, az, bx, bz, nx, nz, g (ground y), h (height), zl }]
+export function buildClutter(scene, walls, center, R = 260, mobile = false, hiddenIds = null) {
+  const hidden = hiddenIds || (typeof window !== 'undefined' ? window.__hiddenBldgIds : null);
   const r = rng(29), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const ac = [], pipes = [], signs = [], awn = [], wire = [];
   for (const w of walls) {
+    if (w.id && hidden?.has(w.id)) continue;
     const mx = (w.ax + w.bx) / 2, mz = (w.az + w.bz) / 2;
     if (Math.hypot(mx - center.x, mz - center.z) > R) continue;
     const len = Math.hypot(w.bx - w.ax, w.bz - w.az); if (len < 3) continue;
