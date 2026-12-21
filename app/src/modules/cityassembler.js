@@ -359,6 +359,7 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     fences: 0, hedges: 0, trees: 0, treePits: 0, acUnits: 0, cages: 0, shopSigns: 0,
   };
   let clockTick = 0;
+  let lastHiddenSize = typeof window !== 'undefined' && window.__hiddenBldgIds ? window.__hiddenBldgIds.size : 0;
 
   const refreshStats = () => {
     for (const k of Object.keys(stats)) stats[k] = 0;
@@ -706,9 +707,10 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
       let sSeed = 31 + Math.abs(gx * 97 + gz * 17);
       const srnd = () => ((sSeed = (sSeed * 16807) % 2147483647) / 2147483647);
 
+      const liveHidden = typeof window !== 'undefined' ? window.__hiddenBldgIds : null;
       for (const entry of bList) {
         const { idx, b, cx, cz, entEdge, floors, useCode, clutterCode } = entry;
-        if (hiddenBldgs && (hiddenBldgs.has(idx) || (b.id && hiddenBldgs.has(b.id)))) continue;
+        if ((hiddenBldgs && (hiddenBldgs.has(idx) || (b.id && hiddenBldgs.has(b.id)))) || (liveHidden && b.id && liveHidden.has(b.id))) continue;
         const pts = b.p;
         const baseY = Number(b.y || 0);
         const maxWallY = baseY + Math.max(0, Number(b.h || 0) - 1.0);
@@ -849,6 +851,16 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
 
   const tick = () => {
     clockTick++;
+    const liveHidden = typeof window !== 'undefined' ? window.__hiddenBldgIds : null;
+    if (liveHidden && liveHidden.size !== lastHiddenSize) {
+      lastHiddenSize = liveHidden.size;
+      for (const [k, e] of built) {
+        if (!inN0(e.cx, e.cz)) continue;
+        root.remove(e.grp);
+        disposeCellGroup(e.grp);
+        built.delete(k);
+      }
+    }
     const cx = camera.position.x, cz = camera.position.z;
     const cgx = Math.floor(cx / CELL), cgz = Math.floor(cz / CELL);
     const wanted = [];

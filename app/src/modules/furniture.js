@@ -197,7 +197,10 @@ function busShelter({ len = 6.0 } = {}) {
 // 3D 立体空调外机（bm.ac_unit R3）：0.82×0.56×0.28 m + 底部 L 型托架，风扇朝 +z 外法线
 function acUnit3D() {
   const body = tint(box(0.82, 0.56, 0.28, 0, 0.30, 0.18), 0xdbd8cf);
-  const fan = tint(cyl(0.19, 0.19, 0.03, 10, -0.14, 0.31, 0.32), 0x2a2e33); fan.rotateX(Math.PI * 0.5);
+  const fanGeo = cyl(0.19, 0.19, 0.03, 10);
+  fanGeo.rotateX(Math.PI * 0.5);
+  fanGeo.translate(-0.14, 0.31, 0.325);
+  const fan = tint(fanGeo, 0x2a2e33);
   const grille = tint(box(0.26, 0.36, 0.02, 0.22, 0.31, 0.325), 0x9ea2a6);
   const brkL = tint(box(0.04, 0.04, 0.32, -0.28, 0.02, 0.16), 0x5d6166);
   const brkR = tint(box(0.04, 0.04, 0.32, 0.28, 0.02, 0.16), 0x5d6166);
