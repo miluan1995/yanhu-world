@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | feat/procthreetree-pilot / 9764027 |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / 9764027 |
 | 开关 | 默认开 (?ptt=0 回退 trees6.js) |
 | 面数 hi / lo | 7214 / ? |
 | draws | 2 |
@@ -17,7 +17,7 @@
 | 变体 | 1,  , s, e, e, d,  , (, s, e, e, d, =, 4, 2, ,,  , b, r, a, n, c, h, C, a, r, d, s, =, c, r, o, s, s, e, d, ) |
 | 研究 | https://github.com/SamG-Coder/ProcThreeTree |
 | 报告 | — |
-| 下一步 | 目视审片通过后合入 main |
+| 下一步 | 已合入 main（PR #55） |
 
 ## 源文件
 - `app/public/models/veg_ptt/ptt_chuiliu.glb` 
@@ -35,7 +35,7 @@
 - CREDITS.md · ProcThreeTree v2.20.0 MIT Weeping Willow (Salix babylonica), gltfpack -noq -c -kn
 
 ## 已知缺口
-- 等待用户目视审批改前后对比图后合入 main
+- —
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |

@@ -16775,11 +16775,11 @@
       "zh": "ProcThreeTree v2.20.0 垂柳试点",
       "category": "树木",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/procthreetree-pilot",
+      "status": "live_main",
+      "branch": "main",
       "commit": "9764027",
       "flag": "默认开 (?ptt=0 回退 trees6.js)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/veg_ptt/ptt_chuiliu.glb",
@@ -16821,9 +16821,7 @@
       "spec": [
         "CREDITS.md · ProcThreeTree v2.20.0 MIT Weeping Willow (Salix babylonica), gltfpack -noq -c -kn"
       ],
-      "gaps": [
-        "等待用户目视审批改前后对比图后合入 main"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -16832,18 +16830,18 @@
           "what": "试点导出 Meshopt GLB 并接入 veg2.js（?ptt=0 可回退）"
         }
       ],
-      "next": "目视审片通过后合入 main"
+      "next": "已合入 main（PR #55）"
     },
     {
       "id": "ve.ptt_yinxing",
       "zh": "ProcThreeTree v2.20.0 银杏试点",
       "category": "树木",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/procthreetree-pilot",
+      "status": "live_main",
+      "branch": "main",
       "commit": "9764027",
       "flag": "默认开 (?ptt=0 回退 trees6.js)",
-      "live_version": null,
+      "live_version": "v1",
       "sources": [
         {
           "path": "app/public/models/veg_ptt/ptt_yinxing.glb",
@@ -16885,9 +16883,7 @@
       "spec": [
         "CREDITS.md · ProcThreeTree v2.20.0 MIT Ginkgo (Ginkgo biloba), autumn=0 summer override, gltfpack -noq -c -kn"
       ],
-      "gaps": [
-        "等待用户目视审批改前后对比图后合入 main"
-      ],
+      "gaps": [],
       "history": [
         {
           "v": "v1",
@@ -16896,7 +16892,199 @@
           "what": "试点导出 Meshopt GLB 并接入 veg2.js（?ptt=0 可回退）"
         }
       ],
-      "next": "目视审片通过后合入 main"
+      "next": "已合入 main（PR #55）"
+    },
+    {
+      "id": "ve.ptt_guohuai",
+      "zh": "ProcThreeTree v2.20.0 国槐",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/procthreetree-wave2",
+      "commit": "a77577a",
+      "flag": "默认开 (?ptt=0 回退程序化旧树)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/veg_ptt/ptt_guohuai.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/veg2.js",
+          "functions": [
+            "preloadPttSpecies",
+            "pttGlbKit"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 6004,
+        "lo": null,
+        "other": null
+      },
+      "draws": 2,
+      "textures": [
+        {
+          "file": "app/public/models/veg_ptt/ptt_guohuai.glb",
+          "slot": "albedo+alpha",
+          "size": 512,
+          "bytes": 208780,
+          "licence": "SamG-Coder/ProcThreeTree v2.20.0 (MIT License, commit 3f0e5cf6)"
+        }
+      ],
+      "lod_m": 26,
+      "dims": "H 8.5 m",
+      "variants": "seed=77, spread=0.46, compound-leaf",
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "https://github.com/SamG-Coder/ProcThreeTree",
+      "report": null,
+      "spec": [
+        "CREDITS.md · ProcThreeTree v2.20.0 MIT (seed=77, spread=0.46, compound-leaf), gltfpack -noq -c -kn"
+      ],
+      "gaps": [
+        "等待用户目视审批后合入 main"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "feat/procthreetree-wave2",
+          "what": "Wave 2 导出并完成 RTX 2060 SUPER 改前后对比拍摄"
+        }
+      ],
+      "next": "等用户审批决定合入或重调雪松"
+    },
+    {
+      "id": "ve.ptt_fatong",
+      "zh": "ProcThreeTree v2.20.0 法桐",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/procthreetree-wave2",
+      "commit": "a77577a",
+      "flag": "默认开 (?ptt=0 回退程序化旧树)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/veg_ptt/ptt_fatong.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/veg2.js",
+          "functions": [
+            "preloadPttSpecies",
+            "pttGlbKit"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 6196,
+        "lo": null,
+        "other": null
+      },
+      "draws": 2,
+      "textures": [
+        {
+          "file": "app/public/models/veg_ptt/ptt_fatong.glb",
+          "slot": "albedo+alpha",
+          "size": 512,
+          "bytes": 219236,
+          "licence": "SamG-Coder/ProcThreeTree v2.20.0 (MIT License, commit 3f0e5cf6)"
+        }
+      ],
+      "lod_m": 26,
+      "dims": "H 9.5 m",
+      "variants": "seed=55, spread=0.50, palmate maple-leaf",
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "https://github.com/SamG-Coder/ProcThreeTree",
+      "report": null,
+      "spec": [
+        "CREDITS.md · ProcThreeTree v2.20.0 MIT (seed=55, spread=0.50, palmate maple-leaf), gltfpack -noq -c -kn"
+      ],
+      "gaps": [
+        "等待用户目视审批后合入 main"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "feat/procthreetree-wave2",
+          "what": "Wave 2 导出并完成 RTX 2060 SUPER 改前后对比拍摄"
+        }
+      ],
+      "next": "等用户审批决定合入或重调雪松"
+    },
+    {
+      "id": "ve.ptt_xuesong",
+      "zh": "ProcThreeTree v2.20.0 雪松（待定）",
+      "category": "树木",
+      "version": "v1",
+      "status": "branch_only",
+      "branch": "feat/procthreetree-wave2",
+      "commit": "a77577a",
+      "flag": "默认开 (?ptt=0 回退程序化旧树)",
+      "live_version": null,
+      "sources": [
+        {
+          "path": "app/public/models/veg_ptt/ptt_xuesong.glb",
+          "functions": []
+        },
+        {
+          "path": "app/src/modules/veg2.js",
+          "functions": [
+            "preloadPttSpecies",
+            "pttGlbKit"
+          ]
+        }
+      ],
+      "tris": {
+        "hi": 6536,
+        "lo": null,
+        "other": null
+      },
+      "draws": 2,
+      "textures": [
+        {
+          "file": "app/public/models/veg_ptt/ptt_xuesong.glb",
+          "slot": "albedo+alpha",
+          "size": 512,
+          "bytes": 245720,
+          "licence": "SamG-Coder/ProcThreeTree v2.20.0 (MIT License, commit 3f0e5cf6)"
+        }
+      ],
+      "lod_m": 26,
+      "dims": "H 9.0 m",
+      "variants": "seed=33, spread=0.34, pine needle",
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "https://github.com/SamG-Coder/ProcThreeTree",
+      "report": null,
+      "spec": [
+        "CREDITS.md · ProcThreeTree v2.20.0 MIT (seed=33, spread=0.34, pine needle), gltfpack -noq -c -kn"
+      ],
+      "gaps": [
+        "实拍偏圆顶阔叶，建议重调尖顶宝塔或保留 trees6.js 原版"
+      ],
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "feat/procthreetree-wave2",
+          "what": "Wave 2 导出并完成 RTX 2060 SUPER 改前后对比拍摄"
+        }
+      ],
+      "next": "等用户审批决定合入或重调雪松"
     }
   ],
   "withdrawn": [
