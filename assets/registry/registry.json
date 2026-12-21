@@ -12399,7 +12399,7 @@
         "G任务10C 交付（85.2 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
       ],
       "gaps": [
-        "扇叶共享 Trim UV 贴图错位待微调后上线"
+        "microprops_qa_sheet.jpg 目检未通过：风扇护罩鼓包过大且误贴网格/砖石纹理，近看穿帮明显，待重做或归档"
       ],
       "history": [
         {
@@ -12407,9 +12407,15 @@
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "—",
+          "what": "目检未通过，标记待重做/归档，暂不合入主线"
         }
       ],
-      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "next": "重做写实版或归档至 withdrawn",
       "dims_source": "G10C manifest.json measured bbox_xyz_m"
     },
     {
@@ -12417,11 +12423,16 @@
       "zh": "10C 站台组合座椅与分类垃圾桶",
       "category": "小摆件",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_street_microprops_v1",
+      "status": "live_main",
+      "branch": "main",
       "commit": "—",
       "flag": null,
-      "sources": [],
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_bench_bin_combo.glb",
+          "functions": []
+        }
+      ],
       "tris": {
         "hi": 180,
         "lo": null,
@@ -12446,7 +12457,7 @@
         "G任务10C 交付（86.4 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
       ],
       "gaps": [
-        "待按人行道与小区门口锚点接入实例化"
+        "独立嵌入式 trim 材质，待按站台/人行道点位挂载实例化"
       ],
       "history": [
         {
@@ -12454,21 +12465,34 @@
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "main",
+          "what": "从云盘 s3_street_microprops_v1 落盘至 app/public/models/s3_microprops/ 并转正合入主线（保留自带嵌入式 WebP trim PBR 材质）"
         }
       ],
-      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
-      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+      "next": "按站台/人行道点位挂载实例化",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m",
+      "live_version": "v1",
+      "impl_note": "已落盘 app/public/models/s3_microprops/fu_mp_bench_bin_combo.glb（88,512 B，180 tris，自带嵌入式 WebP trim PBR 材质；注意勿加入 S3_MICROPROP_FILES 以免 s3campus.js 覆盖其材质）"
     },
     {
       "id": "fu.10c_curb_bollard_set",
       "zh": "10C 花岗岩车止石与防撞柱组",
       "category": "小摆件",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "drive:G/out/s3_street_microprops_v1",
+      "status": "live_main",
+      "branch": "main",
       "commit": "—",
       "flag": null,
-      "sources": [],
+      "sources": [
+        {
+          "path": "app/public/models/s3_microprops/fu_mp_curb_bollard_set.glb",
+          "functions": []
+        }
+      ],
       "tris": {
         "hi": 616,
         "lo": null,
@@ -12493,7 +12517,7 @@
         "G任务10C 交付（95.3 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
       ],
       "gaps": [
-        "石墩共享 Trim UV 贴图错位待微调后上线"
+        "独立嵌入式 trim 材质，待按路口/路沿点位挂载实例化"
       ],
       "history": [
         {
@@ -12501,10 +12525,18 @@
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "main",
+          "what": "从云盘 s3_street_microprops_v1 落盘至 app/public/models/s3_microprops/ 并转正合入主线（保留自带嵌入式 WebP trim PBR 材质）"
         }
       ],
-      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
-      "dims_source": "G10C manifest.json measured bbox_xyz_m"
+      "next": "按路口/路沿隔离点位挂载实例化",
+      "dims_source": "G10C manifest.json measured bbox_xyz_m",
+      "live_version": "v1",
+      "impl_note": "已落盘 app/public/models/s3_microprops/fu_mp_curb_bollard_set.glb（97,636 B，616 tris，自带嵌入式 WebP trim PBR 材质；注意勿加入 S3_MICROPROP_FILES 以免 s3campus.js 覆盖其材质）"
     },
     {
       "id": "fu.10c_street_kiosk",
@@ -12540,7 +12572,7 @@
         "G任务10C 交付（85.4 KB，1x Photoreal PBR Trim 共用，worldMinY=0）"
       ],
       "gaps": [
-        "待按人行道与小区门口锚点接入实例化"
+        "microprops_qa_sheet.jpg 目检未通过：体块过于方块化、缺玻璃窗/门洞层次、屋顶平铺砖石纹理，待重做或归档"
       ],
       "history": [
         {
@@ -12548,9 +12580,15 @@
           "date": "2026-12-16",
           "commit": "—",
           "what": "云盘 G/out 10C manifest.json 验收归档入总台账"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "—",
+          "what": "目检未通过，标记待重做/归档，暂不合入主线"
         }
       ],
-      "next": "先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线",
+      "next": "重做写实版或归档至 withdrawn",
       "dims_source": "G10C manifest.json measured bbox_xyz_m"
     },
     {

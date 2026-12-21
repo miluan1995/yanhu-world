@@ -4,7 +4,7 @@
 
 按类别: 建筑模块 47 · 小摆件 28 · 树木 27 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 202 · 仅分支 11 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 204 · 仅分支 9 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -23,10 +23,8 @@
 | [M4 家用轿车低模（CC0）](veh.car_cc0.md) `veh.car_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 464 / ? | 跑渲染门禁后合 main |
 | [M4 新能源车低模（CC0）](veh.ev_cc0.md) `veh.ev_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 488 / ? | 跑渲染门禁后合 main |
 | [M4 出租车低模（CC0）](veh.taxi_cc0.md) `veh.taxi_cc0` | 公共载具 | v1 | 仅分支 | city-landmarks-glb-1209 / ?glbkit=1 (默认关) | 520 / ? | 跑渲染门禁后合 main |
-| [10C 老城空调外机与护罩](fu.10c_ac_outdoor_unit.md) `fu.10c_ac_outdoor_unit` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 104 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 站台组合座椅与分类垃圾桶](fu.10c_bench_bin_combo.md) `fu.10c_bench_bin_combo` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 180 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 花岗岩车止石与防撞柱组](fu.10c_curb_bollard_set.md) `fu.10c_curb_bollard_set` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 616 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
-| [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 先修 3 件 Trim UV 错位，再整包接入 S3-M2 街道微件管线 |
+| [10C 老城空调外机与护罩](fu.10c_ac_outdoor_unit.md) `fu.10c_ac_outdoor_unit` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 104 / ? | 重做写实版或归档至 withdrawn |
+| [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 重做写实版或归档至 withdrawn |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
 | [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
 | [M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)](tex.legacy_m3_png_archive.md) `tex.legacy_m3_png_archive` | 纹理图集 | v1 | 仅分支 | origin/main~historical / 默认 | — | 维持当前主线 WebP 实现，不再启用旧 PNG |
@@ -45,6 +43,8 @@
 | [草地底色（规划地面）](mat.turf.md) `mat.turf` | 地面 | v1 | main 已上线 | main / 默认开 (?g4=0 关) | — | R1: 与 ve.turf 草叶衔接; 实拍照片复核颜色 |
 | [N0 G4 地面权重图](tex.n0_g4.md) `tex.n0_g4` | 地面 | v1 | main 已上线 | main / 默认开 (?g4=0 关) | — | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [积云](env.clouds.md) `env.clouds` | 天空 | v1 | main 已上线 | main / 默认 | — | — |
+| [10C 站台组合座椅与分类垃圾桶](fu.10c_bench_bin_combo.md) `fu.10c_bench_bin_combo` | 小摆件 | v1 | main 已上线 | main / 默认 | 180 / ? | 按站台/人行道点位挂载实例化 |
+| [10C 花岗岩车止石与防撞柱组](fu.10c_curb_bollard_set.md) `fu.10c_curb_bollard_set` | 小摆件 | v1 | main 已上线 | main / 默认 | 616 / ? | 按路口/路沿隔离点位挂载实例化 |
 | [分类垃圾桶](fu.bin.md) `fu.bin` | 小摆件 | v3 | main 已上线 | main / 默认开 (?bgrade=0 关) | 200 / 12 | 补作者与贴图来源；用户审片后再决定是否默认开 |
 | [石墩/阻车桩](fu.bollard.md) `fu.bollard` | 小摆件 | v4 | main 已上线 | det-prop-1 / ?propd=1 (默认关; merge-train-8) (+?kitv=2 for kit 布置) | 150 / 16 | 已合 main (?propd=1 默认关); 夜景反光带待入镜验证 |
 | [公交站亭](fu.bus_stop.md) `fu.bus_stop` | 小摆件 | v3 | main 已上线 | main / 默认开 (?bgrade=0 关) | 1200 / 40 | 补作者与贴图来源；用户审片后再决定是否默认开 |
