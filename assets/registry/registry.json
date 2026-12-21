@@ -15949,7 +15949,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "85a5734",
+      "commit": "cea3c41",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
       "live_version": "v1",
       "sources": [
@@ -15986,6 +15986,30 @@
           "functions": []
         },
         {
+          "path": "app/public/models/v10_estates/v10_c02_wuzhouguanlan_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c02_wuzhouguanlan_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c05_xinghecheng_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c05_xinghecheng_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c21_xingfuli_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c21_xingfuli_lod1.glb",
+          "functions": []
+        },
+        {
           "path": "tools/v10/batch_convert_v10.py",
           "functions": []
         },
@@ -16005,10 +16029,10 @@
         "hi": null,
         "lo": null,
         "other": {
-          "communities": 4,
-          "buildings": 98,
-          "bytes_lod0": 8393876,
-          "bytes_lod1": 3395460
+          "communities": 7,
+          "buildings": 233,
+          "bytes_lod0": 24646860,
+          "bytes_lod1": 9700748
         }
       },
       "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
@@ -16047,8 +16071,8 @@
         2400
       ],
       "dims": {
-        "communities": 4,
-        "buildings": 98
+        "communities": 7,
+        "buildings": 233
       },
       "dims_source": "tools/v10/batch_convert_v10.py",
       "variants": [
@@ -16067,9 +16091,7 @@
       "spec": [
         "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
       ],
-      "gaps": [
-        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
-      ],
+      "gaps": [],
       "kit_status": "ready",
       "history": [
         {
@@ -16077,9 +16099,15 @@
           "date": "2026-12-19",
           "commit": "85a5734",
           "what": "批量无损量化转换 4 个小区（98 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "cea3c41",
+          "what": "补录 PR #53 新增 3 个大型小区（6 个 GLB，135 栋），全套累计 7 小区 / 233 栋"
         }
       ],
-      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+      "next": "全量 53/53 V10 小区已合入 main 并完成台账登记"
     },
     {
       "id": "bldg.v10_kit02_estates",
@@ -16088,7 +16116,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "85a5734",
+      "commit": "cea3c41",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
       "live_version": "v1",
       "sources": [
@@ -16117,6 +16145,70 @@
           "functions": []
         },
         {
+          "path": "app/public/models/v10_estates/v10_c00_huangjinshuian_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c00_huangjinshuian_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c14_xinhemingdu_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c14_xinhemingdu_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c25_yuqinyuan_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c25_yuqinyuan_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c27_ziwei_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c27_ziwei_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c30_yayuan_d_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c30_yayuan_d_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c32_chunyuan_a_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c32_chunyuan_a_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c33_junyuan_c_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c33_junyuan_c_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c35_xiuyuan_b_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c35_xiuyuan_b_lod1.glb",
+          "functions": []
+        },
+        {
           "path": "tools/v10/batch_convert_v10.py",
           "functions": []
         },
@@ -16136,10 +16228,10 @@
         "hi": null,
         "lo": null,
         "other": {
-          "communities": 3,
-          "buildings": 108,
-          "bytes_lod0": 7417372,
-          "bytes_lod1": 3043112
+          "communities": 11,
+          "buildings": 432,
+          "bytes_lod0": 57239996,
+          "bytes_lod1": 21241232
         }
       },
       "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
@@ -16178,8 +16270,8 @@
         2400
       ],
       "dims": {
-        "communities": 3,
-        "buildings": 108
+        "communities": 11,
+        "buildings": 432
       },
       "dims_source": "tools/v10/batch_convert_v10.py",
       "variants": [
@@ -16198,9 +16290,7 @@
       "spec": [
         "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
       ],
-      "gaps": [
-        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
-      ],
+      "gaps": [],
       "kit_status": "ready",
       "history": [
         {
@@ -16208,9 +16298,15 @@
           "date": "2026-12-19",
           "commit": "85a5734",
           "what": "批量无损量化转换 3 个小区（108 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "cea3c41",
+          "what": "补录 PR #53 新增 8 个大型小区（16 个 GLB，324 栋），全套累计 11 小区 / 432 栋"
         }
       ],
-      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+      "next": "全量 53/53 V10 小区已合入 main 并完成台账登记"
     },
     {
       "id": "bldg.v10_kit03_batch",
@@ -16219,7 +16315,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "85a5734",
+      "commit": "cea3c41",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
       "live_version": "v1",
       "sources": [
@@ -16264,6 +16360,62 @@
           "functions": []
         },
         {
+          "path": "app/public/models/v10_estates/v10_c01_sijilvcheng_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c01_sijilvcheng_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c07_yangguangcheng_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c07_yangguangcheng_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c08_yanhucheng_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c08_yanhucheng_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c16_shuianhuating_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c16_shuianhuating_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c18_yijinghuating_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c18_yijinghuating_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c19_meijingtiancheng_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c19_meijingtiancheng_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c29_hengda_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c29_hengda_lod1.glb",
+          "functions": []
+        },
+        {
           "path": "tools/v10/batch_convert_v10.py",
           "functions": []
         },
@@ -16283,10 +16435,10 @@
         "hi": null,
         "lo": null,
         "other": {
-          "communities": 5,
-          "buildings": 89,
-          "bytes_lod0": 9487880,
-          "bytes_lod1": 3726656
+          "communities": 12,
+          "buildings": 354,
+          "bytes_lod0": 66424744,
+          "bytes_lod1": 24924828
         }
       },
       "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
@@ -16325,8 +16477,8 @@
         2400
       ],
       "dims": {
-        "communities": 5,
-        "buildings": 89
+        "communities": 12,
+        "buildings": 354
       },
       "dims_source": "tools/v10/batch_convert_v10.py",
       "variants": [
@@ -16345,9 +16497,7 @@
       "spec": [
         "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
       ],
-      "gaps": [
-        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
-      ],
+      "gaps": [],
       "kit_status": "ready",
       "history": [
         {
@@ -16355,9 +16505,15 @@
           "date": "2026-12-19",
           "commit": "85a5734",
           "what": "批量无损量化转换 5 个小区（89 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "cea3c41",
+          "what": "补录 PR #53 新增 7 个大型小区（14 个 GLB，265 栋），全套累计 12 小区 / 354 栋"
         }
       ],
-      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+      "next": "全量 53/53 V10 小区已合入 main 并完成台账登记"
     },
     {
       "id": "bldg.v10_kit04_estates",
@@ -16366,7 +16522,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "85a5734",
+      "commit": "cea3c41",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
       "live_version": "v1",
       "sources": [
@@ -16427,6 +16583,46 @@
           "functions": []
         },
         {
+          "path": "app/public/models/v10_estates/v10_c09_jinxiu_s_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c09_jinxiu_s_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c11_chunmuyuan_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c11_chunmuyuan_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c12_haitian_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c12_haitian_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c13_jinxiu_n_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c13_jinxiu_n_lod1.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c42_yanhuyayuan_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c42_yanhuyayuan_lod1.glb",
+          "functions": []
+        },
+        {
           "path": "tools/v10/batch_convert_v10.py",
           "functions": []
         },
@@ -16446,10 +16642,10 @@
         "hi": null,
         "lo": null,
         "other": {
-          "communities": 7,
-          "buildings": 144,
-          "bytes_lod0": 14655700,
-          "bytes_lod1": 5816024
+          "communities": 12,
+          "buildings": 283,
+          "bytes_lod0": 41893092,
+          "bytes_lod1": 16047860
         }
       },
       "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
@@ -16488,8 +16684,8 @@
         2400
       ],
       "dims": {
-        "communities": 7,
-        "buildings": 144
+        "communities": 12,
+        "buildings": 283
       },
       "dims_source": "tools/v10/batch_convert_v10.py",
       "variants": [
@@ -16508,9 +16704,7 @@
       "spec": [
         "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
       ],
-      "gaps": [
-        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
-      ],
+      "gaps": [],
       "kit_status": "ready",
       "history": [
         {
@@ -16518,9 +16712,15 @@
           "date": "2026-12-19",
           "commit": "85a5734",
           "what": "批量无损量化转换 7 个小区（144 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "cea3c41",
+          "what": "补录 PR #53 新增 5 个大型小区（10 个 GLB，139 栋），全套累计 12 小区 / 283 栋"
         }
       ],
-      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+      "next": "全量 53/53 V10 小区已合入 main 并完成台账登记"
     },
     {
       "id": "bldg.v10_kit05_estates",
@@ -16529,7 +16729,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "85a5734",
+      "commit": "cea3c41",
       "flag": "默认开 (?v10=0 关; 需 ?sl=1)",
       "live_version": "v1",
       "sources": [
@@ -16582,6 +16782,14 @@
           "functions": []
         },
         {
+          "path": "app/public/models/v10_estates/v10_c03_yuxiangyuan_lod0.glb",
+          "functions": []
+        },
+        {
+          "path": "app/public/models/v10_estates/v10_c03_yuxiangyuan_lod1.glb",
+          "functions": []
+        },
+        {
           "path": "tools/v10/batch_convert_v10.py",
           "functions": []
         },
@@ -16601,10 +16809,10 @@
         "hi": null,
         "lo": null,
         "other": {
-          "communities": 6,
-          "buildings": 128,
-          "bytes_lod0": 8773084,
-          "bytes_lod1": 4691412
+          "communities": 7,
+          "buildings": 196,
+          "bytes_lod0": 13639072,
+          "bytes_lod1": 7268240
         }
       },
       "draws": "按需加载 1 份共享 PBR+Emissive 材质挂于 V10EstatesRoot（流式 2600m / LOD1 420m / 剔除 2400m）",
@@ -16643,8 +16851,8 @@
         2400
       ],
       "dims": {
-        "communities": 6,
-        "buildings": 128
+        "communities": 7,
+        "buildings": 196
       },
       "dims_source": "tools/v10/batch_convert_v10.py",
       "variants": [
@@ -16663,9 +16871,7 @@
       "spec": [
         "无损剔除隐藏面 + -vtf 无损浮点 UV 量化 Meshopt + 4x4 PBR/Emissive 单材质 + 自动去重重叠 S4/N0"
       ],
-      "gaps": [
-        "保留 V10 源楼高（未按主库高度拉伸）；剩余 24 个大型小区待上传云盘"
-      ],
+      "gaps": [],
       "kit_status": "ready",
       "history": [
         {
@@ -16673,9 +16879,15 @@
           "date": "2026-12-19",
           "commit": "85a5734",
           "what": "批量无损量化转换 6 个小区（128 栋），通过 RTX 2060 SUPER 同机位实拍对比"
+        },
+        {
+          "v": "v1",
+          "date": "2026-12-21",
+          "commit": "cea3c41",
+          "what": "补录 PR #53 新增 1 个大型小区（2 个 GLB，68 栋），全套累计 7 小区 / 196 栋"
         }
       ],
-      "next": "已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐"
+      "next": "全量 53/53 V10 小区已合入 main 并完成台账登记"
     },
     {
       "id": "bldg.v10_kit06_estates",
