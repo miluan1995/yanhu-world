@@ -11,6 +11,8 @@ const CREDITS = path.join(ROOT, 'CREDITS.md');
 const FILES = [
   { name: 'ptt_chuiliu.glb', maxBytes: 460800 },
   { name: 'ptt_yinxing.glb', maxBytes: 460800 },
+  { name: 'ptt_guohuai.glb', maxBytes: 460800 },
+  { name: 'ptt_fatong.glb', maxBytes: 460800 },
 ];
 
 test('ProcThreeTree pilot GLBs exist, valid glTF header, and fit size budget', () => {
@@ -36,6 +38,11 @@ test('veg2.js wires ProcThreeTree pilot cleanly with ?ptt=0 rollback and runtime
   assert.match(src, /export function preloadPttSpecies/, 'preloadPttSpecies exported');
   assert.match(src, /export function pttGlbKit/, 'pttGlbKit exported');
   assert.match(src, /get\('ptt'\)\s*!==\s*'0'/, '?ptt=0 rollback supported');
+  assert.match(src, /PTT_IMP_CFG/, 'species-specific impostor sharpness config present');
+  assert.match(src, /skipFill:\s*true/, 'chuiliu far impostor skips puffball fill bloat');
+  assert.match(src, /_pttAssets\.has\('guohuai'\)/, 'guohuai wired in parkSlotBuilders and cityPool7');
+  assert.ok(!/xuesong\s*:\s*'models\/veg_ptt/.test(src), 'xuesong must stay on pyramidal trees6.js');
+  assert.match(src, /BIG_NEAR_CITY/, 'guohuai city pool uses BIG_NEAR_CITY');
   assert.ok(!src.includes('three/examples/jsm/'), 'no legacy JSM import in veg2.js');
   assert.ok(!src.includes('THREE.Clock'), 'no legacy Clock in veg2.js');
   const mainSrc = fs.readFileSync(MAIN, 'utf8');
