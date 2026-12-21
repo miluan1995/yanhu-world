@@ -3,6 +3,7 @@
 
 export function createTerrainOracle({ isShot = false } = {}) {
   const sources = new Map();   // id -> { priority, heightAt, bounds }
+  let orderedSources = [];
   const pads = new Map();      // id -> { heightAt }
   const decks = new Map();     // id -> (x, z, refY, groundY) => number | null
   const syncers = new Map();   // id -> (oracle) => void
@@ -14,6 +15,7 @@ export function createTerrainOracle({ isShot = false } = {}) {
   const registerSource = (id, { priority = 0, heightAt, bounds = null, excludeBounds = null } = {}) => {
     if (typeof heightAt !== 'function') return;
     sources.set(id, { priority, heightAt, bounds, excludeBounds });
+    orderedSources = [...sources.values()].sort((a, b) => b.priority - a.priority);
   };
 
   const registerPad = (id, heightAt) => {
@@ -35,10 +37,10 @@ export function createTerrainOracle({ isShot = false } = {}) {
 
   // Sample deterministic DEM/analytic ground without pads or surface raycast
   const sampleBase = (x, z) => {
-    const ordered = [...sources.values()].sort((a, b) => b.priority - a.priority);
     let baseH = null;
     let deckMax = null;
-    for (const s of ordered) {
+    for (let i = 0; i < orderedSources.length; i++) {
+      const s = orderedSources[i];
       if (!inBounds(s.bounds, x, z)) continue;
       if (s.excludeBounds && inBounds(s.excludeBounds, x, z)) continue;
       const h = s.heightAt(x, z);
