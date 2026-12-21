@@ -25,6 +25,7 @@ import { buildDecals } from './decals.js';
 import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from './merge.js';
 import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
 import { createTerrainOracle } from './core/terrain_oracle.js';
+import { buildSurfaceTriIndex } from './core/surface_index.js';
 import { SPOTS } from './core/spot_registry.js';
 import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
@@ -581,7 +582,7 @@ if (_parkVegProto && _parkVegMod) {
 if (_veg2) await _veg2.flushSaltmarsh(scene, camera, renderer).catch(e => console.warn('veg2 saltmarsh failed:', e));
 if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: n0Bounds, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...HIDDEN_BLDG_IDS, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto, veg2: _veg2, renderer });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
-if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
+if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, camera, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
 let s3campus = null;
 if (_WANT_S3) import('./modules/s3campus.js').then(m => { s3campus = m.initS3Campus({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('s3campus', e));
 let s4highrises = null;
@@ -1078,6 +1079,8 @@ _surfRay.layers.enable(6);
 const _surfOrigin = new THREE.Vector3();
 const _surfDown = new THREE.Vector3(0, -1, 0);
 const _surfBox = new THREE.Box3();
+const _surfIdxCache = new WeakMap();
+const _surfIdxOn = new URLSearchParams(location.search).get('surfidx') !== '0';
 let _surfMeshes = [];
 let _surfMeshesAt = 0;
 const _surfCache = new Map();
@@ -1085,8 +1088,8 @@ const surfaceGroundAtW = (x, z) => {
   const now = performance.now();
   const key = Math.round(x * 2) + ',' + Math.round(z * 2);
   const hit = _surfCache.get(key);
-  if (hit && now - hit.t < 250) return hit.y;
-  if (now - _surfMeshesAt > 1000) {
+  if (hit && now - hit.t < 1000) return hit.y;
+  if (now - _surfMeshesAt > 1500) {
     _surfMeshesAt = now;
     const list = [];
     scene.traverse(o => {
@@ -1095,28 +1098,46 @@ const surfaceGroundAtW = (x, z) => {
       const ck = o.userData?.cityKind || o.material?.userData?.cityKind || '';
       if (nm === 'dist-roads' || o.userData?.isRoadSurface || ck === 'road' || ck === 'walk' || nm === 'city_road' || nm === 'city_walk') {
         _surfBox.setFromObject(o);
-        list.push({ m: o, x0: _surfBox.min.x, x1: _surfBox.max.x, z0: _surfBox.min.z, z1: _surfBox.max.z });
+        let idxObj = null;
+        if (_surfIdxOn) {
+          const cached = _surfIdxCache.get(o.geometry);
+          if (cached && cached.mesh === o) idxObj = cached;
+          else {
+            idxObj = buildSurfaceTriIndex(o, 16);
+            if (idxObj) _surfIdxCache.set(o.geometry, idxObj);
+          }
+        }
+        list.push({ m: o, idx: idxObj, x0: _surfBox.min.x, x1: _surfBox.max.x, z0: _surfBox.min.z, z1: _surfBox.max.z });
       }
     });
     _surfMeshes = list;
   }
   let best = null;
   if (_surfMeshes.length) {
-    _surfOrigin.set(x, 240, z);
-    _surfRay.set(_surfOrigin, _surfDown);
-    _surfRay.far = 420;
-    for (let i = 0; i < _surfMeshes.length; i++) {
-      const e = _surfMeshes[i];
-      if (!e.m.visible || !e.m.parent) continue;
-      if (x < e.x0 || x > e.x1 || z < e.z0 || z > e.z1) continue;
-      const res = _surfRay.intersectObject(e.m, false);
-      if (res.length) {
-        const py = res[0].point.y;
-        if (Number.isFinite(py) && py >= -80 && py <= 180) best = best === null ? py : Math.max(best, py);
+    if (_surfIdxOn) {
+      for (let i = 0; i < _surfMeshes.length; i++) {
+        const e = _surfMeshes[i];
+        if (!e.m.visible || !e.m.parent || !e.idx) continue;
+        const py = e.idx.sample(x, z, -80, 180);
+        if (py !== null && (best === null || py > best)) best = py;
+      }
+    } else {
+      _surfOrigin.set(x, 240, z);
+      _surfRay.set(_surfOrigin, _surfDown);
+      _surfRay.far = 420;
+      for (let i = 0; i < _surfMeshes.length; i++) {
+        const e = _surfMeshes[i];
+        if (!e.m.visible || !e.m.parent) continue;
+        if (x < e.x0 || x > e.x1 || z < e.z0 || z > e.z1) continue;
+        const res = _surfRay.intersectObject(e.m, false);
+        if (res.length) {
+          const py = res[0].point.y;
+          if (Number.isFinite(py) && py >= -80 && py <= 180) best = best === null ? py : Math.max(best, py);
+        }
       }
     }
   }
-  if (_surfCache.size > 256) _surfCache.clear();
+  if (_surfCache.size > 2048) _surfCache.clear();
   _surfCache.set(key, { y: best, t: now });
   return best;
 };
@@ -1156,7 +1177,7 @@ window.__walkTest = (kind = 'walk', dist = 200) => {
 
 // det-veh-1 I1: the vehicle module (dynamic import → its own chunk, never fetched with veh off). &vehmount=1 = start on bike 0, &vehshot=prompt = stand beside it
 let mobilityNpc = null;
-if (VEH) import('./veh/interact.js').then(m => { veh = m.initVeh({ scene, pos, player, avatar, riderBike: ebike, ground: groundAtW, setMode, getMode: () => mode, getHeading: () => heading, setHeading: (h) => { heading = h; }, ctl, isMobile });
+if (VEH) import('./veh/interact.js').then(m => { veh = m.initVeh({ scene, pos, camera, player, avatar, riderBike: ebike, ground: groundAtW, setMode, getMode: () => mode, getHeading: () => heading, setHeading: (h) => { heading = h; }, ctl, isMobile });
   if (mobilityNpc?.hasBikeModel) veh.useRealisticKit?.(mobilityNpc);
   const q = new URLSearchParams(location.search); if (q.get('vehmount') === '1') veh.mountNow(0); else if (q.get('vehshot') === 'prompt') veh.standBy(0); }).catch(e => console.warn('veh init failed', e));
 if (_QPLAY.get('npc10b') !== '0') {

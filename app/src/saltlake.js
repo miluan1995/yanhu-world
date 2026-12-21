@@ -27,6 +27,11 @@ import { GR2, GR5, grassField, grassBench, coverageTexture, salineCanvas } from 
 import { hedgeStrip } from './modules/hedge3.js';   // det-hedge-3: ?hedge3=1 new clipped hedge (default off)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 
+export function shouldSkipPlanarMirror(camPos, slOutside, mirSkip = true) {
+  if (!mirSkip || !slOutside || !camPos) return false;
+  return camPos.z < 1100 && camPos.y < 80;
+}
+
 export async function fetchFloat32(url, { retries = 2, fetchFn = fetch, delayMs = 250 } = {}) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
@@ -1063,10 +1068,11 @@ async function build(scene, ctx) {
   // r6: with the clip-plane mirror the update must not run nested inside the main render (three's global clipping state is set
   // per render() call, a nested render leaves its plane active for the rest of the outer pass) → run it just before the first
   // top-level render of the main camera each frame
+  const MIR_SKIP = Q.get('mirskip') !== '0';
   if (Q.get('slm') === '0') U.uMir.value = 0;
-  else if (!MIRCLIP) wmesh.onBeforeRender = () => mirror.update();
+  else if (!MIRCLIP) wmesh.onBeforeRender = () => { if (!shouldSkipPlanarMirror(camera.position, !!window.__slOutside, MIR_SKIP)) mirror.update(); };
   else if (renderer.render) { const _rr = renderer.render.bind(renderer); let depth = 0;
-    renderer.render = (s, c) => { if (depth === 0 && c === camera && wmesh.visible) { depth++; try { mirror.update(); } finally { depth--; } }
+    renderer.render = (s, c) => { if (depth === 0 && c === camera && wmesh.visible && !shouldSkipPlanarMirror(camera.position, !!window.__slOutside, MIR_SKIP)) { depth++; try { mirror.update(); } finally { depth--; } }
       depth++; try { _rr(s, c); } finally { depth--; } }; }
   if (Q.get('slw') === '0') wmesh.visible = false;
   mirror.hide.push(wmesh); if (farLOD) { mirror.hide.push(...farLOD.fine); mirror.show.push(farLOD.mir); }

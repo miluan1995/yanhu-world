@@ -154,7 +154,38 @@ export function initVeh(o) {
       const show = !trans && (riding >= 0 || target >= 0);
       act.style.display = show ? 'flex' : 'none'; if (show) act.lastChild.textContent = riding >= 0 ? '下车' : '骑车';
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.style.display = 'none'; }
-      if ((ryT += dt) > 1) { ryT = 0; bikes.forEach((b, i) => { if (!b.rider) { const g = o.ground(b.x, b.z); if (Math.abs(g - b.y) > 0.01) { b.y = g; place(i); } } }); } },
+      const vehCullOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('vehcull') !== '0';
+      const refPos = o.camera?.position || o.pos;
+      let anyNearBike = !vehCullOn;
+      if (vehCullOn && parkedClones && api.parkedGroup && refPos) {
+        for (let i = 0; i < bikes.length; i++) {
+          const b = bikes[i], c = parkedClones[i];
+          if (!c) continue;
+          const d = Math.hypot(b.x - refPos.x, b.z - refPos.z);
+          const vis = riding === i || d <= 220;
+          if (c.visible !== vis) c.visible = vis;
+          if (vis) {
+            anyNearBike = true;
+            const sh = riding === i || d <= 80;
+            if (c.userData.__vehSh !== sh) {
+              c.userData.__vehSh = sh;
+              c.traverse((m) => { if (m.isMesh) m.castShadow = sh; });
+            }
+          }
+        }
+        api.parkedGroup.visible = anyNearBike;
+      }
+      if ((ryT += dt) > 1) {
+        ryT = 0;
+        if (!vehCullOn || anyNearBike) {
+          bikes.forEach((b, i) => {
+            if (b.rider) return;
+            if (vehCullOn && refPos && Math.hypot(b.x - refPos.x, b.z - refPos.z) > 220) return;
+            const g = o.ground(b.x, b.z);
+            if (Math.abs(g - b.y) > 0.01) { b.y = g; place(i); }
+          });
+        }
+      } },
     // review helpers (shots): stand beside bike i on its mount side facing it / mount instantly
     standBy(i = 0, dist = 1.2) { const b = bikes[i], p = sidePoint(b, dist); o.pos.set(p.x, o.ground(p.x, p.z), p.z); lp.copy(o.pos);
       const h = Math.atan2(b.x - p.x, b.z - p.z); o.setHeading(h); o.ctl.yaw = h + Math.PI + 0.55; o.ctl.pitch = 0.32; window.__snapCam = true; },
