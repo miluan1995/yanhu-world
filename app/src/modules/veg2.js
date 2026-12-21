@@ -33,7 +33,7 @@ export const PTT_SPECIES = {
   chuiliu: 'models/veg_ptt/ptt_chuiliu.glb',
 };
 const PTT_IMP_CFG = {
-  chuiliu: { coverageMips: undefined, bakeAt: 0.48, farAt: 0.52, skipFill: true },
+  chuiliu: { coverageMips: undefined, bakeAt: 0.50, farAt: 0.56, skipFill: true },
   guohuai: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
   fatong: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },
   yinxing: { coverageMips: 0.40, bakeAt: 0.44, farAt: 0.48, skipFill: false },

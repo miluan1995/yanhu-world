@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
-| main 上版本 | — |
-| 分支 / 提交 | feat/procthreetree-wave2 / a77577a |
+| 状态 | main 已上线 (`live_main`) |
+| main 上版本 | v1 |
+| 分支 / 提交 | main / a77577a |
 | 开关 | 默认开 (?ptt=0 回退程序化旧树) |
 | 面数 hi / lo | 6004 / ? |
 | draws | 2 |
@@ -17,7 +17,7 @@
 | 变体 | s, e, e, d, =, 7, 7, ,,  , s, p, r, e, a, d, =, 0, ., 4, 6, ,,  , c, o, m, p, o, u, n, d, -, l, e, a, f |
 | 研究 | https://github.com/SamG-Coder/ProcThreeTree |
 | 报告 | — |
-| 下一步 | 等用户审批决定合入或重调雪松 |
+| 下一步 | 已合入 main（PR #56） |
 
 ## 源文件
 - `app/public/models/veg_ptt/ptt_guohuai.glb` 
@@ -35,7 +35,7 @@
 - CREDITS.md · ProcThreeTree v2.20.0 MIT (seed=77, spread=0.46, compound-leaf), gltfpack -noq -c -kn
 
 ## 已知缺口
-- 等待用户目视审批后合入 main
+- —
 
 ## 历史
 | 版本 | 日期 | 提交 | 变化 |
