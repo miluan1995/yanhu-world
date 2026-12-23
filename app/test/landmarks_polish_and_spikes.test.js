@@ -111,3 +111,14 @@ test('citylandmarks.js and xiezhou.js wire Airport forecourt, Nanfeng/Airport up
   assert.match(xzSrc, /xz-guandi-night/);
   assert.match(xzSrc, /emissiveMap:\s*tex/);
 });
+
+test('saltlake.js wires warm night lighting for viewing platform, stele, and yizhan pavilion', () => {
+  const slSrc = read('app/src/saltlake.js');
+  assert.match(slSrc, /import\s*\{\s*addLampPool\s*\}\s*from\s*'\.\/modules\/lightpool\.js'/);
+  assert.match(slSrc, /SL_NIGHT\s*=\s*Q\.get\('slnight'\)\s*!==\s*'0'/);
+  assert.match(slSrc, /sl-plat-lanterns/);
+  assert.match(slSrc, /steleMat\.emissiveMap\s*=\s*steleMat\.map/);
+  assert.match(slSrc, /bodyMat\.emissiveMap\s*=\s*emTex/);
+  assert.match(slSrc, /platformNightMats/);
+  assert.match(slSrc, /window\.__yhNight/);
+});
