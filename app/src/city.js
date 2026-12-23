@@ -74,7 +74,8 @@ async function build(scene, { camera, base, mats, renderer = null }) {
         totalEmissiveRadiance += col * lit * uLod1Night * yhCwFade * 1.15;
       }`);
     } };
-    vcwMat.customProgramCacheKey = () => (LBF ? 'city-vcw-c8-bay-floor' : 'city-vcw-c6') + (L1W ? '-nwin' : ''); }
+    vcwMat.customProgramCacheKey = () => (LBF ? 'city-vcw-c8-bay-floor' : 'city-vcw-c6') + (L1W ? '-nwin' : '');
+    vcwMat.userData.hookKey = (LBF ? 'city-vcw-c8-bay-floor' : 'city-vcw-c6') + (L1W ? '-nwin' : ''); }
   // city-7 (v0.20) coarse band: tiles on LOD2 inside the view wedge within ?cband= m (air, default 3.6 km) / ?cbandg= m (camera
   // < 120 m up, 2.6 km) also show their band file (build_city.py band_box: every building LOD2 leaves out as an oriented box,
   // position + colour only, ~46 B/building) — the 2.2–3.6 km mid-ground no longer drops to the sparse LOD2 boxes. Flat
@@ -89,7 +90,8 @@ async function build(scene, { camera, base, mats, renderer = null }) {
         vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(nW.y), 0.5);
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
         diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
-    bandMat.customProgramCacheKey = () => 'city-band-c7'; }
+    bandMat.customProgramCacheKey = () => 'city-band-c7';
+    bandMat.userData.hookKey = 'city-band-c7'; }
   // city-5 seam: the north world's ground detail (CC0 plaster, 1 tile = 3 m, mean-preserving ×(d / 0.62) at 0.75, main.js) on
   // the city ground too, so the two grounds read the same up close where they meet; ?cseam=0 off
   let gDetail = null;
@@ -208,6 +210,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
     }
   };
   l2Mat.customProgramCacheKey = () => (L2WIN ? 'city-l2-win' : 'city-l2');
+  l2Mat.userData.hookKey = L2WIN ? 'city-l2-win' : 'city-l2';
   const l2Mesh = new THREE.Mesh(g2, l2Mat); l2Mesh.name = 'city-l2'; l2Mesh.receiveShadow = false; l2Mesh.castShadow = false; root.add(l2Mesh);
   window.__yhRegister?.(l2Mesh);
   // LOD0/LOD1 live on layer 5 only: the main camera (and its shadow pass) sees them, the planar mirror (layer 0) reflects LOD2
@@ -282,10 +285,10 @@ async function build(scene, { camera, base, mats, renderer = null }) {
     if (DBA > 0) for (const [, e, v] of order) { const f = e.t.files[2]; if (!f) continue;
       const db = CP && p.y < 120 ? DBG : DBA, bw = e.want === 2 && v && e.d < db;
       if (e.band) { e.band.visible = bw && e.cur === 2; if (e.d > db + T) { root.remove(e.band); e.band.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); e.band = null; } continue; }
-      if (bw && !e.bandLoading && inflight < MAXQ && settled) { e.bandLoading = true; inflight++;
+      if (bw && !e.bandLoading && inflight < MAXQ && settled) { e.bandLoading = true; inflight++; window.__cityBusy++;
         fetchGLB(f).then(g => { const s = g.scene; s.traverse(o => { o.layers.set(LAYER); if (o.isMesh) { o.material.dispose?.(); o.material = bandMat; o.castShadow = o.receiveShadow = false; o.name = 'city-band'; } });
           s.visible = false; root.add(s); e.band = s; clearGenericBoxes(s, undefined, THREE.Matrix4); window.__yhRegister?.(s); })
-          .catch(err => console.warn('city band', f, err)).finally(() => { e.bandLoading = false; inflight--; }); } }
+          .catch(err => console.warn('city band', f, err)).finally(() => { e.bandLoading = false; inflight--; window.__cityBusy--; }); } }
     const st = window.__cityStats.lod = [0, 0, 0]; for (const e of tiles.values()) st[e.cur]++;
     window.__cityStats.band = [...tiles.values()].filter(e => e.band && e.band.visible).length;
     if (CP) for (const e of tiles.values()) { const o = e.obj[0]; if (!o || !o.userData.cast) continue;
@@ -412,6 +415,7 @@ function streetKit(Q, v2mOf = () => null) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.44, 0.08), yel * on * wear); } }`); };
   road.userData.cityKind = 'city_road';
   road.userData.wetKind = 'asphalt';
+  road.userData.hookKey = 'city-road-st';
   // kerbs / sidewalks / plazas: vertex colour × 0.5 m paver joints (uv = metres) + mottling
   const walk = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   walk.onBeforeCompile = (sh) => { worldPos(sh);
@@ -422,6 +426,7 @@ function streetKit(Q, v2mOf = () => null) {
         float n = stN(p * 0.5) * 0.5 + h * 0.5; diffuseColor.rgb *= (0.86 + 0.24 * n) * (1.0 - 0.28 * j); }`); };
   walk.userData.cityKind = 'city_walk';
   walk.userData.wetKind = 'paving';
+  walk.userData.hookKey = 'city-walk-st';
   const water = new THREE.MeshStandardMaterial({ color: 0x2f4a4c, roughness: 0.1, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   water.userData.cityKind = 'city_water';
   // trees: one low-poly broadleaf (5-sided trunk + 20-face crown), flat shaded, vertex colours; instance scale / tint from COLOR_0

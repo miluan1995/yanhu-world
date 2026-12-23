@@ -20,6 +20,7 @@ import { softNormals } from './ring.js';   // city-8: same DSM-noise normal soft
 import { SPOTS } from './core/spot_registry.js';
 
 const Q = new URLSearchParams(location.search);
+const XZ_DETAIL = Q.get('xzdetail') !== '0';
 const xiezhouInitByScene = new WeakMap();
 const lin = (h) => new THREE.Color(h);
 // colours (sRGB numbers, all 【估】)
@@ -27,13 +28,283 @@ const lin = (h) => new THREE.Color(h);
 // olive-grey 琉璃 (春秋楼 lit eave #7a7a60, toned to albedo) instead of the v0.20 saturated green, column red #ad5058 lit → #9a3a36
 const C = { glaze: lin('#6b7457'), ridge: lin('#b58a32'), red: lin('#9a3a36'), redWall: lin('#93463a'), brick: lin('#8a8580'),
   stone: lin('#b9b3a7'), pave: lin('#a8a296'), cap: lin('#55595a'), dark: lin('#2e2a28'), wood: lin('#6e3a26'), cypress: lin('#3c4a34'),
-  glazeB: lin('#46664a') };
+  glazeB: lin('#46664a'), bronze: lin('#434c44') };
+
+function kindOfColor(col) {
+  if (col === C.pave) return 1;
+  if (col === C.glaze || col === C.glazeB) return 2;
+  if (col === C.ridge) return 3;
+  if (col === C.brick) return 4;
+  if (col === C.red || col === C.redWall || col === C.wood) return 5;
+  if (col === C.stone) return 6;
+  if (col === C.bronze) return 7;
+  return 0;
+}
 
 class Acc {   // vertex-colour triangles, non-indexed → computeVertexNormals gives face normals
-  constructor() { this.p = []; this.c = []; }
-  tri(a, b, c, col) { for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.c.push(col.r, col.g, col.b); } }
-  quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
-  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }   // 7g: real (per-triangle) normals — the GTAO normal pass read the normal-less flat geometry as fully occluded (black walls < 500 m); DoubleSide flips back faces
+  constructor() { this.p = []; this.c = []; this.k = []; }
+  tri(a, b, c, col, kind = null) {
+    const kk = kind === null ? kindOfColor(col) : kind;
+    for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.c.push(col.r, col.g, col.b); this.k.push(kk); }
+  }
+  quad(a, b, c, d, col, kind = null) { this.tri(a, b, c, col, kind); this.tri(a, c, d, col, kind); }
+  geo({ fixUpNormals = false } = {}) {
+    if (fixUpNormals) {
+      const p = this.p, c = this.c, k = this.k;
+      for (let i = 0; i + 8 < p.length; i += 9) {
+        const ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2];
+        const vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const len = Math.hypot(nx, ny, nz);
+        if (len > 1e-6 && Math.abs(ny) / len > 0.35 && ny < 0) {
+          for (let j = 0; j < 3; j++) {
+            const tp = p[i + 3 + j]; p[i + 3 + j] = p[i + 6 + j]; p[i + 6 + j] = tp;
+            const tc = c[i + 3 + j]; c[i + 3 + j] = c[i + 6 + j]; c[i + 6 + j] = tc;
+          }
+          const ki = i / 3;
+          const tk = k[ki + 1]; k[ki + 1] = k[ki + 2]; k[ki + 2] = tk;
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('aXzKind', new THREE.Float32BufferAttribute(this.k, 1));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return g;
+  }   // 7g: real (per-triangle) normals — the GTAO normal pass read the normal-less flat geometry as fully occluded (black walls < 500 m); DoubleSide flips back faces
+}
+
+const GUANDI_CEDARS = [
+  [-218, -16.5], [-218, 16.5], [-182, -16.5], [-182, 16.5],
+  [-142, -16.5], [-142, 16.5], [-108, -16.5], [-108, 16.5],
+  [-62, -16.5], [-62, 16.5], [-42, -20.5], [-42, 20.5],
+  [-24, -16.5], [-24, 16.5],
+];
+const GUANDI_SCHOLARS = [
+  [-196, -29.0], [-196, 29.0], [-154, -29.0], [-154, 29.0],
+  [-120, -29.0], [-120, 29.0], [-74, -29.0], [-74, 29.0],
+  [-48, -29.0], [-48, 29.0], [-12, -29.0], [-12, 29.0],
+];
+const GUANDI_GINKGOS = [
+  [-132, -36.0], [-132, 36.0], [-88, -36.0], [-88, 36.0],
+  [-56, -36.0], [-56, 36.0], [-16, -36.0], [-16, 36.0],
+];
+const GUANDI_SHRUBS = [
+  [-53, -10.2], [-53, 10.2], [-47, -10.2], [-47, 10.2],
+  [-114, -17.2], [-114, 17.2], [-102, -17.2], [-102, 17.2],
+  [-15, -10.5], [-15, 10.5], [-12, -10.5], [-12, 10.5],
+];
+
+function makeGuandiArchMaterial(Y, cx, cz, u) {
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.72,
+    metalness: 0.05,
+    side: THREE.DoubleSide,
+  });
+  mat.shadowSide = THREE.DoubleSide;
+  mat.userData.hookKey = 'xz-guandi-arch-v2';
+  const ux = u[0], uz = u[1];
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uXzBaseY = { value: Y };
+    sh.uniforms.uXzOrg = { value: new THREE.Vector2(cx, cz) };
+    sh.uniforms.uXzAxis = { value: new THREE.Vector2(ux, uz) };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aXzKind; varying vec3 vXzW; varying vec3 vXzN; varying float vXzKind; varying vec2 vXzAx; uniform vec2 uXzOrg; uniform vec2 uXzAxis;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvec4 xzWp = modelMatrix * vec4(transformed, 1.0); vXzW = xzWp.xyz; vXzN = normalize(mat3(modelMatrix) * objectNormal); vXzKind = aXzKind; vec2 xzRel = xzWp.xz - uXzOrg; vXzAx = vec2(dot(xzRel, uXzAxis), dot(xzRel, vec2(-uXzAxis.y, uXzAxis.x)));');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vXzW; varying vec3 vXzN; varying float vXzKind; varying vec2 vXzAx; uniform float uXzBaseY;
+float xzHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float xzNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(xzHash(i), xzHash(i + vec2(1.0, 0.0)), f.x), mix(xzHash(i + vec2(0.0, 1.0)), xzHash(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  float kind = floor(vXzKind + 0.5);
+  float hy = vXzW.y - uXzBaseY;
+  float nL = xzNoise(vXzW.xz * 0.22);
+  if (kind > 0.5 && kind < 1.5) {
+    // Bluestone courtyard slab running-bond joints (0.90 x 0.45 m)
+    float row = floor(vXzAx.x / 0.45);
+    vec2 uv = vec2((vXzAx.y + mod(row, 2.0) * 0.45) / 0.90, vXzAx.x / 0.45);
+    vec2 f = fract(uv), fw = max(fwidth(uv), vec2(0.002));
+    float fade = 1.0 - smoothstep(0.18, 0.55, max(fw.x, fw.y));
+    float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+    float joint = (1.0 - smoothstep(0.02, 0.075, edge)) * fade;
+    float tileVar = (xzHash(floor(uv)) - 0.5) * 0.14;
+    float dust = (nL - 0.5) * 0.10;
+    diffuseColor.rgb *= (1.0 + tileVar + dust) * (1.0 - 0.26 * joint);
+  } else if (kind > 1.5 && kind < 2.5) {
+    // Glazed olive-green roof tile ribs (0.26 m pitch) + overlapping courses (0.20 m vertical step)
+    vec2 t = normalize(vec2(-vXzN.z, vXzN.x) + 1e-5);
+    float wAlong = dot(vXzW.xz, t);
+    float ribPh = wAlong / 0.26;
+    float rib = 0.5 + 0.5 * sin(ribPh * 6.2831853);
+    float ribFade = 1.0 - smoothstep(0.28, 0.95, fwidth(ribPh));
+    float lap = fract(hy / 0.20);
+    float lapLine = (1.0 - smoothstep(0.0, 0.16, lap)) * (1.0 - smoothstep(0.25, 0.8, fwidth(hy / 0.20)));
+    diffuseColor.rgb *= mix(1.0, mix(0.76, 1.18, rib) * (1.0 - 0.16 * lapLine), ribFade);
+    diffuseColor.rgb *= (0.94 + 0.12 * nL);
+  } else if (kind > 2.5 && kind < 3.5) {
+    // Golden ridge blocks
+    float seg = fract((vXzAx.x + vXzAx.y) / 0.45);
+    float jt = (1.0 - smoothstep(0.02, 0.08, min(seg, 1.0 - seg))) * (1.0 - smoothstep(0.2, 0.7, fwidth((vXzAx.x + vXzAx.y) / 0.45)));
+    diffuseColor.rgb *= (1.06 - 0.24 * jt) * (0.95 + 0.10 * nL);
+  } else if (kind > 3.5 && kind < 4.5) {
+    // Shanxi grey brick masonry (0.26 x 0.075 m)
+    float row = floor(hy / 0.075);
+    vec2 t = normalize(vec2(-vXzN.z, vXzN.x) + 1e-5);
+    vec2 buv = vec2((dot(vXzW.xz, t) + mod(row, 2.0) * 0.13) / 0.26, hy / 0.075);
+    vec2 bf = fract(buv), bfw = max(fwidth(buv), vec2(0.002));
+    float bFade = 1.0 - smoothstep(0.25, 0.75, max(bfw.x, bfw.y));
+    float bEdge = min(min(bf.x, 1.0 - bf.x), min(bf.y, 1.0 - bf.y));
+    float mortar = (1.0 - smoothstep(0.03, 0.10, bEdge)) * bFade;
+    float damp = mix(0.76, 1.0, smoothstep(0.0, 1.4, hy));
+    diffuseColor.rgb *= damp * (1.0 + (xzHash(floor(buv)) - 0.5) * 0.14) * (1.0 - 0.22 * mortar);
+  } else if (kind > 4.5 && kind < 5.5) {
+    // Vermilion lacquer walls/timber + subtle frieze accent near eaves
+    float damp = mix(0.82, 1.0, smoothstep(0.0, 1.0, hy));
+    float grain = 0.96 + 0.08 * xzNoise(vec2(vXzAx.x + vXzAx.y, hy * 0.35) * 1.4);
+    float friezeBand = step(0.18, fract(hy * 0.165)) * (1.0 - step(0.28, fract(hy * 0.165))) * step(3.6, hy) * step(abs(vXzN.y), 0.35);
+    diffuseColor.rgb *= damp * grain;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.42, 0.38), friezeBand * 0.32);
+    float aoTop = mix(1.0, 0.80, smoothstep(4.8, 6.2, hy) * step(abs(vXzN.y), 0.35) * step(hy, 6.5));
+    diffuseColor.rgb *= aoTop;
+  } else if (kind > 5.5 && kind < 6.5) {
+    // Granite podiums, imperial path, balustrades & tree-pit curbs
+    float row = floor(hy / 0.35);
+    vec2 t = normalize(vec2(-vXzN.z, vXzN.x) + 1e-5);
+    vec2 suv = vec2((dot(vXzW.xz, t) + mod(row, 2.0) * 0.40) / 0.80, hy / 0.35);
+    vec2 sf = fract(suv), sfw = max(fwidth(suv), vec2(0.002));
+    float sFade = 1.0 - smoothstep(0.20, 0.65, max(sfw.x, sfw.y));
+    float sEdge = min(min(sf.x, 1.0 - sf.x), min(sf.y, 1.0 - sf.y));
+    float sJoint = (1.0 - smoothstep(0.02, 0.08, sEdge)) * sFade;
+    diffuseColor.rgb *= (0.94 + 0.12 * nL) * (1.0 - 0.18 * sJoint);
+  } else if (kind > 6.5 && kind < 7.5) {
+    // Patinated bronze censer
+    diffuseColor.rgb *= 0.88 + 0.24 * xzNoise(vXzW.xz * 2.5 + hy * 1.7);
+  }
+}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+{
+  float kind = floor(vXzKind + 0.5);
+  if (kind > 1.5 && kind < 2.5) roughnessFactor *= 0.45;
+  else if (kind > 2.5 && kind < 3.5) roughnessFactor = 0.38;
+  else if (kind > 6.5 && kind < 7.5) roughnessFactor = 0.38;
+}`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+{
+  float kind = floor(vXzKind + 0.5);
+  if (kind > 6.5 && kind < 7.5) metalnessFactor = 0.72;
+}`);
+  };
+  mat.customProgramCacheKey = () => 'xz-guandi-arch-v2';
+  return mat;
+}
+
+function balustradeRing(acc, P, L, W, baseY, postH = 1.05, skipSouthGap = 0) {
+  const hw = W / 2, hl = L / 2;
+  const addSpan = (ax, az, bx, bz) => {
+    const len = Math.hypot(bx - ax, bz - az);
+    const n = Math.max(1, Math.round(len / 2.6));
+    const dx = (bx - ax) / n, dz = (bz - az) / n;
+    for (let i = 0; i <= n; i++) {
+      const px = ax + dx * i, pz = az + dz * i;
+      box(acc, (a, b, y) => P(px + a, pz + b, y), 0.28, 0.28, baseY, baseY + postH, C.stone);
+      box(acc, (a, b, y) => P(px + a, pz + b, y), 0.34, 0.34, baseY + postH, baseY + postH + 0.14, C.stone);
+    }
+    const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+    const isX = Math.abs(bx - ax) >= Math.abs(bz - az);
+    const rL = isX ? Math.abs(bx - ax) : 0.16;
+    const rW = isX ? 0.16 : Math.abs(bz - az);
+    box(acc, (a, b, y) => P(mx + a, mz + b, y), rL, rW, baseY + 0.16, baseY + 0.58, C.stone);
+    box(acc, (a, b, y) => P(mx + a, mz + b, y), rL, rW, baseY + 0.78, baseY + 0.92, C.stone);
+  };
+  addSpan(-hl, -hw, hl, -hw);
+  addSpan(-hl, hw, hl, hw);
+  if (skipSouthGap > 0) {
+    addSpan(-hl, -hw, -hl, -skipSouthGap);
+    addSpan(-hl, skipSouthGap, -hl, hw);
+  } else {
+    addSpan(-hl, -hw, -hl, hw);
+  }
+}
+
+function bronzeCenser(acc, P, Y) {
+  // Tiered octagonal stone pedestal
+  box(acc, P, 3.2, 3.2, Y + 0.08, Y + 0.42, C.stone);
+  box(acc, P, 2.5, 2.5, Y + 0.42, Y + 0.74, C.stone);
+  // Tripod bronze legs + cauldron body + handles + double-eave lid
+  for (const [lx, lz] of [[-0.65, -0.52], [0.65, -0.52], [0, 0.68]]) {
+    box(acc, (a, b, y) => P(lx + a, lz + b, y), 0.28, 0.28, Y + 0.74, Y + 1.48, C.bronze);
+  }
+  box(acc, P, 1.75, 1.75, Y + 1.40, Y + 2.38, C.bronze);
+  box(acc, P, 1.98, 1.98, Y + 2.28, Y + 2.48, C.bronze);
+  for (const s of [-1, 1]) {
+    box(acc, (a, b, y) => P(a, s * 1.05 + b, y), 0.26, 0.36, Y + 1.85, Y + 2.68, C.bronze);
+  }
+  roof(acc, P, 2.35, 2.35, Y + 2.48, Y + 3.05, 0.6, C.bronze, C.ridge);
+  roof(acc, P, 1.45, 1.45, Y + 3.05, Y + 3.65, 0.8, C.bronze, C.ridge);
+  box(acc, P, 0.34, 0.34, Y + 3.60, Y + 4.10, C.ridge);
+}
+
+function addImperialPathAndCourtyardProps(acc, at, F, Fx, Y, includePits = true) {
+  // Raised carved stone Imperial Path (御道) along main axis, broken cleanly at hall podiums
+  for (const [d0, d1] of [[-230, -214], [-196, -177], [-153, -143], [-115, -110], [-74, -55], [-45, -15]]) {
+    const mid = (d0 + d1) * 0.5, len = d1 - d0;
+    box(acc, F(mid), len, 5.6, Y + 0.08, Y + 0.24, C.stone);
+    for (const s of [-1, 1]) box(acc, F(mid, s * 2.98), len, 0.36, Y + 0.08, Y + 0.28, C.stone);
+  }
+  // White-stone balustrades around 崇宁殿 moon terrace (d=-107, L=18, W=30) & 春秋楼 front terrace
+  balustradeRing(acc, F(-107), 18, 30, Y + 1.56, 1.02, 4.2);
+  balustradeRing(acc, F(-10), 12, 34, Y + 1.76, 1.02, 4.5);
+  // Two bronze tripod incense censers (青铜宝鼎香炉) on main axis
+  bronzeCenser(acc, Fx(-58), Y);
+  bronzeCenser(acc, Fx(-22), Y);
+  // Stone tree-pit curbs around all real 3D courtyard trees
+  if (includePits) {
+    for (const [d, b] of [...GUANDI_CEDARS, ...GUANDI_SCHOLARS, ...GUANDI_GINKGOS]) {
+      box(acc, Fx(d, b), 2.8, 2.8, Y + 0.06, Y + 0.36, C.stone);
+      box(acc, Fx(d, b), 2.2, 2.2, Y + 0.30, Y + 0.39, C.dark);
+    }
+  }
+}
+
+async function populateGuandiGrove(root, at, Y, renderer, camera, scene) {
+  if (!renderer || !camera) return;
+  try {
+    const { cityPool7, ballGroup } = await import('./modules/veg2.js');
+    const grove = new THREE.Group();
+    grove.name = 'xz-guandi-grove';
+    root.add(grove);
+    const makePts = (coords, seedBase) => coords.map(([d, b], i) => {
+      const [x, z] = at(d, b);
+      const s = 0.88 + (((i * 37 + seedBase) % 100) / 100) * 0.26;
+      return [x, Y + 0.34, z, ((i * 2.39996 + seedBase) % (Math.PI * 2)), s];
+    });
+    const speciesJobs = [
+      [6, GUANDI_CEDARS, 13.0, 11],   // ve.xuesong ancient cedars
+      [0, GUANDI_SCHOLARS, 11.5, 29], // ve.guohuai ancient scholar trees
+      [4, GUANDI_GINKGOS, 11.0, 47],  // ve.yinxing ancient ginkgos
+    ];
+    for (const [idx, coords, targetH, seed] of speciesJobs) {
+      const poolObj = cityPool7(idx, { renderer, camera, scene, targetH });
+      if (poolObj?.pool) {
+        const ref = poolObj.pool.cell(`xz-guandi-${idx}`, makePts(coords, seed), poolObj.scaleMul);
+        if (ref) grove.add(ref);
+      }
+    }
+    const shrubPts = GUANDI_SHRUBS.map(([d, b], i) => {
+      const [x, z] = at(d, b);
+      return [x, Y + 0.14, z, (i * 1.7) % (Math.PI * 2), 0.92 + (i % 3) * 0.12];
+    });
+    const shrubs = await ballGroup('daye_huangyang', shrubPts, camera, { mul: 1.0 });
+    if (shrubs) grove.add(shrubs);
+    window.__yhRegister?.(grove);
+  } catch (err) {
+    console.warn('xiezhou: grove populate skipped', err);
+  }
 }
 
 // local frame of one building: centre (x, z), axis u (unit, "length" direction), v = perpendicular; P(a, b, y) → world
@@ -118,7 +389,7 @@ function courtSurfaceY(d, b, Y) {
   return h;
 }
 
-function buildFallbackTemple(scene) {
+function buildFallbackTemple(scene, renderer = null, camera = null) {
   const cx = -13522.34, cz = 11464.51;
   const Y = (typeof window !== 'undefined' && window.__slFarHeightAt?.(cx, cz)) ?? -17.64;
   const u = [0, -1];
@@ -146,10 +417,15 @@ function buildFallbackTemple(scene) {
   paifang(acc, Fx(-50), 16, 10, Y);
   for (const s of [-1, 1]) hall(acc, Fx(-32, s * 26), { L: 10, W: 10, H: 17, base: Y, storeys: 2, eaves: 3, g: 0.45, cross: true });
   hall(acc, Fx(0), { L: 31, W: 23, H: 23.41, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
-  for (let d = -228; d <= 10; d += 14) for (const s of [-1, 1]) { if (Math.abs(d + 88) < 20 || Math.abs(d + 165) < 14) continue; const [x, z] = at(d, s * (40 + ((d * 7) % 5))); cypress(acc, x, Y, z, 13 + ((d * 13) % 5), 2.6); }
-  const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
-  m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao-fallback'; root.add(m);
+  if (XZ_DETAIL) addImperialPathAndCourtyardProps(acc, at, F, Fx, Y, !!(renderer && camera));
+  if (!XZ_DETAIL || !renderer || !camera) {
+    for (let d = -228; d <= 10; d += 14) for (const s of [-1, 1]) { if (Math.abs(d + 88) < 20 || Math.abs(d + 165) < 14) continue; const [x, z] = at(d, s * (40 + ((d * 7) % 5))); cypress(acc, x, Y, z, 13 + ((d * 13) % 5), 2.6); }
+  }
+  const archMat = XZ_DETAIL ? makeGuandiArchMaterial(Y, cx, cz - 140, u) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(acc.geo({ fixUpNormals: XZ_DETAIL }), archMat);
+  m.castShadow = m.receiveShadow = XZ_DETAIL; m.name = 'xz-guandimiao-fallback'; root.add(m);
   scene.add(root); window.__yhRegister?.(root);
+  if (XZ_DETAIL && renderer && camera) populateGuandiGrove(root, at, Y, renderer, camera, scene);
   if (typeof window !== 'undefined' && window.__slFarXZ) window.__slFarXZ.layers.set(7);
   const sp = at(SPOTS.guandi.courtAxisD, 0);
   window.__xzHeightAt = (x, z) => (Math.abs(x - cx) < 210 && Math.abs(z - (cz - 20)) < 210 ? courtSurfaceY((cz - 140) - z, x - cx, Y) : null);
@@ -191,8 +467,8 @@ async function initOnce(scene, { camera, base, renderer }) {
       if (!shouldForce && Math.hypot(Math.max(Math.abs(p.x - cx) - 1600, 0), Math.max(Math.abs(p.z - cz) - 1600, 0)) > R) return;
       window.__cityBusy = (window.__cityBusy || 0) + 1;
       try {
-        if (hasMeta) await build(scene, meta, B, renderer);
-        else buildFallbackTemple(scene);
+        if (hasMeta) await build(scene, meta, B, renderer, camera);
+        else buildFallbackTemple(scene, renderer, camera);
         done = true;
       } catch (e) {
         if (e?.retryable === true && attempts < 5) {
@@ -200,7 +476,7 @@ async function initOnce(scene, { camera, base, renderer }) {
           retryAt = Date.now() + Math.min(30000, 1000 * (2 ** (attempts - 1)));
           console.warn('xiezhou: retry scheduled', attempts, e);
         } else {
-          buildFallbackTemple(scene);
+          buildFallbackTemple(scene, renderer, camera);
           done = true;
           console.warn('xiezhou: using fallback temple', e);
         }
@@ -216,7 +492,7 @@ async function initOnce(scene, { camera, base, renderer }) {
   return { meta };
 }
 
-async function build(scene, meta, B, renderer) {
+async function build(scene, meta, B, renderer, camera = null) {
   const [Hb, bj] = await Promise.all([fetchArrayBuffer(B + meta.terrain.file), fetchJSON(B + 'buildings.json')]);
   const n = meta.terrain.n, st = meta.terrain.step, E = meta.extent;
   if (Hb.byteLength !== n * n * Float32Array.BYTES_PER_ELEMENT || !Array.isArray(bj?.b)) throw new Error('Invalid Xiezhou terrain/building payload');
@@ -281,6 +557,7 @@ async function build(scene, meta, B, renderer) {
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
         diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
     mat.customProgramCacheKey = () => 'xz-bld-c7';
+    mat.userData.hookKey = 'xz-bld-c7';
     const m = new THREE.Mesh(acc.geo(), mat); m.castShadow = m.receiveShadow = false; m.name = 'xz-town'; root.add(m); }   // no CSM: double-sided flat geometry self-shadowed to black (guandi2, 7e)
   // ---- 关帝庙 main axis ----
   const acc = new Acc(), at = (d, b = 0) => { const p = T(C0(d), b, 0); return [p[0], p[2]]; };
@@ -325,11 +602,16 @@ async function build(scene, meta, B, renderer) {
   // 春秋楼 (d 0): 7 × 6 bays, 2 storeys, 3 eaves 歇山, total height 23.41 m — city-8: the custodian's own figure (运城市解州关帝庙文物保护所,
   // guandimiao.com.cn/ybgm/show-142.html, same page as 崇宁殿 20.32 m); the round '33 m' of travel guides / '约30米' (Xinhua) dropped 【估 bays 4.4 / 3.8 m incl. the 回廊】
   hall(acc, Fx(0), { L: 31, W: 23, H: 23.41, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
+  if (XZ_DETAIL) addImperialPathAndCourtyardProps(acc, at, F, Fx, Y, !!(renderer && camera));
   // 松柏 along the courts 【估 positions】
-  for (let d = -228; d <= 10; d += 14) for (const s of [-1, 1]) { if (Math.abs(d + 88) < 20 || Math.abs(d + 165) < 14) continue; const [x, z] = at(d, s * (40 + ((d * 7) % 5))); cypress(acc, x, Y, z, 13 + ((d * 13) % 5), 2.6); }
-  { const g = acc.geo(), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
-    m.castShadow = m.receiveShadow = false; m.name = 'xz-guandimiao'; root.add(m); }
+  if (!XZ_DETAIL || !renderer || !camera) {
+    for (let d = -228; d <= 10; d += 14) for (const s of [-1, 1]) { if (Math.abs(d + 88) < 20 || Math.abs(d + 165) < 14) continue; const [x, z] = at(d, s * (40 + ((d * 7) % 5))); cypress(acc, x, Y, z, 13 + ((d * 13) % 5), 2.6); }
+  }
+  { const g = acc.geo({ fixUpNormals: XZ_DETAIL });
+    const m = new THREE.Mesh(g, XZ_DETAIL ? makeGuandiArchMaterial(Y, o.cx, o.cz, u) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
+    m.castShadow = m.receiveShadow = XZ_DETAIL; m.name = 'xz-guandimiao'; root.add(m); }
   scene.add(root); window.__yhRegister?.(root);
+  if (XZ_DETAIL && renderer && camera) await populateGuandiGrove(root, at, Y, renderer, camera, scene);
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
   const sp = at(SPOTS.guandi.courtAxisD, 0);
   window.__xzHeightAt = (x, z) => {
