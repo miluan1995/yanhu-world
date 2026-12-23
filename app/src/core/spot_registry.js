@@ -304,7 +304,38 @@ function collapseTriangle(idx, posAttr, isUnsignedPos, t, i0, i1, i2) {
   return 'pos';
 }
 
+function prepareZoneBounds(z) {
+  const rot = z.rot || 0;
+  z._cos = Math.cos(rot);
+  z._sin = Math.sin(rot);
+  if (z.poly && z.poly.length >= 3) {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < z.poly.length; i++) {
+      const px = z.poly[i][0], pz = z.poly[i][1];
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (pz < minZ) minZ = pz;
+      if (pz > maxZ) maxZ = pz;
+    }
+    if (z.r > 0) {
+      if (z.cx - z.r > minX) minX = z.cx - z.r;
+      if (z.cx + z.r < maxX) maxX = z.cx + z.r;
+      if (z.cz - z.r > minZ) minZ = z.cz - z.r;
+      if (z.cz + z.r < maxZ) maxZ = z.cz + z.r;
+    }
+    z._minX = minX; z._maxX = maxX; z._minZ = minZ; z._maxZ = maxZ;
+  } else if (z.hx > 0 && z.hz > 0) {
+    const ex = Math.abs(z._cos) * z.hx + Math.abs(z._sin) * z.hz;
+    const ez = Math.abs(z._sin) * z.hx + Math.abs(z._cos) * z.hz;
+    z._minX = z.cx - ex; z._maxX = z.cx + ex; z._minZ = z.cz - ez; z._maxZ = z.cz + ez;
+  } else {
+    z._minX = z.cx - z.r; z._maxX = z.cx + z.r; z._minZ = z.cz - z.r; z._maxZ = z.cz + z.r;
+  }
+}
+
 function zoneHitsCentroid(z, cx, cz) {
+  if (z._minX === undefined) prepareZoneBounds(z);
+  if (cx < z._minX || cx > z._maxX || cz < z._minZ || cz > z._maxZ) return false;
   const dx = cx - z.cx;
   const dz = cz - z.cz;
   if (z.poly && z.poly.length >= 3) {
@@ -312,9 +343,8 @@ function zoneHitsCentroid(z, cx, cz) {
     return pointInPoly2D(cx, cz, z.poly);
   }
   if (z.hx > 0 && z.hz > 0) {
-    const rot = z.rot || 0;
-    const c = Math.cos(rot);
-    const s = Math.sin(rot);
+    const c = z._cos;
+    const s = z._sin;
     const lx = dx * c - dz * s;
     const lz = dx * s + dz * c;
     return Math.abs(lx) < z.hx && Math.abs(lz) < z.hz;
@@ -322,9 +352,23 @@ function zoneHitsCentroid(z, cx, cz) {
   return Math.hypot(dx, dz) < z.r;
 }
 
+const _CLEAR_CELL = 64;
+const _CLEAR_INV = 1 / _CLEAR_CELL;
+function _clearCellKey(gx, gz) {
+  return ((gx + 32768) << 16) | ((gz + 32768) & 0xffff);
+}
+
 // Shared idempotent white-box suppression across district & city tiles
 export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor = null) {
   if (!scene || !zones.length) return 0;
+  const fastClear = (() => {
+    try {
+      return typeof location === 'undefined' || new URLSearchParams(location.search).get('fastclear') !== '0';
+    } catch {
+      return true;
+    }
+  })();
+  for (let i = 0; i < zones.length; i++) prepareZoneBounds(zones[i]);
   const M4 = Matrix4Ctor ? new Matrix4Ctor() : null;
   let clearedTris = 0;
   const parentGroups = new Map();
@@ -362,10 +406,86 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
         posAttr.array instanceof Uint32Array;
       o.updateMatrixWorld(true);
       const e = M4 ? M4.copy(o.matrixWorld).elements : o.matrixWorld.elements;
-      const toW = (vi) => {
-        const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
-        return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
-      };
+
+      let activeTodo = todo;
+      let uMinX = -Infinity, uMaxX = Infinity, uMinZ = -Infinity, uMaxZ = Infinity;
+      let cellGrid = null;
+      let largeZones = null;
+      if (fastClear) {
+        if (!g.boundingBox && typeof g.computeBoundingBox === 'function') g.computeBoundingBox();
+        const bb = g.boundingBox;
+        let mMinX = Infinity, mMaxX = -Infinity, mMinZ = Infinity, mMaxZ = -Infinity;
+        if (bb && Number.isFinite(bb.min.x) && Number.isFinite(bb.max.x)) {
+          const xs = [bb.min.x, bb.max.x];
+          const ys = [bb.min.y, bb.max.y];
+          const zs = [bb.min.z, bb.max.z];
+          for (let xi = 0; xi < 2; xi++) {
+            for (let yi = 0; yi < 2; yi++) {
+              for (let zi = 0; zi < 2; zi++) {
+                const wx = e[0] * xs[xi] + e[4] * ys[yi] + e[8] * zs[zi] + e[12];
+                const wz = e[2] * xs[xi] + e[6] * ys[yi] + e[10] * zs[zi] + e[14];
+                if (wx < mMinX) mMinX = wx;
+                if (wx > mMaxX) mMaxX = wx;
+                if (wz < mMinZ) mMinZ = wz;
+                if (wz > mMaxZ) mMaxZ = wz;
+              }
+            }
+          }
+          mMinX -= 1.0; mMaxX += 1.0; mMinZ -= 1.0; mMaxZ += 1.0;
+          activeTodo = [];
+          for (let k = 0; k < todo.length; k++) {
+            const z = todo[k];
+            if (z._maxX >= mMinX && z._minX <= mMaxX && z._maxZ >= mMinZ && z._minZ <= mMaxZ) {
+              activeTodo.push(z);
+            }
+          }
+          if (!activeTodo.length) continue;
+        }
+        uMinX = Infinity; uMaxX = -Infinity; uMinZ = Infinity; uMaxZ = -Infinity;
+        cellGrid = new Map();
+        largeZones = [];
+        for (let k = 0; k < activeTodo.length; k++) {
+          const z = activeTodo[k];
+          if (z._minX < uMinX) uMinX = z._minX;
+          if (z._maxX > uMaxX) uMaxX = z._maxX;
+          if (z._minZ < uMinZ) uMinZ = z._minZ;
+          if (z._maxZ > uMaxZ) uMaxZ = z._maxZ;
+          const gx0 = Math.floor(z._minX * _CLEAR_INV);
+          const gx1 = Math.floor(z._maxX * _CLEAR_INV);
+          const gz0 = Math.floor(z._minZ * _CLEAR_INV);
+          const gz1 = Math.floor(z._maxZ * _CLEAR_INV);
+          if ((gx1 - gx0 + 1) * (gz1 - gz0 + 1) > 256) {
+            largeZones.push(z);
+          } else {
+            for (let gx = gx0; gx <= gx1; gx++) {
+              for (let gz = gz0; gz <= gz1; gz++) {
+                const ck = _clearCellKey(gx, gz);
+                let bucket = cellGrid.get(ck);
+                if (!bucket) { bucket = []; cellGrid.set(ck, bucket); }
+                bucket.push(z);
+              }
+            }
+          }
+        }
+      }
+
+      const rawArr = posAttr.array;
+      const fastPos = fastClear
+        && !posAttr.isInterleavedBufferAttribute
+        && posAttr.itemSize === 3
+        && (rawArr instanceof Float32Array || rawArr instanceof Float64Array)
+        && e[4] === 0 && e[8] === 0 && e[2] === 0 && e[6] === 0;
+      const e0 = e[0], e10 = e[10], e12 = e[12], e14 = e[14];
+      const inv3 = 1 / 3;
+      const toW = fastPos
+        ? (vi) => {
+            const o3 = vi * 3;
+            return [rawArr[o3] * e0 + e12, rawArr[o3 + 2] * e10 + e14];
+          }
+        : (vi) => {
+            const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
+            return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
+          };
       const toW3 = (vi) => {
         const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
         return [
@@ -375,6 +495,7 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
         ];
       };
       const isL2Mesh = (o.name || '') === 'city-l2';
+      const allowWhole = !isL2Mesh;
       const st = { o, g, posAttr, idx, isUnsignedPos, toW, posChanged: false, idxChanged: false };
       meshStates.push(st);
 
@@ -390,6 +511,50 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
         const i1 = idx ? idx.getX(t + 1) : t + 1;
         const i2 = idx ? idx.getX(t + 2) : t + 2;
         if (i0 === i1 || i1 === i2 || i0 === i2) continue;
+        let cx, cz;
+        if (fastPos) {
+          const o0 = i0 * 3, o1 = i1 * 3, o2 = i2 * 3;
+          cx = ((rawArr[o0] + rawArr[o1] + rawArr[o2]) * inv3) * e0 + e12;
+          cz = ((rawArr[o0 + 2] + rawArr[o1 + 2] + rawArr[o2 + 2]) * inv3) * e10 + e14;
+        } else {
+          const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
+          cx = (p0[0] + p1[0] + p2[0]) / 3;
+          cz = (p0[1] + p1[1] + p2[1]) / 3;
+        }
+        if (fastClear && (cx < uMinX || cx > uMaxX || cz < uMinZ || cz > uMaxZ)) continue;
+        let hitWhole = false;
+        let hitPerTri = false;
+        if (fastClear) {
+          const bucket = cellGrid.get(_clearCellKey(Math.floor(cx * _CLEAR_INV), Math.floor(cz * _CLEAR_INV)));
+          if (bucket) {
+            for (let k = 0; k < bucket.length; k++) {
+              const z = bucket[k];
+              if (!zoneHitsCentroid(z, cx, cz)) continue;
+              if (z.wholeBuilding && allowWhole) hitWhole = true;
+              else { hitPerTri = true; break; }
+            }
+          }
+          if (!hitPerTri && largeZones.length) {
+            for (let k = 0; k < largeZones.length; k++) {
+              const z = largeZones[k];
+              if (!zoneHitsCentroid(z, cx, cz)) continue;
+              if (z.wholeBuilding && allowWhole) hitWhole = true;
+              else { hitPerTri = true; break; }
+            }
+          }
+        } else {
+          for (let k = 0; k < activeTodo.length; k++) {
+            const z = activeTodo[k];
+            if (!zoneHitsCentroid(z, cx, cz)) continue;
+            if (z.wholeBuilding && allowWhole) {
+              hitWhole = true;
+            } else {
+              hitPerTri = true;
+              break;
+            }
+          }
+        }
+        if (!hitPerTri && !hitWhole) continue;
         // city-l2 merges both 50 m LOD2 terrain triangles and building boxes into one mesh;
         // never collapse large flat horizontal terrain triangles (prevents sky holes under S4/outer clear zones).
         if (isL2Mesh) {
@@ -406,22 +571,6 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
               Math.hypot(vx, vz)
             );
             if (absNy > 0.7 && maxEdgeXZ > 36.0) continue;
-          }
-        }
-        const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
-        const cx = (p0[0] + p1[0] + p2[0]) / 3;
-        const cz = (p0[1] + p1[1] + p2[1]) / 3;
-        const allowWhole = (o.name || '') !== 'city-l2';
-        let hitWhole = false;
-        let hitPerTri = false;
-        for (let k = 0; k < todo.length; k++) {
-          const z = todo[k];
-          if (!zoneHitsCentroid(z, cx, cz)) continue;
-          if (z.wholeBuilding && allowWhole) {
-            hitWhole = true;
-          } else {
-            hitPerTri = true;
-            break;
           }
         }
         if (hitPerTri) {

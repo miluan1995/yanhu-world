@@ -402,30 +402,57 @@ export class Lighting {
       comp.addPass(new RenderPass(scene, camera));
       if (quality !== 'low') {
         const ao = this.gtao = new GTAOPass(scene, camera, size.x, size.y);
+        const gtaoFix = QS.get('gtaofix') !== '0';
         ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 12 });
         ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
+        if (gtaoFix) {
+          const origRenderOverride = ao._renderOverride.bind(ao);
+          ao._renderOverride = function (rnd, overrideMat, renderTarget, clearColor, clearAlpha) {
+            const prevSmAuto = rnd.shadowMap.autoUpdate;
+            const prevMwAuto = this.scene.matrixWorldAutoUpdate;
+            rnd.shadowMap.autoUpdate = false;
+            this.scene.matrixWorldAutoUpdate = false;
+            if (typeof window !== 'undefined') window.__yhGtaoPrepass = true;
+            try {
+              origRenderOverride(rnd, overrideMat, renderTarget, clearColor, clearAlpha);
+            } finally {
+              if (typeof window !== 'undefined') window.__yhGtaoPrepass = false;
+              this.scene.matrixWorldAutoUpdate = prevMwAuto;
+              rnd.shadowMap.autoUpdate = prevSmAuto;
+            }
+          };
+        }
         // atmo-grade-1: meshes flagged userData.noAO (the ground-mist sheets: position-only, transparent) stay out of the AO
         // normal/depth prepass — run x_* showed the sheets' missing normals turned AO to ≈0 over all near water (×0.15)
         { const pv = ao._overrideVisibility.bind(ao), useNoAoCache = QS.get('noaocache') !== '0';
           let noAoList = [], noAoTick = 0, noAoChildren = -1;
           const isAncVis = (o) => { let p = o.parent; while (p) { if (!p.visible) return false; p = p.parent; } return true; };
-          ao._overrideVisibility = function () { pv(); const cache = this._visibilityCache;
+          ao._overrideVisibility = function () {
+            const cache = this._visibilityCache;
             if (!useNoAoCache) {
+              pv();
               this.scene.traverse(o => { if (o.visible && o.userData.noAO) { o.visible = false; cache.push(o); } });
               return;
             }
+            if (!gtaoFix) pv();
             if (this.scene.children.length !== noAoChildren || (noAoTick++ % 30) === 0) {
               noAoList = [];
-              this.scene.traverse(o => { if (o.userData.noAO) noAoList.push(o); });
+              this.scene.traverse(o => {
+                const hideInAo = gtaoFix
+                  ? (o.isPoints || o.isLine || o.isLine2 || o.userData.noAO)
+                  : o.userData.noAO;
+                if (hideInAo) noAoList.push(o);
+              });
               noAoChildren = this.scene.children.length;
               noAoTick = 0;
             }
             for (let i = 0; i < noAoList.length; i++) {
               const o = noAoList[i];
-              if (o.parent && o.visible && o.userData.noAO && isAncVis(o)) { o.visible = false; cache.push(o); }
+              if (o.parent && o.visible && isAncVis(o)) { o.visible = false; cache.push(o); }
             } }; }
 
-        ao.output = GTAOPass.OUTPUT.Diffuse;   // pass 2: GTAO only produces the AO texture; AOComposite applies it
+        ao.output = gtaoFix ? GTAOPass.OUTPUT.Off : GTAOPass.OUTPUT.Diffuse;   // pass 2: GTAO only produces the AO texture; AOComposite applies it
+        if (gtaoFix) ao.needsSwap = false;
         comp.addPass(ao);
         const ac = this.aoComp = new ShaderPass(AOComposite);
         ac.uniforms.tAO.value = ao.gtaoMap; ac.uniforms.tDepth.value = ao.depthTexture; ac.uniforms.showAO.value = VIEW === 'ao' ? 1 : 0;
@@ -617,7 +644,10 @@ export class Lighting {
     // sat .25 → .16) and at dusk it washed out the warm light (sat .23 → .14), so its strength follows the camera into the
     // salt-lake band (z 1300 → 2000 m, the 池神庙 north shore → the brine) and daylight (sun 3° → 20°). ?agamt= forces it.
     if (this.agrade) { const q = QS.get('agamt');
-      this.agrade.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20); }
+      this.agrade.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20);
+      const agOn = this.agrade.uniforms.amt.value > 0;
+      if (QS.get('gtaofix') !== '0') this.agrade.enabled = agOn;
+      if (typeof window !== 'undefined') window.__yhAgradeOn = agOn; }
     if (this.sky2) {   // sky-1: zone × daylight weight (same as AtmoGrade) unless ?s2amt
       const w = S2K.amt !== null ? S2K.amt : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20);
       this.sky2.update(this.camera, wx, vis, sunDir, el, lum(t.sun) * K, w, this.su.skyMax.value);
