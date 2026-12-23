@@ -14,6 +14,17 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sampleFootprintMinY, computeSlopePose } from './terrain_snap.js';
 import { clusterSignalIntersections, evalSignalState, buildBusRoute, stepBusVehicle, stepTaxiVehicle } from './transit_sim.js';
+import { mergeGroupByMaterial } from '../core/mesh_batch.js';
+
+export const BGRADE_DYNAMIC_KEEP = /^(SignBoard_[LR]|SignFace_(Left|Right)|Lamp_(Countdown|Red|Green)|Lens_(Top28|MidRed|BotGrn))$/;
+
+export function batchFurnitureProto(relPath, sceneRoot, { enabled = true } = {}) {
+  if (!enabled || !sceneRoot || !String(relPath || '').startsWith('models/furniture/')) {
+    return { skipped: true, beforeMeshes: 0, afterMeshes: 0, mergedGroups: 0 };
+  }
+  const stats = mergeGroupByMaterial(sceneRoot, { THREE, keepNames: BGRADE_DYNAMIC_KEEP });
+  return { skipped: false, ...stats };
+}
 
 const CELL = 500;
 
@@ -306,6 +317,8 @@ export function initBGradeInteract({
   scene, pos, player, camera = null, heightAt, groundAt, roads = [], pushOut = null, getBounds = null, canInteract = null, base = './', s3Transit = false,
 }) {
   const _bgCullOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('bgcull') !== '0';
+  const _bgOptOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('bgopt') !== '0';
+  const protoBatchStats = {};
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group();
   root.name = 'BGradeInteractRoot';
@@ -330,6 +343,12 @@ export function initBGradeInteract({
       loader.load(
         modelBase + relPath,
         (gltf) => {
+          gltf.scene.updateMatrixWorld(true);
+          const batchRes = batchFurnitureProto(relPath, gltf.scene, { enabled: _bgOptOn });
+          if (!batchRes.skipped) {
+            protoBatchStats[relPath] = batchRes;
+            if (typeof window !== 'undefined') window.__bgradeBatchStats = { ...protoBatchStats };
+          }
           gltf.scene.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(gltf.scene);
           const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
@@ -979,6 +998,7 @@ export function initBGradeInteract({
       lamps: activeLamps.size,
       enterableVehicles: enterableVehicles.size,
       staticFleet: activeStaticVehs.size,
+      batchedProtos: Object.keys(protoBatchStats).length,
     };
   }
 

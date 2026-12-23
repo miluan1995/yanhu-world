@@ -877,6 +877,28 @@ export async function initParkBiome(scene, {
       ['ve.baila', 4], ['ve.nvzhen_tree', 4], ['ve.yinxing', 3],
       ['ve.hongye_shinan', 10], ['ve.jinsen_nvzhen', 10],
     ], inYuxiangExcl, { minScale: 0.82, maxScale: 1.08 });
+    // 黄金水岸 (v10c00) 前景草坪走廊补绿
+    const inHuangjinExcl = (x, z) => (
+      (Math.abs(x - 2288.8) < 38.5 && Math.abs(z + 6064.5) < 31.0) || // Bldg_130
+      (Math.abs(x - 2269.0) < 37.5 && Math.abs(z + 6101.8) < 29.5) || // Bldg_131
+      (Math.abs(x - 2333.0) < 39.0 && Math.abs(z + 6148.0) < 29.5) || // Bldg_132
+      (Math.abs(x - 2228.9) < 11.5 && Math.abs(z + 6151.4) < 11.0)    // Bldg_133
+    );
+    scatterSafe(2234, -6126, 20, 18, [
+      ['ve.baila', 4], ['ve.yinxing', 4], ['ve.nvzhen_tree', 4], ['ve.guohuai', 3],
+      ['ve.hongye_shinan', 12], ['ve.jinsen_nvzhen', 12],
+    ], inHuangjinExcl, { minScale: 0.80, maxScale: 1.08 });
+    // 五洲观澜 (v10c02) 中庭广场边缘补绿
+    const inWuzhouExcl = (x, z) => (
+      (Math.abs(x + 2275.1) < 19.0 && Math.abs(z + 5799.2) < 16.0) || // Bldg_031
+      (Math.abs(x + 2283.3) < 19.5 && Math.abs(z + 5821.8) < 20.0) || // Bldg_034
+      (Math.abs(x + 2216.2) < 22.0 && Math.abs(z + 5755.4) < 19.0) || // Bldg_045
+      (Math.abs(x + 2174.7) < 10.0 && Math.abs(z + 5837.2) < 14.0)    // Bldg_047
+    );
+    scatterSafe(-2236, -5814, 18, 16, [
+      ['ve.yinxing', 4], ['ve.baila', 4], ['ve.nvzhen_tree', 4],
+      ['ve.hongye_shinan', 10], ['ve.jinsen_nvzhen', 10],
+    ], inWuzhouExcl, { minScale: 0.80, maxScale: 1.06 });
   }
 
   // 4) 盐湖生态生境：清空西侧天空之镜深水漂浮水草，只沿东侧 1:1.5 块石/植被护坡水岸线与远岸未淹没泥堤精准种植
