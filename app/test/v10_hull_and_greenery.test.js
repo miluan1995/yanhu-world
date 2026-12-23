@@ -5,6 +5,7 @@ import path from 'node:path';
 import * as THREE from 'three';
 import { computeCommunityInnerHull, pointInPoly2D } from '../src/core/v10_hull.js';
 import { registerClearZones, clearGenericBoxes } from '../src/core/spot_registry.js';
+import { batchFurnitureProto, BGRADE_DYNAMIC_KEEP } from '../src/modules/bgrade_interact.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
@@ -71,4 +72,85 @@ test('v10estates.js and parkveg.js wire inner-hull cleanup and new estate greene
   const pvSrc = fs.readFileSync(path.join(ROOT, 'app/src/modules/parkveg.js'), 'utf8');
   assert.match(pvSrc, /inHuangjinExcl/);
   assert.match(pvSrc, /inWuzhouExcl/);
+});
+
+test('batchFurnitureProto merges static garden-lamp meshes while preserving bounds', () => {
+  const grp = new THREE.Group();
+  const matA = new THREE.MeshStandardMaterial({ color: 0x333333, name: 'AntiqueBronze' });
+  const matB = new THREE.MeshStandardMaterial({ color: 0xffeedd, name: 'LampBulb' });
+  for (let i = 0; i < 20; i++) {
+    const geo = new THREE.BoxGeometry(0.2, 0.3, 0.2);
+    const mesh = new THREE.Mesh(geo, i < 16 ? matA : matB);
+    mesh.name = i < 16 ? `Part_${i}` : `Bulb_${i}`;
+    mesh.position.set(i * 0.1, i * 0.15, 0);
+    grp.add(mesh);
+  }
+  const beforeBox = new THREE.Box3().setFromObject(grp);
+  const res = batchFurnitureProto('models/furniture/fu_lamp_garden_yuncheng_pbr_clean.glb', grp, { enabled: true });
+  const afterBox = new THREE.Box3().setFromObject(grp);
+  assert.equal(res.skipped, false);
+  assert.equal(res.beforeMeshes, 20);
+  assert.equal(res.afterMeshes, 2);
+  assert.equal(res.mergedGroups, 2);
+  assert.ok(beforeBox.min.distanceTo(afterBox.min) < 1e-4, 'min bound preserved');
+  assert.ok(beforeBox.max.distanceTo(afterBox.max) < 1e-4, 'max bound preserved');
+});
+
+test('batchFurnitureProto preserves dynamic gantry and signal nodes by exact name', () => {
+  const gantry = new THREE.Group();
+  const steelMat = new THREE.MeshStandardMaterial({ name: 'GalvanizedSteel' });
+  const signMat = new THREE.MeshStandardMaterial({ name: 'SignFace' });
+  for (let i = 0; i < 6; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), steelMat);
+    m.name = `Bolt_${i}`;
+    gantry.add(m);
+  }
+  for (const name of ['SignFace_Left', 'SignFace_Right']) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 0.05), signMat);
+    m.name = name;
+    assert.ok(BGRADE_DYNAMIC_KEEP.test(name), `keep regex matches ${name}`);
+    gantry.add(m);
+  }
+  const gRes = batchFurnitureProto('models/furniture/fu_sign_gantry_rig.glb', gantry, { enabled: true });
+  assert.equal(gRes.skipped, false);
+  assert.equal(gRes.beforeMeshes, 6);
+  assert.equal(gRes.afterMeshes, 1);
+  assert.ok(gantry.getObjectByName('SignFace_Left'), 'SignFace_Left preserved');
+  assert.ok(gantry.getObjectByName('SignFace_Right'), 'SignFace_Right preserved');
+
+  const sig = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ name: 'SigSteel' });
+  const ledMat = new THREE.MeshStandardMaterial({ name: 'LED' });
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), bodyMat);
+    m.name = `SigPart_${i}`;
+    sig.add(m);
+  }
+  for (const name of ['Lens_Top28', 'Lens_MidRed', 'Lens_BotGrn']) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), ledMat);
+    m.name = name;
+    assert.ok(BGRADE_DYNAMIC_KEEP.test(name), `keep regex matches ${name}`);
+    sig.add(m);
+  }
+  const sRes = batchFurnitureProto('models/furniture/fu_signal_ped_rig.glb', sig, { enabled: true });
+  assert.equal(sRes.skipped, false);
+  assert.equal(sRes.beforeMeshes, 5);
+  assert.equal(sRes.afterMeshes, 1);
+  for (const name of ['Lens_Top28', 'Lens_MidRed', 'Lens_BotGrn']) {
+    assert.ok(sig.getObjectByName(name), `${name} preserved`);
+  }
+});
+
+test('batchFurnitureProto skips vehicles, respects enabled=false, and bgrade_interact.js wires bgopt', () => {
+  const veh = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial();
+  veh.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat));
+  veh.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat));
+  assert.equal(batchFurnitureProto('models/vehicles/veh_bus_dayun_b_grade.glb', veh, { enabled: true }).skipped, true);
+  assert.equal(batchFurnitureProto('models/furniture/fu_bin_yuncheng_pbr_clean.glb', veh, { enabled: false }).skipped, true);
+
+  const src = fs.readFileSync(path.join(ROOT, 'app/src/modules/bgrade_interact.js'), 'utf8');
+  assert.match(src, /mergeGroupByMaterial/);
+  assert.match(src, /batchFurnitureProto/);
+  assert.match(src, /bgopt/);
 });
