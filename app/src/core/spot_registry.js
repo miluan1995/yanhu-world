@@ -1,5 +1,6 @@
 // core/spot_registry.js — Declarative Single Source of Truth for all 16 Yuncheng teleport spots,
 // forecourt pads, and generic white-box clearance zones.
+import { pointInPoly2D } from './v10_hull.js';
 
 export const SPOTS = {
   zhonglou: {
@@ -259,7 +260,8 @@ export function registerClearZones(zones = []) {
     if (!z || !z.id || seen.has(z.id)) continue;
     const hasObb = Number.isFinite(z.hx) && z.hx > 0 && Number.isFinite(z.hz) && z.hz > 0;
     const hasCircle = Number.isFinite(z.r) && z.r > 0;
-    if (!Number.isFinite(z.cx) || !Number.isFinite(z.cz) || (!hasObb && !hasCircle)) continue;
+    const hasPoly = Array.isArray(z.poly) && z.poly.length >= 3;
+    if (!Number.isFinite(z.cx) || !Number.isFinite(z.cz) || (!hasObb && !hasCircle && !hasPoly)) continue;
     seen.add(z.id);
     const entry = { id: z.id, kind: z.kind || 'city', cx: z.cx, cz: z.cz, r: hasCircle ? z.r : 0 };
     if (hasObb) {
@@ -267,6 +269,7 @@ export function registerClearZones(zones = []) {
       entry.hz = z.hz;
       entry.rot = Number.isFinite(z.rot) ? z.rot : 0;
     }
+    if (hasPoly) entry.poly = z.poly;
     if (z.wholeBuilding) entry.wholeBuilding = true;
     EXTRA_CLEAR_ZONES.push(entry);
     added++;
@@ -304,6 +307,10 @@ function collapseTriangle(idx, posAttr, isUnsignedPos, t, i0, i1, i2) {
 function zoneHitsCentroid(z, cx, cz) {
   const dx = cx - z.cx;
   const dz = cz - z.cz;
+  if (z.poly && z.poly.length >= 3) {
+    if (z.r > 0 && dx * dx + dz * dz > z.r * z.r) return false;
+    return pointInPoly2D(cx, cz, z.poly);
+  }
   if (z.hx > 0 && z.hz > 0) {
     const rot = z.rot || 0;
     const c = Math.cos(rot);

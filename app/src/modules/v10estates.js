@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { registerClearZones, clearGenericBoxes, getAllClearZones } from '../core/spot_registry.js';
 import { initV10Courtyards } from './v10courtyard.js';
 import { mergeCommunityLod, syncMergedLodHeights } from '../core/mesh_batch.js';
+import { computeCommunityInnerHull } from '../core/v10_hull.js';
 
 const V10_OPT = (() => {
   try {
@@ -35,6 +36,7 @@ const NIGHT_EMISSIVE_MAX = 2.4;
 // Verified legacy city_p boxes poking inside V10 courtyard lawns (clearGenericBoxes never touches V10EstatesRoot)
 const V10_COURTYARD_CLEAR_ZONES = [
   { id: 'v10c01_courtyard_box', commId: 'v10c01', cx: -278, cz: -4828, hx: 52, hz: 46 },
+  { id: 'v10c02_courtyard_box', commId: 'v10c02', cx: -2225, cz: -5818, hx: 52, hz: 44 },
   { id: 'v10c03_courtyard_box', commId: 'v10c03', cx: 1820, cz: -3363, hx: 72, hz: 56 },
 ];
 
@@ -348,6 +350,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
           if (c20Zones) c20Zones.push(z);
         }
       }
+      let hullCount = 0;
       if (V10_YARD_CLEAR_ON) {
         for (const cz of V10_COURTYARD_CLEAR_ZONES) {
           const cCity = { id: `${cz.id}_city`, kind: 'city', cx: cz.cx, cz: cz.cz, hx: cz.hx, hz: cz.hz, rot: 0, wholeBuilding: true };
@@ -356,7 +359,19 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
           const list = commClearZones.get(cz.commId);
           if (list) list.push(cCity, cDist);
         }
+        // Systematic all-53 communities inset inner-hull cleanup: clears stray legacy boxes trapped inside estate courtyards
+        for (const comm of pack.communities) {
+          const hull = computeCommunityInnerHull(comm, 2.0);
+          if (!hull) continue;
+          const hCity = { id: `v10_hull_city_${comm.id}`, kind: 'city', ...hull, wholeBuilding: true };
+          const hDist = { id: `v10_hull_dist_${comm.id}`, kind: 'dist', ...hull, wholeBuilding: true };
+          clearZones.push(hCity, hDist);
+          const list = commClearZones.get(comm.id);
+          if (list) list.push(hCity, hDist);
+          hullCount++;
+        }
       }
+      if (typeof window !== 'undefined') window.__v10HullCount = hullCount;
       if (clearZones.length) {
         registerClearZones(clearZones);
         clearGenericBoxes(scene, clearZones, THREE.Matrix4);
