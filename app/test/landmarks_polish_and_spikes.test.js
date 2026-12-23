@@ -104,6 +104,9 @@ test('citylandmarks.js and xiezhou.js wire Airport forecourt, Nanfeng/Airport up
 
   const xzSrc = read('app/src/xiezhou.js');
   assert.match(xzSrc, /import\s*\{\s*addLampPool\s*\}\s*from\s*'\.\/modules\/lightpool\.js'/);
+  assert.match(xzSrc, /import\s*\{\s*mergeGroupByMaterial\s*\}\s*from\s*'\.\/core\/mesh_batch\.js'/);
+  assert.match(xzSrc, /mergeGroupByMaterial\(grp,\s*\{\s*THREE\s*\}\)/);
+  assert.match(xzSrc, /0xdc1e0c/);
   assert.match(xzSrc, /mountGuandiNightLighting/);
   assert.match(xzSrc, /xz-guandi-night/);
   assert.match(xzSrc, /emissiveMap:\s*tex/);

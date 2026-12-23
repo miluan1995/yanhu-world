@@ -19,6 +19,7 @@ import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
 import { SPOTS } from './core/spot_registry.js';
 import { addLampPool } from './modules/lightpool.js';
+import { mergeGroupByMaterial } from './core/mesh_batch.js';
 
 const Q = new URLSearchParams(location.search);
 const XZ_DETAIL = Q.get('xzdetail') !== '0';
@@ -370,6 +371,7 @@ function mountGuandiPlaques(root, at, u, Y) {
     holder.add(frm, face);
     grp.add(holder);
   }
+  mergeGroupByMaterial(grp, { THREE });
   root.add(grp);
   return plaqueMats;
 }
@@ -381,8 +383,8 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = []) {
   const lanternWoodMat = new THREE.MeshStandardMaterial({ color: 0x2a1812, roughness: 0.62 });
   const lanternGoldMat = new THREE.MeshStandardMaterial({ color: 0xc89a3c, roughness: 0.38, metalness: 0.55 });
   const lanternSilkMat = new THREE.MeshStandardMaterial({
-    color: 0xb82818,
-    emissive: new THREE.Color(0xff521a),
+    color: 0xa61c14,
+    emissive: new THREE.Color(0xdc1e0c),
     emissiveIntensity: 0,
     roughness: 0.45,
   });
@@ -404,7 +406,7 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = []) {
     base.position.y = -0.38;
     const finial = new THREE.Mesh(finialGeo, lanternGoldMat);
     finial.position.y = 0.52;
-    const tassel = new THREE.Mesh(tasselGeo, lanternSilkMat);
+    const tassel = new THREE.Mesh(tasselGeo, postRedMat);
     tassel.position.y = -0.60;
     lg.add(body, cap, base, finial, tassel);
     if (scale !== 1.0) lg.scale.setScalar(scale);
@@ -477,6 +479,9 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = []) {
     addLampPool(wx, Y + 0.12, wz, 0, { reach: 0, h: 5.8, k: 1.65, warm: true });
   }
 
+  // Batch all lanterns and lamp-standard parts by shared material (collapses ~178 meshes to 5 draws)
+  mergeGroupByMaterial(grp, { THREE });
+
   // 2 warm architectural PointLights illuminating 气肃千秋坊 & 春秋楼 at night
   const [px1, pz1] = at(-54, 0);
   const lPaifang = new THREE.PointLight(0xffae52, 0, 46, 1.65);
@@ -492,7 +497,7 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = []) {
     const n = Math.max(0, Math.min(1, Number.isFinite(raw) ? raw : 0));
     if (Math.abs(n - lastN) <= 0.004) return;
     lastN = n;
-    lanternSilkMat.emissiveIntensity = n * 2.8;
+    lanternSilkMat.emissiveIntensity = n * 1.45;
     for (const pm of plaqueMats) pm.emissiveIntensity = n * 0.72;
     lPaifang.intensity = n * 68;
     lChunqiu.intensity = n * 90;
