@@ -271,6 +271,101 @@ function addImperialPathAndCourtyardProps(acc, at, F, Fx, Y, includePits = true)
   }
 }
 
+function dougongCourse(acc, P, L, W, eaveY) {
+  const hl = L / 2, hw = W / 2;
+  // Dark-teal painted architrave frieze band beneath eaves
+  for (const s of [-1, 1]) {
+    box(acc, (a, b, y) => P(a, s * (hw + 0.08) + b, y), L + 0.24, 0.22, eaveY - 0.88, eaveY - 0.42, C.glazeB);
+    box(acc, (a, b, y) => P(s * (hl + 0.08) + a, b, y), 0.22, W + 0.24, eaveY - 0.88, eaveY - 0.42, C.glazeB);
+  }
+  // Evenly spaced protruding wooden dougong brackets with golden caps
+  const nL = Math.max(2, Math.round(L / 2.4));
+  for (let i = 0; i <= nL; i++) {
+    const a = -hl + 0.5 + (i / nL) * Math.max(0.2, L - 1.0);
+    for (const s of [-1, 1]) {
+      const bz = s * (hw + 0.28);
+      box(acc, (aa, bb, y) => P(a + aa, bz + bb, y), 0.42, 0.56, eaveY - 0.52, eaveY - 0.06, C.wood);
+      box(acc, (aa, bb, y) => P(a + aa, bz + bb, y), 0.48, 0.62, eaveY - 0.14, eaveY - 0.02, C.ridge);
+    }
+  }
+  const nW = Math.max(2, Math.round(W / 2.4));
+  for (let i = 1; i < nW; i++) {
+    const b = -hw + 0.5 + (i / nW) * Math.max(0.2, W - 1.0);
+    for (const s of [-1, 1]) {
+      const ax = s * (hl + 0.28);
+      box(acc, (aa, bb, y) => P(ax + aa, b + bb, y), 0.56, 0.42, eaveY - 0.52, eaveY - 0.06, C.wood);
+      box(acc, (aa, bb, y) => P(ax + aa, b + bb, y), 0.62, 0.48, eaveY - 0.14, eaveY - 0.02, C.ridge);
+    }
+  }
+}
+
+const _plaqueTexCache = new Map();
+function makeGuandiPlaqueTex(text, { bg = '#152b47', border = '#d8ae4e', fg = '#f8df8c' } = {}) {
+  const key = `${text}|${bg}|${border}|${fg}`;
+  if (_plaqueTexCache.has(key)) return _plaqueTexCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 192;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+  ctx.lineWidth = 3;
+  ctx.strokeRect(22, 22, c.width - 44, c.height - 44);
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const px = text.length <= 2 ? 104 : text.length === 3 ? 90 : 78;
+  ctx.font = `bold ${px}px "KaiTi", "STKaiti", "SimSun", "Microsoft YaHei", serif`;
+  ctx.fillText(text, c.width * 0.5, c.height * 0.54, c.width - 68);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  _plaqueTexCache.set(key, tex);
+  return tex;
+}
+
+const GUANDI_PLAQUES = [
+  { text: '气肃千秋', d: -50 - 0.58, b: 0, hOff: 8.45, w: 3.8, h: 1.25 },
+  { text: '山海钟灵', d: -148 - 0.58, b: 0, hOff: 6.45, w: 3.4, h: 1.1 },
+  { text: '春秋楼', d: 0 - 10.3 - 0.28, b: 0, hOff: 14.3, w: 4.6, h: 1.55 },
+  { text: '大义参天', d: 0 - 11.5 - 0.28, b: 0, hOff: 7.4, w: 3.8, h: 1.25 },
+  { text: '崇宁殿', d: -88 - 10.8 - 0.28, b: 0, hOff: 12.0, w: 4.4, h: 1.45 },
+  { text: '神勇', d: -88 - 10.8 - 0.28, b: 0, hOff: 6.8, w: 3.2, h: 1.1 },
+  { text: '御书楼', d: -130 - 6.3 - 0.28, b: 0, hOff: 9.8, w: 3.6, h: 1.2 },
+  { text: '刀楼', d: -32 - 3.8 - 0.28, b: -26, hOff: 9.4, w: 2.6, h: 0.95 },
+  { text: '印楼', d: -32 - 3.8 - 0.28, b: 26, hOff: 9.4, w: 2.6, h: 0.95 },
+];
+
+function mountGuandiPlaques(root, at, u, Y) {
+  if (!XZ_DETAIL || typeof document === 'undefined') return;
+  const grp = new THREE.Group();
+  grp.name = 'xz-guandi-plaques';
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.65, metalness: 0.1 });
+  const yaw = Math.atan2(-u[0], -u[1]);
+  for (const pl of GUANDI_PLAQUES) {
+    const [wx, wz] = at(pl.d, pl.b);
+    const holder = new THREE.Group();
+    holder.position.set(wx, Y + pl.hOff, wz);
+    holder.rotation.y = yaw;
+    const frm = new THREE.Mesh(new THREE.BoxGeometry(pl.w + 0.24, pl.h + 0.24, 0.16), frameMat);
+    frm.castShadow = true;
+    frm.receiveShadow = true;
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: makeGuandiPlaqueTex(pl.text),
+      roughness: 0.42,
+      metalness: 0.18,
+    });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(pl.w, pl.h), faceMat);
+    face.position.z = 0.09;
+    holder.add(frm, face);
+    grp.add(holder);
+  }
+  root.add(grp);
+}
+
 async function populateGuandiGrove(root, at, Y, renderer, camera, scene) {
   if (!renderer || !camera) return;
   try {
@@ -349,6 +444,13 @@ function hall(acc, P, o) {
   }
   if (lower > 0) pent(acc, P, L - (storeys - 1) * 2.4, W - (storeys - 1) * 2.4, e - (e - y0) / storeys * 0.45, ov + 0.8, 1.8, C.glaze);
   const Ls = L - (storeys - 1) * 2.4, Ws = W - (storeys - 1) * 2.4;
+  if (XZ_DETAIL) {
+    dougongCourse(acc, P, Ls, Ws, e);
+    for (let s = 0; s < storeys - 1; s++) {
+      const top = y0 + (e - y0) * (s + 1) / storeys, shrink = s * 1.2;
+      dougongCourse(acc, P, L - shrink * 2, W - shrink * 2, top - 0.4);
+    }
+  }
   roof(acc, P, Ls + 2 * ov, Ws + 2 * ov, e, base + H - 1.0, g, C.glaze, C.ridge);
   if (o.cross) { const P2 = (a, b, y) => P(b, a, y); roof(acc, P2, Ws + 2 * ov, Ls + 2 * ov, e + 0.2, base + H - 1.0, g, C.glaze, C.ridge); }
 }
@@ -424,6 +526,7 @@ function buildFallbackTemple(scene, renderer = null, camera = null) {
   const archMat = XZ_DETAIL ? makeGuandiArchMaterial(Y, cx, cz - 140, u) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   const m = new THREE.Mesh(acc.geo({ fixUpNormals: XZ_DETAIL }), archMat);
   m.castShadow = m.receiveShadow = XZ_DETAIL; m.name = 'xz-guandimiao-fallback'; root.add(m);
+  if (XZ_DETAIL) mountGuandiPlaques(root, at, u, Y);
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) populateGuandiGrove(root, at, Y, renderer, camera, scene);
   if (typeof window !== 'undefined' && window.__slFarXZ) window.__slFarXZ.layers.set(7);
@@ -610,6 +713,7 @@ async function build(scene, meta, B, renderer, camera = null) {
   { const g = acc.geo({ fixUpNormals: XZ_DETAIL });
     const m = new THREE.Mesh(g, XZ_DETAIL ? makeGuandiArchMaterial(Y, o.cx, o.cz, u) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
     m.castShadow = m.receiveShadow = XZ_DETAIL; m.name = 'xz-guandimiao'; root.add(m); }
+  if (XZ_DETAIL) mountGuandiPlaques(root, at, u, Y);
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) await populateGuandiGrove(root, at, Y, renderer, camera, scene);
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
