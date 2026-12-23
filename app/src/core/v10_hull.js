@@ -26,7 +26,7 @@ export function pointInPoly2D(x, z, poly) {
  */
 export function computeCommunityInnerHull(comm, insetM = 2.0) {
   const bldgs = comm?.buildings;
-  if (!Array.isArray(bldgs) || bldgs.length < 4) return null;
+  if (!Array.isArray(bldgs) || bldgs.length < 3) return null;
   const cx0 = Number(comm.cx) || 0;
   const cz0 = Number(comm.cz) || 0;
 
@@ -35,7 +35,7 @@ export function computeCommunityInnerHull(comm, insetM = 2.0) {
     if (!Number.isFinite(b?.dx) || !Number.isFinite(b?.dz)) continue;
     pts.push([cx0 + b.dx, cz0 + b.dz]);
   }
-  if (pts.length < 4) return null;
+  if (pts.length < 3) return null;
 
   pts.sort((a, b) => (a[0] === b[0] ? a[1] - b[1] : a[0] - b[0]));
   const lower = [];
@@ -77,5 +77,10 @@ export function computeCommunityInnerHull(comm, insetM = 2.0) {
     if (nr > maxR) maxR = nr;
   }
   if (maxR < 4) return null;
+  let area2 = 0;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    area2 += poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+  }
+  if (Math.abs(area2) * 0.5 < 400) return null;
   return { cx: +hcx.toFixed(2), cz: +hcz.toFixed(2), r: +(maxR + 1.0).toFixed(2), poly };
 }

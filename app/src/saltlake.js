@@ -399,6 +399,14 @@ function cumulusAtlas(W = 512, H = 256, seed = 41) {   // 2×2 atlas of cumulus:
 
 // ---------- planar reflection (Reflector.js method, MIT) ----------
 const MIRCLIP = new URLSearchParams(location.search).get('mirclip') === '1';   // r6: opt-in (did not remove the stair-step, runs h0 vs g1)
+const MIR_FAST = new URLSearchParams(location.search).get('mirfast') !== '0';
+const MIRROR_SKIP_NAMES = new Set([
+  'n0-ground', 'nmerge', 'BGradeInteractRoot', 'S3CampusRoot', 'S4HighrisesRoot',
+  'V10EstatesRoot', 'outer-city-furniture', 'city-assembler-m4', 'parkveg-biome',
+  'veg2-city-pools', 'amap_storefronts', 'bus-stops', 'city-m3-cobra', 'm4_glbkit',
+  'ViaductsRoot', 'MobilityNpcRoot', 'Wave1_AAA_Hero_Buildings', 'veh-parked-v2',
+  'WildlifeRoot', 'sl-villages', 'sl-villages-shadow', 'sl-cars',
+]);
 class PlanarMirror {
   constructor(renderer, scene, camera, y, scale = 0.5) {
     Object.assign(this, { renderer, scene, camera, y });
@@ -411,7 +419,30 @@ class PlanarMirror {
     this.rt = new THREE.WebGLRenderTarget(Math.max(2, sz.x * scale | 0), Math.max(2, sz.y * scale | 0), { type: THREE.HalfFloatType, samples: ms });
     this.rt.texture.generateMipmaps = false;
     this.vcam = new THREE.PerspectiveCamera(); this.vcam.name = 'mirror'; this.texM = new THREE.Matrix4(); this.done = false; this.hide = []; this.show = [];
-    const tick = () => { this.done = false; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    this._skipCache = []; this._faceCache = []; this._cacheTick = 0; this._cacheChildren = -1; this.updatedMatrixThisFrame = false;
+    const tick = () => { this.done = false; this.updatedMatrixThisFrame = false; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  }
+  _refreshFastCaches() {
+    if (this.scene.children.length !== this._cacheChildren || (this._cacheTick++ % 60) === 0) {
+      const skips = [], faces = [];
+      for (const top of this.scene.children) {
+        if (MIRROR_SKIP_NAMES.has(top.name || '')) {
+          skips.push(top);
+          continue;
+        }
+        if (top.name === 'saltlake') {
+          for (const ch of top.children) {
+            const nm = ch.name || '';
+            if (MIRROR_SKIP_NAMES.has(nm)) skips.push(ch);
+            else if (nm === 'sl-face' && ch.isMesh && ch.userData?.aoGeo) faces.push(ch);
+          }
+        }
+      }
+      this._skipCache = skips;
+      this._faceCache = faces;
+      this._cacheChildren = this.scene.children.length;
+      this._cacheTick = 1;
+    }
   }
   update() {
     if (this.done) return; this.done = true;
@@ -443,7 +474,32 @@ class PlanarMirror {
     const C = window.__yhCull; if (C) C.apply(vc, 2);                 // r5: contribution culling for the mirror camera
     const prevClip = r.clippingPlanes; if (MIRCLIP) { this.cp = this.cp || [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(this.y - 0.05))]; r.clippingPlanes = this.cp; }
     const far = !!window.__slOutside; if (far) vc.layers.set(6);   // city-4: camera outside the strip → mirror draws layer 6 only (merge.js distanceRules)
-    r.render(this.scene, vc);
+    const tempHidden = [];
+    const tempFaceGeos = [];
+    if (MIR_FAST && !far) {
+      this._refreshFastCaches();
+      for (let i = 0; i < this._skipCache.length; i++) {
+        const o = this._skipCache[i];
+        if (o.visible) { o.visible = false; tempHidden.push(o); }
+      }
+      for (let i = 0; i < this._faceCache.length; i++) {
+        const m = this._faceCache[i];
+        if (m.visible && m.userData.aoGeo) {
+          tempFaceGeos.push([m, m.geometry]);
+          m.geometry = m.userData.aoGeo;
+        }
+      }
+    }
+    const prevMw = this.scene.matrixWorldAutoUpdate;
+    if (MIR_FAST && !MIRCLIP) this.scene.matrixWorldAutoUpdate = false;
+    try {
+      r.render(this.scene, vc);
+      this.updatedMatrixThisFrame = true;
+    } finally {
+      this.scene.matrixWorldAutoUpdate = prevMw;
+      for (let i = 0; i < tempFaceGeos.length; i++) tempFaceGeos[i][0].geometry = tempFaceGeos[i][1];
+      for (let i = 0; i < tempHidden.length; i++) tempHidden[i].visible = true;
+    }
     if (far) vc.layers.set(0);
     r.clippingPlanes = prevClip; MIRP.value = 0; r.setClearAlpha(prevCA);
     if (C) C.apply(this.camera);
@@ -1070,7 +1126,7 @@ async function build(scene, ctx) {
   // top-level render of the main camera each frame
   const MIR_SKIP = Q.get('mirskip') !== '0';
   if (Q.get('slm') === '0') U.uMir.value = 0;
-  else if (!MIRCLIP) wmesh.onBeforeRender = () => { if (!shouldSkipPlanarMirror(camera.position, !!window.__slOutside, MIR_SKIP)) mirror.update(); };
+  else if (!MIRCLIP) wmesh.onBeforeRender = () => { if (!window.__yhGtaoPrepass && !shouldSkipPlanarMirror(camera.position, !!window.__slOutside, MIR_SKIP)) mirror.update(); };
   else if (renderer.render) { const _rr = renderer.render.bind(renderer); let depth = 0;
     renderer.render = (s, c) => { if (depth === 0 && !window.__yhGtaoPrepass && c === camera && wmesh.visible && !shouldSkipPlanarMirror(camera.position, !!window.__slOutside, MIR_SKIP)) { depth++; try { mirror.update(); } finally { depth--; } }
       depth++; try { _rr(s, c); } finally { depth--; } }; }
