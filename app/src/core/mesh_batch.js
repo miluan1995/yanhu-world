@@ -144,9 +144,10 @@ export function mergeGroupByMaterial(root, { THREE, keepNames = null } = {}) {
 
 /**
  * Merge all `Bldg_XXX` single-material meshes of a V10 community LOD group into one
- * BufferGeometry mesh while preserving per-building vertex ranges for O(V) height sync.
+ * BufferGeometry mesh (or 2x2 spatial quadrant meshes when `groups.length > splitThreshold`)
+ * while preserving per-building vertex ranges for O(V) height sync.
  */
-export function mergeCommunityLod(lodGroup, bldgInfos, { THREE, castShadow = true, receiveShadow = true } = {}) {
+export function mergeCommunityLod(lodGroup, bldgInfos, { THREE, castShadow = true, receiveShadow = true, splitThreshold = 20 } = {}) {
   if (!lodGroup || !THREE) return null;
   lodGroup.updateMatrixWorld(true);
   const bmap = new Map();
@@ -169,57 +170,109 @@ export function mergeCommunityLod(lodGroup, bldgInfos, { THREE, castShadow = tru
       if (!mat) mat = m.material;
       if (m.material !== mat) return null; // mixed materials: skip safely
     }
-    groups.push({ node: ch, leafMeshes });
+    const baseName = (ch.name || '').replace(/\.\d+$/, '');
+    const info = bmap.get(ch.name) || bmap.get(baseName) || null;
+    groups.push({
+      node: ch,
+      leafMeshes,
+      baseName,
+      dx: info ? info.dx : (ch.position.x || 0),
+      dz: info ? info.dz : (ch.position.z || 0),
+    });
   }
   if (groups.length < 2 || !mat) return null;
 
   const invRoot = new THREE.Matrix4().copy(lodGroup.matrixWorld).invert();
   const relMat = new THREE.Matrix4();
-  const prepared = [];
-  const ranges = [];
-  let cursor = 0;
 
-  for (const { node: ch, leafMeshes } of groups) {
-    const startV = cursor;
-    for (const m of leafMeshes) {
-      relMat.multiplyMatrices(invRoot, m.matrixWorld);
-      let g = cloneBakedGeometry(m.geometry, relMat, { BufferAttributeCtor: THREE.BufferAttribute });
-      // Convert to non-indexed when merging mixed topologies so ranges always stay exact
-      if (g.index) {
-        const ni = g.toNonIndexed();
-        g.dispose();
-        g = ni;
+  const buildMergedChunk = (chunkGroups, chunkName) => {
+    const prepared = [];
+    const ranges = [];
+    let cursor = 0;
+
+    for (const { node: ch, leafMeshes, baseName, dx, dz } of chunkGroups) {
+      const startV = cursor;
+      for (const m of leafMeshes) {
+        relMat.multiplyMatrices(invRoot, m.matrixWorld);
+        let g = cloneBakedGeometry(m.geometry, relMat, { BufferAttributeCtor: THREE.BufferAttribute });
+        // Convert to non-indexed when merging mixed topologies so ranges always stay exact
+        if (g.index) {
+          const ni = g.toNonIndexed();
+          g.dispose();
+          g = ni;
+        }
+        cursor += g.attributes.position.count;
+        prepared.push(g);
       }
-      cursor += g.attributes.position.count;
-      prepared.push(g);
+      ranges.push({
+        name: baseName,
+        dx,
+        dz,
+        startV,
+        endV: cursor,
+        curY: ch.position.y || 0,
+      });
     }
-    const baseName = (ch.name || '').replace(/\.\d+$/, '');
-    const info = bmap.get(ch.name) || bmap.get(baseName) || null;
-    ranges.push({
-      name: baseName,
-      dx: info ? info.dx : 0,
-      dz: info ? info.dz : 0,
-      startV,
-      endV: cursor,
-      curY: ch.position.y || 0,
-    });
+
+    const mergedGeo = finalizeBucket(prepared, THREE);
+    if (!mergedGeo) return null;
+
+    const merged = new THREE.Mesh(mergedGeo, mat);
+    merged.name = chunkName;
+    merged.castShadow = castShadow;
+    merged.receiveShadow = receiveShadow;
+    merged.userData.v10Ranges = ranges;
+    return merged;
+  };
+
+  let created = [];
+  if (!splitThreshold || splitThreshold <= 0 || groups.length <= splitThreshold) {
+    const single = buildMergedChunk(groups, `${lodGroup.name || 'v10_lod'}_batched`);
+    if (!single) return null;
+    created = [single];
+  } else {
+    let mx = 0, mz = 0;
+    for (let i = 0; i < groups.length; i++) { mx += groups[i].dx; mz += groups[i].dz; }
+    mx /= groups.length;
+    mz /= groups.length;
+    const rawBuckets = [[], [], [], []];
+    for (let i = 0; i < groups.length; i++) {
+      const g = groups[i];
+      const bi = (g.dx >= mx ? 1 : 0) + (g.dz >= mz ? 2 : 0);
+      rawBuckets[bi].push(g);
+    }
+    const buckets = rawBuckets.filter((b) => b.length > 0);
+    // Merge any singleton bucket into another non-empty bucket so every chunk has >= 2 buildings
+    for (let i = buckets.length - 1; i >= 0; i--) {
+      if (buckets[i].length < 2 && buckets.length > 1) {
+        const orphan = buckets.splice(i, 1)[0];
+        let targetIdx = 0;
+        for (let j = 1; j < buckets.length; j++) {
+          if (buckets[j].length < buckets[targetIdx].length) targetIdx = j;
+        }
+        buckets[targetIdx].push(...orphan);
+      }
+    }
+    for (let bi = 0; bi < buckets.length; bi++) {
+      const nm = buckets.length === 1
+        ? `${lodGroup.name || 'v10_lod'}_batched`
+        : `${lodGroup.name || 'v10_lod'}_batched_q${bi}`;
+      const chunk = buildMergedChunk(buckets[bi], nm);
+      if (!chunk) {
+        for (const prev of created) prev.geometry?.dispose?.();
+        return null;
+      }
+      created.push(chunk);
+    }
+    if (created.length > 1) created[0].userData.v10Quadrants = created;
   }
-
-  const mergedGeo = finalizeBucket(prepared, THREE);
-  if (!mergedGeo) return null;
-
-  const merged = new THREE.Mesh(mergedGeo, mat);
-  merged.name = `${lodGroup.name || 'v10_lod'}_batched`;
-  merged.castShadow = castShadow;
-  merged.receiveShadow = receiveShadow;
-  merged.userData.v10Ranges = ranges;
 
   for (const { node: ch, leafMeshes } of groups) {
     lodGroup.remove(ch);
     for (const m of leafMeshes) m.geometry?.dispose?.();
   }
-  lodGroup.add(merged);
-  return merged;
+  for (const mesh of created) lodGroup.add(mesh);
+  return created[0];
 }
 
 /**
