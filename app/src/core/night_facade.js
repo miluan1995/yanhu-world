@@ -38,7 +38,11 @@ export function attachNightFacade(grp, { isShot = false, PointLightCtor = null, 
         metalness: m.metalness ?? 0,
         roughness: m.roughness ?? 1,
       });
-      if (spec) mats.push({ mat: m, color: spec.color, maxI: spec.maxI, role: spec.role });
+      if (spec) {
+        const maxI = Number.isFinite(m.userData?.nightMaxI) ? m.userData.nightMaxI : spec.maxI;
+        const color = Number.isFinite(m.userData?.nightColor) ? m.userData.nightColor : spec.color;
+        mats.push({ mat: m, color, maxI, role: spec.role });
+      }
     }
   });
 

@@ -546,6 +546,20 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           treeSpecs.push([0, [[hx, rec.y + 0.08, hz, side * 0.8, 1.0]], 10.5]);
           treeSpecs.push([4, [[gx, rec.y + 0.08, gz, side * 1.9, 1.0]], 10.0]);
         }
+      } else if (lm.spot === 'airport') {
+        for (const side of [-1, 1]) {
+          [[-2.4, -0.1, 'red'], [-0.8, 0.25, 'gold'], [0.8, 0.25, 'box'], [2.4, -0.1, 'red']].forEach(([ox, oz, k], i) => {
+            const [wx, wz] = toW(side * 18.0 + ox, 42.5 + oz);
+            const pt = [wx, rec.y + 0.50, wz, i * 1.3 + side, k === 'gold' ? 1.08 : 0.95];
+            if (k === 'gold') goldPts.push(pt);
+            else if (k === 'box') boxPts.push(pt);
+            else redPts.push(pt);
+          });
+          const [gx, gz] = toW(side * 26.5, 43.0);
+          const [sx, sz] = toW(side * 32.5, 46.0);
+          treeSpecs.push([4, [[gx, rec.y + 0.06, gz, side * 1.0, 1.0]], 10.5]);
+          treeSpecs.push([6, [[sx, rec.y + 0.06, sz, side * 2.1, 1.0]], 11.5]);
+        }
       }
       if (redPts.length) vg.add(await ballGroup('hongye_shinan', redPts, camera, { mul: lm.spot === 'museum' ? 1.05 : 1.1 }));
       if (goldPts.length) vg.add(await ballGroup('jinye_nvzhen', goldPts, camera, { mul: lm.spot === 'museum' ? 1.05 : 1.1 }));
@@ -635,6 +649,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         borderMat.userData.wetKind = 'paving';
         const postMat = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.45, metalness: 0.65 });
         const lanternMat = new THREE.MeshStandardMaterial({ name: 'NanfengBollardGlass', color: 0xffe8c2, roughness: 0.25, metalness: 0.0 });
+        lanternMat.userData.nightMaxI = 1.45;
         const topY = 0.14;
         const skirtBottom = -0.65;
         const hAll = topY - skirtBottom;
@@ -847,19 +862,105 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         }
         grp.add(furn);
       }
+      if (lm.spot === 'airport' && PLAZA_GREEN_ON) {
+        const furn = new THREE.Group();
+        furn.name = 'airport_plaza_furn';
+        const baseY = 0.04;
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0x2f343c, roughness: 0.72, metalness: 0.12 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x9e8b66, roughness: 0.38, metalness: 0.58 });
+        const soilMat = new THREE.MeshStandardMaterial({ color: 0x4b4034, roughness: 0.96 });
+        const ironMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.44, metalness: 0.65 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x855a3b, roughness: 0.68 });
+        const bollardGlassMat = new THREE.MeshStandardMaterial({ name: 'AirportBollardGlass', color: 0xffe8c2, roughness: 0.25, metalness: 0.0 });
+        bollardGlassMat.userData.nightMaxI = 1.45;
+        const curbGeo = new THREE.BoxGeometry(7.2, 0.46, 2.8);
+        const trimGeo = new THREE.BoxGeometry(7.28, 0.05, 2.88);
+        const soilGeo = new THREE.BoxGeometry(6.6, 0.08, 2.2);
+        for (const side of [-1, 1]) {
+          const lx = side * 18.0, lz = 42.5;
+          const curb = new THREE.Mesh(curbGeo, curbMat);
+          curb.position.set(lx, baseY + 0.23, lz);
+          curb.castShadow = true; curb.receiveShadow = true;
+          const trim = new THREE.Mesh(trimGeo, trimMat);
+          trim.position.set(lx, baseY + 0.46, lz);
+          trim.receiveShadow = true;
+          const soil = new THREE.Mesh(soilGeo, soilMat);
+          soil.position.set(lx, baseY + 0.42, lz);
+          soil.receiveShadow = true;
+          furn.add(curb, trim, soil);
+        }
+        const legGeo = new THREE.BoxGeometry(0.10, 0.44, 0.50);
+        const backPostGeo = new THREE.BoxGeometry(0.08, 0.44, 0.08);
+        const seatSlatGeo = new THREE.BoxGeometry(2.1, 0.05, 0.13);
+        const backSlatGeo = new THREE.BoxGeometry(2.1, 0.12, 0.05);
+        for (const [bx, bz] of [[-15.5, 45.8], [-20.5, 45.8], [15.5, 45.8], [20.5, 45.8]]) {
+          const bg = new THREE.Group();
+          bg.position.set(bx, baseY, bz);
+          for (const lx of [-0.90, 0.90]) {
+            const leg = new THREE.Mesh(legGeo, ironMat);
+            leg.position.set(lx, 0.22, 0);
+            leg.castShadow = true; leg.receiveShadow = true;
+            const bp = new THREE.Mesh(backPostGeo, ironMat);
+            bp.position.set(lx, 0.64, -0.20);
+            bp.rotation.x = -0.14;
+            bp.castShadow = true;
+            bg.add(leg, bp);
+          }
+          for (const sz of [-0.14, 0.0, 0.14]) {
+            const sl = new THREE.Mesh(seatSlatGeo, woodMat);
+            sl.position.set(0, 0.45, sz);
+            sl.castShadow = true; sl.receiveShadow = true;
+            bg.add(sl);
+          }
+          for (const [by, bzOff] of [[0.66, -0.22], [0.82, -0.24]]) {
+            const bs = new THREE.Mesh(backSlatGeo, woodMat);
+            bs.position.set(0, by, bzOff);
+            bs.rotation.x = -0.14;
+            bs.castShadow = true; bs.receiveShadow = true;
+            bg.add(bs);
+          }
+          furn.add(bg);
+        }
+        const postGeo = new THREE.CylinderGeometry(0.10, 0.12, 1.15, 8);
+        const headGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.26, 8);
+        const cR = Math.cos(lm.rot || 0), sR = Math.sin(lm.rot || 0);
+        for (const [bx, bz] of [[-12.8, 41.6], [-23.2, 41.6], [12.8, 41.6], [23.2, 41.6]]) {
+          const post = new THREE.Mesh(postGeo, ironMat);
+          post.position.set(bx, baseY + 0.575, bz);
+          post.castShadow = true; post.receiveShadow = true;
+          const head = new THREE.Mesh(headGeo, bollardGlassMat);
+          head.position.set(bx, baseY + 1.25, bz);
+          furn.add(post, head);
+          const wx = lm.x + bx * cR + bz * sR;
+          const wz = lm.z - bx * sR + bz * cR;
+          addLampPool(wx, y + baseY, wz, 0, { reach: 0, h: 4.8, k: 1.5, warm: true });
+        }
+        grp.add(furn);
+      }
       if (LM_OPT) {
         const mb = mergeGroupByMaterial(grp, { THREE });
         console.log('citylandmarks: batched', lm.name, `${mb.beforeMeshes}->${mb.afterMeshes} meshes`);
       }
+      const lmUplights = lm.id === 'w516653665'
+        ? [
+            { x: -22, y: 12, z: 34, intensity: 16, distance: 44, decay: 2.0 },
+            { x: 22, y: 12, z: 34, intensity: 16, distance: 44, decay: 2.0 },
+          ]
+        : (LM_FIX_ON && lm.id === 'w222283805'
+            ? [
+                { x: -24, y: 10.0, z: 26, color: 0xfff0d6, intensity: 28, distance: 56, decay: 1.75 },
+                { x: 24, y: 10.0, z: 26, color: 0xfff0d6, intensity: 28, distance: 56, decay: 1.75 },
+              ]
+            : (LM_FIX_ON && lm.id === 'w255803272'
+                ? [
+                    { x: -6.5, y: 4.2, z: 7.5, color: 0xffd58a, intensity: 30, distance: 42, decay: 1.6 },
+                    { x: 6.5, y: 9.8, z: 7.5, color: 0xffe4a8, intensity: 28, distance: 42, decay: 1.6 },
+                  ]
+                : []));
       rec.nightFacade = attachNightFacade(grp, {
         isShot: false,
         PointLightCtor: THREE.PointLight,
-        uplights: lm.id === 'w516653665'
-          ? [
-              { x: -22, y: 12, z: 34, intensity: 16, distance: 44, decay: 2.0 },
-              { x: 22, y: 12, z: 34, intensity: 16, distance: 44, decay: 2.0 },
-            ]
-          : [],
+        uplights: lmUplights,
       });
       rootGroup.add(grp);
       lighting?.register?.(grp);
@@ -872,7 +973,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       syncNightFacade(rec.nightFacade, window.__yhNight || 0);
       clearN0Collision(lm);
       suppressGenericBoxes(lm);
-      if (PLAZA_GREEN_ON && (lm.spot === 'museum' || lm.spot === 'northstation')) {
+      if (PLAZA_GREEN_ON && (lm.spot === 'museum' || lm.spot === 'northstation' || lm.spot === 'airport')) {
         populateLandmarkForecourtVeg(lm, rec);
       }
       if (Number.isFinite(padY)) window.__yhTerrain?.notifyRegionReady?.('landmark_loaded:' + lm.spot);
