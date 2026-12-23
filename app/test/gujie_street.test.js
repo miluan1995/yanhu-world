@@ -1,0 +1,43 @@
+// 盬街街面 (modules/gujie.js): layout invariants on the real roads data
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { gujieLayout, gujieKeepout, lotRect, polysOverlap } from '../src/modules/gujie.js';
+
+const J = (f) => JSON.parse(fs.readFileSync(fileURLToPath(new URL('../public/data/' + f, import.meta.url)), 'utf8'));
+const roads = J('roads.json');
+const keepouts = [...J('lm10a_landmarks_placements.json').placements.map((p) => ({ x: p.x, z: p.z, r: 12 })),
+  ...J('wave7_landmark_placements.json').placements.map((p) => ({ x: p.x, z: p.z, r: 8 }))];
+const L = gujieLayout(roads, keepouts);
+
+test('both sides of 盬街 get a continuous row and the stage sits on it', () => {
+  for (const side of [1, -1]) assert.ok(L.lots.filter((l) => l.side === side).length >= 45, `side ${side}`);
+  assert.ok(L.stage, 'stage placed');
+});
+
+test('lots do not overlap each other, the stage, the 钟楼 square or the walking line', () => {
+  const all = [...L.lots, L.stage];
+  const rects = all.map((l) => lotRect(l, -0.1));
+  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) assert.ok(!polysOverlap(rects[i], rects[j]), `${i} x ${j}`);
+  for (const r of rects) for (const [x, z] of r) assert.ok(Math.hypot(x, z) > 40, 'square stays open');
+  for (let i = 0; i + 1 < L.line.length; i++) {
+    const [ax, az] = L.line[i], [bx, bz] = L.line[i + 1];
+    for (let t = 0; t <= 1; t += 0.02) {
+      const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      for (const r of rects) assert.ok(!polysOverlap(r, [[x - 3, z - 3], [x + 3, z - 3], [x + 3, z + 3], [x - 3, z + 3]]), 'street stays walkable');
+    }
+  }
+});
+
+test('keepout covers the frontage and leaves the square and the rest of the city alone', () => {
+  const clear = gujieKeepout(L);
+  const l = L.lots[L.lots.length >> 1];
+  assert.equal(clear(l.x, l.z), true);
+  assert.equal(clear(10, 10), false);
+  assert.equal(clear(2000, 2000), false);
+});
+
+test('layout is deterministic', () => {
+  assert.deepEqual(gujieLayout(roads, keepouts).lots, L.lots);
+});
