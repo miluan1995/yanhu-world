@@ -47,6 +47,9 @@ const V10_COURTYARD_CLEAR_ZONES = [
   { id: 'v10c01_courtyard_box', commId: 'v10c01', cx: -278, cz: -4828, hx: 52, hz: 46 },
   { id: 'v10c02_courtyard_box', commId: 'v10c02', cx: -2225, cz: -5818, hx: 52, hz: 44 },
   { id: 'v10c03_courtyard_box', commId: 'v10c03', cx: 1820, cz: -3363, hx: 72, hz: 56 },
+  { id: 'v10c45_courtyard_box', commId: 'v10c45', cx: -87.2, cz: -4041.0, hx: 92, hz: 76 },
+  { id: 'v10c46_courtyard_box', commId: 'v10c46', cx: -133.2, cz: -4146.2, hx: 86, hz: 56 },
+  { id: 'v10c47_courtyard_box', commId: 'v10c47', cx: 4774.4, cz: -2563.6, hx: 118, hz: 78 },
 ];
 
 export function initV10Estates({ scene, camera = null, renderer = null, pos, heightAt, groundAt, lighting = null, base = './' }) {

@@ -197,3 +197,12 @@ test('perf fixes wire opt-out flags cleanly without shot-detector negation', () 
   assert.match(v10Src, /V10_SHADOW_DIST/);
   assert.match(v10Src, /updateShadowCasters/);
 });
+
+test('saltlake.js wires mirfast planar mirror optimizations cleanly', () => {
+  const slSrc = fs.readFileSync(path.join(ROOT, 'app/src/saltlake.js'), 'utf8');
+  assert.match(slSrc, /mirfast/);
+  assert.match(slSrc, /MIRROR_SKIP_NAMES/);
+  assert.match(slSrc, /_refreshFastCaches/);
+  assert.match(slSrc, /tempFaceGeos/);
+  assert.match(slSrc, /m\.geometry\s*=\s*m\.userData\.aoGeo/);
+});

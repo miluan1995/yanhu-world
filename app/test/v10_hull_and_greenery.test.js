@@ -9,8 +9,20 @@ import { batchFurnitureProto, BGRADE_DYNAMIC_KEEP } from '../src/modules/bgrade_
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
-test('computeCommunityInnerHull returns inset convex hull for >=4 buildings and null otherwise', () => {
+test('computeCommunityInnerHull returns inset convex hull for >=3 non-collinear buildings and null otherwise', () => {
   assert.equal(computeCommunityInnerHull({ cx: 0, cz: 0, buildings: [{ dx: 0, dz: 0 }, { dx: 10, dz: 0 }] }), null);
+  assert.equal(computeCommunityInnerHull({
+    cx: 0,
+    cz: 0,
+    buildings: [{ dx: -60, dz: 0 }, { dx: 0, dz: 0 }, { dx: 60, dz: 0 }],
+  }, 2.0), null, 'collinear 3 buildings (area < 400 m2) must return null');
+  const triHull = computeCommunityInnerHull({
+    cx: 0,
+    cz: 0,
+    buildings: [{ dx: -40, dz: -30 }, { dx: 40, dz: -30 }, { dx: 0, dz: 40 }],
+  }, 2.0);
+  assert.ok(triHull);
+  assert.equal(triHull.poly.length, 3);
   const hull = computeCommunityInnerHull({
     cx: 100,
     cz: -200,
@@ -29,15 +41,16 @@ test('computeCommunityInnerHull returns inset convex hull for >=4 buildings and 
   assert.ok(!pointInPoly2D(160, -200, hull.poly), 'outside point rejected');
 });
 
-test('real v10_estates_pack.json yields valid inner hulls for >=45 of 53 estates incl. v10c01/02/03', () => {
+test('real v10_estates_pack.json yields valid inner hulls for >=51 of 53 estates incl. v10c01/02/03/46', () => {
   const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'app/public/data/v10_estates_pack.json'), 'utf8'));
   const hulls = pack.communities.map((c) => [c.id, computeCommunityInnerHull(c, 2.0)]);
   const valid = hulls.filter(([, h]) => !!h);
-  assert.ok(valid.length >= 45, `Expected >=45 valid hulls, got ${valid.length}`);
+  assert.ok(valid.length >= 51, `Expected >=51 valid hulls, got ${valid.length}`);
   const byId = new Map(hulls);
-  for (const id of ['v10c01', 'v10c02', 'v10c03', 'v10c00']) {
+  for (const id of ['v10c01', 'v10c02', 'v10c03', 'v10c00', 'v10c46']) {
     assert.ok(byId.get(id), `Missing hull for ${id}`);
   }
+  assert.equal(byId.get('v10c45'), null, '2-building v10c45 uses explicit box');
 });
 
 test('registerClearZones + clearGenericBoxes supports polygon zones accurately', () => {
@@ -67,6 +80,9 @@ test('v10estates.js and parkveg.js wire inner-hull cleanup and new estate greene
   const v10Src = fs.readFileSync(path.join(ROOT, 'app/src/modules/v10estates.js'), 'utf8');
   assert.match(v10Src, /computeCommunityInnerHull/);
   assert.match(v10Src, /v10c02_courtyard_box/);
+  assert.match(v10Src, /v10c45_courtyard_box/);
+  assert.match(v10Src, /v10c46_courtyard_box/);
+  assert.match(v10Src, /v10c47_courtyard_box/);
   assert.match(v10Src, /__v10HullCount/);
 
   const pvSrc = fs.readFileSync(path.join(ROOT, 'app/src/modules/parkveg.js'), 'utf8');
