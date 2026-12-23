@@ -7,14 +7,36 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { registerClearZones, clearGenericBoxes, getAllClearZones } from '../core/spot_registry.js';
 import { initV10Courtyards } from './v10courtyard.js';
+import { mergeCommunityLod, syncMergedLodHeights } from '../core/mesh_batch.js';
 
-const STREAM_IN_DIST = 2600;
-const STREAM_OUT_DIST = 3100;
-const YARD_IN_DIST = 650;
-const YARD_OUT_DIST = 900;
+const V10_OPT = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v10opt') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
+const V10_YARD_CLEAR_ON = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v10yardclear') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
+
+const STREAM_IN_DIST = V10_OPT ? 2200 : 2600;
+const STREAM_OUT_DIST = V10_OPT ? 2650 : 3100;
+const YARD_IN_DIST = V10_OPT ? 480 : 650;
+const YARD_OUT_DIST = V10_OPT ? 640 : 900;
 const LOD1_DIST = 420;
-const CULL_DIST = 2400;
+const CULL_DIST = V10_OPT ? 2100 : 2400;
 const NIGHT_EMISSIVE_MAX = 2.4;
+
+// Verified legacy city_p boxes poking inside V10 courtyard lawns (clearGenericBoxes never touches V10EstatesRoot)
+const V10_COURTYARD_CLEAR_ZONES = [
+  { id: 'v10c01_courtyard_box', commId: 'v10c01', cx: -278, cz: -4828, hx: 52, hz: 46 },
+  { id: 'v10c03_courtyard_box', commId: 'v10c03', cx: 1820, cz: -3363, hx: 72, hz: 56 },
+];
 
 export function initV10Estates({ scene, camera = null, renderer = null, pos, heightAt, groundAt, lighting = null, base = './' }) {
   const root = new THREE.Group();
@@ -185,6 +207,10 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     const apply = (grp) => {
       if (!grp) return;
       for (const ch of grp.children) {
+        if (ch.userData?.v10Ranges) {
+          syncMergedLodHeights(ch, comm, fn);
+          continue;
+        }
         const info = bmap.get(ch.name);
         if (!info) continue;
         const gy = fn(comm.cx + info.dx, comm.cz + info.dz);
@@ -213,6 +239,10 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
       lod.addLevel(new THREE.Object3D(), CULL_DIST);
       lod.position.set(comm.cx, 0, comm.cz);
       groundCommunityNode(comm, lod);
+      if (V10_OPT) {
+        mergeCommunityLod(lod0, comm.buildings, { THREE, castShadow: true, receiveShadow: true });
+        if (lod1) mergeCommunityLod(lod1, comm.buildings, { THREE, castShadow: false, receiveShadow: true });
+      }
       root.add(lod);
       active.set(comm.id, { pending: false, node: lod, comm });
       const dYard = Math.hypot(fx - comm.cx, fz - comm.cz);
@@ -316,6 +346,15 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
         if (z.id.startsWith('yuxi_east_shard_')) {
           clearZones.push(z);
           if (c20Zones) c20Zones.push(z);
+        }
+      }
+      if (V10_YARD_CLEAR_ON) {
+        for (const cz of V10_COURTYARD_CLEAR_ZONES) {
+          const cCity = { id: `${cz.id}_city`, kind: 'city', cx: cz.cx, cz: cz.cz, hx: cz.hx, hz: cz.hz, rot: 0, wholeBuilding: true };
+          const cDist = { id: `${cz.id}_dist`, kind: 'dist', cx: cz.cx, cz: cz.cz, hx: cz.hx, hz: cz.hz, rot: 0, wholeBuilding: true };
+          clearZones.push(cCity, cDist);
+          const list = commClearZones.get(cz.commId);
+          if (list) list.push(cCity, cDist);
         }
       }
       if (clearZones.length) {
