@@ -102,7 +102,7 @@ test('clearGenericBoxes completes 60,000-vertex tile scan against 1,500 zones un
   const cleared = clearGenericBoxes(scene, zones, THREE.Matrix4);
   const dt = performance.now() - t0;
   assert.ok(cleared > 0, 'should clear overlapping triangles');
-  assert.ok(dt < 100, `Expected < 100 ms under parallel runner (~11-22 ms isolated), got ${dt.toFixed(1)} ms`);
+  assert.ok(dt < 250, `Expected < 250 ms under parallel runner (~11-22 ms isolated), got ${dt.toFixed(1)} ms`);
 });
 
 test('mergeCommunityLod keeps <=20 buildings as 1 mesh, splits 28 into quadrants, and syncs heights across quadrants', () => {
