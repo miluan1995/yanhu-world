@@ -152,15 +152,26 @@ export function mergeCommunityLod(lodGroup, bldgInfos, { THREE, castShadow = tru
   const bmap = new Map();
   for (const b of bldgInfos || []) bmap.set(b.name, b);
 
-  const children = [];
+  const groups = [];
   let mat = null;
   for (const ch of lodGroup.children) {
-    if (!ch.isMesh || Array.isArray(ch.material) || !ch.geometry?.attributes?.position) continue;
-    if (!mat) mat = ch.material;
-    if (ch.material !== mat) return null; // mixed materials: skip safely
-    children.push(ch);
+    const leafMeshes = [];
+    if (ch.isMesh) {
+      leafMeshes.push(ch);
+    } else {
+      ch.traverse((o) => {
+        if (o.isMesh) leafMeshes.push(o);
+      });
+    }
+    if (!leafMeshes.length) continue;
+    for (const m of leafMeshes) {
+      if (Array.isArray(m.material) || !m.geometry?.attributes?.position) return null;
+      if (!mat) mat = m.material;
+      if (m.material !== mat) return null; // mixed materials: skip safely
+    }
+    groups.push({ node: ch, leafMeshes });
   }
-  if (children.length < 2 || !mat) return null;
+  if (groups.length < 2 || !mat) return null;
 
   const invRoot = new THREE.Matrix4().copy(lodGroup.matrixWorld).invert();
   const relMat = new THREE.Matrix4();
@@ -168,27 +179,30 @@ export function mergeCommunityLod(lodGroup, bldgInfos, { THREE, castShadow = tru
   const ranges = [];
   let cursor = 0;
 
-  for (const ch of children) {
-    relMat.multiplyMatrices(invRoot, ch.matrixWorld);
-    let g = cloneBakedGeometry(ch.geometry, relMat, { BufferAttributeCtor: THREE.BufferAttribute });
-    // Convert to non-indexed when merging mixed topologies so ranges always stay exact
-    if (g.index) {
-      const ni = g.toNonIndexed();
-      g.dispose();
-      g = ni;
+  for (const { node: ch, leafMeshes } of groups) {
+    const startV = cursor;
+    for (const m of leafMeshes) {
+      relMat.multiplyMatrices(invRoot, m.matrixWorld);
+      let g = cloneBakedGeometry(m.geometry, relMat, { BufferAttributeCtor: THREE.BufferAttribute });
+      // Convert to non-indexed when merging mixed topologies so ranges always stay exact
+      if (g.index) {
+        const ni = g.toNonIndexed();
+        g.dispose();
+        g = ni;
+      }
+      cursor += g.attributes.position.count;
+      prepared.push(g);
     }
-    const vCount = g.attributes.position.count;
-    const info = bmap.get(ch.name) || null;
+    const baseName = (ch.name || '').replace(/\.\d+$/, '');
+    const info = bmap.get(ch.name) || bmap.get(baseName) || null;
     ranges.push({
-      name: ch.name,
+      name: baseName,
       dx: info ? info.dx : 0,
       dz: info ? info.dz : 0,
-      startV: cursor,
-      endV: cursor + vCount,
+      startV,
+      endV: cursor,
       curY: ch.position.y || 0,
     });
-    cursor += vCount;
-    prepared.push(g);
   }
 
   const mergedGeo = finalizeBucket(prepared, THREE);
@@ -200,9 +214,9 @@ export function mergeCommunityLod(lodGroup, bldgInfos, { THREE, castShadow = tru
   merged.receiveShadow = receiveShadow;
   merged.userData.v10Ranges = ranges;
 
-  for (const ch of children) {
+  for (const { node: ch, leafMeshes } of groups) {
     lodGroup.remove(ch);
-    ch.geometry?.dispose?.();
+    for (const m of leafMeshes) m.geometry?.dispose?.();
   }
   lodGroup.add(merged);
   return merged;

@@ -79,6 +79,43 @@ test('mergeCommunityLod preserves vertex ranges and syncMergedLodHeights shifts 
   assert.ok(Math.abs(b2MinAfter - b2MinBefore) < 1e-4, 'Bldg_002 must stay unchanged');
 });
 
+test('mergeCommunityLod handles Blender-style nested Group wrappers and .001 LOD1 suffixes', () => {
+  const lod = new THREE.Group();
+  lod.name = 'v10_test_lod1';
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true });
+
+  const g1 = new THREE.Group();
+  g1.name = 'Bldg_001.001';
+  g1.position.set(0, 3, 0);
+  g1.add(new THREE.Mesh(new THREE.BoxGeometry(4, 10, 4), mat));
+
+  const g2 = new THREE.Group();
+  g2.name = 'Bldg_002.001';
+  g2.position.set(25, 3, 0);
+  g2.add(new THREE.Mesh(new THREE.BoxGeometry(4, 10, 4), mat));
+
+  lod.add(g1, g2);
+  const infos = [
+    { name: 'Bldg_001', dx: 0, dz: 0 },
+    { name: 'Bldg_002', dx: 25, dz: 0 },
+  ];
+  const merged = mergeCommunityLod(lod, infos, { THREE });
+  assert.ok(merged);
+  assert.equal(lod.children.length, 1);
+  assert.equal(merged.userData.v10Ranges.length, 2);
+  assert.equal(merged.userData.v10Ranges[0].name, 'Bldg_001');
+  assert.equal(merged.userData.v10Ranges[1].name, 'Bldg_002');
+
+  const [r1, r2] = merged.userData.v10Ranges;
+  const minY = (r) => Math.min(...Array.from({ length: r.endV - r.startV }, (_, k) => merged.geometry.attributes.position.getY(r.startV + k)));
+  const b1Before = minY(r1);
+  const b2Before = minY(r2);
+  const moved = syncMergedLodHeights(merged, { cx: 10, cz: 20 }, (x) => (x > 25 ? 8.0 : 3.0));
+  assert.equal(moved, 1);
+  assert.ok(Math.abs(minY(r1) - b1Before) < 1e-4, 'Bldg_001 stays unchanged');
+  assert.ok(Math.abs((minY(r2) - b2Before) - 5.0) < 1e-4, 'Bldg_002 shifts +5 m');
+});
+
 test('citylandmarks, v10estates, and parkveg wire perf and polish flags cleanly', () => {
   const lmSrc = fs.readFileSync(path.join(ROOT, 'app/src/modules/citylandmarks.js'), 'utf8');
   assert.match(lmSrc, /lmopt/);
@@ -93,6 +130,9 @@ test('citylandmarks, v10estates, and parkveg wire perf and polish flags cleanly'
   assert.match(v10Src, /syncMergedLodHeights/);
   assert.match(v10Src, /v10c01_courtyard_box/);
   assert.match(v10Src, /v10c03_courtyard_box/);
+
+  const cySrc = fs.readFileSync(path.join(ROOT, 'app/src/modules/v10courtyard.js'), 'utf8');
+  assert.match(cySrc, /mergeGroupByMaterial/);
 
   const pvSrc = fs.readFileSync(path.join(ROOT, 'app/src/modules/parkveg.js'), 'utf8');
   assert.match(pvSrc, /plazagreen/);

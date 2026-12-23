@@ -211,7 +211,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
           syncMergedLodHeights(ch, comm, fn);
           continue;
         }
-        const info = bmap.get(ch.name);
+        const info = bmap.get(ch.name) || bmap.get((ch.name || '').replace(/\.\d+$/, ''));
         if (!info) continue;
         const gy = fn(comm.cx + info.dx, comm.cz + info.dz);
         if (Number.isFinite(gy) && Math.abs(ch.position.y - gy) > 0.02) {
