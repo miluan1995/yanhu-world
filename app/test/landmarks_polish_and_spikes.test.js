@@ -59,5 +59,18 @@ test('xiezhou.js wires Guandi Temple architectural shader, upward normals, shado
   assert.match(xzSrc, /balustradeRing/);
   assert.match(xzSrc, /cityPool7/);
   assert.match(xzSrc, /ballGroup/);
+  assert.match(xzSrc, /dougongCourse/);
+  assert.match(xzSrc, /makeGuandiPlaqueTex/);
+  assert.match(xzSrc, /mountGuandiPlaques/);
+  for (const txt of ['气肃千秋', '春秋楼', '崇宁殿', '刀楼', '印楼']) {
+    assert.ok(xzSrc.includes(txt), `Missing Guandi plaque inscription: ${txt}`);
+  }
   assert.doesNotMatch(xzSrc, /void\s+uTile/, 'GLSL must not contain JS void syntax');
+});
+
+test('citylandmarks.js adds Museum and North Station forecourt planters, benches, and veg2 greenery', () => {
+  const lmSrc = read('app/src/modules/citylandmarks.js');
+  assert.match(lmSrc, /museum_plaza_furn/);
+  assert.match(lmSrc, /northstation_plaza_furn/);
+  assert.match(lmSrc, /populateLandmarkForecourtVeg/);
 });

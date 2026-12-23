@@ -508,6 +508,63 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     });
   };
 
+  const populateLandmarkForecourtVeg = async (lm, rec) => {
+    const lmRenderer = lighting?.renderer || null;
+    if (!lmRenderer || !camera) return;
+    try {
+      const { cityPool7, ballGroup } = await import('./veg2.js');
+      const c = Math.cos(lm.rot || 0), s = Math.sin(lm.rot || 0);
+      const toW = (lx, lz) => [lm.x + lx * c + lz * s, lm.z - lx * s + lz * c];
+      const vg = new THREE.Group();
+      vg.name = `lm_forecourt_veg_${lm.spot}`;
+      const redPts = [], goldPts = [], boxPts = [];
+      const treeSpecs = [];
+      if (lm.spot === 'museum') {
+        for (const side of [-1, 1]) {
+          [[-1.7, 0.0, 'red'], [0.0, 0.25, 'gold'], [1.7, 0.0, 'red']].forEach(([ox, oz, k], i) => {
+            const [wx, wz] = toW(side * 18.5 + ox, 39.2 + oz);
+            const pt = [wx, rec.y + 0.48, wz, i * 1.3 + side, k === 'gold' ? 1.05 : 0.92];
+            if (k === 'gold') goldPts.push(pt);
+            else redPts.push(pt);
+          });
+          const [gx, gz] = toW(side * 26.0, 37.5);
+          const [sx, sz] = toW(side * 31.0, 41.0);
+          treeSpecs.push([4, [[gx, rec.y + 0.06, gz, side * 1.1, 1.0]], 10.5]);
+          treeSpecs.push([6, [[sx, rec.y + 0.06, sz, side * 2.2, 1.0]], 11.5]);
+        }
+      } else if (lm.spot === 'northstation') {
+        for (const side of [-1, 1]) {
+          [[-2.1, -0.1, 'red'], [-0.7, 0.25, 'gold'], [0.7, 0.25, 'box'], [2.1, -0.1, 'red']].forEach(([ox, oz, k], i) => {
+            const [wx, wz] = toW(side * 15.5 + ox, 36.5 + oz);
+            const pt = [wx, rec.y + 0.50, wz, i * 1.4 + side, k === 'gold' ? 1.10 : 0.96];
+            if (k === 'gold') goldPts.push(pt);
+            else if (k === 'box') boxPts.push(pt);
+            else redPts.push(pt);
+          });
+          const [hx, hz] = toW(side * 24.5, 37.5);
+          const [gx, gz] = toW(side * 30.5, 39.5);
+          treeSpecs.push([0, [[hx, rec.y + 0.08, hz, side * 0.8, 1.0]], 10.5]);
+          treeSpecs.push([4, [[gx, rec.y + 0.08, gz, side * 1.9, 1.0]], 10.0]);
+        }
+      }
+      if (redPts.length) vg.add(await ballGroup('hongye_shinan', redPts, camera, { mul: lm.spot === 'museum' ? 1.05 : 1.1 }));
+      if (goldPts.length) vg.add(await ballGroup('jinye_nvzhen', goldPts, camera, { mul: lm.spot === 'museum' ? 1.05 : 1.1 }));
+      if (boxPts.length) vg.add(await ballGroup('daye_huangyang', boxPts, camera, { mul: 1.1 }));
+      for (const [idx, pts, targetH] of treeSpecs) {
+        const poolObj = cityPool7(idx, { renderer: lmRenderer, camera, scene, targetH });
+        if (poolObj?.pool) {
+          const ref = poolObj.pool.cell(`lm-${lm.spot}-${idx}-${Math.round(pts[0][0])}`, pts, poolObj.scaleMul);
+          if (ref) vg.add(ref);
+        }
+      }
+      rootGroup.add(vg);
+      lighting?.register?.(vg);
+      rec.vegGrp = vg;
+    } catch (err) {
+      console.warn('citylandmarks: forecourt veg skipped', lm.spot, err);
+    }
+  };
+
   const loadLandmark = (lm) => {
     const st = state.get(lm.id);
     if (st && (st.loading || st.group)) return;
@@ -693,6 +750,103 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         }
         grp.add(furn);
       }
+      if (lm.spot === 'museum' && PLAZA_GREEN_ON) {
+        const furn = new THREE.Group();
+        furn.name = 'museum_plaza_furn';
+        const baseY = 0.04;
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0xb9b3a9, roughness: 0.88 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x8c734b, roughness: 0.42, metalness: 0.55 });
+        const soilMat = new THREE.MeshStandardMaterial({ color: 0x4b4034, roughness: 0.96 });
+        const ironMat = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.48, metalness: 0.6 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5436, roughness: 0.72 });
+        const curbGeo = new THREE.BoxGeometry(5.4, 0.46, 2.5);
+        const trimGeo = new THREE.BoxGeometry(5.48, 0.05, 2.58);
+        const soilGeo = new THREE.BoxGeometry(4.9, 0.08, 2.0);
+        for (const side of [-1, 1]) {
+          const lx = side * 18.5, lz = 39.2;
+          const curb = new THREE.Mesh(curbGeo, curbMat);
+          curb.position.set(lx, baseY + 0.23, lz);
+          curb.castShadow = true; curb.receiveShadow = true;
+          const trim = new THREE.Mesh(trimGeo, trimMat);
+          trim.position.set(lx, baseY + 0.46, lz);
+          trim.receiveShadow = true;
+          const soil = new THREE.Mesh(soilGeo, soilMat);
+          soil.position.set(lx, baseY + 0.42, lz);
+          soil.receiveShadow = true;
+          furn.add(curb, trim, soil);
+          // Stone-and-timber plaza bench facing south (+Z)
+          const bg = new THREE.Group();
+          bg.position.set(lx, baseY, 42.2);
+          for (const bx of [-0.95, 0.95]) {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.44, 0.52), ironMat);
+            leg.position.set(bx, 0.22, 0);
+            leg.castShadow = true; leg.receiveShadow = true;
+            bg.add(leg);
+          }
+          for (const sz of [-0.14, 0.0, 0.14]) {
+            const sl = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 0.13), woodMat);
+            sl.position.set(0, 0.46, sz);
+            sl.castShadow = true; sl.receiveShadow = true;
+            bg.add(sl);
+          }
+          furn.add(bg);
+        }
+        grp.add(furn);
+      }
+      if (lm.spot === 'northstation' && PLAZA_GREEN_ON) {
+        const furn = new THREE.Group();
+        furn.name = 'northstation_plaza_furn';
+        const baseY = 0.08;
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0xb9b3a9, roughness: 0.88 });
+        const soilMat = new THREE.MeshStandardMaterial({ color: 0x4b4034, roughness: 0.96 });
+        const ironMat = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.48, metalness: 0.6 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5436, roughness: 0.72 });
+        const curbGeo = new THREE.BoxGeometry(6.4, 0.44, 2.8);
+        const soilGeo = new THREE.BoxGeometry(5.8, 0.08, 2.2);
+        for (const side of [-1, 1]) {
+          const lx = side * 15.5, lz = 36.5;
+          const curb = new THREE.Mesh(curbGeo, curbMat);
+          curb.position.set(lx, baseY + 0.22, lz);
+          curb.castShadow = true; curb.receiveShadow = true;
+          const soil = new THREE.Mesh(soilGeo, soilMat);
+          soil.position.set(lx, baseY + 0.40, lz);
+          soil.receiveShadow = true;
+          furn.add(curb, soil);
+        }
+        const legGeo = new THREE.BoxGeometry(0.10, 0.44, 0.50);
+        const backPostGeo = new THREE.BoxGeometry(0.08, 0.44, 0.08);
+        const seatSlatGeo = new THREE.BoxGeometry(2.1, 0.05, 0.13);
+        const backSlatGeo = new THREE.BoxGeometry(2.1, 0.12, 0.05);
+        for (const [bx, bz] of [[-13.2, 39.6], [-17.8, 39.6], [13.2, 39.6], [17.8, 39.6]]) {
+          const bg = new THREE.Group();
+          bg.position.set(bx, baseY, bz);
+          for (const lx of [-0.90, 0.90]) {
+            const leg = new THREE.Mesh(legGeo, ironMat);
+            leg.position.set(lx, 0.22, 0);
+            leg.castShadow = true; leg.receiveShadow = true;
+            const bp = new THREE.Mesh(backPostGeo, ironMat);
+            bp.position.set(lx, 0.64, -0.20);
+            bp.rotation.x = -0.14;
+            bp.castShadow = true;
+            bg.add(leg, bp);
+          }
+          for (const sz of [-0.14, 0.0, 0.14]) {
+            const sl = new THREE.Mesh(seatSlatGeo, woodMat);
+            sl.position.set(0, 0.45, sz);
+            sl.castShadow = true; sl.receiveShadow = true;
+            bg.add(sl);
+          }
+          for (const [by, bzOff] of [[0.66, -0.22], [0.82, -0.24]]) {
+            const bs = new THREE.Mesh(backSlatGeo, woodMat);
+            bs.position.set(0, by, bzOff);
+            bs.rotation.x = -0.14;
+            bs.castShadow = true; bs.receiveShadow = true;
+            bg.add(bs);
+          }
+          furn.add(bg);
+        }
+        grp.add(furn);
+      }
       if (LM_OPT) {
         const mb = mergeGroupByMaterial(grp, { THREE });
         console.log('citylandmarks: batched', lm.name, `${mb.beforeMeshes}->${mb.afterMeshes} meshes`);
@@ -718,6 +872,9 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       syncNightFacade(rec.nightFacade, window.__yhNight || 0);
       clearN0Collision(lm);
       suppressGenericBoxes(lm);
+      if (PLAZA_GREEN_ON && (lm.spot === 'museum' || lm.spot === 'northstation')) {
+        populateLandmarkForecourtVeg(lm, rec);
+      }
       if (Number.isFinite(padY)) window.__yhTerrain?.notifyRegionReady?.('landmark_loaded:' + lm.spot);
       window.__yhPending--;
       console.log('citylandmarks: loaded', lm.name, 'y=', y.toFixed(2));
