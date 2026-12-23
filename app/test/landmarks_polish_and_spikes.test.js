@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import * as THREE from 'three';
+import { attachNightFacade, syncNightFacade } from '../src/core/night_facade.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -73,4 +75,36 @@ test('citylandmarks.js adds Museum and North Station forecourt planters, benches
   assert.match(lmSrc, /museum_plaza_furn/);
   assert.match(lmSrc, /northstation_plaza_furn/);
   assert.match(lmSrc, /populateLandmarkForecourtVeg/);
+});
+
+test('night_facade respects userData.nightMaxI/nightColor overrides and keeps day emissive at zero', () => {
+  const grp = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ name: 'AirportBollardGlass', color: 0xffe8c2 });
+  mat.userData.nightMaxI = 1.45;
+  mat.userData.nightColor = 0xffcc88;
+  grp.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat));
+  const handle = attachNightFacade(grp);
+  assert.ok(handle);
+  assert.equal(handle.mats[0].maxI, 1.45);
+  assert.equal(handle.mats[0].color, 0xffcc88);
+  syncNightFacade(handle, 0);
+  assert.equal(mat.emissiveIntensity, 0);
+  syncNightFacade(handle, 0.24);
+  assert.ok(Math.abs(mat.emissiveIntensity - 0.24 * 1.45) < 1e-6);
+});
+
+test('citylandmarks.js and xiezhou.js wire Airport forecourt, Nanfeng/Airport uplights, and Guandi night lighting', () => {
+  const lmSrc = read('app/src/modules/citylandmarks.js');
+  assert.match(lmSrc, /airport_plaza_furn/);
+  assert.match(lmSrc, /AirportBollardGlass/);
+  assert.match(lmSrc, /lm\.spot === 'airport'/);
+  assert.match(lmSrc, /lm\.id === 'w222283805'/);
+  assert.match(lmSrc, /lm\.id === 'w255803272'/);
+  assert.match(lmSrc, /lanternMat\.userData\.nightMaxI\s*=\s*1\.45/);
+
+  const xzSrc = read('app/src/xiezhou.js');
+  assert.match(xzSrc, /import\s*\{\s*addLampPool\s*\}\s*from\s*'\.\/modules\/lightpool\.js'/);
+  assert.match(xzSrc, /mountGuandiNightLighting/);
+  assert.match(xzSrc, /xz-guandi-night/);
+  assert.match(xzSrc, /emissiveMap:\s*tex/);
 });

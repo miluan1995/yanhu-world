@@ -18,6 +18,7 @@ import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
 import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
 import { SPOTS } from './core/spot_registry.js';
+import { addLampPool } from './modules/lightpool.js';
 
 const Q = new URLSearchParams(location.search);
 const XZ_DETAIL = Q.get('xzdetail') !== '0';
@@ -340,11 +341,12 @@ const GUANDI_PLAQUES = [
 ];
 
 function mountGuandiPlaques(root, at, u, Y) {
-  if (!XZ_DETAIL || typeof document === 'undefined') return;
+  if (!XZ_DETAIL || typeof document === 'undefined') return [];
   const grp = new THREE.Group();
   grp.name = 'xz-guandi-plaques';
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.65, metalness: 0.1 });
   const yaw = Math.atan2(-u[0], -u[1]);
+  const plaqueMats = [];
   for (const pl of GUANDI_PLAQUES) {
     const [wx, wz] = at(pl.d, pl.b);
     const holder = new THREE.Group();
@@ -353,17 +355,153 @@ function mountGuandiPlaques(root, at, u, Y) {
     const frm = new THREE.Mesh(new THREE.BoxGeometry(pl.w + 0.24, pl.h + 0.24, 0.16), frameMat);
     frm.castShadow = true;
     frm.receiveShadow = true;
+    const tex = makeGuandiPlaqueTex(pl.text);
     const faceMat = new THREE.MeshStandardMaterial({
-      map: makeGuandiPlaqueTex(pl.text),
+      map: tex,
+      emissiveMap: tex,
+      emissive: new THREE.Color(0xffe6aa),
+      emissiveIntensity: 0,
       roughness: 0.42,
       metalness: 0.18,
     });
+    plaqueMats.push(faceMat);
     const face = new THREE.Mesh(new THREE.PlaneGeometry(pl.w, pl.h), faceMat);
     face.position.z = 0.09;
     holder.add(frm, face);
     grp.add(holder);
   }
   root.add(grp);
+  return plaqueMats;
+}
+
+function mountGuandiNightLighting(root, at, u, Y, plaqueMats = []) {
+  if (!XZ_DETAIL) return null;
+  const grp = new THREE.Group();
+  grp.name = 'xz-guandi-night';
+  const lanternWoodMat = new THREE.MeshStandardMaterial({ color: 0x2a1812, roughness: 0.62 });
+  const lanternGoldMat = new THREE.MeshStandardMaterial({ color: 0xc89a3c, roughness: 0.38, metalness: 0.55 });
+  const lanternSilkMat = new THREE.MeshStandardMaterial({
+    color: 0xb82818,
+    emissive: new THREE.Color(0xff521a),
+    emissiveIntensity: 0,
+    roughness: 0.45,
+  });
+  const stonePostMat = new THREE.MeshStandardMaterial({ color: 0xb9b3a7, roughness: 0.88 });
+  const postRedMat = new THREE.MeshStandardMaterial({ color: 0x8f2c24, roughness: 0.68 });
+
+  const bodyGeo = new THREE.CylinderGeometry(0.32, 0.28, 0.66, 8);
+  const capGeo = new THREE.CylinderGeometry(0.24, 0.34, 0.14, 8);
+  const baseGeo = new THREE.CylinderGeometry(0.29, 0.20, 0.12, 8);
+  const finialGeo = new THREE.CylinderGeometry(0.05, 0.08, 0.16, 6);
+  const tasselGeo = new THREE.CylinderGeometry(0.05, 0.03, 0.36, 6);
+
+  const makeLanternMesh = (scale = 1.0) => {
+    const lg = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeo, lanternSilkMat);
+    const cap = new THREE.Mesh(capGeo, lanternWoodMat);
+    cap.position.y = 0.39;
+    const base = new THREE.Mesh(baseGeo, lanternGoldMat);
+    base.position.y = -0.38;
+    const finial = new THREE.Mesh(finialGeo, lanternGoldMat);
+    finial.position.y = 0.52;
+    const tassel = new THREE.Mesh(tasselGeo, lanternSilkMat);
+    tassel.position.y = -0.60;
+    lg.add(body, cap, base, finial, tassel);
+    if (scale !== 1.0) lg.scale.setScalar(scale);
+    return lg;
+  };
+
+  const addHangingLantern = (d, b, y, scale = 1.0) => {
+    const [wx, wz] = at(d, b);
+    const lg = makeLanternMesh(scale);
+    lg.position.set(wx, y, wz);
+    grp.add(lg);
+  };
+
+  // 气肃千秋坊 & 山海钟灵坊
+  for (const s of [-1, 1]) {
+    addHangingLantern(-50, s * 4.4, Y + 6.9, 1.12);
+    addHangingLantern(-50, s * 7.2, Y + 5.8, 0.96);
+    addHangingLantern(-148, s * 4.0, Y + 5.1, 0.98);
+    // 崇宁殿 south eaves
+    addHangingLantern(-99.4, s * 4.5, Y + 6.0, 1.10);
+    addHangingLantern(-99.4, s * 11.5, Y + 6.0, 1.05);
+    // 刀楼 / 印楼 south eaves
+    addHangingLantern(-37.2, -26 + s * 2.8, Y + 5.5, 0.95);
+    addHangingLantern(-37.2, 26 + s * 2.8, Y + 5.5, 0.95);
+    // 春秋楼 south eaves & upper gallery
+    addHangingLantern(-12.0, s * 4.5, Y + 6.3, 1.15);
+    addHangingLantern(-12.0, s * 11.5, Y + 6.3, 1.05);
+    addHangingLantern(-10.6, s * 5.0, Y + 13.4, 1.0);
+  }
+
+  // 6 Imperial Path palace lantern standards (宫灯柱)
+  const plinthGeo = new THREE.BoxGeometry(0.68, 0.62, 0.68);
+  const poleGeo = new THREE.BoxGeometry(0.20, 3.5, 0.20);
+  const armGeo = new THREE.BoxGeometry(0.14, 0.14, 0.72);
+  const yaw = Math.atan2(-u[0], -u[1]);
+  for (const d of [-62, -40, -20]) {
+    for (const s of [-1, 1]) {
+      const b = s * 6.2;
+      const [wx, wz] = at(d, b);
+      const sg = new THREE.Group();
+      sg.position.set(wx, Y + 0.12, wz);
+      sg.rotation.y = yaw;
+      const plinth = new THREE.Mesh(plinthGeo, stonePostMat);
+      plinth.position.y = 0.31;
+      plinth.castShadow = true; plinth.receiveShadow = true;
+      const pole = new THREE.Mesh(poleGeo, postRedMat);
+      pole.position.y = 0.62 + 1.75;
+      pole.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.32), lanternGoldMat);
+      cap.position.y = 4.18;
+      const arm = new THREE.Mesh(armGeo, lanternWoodMat);
+      arm.rotation.y = s < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      arm.position.set(-s * 0.34, 3.92, 0);
+      const lHead = makeLanternMesh(0.95);
+      lHead.position.set(-s * 0.56, 3.42, 0);
+      sg.add(plinth, pole, cap, arm, lHead);
+      grp.add(sg);
+      addLampPool(wx, Y + 0.12, wz, 0, { reach: 0, h: 4.8, k: 1.6, warm: true });
+    }
+  }
+
+  // Warm 3000K ground light pools under key gates/terraces
+  for (const [d, b] of [
+    [-50, -3.8], [-50, 3.8],
+    [-103, -5.5], [-103, 5.5],
+    [-39, -26], [-39, 26],
+    [-14, -5.5], [-14, 5.5],
+  ]) {
+    const [wx, wz] = at(d, b);
+    addLampPool(wx, Y + 0.12, wz, 0, { reach: 0, h: 5.8, k: 1.65, warm: true });
+  }
+
+  // 2 warm architectural PointLights illuminating 气肃千秋坊 & 春秋楼 at night
+  const [px1, pz1] = at(-54, 0);
+  const lPaifang = new THREE.PointLight(0xffae52, 0, 46, 1.65);
+  lPaifang.position.set(px1, Y + 7.5, pz1);
+  const [px2, pz2] = at(-15, 0);
+  const lChunqiu = new THREE.PointLight(0xffae52, 0, 62, 1.6);
+  lChunqiu.position.set(px2, Y + 11.5, pz2);
+  grp.add(lPaifang, lChunqiu);
+
+  let lastN = -1;
+  const syncNight = (forceVal) => {
+    const raw = forceVal !== undefined ? forceVal : (typeof window !== 'undefined' ? window.__yhNight : 0);
+    const n = Math.max(0, Math.min(1, Number.isFinite(raw) ? raw : 0));
+    if (Math.abs(n - lastN) <= 0.004) return;
+    lastN = n;
+    lanternSilkMat.emissiveIntensity = n * 2.8;
+    for (const pm of plaqueMats) pm.emissiveIntensity = n * 0.72;
+    lPaifang.intensity = n * 68;
+    lChunqiu.intensity = n * 90;
+  };
+  syncNight();
+  root.userData.syncNight = syncNight;
+  if (typeof setInterval !== 'undefined') setInterval(() => syncNight(), 250);
+  root.add(grp);
+  return grp;
 }
 
 async function populateGuandiGrove(root, at, Y, renderer, camera, scene) {
@@ -526,7 +664,10 @@ function buildFallbackTemple(scene, renderer = null, camera = null) {
   const archMat = XZ_DETAIL ? makeGuandiArchMaterial(Y, cx, cz - 140, u) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   const m = new THREE.Mesh(acc.geo({ fixUpNormals: XZ_DETAIL }), archMat);
   m.castShadow = m.receiveShadow = XZ_DETAIL; m.name = 'xz-guandimiao-fallback'; root.add(m);
-  if (XZ_DETAIL) mountGuandiPlaques(root, at, u, Y);
+  if (XZ_DETAIL) {
+    const plaqueMats = mountGuandiPlaques(root, at, u, Y);
+    mountGuandiNightLighting(root, at, u, Y, plaqueMats);
+  }
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) populateGuandiGrove(root, at, Y, renderer, camera, scene);
   if (typeof window !== 'undefined' && window.__slFarXZ) window.__slFarXZ.layers.set(7);
@@ -713,7 +854,10 @@ async function build(scene, meta, B, renderer, camera = null) {
   { const g = acc.geo({ fixUpNormals: XZ_DETAIL });
     const m = new THREE.Mesh(g, XZ_DETAIL ? makeGuandiArchMaterial(Y, o.cx, o.cz, u) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
     m.castShadow = m.receiveShadow = XZ_DETAIL; m.name = 'xz-guandimiao'; root.add(m); }
-  if (XZ_DETAIL) mountGuandiPlaques(root, at, u, Y);
+  if (XZ_DETAIL) {
+    const plaqueMats = mountGuandiPlaques(root, at, u, Y);
+    mountGuandiNightLighting(root, at, u, Y, plaqueMats);
+  }
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) await populateGuandiGrove(root, at, Y, renderer, camera, scene);
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
