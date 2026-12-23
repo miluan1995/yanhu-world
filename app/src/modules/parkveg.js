@@ -829,6 +829,56 @@ export async function initParkBiome(scene, {
     ['ve.maidong', 40],
   ], { minScale: 0.82, maxScale: 1.15 });
 
+  // 3b) 南风广场西侧公建周边与语香苑步道补绿 (?plazagreen=0 回退；复用 7/7 既有树池，0 额外 draw call)
+  const wantPlazaGreen = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('plazagreen') === '0');
+  if (wantPlazaGreen) {
+    const inNanfengExcl = (x, z) => (
+      (x >= 522 && x <= 635 && z >= -1496 && z <= -1428) ||   // B05534 暖石公建
+      (x >= 534 && x <= 572 && z >= -1427 && z <= -1397) ||   // B05532 西配楼
+      (x >= 590 && x <= 616 && z >= -1422 && z <= -1394) ||   // B05540 前配楼
+      Math.hypot(x - 643.6, z + 1437.9) < 35.0                 // 南风雕塑广场圆盘与放射步道
+    );
+    const inYuxiangExcl = (x, z) => (
+      Math.abs(x - 1859.0) < 28.5 && Math.abs(z + 3341.0) < 20.5 // v10c03 Bldg_029
+    );
+    const scatterSafe = (cx, cz, rx, rz, slotCounts, exclFn, opts = {}) => {
+      const { minScale = 0.82, maxScale = 1.12 } = opts;
+      for (const [slot, count] of slotCounts) {
+        let placed = 0;
+        for (let tries = 0; tries < count * 5 && placed < count; tries++) {
+          const a = rnd() * Math.PI * 2;
+          const rad = Math.sqrt(rnd());
+          const x = cx + Math.cos(a) * rx * rad;
+          const z = cz + Math.sin(a) * rz * rad;
+          if (onRoad(x, z) || exclFn(x, z)) continue;
+          const gy = sampleY(x, z);
+          push(slot, x, gy, z, rnd() * 6.283, minScale + rnd() * (maxScale - minScale));
+          placed++;
+        }
+      }
+    };
+    // 南风西配楼南侧草坪前景带
+    scatterSafe(565, -1372, 42, 14, [
+      ['ve.yinxing', 4], ['ve.baila', 4], ['ve.nvzhen_tree', 4], ['ve.guohuai', 3],
+      ['ve.hongye_shinan', 12], ['ve.jinsen_nvzhen', 12], ['ve.maidong', 18],
+    ], inNanfengExcl, { minScale: 0.78, maxScale: 1.04 });
+    // 南风主公建西翼林带
+    scatterSafe(508, -1440, 12, 42, [
+      ['ve.baila', 4], ['ve.xuesong', 3], ['ve.nvzhen_tree', 4],
+      ['ve.hongye_shinan', 10], ['ve.jinsen_nvzhen', 10],
+    ], inNanfengExcl, { minScale: 0.84, maxScale: 1.10 });
+    // 南风雕塑东侧衬景
+    scatterSafe(700, -1425, 16, 26, [
+      ['ve.yinxing', 3], ['ve.nvzhen_tree', 3],
+      ['ve.hongye_shinan', 8], ['ve.jinsen_nvzhen', 8],
+    ], inNanfengExcl, { minScale: 0.80, maxScale: 1.06 });
+    // 语香苑 (v10c03) 东南步道补绿
+    scatterSafe(1902, -3378, 14, 22, [
+      ['ve.baila', 4], ['ve.nvzhen_tree', 4], ['ve.yinxing', 3],
+      ['ve.hongye_shinan', 10], ['ve.jinsen_nvzhen', 10],
+    ], inYuxiangExcl, { minScale: 0.82, maxScale: 1.08 });
+  }
+
   // 4) 盐湖生态生境：清空西侧天空之镜深水漂浮水草，只沿东侧 1:1.5 块石/植被护坡水岸线与远岸未淹没泥堤精准种植
   if (slEnabled) {
     const cleanDataBase = base.endsWith('/') ? base : base + '/';

@@ -11,6 +11,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { cityPool7, ballGroup, cityHedge } from './veg2.js';
 import { addLampPool } from './lightpool.js';
+import { mergeGroupByMaterial } from '../core/mesh_batch.js';
+
+const V10_OPT = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v10opt') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
 
 const SHRUB_KINDS = ['hongye_shinan', 'daye_huangyang', 'jinye_nvzhen'];
 const TREE_TARGET_H = { 0: 9.2, 1: 10.4, 2: 8.6, 3: 6.8, 4: 9.0, 5: 8.4, 6: 9.5 };
@@ -669,6 +678,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
               gltf.scene.add(pFront, pBack);
             }
             const entry = { scene: gltf.scene, minY };
+            if (V10_OPT) mergeGroupByMaterial(gltf.scene, { THREE });
             campusProtoCache.set(rel, entry);
             campusProtoPending.delete(rel);
             resolve(entry);
@@ -746,6 +756,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
               gltf.scene.add(pFront, pBack);
             }
             const entry = { scene: gltf.scene, minY };
+            if (V10_OPT) mergeGroupByMaterial(gltf.scene, { THREE });
             mpProtoCache.set(rel, entry);
             mpProtoPending.delete(rel);
             resolve(entry);
@@ -925,6 +936,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     });
     await Promise.all(jobs);
     if (disposed || !mounted.has(rec.comm.id)) return;
+    if (V10_OPT && pGroup.children.length > 1) mergeGroupByMaterial(pGroup, { THREE });
     rec.group.add(pGroup);
     rec.propsGrp = pGroup;
   }

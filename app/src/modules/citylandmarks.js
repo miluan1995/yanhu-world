@@ -7,6 +7,16 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { attachNightFacade, syncNightFacade } from '../core/night_facade.js';
 import { SPOTS, pointInPad } from '../core/spot_registry.js';
 import { addLampPool } from './lightpool.js';
+import { mergeGroupByMaterial } from '../core/mesh_batch.js';
+
+const LM_OPT = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lmopt') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
+const LM_SHADOW_DIST = 550;
 
 /**
  * Evaluate each building footprint vertex range [start[i], start[i+1]) by its 2D world centroid.
@@ -240,22 +250,45 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   ray.layers.enable(6);
   const DOWN = new THREE.Vector3(0, -1, 0);
 
+  let _gList = [];
+  let _gListLoads = -1;
+  let _gListSceneLen = -1;
+  const _gCache = new Map();
   const sampleGroundMeshY = (x, z) => {
+    if (LM_OPT && window.__city?.heightAt) {
+      const ch = window.__city.heightAt(x, z);
+      if (ch !== null && Number.isFinite(ch) && ch > -40) return ch;
+    }
+    const qx = Math.round(x / 8) * 8;
+    const qz = Math.round(z / 8) * 8;
+    const curLoads = window.__cityStats?.loads || 0;
+    const curLen = scene.children.length;
+    if (!LM_OPT || curLoads !== _gListLoads || curLen !== _gListSceneLen) {
+      _gList = [];
+      scene.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || !o.visible) return;
+        if (o.name === 'dist-ground' || o.userData?.cityGround) _gList.push(o);
+      });
+      _gListLoads = curLoads;
+      _gListSceneLen = curLen;
+      _gCache.clear();
+    }
+    const ck = `${qx},${qz}`;
+    if (LM_OPT && _gCache.has(ck)) return _gCache.get(ck);
+    if (!_gList.length) {
+      if (LM_OPT) _gCache.set(ck, null);
+      return null;
+    }
     const hits = [];
-    const grounds = [];
-    scene.traverse(o => {
-      if (!o.isMesh || o.isInstancedMesh || !o.visible) return;
-      if (o.name === 'dist-ground' || o.userData?.cityGround) grounds.push(o);
-    });
-    if (!grounds.length) return null;
     ray.set(new THREE.Vector3(x, 220, z), DOWN);
     ray.far = 420;
-    for (const g of grounds) {
+    for (const g of _gList) {
       const res = ray.intersectObject(g, false);
       if (res.length) hits.push(res[0].point.y);
     }
-    if (!hits.length) return null;
-    return Math.max(...hits);
+    const best = hits.length ? Math.max(...hits) : null;
+    if (LM_OPT) _gCache.set(ck, best);
+    return best;
   };
 
   const baseHeight = (x, z, fb) => {
@@ -551,6 +584,10 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         }
         grp.add(apron);
       }
+      if (LM_OPT) {
+        const mb = mergeGroupByMaterial(grp, { THREE });
+        console.log('citylandmarks: batched', lm.name, `${mb.beforeMeshes}->${mb.afterMeshes} meshes`);
+      }
       rec.nightFacade = attachNightFacade(grp, {
         isShot: false,
         PointLightCtor: THREE.PointLight,
@@ -601,6 +638,10 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
 
   // 为主循环提供北部 DEM 高程兜底及玩家行动边界（优先 distDem → 已渲染地面网格 → far.bin，避免返回过低写死高度导致陷入地下）
   window.__lmDistrictH = (x, z) => {
+    if (LM_OPT && z >= -6500 && window.__city?.heightAt) {
+      const ch = window.__city.heightAt(x, z);
+      if (ch !== null && Number.isFinite(ch) && ch > -40) return ch;
+    }
     const dy = distHeightAt(x, z);
     if (dy !== null) return dy;
     const gy = sampleGroundMeshY(x, z);
@@ -632,14 +673,28 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     const moved = Math.hypot(cx - spawnX, cz - spawnZ);
     const now = performance.now();
     if ((cz < -6500 || forceSpotId === 'northstation' || forceSpotId === 'airport' || forceSpotId === 'college') && distDem === null) loadDistDem();
+    const curLoads = window.__cityStats?.loads || 0;
+    const distReady = !!(distDem && distDem.ix);
     for (const lm of CITY_LANDMARKS) {
       const d = Math.hypot(cx - lm.x, cz - lm.z);
       const rec = state.get(lm.id);
       if (rec?.nightFacade) syncNightFacade(rec.nightFacade, window.__yhNight || 0);
+      if (rec?.group && LM_OPT) {
+        const wantShadow = d < LM_SHADOW_DIST;
+        if (rec.shadowOn !== wantShadow) {
+          rec.shadowOn = wantShadow;
+          rec.group.traverse((o) => {
+            if (o.isMesh && o.name !== 'nanfeng_ceremonial_plaza') o.castShadow = wantShadow;
+          });
+        }
+      }
+      const needsSync = forceSpotId === lm.spot || !LM_OPT || curLoads !== rec?.lastCityLoads || distReady !== rec?.lastDistReady;
       if (!rec && (forceSpotId === lm.spot || (moved > 60 && d < 1150))) {
         loadLandmark(lm);
-      } else if (rec?.group && d < 2200 && (forceSpotId === lm.spot || now - rec.supTick > 1500)) {
+      } else if (rec?.group && d < 2200 && needsSync && (forceSpotId === lm.spot || now - rec.supTick > 1500)) {
         rec.supTick = now;
+        rec.lastCityLoads = curLoads;
+        rec.lastDistReady = distReady;
         const padY = syncLandmarkPad(lm);
         if (!Number.isFinite(padY)) {
           const gy = baseHeight(lm.x, lm.z, rec.y);
