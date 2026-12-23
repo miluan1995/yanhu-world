@@ -516,6 +516,7 @@ export async function init(scene, ctx) {
 
 async function build(scene, ctx) {
   const { renderer, camera, base } = ctx;
+  const PERF_SPIKE_FIX = Q.get('perfspike') !== '0';
   const B = base + 'saltlake/', TEXB = B + 'tex/';
   const fj = (f) => fetch(B + f).then(r => r.json());
   const [meta, water, dykes, cw, feats, blds, far, face] = await Promise.all(['meta.json', 'water.json', 'dykes.json', 'causeway.json', 'features.json', 'buildings.json', 'far.json',
@@ -1705,7 +1706,11 @@ async function build(scene, ctx) {
       place(); for (const m of ims) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.name = 'sl-cars'; root.add(m); }
       let tl = performance.now(); const L = cw.length;
       const tickCars = () => { const t = performance.now(), dt = Math.min((t - tl) / 1000, 0.25); tl = t;
-        for (const c of cars) { c.s += c.v * dt; if (c.s > L) c.s -= L; if (c.s < 0) c.s += L; } place(); requestAnimationFrame(tickCars); };
+        if (!PERF_SPIKE_FIX || ims[0].visible) {
+          for (const c of cars) { c.s += c.v * dt; if (c.s > L) c.s -= L; if (c.s < 0) c.s += L; }
+          place();
+        }
+        requestAnimationFrame(tickCars); };
       // car-freeze-1: review cameras (wind.js FROZEN) freeze traffic on the same clock as trees/water/clouds — cars sit at
       // s0 + v·ct (default ct=0 = the spawn positions, same as ?carsmove=0), so gate shots need no &carsmove=0. Live play unchanged.
       if (Q.get('carsmove') !== '0') { if (!FROZEN) requestAnimationFrame(tickCars);
@@ -2237,7 +2242,10 @@ async function build(scene, ctx) {
   if (GR5 && MD_BEDS.length) try { const { makeMaidong, edgeClumps } = await import('./modules/maidong.js'); const cl = [];
     MD_BEDS.forEach((b, k) => cl.push(...edgeClumps(b.pts.map(([x, z]) => [x, b.y, z]), 0.3, 0.04, k + 1, true, true)));
     const MDG = makeMaidong({ clumps: cl, camera, renderer, mirror }); root.add(MDG.group);
-    const mdt = () => { MDG.update(); requestAnimationFrame(mdt); }; requestAnimationFrame(mdt); } catch (e) { console.error('maidong failed', e); }
+    const mdt = () => {
+      if (!PERF_SPIKE_FIX || Math.hypot(camera.position.x - 1955, camera.position.z - 2545) <= 450) MDG.update();
+      requestAnimationFrame(mdt);
+    }; requestAnimationFrame(mdt); } catch (e) { console.error('maidong failed', e); }
   if (Q.get('grbench')) window.__grbench = () => { const objs = []; if (GRF) objs.push(GRF.mesh); root.traverse(o => { if (o.name === 'sl-vcards') objs.push(o); });
     const r = grassBench({ renderer, scene, camera, objs, N: +Q.get('grbench') > 1 ? +Q.get('grbench') : 20 });
     if (GRF) { const o2 = [GRF.mesh]; r.blades = grassBench({ renderer, scene, camera, objs: o2, N: r.n }); } return r; };

@@ -30,6 +30,7 @@ function buildingMat() {   // walls with the city LOD1 world-space window grid (
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
         diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
   mat.customProgramCacheKey = () => 'ring-bld-c8';
+  mat.userData.hookKey = 'ring-bld-c8';
   return mat;
 }
 

@@ -899,6 +899,24 @@ export async function initParkBiome(scene, {
       ['ve.yinxing', 4], ['ve.baila', 4], ['ve.nvzhen_tree', 4],
       ['ve.hongye_shinan', 10], ['ve.jinsen_nvzhen', 10],
     ], inWuzhouExcl, { minScale: 0.80, maxScale: 1.06 });
+    // 运城站（关公广场）对称花坛灌木与广场外侧树荫（复用既有共享树池，0 额外 draw call）
+    const stnX = -546.5, stnZ = -1291.0, stnC = Math.cos(0.25), stnS = Math.sin(0.25);
+    const stnW = (lx, lz) => [stnX + lx * stnC + lz * stnS, stnZ - lx * stnS + lz * stnC];
+    const stnBaseY = sampleY(stnX, stnZ);
+    for (const side of [-1, 1]) {
+      const basePlanterY = stnBaseY + 1.08;
+      [[-1.45, 0], [0, 0.25], [1.45, 0]].forEach(([ox, oz], k) => {
+        const [wx, wz] = stnW(side * 11.5 + ox, 31.5 + oz);
+        const slot = k % 2 === 0 ? 've.hongye_shinan' : 've.jinsen_nvzhen';
+        push(slot, wx, basePlanterY, wz, rnd() * 6.283, 1.15 + (k === 1 ? 0.22 : 0.05));
+        const [mx, mz] = stnW(side * 11.5 + ox, 31.5 - 0.55);
+        push('ve.maidong', mx, basePlanterY - 0.02, mz, rnd() * 6.283, 1.05);
+      });
+      for (const [lx, slot, sc] of [[21.0, 've.guohuai', 0.94], [26.0, 've.yinxing', 1.02]]) {
+        const [wx, wz] = stnW(side * lx, 39.5);
+        if (!onRoad(wx, wz)) push(slot, wx, sampleY(wx, wz), wz, rnd() * 6.283, sc);
+      }
+    }
   }
 
   // 4) 盐湖生态生境：清空西侧天空之镜深水漂浮水草，只沿东侧 1:1.5 块石/植被护坡水岸线与远岸未淹没泥堤精准种植

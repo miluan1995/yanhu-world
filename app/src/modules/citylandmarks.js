@@ -16,6 +16,20 @@ const LM_OPT = (() => {
     return true;
   }
 })();
+const LM_FIX_ON = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lmfix') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
+const PLAZA_GREEN_ON = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('plazagreen') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
 const LM_SHADOW_DIST = 550;
 
 /**
@@ -407,6 +421,16 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   const suppressGenericBoxes = (lm) => {
     const [x0, x1, z0, z1] = lm.clearRect;
     const c = Math.cos(lm.rot || 0), s = Math.sin(lm.rot || 0);
+    let wMinX = Infinity, wMaxX = -Infinity, wMinZ = Infinity, wMaxZ = -Infinity;
+    for (const [lx, lz] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) {
+      const wx = lm.x + lx * c + lz * s;
+      const wz = lm.z - lx * s + lz * c;
+      if (wx < wMinX) wMinX = wx;
+      if (wx > wMaxX) wMaxX = wx;
+      if (wz < wMinZ) wMinZ = wz;
+      if (wz > wMaxZ) wMaxZ = wz;
+    }
+    wMinX -= 1.0; wMaxX += 1.0; wMinZ -= 1.0; wMaxZ += 1.0;
     const hitLocal = (wx, wz) => {
       const dx = wx - lm.x, dz = wz - lm.z;
       const lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -439,6 +463,11 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       o.updateMatrixWorld(true);
       M4.copy(o.matrixWorld);
       const e = M4.elements;
+      const rawArr = posAttr.array;
+      const fastPos = !posAttr.isInterleavedBufferAttribute && posAttr.itemSize === 3
+        && rawArr instanceof Float32Array && e[4] === 0 && e[8] === 0 && e[2] === 0 && e[6] === 0;
+      const e0 = e[0], e10 = e[10], e12 = e[12], e14 = e[14];
+      const inv3 = 1 / 3;
       const toW = (vi) => {
         const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
         return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
@@ -453,9 +482,17 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           const i0 = idx ? idx.getX(t) : t;
           const i1 = idx ? idx.getX(t + 1) : t + 1;
           const i2 = idx ? idx.getX(t + 2) : t + 2;
-          const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
-          const cx = (p0[0] + p1[0] + p2[0]) / 3;
-          const cz = (p0[1] + p1[1] + p2[1]) / 3;
+          let cx, cz;
+          if (fastPos) {
+            const o0 = i0 * 3, o1 = i1 * 3, o2 = i2 * 3;
+            cx = (rawArr[o0] + rawArr[o1] + rawArr[o2]) * inv3 * e0 + e12;
+            cz = (rawArr[o0 + 2] + rawArr[o1 + 2] + rawArr[o2 + 2]) * inv3 * e10 + e14;
+          } else {
+            const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
+            cx = (p0[0] + p1[0] + p2[0]) * inv3;
+            cz = (p0[1] + p1[1] + p2[1]) * inv3;
+          }
+          if (cx < wMinX || cx > wMaxX || cz < wMinZ || cz > wMaxZ) continue;
           if (hitLocal(cx, cz)) {
             posAttr.setY(i0, -250);
             posAttr.setY(i1, -250);
@@ -583,6 +620,78 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           addLampPool(wx, y + topY, wz, 0, { reach: 0, h: 5.2, k: 1.55, warm: true });
         }
         grp.add(apron);
+      }
+      if (lm.spot === 'wanda' && LM_FIX_ON) {
+        const gate1 = grp.getObjectByName('Gate1Sign');
+        if (gate1) {
+          gate1.position.y = 8.80;
+          gate1.position.z = 37.42;
+          const cabMat = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.55, metalness: 0.35 });
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(11.46, 2.04, 0.24), cabMat);
+          cab.name = 'Gate1SignCabinet';
+          cab.position.set(0, 8.80, 37.29);
+          cab.castShadow = true;
+          cab.receiveShadow = true;
+          grp.add(cab);
+        }
+      }
+      if (lm.spot === 'station' && PLAZA_GREEN_ON) {
+        const furn = new THREE.Group();
+        furn.name = 'station_plaza_furn';
+        const baseY = 0.62;
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0xb9b3a9, roughness: 0.88 });
+        const soilMat = new THREE.MeshStandardMaterial({ color: 0x4b4034, roughness: 0.96 });
+        const ironMat = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.48, metalness: 0.6 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5436, roughness: 0.72 });
+        const curbGeo = new THREE.BoxGeometry(4.8, 0.42, 2.3);
+        const soilGeo = new THREE.BoxGeometry(4.3, 0.08, 1.8);
+        for (const side of [-1, 1]) {
+          const lx = side * 11.5, lz = 31.5;
+          const curb = new THREE.Mesh(curbGeo, curbMat);
+          curb.position.set(lx, baseY + 0.21, lz);
+          curb.castShadow = true;
+          curb.receiveShadow = true;
+          const soil = new THREE.Mesh(soilGeo, soilMat);
+          soil.position.set(lx, baseY + 0.38, lz);
+          soil.receiveShadow = true;
+          furn.add(curb, soil);
+        }
+        const legGeo = new THREE.BoxGeometry(0.10, 0.44, 0.50);
+        const backPostGeo = new THREE.BoxGeometry(0.08, 0.44, 0.08);
+        const seatSlatGeo = new THREE.BoxGeometry(2.1, 0.05, 0.13);
+        const backSlatGeo = new THREE.BoxGeometry(2.1, 0.12, 0.05);
+        for (const [bx, bz] of [[-9.5, 34.4], [-13.5, 34.4], [9.5, 34.4], [13.5, 34.4]]) {
+          const bg = new THREE.Group();
+          bg.position.set(bx, baseY, bz);
+          for (const lx of [-0.90, 0.90]) {
+            const leg = new THREE.Mesh(legGeo, ironMat);
+            leg.position.set(lx, 0.22, 0);
+            leg.castShadow = true;
+            leg.receiveShadow = true;
+            const bp = new THREE.Mesh(backPostGeo, ironMat);
+            bp.position.set(lx, 0.64, -0.20);
+            bp.rotation.x = -0.14;
+            bp.castShadow = true;
+            bg.add(leg, bp);
+          }
+          for (const sz of [-0.14, 0.0, 0.14]) {
+            const sl = new THREE.Mesh(seatSlatGeo, woodMat);
+            sl.position.set(0, 0.45, sz);
+            sl.castShadow = true;
+            sl.receiveShadow = true;
+            bg.add(sl);
+          }
+          for (const [by, bzOff] of [[0.66, -0.22], [0.82, -0.24]]) {
+            const bs = new THREE.Mesh(backSlatGeo, woodMat);
+            bs.position.set(0, by, bzOff);
+            bs.rotation.x = -0.14;
+            bs.castShadow = true;
+            bs.receiveShadow = true;
+            bg.add(bs);
+          }
+          furn.add(bg);
+        }
+        grp.add(furn);
       }
       if (LM_OPT) {
         const mb = mergeGroupByMaterial(grp, { THREE });
