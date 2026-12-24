@@ -12,6 +12,9 @@ import * as THREE from 'three';
 import { vflag, CITY_CROWN, cityTint, CITY_FAR } from './vegflags.js';
 import { M2, treeTrunk, leafCrownLobed, barkDetail } from './vegetation.js';
 import { GUOHUAI, leafCard } from './kitv.js';
+import { appendShaderKey } from '../core/shader_key.js';
+
+const COLD_OPT = (() => { try { return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('coldopt') !== '0' : true; } catch { return true; } })();
 
 export const FT2 = vflag('ftree2');   // veg-integrate: default on with ?veg2 (?ftree2=0 off)
 export const FT_NEAR = (() => { try { return +(new URLSearchParams(location.search).get('ftnear') || 60); } catch { return 60; } })();
@@ -27,6 +30,43 @@ const DITHER = (keep, near = FT_NEAR) => { const band = Math.min(BAND, near * 0.
 function ditherMat(mat, keep, key, near = FT_NEAR, o = null) {
   const prev = mat.onBeforeCompile, gate = mat.userData.ftGate = { value: 1 };   // uFtGate 0 → no dither (other meshes sharing this material, ungate())
   const d3 = !!(o && o.d3), F = keep === 'far' && o && o.fill ? o.fill : null, f1 = (x) => (+x).toFixed(3);
+  const band = Math.min(BAND, near * 0.15);
+  if (COLD_OPT) {
+    mat.onBeforeCompile = (sh, r) => {
+      prev && prev.call(mat, sh, r);
+      sh.uniforms.uFtGate = gate;
+      sh.uniforms.uFtRange = { value: new THREE.Vector2(near - band, near + band) };
+      if (F) {
+        sh.uniforms.uFtFillA = { value: new THREE.Vector4(near, near + F.ramp, F.grow, F.bias) };
+        sh.uniforms.uFtFillB = { value: new THREE.Vector4(F.c.x, F.c.y, F.c.z, F.y0) };
+        sh.uniforms.uFtFillAt = { value: F.at };
+      }
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vFtD;' + (F ? '\nvarying float vFtY;\nuniform vec4 uFtFillA;\nuniform vec4 uFtFillB;' : ''))
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 ip = vec3(0.0);
+        #ifdef USE_INSTANCING
+        ip = instanceMatrix[3].xyz;
+        #endif
+        ${d3 ? 'vFtD = distance((modelMatrix * vec4(ip, 1.0)).xyz, cameraPosition);' : 'vFtD = distance((modelMatrix * vec4(ip, 1.0)).xz, cameraPosition.xz);'}
+        ${F ? 'vFtY = position.y; { vec3 ftC = uFtFillB.xyz; transformed = ftC + (transformed - ftC) * mix(1.0, uFtFillA.z, smoothstep(uFtFillA.x, uFtFillA.y, vFtD)); }' : ''} }`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vFtD;\nuniform float uFtGate;\nuniform vec2 uFtRange;' + (F ? '\nvarying float vFtY;\nuniform vec4 uFtFillA;\nuniform vec4 uFtFillB;\nuniform float uFtFillAt;' : ''))
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (uFtGate > 0.5) {\n{ float ftH = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); float ftF = smoothstep(uFtRange.x, uFtRange.y, vFtD); if (${keep === 'far' ? 'ftH > ftF' : 'ftH <= ftF'}) discard; }\n}`);
+      if (F) sh.fragmentShader = sh.fragmentShader
+        .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, uFtFillA.w * smoothstep(uFtFillA.x, uFtFillA.y, vFtD) * step(uFtFillB.w, vFtY) )'))
+        .replace('#include <alphatest_fragment>', `{ float ftR = smoothstep(uFtFillA.x, uFtFillA.y, vFtD), ftK = ftR * step(uFtFillB.w, vFtY);
+          vec3 ftN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+          if (abs(dot(ftN, normalize(vViewPosition))) < 0.22 * ftR) discard;
+          #ifdef USE_ALPHATEST
+          if ( diffuseColor.a < mix( alphaTest, uFtFillAt, ftK ) ) discard;
+          #endif
+        }`);
+      if (keep === 'far') sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replace('normal = normal * faceDirection;', ''));
+    };
+    appendShaderKey(mat, 'ft2:' + keep + (d3 ? ':d3' : '') + (F ? ':fill' : ''), THREE.Material);
+    return mat;
+  }
   const R0 = F ? f1(near) : '', R1 = F ? f1(near + F.ramp) : '';
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uFtGate = gate;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFtD;' + (F ? '\nvarying float vFtY;' : '')).replace('#include <begin_vertex>', `#include <begin_vertex>

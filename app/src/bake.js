@@ -8,6 +8,7 @@
 // Knobs: ?bks= sun strength (2; >1 = vis^k, ≤1 = blend), ?bka= occlusion strength (3; >1 = occ^k), ?bksf=a,b sun fade-in metres (330,420),
 // ?bkaf=a,b occlusion fade-in metres (20,80), ?bktao=1 keeps the r8 canopy discs (hidden by default: the bake replaces them).
 const RECV = /^(sl-terrain|sl-far|sl-far-mirror|sl-face|sl-cw|sl-dyke)$/;   // sl-far-mirror shares the far material
+import { appendShaderKey } from './core/shader_key.js';
 
 export async function applyBake(root, { THREE, base, Q }) {
   const meta = await fetch(base + 'bake/bake.json').then(r => r.json());
@@ -57,7 +58,7 @@ export async function applyBake(root, { THREE, base, Q }) {
           reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao; }`);
     };
     m.userData.hooks = [...(m.userData.hooks || []), 'bake'];
-    const pk = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => pk() + ':bake'; m.needsUpdate = true; n++;
+    appendShaderKey(m, 'bake', THREE.Material); m.needsUpdate = true; n++;
   }
   // detached, not hidden: the planar mirror re-shows the objects it hides after each reflection render
   if (Q.get('bktao') !== '1') { const tao = []; root.traverse(o => { if (o.name === 'sl-tao') tao.push(o); }); for (const o of tao) o.parent.remove(o); }

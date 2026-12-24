@@ -10,6 +10,7 @@
 //   - weld seams: up to 3 heights per material (item frame, m) get a 12 mm bead — darker, rougher, normal tilted ±.
 // Colours 【估】 (generic CN municipal street furniture after a few years: road dust 0x6f665a, rust 0x6b4a2e).
 import * as THREE from 'three';
+import { appendShaderKey } from '../core/shader_key.js';
 
 const _QP = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
 export const PROPD = _QP.get('propd') !== '0';   // a1b-defaults: on (user 12-07 22:48 / 12-08 04:52); ?propd=0 off
@@ -96,7 +97,7 @@ export function propWear(mat, key) {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + FRAG_METAL)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FRAG_NORMAL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + FRAG_EMIS); };
-  const pk = mat.customProgramCacheKey?.bind(mat); mat.customProgramCacheKey = () => (pk ? pk() : '') + (PW_CACHE_OPT ? '|pw:v1' : ('|pw:' + key));
+  appendShaderKey(mat, PW_CACHE_OPT ? 'pw:v1' : ('pw:' + key), THREE.Material);
   mat.needsUpdate = true; return mat;
 }
 

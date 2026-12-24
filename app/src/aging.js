@@ -7,8 +7,10 @@
 // Strengths are uniforms in AGE (tuned against the cmp/ photos with measure.py; ?age=0 turns everything off).
 import * as THREE from 'three';
 import { BAGE, BAGE3 } from './bldgkit.js';   // det-bldg-1 R3 (?bldg2=1&bage=1): kit pixels get the kit-aligned M5 weathering instead of steps 3 + 5
+import { appendShaderKey } from './core/shader_key.js';
 
-const Q = new URLSearchParams(location.search);
+const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
+const COLD_OPT = Q.get('coldopt') !== '0';
 export const AGE = { k: Q.get('age') === '0' ? 0 : +(Q.get('age') || 1) };
 
 const NOISE = /* glsl */`
@@ -131,20 +133,23 @@ ${BAGE3 ? `        #ifdef KIT_AG
       }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(1.0, roughnessFactor + 0.05 * uAge);');
   });
+  if (COLD_OPT) appendShaderKey(mat, `ageF:${zl ? 'z' : 'c'}:${grid[0]}x${grid[1]}`, THREE.Material);
   return mat;
 }
 
 // GLB masonry/paving. o: { kind: 'brick'|'stone'|'paving'|'render'|'kerb', groundY, tower: {x,z,rot,half,batter,H} }
 export function ageMasonry(mat, o = {}) {
   const kind = o.kind || 'stone', T = o.tower;
+  const groundY = o.groundY ?? 0;
   chain(mat, 'ageM' + kind, (sh) => {
     worldVarying(sh);
     sh.uniforms.uTw = { value: T ? new THREE.Vector4(T.x, T.z, T.rot, T.half) : new THREE.Vector4() };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAge; uniform vec4 uTw;\n' + NOISE)
+    sh.uniforms.uAgGroundY = { value: groundY };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAge; uniform vec4 uTw; uniform float uAgGroundY;\n' + NOISE)
       .replace('#include <map_fragment>', `#include <map_fragment>
       {
         float k = uAge; vec3 col = diffuseColor.rgb;
-        float h = vAgW.y - ${(o.groundY ?? 0).toFixed(2)};
+        float h = vAgW.y - uAgGroundY;
         vec2 hp = vAgW.xz;
         #ifdef USE_AOMAP
           // grime collects where the baked AO says the surface is sheltered: corners, under eaves, behind rails
@@ -184,5 +189,6 @@ export function ageMasonry(mat, o = {}) {
         diffuseColor.rgb = col;
       }`);
   });
+  if (COLD_OPT) appendShaderKey(mat, 'ageM:' + kind, THREE.Material);
   return mat;
 }

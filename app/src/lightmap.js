@@ -10,6 +10,7 @@
 //    live sun is near the baked one (it fades out by sun-direction match);
 //  - the ground bake (bake.js) skips these materials, so the two maps never stack.
 //  - double-sided targets (堤路挡墙 cw_wall_parapet): only front faces (the baked side) are lightmapped (bake-4: the sunlit back face read
+import { appendShaderKey } from './core/shader_key.js';
 //    the shaded front face's sun visibility → eye_noon −.13 on the wall)
 // 钟楼 (applyZhonglouLm): the shipped TEXCOORD_1 aoMap of every lightmapped material is swapped for the new AO (R = AO), so
 // aoMap semantics and aging.js grime (reads aoMap.r) keep working unchanged.
@@ -73,7 +74,7 @@ export async function applyLightmaps(root, { THREE, base, Q }) {
             reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao; } }`);
     };
     m.userData = { ...m.userData, hooks: [...(m.userData.hooks || []), 'lm'] };
-    const pk = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => pk() + ':lm:' + g; m.needsUpdate = true;
+    appendShaderKey(m, 'lm:' + g, THREE.Material); m.needsUpdate = true;
     hooked.set(key, m); return m;
   };
   let tris = 0, applied = 0;

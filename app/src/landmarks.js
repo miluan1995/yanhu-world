@@ -7,9 +7,12 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { buildTower } from './tower.js';
 import { ageMasonry } from './aging.js';
+import { appendShaderKey } from './core/shader_key.js';
 
 const MODELS = import.meta.env.BASE_URL + 'models/';
-const useGLB = new URLSearchParams(location.search).get('glb') !== '0';
+const _QLM = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
+const useGLB = _QLM.get('glb') !== '0';
+const COLD_OPT = _QLM.get('coldopt') !== '0';
 let loader = null;
 function gltfLoader(renderer) {
   if (loader) return loader;
@@ -31,15 +34,18 @@ export function addGrime(m, groundY = 0, strength = 0.3) {
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
+    sh.uniforms.uGrimeGY = { value: groundY };
+    sh.uniforms.uGrimeS = { value: strength / 0.3 };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;\nuniform float uGrimeGY, uGrimeS;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-      { float h = vGW.y - ${groundY.toFixed(2)};
+      { float h = vGW.y - uGrimeGY;
         float n = fract(sin(dot(floor(vGW.xz * 2.5 + vec2(vGW.y * 0.3)), vec2(12.9898, 78.233))) * 43758.5453);
         float g = 1.0 - smoothstep(0.0, 1.0 + 0.5 * n, h);
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.70, 0.64), g * ${strength.toFixed(2)} / 0.3); }`);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.70, 0.64), g * uGrimeS); }`);
   };
+  if (COLD_OPT) appendShaderKey(m, 'grime', THREE.Material);
 }
 const GRIME = /brick|wall|render|stone|platform/i;
 
