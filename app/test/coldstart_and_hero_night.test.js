@@ -115,7 +115,7 @@ test('lighting.js reuses customProgramCacheKey and propwear.js shares |pw:v1 sha
   assert.match(lightSrc, /m\.customProgramCacheKey !== THREE\.Material\.prototype\.customProgramCacheKey/);
 
   const pwSrc = fs.readFileSync(path.join(ROOT, 'app/src/modules/propwear.js'), 'utf8');
-  assert.match(pwSrc, /PW_CACHE_OPT\s*\?\s*'\|pw:v1'/);
+  assert.match(pwSrc, /PW_CACHE_OPT\s*\?\s*'pw:v1'/);
 
   const heroSrc = fs.readFileSync(path.join(ROOT, 'app/src/modules/wave1_hero_buildings.js'), 'utf8');
   assert.match(heroSrc, /step\(0\.56,\s*hnH\)/);

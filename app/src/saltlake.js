@@ -27,11 +27,16 @@ import { GR2, GR5, grassField, grassBench, coverageTexture, salineCanvas } from 
 import { hedgeStrip } from './modules/hedge3.js';   // det-hedge-3: ?hedge3=1 new clipped hedge (default off)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 import { addLampPool } from './modules/lightpool.js';
+import { appendShaderKey } from './core/shader_key.js';
 import { fetchJSONCached } from './core/json_cache.js';
 
 export function shouldSkipPlanarMirror(camPos, slOutside, mirSkip = true) {
   if (!mirSkip || !slOutside || !camPos) return false;
   return camPos.z < 1100 && camPos.y < 80;
+}
+
+export function shouldHideNearSaltlake(camPos, coldOpt = true) {
+  return Boolean(coldOpt && camPos && camPos.z < 650 && camPos.y < 80);
 }
 
 export async function fetchFloat32(url, { retries = 2, fetchFn = fetch, delayMs = 250 } = {}) {
@@ -1372,7 +1377,7 @@ async function build(scene, ctx) {
     // where we drew bare riprap: a lumpy shrub canopy 0.5–1.5 m over the slope from the crest down to the water line, vertex
     // colour = the S2 albedo, darkened in the hollows between clumps (self-shade); stations with NDVI < 0.25 keep the bare rock.
     if (Q.get('bank') !== '0') {
-      const BK = await fetch(B + 'bank.json').then(r => r.ok ? r.json() : null).catch(() => null);
+      const BK = await fetchJSONCached(B + 'bank.json', { allowNull: true });
       if (BK && BK.ndvi.length === cl.length) {
         const NJ = 7, v = [], col = [], idx = [], N = cl.length, hash = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
         const gain = +(Q.get('bankg') || 0.55), top = BH + 0.1;   // canopy gain: S2 10 m albedo is the sunlit-top mean; inside a shrub canopy most of the visible leaf area is self-shaded 【估】 (bank1 run at 1.0 read light grey-green, p1 43 → 54)
@@ -2347,7 +2352,27 @@ async function build(scene, ctx) {
   const seen = new Set();
   root.traverse((o) => { if (!o.material || seen.has(o.material)) return; const m = o.material; seen.add(m); const prev = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); sh.fragmentShader = 'vec3 yhProbeOcc = vec3( 1.0 ); float yhProbeIn = 0.0;\n' + sh.fragmentShader; };
-    const pk = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => pk() + ':slfix'; m.needsUpdate = true; });
+    appendShaderKey(m, 'slfix', THREE.Material); m.needsUpdate = true; });
+  const COLD_OPT_SL = Q.get('coldopt') !== '0';
+  const nearStripChildren = [];
+  for (const ch of root.children) {
+    if (!/far|face|cloud|cumulus|chip/i.test(ch.name || '')) {
+      ch.userData._origVisSl = ch.visible;
+      nearStripChildren.push(ch);
+    }
+  }
+  let lastHideNear = null;
+  const syncNearSaltlakeVis = () => {
+    const hide = shouldHideNearSaltlake(camera?.position, COLD_OPT_SL);
+    if (hide === lastHideNear) return;
+    lastHideNear = hide;
+    for (let i = 0; i < nearStripChildren.length; i++) {
+      const ch = nearStripChildren[i];
+      if (ch.userData._origVisSl === false) continue;
+      ch.visible = !hide;
+    }
+  };
+  syncNearSaltlakeVis();
   addEventListener('resize', () => { const s = renderer.getDrawingBufferSize(new THREE.Vector2()); mirror.resize(s.x, s.y); });
   const t0 = performance.now();
   // look-1 R4: the greyer brine mirror (mirsat .3) is a daylight look — at dusk it drained the orange sky out of the lake
@@ -2357,6 +2382,7 @@ async function build(scene, ctx) {
   const MSO_DAY = +(Q.get('mirsato') ?? MSO_DEF), MSO_FIX = Q.get('mirsato') !== null;
   if (MSO_FIX) U.uMirSatO.value = MSO_DAY; else if (MS_FIX) U.uMirSatO.value = MS_DAY;
   const tick = () => { U.uTime.value = FROZEN ? simTime() : (performance.now() - t0) / 1000;   // cloud-1: review cameras freeze the clock (?ct=)
+    syncNearSaltlakeVis();
     if (!MS_FIX) { const el = ctx.lighting?.sunEl; U.uMirSat.value = el === undefined ? MS_DAY : 1 + (MS_DAY - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
     if (!MSO_FIX && !MS_FIX) { const el = ctx.lighting?.sunEl, d = MSO_DAY; U.uMirSatO.value = el === undefined ? d : 1 + (d - 1) * THREE.MathUtils.smoothstep(el, 3, 20); }
     if (SKY2 && S2K.mir > 0) { const k = S2.amt.value * S2K.mir, b1 = MS_FIX ? MS_DAY : U.uMirSat.value, b2 = MSO_FIX ? MSO_DAY : (MS_FIX ? MS_DAY : U.uMirSatO.value);

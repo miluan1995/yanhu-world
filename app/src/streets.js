@@ -18,13 +18,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadKit, kitMaterial, streetDetail, buildSurfaces, buildProps, geom as KIT_GEOM } from './streetkit.js';
 import { KIT2, loadKitManifest, unifyStreetTemplates, kitStreetLife } from './modules/kitv.js';   // kit-2: ?kitv=2 one canonical 石墩 / 人行护栏 (default off)
 import { ITEMS as FURN_ITEMS, FurnKit } from './modules/furniture.js';   // streets-2: CC0 street kit + facade detail (?kit=0 off)
+import { fetchJSONCached } from './core/json_cache.js';
 
 const Q = new URLSearchParams(location.search);
 export const STREETS = Q.get('streets') !== '0';
 
 export async function manifest(base) {
   if (!STREETS) return null;
-  try { const r = await fetch(base + 'streets/streets.json'); return r.ok ? await r.json() : null; } catch (e) { console.warn('streets manifest', e); return null; }
+  try { return await fetchJSONCached(base + 'streets/streets.json', { allowNull: true }); } catch (e) { console.warn('streets manifest', e); return null; }
 }
 export const hiddenIds = (M) => new Set(M ? M.blocks.flatMap(s => s.ids) : []);
 
