@@ -678,6 +678,7 @@ const ensureSaltlake = () => {
         import('./ring.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('ring', e));
         import('./ridge.js').then(m => m.init(scene, { base: BASE })).catch(e => console.warn('ridge', e));
         import('./xiezhou.js').then(m => m.init(scene, { camera, base: BASE, renderer })).catch(e => console.warn('xiezhou', e));
+        import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
       }
       return slRoot;
     } catch (e) {
@@ -722,7 +723,7 @@ if (_WANT_SL && !_deferSl) _scheduleDeferred(() => import('./ring.js').then(m =>
 // city-10: 中条山 west face on a 30 m GLO-30 grid (ridge.js, after the first frames); ?ridge=0 off
 if (_WANT_SL && !_deferSl) _scheduleDeferred(() => import('./ridge.js').then(m => m.init(scene, { base: BASE })).catch(e => console.warn('ridge', e)), 1800);
 // city-10: 盐湖区 north of the far grid (district.js: GLO-30 band terrain + OSM roads; 舜帝陵 / 机场 / footprints near only); ?district=0 off
-if (_WANT_SL) _scheduleDeferred(() => import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e)), 1800);
+if (_WANT_SL && !_deferSl) _scheduleDeferred(() => import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e)), 1800);
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
 if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
   (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: n0Bounds, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩

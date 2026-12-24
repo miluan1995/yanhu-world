@@ -779,7 +779,7 @@ async function build(scene, meta, B, renderer, camera = null) {
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; I.push(a, c, b, b, c, d); }
     // 40 m skirts on the four edges (the neighbouring far chunks are a coarser 100–400 m grid) 【same as saltlake.js far chunks】
     const edge = (list) => { for (let k = 0; k < list.length - 1; k++) { const a = list[k], b = list[k + 1], va = P.length / 3; P.push(P[a * 3], P[a * 3 + 1] - 40, P[a * 3 + 2], P[b * 3], P[b * 3 + 1] - 40, P[b * 3 + 2]);
-      Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1, a, b, va, b, va + 1, va); } };
+      Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1); } };
     const R0 = [...Array(n).keys()]; edge(R0); edge(R0.map(j => (n - 1) * n + j)); edge(R0.map(i => i * n)); edge(R0.map(i => i * n + n - 1));
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); softNormals(g); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.receiveShadow = false; m.name = 'xz-ground'; root.add(m); }

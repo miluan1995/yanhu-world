@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+test('district.js and citylandmarks.js eliminate unaccelerated college freeze with O(1) height sampler and bn/ throttling', () => {
+  const dist = read('app/src/district.js');
+  assert.match(dist, /window\.__districtHeightAt\s*=/);
+  assert.match(dist, /if\s*\(!resp\.ok\)\s*return;/);
+  assert.match(dist, /n\s*<\s*3\s*\|\|\s*n\s*>\s*500/);
+  assert.match(dist, /maxPerTick\s*=\s*Q\.get\('mapfix'\)\s*===\s*'0'\s*\?\s*Infinity\s*:\s*1/);
+
+  const lm = read('app/src/modules/citylandmarks.js');
+  assert.match(lm, /window\.__districtHeightAt/);
+  assert.match(lm, /_gCache\.size\s*>\s*4096/);
+  assert.doesNotMatch(lm, /o\.name\s*===\s*'dist-ground'\s*\|\|\s*o\.userData\?\.cityGround/);
+  assert.match(lm, /if\s*\(x\s*<\s*e\.x0\s*\|\|\s*x\s*>\s*e\.x1\s*\|\|\s*z\s*<\s*e\.z0\s*\|\|\s*z\s*>\s*e\.z1\)\s*continue;/);
+  const dhBlock = lm.slice(lm.indexOf('window.__lmDistrictH ='));
+  assert.ok(dhBlock.indexOf('__slFarHeightAt') > 0 && dhBlock.indexOf('__slFarHeightAt') < dhBlock.indexOf('sampleGroundMeshY'),
+    'window.__lmDistrictH must check __slFarHeightAt before sampleGroundMeshY');
+});
+
+test('v10estates.js defers clearGenericBoxes to mountCommunity, skips oversized ghost boxes, and expands aerial range', () => {
+  const v10 = read('app/src/modules/v10estates.js');
+  assert.match(v10, /const MAP_FIX =/);
+  assert.match(v10, /skipGhostBoxes = new Set\(\['v10c45_courtyard_box', 'v10c46_courtyard_box', 'v10c47_courtyard_box'\]\)/);
+  assert.match(v10, /if\s*\(!MAP_FIX\s*&&\s*clearZones\.length\)/);
+  assert.match(v10, /STREAM_IN_DIST\s*=\s*MAP_FIX\s*\?\s*2300/);
+  assert.match(v10, /CULL_DIST\s*=\s*MAP_FIX\s*\?\s*2400/);
+});
+
+test('ground4.js, roofs.js, s5modular.js, and city.js apply whole-map visual upgrades under ?mapfix=0 opt-out', () => {
+  const g4 = read('app/src/modules/ground4.js');
+  assert.match(g4, /MAIN_MF1/);
+  assert.match(g4, /g4Dapple/);
+  assert.match(g4, /'-mf1'/);
+
+  const rf = read('app/src/roofs.js');
+  assert.match(rf, /mapfix.*2800.*1300/);
+
+  const s5 = read('app/src/modules/s5modular.js');
+  assert.match(s5, /s5-night-win-v3/);
+  assert.match(s5, /s5Roof/);
+  assert.match(s5, /s5Steel/);
+
+  const city = read('app/src/city.js');
+  assert.match(city, /const MAP_FIX = Q\.get\('mapfix'\)\s*!==\s*'0'/);
+  assert.match(city, /MAP_FIX\s*\?\s*3\.6\s*:\s*1\.8/);
+});
+
+test('ring.js and xiezhou.js avoid zero-normal skirt windings and lighting.js guards bloom against NaN/Inf', () => {
+  const ring = read('app/src/ring.js');
+  const xz = read('app/src/xiezhou.js');
+  const lighting = read('app/src/lighting.js');
+  const main = read('app/src/main.js');
+
+  assert.doesNotMatch(ring, /a,\s*b,\s*va,\s*b,\s*va\s*\+\s*1,\s*va/);
+  assert.doesNotMatch(xz, /a,\s*b,\s*va,\s*b,\s*va\s*\+\s*1,\s*va/);
+  assert.match(ring, /else\s+N\.setXYZ\(i,\s*0,\s*1,\s*0\)/);
+  assert.match(lighting, /materialHighPassFilter\.fragmentShader/);
+  assert.match(lighting, /min\(texel\.r,\s*64\.0\)\s*:\s*0\.0/);
+  assert.match(main, /if\s*\(_WANT_SL\s*&&\s*!_deferSl\)\s*_scheduleDeferred\(\(\)\s*=>\s*import\('\.\/district\.js'\)/);
+  const slBlock = main.slice(main.indexOf('const ensureSaltlake'), main.indexOf('if (typeof window !== \'undefined\') window.__yhEnsureSaltlake'));
+  assert.match(slBlock, /import\('\.\/district\.js'\)/);
+});

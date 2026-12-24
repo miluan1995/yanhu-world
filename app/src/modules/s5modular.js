@@ -165,11 +165,20 @@ export function buildS5ForbiddenZones(SPOTS = {}) {
 const LOD0_DIST = 140;
 const LOD1_DIST = 1050;
 
+const S5_MAP_FIX = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mapfix') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
+
 function attachS5NightWindows(mat, uS5Night) {
   if (!mat || mat.userData?.s5NightHooked) return;
   mat.userData.s5NightHooked = true;
-  mat.userData.hookKey = 's5-night-win-v2';
-  mat.customProgramCacheKey = () => 's5-night-win-v2';
+  const hookKey = S5_MAP_FIX ? 's5-night-win-v3' : 's5-night-win-v2';
+  mat.userData.hookKey = hookKey;
+  mat.customProgramCacheKey = () => hookKey;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uS5Night = uS5Night;
     sh.vertexShader = sh.vertexShader
@@ -188,6 +197,29 @@ vS5WN = normalize(mat3(modelMatrix) * s5n);`
       );
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uS5Night;\nvarying vec3 vS5WP;\nvarying vec3 vS5WN;')
+      .replace(
+        '#include <color_fragment>',
+        S5_MAP_FIX
+          ? `#include <color_fragment>
+{
+  float s5Roof = smoothstep(0.72, 0.90, vS5WN.y);
+  if (s5Roof > 0.01) {
+    vec2 s5Bld = floor(vS5WP.xz / 14.0);
+    float s5Bh = fract(sin(dot(s5Bld, vec2(41.7, 289.3))) * 43758.5453);
+    vec2 s5Unit = floor(vS5WP.xz / 4.2);
+    float s5Uh = fract(sin(dot(s5Unit, vec2(127.1, 311.7))) * 43758.5453);
+    vec2 s5Lf = fract(vS5WP.xz / 4.2) - 0.5;
+    float s5Box = step(max(abs(s5Lf.x), abs(s5Lf.y)), 0.24) * step(0.84, s5Uh);
+    float s5Tile = step(0.76, s5Bh);
+    vec3 s5Membrane = mix(vec3(0.32, 0.33, 0.34), vec3(0.46, 0.44, 0.40), fract(s5Bh * 7.3));
+    vec3 s5Steel = vec3(0.26, 0.42, 0.56);
+    vec3 s5RoofCol = mix(s5Membrane, s5Steel, s5Tile * 0.55);
+    s5RoofCol = mix(s5RoofCol, vec3(0.56, 0.56, 0.54), s5Box * 0.72);
+    diffuseColor.rgb = mix(diffuseColor.rgb, s5RoofCol, s5Roof * 0.68);
+  }
+}`
+          : '#include <color_fragment>'
+      )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>

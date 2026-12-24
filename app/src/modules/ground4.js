@@ -14,6 +14,14 @@
 // Noise is an integer-hashed value noise: a sin() hash on ±12 km world coordinates shimmers at mobile precision.
 import * as THREE from 'three';
 
+const MAP_FIX = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mapfix') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
+
 let pavTex = null;
 const pavReady = () => pavTex || (pavTex = new Promise((res, rej) => {
   const t = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/large_grey_tiles_Diffuse.jpg', () => {
@@ -79,12 +87,36 @@ const MAIN = `
   } }
 `;
 
+const MAIN_MF1 = `
+{ vec2 P = vG4W.xz, wuv = vec2(vG4Uv.x, 1.0 - vG4Uv.y);
+  vec2 g4Jit = (vec2(g4n(P / 12.5), g4n(P / 12.5 + 37.3)) - 0.5) * (g4Warp * 2.4);
+  vec3 gw = texture2D(g4Map, wuv + g4Jit).rgb;
+  gw.b = texture2D(g4Map, wuv + (vec2(g4n(P / 6.1), g4n(P / 6.1 + 41.0)) - 0.5) * g4Warp).b;
+  vec3 ge = clamp(fwidth(gw) + 0.14, 0.14, 0.45);
+  gw = smoothstep(0.5 - ge, 0.5 + ge, gw);
+  float g4room = max(1.0 - gw.b, 0.0), g4rg = gw.r + gw.g;
+  if (g4rg > g4room) { float k = g4room / g4rg; gw.r *= k; gw.g *= k; }
+  float gl = clamp(1.0 - gw.r - gw.g - gw.b, 0.0, 1.0);
+  float fw = max(fwidth(P.x), fwidth(P.y));
+  vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.03, 0.12, fw));
+  if (gl < 0.999) {
+    float nB = g4n(P / 3.1), nC = g4n(P / 0.31);
+    float nM1 = g4n(P / 28.0 + 3.1), nM2 = g4n(P / 85.0 + 11.7), nM3 = g4n(P / 210.0 + 23.5);
+    float fB = clamp(1.0 - fw * 1.2, 0.0, 1.0), fC = clamp(1.0 - fw * 4.0, 0.0, 1.0);
+    float g4Dapple = mix(0.76, 1.18, nM1 * 0.55 + nM2 * 0.30 + nM3 * 0.15);
+    vec3 cP = pav * g4PavTint * (0.94 + 0.18 * (nM2 - 0.5) + 0.14 * (g4n(P / 23.0) - 0.5) + 0.08 * (nB - 0.5) * fB);
+    vec3 cT = mix(g4TurfA, g4TurfB, nM1 * 0.5 + nM2 * 0.5) * g4Dapple * (1.0 + 0.16 * (nB - 0.5) * fB + 0.20 * (nC - 0.5) * fC);
+    vec3 cS = mix(g4SoilA, g4SoilB, nM1 * 0.45 + nM3 * 0.55) * (0.92 + 0.22 * nM2 + 0.16 * (nB - 0.5) * fB + 0.20 * (nC - 0.5) * fC);
+    diffuseColor.rgb = diffuseColor.rgb * gl + cP * gw.r + cT * gw.g + cS * gw.b;
+  } }
+`;
+
 /** Replaces the ground material's hook. `detail` (the cseam plaster hook) stays on the legacy part. */
 export function g4Hook(m, map, detail, tileSpan = 1600, cacheKey = 'city-ground-g4-7') {
   const U = { g4Map: { value: map }, g4Pav: { value: null }, g4Warp: { value: 4.0 / tileSpan },
-    g4PavTint: { value: new THREE.Color(1.271, 1.312, 1.408) },
-    g4TurfA: { value: new THREE.Color(0x61661e) }, g4TurfB: { value: new THREE.Color(0x525a19) },
-    g4SoilA: { value: new THREE.Color(0xb5ac95) }, g4SoilB: { value: new THREE.Color(0x9e9382) } };
+    g4PavTint: { value: MAP_FIX ? new THREE.Color(1.12, 1.15, 1.22) : new THREE.Color(1.271, 1.312, 1.408) },
+    g4TurfA: { value: new THREE.Color(MAP_FIX ? 0x4d6238 : 0x61661e) }, g4TurfB: { value: new THREE.Color(MAP_FIX ? 0x5f7345 : 0x525a19) },
+    g4SoilA: { value: new THREE.Color(MAP_FIX ? 0xaba28d : 0xb5ac95) }, g4SoilB: { value: new THREE.Color(MAP_FIX ? 0x938977 : 0x9e9382) } };
   pavReady().then(t => { U.g4Pav.value = t; });
   m.userData.g4 = U;
   m.onBeforeCompile = (sh) => {
@@ -93,7 +125,8 @@ export function g4Hook(m, map, detail, tileSpan = 1600, cacheKey = 'city-ground-
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG4W; varying vec2 vG4Uv;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvG4W = (modelMatrix * vec4(transformed, 1.0)).xyz; vG4Uv = uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + MAIN);
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (MAP_FIX ? MAIN_MF1 : MAIN));
   };
-  m.userData.hookKey = cacheKey; m.customProgramCacheKey = () => cacheKey;
+  const finalKey = MAP_FIX ? (cacheKey + '-mf1') : cacheKey;
+  m.userData.hookKey = finalKey; m.customProgramCacheKey = () => finalKey;
 }
