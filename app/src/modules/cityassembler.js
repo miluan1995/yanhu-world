@@ -11,6 +11,7 @@ import { computeSegmentSlope } from './terrain_snap.js';
 import { PITS_ON, setPack, sharedPack, cityTreeNear, onTrees, DROP as PIT_DROP } from './streetpits.js';   // veg-integrate: one street tree per spot (?v2pits=1 off)
 import { V2MAP, loadMap, pitSpecies, mapData, DROP as V2DROP } from './v2map.js';
 import { isCivicOverridden } from '../core/bldg_sanitise.js';   // veg-integrate v2map: 7 species on the pits (?v2map=0 off)
+import { fetchJSONCached } from '../core/json_cache.js';
 
 const CELL = 500;
 // veg-integrate round 6 (tris ≤ main): with streetpits every master_plan grate stays (~8× main's grates on a street view), so under ?veg2 the
@@ -152,8 +153,8 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
     : (base.replace(/\/+$/, '') + '/data/');
 
   const [pack, bTags] = await Promise.all([
-    sharedPack() || fetch(dataBase + 'master_plan_pack.json').then(r => (r.ok ? r.json() : null)).catch(() => null),   // veg-integrate: streetpits fetched it already (PITS_ON)
-    fetch(dataBase + 'n0_bldg_tags.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    sharedPack() || fetchJSONCached(dataBase + 'master_plan_pack.json', { allowNull: true }),   // veg-integrate: streetpits fetched it already (PITS_ON)
+    fetchJSONCached(dataBase + 'n0_bldg_tags.json', { allowNull: true }),
   ]);
   setPack(pack);   // veg-integrate (streetpits.js): city.js snaps its street trees into these pits (no-op unless PITS_ON)
   if (!pack?.cells) return null;

@@ -52,7 +52,7 @@ const V10_COURTYARD_CLEAR_ZONES = [
   { id: 'v10c47_courtyard_box', commId: 'v10c47', cx: 4774.4, cz: -2563.6, hx: 118, hz: 78 },
 ];
 
-export function initV10Estates({ scene, camera = null, renderer = null, pos, heightAt, groundAt, lighting = null, base = './' }) {
+export function initV10Estates({ scene, camera = null, renderer = null, pos, heightAt, groundAt, lighting = null, base = './', prefetchedPack = null, coldOpt = true }) {
   const root = new THREE.Group();
   root.name = 'V10EstatesRoot';
   scene.add(root);
@@ -188,7 +188,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
   let clearZones = [];
   const commClearZones = new Map();
   let disposed = false;
-  let timer = 0.85;
+  let timer = coldOpt ? -1.8 : 0.85;
   const active = new Map();
 
   function publishStats() {
@@ -289,12 +289,19 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     });
   }
 
-  function refresh(focusX = pos.x, focusZ = pos.z) {
+  function refresh(focusX = pos.x, focusZ = pos.z, maxNew = Infinity) {
     if (disposed || !pack?.communities) return [];
     const promises = [];
+    let spawnedNew = 0;
     for (const comm of pack.communities) {
       const d = Math.hypot(focusX - comm.cx, focusZ - comm.cz);
-      if (d <= STREAM_IN_DIST) promises.push(mountCommunity(comm, focusX, focusZ));
+      if (d <= STREAM_IN_DIST) {
+        if (!active.has(comm.id)) {
+          if (spawnedNew >= maxNew) continue;
+          spawnedNew++;
+        }
+        promises.push(mountCommunity(comm, focusX, focusZ));
+      }
     }
     for (const [id, rec] of active.entries()) {
       if (rec.pending) continue;
@@ -331,8 +338,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     courtyards.syncHeights(fn);
   }
 
-  const packPromise = fetch(dataBase + 'v10_estates_pack.json')
-    .then((r) => (r.ok ? r.json() : null))
+  const packPromise = (prefetchedPack ? Promise.resolve(prefetchedPack) : fetch(dataBase + 'v10_estates_pack.json').then((r) => (r.ok ? r.json() : null)))
     .then((j) => {
       if (disposed || !j || !Array.isArray(j.communities)) return;
       pack = j;
@@ -444,7 +450,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     timer += dt;
     if (timer >= 0.9) {
       timer = 0;
-      refresh();
+      refresh(pos.x, pos.z, coldOpt ? 1 : Infinity);
     }
   }
 

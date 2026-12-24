@@ -13,6 +13,7 @@ import * as THREE from 'three';
 
 const _QP = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
 export const PROPD = _QP.get('propd') !== '0';   // a1b-defaults: on (user 12-07 22:48 / 12-08 04:52); ?propd=0 off
+const PW_CACHE_OPT = _QP.get('coldopt') !== '0';
 
 // per material key: dirt amount, band height (m), rust amount, edge wear, weld heights (item frame, m)
 const CFG = {
@@ -95,7 +96,7 @@ export function propWear(mat, key) {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + FRAG_METAL)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FRAG_NORMAL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + FRAG_EMIS); };
-  const pk = mat.customProgramCacheKey?.bind(mat); mat.customProgramCacheKey = () => (pk ? pk() : '') + '|pw:' + key;
+  const pk = mat.customProgramCacheKey?.bind(mat); mat.customProgramCacheKey = () => (pk ? pk() : '') + (PW_CACHE_OPT ? '|pw:v1' : ('|pw:' + key));
   mat.needsUpdate = true; return mat;
 }
 

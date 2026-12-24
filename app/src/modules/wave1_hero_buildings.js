@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { registerClearZones, clearGenericBoxes } from '../core/spot_registry.js';
+import { addLampPool } from './lightpool.js';
+import { mergeGroupByMaterial } from '../core/mesh_batch.js';
 
 const KIT_PREFIXES = ['W6_', 'W8_'];
 const SKIP_KIT_ARCHES = new Set(['W6_01', 'W6_03', 'W6_04']);
@@ -40,6 +42,298 @@ export function filterKitPlacements(placements, { includeLegacyW6 = false, hidde
     if (hasHidden && isKitPlacement(p) && p?.bldg_id && hiddenBldgIds.has(p.bldg_id)) return false;
     return true;
   });
+}
+
+export function partitionHeroPlacements(placements, {
+  focus = { x: 0, z: 0 },
+  coreRadius = 1100,
+  coldOpt = true,
+  includeLegacyW6 = false,
+  hiddenBldgIds = null,
+} = {}) {
+  const kitList = [];
+  const coreHeroList = [];
+  const outerHeroList = [];
+  const fx = Number.isFinite(focus?.x) ? focus.x : 0;
+  const fz = Number.isFinite(focus?.z) ? focus.z : 0;
+  for (const p of filterKitPlacements(placements, { includeLegacyW6, hiddenBldgIds })) {
+    if (isKitPlacement(p)) {
+      kitList.push(p);
+    } else if (coldOpt) {
+      const d = Math.hypot((p.x || 0) - fx, (p.z || 0) - fz);
+      if (d <= coreRadius) coreHeroList.push(p);
+      else outerHeroList.push(p);
+    } else if ((p.arch || '').startsWith('LM10A_')) {
+      if (Math.abs(p.x) < 1600 && Math.abs(p.z) < 1600) coreHeroList.push(p);
+      else outerHeroList.push(p);
+    } else if (isLandmarkPlacement(p) || /^(W1|W2|W3)_/.test(p.arch || '')) {
+      coreHeroList.push(p);
+    } else {
+      outerHeroList.push(p);
+    }
+  }
+  return { kitList, coreHeroList, outerHeroList };
+}
+
+export const HERO_NIGHT_SLOTS = {
+  W7_01_CHISHENMIAO: { spot: 'temple', kind: 'temple', title: '池神庙大殿' },
+  W4_04_01: { spot: 'peoplespark', kind: 'pavilion', title: '人民公园八角凉亭' },
+  W4_02_01: { spot: 'hospital', kind: 'hospital', title: '运城市中心医院(东院)' },
+  W4_BUS_01: { spot: 'busterminal', kind: 'busterminal', title: '运城中心汽车站候车大楼' },
+  W4_EDU_01: { spot: 'college', kind: 'college_main', title: '运城学院主教学楼' },
+  W4_EDU_02: { spot: 'college', kind: 'college_wing', title: '运城学院图书馆' },
+  W4_EDU_03: { spot: 'college', kind: 'college_wing', title: '运城学院实验楼' },
+};
+
+const HERO_NIGHT_WINDOW_FILES = new Set([
+  'wave4/W4_02_civic_hospital_6f_hero.glb',
+  'wave4/W4_02_civic_hospital_6f_lod1.glb',
+  'wave3/W3_01_mall_plaza_4f_hero.glb',
+  'wave3/W3_01_mall_plaza_4f_lod1.glb',
+  'wave2/W2_03_civic_school_hospital_hero.glb',
+  'wave2/W2_03_civic_school_hospital_lod1.glb',
+]);
+
+export function attachHeroNightWindowShader(mat, uHeroNight) {
+  if (!mat || mat.userData?.heroNightHooked) return false;
+  mat.userData.heroNightHooked = true;
+  mat.userData.hookKey = 'hero-night-win-v1';
+  mat.customProgramCacheKey = () => 'hero-night-win-v1';
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uHeroNight = uHeroNight;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vHNWP;\nvarying vec3 vHNWN;')
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+vHNWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vHNWN = normalize(mat3(modelMatrix) * objectNormal);`
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uHeroNight;\nvarying vec3 vHNWP;\nvarying vec3 vHNWN;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+if (uHeroNight > 0.005) {
+  float hnLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float hnDarkGlass = 1.0 - smoothstep(0.15, 0.34, hnLuma);
+  float hnRough = 1.0 - smoothstep(0.18, 0.40, roughnessFactor);
+  float hnVert = 1.0 - step(0.55, abs(vHNWN.y));
+  vec2 hnCell = floor(vec2((vHNWP.x + vHNWP.z) / 3.4, vHNWP.y / 3.2));
+  float hnH = fract(sin(dot(hnCell, vec2(127.1, 311.7))) * 43758.5453);
+  float hnLit = step(0.56, hnH);
+  float hnLobby = (1.0 - smoothstep(0.0, 5.5, max(vHNWP.y, 0.0))) * 0.22;
+  vec3 hnCol = mix(vec3(1.0, 0.80, 0.48), vec3(0.95, 0.94, 0.82), fract(hnH * 17.3));
+  totalEmissiveRadiance += hnCol * (hnDarkGlass * hnRough * hnVert * max(hnLit, hnLobby) * pow(uHeroNight, 0.65) * 0.42);
+}`
+      );
+  };
+  mat.needsUpdate = true;
+  return true;
+}
+
+function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
+  const grp = new THREE.Group();
+  grp.name = `HeroNight_${p.slot_id}`;
+
+  const addEmissive = (mat, colorHex, maxI) => {
+    emissiveEntries.push({ mat, color: new THREE.Color(colorHex), maxI });
+    return mat;
+  };
+  const addPoint = (x, y, z, colorHex, maxI, distance, decay = 1.4) => {
+    const l = new THREE.PointLight(colorHex, 0, distance, decay);
+    l.position.set(x, y, z);
+    l.visible = false;
+    grp.add(l);
+    lightEntries.push({ light: l, maxI, wx: p.x, wz: p.z });
+    return l;
+  };
+  const addPoolLocal = (lx, lz, { h = 7.5, k = 1.15, warm = true } = {}) => {
+    const c = Math.cos(p.rot || 0);
+    const s = Math.sin(p.rot || 0);
+    const sx = p.sx || 1;
+    const sz = p.sz || 1;
+    const ox = lx * sx;
+    const oz = lz * sz;
+    const wx = p.x + ox * c + oz * s;
+    const wz = p.z - ox * s + oz * c;
+    addLampPool(wx, gy, wz, p.rot || 0, { reach: 0, h, k, warm });
+  };
+
+  if (spec.kind === 'temple') {
+    const lanternMat = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xe62d16, emissive: 0xff5a18, emissiveIntensity: 0, roughness: 0.45 }),
+      0xff5a18,
+      2.6
+    );
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.6, metalness: 0.4 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9b9286, roughness: 0.85 });
+    const lanternGeo = new THREE.SphereGeometry(0.28, 10, 8);
+    lanternGeo.scale(1.0, 1.25, 1.0);
+    const capGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 8);
+    const placeLantern = (x, y, z) => {
+      const m = new THREE.Mesh(lanternGeo, lanternMat);
+      m.position.set(x, y, z);
+      grp.add(m);
+      const t = new THREE.Mesh(capGeo, capMat);
+      t.position.set(x, y + 0.34, z);
+      grp.add(t);
+    };
+    for (const x of [-5.4, -3.2, -1.1, 1.1, 3.2, 5.4]) placeLantern(x, 4.35, 6.22);
+    placeLantern(-7.45, 4.35, 2.2);
+    placeLantern(7.45, 4.35, 2.2);
+
+    const postGeo = new THREE.BoxGeometry(0.42, 1.2, 0.42);
+    const bulbGeo = new THREE.BoxGeometry(0.34, 0.42, 0.34);
+    const bollardGlow = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xffd796, emissive: 0xffb858, emissiveIntensity: 0, roughness: 0.3 }),
+      0xffb858,
+      1.75
+    );
+    for (const [bx, bz] of [[-4.2, 8.6], [4.2, 8.6], [-7.4, 9.6], [7.4, 9.6]]) {
+      const post = new THREE.Mesh(postGeo, stoneMat);
+      post.position.set(bx, 0.6, bz);
+      grp.add(post);
+      const bulb = new THREE.Mesh(bulbGeo, bollardGlow);
+      bulb.position.set(bx, 1.4, bz);
+      grp.add(bulb);
+      const cap = new THREE.Mesh(capGeo, capMat);
+      cap.scale.set(2.4, 1.2, 2.4);
+      cap.position.set(bx, 1.66, bz);
+      grp.add(cap);
+    }
+    addPoint(-4.6, 2.4, 8.2, 0xffc670, 105, 48, 1.4);
+    addPoint(4.6, 2.4, 8.2, 0xffc670, 105, 48, 1.4);
+    for (const [px, pz] of [[-5.0, 8.4], [0, 8.4], [5.0, 8.4], [-6.5, 13.5], [0, 13.5], [6.5, 13.5]]) {
+      addPoolLocal(px, pz, { h: 7.0, k: 0.75, warm: true });
+    }
+  } else if (spec.kind === 'pavilion') {
+    const lanternMat = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xee6020, emissive: 0xff8028, emissiveIntensity: 0, roughness: 0.4 }),
+      0xff8028,
+      2.5
+    );
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.65, metalness: 0.35 });
+    const lGeo = new THREE.SphereGeometry(0.24, 10, 8);
+    lGeo.scale(1.0, 1.28, 1.0);
+    const cGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 8);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      const lx = Math.cos(a) * 4.25;
+      const lz = Math.sin(a) * 4.25;
+      const m = new THREE.Mesh(lGeo, lanternMat);
+      m.position.set(lx, 3.65, lz);
+      grp.add(m);
+      const c = new THREE.Mesh(cGeo, capMat);
+      c.position.set(lx, 3.96, lz);
+      grp.add(c);
+    }
+    addPoint(0, 3.8, 0, 0xffc878, 135, 36, 1.4);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      addPoolLocal(Math.cos(a) * 6.8, Math.sin(a) * 6.8, { h: 6.5, k: 0.75, warm: true });
+    }
+  } else if (spec.kind === 'hospital') {
+    const stripMat = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xfff5e8, emissive: 0xffe8c8, emissiveIntensity: 0, roughness: 0.3 }),
+      0xffe8c8,
+      0.95
+    );
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.24, 0.28), stripMat);
+    strip.position.set(0, 4.15, 10.95);
+    grp.add(strip);
+
+    const crossMat = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2d20, emissiveIntensity: 0, roughness: 0.25 }),
+      0xff2d20,
+      1.65
+    );
+    const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.9, 0.22), crossMat);
+    vBar.position.set(0, 6.2, 10.92);
+    const hBar = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.58, 0.22), crossMat);
+    hBar.position.set(0, 6.2, 10.92);
+    grp.add(vBar, hBar);
+
+    const lobbyMat = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xffe4bc, emissive: 0xffd89e, emissiveIntensity: 0, roughness: 0.25 }),
+      0xffd89e,
+      0.55
+    );
+    for (const sx of [-7.5, 7.5]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.2, 0.14), lobbyMat);
+      band.position.set(sx, 2.1, 10.68);
+      grp.add(band);
+    }
+
+    addPoint(-7.2, 3.6, 13.8, 0xffe6c8, 62, 52, 1.4);
+    addPoint(7.2, 3.6, 13.8, 0xffe6c8, 62, 52, 1.4);
+    for (const [px, pz, warm] of [[-9.5, 13.8, false], [0, 14.5, false], [9.5, 13.8, false], [0, 21.0, true]]) {
+      addPoolLocal(px, pz, { h: 8.5, k: 0.55, warm });
+    }
+  } else if (spec.kind === 'busterminal') {
+    const stripMat = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xfff0d2, emissive: 0xffdca0, emissiveIntensity: 0, roughness: 0.3 }),
+      0xffdca0,
+      0.95
+    );
+    const mainStrip = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.26, 0.32), stripMat);
+    mainStrip.position.set(0, 4.45, 13.55);
+    grp.add(mainStrip);
+
+    const pillarGlow = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xffe0aa, emissive: 0xffca7a, emissiveIntensity: 0, roughness: 0.3 }),
+      0xffca7a,
+      0.70
+    );
+    for (const px of [-10.5, -3.5, 3.5, 10.5]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.2, 0.22), pillarGlow);
+      col.position.set(px, 2.2, 13.45);
+      grp.add(col);
+    }
+    const signBar = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.9, 0.24), pillarGlow);
+    signBar.position.set(0, 6.2, 13.52);
+    grp.add(signBar);
+
+    addPoint(-9.0, 3.8, 16.5, 0xffe0b4, 68, 56, 1.4);
+    addPoint(9.0, 3.8, 16.5, 0xffe0b4, 68, 56, 1.4);
+    for (const [px, pz] of [[-12.0, 16.2], [-6.0, 16.2], [0, 16.2], [6.0, 16.2], [12.0, 16.2]]) {
+      addPoolLocal(px, pz, { h: 8.5, k: 0.55, warm: true });
+    }
+  } else if (spec.kind === 'college_main' || spec.kind === 'college_wing') {
+    const stripMat = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xfff0d4, emissive: 0xffdaa0, emissiveIntensity: 0, roughness: 0.3 }),
+      0xffdaa0,
+      0.90
+    );
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.24, 0.26), stripMat);
+    strip.position.set(0, 4.3, 8.28);
+    grp.add(strip);
+
+    const lobbyGlow = addEmissive(
+      new THREE.MeshStandardMaterial({ color: 0xffe4b8, emissive: 0xffd088, emissiveIntensity: 0, roughness: 0.25 }),
+      0xffd088,
+      0.55
+    );
+    const winBand = new THREE.Mesh(new THREE.BoxGeometry(9.6, 2.1, 0.16), lobbyGlow);
+    winBand.position.set(0, 2.2, 8.18);
+    grp.add(winBand);
+
+    if (spec.kind === 'college_main') {
+      addPoint(-7.0, 3.2, 10.8, 0xffe2b6, 62, 52, 1.4);
+      addPoint(7.0, 3.2, 10.8, 0xffe2b6, 62, 52, 1.4);
+      for (const [px, pz] of [[-7.0, 12.2], [0, 13.5], [7.0, 12.2]]) {
+        addPoolLocal(px, pz, { h: 8.0, k: 0.55, warm: true });
+      }
+    } else {
+      addPoint(0, 3.2, 10.4, 0xffe2b6, 52, 46, 1.4);
+      for (const [px, pz] of [[-5.0, 12.0], [5.0, 12.0]]) {
+        addPoolLocal(px, pz, { h: 7.5, k: 0.50, warm: true });
+      }
+    }
+  }
+
+  mergeGroupByMaterial(grp, { THREE });
+  return grp;
 }
 
 function prepareProto(proto, { castShadow = true } = {}) {
@@ -198,16 +492,24 @@ export function createOuterStreamController(outerList, {
   };
 }
 
-export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements = [], initialFocus = null } = {}) {
+export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements = [], initialFocus = null, coldOpt = true, heroNight = null } = {}) {
   if (!placements || !placements.length) return null;
 
   const sp = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  const heroNightOn = typeof heroNight === 'boolean' ? heroNight : (sp ? sp.get('heronight') !== '0' : true);
   const lodParam = sp ? sp.get('herolod') : null;
   const lodDist = lodParam !== null && Number.isFinite(+lodParam) ? Math.max(0, +lodParam) : 110;
   const useLod1 = lodDist > 0;
   const lmLodDist = Math.max(lodDist, 220);
   const bldgCullDist = 520;
   const lmCullDist = 950;
+  const uHeroNight = { value: (typeof window !== 'undefined' && Number.isFinite(window.__yhNight)) ? Math.max(0, Math.min(1, window.__yhNight)) : 0 };
+  const nightEmissives = [];
+  const nightLights = [];
+  const nightMountedSlots = new Set();
+  const signMatSeen = new Set();
+  const signEntries = [];
+  let lastNightApplied = -1;
 
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -230,9 +532,6 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   let mounted = 0;
   let lodEnabled = 0;
 
-  const kitList = [];
-  const coreHeroList = [];
-  const outerHeroList = [];
   const includeLegacyW6 = sp?.get('w6legacy') === '1';
   const enableOuterClear = sp?.get('outerclear') !== '0';
 
@@ -264,17 +563,35 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   }
 
   const _hiddenIds = typeof window !== 'undefined' && window.__hiddenBldgIds instanceof Set ? window.__hiddenBldgIds : null;
-  for (const p of filterKitPlacements(placements, { includeLegacyW6, hiddenBldgIds: _hiddenIds })) {
-    if (isKitPlacement(p)) kitList.push(p);
-    else if ((p.arch || '').startsWith('LM10A_')) {
-      if (Math.abs(p.x) < 1600 && Math.abs(p.z) < 1600) coreHeroList.push(p);
-      else outerHeroList.push(p);
-    } else if (isLandmarkPlacement(p) || /^(W1|W2|W3)_/.test(p.arch || '')) coreHeroList.push(p);
-    else outerHeroList.push(p);
-  }
+  const { kitList, coreHeroList, outerHeroList } = partitionHeroPlacements(placements, {
+    focus: initialFocus || { x: 0, z: 0 },
+    coreRadius: 1100,
+    coldOpt,
+    includeLegacyW6,
+    hiddenBldgIds: _hiddenIds,
+  });
 
   const proto0Map = new Map();
   const proto1Map = new Map();
+
+  function applyHeroNightToProto(proto, file) {
+    if (!heroNightOn || !HERO_NIGHT_WINDOW_FILES.has(file)) return;
+    proto.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m) continue;
+        if (m.name === 'MAT_BLDG_ATLAS') {
+          attachHeroNightWindowShader(m, uHeroNight);
+        } else if (m.name === 'MAT_SIGN_DYNAMIC' && !signMatSeen.has(m)) {
+          signMatSeen.add(m);
+          if (m.emissive) m.emissive.setHex(0xffdfa8);
+          m.emissiveIntensity = 0;
+          signEntries.push({ mat: m, maxI: 0.75 });
+        }
+      }
+    });
+  }
 
   async function fetchModels(list, { needLod1 = true, castShadow = true } = {}) {
     const files = [...new Set(list.map((p) => p.file))].filter((f) => !proto0Map.has(f));
@@ -282,13 +599,21 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       const lod1File = file.replace(/_(hero|lod0)\.glb$/, '_lod1.glb');
       const tasks = [
         loader.loadAsync(modelBase + file)
-          .then((gltf) => proto0Map.set(file, prepareProto(gltf.scene, { castShadow })))
+          .then((gltf) => {
+            const pr = prepareProto(gltf.scene, { castShadow });
+            applyHeroNightToProto(pr, file);
+            proto0Map.set(file, pr);
+          })
           .catch((err) => console.warn('[wave1_hero] failed to load LOD0', file, err)),
       ];
       if (needLod1 && useLod1 && lod1File !== file) {
         tasks.push(
           loader.loadAsync(modelBase + lod1File)
-            .then((gltf) => proto1Map.set(file, prepareProto(gltf.scene, { castShadow: false })))
+            .then((gltf) => {
+              const pr1 = prepareProto(gltf.scene, { castShadow: false });
+              applyHeroNightToProto(pr1, lod1File);
+              proto1Map.set(file, pr1);
+            })
             .catch(() => {})
         );
       }
@@ -325,6 +650,13 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       node.scale.set(p.sx || 1, p.sy || 1, p.sz || 1);
       node.name = `${p.arch}_${p.slot_id || p.bldg_id || mounted}`;
       node.userData.wave1Hero = p;
+      const nightSpec = heroNightOn && p.slot_id ? HERO_NIGHT_SLOTS[p.slot_id] : null;
+      if (nightSpec && !nightMountedSlots.has(p.slot_id)) {
+        nightMountedSlots.add(p.slot_id);
+        const fix = buildHeroNightFixture(nightSpec, p, gy, nightEmissives, nightLights);
+        node.add(fix);
+        lastNightApplied = -1;
+      }
       heroGroup.add(node);
       mountedNodes.push({ node, p });
       mounted++;
@@ -413,7 +745,36 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   let lastKitVis = true;
   let lastSyncX = 0, lastSyncZ = 0, lastSyncT = 0;
   let lastStreamCheckT = 0;
-  const update = (px, pz, force = false) => {
+  const syncHeroNight = (px, pz, night = 0) => {
+    const n = heroNightOn ? Math.max(0, Math.min(1, Number.isFinite(night) ? night : 0)) : 0;
+    const nightChanged = Math.abs(n - lastNightApplied) > 0.004;
+    if (nightChanged) {
+      lastNightApplied = n;
+      uHeroNight.value = n;
+      const emScale = n > 0.005 ? Math.pow(n, 0.65) : 0;
+      for (const e of nightEmissives) e.mat.emissiveIntensity = emScale * e.maxI;
+      for (const e of signEntries) e.mat.emissiveIntensity = emScale * e.maxI;
+    }
+    let activeLights = 0;
+    for (const entry of nightLights) {
+      const dist = Math.hypot((entry.wx || 0) - px, (entry.wz || 0) - pz);
+      const vis = heroNightOn && n > 0.005 && dist < 260;
+      entry.light.visible = vis;
+      entry.light.intensity = vis ? n * entry.maxI : 0;
+      if (vis) activeLights++;
+    }
+    if (typeof window !== 'undefined') {
+      window.__heroNightStats = {
+        enabled: heroNightOn,
+        fixtures: nightMountedSlots.size,
+        lights: nightLights.length,
+        activeLights,
+        lastNight: +n.toFixed(3),
+      };
+    }
+  };
+  const update = (px, pz, night = 0, force = false) => {
+    syncHeroNight(px, pz, night);
     // Hide N0 instanced kit automatically when player travels far away (e.g. Salt Lake / Xiezhou / Airport)
     const nearCore = px > -2200 && px < 2200 && pz > -2200 && pz < 1800;
     if (nearCore !== lastKitVis) {

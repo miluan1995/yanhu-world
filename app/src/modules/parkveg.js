@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { fetchJSONCached } from '../core/json_cache.js';
 
 export const PARK_VEG_SLOTS = [
   { slot: 've.guohuai', file: 've_guohuai.glb', name: '国槐' },
@@ -923,10 +924,10 @@ export async function initParkBiome(scene, {
   if (slEnabled) {
     const cleanDataBase = base.endsWith('/') ? base : base + '/';
     const [feats, cwData, bankData, dykesData] = await Promise.all([
-      fetch(cleanDataBase + 'saltlake/features.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
-      fetch(cleanDataBase + 'saltlake/causeway.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
-      fetch(cleanDataBase + 'saltlake/bank.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
-      fetch(cleanDataBase + 'saltlake/dykes.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetchJSONCached(cleanDataBase + 'saltlake/features.json', { allowNull: true }),
+      fetchJSONCached(cleanDataBase + 'saltlake/causeway.json', { allowNull: true }),
+      fetchJSONCached(cleanDataBase + 'saltlake/bank.json', { allowNull: true }),
+      fetchJSONCached(cleanDataBase + 'saltlake/dykes.json', { allowNull: true }),
     ]);
     const platform = feats?.platform || { edge: [1983.98, 2542.27], r: 58.0, y: -41.0 };
     const cwCl = cwData?.cl || null;

@@ -1,5 +1,6 @@
 // map-1 (日常游玩默认开，M 切换全屏大地图): 接入全城规划图集 city_atlas.json（12分区/用地底色/20+ km 路网/26座地标分类直达）
 import { viewMatrix, worldToScreen, zoomAt, panBy, tilesFor, pickLevel, levelPPM, TILE_PX, placeMinimap } from './mapmath.js';
+import { fetchJSONCached } from '../core/json_cache.js';
 
 const COL = {
   bg: '#6e6a5c',
@@ -40,7 +41,7 @@ const RAD_M = 340;
 const BUCKET = 256;
 
 export async function initMap({ base, atlas: initialAtlas = null, getPos, getBearing, landmarks, isMobile }) {
-  const fj = (f) => fetch(base + f).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const fj = (f) => fetchJSONCached(base + f, { allowNull: true });
   const [roads, bj, water, cw, dykes, ft, sb, atlasLoaded, amapEstates, amapVC] = await Promise.all([
     fj('roads.json'),
     fj('buildings.json'),

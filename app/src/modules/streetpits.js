@@ -31,8 +31,8 @@ export const PITS_STATS = { pits: 0, tiles: 0, trees: 0, snapped: 0, active: 0 }
 /** main.js, before city.js init: cityassembler will run → fetch its master_plan_pack.json now (cityassembler reuses it via sharedPack());
  *  LOD0 city tiles wait for the pit list before planting their trees (no 2nd fetch, no later double row). */
 let packP = null;
-export function expect(url) { if (!PITS_ON || ready) return;
-  packP = fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
+export function expect(url, prefetched = null) { if (!PITS_ON || ready) return;
+  packP = prefetched ? Promise.resolve(prefetched) : fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const mapP = V2MAP ? loadMap(url.replace(/[^/]*$/, '')) : Promise.resolve(null);
   ready = Promise.all([packP, mapP]).then(([p]) => setPack(p, 1350, true)); }
 export function sharedPack() { return packP; }
