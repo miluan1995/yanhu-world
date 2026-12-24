@@ -90,6 +90,7 @@ const GradeShader = {
 const VIEW = new URLSearchParams(location.search).get('view') || '';          // pass 2 debug views: albedo | clay | nopost
 const SKYP1 = new URLSearchParams(location.search).get('sky') === 'p1';
 const QS = new URLSearchParams(location.search), SL = QS.get('sl') !== '0';
+const COLD_OPT = QS.get('coldopt') !== '0';
 // r4 picks (runs sA/sB/sC/V1/V2/xE/xN/xV, see work notes): haze .8, horizon band .7, view gain 3.5 on the anti-solar side,
 // exposure 1.1, grade saturation 1.25 (platform sat .35 → target .18)
 // r7: hero day = the causeway target (user rule; platform/junction stills are a hazier day — live haze now comes from the AOD,
@@ -520,7 +521,10 @@ export class Lighting {
         this.registered.add(m);
         const orig = m.onBeforeCompile, hasOrig = orig !== THREE.Material.prototype.onBeforeCompile;
         const wetKind = m.userData?.wetKind || null;
-        const tag = (m.userData.hooks || []).join('+') + (hasOrig ? (m.userData.hookKey ? '+hk:' + m.userData.hookKey : '+own' + m.uuid.slice(0, 4)) : '') + (wetKind ? '+wet:' + wetKind : '');   // city-5: hookKey = one shared program for materials with the same hook (city tile grounds)
+        const hasCustomKey = typeof m.customProgramCacheKey === 'function' && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey;
+        const origPk = (COLD_OPT && hasCustomKey) ? String(m.customProgramCacheKey() || '') : '';
+        const origKey = m.userData.hookKey || origPk;
+        const tag = (m.userData.hooks || []).join('+') + (hasOrig ? (origKey ? '+hk:' + origKey : '+own' + m.uuid.slice(0, 4)) : '') + (wetKind ? '+wet:' + wetKind : '');   // city-5: hookKey/customProgramCacheKey = shared program for matching hooks
         if (this.csm) {
           this.csm.setupMaterial(m);
           const csmHook = m.onBeforeCompile;

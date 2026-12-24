@@ -168,8 +168,8 @@ const LOD1_DIST = 1050;
 function attachS5NightWindows(mat, uS5Night) {
   if (!mat || mat.userData?.s5NightHooked) return;
   mat.userData.s5NightHooked = true;
-  mat.userData.hookKey = 's5-night-win-v1';
-  mat.customProgramCacheKey = () => 's5-night-win-v1';
+  mat.userData.hookKey = 's5-night-win-v2';
+  mat.customProgramCacheKey = () => 's5-night-win-v2';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uS5Night = uS5Night;
     sh.vertexShader = sh.vertexShader
@@ -192,7 +192,9 @@ vS5WN = normalize(mat3(modelMatrix) * s5n);`
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 if (uS5Night > 0.005) {
-  float isGlass = (1.0 - smoothstep(0.26, 0.42, roughnessFactor)) * (1.0 - step(0.55, abs(vS5WN.y)));
+  float s5Luma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float s5DarkGlass = 1.0 - smoothstep(0.16, 0.30, s5Luma);
+  float isGlass = (1.0 - smoothstep(0.18, 0.34, roughnessFactor)) * s5DarkGlass * (1.0 - step(0.55, abs(vS5WN.y)));
   vec2 s5Cell = floor(vec2((vS5WP.x + vS5WP.z) / 3.2, vS5WP.y / 3.1));
   float s5H = fract(sin(dot(s5Cell, vec2(127.1, 311.7))) * 43758.5453);
   float s5Lit = step(0.44, s5H);

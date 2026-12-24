@@ -27,6 +27,7 @@ import { GR2, GR5, grassField, grassBench, coverageTexture, salineCanvas } from 
 import { hedgeStrip } from './modules/hedge3.js';   // det-hedge-3: ?hedge3=1 new clipped hedge (default off)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 import { addLampPool } from './modules/lightpool.js';
+import { fetchJSONCached } from './core/json_cache.js';
 
 export function shouldSkipPlanarMirror(camPos, slOutside, mirSkip = true) {
   if (!mirSkip || !slOutside || !camPos) return false;
@@ -519,7 +520,7 @@ async function build(scene, ctx) {
   const { renderer, camera, base } = ctx;
   const PERF_SPIKE_FIX = Q.get('perfspike') !== '0';
   const B = base + 'saltlake/', TEXB = B + 'tex/';
-  const fj = (f) => fetch(B + f).then(r => r.json());
+  const fj = (f) => fetchJSONCached(B + f, { allowNull: true });
   const [meta, water, dykes, cw, feats, blds, far, face] = await Promise.all(['meta.json', 'water.json', 'dykes.json', 'causeway.json', 'features.json', 'buildings.json', 'far.json',
     (Q.get('face50') === '1' ? 'face50.json' : 'face.json')].map(f => fj(f).catch(() => null)));   // r14: face 30 m (?face50=1 → r13 50 m grid + bake)
   // backdrop (中条山 ~10–20 km south) needs a longer far plane than the city's 6 km

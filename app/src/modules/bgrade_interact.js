@@ -10,6 +10,7 @@
 //   - cell.vt : veh_taxi_qinev_b_grade.glb (enterable & static slope-tilted fleet)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { fetchJSONCached } from '../core/json_cache.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sampleFootprintMinY, computeSlopePose } from './terrain_snap.js';
@@ -396,12 +397,7 @@ export function initBGradeInteract({
   let cullTimer = 0.25;
   let disposed = false;
 
-  const mpPromise = fetch(dataBase + 'master_plan_pack.json')
-    .then((r) => (r.ok ? r.json() : null))
-    .catch((e) => {
-      console.warn('bgrade master_plan_pack fetch', e);
-      return null;
-    });
+  const mpPromise = fetchJSONCached(dataBase + 'master_plan_pack.json', { allowNull: true });
   const s3Promise = s3Transit
     ? fetch(dataBase + 's3_transit_signs.json')
       .then((r) => (r.ok ? r.json() : null))
