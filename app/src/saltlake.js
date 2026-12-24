@@ -403,7 +403,7 @@ const MIRCLIP = new URLSearchParams(location.search).get('mirclip') === '1';   /
 const MIR_FAST = new URLSearchParams(location.search).get('mirfast') !== '0';
 const MIRROR_SKIP_NAMES = new Set([
   'n0-ground', 'nmerge', 'BGradeInteractRoot', 'S3CampusRoot', 'S4HighrisesRoot',
-  'V10EstatesRoot', 'outer-city-furniture', 'city-assembler-m4', 'parkveg-biome',
+  'V10EstatesRoot', 'S5ModularRoot', 'outer-city-furniture', 'city-assembler-m4', 'parkveg-biome',
   'veg2-city-pools', 'amap_storefronts', 'bus-stops', 'city-m3-cobra', 'm4_glbkit',
   'ViaductsRoot', 'MobilityNpcRoot', 'Wave1_AAA_Hero_Buildings', 'veh-parked-v2',
   'WildlifeRoot', 'sl-villages', 'sl-villages-shadow', 'sl-cars',
