@@ -124,7 +124,16 @@ async function initOnce(scene, { camera, base }) {
 
 // DSM noise (trees, roofs, field edges in GLO-30) lit at full strength read as pale sun-facing blobs at 25 m: the shading
 // normals keep 40 % of their tilt (the far backdrop it joins is a 100–400 m grid, i.e. smooth) 【估 0.4】
-export function softNormals(g, k = 0.4) { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) { const x = N.getX(i) * k, z = N.getZ(i) * k, y = Math.abs(N.getY(i)); const l = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / l, y / l, z / l); } N.needsUpdate = true; }
+export function softNormals(g, k = 0.4) {
+  const N = g.attributes.normal;
+  for (let i = 0; i < N.count; i++) {
+    const x = N.getX(i) * k, z = N.getZ(i) * k, y = Math.abs(N.getY(i));
+    const l = Math.hypot(x, y, z);
+    if (l > 1e-6) N.setXYZ(i, x / l, y / l, z / l);
+    else N.setXYZ(i, 0, 1, 0);
+  }
+  N.needsUpdate = true;
+}
 // 'far' patch ground: 25 m GLO-30 grid, colour = the far-backdrop vertex colour nearest each vertex (the chunk it replaces,
 // so the edges meet the neighbours) → city-10: the S2 ground colour (saltlake.js window.__slGround) where the backdrop uses it, ± a field mottle, a light town tint round the footprints, gentle slope shade, 40 m skirts
 function ground(d, H, n, s, E) {
@@ -149,7 +158,7 @@ function ground(d, H, n, s, E) {
     col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25)); Cc.push(col.r, col.g, col.b); }
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, dd = c + 1; I.push(a, c, b, b, c, dd); }
   const edge = (list) => { for (let k = 0; k < list.length - 1; k++) { const a = list[k], b = list[k + 1], va = P.length / 3; P.push(P[a * 3], P[a * 3 + 1] - 40, P[a * 3 + 2], P[b * 3], P[b * 3 + 1] - 40, P[b * 3 + 2]);
-    Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1, a, b, va, b, va + 1, va); } };
+    Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1); } };
   const R0 = [...Array(n).keys()]; edge(R0); edge(R0.map(j => (n - 1) * n + j)); edge(R0.map(i => i * n)); edge(R0.map(i => i * n + n - 1));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); softNormals(g); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.name = 'ring-ground'; return m;

@@ -15,7 +15,7 @@ import * as THREE from 'three';
 
 const Q = new URLSearchParams(location.search);
 export const ROOF_ON = Q.get('roof') !== '0';
-const KIT_R = +(Q.get('roofkit') || 1300);
+const KIT_R = +(Q.get('roofkit') || (Q.get('mapfix') !== '0' ? 2800 : 1300));
 
 const C = {   // sRGB colours (numbers only)
   tile: new THREE.Color('#5d6163'), ridge: new THREE.Color('#44484a'), cap: new THREE.Color('#b9b6ae'),

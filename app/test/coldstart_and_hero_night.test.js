@@ -82,7 +82,7 @@ test('S5 night mask v2 and cold-start/hero-night flags stay pure opt-outs with z
   assert.match(mainSrc, /streetpits\.js'\)\)\.expect\(BASE \+ 'master_plan_pack\.json',\s*_masterPlanPack\)/);
 
   const s5Src = fs.readFileSync(path.join(ROOT, 'app/src/modules/s5modular.js'), 'utf8');
-  assert.match(s5Src, /s5-night-win-v2/);
+  assert.match(s5Src, /s5-night-win-v3/);
   assert.match(s5Src, /s5Luma/);
 });
 

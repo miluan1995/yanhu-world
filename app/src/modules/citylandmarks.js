@@ -8,6 +8,7 @@ import { attachNightFacade, syncNightFacade } from '../core/night_facade.js';
 import { SPOTS, pointInPad } from '../core/spot_registry.js';
 import { addLampPool } from './lightpool.js';
 import { mergeGroupByMaterial } from '../core/mesh_batch.js';
+import { fetchJSONCached, fetchArrayBufferCached } from '../core/json_cache.js';
 
 const LM_OPT = (() => {
   try {
@@ -220,21 +221,26 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
 
   // 北部 district DEM（供北站/机场在 dist-ground 加载前提供精确标高，避免跌落）
   let distDem = null;
+  let distDemPromise = null;
   const loadDistDem = async () => {
     if (distDem !== null) return distDem;
-    try {
-      const ix = await (await fetch(base + 'district/index.json')).json();
-      const buf = await (await fetch(base + 'district/' + ix.file)).arrayBuffer();
-      distDem = { ix, H: new Int16Array(buf) };
-      if (window.__yhTerrain?.notifyRegionReady) window.__yhTerrain.notifyRegionReady('district');
-      else {
-        window.__syncWave3Heights?.();
-        if (window.__yhGroundAt) window.__syncHeroHeights?.(window.__yhGroundAt);
+    if (distDemPromise) return distDemPromise;
+    distDemPromise = (async () => {
+      try {
+        const ix = await fetchJSONCached(base + 'district/index.json');
+        const buf = await fetchArrayBufferCached(base + 'district/' + ix.file);
+        distDem = { ix, H: new Int16Array(buf) };
+        if (window.__yhTerrain?.notifyRegionReady) window.__yhTerrain.notifyRegionReady('district');
+        else {
+          window.__syncWave3Heights?.();
+          if (window.__yhGroundAt) window.__syncHeroHeights?.(window.__yhGroundAt);
+        }
+      } catch {
+        distDem = false;
       }
-    } catch {
-      distDem = false;
-    }
-    return distDem;
+      return distDem;
+    })();
+    return distDemPromise;
   };
 
   const distHeightAt = (x, z) => {
@@ -263,6 +269,8 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   ray.layers.enable(5);
   ray.layers.enable(6);
   const DOWN = new THREE.Vector3(0, -1, 0);
+  const _rayOrigin = new THREE.Vector3();
+  const _meshBox = new THREE.Box3();
 
   let _gList = [];
   let _gListLoads = -1;
@@ -273,6 +281,10 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       const ch = window.__city.heightAt(x, z);
       if (ch !== null && Number.isFinite(ch) && ch > -40) return ch;
     }
+    if (window.__districtHeightAt) {
+      const dhy = window.__districtHeightAt(x, z);
+      if (dhy !== null && Number.isFinite(dhy)) return dhy;
+    }
     const qx = Math.round(x / 8) * 8;
     const qz = Math.round(z / 8) * 8;
     const curLoads = window.__cityStats?.loads || 0;
@@ -281,7 +293,16 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       _gList = [];
       scene.traverse(o => {
         if (!o.isMesh || o.isInstancedMesh || !o.visible) return;
-        if (o.name === 'dist-ground' || o.userData?.cityGround) _gList.push(o);
+        if (!o.userData?.cityGround) return;
+        const g = o.geometry;
+        if (g && !g.boundingBox) g.computeBoundingBox();
+        if (g?.boundingBox) {
+          o.updateMatrixWorld(false);
+          _meshBox.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+          _gList.push({ m: o, x0: _meshBox.min.x, x1: _meshBox.max.x, z0: _meshBox.min.z, z1: _meshBox.max.z });
+        } else {
+          _gList.push({ m: o, x0: -Infinity, x1: Infinity, z0: -Infinity, z1: Infinity });
+        }
       });
       _gListLoads = curLoads;
       _gListSceneLen = curLen;
@@ -289,15 +310,18 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     }
     const ck = `${qx},${qz}`;
     if (LM_OPT && _gCache.has(ck)) return _gCache.get(ck);
+    if (_gCache.size > 4096) _gCache.clear();
     if (!_gList.length) {
       if (LM_OPT) _gCache.set(ck, null);
       return null;
     }
     const hits = [];
-    ray.set(new THREE.Vector3(x, 220, z), DOWN);
+    _rayOrigin.set(x, 220, z);
+    ray.set(_rayOrigin, DOWN);
     ray.far = 420;
-    for (const g of _gList) {
-      const res = ray.intersectObject(g, false);
+    for (const e of _gList) {
+      if (x < e.x0 || x > e.x1 || z < e.z0 || z > e.z1) continue;
+      const res = ray.intersectObject(e.m, false);
       if (res.length) hits.push(res[0].point.y);
     }
     const best = hits.length ? Math.max(...hits) : null;
@@ -306,15 +330,17 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   };
 
   const baseHeight = (x, z, fb) => {
+    if (window.__districtHeightAt) {
+      const dhy = window.__districtHeightAt(x, z);
+      if (dhy !== null && Number.isFinite(dhy)) return dhy;
+    }
+    const dy = distHeightAt(x, z);
+    if (dy !== null && Number.isFinite(dy)) return dy;
     const gy = sampleGroundMeshY(x, z);
     if (gy !== null && Number.isFinite(gy)) return gy;
     if (window.__city?.heightAt) {
       const cy = window.__city.heightAt(x, z);
       if (cy !== null && Number.isFinite(cy)) return cy;
-    }
-    if (z < -7000) {
-      const dy = distHeightAt(x, z);
-      if (dy !== null && Number.isFinite(dy)) return dy;
     }
     if (x > -819 && x < 2462 && z > -2297 && z < 1696) {
       return heightAt(x, z);
@@ -334,7 +360,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     for (const [px, pz] of padSpec.samples || [[lm.x, lm.z]]) {
       const gy = sampleGroundMeshY(px, pz);
       const cy = window.__city?.heightAt?.(px, pz);
-      const dy = pz < -6500 ? distHeightAt(px, pz) : null;
+      const dy = pz < -6500 ? (window.__districtHeightAt?.(px, pz) ?? distHeightAt(px, pz)) : null;
       const fy = window.__slFarHeightAt?.(px, pz);
       const candidates = [gy, cy, dy, fy].filter((v) => Number.isFinite(v));
       if (candidates.length) vals.push(Math.max(...candidates));
@@ -1003,18 +1029,22 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     return best;
   };
 
-  // 为主循环提供北部 DEM 高程兜底及玩家行动边界（优先 distDem → 已渲染地面网格 → far.bin，避免返回过低写死高度导致陷入地下）
+  // 为主循环提供北部 DEM 高程兜底及玩家行动边界（优先 O(1) city/distDem/far.bin → AABB 裁剪后的地面网格）
   window.__lmDistrictH = (x, z) => {
-    if (LM_OPT && z >= -6500 && window.__city?.heightAt) {
+    if (LM_OPT && window.__city?.heightAt) {
       const ch = window.__city.heightAt(x, z);
       if (ch !== null && Number.isFinite(ch) && ch > -40) return ch;
     }
+    if (window.__districtHeightAt) {
+      const dhy = window.__districtHeightAt(x, z);
+      if (dhy !== null && Number.isFinite(dhy)) return dhy;
+    }
     const dy = distHeightAt(x, z);
     if (dy !== null) return dy;
-    const gy = sampleGroundMeshY(x, z);
-    if (gy !== null && Number.isFinite(gy)) return gy;
     const sy = window.__slFarHeightAt?.(x, z);
     if (Number.isFinite(sy)) return sy;
+    const gy = sampleGroundMeshY(x, z);
+    if (gy !== null && Number.isFinite(gy)) return gy;
     for (const lm of CITY_LANDMARKS) {
       if (Math.hypot(x - lm.x, z - lm.z) <= 260) return state.get(lm.id)?.y ?? lm.fallbackY;
     }

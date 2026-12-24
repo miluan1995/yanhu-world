@@ -23,6 +23,7 @@ import { mergeGroupByMaterial } from './core/mesh_batch.js';
 
 const Q = new URLSearchParams(location.search);
 const XZ_DETAIL = Q.get('xzdetail') !== '0';
+const MAP_FIX = Q.get('mapfix') !== '0';
 const xiezhouInitByScene = new WeakMap();
 const lin = (h) => new THREE.Color(h);
 // colours (sRGB numbers, all 【估】)
@@ -767,22 +768,81 @@ async function build(scene, meta, B, renderer, camera = null) {
     // triangles cut through the paved forecourt (d −258 … −240) and left a spiky pale outline in front of 影壁/端门
     if (inCourt(x, z, 55)) { const [a, b] = local(x, z), d = a - C0(0), m = Math.max(0, Math.max(-285 - d, d - 55, Math.abs(b) - 77)) / 30; H[i * n + j] = y0 * (1 - m) + H[i * n + j] * m; } }
   // ---- terrain (vertex colour: loess farmland / town ground, 【估】 tones; slope darkens) ----
-  // ground base = the mean colour of the far chunk it replaces (same palette as the neighbouring backdrop), ± a field mottle
+  // ground base = local far-backdrop colours (under MAP_FIX, matched per 100 m cell + feathered outer 280 m border into sl-far)
+  const fCells = new Map();
+  if (MAP_FIX) {
+    const srcMeshes = window.__slFarMeshes?.length ? window.__slFarMeshes : (window.__slFarXZ ? [window.__slFarXZ] : []);
+    const M = 450;
+    for (const fm of srcMeshes) {
+      const FP = fm?.geometry?.attributes?.position, FC = fm?.geometry?.attributes?.color;
+      if (!FP || !FC) continue;
+      for (let i = 0; i < FP.count; i++) {
+        const fx = FP.getX(i), fz = FP.getZ(i);
+        if (fx < E.x0 - M || fx > E.x1 + M || fz < E.z0 - M || fz > E.z1 + M) continue;
+        fCells.set(Math.round(fx / 100) + ',' + Math.round(fz / 100), [FC.getX(i), FC.getY(i), FC.getZ(i)]);
+      }
+    }
+  }
   let fA = lin('#7d8a5e'); { const fc = window.__slFarXZ?.geometry?.attributes?.color; if (fc) { let r = 0, g = 0, b = 0; for (let i = 0; i < fc.count; i++) { r += fc.getX(i); g += fc.getY(i); b += fc.getZ(i); } fA = new THREE.Color(r / fc.count, g / fc.count, b / fc.count); } }
+  const sampleFarCol = (x, z, out) => {
+    if (fCells.size) {
+      const cx = Math.round(x / 100), cz = Math.round(z / 100);
+      for (let r = 0; r <= 4; r++) {
+        let best = null, bd = 1e9;
+        for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
+          if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
+          const c = fCells.get((cx + a) + ',' + (cz + b));
+          if (c) { const dd = a * a + b * b; if (dd < bd) { bd = dd; best = c; } }
+        }
+        if (best) { out.setRGB(best[0], best[1], best[2]); return out; }
+      }
+    }
+    return out.copy(fA);
+  };
   const fB = fA.clone().lerp(lin('#a39a78'), 0.35);
-  { const P = [], Cc = [], I = [], col = new THREE.Color(), town = fA.clone().lerp(lin('#9e978a'), 0.6);
+  { const P = [], Cc = [], I = [], col = new THREE.Color(), fLoc = new THREE.Color(), town = fA.clone().lerp(lin('#9e978a'), 0.6);
+    const ssf = (t) => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
     const near = new Uint8Array(n * n); for (const b of bj.b) { const q = b.p[0], j = Math.round((q[0] - E.x0) / st), i = Math.round((q[1] - E.z0) / st); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < n && jj < n) near[ii * n + jj] = 1; } }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * st, z = E.z0 + i * st, h = H[i * n + j]; P.push(x, h, z);
       const hx = (H[i * n + Math.min(j + 1, n - 1)] - H[i * n + Math.max(j - 1, 0)]) / (2 * st), hz = (H[Math.min(i + 1, n - 1) * n + j] - H[Math.max(i - 1, 0) * n + j]) / (2 * st);
-      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.copy(fA).lerp(fB, nz * 0.5); { const SG = window.__slGround; if (SG) { const ww = SG.w(x, z, h); if (ww > 0) { const sc = SG.at(x, z); col.r += (sc[0] * (0.96 + 0.08 * nz) - col.r) * ww; col.g += (sc[1] * (0.96 + 0.08 * nz) - col.g) * ww; col.b += (sc[2] * (0.96 + 0.08 * nz) - col.b) * ww; } } }   /* city-10: S2 ground */ if (near[i * n + j]) col.lerp(town, 0.1); if (inCourt(x, z, -st)) col.copy(fA).lerp(C.pave, 0.5);   // city-8: was full pave on every vertex of the court test → the 25 m grid bled the pale paving ~25 m past the walls (halos); the paving is now its own crisp quad
-      col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25)); Cc.push(col.r, col.g, col.b); }   // gentle slope shade: the DSM noise made smooth (levelled) areas read as pale halos
+      const nz = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5;
+      if (MAP_FIX) {
+        sampleFarCol(x, z, fLoc);
+        col.copy(fLoc);
+        const edgeDist = Math.min(x - E.x0, E.x1 - x, z - E.z0, E.z1 - z);
+        const intW = ssf(edgeDist / 280);
+        const qx = Math.floor(x / 180), qz = Math.floor(z / 180);
+        const quilt = (Math.sin(qx * 1.7 + qz * 2.3) * 0.5 + 0.5) * 0.09 - 0.045;
+        const fine = (Math.sin(x * 0.045) * Math.cos(z * 0.041) * 0.5) * 0.06;
+        const SG = window.__slGround;
+        if (SG) { const ww = SG.w(x, z, h); if (ww > 0) { const sc = SG.at(x, z); col.r += (sc[0] * (0.96 + 0.08 * nz) - col.r) * ww; col.g += (sc[1] * (0.96 + 0.08 * nz) - col.g) * ww; col.b += (sc[2] * (0.96 + 0.08 * nz) - col.b) * ww; } }
+        col.multiplyScalar(1 + (quilt + fine) * intW);
+        if (near[i * n + j]) col.lerp(town, 0.1 * intW);
+        if (inCourt(x, z, -st)) col.lerp(C.pave, 0.42 * intW);
+        col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25));
+      } else {
+        col.copy(fA).lerp(fB, nz * 0.5); { const SG = window.__slGround; if (SG) { const ww = SG.w(x, z, h); if (ww > 0) { const sc = SG.at(x, z); col.r += (sc[0] * (0.96 + 0.08 * nz) - col.r) * ww; col.g += (sc[1] * (0.96 + 0.08 * nz) - col.g) * ww; col.b += (sc[2] * (0.96 + 0.08 * nz) - col.b) * ww; } } }   /* city-10: S2 ground */ if (near[i * n + j]) col.lerp(town, 0.1); if (inCourt(x, z, -st)) col.copy(fA).lerp(C.pave, 0.5);
+        col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25));
+      }
+      Cc.push(col.r, col.g, col.b); }
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; I.push(a, c, b, b, c, d); }
     // 40 m skirts on the four edges (the neighbouring far chunks are a coarser 100–400 m grid) 【same as saltlake.js far chunks】
     const edge = (list) => { for (let k = 0; k < list.length - 1; k++) { const a = list[k], b = list[k + 1], va = P.length / 3; P.push(P[a * 3], P[a * 3 + 1] - 40, P[a * 3 + 2], P[b * 3], P[b * 3 + 1] - 40, P[b * 3 + 2]);
-      Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1, a, b, va, b, va + 1, va); } };
+      Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1); } };
     const R0 = [...Array(n).keys()]; edge(R0); edge(R0.map(j => (n - 1) * n + j)); edge(R0.map(i => i * n)); edge(R0.map(i => i * n + n - 1));
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); softNormals(g); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.receiveShadow = false; m.name = 'xz-ground'; root.add(m); }
+    const gMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide });
+    if (MAP_FIX && window.__slFarOBC) {
+      const obc = window.__slFarOBC;
+      gMat.onBeforeCompile = (sh, r) => {
+        obc(sh, r);
+        sh.uniforms.uRidge = { value: [new THREE.Vector4(), new THREE.Vector4()] };
+        sh.uniforms.uHoleF = { value: Array.from({ length: 16 }, () => new THREE.Vector4()) };
+      };
+      gMat.userData.hooks = ['slxz'];
+      gMat.customProgramCacheKey = () => 'xz-ground-far-mf1';
+    }
+    const m = new THREE.Mesh(g, gMat); m.receiveShadow = false; m.name = 'xz-ground'; root.add(m); }
   // ---- roads / rail (ribbons 0.3 m over the ground) ----
   { const acc = new Acc(), road = lin('#59595a'), rail = lin('#4a4540');
     for (const r of meta.roads) { const w = r.w / 2, col = r.c === 'rail' ? rail : road;
@@ -865,6 +925,7 @@ async function build(scene, meta, B, renderer, camera = null) {
   }
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) await populateGuandiGrove(root, at, Y, renderer, camera, scene);
+  if (MAP_FIX) addXiezhouCorridorTrees(root, meta, hAt, inCourt, at, Y);
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
   const sp = at(SPOTS.guandi.courtAxisD, 0);
   window.__xzHeightAt = (x, z) => {
@@ -875,4 +936,84 @@ async function build(scene, meta, B, renderer, camera = null) {
   window.__xz = { y0: Y, axis: u, C0: C0(0), obb: o, spawn: { x: sp[0], z: sp[1], yaw: Math.atan2(-u[0], -u[1]) } };
   window.__yhTerrain?.notifyRegionReady?.('xiezhou');
   console.log('xiezhou: buildings', bj.b.length, 'temple court y', Y.toFixed(1));
+}
+
+function addXiezhouCorridorTrees(root, meta, hAt, inCourt, at, courtY) {
+  const pts = [];
+  const nearRoad = (wx, wz, pad) => {
+    for (const r of meta.roads || []) {
+      const hw = (r.w || 6) * 0.5 + pad;
+      for (let k = 0; k + 1 < r.p.length; k++) {
+        const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1];
+        const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+        if (l2 < 1) continue;
+        const t = Math.max(0, Math.min(1, ((wx - ax) * dx + (wz - az) * dz) / l2));
+        if (Math.hypot(wx - (ax + dx * t), wz - (az + dz * t)) < hw) return true;
+      }
+    }
+    return false;
+  };
+  let seed = 4177;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // Temple perimeter greenbelt (outside palace walls)
+  for (let d = -265; d <= 38; d += 18) {
+    for (const s of [-1, 1]) {
+      const [wx, wz] = at(d + (rnd() - 0.5) * 6, s * (62 + rnd() * 20));
+      if (!inCourt(wx, wz, 4) && !nearRoad(wx, wz, 3.5)) pts.push([wx, hAt(wx, wz), wz, 0.95 + rnd() * 0.55]);
+    }
+  }
+  for (let b = -56; b <= 56; b += 18) {
+    const [wx, wz] = at(46 + rnd() * 14, b + (rnd() - 0.5) * 5);
+    if (!inCourt(wx, wz, 4) && !nearRoad(wx, wz, 3.5)) pts.push([wx, hAt(wx, wz), wz, 0.95 + rnd() * 0.45]);
+  }
+  // Roadside tree rows along major roads & G521 corridor
+  for (const r of meta.roads || []) {
+    if (r.c === 'rail' || pts.length >= 230) continue;
+    const off = (r.w || 8) * 0.5 + 6.5;
+    let carry = 16;
+    for (let k = 0; k + 1 < r.p.length && pts.length < 230; k++) {
+      const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 4) continue;
+      const nx = -(bz - az) / L, nz = (bx - ax) / L;
+      for (let d = carry; d < L && pts.length < 230; d += 34 + rnd() * 14) {
+        const s = rnd() < 0.5 ? -1 : 1;
+        const wx = ax + ((bx - ax) * d) / L + nx * s * off;
+        const wz = az + ((bz - az) * d) / L + nz * s * off;
+        if (inCourt(wx, wz, 6)) continue;
+        if (nearRoad(wx, wz, 3.2)) continue;
+        pts.push([wx, Math.max(hAt(wx, wz), courtY - 40), wz, 0.85 + rnd() * 0.65]);
+      }
+      carry = Math.max(8, 34 - (L % 34));
+    }
+  }
+  if (!pts.length) return;
+  const grp = new THREE.Group();
+  grp.name = 'xz-corridor-trees';
+  const trunkGeo = new THREE.CylinderGeometry(0.24, 0.34, 3.8, 6);
+  trunkGeo.translate(0, 1.9, 0);
+  const crownGeo = new THREE.DodecahedronGeometry(3.2, 0);
+  crownGeo.scale(1.0, 0.82, 1.0);
+  crownGeo.translate(0, 5.2, 0);
+  const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x5c4c3b, roughness: 0.94 }), pts.length);
+  const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), pts.length);
+  const M = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), Y_AXIS = new THREE.Vector3(0, 1, 0);
+  const tones = [0x4c5f3f, 0x596b45, 0x46583b, 0x64724c];
+  pts.forEach(([x, y, z, sc], i) => {
+    Q4.setFromAxisAngle(Y_AXIS, rnd() * Math.PI * 2);
+    S3.set(sc, sc * (0.9 + rnd() * 0.25), sc);
+    P3.set(x, y - 0.15, z);
+    M.compose(P3, Q4, S3);
+    trunks.setMatrixAt(i, M);
+    crowns.setMatrixAt(i, M);
+    crowns.setColorAt(i, C3.setHex(tones[i % tones.length]));
+  });
+  trunks.instanceMatrix.needsUpdate = true;
+  crowns.instanceMatrix.needsUpdate = true;
+  if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
+  trunks.castShadow = crowns.castShadow = false;
+  trunks.receiveShadow = crowns.receiveShadow = true;
+  grp.add(trunks, crowns);
+  root.add(grp);
+  window.__yhRegister?.(grp);
 }

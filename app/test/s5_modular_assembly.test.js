@@ -94,7 +94,7 @@ test('all 14 S5 archetype GLBs exist and main.js/saltlake.js wire s5modular clea
   assert.match(slSrc, /'S5ModularRoot'/);
 
   const s5Src = fs.readFileSync(path.join(ROOT, 'app/src/modules/s5modular.js'), 'utf8');
-  assert.match(s5Src, /s5-night-win-v2/);
+  assert.match(s5Src, /s5-night-win-v3/);
   assert.match(s5Src, /s5Luma/);
   assert.match(s5Src, /uS5Night/);
   assert.match(s5Src, /LOD0_DIST\s*=\s*140/);

@@ -461,6 +461,13 @@ export class Lighting {
       }
       // atmo-grade-1: with ?atmo bloom stays a faint glow on true highlights only (strength .06, threshold 3.0/exposure below)
       this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), ATMO_ON ? +(QS.get('abloom') ?? 0.06) : 0.12, 0.5, 4.0);   // pass 2: size arg is reset by addPass anyway (was a no-op size/2)
+      if (this.bloom.materialHighPassFilter?.fragmentShader) {
+        this.bloom.materialHighPassFilter.fragmentShader = this.bloom.materialHighPassFilter.fragmentShader.replace(
+          'vec4 texel = texture2D( tDiffuse, vUv );',
+          'vec4 texel = texture2D( tDiffuse, vUv ); texel.rgb = vec3((texel.r >= 0.0 && texel.r < 1e6) ? min(texel.r, 64.0) : 0.0, (texel.g >= 0.0 && texel.g < 1e6) ? min(texel.g, 64.0) : 0.0, (texel.b >= 0.0 && texel.b < 1e6) ? min(texel.b, 64.0) : 0.0);'
+        );
+        this.bloom.materialHighPassFilter.needsUpdate = true;
+      }
       comp.addPass(this.bloom);
       comp.addPass(new OutputPass());
       if (GRADE) {

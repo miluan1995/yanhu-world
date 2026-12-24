@@ -33,12 +33,20 @@ const V10_QUAD_ON = (() => {
   }
 })();
 
-const STREAM_IN_DIST = V10_OPT ? (V10_QUAD_ON ? 1750 : 2200) : 2600;
-const STREAM_OUT_DIST = V10_OPT ? (V10_QUAD_ON ? 2150 : 2650) : 3100;
+const MAP_FIX = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mapfix') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
+
+const STREAM_IN_DIST = MAP_FIX ? 2300 : (V10_OPT ? (V10_QUAD_ON ? 1750 : 2200) : 2600);
+const STREAM_OUT_DIST = MAP_FIX ? 2750 : (V10_OPT ? (V10_QUAD_ON ? 2150 : 2650) : 3100);
 const YARD_IN_DIST = V10_OPT ? 480 : 650;
 const YARD_OUT_DIST = V10_OPT ? 640 : 900;
 const LOD1_DIST = V10_OPT && V10_QUAD_ON ? 340 : 420;
-const CULL_DIST = V10_OPT ? (V10_QUAD_ON ? 1680 : 2100) : 2400;
+const CULL_DIST = MAP_FIX ? 2400 : (V10_OPT ? (V10_QUAD_ON ? 1680 : 2100) : 2400);
 const V10_SHADOW_DIST = 340;
 const NIGHT_EMISSIVE_MAX = 2.4;
 
@@ -283,7 +291,10 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
       const dYard = Math.hypot(fx - comm.cx, fz - comm.cz);
       const yp = dYard <= YARD_IN_DIST ? courtyards.mount(comm, sampleGround) : Promise.resolve();
       const cZones = commClearZones.get(comm.id);
-      if (cZones?.length) clearGenericBoxes(scene, cZones, THREE.Matrix4);
+      if (cZones?.length) {
+        if (MAP_FIX) registerClearZones(cZones);
+        clearGenericBoxes(scene, cZones, THREE.Matrix4);
+      }
       publishStats();
       return yp;
     });
@@ -392,7 +403,9 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
       }
       let hullCount = 0;
       if (V10_YARD_CLEAR_ON) {
+        const skipGhostBoxes = new Set(['v10c45_courtyard_box', 'v10c46_courtyard_box', 'v10c47_courtyard_box']);
         for (const cz of V10_COURTYARD_CLEAR_ZONES) {
+          if (MAP_FIX && skipGhostBoxes.has(cz.id)) continue;
           const cCity = { id: `${cz.id}_city`, kind: 'city', cx: cz.cx, cz: cz.cz, hx: cz.hx, hz: cz.hz, rot: 0, wholeBuilding: true };
           const cDist = { id: `${cz.id}_dist`, kind: 'dist', cx: cz.cx, cz: cz.cz, hx: cz.hx, hz: cz.hz, rot: 0, wholeBuilding: true };
           clearZones.push(cCity, cDist);
@@ -412,7 +425,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
         }
       }
       if (typeof window !== 'undefined') window.__v10HullCount = hullCount;
-      if (clearZones.length) {
+      if (!MAP_FIX && clearZones.length) {
         registerClearZones(clearZones);
         clearGenericBoxes(scene, clearZones, THREE.Matrix4);
       }
@@ -450,7 +463,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     timer += dt;
     if (timer >= 0.9) {
       timer = 0;
-      refresh(pos.x, pos.z, coldOpt ? 1 : Infinity);
+      refresh(pos.x, pos.z, coldOpt ? (MAP_FIX && active.size < 8 ? 2 : 1) : Infinity);
     }
   }
 
