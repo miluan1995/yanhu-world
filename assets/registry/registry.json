@@ -12704,9 +12704,9 @@
           "what": "从云盘 G/out 解压合入 app/public/models/s5_modular/（16 个 GLB），完成实机图验收并转正"
         }
       ],
-      "next": "按街区建筑年代谱系接入程序化实例化装配",
+      "next": "已完成程序化实例化装配，后续按街景实拍微调材质与年代配比",
       "live_version": "v3",
-      "impl_note": "16 个 v3 GLB（3.63 MB，Meshopt+WebP，头部校验 bad=0）已合入 app/public/models/s5_modular/，已完成 80s 红砖楼与老城商铺 Three.js 实机预览验收"
+      "impl_note": "16 个 v3 GLB（3.63 MB，Meshopt+WebP）已由 app/src/modules/s5modular.js 实例化挂载至主城普通 N0 矩形街区（LOD0/LOD1 双档池，<=14 draw calls，?s5mod=0 回退）"
     },
     {
       "id": "tex.9f_seamless_pbr_kit",
@@ -17273,8 +17273,8 @@
       "zh": "ProcThreeTree v2.20.0 尖顶雪松",
       "category": "树木",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/procthreetree-xuesong",
+      "status": "live_main",
+      "branch": "main",
       "commit": "4c59b9b",
       "flag": "默认开 (?ptt=0 回退 trees6.js)",
       "live_version": null,
@@ -17330,15 +17330,15 @@
           "what": "以 Blue Spruce 尖顶骨架重导并完成 RTX 2060 SUPER 改前后对比"
         }
       ],
-      "next": "目视审片通过后合入 main"
+      "next": "已随 PR #58/#62 上线 main，持续按街区巡检"
     },
     {
       "id": "ve.ptt_baila",
       "zh": "ProcThreeTree v2.20.0 白蜡",
       "category": "树木",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/city-polish-and-ptt-7of7",
+      "status": "live_main",
+      "branch": "main",
       "commit": "02dab10",
       "flag": "默认开 (?ptt=0 回退 species.js)",
       "live_version": null,
@@ -17394,15 +17394,15 @@
           "what": "Wave 3 补齐白蜡近景真 3D 枝干+双十字羽状复叶树模（全城 7/7 树种完成）"
         }
       ],
-      "next": "目视审片通过后合入 main"
+      "next": "已随 PR #58/#62 上线 main，持续按街区巡检"
     },
     {
       "id": "ve.ptt_nvzhen",
       "zh": "ProcThreeTree v2.20.0 大叶女贞",
       "category": "树木",
       "version": "v1",
-      "status": "branch_only",
-      "branch": "feat/city-polish-and-ptt-7of7",
+      "status": "live_main",
+      "branch": "main",
       "commit": "02dab10",
       "flag": "默认开 (?ptt=0 回退 species.js)",
       "live_version": null,
@@ -17458,7 +17458,7 @@
           "what": "Wave 3 补齐大叶女贞近景真 3D 枝干+双十字常绿叶簇树模（全城 7/7 树种完成）"
         }
       ],
-      "next": "目视审片通过后合入 main"
+      "next": "已随 PR #58/#62 上线 main，持续按街区巡检"
     }
   ],
   "withdrawn": [

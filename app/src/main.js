@@ -30,6 +30,7 @@ import { SLIVER_FIX_ON, CIVIC_FIX_ON, evaluateBuildingSliver, applyCivicOverride
 import { SPOTS } from './core/spot_registry.js';
 import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
+import { pickS5Candidate, buildS5ForbiddenZones, initS5Modular } from './modules/s5modular.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -42,6 +43,7 @@ const _WANT_BGRADE = _WANT_SL && _Q0.get('bgrade') !== '0';
 const _WANT_WILDLIFE = _WANT_SL && _Q0.get('wildlife') !== '0';
 const _WANT_CRUN = _Q0.get('crun') !== '0';   // a1-one-view: main's player default
 const _WANT_STRADA = _Q0.get('strada') !== '0';
+const _WANT_S5MOD = _Q0.get('s5mod') !== '0';
 const _WANT_STUDIO = _Q0.get('studio') === '1' || _Q0.get('shot') === 'studio';
 
 // ---------- renderer / quality tier (3-tier graceful fallback) ----------
@@ -208,6 +210,15 @@ const _spMain = new URLSearchParams(location.search);
 const HIDE = new Set(R13 && _WANT_SL ? (FB.hide || []) : []);
 const _n0BldgTags = _spMain.get('roadhide') !== '0' ? await fetchJSON('n0_bldg_tags.json').catch(() => null) : null;
 const ROAD_HIDE = new Set(_n0BldgTags && Array.isArray(_n0BldgTags.road_hide_idx) ? _n0BldgTags.road_hide_idx : []);
+const _n0TagUseByIdx = new Map();
+if (_n0BldgTags && Array.isArray(_n0BldgTags.items) && _n0BldgTags.stride >= 4) {
+  const st = _n0BldgTags.stride;
+  for (let i = 0; i + 3 < _n0BldgTags.items.length; i += st) {
+    _n0TagUseByIdx.set(_n0BldgTags.items[i], _n0BldgTags.items[i + 3]);
+  }
+}
+const _s5Forbidden = buildS5ForbiddenZones(SPOTS);
+const _s5Placements = [];
 const _wantWave = (k) => _Q0.get(k) !== '0';
 const _w1HeroData = _wantWave('w1hero') ? await fetchJSON('wave1_hero_placements.json').catch(() => null) : null;
 const _w2HeroData = _wantWave('w2hero') ? await fetchJSON('wave2_hero_placements.json').catch(() => null) : null;
@@ -326,9 +337,10 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   const BID = b0.id || ('N' + String(bI).padStart(5, '0'));   // stable building id (22 hand-placed boxes have no footprint id → index id)
   let fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
   let rfOv = FB.rf[bI];
+  let civicOverridden = false;
   if (CIVIC_FIX_ON && b0.f !== 'zl13') {
     const ov = applyCivicOverride(BID, fac, rfOv, true);
-    if (ov.fac !== fac) { fac = ov.fac; rfOv = ov.rf; _sliverStats.civicOverridden++; }
+    if (ov.fac !== fac) { fac = ov.fac; rfOv = ov.rf; _sliverStats.civicOverridden++; civicOverridden = true; }
   }
   const fBay = fac ? fac.bay : 3.4; let fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
   const shopB = R13 && fac && fac.shop && fac.s !== 6; let gH = shopB ? (GH[fac.s] || 4.2) : fFl;
@@ -340,6 +352,32 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
     const sl = evaluateBuildingSliver(b0.p, b.h);
     if (sl.action === 'hide') { HIDDEN_BLDG_IDS.add(BID); _sliverStats.hidden++; bIdx++; continue; }
     if (sl.action === 'cap') { b = { ...b, h: sl.h }; _sliverStats.capped++; }
+  }
+  if (_WANT_S5MOD && _WANT_SL && b0.f !== 'zl13' && !b0.fac && !civicOverridden && !STH.has(b0.id)) {
+    const s5 = pickS5Candidate(b, {
+      bid: BID,
+      fac,
+      tagUse: _n0TagUseByIdx.get(bI) ?? 0,
+      height: b.h,
+      obbFn: obb,
+      forbiddenZones: _s5Forbidden,
+    });
+    if (s5) {
+      _s5Placements.push(s5);
+      HIDDEN_BLDG_IDS.add(BID);
+      const pS5 = b.p;
+      if (pS5 && pS5.length >= 3) {
+        let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+        for (const [x, z] of pS5) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
+        const rec = { p: pS5, top: b.y + b.h, minx, maxx, minz, maxz };
+        for (let gx = Math.floor(minx / CG); gx <= Math.floor(maxx / CG); gx++)
+          for (let gz = Math.floor(minz / CG); gz <= Math.floor(maxz / CG); gz++) {
+            const k = gx + ',' + gz; (colGrid.get(k) || colGrid.set(k, []).get(k)).push(rec);
+          }
+      }
+      bIdx++;
+      continue;
+    }
   }
   const p = b.p; if (p.length < 3) continue;
   // ensure CCW in x/-z plane for ShapeUtils
@@ -602,6 +640,9 @@ let s4highrises = null;
 if (_WANT_S4HR) import('./modules/s4highrises.js').then(m => { s4highrises = m.initS4Highrises({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('s4highrises', e));
 let v10estates = null;
 if (_WANT_V10) import('./modules/v10estates.js').then(m => { v10estates = m.initV10Estates({ scene, camera, renderer, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('v10estates', e));
+if (_WANT_S5MOD && _WANT_SL && _s5Placements.length) {
+  initS5Modular({ scene, camera, lighting, base: import.meta.env.BASE_URL, placements: _s5Placements, groundAt: baseGroundAtW }).catch(e => console.warn('s5modular', e));
+}
 let wildlife = null;
 if (_WANT_WILDLIFE) import('./modules/wildlife.js').then(m => { wildlife = m.initWildlife({ scene, groundAt: baseGroundAtW, surfaceAt: groundAtW, base: BASE, mobile: isMobile }); }).catch(e => console.warn('wildlife', e));
 if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile, HIDDEN_BLDG_IDS);
@@ -1357,7 +1398,7 @@ renderer.setAnimationLoop(() => {
   // the far-city LOD copies them; ?nmerge=0 off
   if (!nMerged && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
-    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('S4HighrisesRoot'), scene.getObjectByName('V10EstatesRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2'), scene.getObjectByName('WildlifeRoot'), scene.getObjectByName('AllWeatherJS precipitation'), scene.getObjectByName('AllWeatherJS lightning')];
+    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('S4HighrisesRoot'), scene.getObjectByName('V10EstatesRoot'), scene.getObjectByName('S5ModularRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2'), scene.getObjectByName('WildlifeRoot'), scene.getObjectByName('AllWeatherJS precipitation'), scene.getObjectByName('AllWeatherJS lightning')];
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player, ...dynRoots], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
     // city-5: depth-only shadow proxies per 200 m cell for the static casters (merge.js shadowProxies), before the distance
