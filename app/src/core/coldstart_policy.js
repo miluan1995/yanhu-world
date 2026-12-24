@@ -1,7 +1,7 @@
 // core/coldstart_policy.js — Pure startup deferral policy (zero DOM/Vite dependencies).
 
-export const SALTLAKE_LAZY_Z = 650;
-export const SALTLAKE_LAZY_Y = 80;
+export const SALTLAKE_LAZY_Z = 400;
+export const SALTLAKE_LAZY_Y = 60;
 
 export function shouldDeferSaltlake({
   initSpotKey = null,

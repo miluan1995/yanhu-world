@@ -32,7 +32,7 @@ import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
 import { pickS5Candidate, buildS5ForbiddenZones, initS5Modular } from './modules/s5modular.js';
 import { fetchJSONCached } from './core/json_cache.js';
-import { shouldDeferSaltlake, shouldLoadSaltlakeForPos } from './core/coldstart_policy.js';
+import { SALTLAKE_LAZY_Z, SALTLAKE_LAZY_Y, shouldDeferSaltlake, shouldLoadSaltlakeForPos } from './core/coldstart_policy.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -1051,7 +1051,7 @@ const SPOT_PLACES = [];
         xzP.then(() => terrainOracle.notifyRegionReady('xiezhou:ensure'));
       }
     }
-    if (sp.needSl || id === 'temple' || wz >= 650) {
+    if (sp.needSl || id === 'temple' || wz >= SALTLAKE_LAZY_Z) {
       ensureSaltlake().then(() => {
         if (activeSpot && activeSpot.id === id) {
           const ny = groundAtW(activeSpot.wx, activeSpot.wz) + 0.1;
@@ -1075,7 +1075,7 @@ const SPOT_PLACES = [];
   };
   window.__yhGoto = (x, z, yaw = 0, pitch = 0.20, dist = 16) => {
     if (typeof x === 'string') return goSpot(x);
-    if (z >= 650) ensureSaltlake();
+    if (z >= SALTLAKE_LAZY_Z) ensureSaltlake();
     activeSpot = null;
     pos.set(x, groundAtW(x, z) + 0.1, z);
     ctl.yaw = yaw;
@@ -1086,7 +1086,7 @@ const SPOT_PLACES = [];
     window.__snapCam = true;
   };
   window.__yhSetShotCam = (px, py, pz, tx, ty, tz, fov = 55) => {
-    if (pz >= 650 || py >= 80) ensureSaltlake();
+    if (pz >= SALTLAKE_LAZY_Z || py >= SALTLAKE_LAZY_Y) ensureSaltlake();
     shotCam = { p: new THREE.Vector3(px, py, pz), t: new THREE.Vector3(tx, ty, tz), fov };
     document.body.classList.add('shot');
   };
