@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { gujieLayout, gujieKeepout, lotRect, polysOverlap } from '../src/modules/gujie.js';
+import * as THREE from 'three';
+import { gujieLayout, gujieKeepout, makeFrontageSweep, lotRect, polysOverlap } from '../src/modules/gujie.js';
 
 const J = (f) => JSON.parse(fs.readFileSync(fileURLToPath(new URL('../public/data/' + f, import.meta.url)), 'utf8'));
 const roads = J('roads.json');
@@ -40,4 +41,17 @@ test('keepout covers the frontage and leaves the square and the rest of the city
 
 test('layout is deterministic', () => {
   assert.deepEqual(gujieLayout(roads, keepouts).lots, L.lots);
+});
+
+test('盬街: the sweep removes instanced props standing inside a shopfront and leaves the rest', () => {
+  const lot = L.lots[10];
+  const inside = [lot.x - Math.sin(lot.rot) * 3, lot.z - Math.cos(lot.rot) * 3];   // 3 m behind the facade
+  const spots = [inside, [60, 158], [2000, 2000]];                                 // mid-street, far away
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 4, 1), new THREE.MeshBasicMaterial(), spots.length);
+  spots.forEach(([x, z], i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 2, z)));
+  const scene = new THREE.Scene(); scene.add(mesh);
+  const sweep = makeFrontageSweep(scene, L, null);
+  const scaleOf = (i) => { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); return m.getMaxScaleOnAxis(); };
+  sweep();
+  assert.deepEqual([0, 1, 2].map(scaleOf), [0, 1, 1]);
 });

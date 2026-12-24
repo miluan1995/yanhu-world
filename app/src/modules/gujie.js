@@ -399,34 +399,50 @@ export function buildGujie(scene, { layout, names, heightAt, base = './' }) {
 }
 
 // ---------- keep the frontage clear of instanced trees / lamps placed by other layers ----------
+const CELL_M = 12;
+// rectangles bucketed on a CELL_M grid: a point test looks at the two or three lots near it, not all of them
+function rectIndex(rects) {
+  const grid = new Map();
+  for (const p of rects) {
+    const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
+    for (let i = Math.floor(Math.min(...xs) / CELL_M); i <= Math.floor(Math.max(...xs) / CELL_M); i++)
+      for (let j = Math.floor(Math.min(...zs) / CELL_M); j <= Math.floor(Math.max(...zs) / CELL_M); j++) {
+        const k = i * 4096 + j; (grid.get(k) || grid.set(k, []).get(k)).push(p);
+      }
+  }
+  return (x, z) => !!grid.get(Math.floor(x / CELL_M) * 4096 + Math.floor(z / CELL_M))?.some((p) => inPoly(x, z, p));
+}
+
 export function makeFrontageSweep(scene, layout, skip) {
   const rects = [...layout.lots, layout.stage].filter(Boolean);
   if (!rects.length) return () => {};
-  const tall = rects.map((l) => lotRect(l, 0, 3.6)), low = rects.map((l) => lotRect(l, 0, 0.6));
+  const tall = rects.map((l) => lotRect(l, 0, 3.6));
+  const inTall = rectIndex(tall), inLow = rectIndex(rects.map((l) => lotRect(l, 0, 0.6)));
   const xs = tall.flat().map((p) => p[0]), zs = tall.flat().map((p) => p[1]);
-  const box = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-  const seen = new WeakMap(), m = new THREE.Matrix4(), w = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const seen = new WeakMap(), zero = new THREE.Matrix4().makeScale(0, 0, 0), m = new THREE.Matrix4();
   let list = [], frame = 0;
   return () => {
     if (frame++ % 30 === 0) { list = []; scene.traverse((o) => { if (o.isInstancedMesh && o.parent !== skip) list.push(o); }); }
     for (const o of list) {
-      const key = `${o.instanceMatrix.version}:${o.count}`;
+      const key = o.instanceMatrix.version * 1e7 + o.count;
       if (seen.get(o) === key) continue;
       o.updateWorldMatrix(true, false);
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      const bb = o.geometry.boundingBox, hGeo = bb.max.y - bb.min.y;
+      const bb = o.geometry.boundingBox, hGeo = bb.max.y - bb.min.y, W = o.matrixWorld.elements, A = o.instanceMatrix.array;
       let changed = false;
-      for (let i = 0; i < o.count; i++) {
-        o.getMatrixAt(i, m); w.multiplyMatrices(o.matrixWorld, m);
-        const e = w.elements, x = e[12], z = e[14];
-        if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) continue;
-        const h = hGeo * Math.hypot(e[4], e[5], e[6]);
-        if (h === 0) continue;
-        const list = h > 2.4 || bb.min.y > 1.5 ? tall : low;
-        if (list.some((p) => inPoly(x, z, p))) { o.setMatrixAt(i, zero.clone().setPosition(m.elements[12], m.elements[13], m.elements[14])); changed = true; }
+      for (let i = 0, k = 0; i < o.count; i++, k += 16) {
+        const px = A[k + 12], py = A[k + 13], pz = A[k + 14];
+        const x = W[0] * px + W[4] * py + W[8] * pz + W[12];
+        if (x < x0 || x > x1) continue;
+        const z = W[2] * px + W[6] * py + W[10] * pz + W[14];
+        if (z < z0 || z > z1) continue;
+        const h = hGeo * Math.hypot(A[k + 4], A[k + 5], A[k + 6]) * Math.hypot(W[4], W[5], W[6]);
+        if (h === 0 || !(h > 2.4 || bb.min.y > 1.5 ? inTall : inLow)(x, z)) continue;
+        o.setMatrixAt(i, m.copy(zero).setPosition(px, py, pz)); changed = true;
       }
       if (changed) o.instanceMatrix.needsUpdate = true;
-      seen.set(o, `${o.instanceMatrix.version}:${o.count}`);
+      seen.set(o, o.instanceMatrix.version * 1e7 + o.count);
     }
   };
 }

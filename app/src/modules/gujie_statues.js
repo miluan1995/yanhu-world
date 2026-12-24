@@ -526,7 +526,7 @@ export function buildStatues(parent, { spots, heightAt }) {
   const update = (night, eye) => {
     for (const mat of lit) mat.emissiveIntensity = night * 0.5;
     mats.text.emissiveIntensity = night * 0.45;
-    for (const g of pieces) g.visible = Math.hypot(eye.x - g.position.x, eye.z - g.position.z) < 230;
+    for (const g of pieces) g.visible = Math.hypot(eye.x - g.position.x, eye.z - g.position.z) < 170;
   };
   return { colliders, update };
 }
