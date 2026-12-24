@@ -133,7 +133,7 @@ const GROUND_ALBEDO = 0.22;   // grey paving / asphalt mix around the plaza 【�
 // Koschmieder fog as exp(-k d): patch the FOG_EXP2 branch once (applies to every built-in material).
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace(
   'float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );',
-  'float fogFactor = 1.0 - exp( - fogDensity * vFogDepth );');
+  'float fogFactor = 1.0 - exp( - fogDensity * max( vFogDepth, 0.0 ) );');
 // r6 (?sl=1): height-dependent haze. The boundary-layer aerosol thins with height (scale height HS 【估 1.2 km, summer】), so
 // the optical depth of a ray is k0·d·(e^-a − e^-b)/(b − a) with a, b the camera / fragment heights above the lake in HS
 // units (k0 = 3.912 / visibility at lake level). The 中条山 crest and the cumulus sit in clearer air than the plain; looking
@@ -150,8 +150,8 @@ if (HFOG > 0) {
   #define YH_HFOG 1
   float yhFogF( float h0, float h1 ) { float a = max( h0 - (${HREF.toFixed(2)}), 0.0 ) / ${HFOG.toFixed(1)}, b = max( h1 - (${HREF.toFixed(2)}), 0.0 ) / ${HFOG.toFixed(1)};
     float d = b - a; return abs( d ) < 1e-3 ? exp( - a ) : ( exp( - a ) - exp( - b ) ) / d; }`);
-  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * vFogDepth );',
-    'float fogFactor = 1.0 - exp( - fogDensity * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );');
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * max( vFogDepth, 0.0 ) );',
+    'float fogFactor = 1.0 - exp( - fogDensity * max( vFogDepth, 0.0 ) * yhFogF( cameraPosition.y, vFogY ) );');
 }
 
 // atmo-grade-1 (?sl=1, ?atmo=0 off = v0.24 look) · one atmosphere source. The metered sky horizon radiance (_calibrate) is

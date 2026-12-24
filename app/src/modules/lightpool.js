@@ -99,9 +99,9 @@ const mat = new THREE.ShaderMaterial({
       float T = 1.0;
       #ifdef USE_FOG
         #ifdef YH_HFOG
-          T = exp( - fogDensity * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );
+          T = exp( - fogDensity * max( vFogDepth, 0.0 ) * yhFogF( cameraPosition.y, vFogY ) );
         #else
-          T = exp( - fogDensity * vFogDepth );
+          T = exp( - fogDensity * max( vFogDepth, 0.0 ) );
         #endif
         T *= 1.0 - smoothstep( 1500.0, 3000.0, vFogDepth );
       #endif

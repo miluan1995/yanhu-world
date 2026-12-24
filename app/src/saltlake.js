@@ -26,6 +26,7 @@ import { vgrParams, vegGrade } from './modules/veggrade.js';   // veg-grade-1: ?
 import { GR2, GR5, grassField, grassBench, coverageTexture, salineCanvas } from './modules/grass.js';   // grass-1: ?gr2=1 near lawn blades, halophyte cards, coverage mips
 import { hedgeStrip } from './modules/hedge3.js';   // det-hedge-3: ?hedge3=1 new clipped hedge (default off)
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
+import { addLampPool } from './modules/lightpool.js';
 
 export function shouldSkipPlanarMirror(camPos, slOutside, mirSkip = true) {
   if (!mirSkip || !slOutside || !camPos) return false;
@@ -741,7 +742,7 @@ async function build(scene, ctx) {
         sh.fragmentShader = 'uniform float uFalb, uFsat, uLk, uMzB, uMzDet, uMzRef; uniform vec4 uMzU; uniform vec3 uFtint, uMzUp, uMzMid, uMzFoot, uMzLime, uMzGul;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#ifndef USE_INSTANCING\n{ float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = max(mix(vec3(fl), diffuseColor.rgb, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk) * mix(1.0, uFalb, uLk);\n#ifdef YH_HFOG\n { float e = vFogY - (' + WL.toFixed(2) + '), dV = length(vViewPosition), lM = uMzRef;\n#ifdef USE_MAP\n { vec3 t = texture2D(map, vMapUv, uMzB).rgb; float tl = dot(t, vec3(0.2126, 0.7152, 0.0722)); lM = dot(max(mix(vec3(tl), t, mix(1.0, uFsat, uLk)), 0.0) * mix(vec3(1.0), uFtint, uLk), vec3(0.2126, 0.7152, 0.0722)) * mix(1.0, uFalb, uLk); }\n#endif\n float r = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(lM, 1e-4), 0.15, 6.0), md = smoothstep(uMzU.x, uMzU.y, e), up = smoothstep(uMzU.z, uMzU.w, e), kd = mix(1.0, uMzDet, smoothstep(4000.0, 16000.0, dV)), rk = pow(r, kd);\n vec3 col = mix(mix(uMzFoot, uMzMid, md), uMzUp, up) * sqrt(clamp(lM / uMzRef, 0.4, 2.0)) * rk;\n col = mix(col, uMzLime, smoothstep(1.4, 2.6, r) * (1.0 - md) * (0.35 + 0.65 * kd));\n col = mix(col, uMzGul * rk * 1.6, smoothstep(0.75, 0.3, r) * (1.0 - up) * 0.5);\n diffuseColor.rgb = mix(diffuseColor.rgb, col, smoothstep(60.0, 160.0, e)); }\n#endif\n' + (SLV1 ? '\nif (vHoleY > ' + (WL + 16).toFixed(2) + ') { vec2 p95 = vHoleXZ / 95.0, p22 = vHoleXZ / 22.0; float n95 = fract(sin(dot(floor(p95), vec2(127.1, 311.7))) * 43758.5453); float n22 = fract(sin(dot(floor(p22), vec2(269.5, 183.3))) * 43758.5453); float br = (n95 - 0.5) * 0.28 + (n22 - 0.5) * 0.36; float foot = 1.0 - smoothstep(' + (WL + 16).toFixed(2) + ', ' + (WL + 76).toFixed(2) + ', vHoleY); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + br * 0.55), vec3(0.42, 0.50, 0.51), foot * 0.14); }' : '') + ' }\n#endif'); }
       sh.vertexShader = 'varying vec2 vHoleXZ;' + (SLV1 ? ' varying float vHoleY;' : '') + '\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\n hw = instanceMatrix * hw;\n#endif\n vec4 hwW = modelMatrix * hw; vHoleXZ = hwW.xz;' + (SLV1 ? ' vHoleY = hwW.y;' : '') + ' }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef USE_INSTANCING\n for ( int k = 0; k < 32; k++ ) { vec4 r = uHoleV[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#else\n for ( int k = 0; k < 2; k++ ) { vec4 r = uRidge[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }\n#endif\n for ( int k = 0; k < 16; k++ ) { vec4 r = uHoleF[k]; if ( vHoleXZ.x > r.x && vHoleXZ.x < r.z && vHoleXZ.y > r.y && vHoleXZ.y < r.w ) discard; }');
-      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;' + (SLV1 ? ' varying float vHoleY;' : '') + '\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + '#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * vFogDepth );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n' + S2_POST + '#endif'); };
+      sh.fragmentShader = 'uniform float uFarFog, uTint; uniform vec3 uTeal; uniform vec4 uHoleF[16]; uniform vec4 uHoleV[32]; uniform vec4 uRidge[2]; varying vec2 vHoleXZ;' + (SLV1 ? ' varying float vHoleY;' : '') + '\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + '#ifdef YH_HFOG\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * max( vFogDepth, 0.0 ) * yhFogF( cameraPosition.y, vFogY ) );\n#else\n float fogFactor = 1.0 - exp( - fogDensity * uFarFog * max( vFogDepth, 0.0 ) );\n#endif\n float dayW = clamp( ( fogColor.b - fogColor.r ) / max( fogColor.b, 1e-4 ) * 4.0, 0.0, 1.0 );\n vec3 fc = mix( fogColor, uTeal * dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.24, uTint * dayW );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );\n' + S2_POST + '#endif'); };
     fm.userData.hooks = ['slfar'];
     if (SLV1) fm.customProgramCacheKey = () => 'slfar-r2';
     window.__slFarMat = fm; window.__slFarOBC = fm.onBeforeCompile;   // city-10: ridge.js draws the 30 m west face with the backdrop material (fog, teal veil)
@@ -1720,6 +1721,9 @@ async function build(scene, ctx) {
   }
 
   // ---------- platform (观景台), 驿站, 碑 ----------
+  const SL_NIGHT = Q.get('slnight') !== '0';
+  const platformNightMats = [];
+  let lastSlNight = -1;
   const platformTrees = []; let platformInfo = null;
   {
     const P = feats.platform, y = P.y;
@@ -1795,6 +1799,36 @@ async function build(scene, ctx) {
       const km = new THREE.Mesh(mergeGeometries(kerbGeos), new THREE.MeshStandardMaterial({ color: 0xb4b1a8, roughness: 0.8, side: THREE.DoubleSide })); km.castShadow = km.receiveShadow = true; root.add(km); }
     platformTrees.push(...bedTrees.map(([x, z]) => [x, y0 + 0.45, z]));
     platformInfo = { P, y0 };
+    if (SL_NIGHT && posts.length) {
+      const lPosts = [];
+      for (let i = 0; i < posts.length; i += 5) lPosts.push(posts[i]);
+      const collarG = mergeGeometries([
+        new THREE.BoxGeometry(0.28, 0.14, 0.28).translate(0, 1.38, 0),
+        new THREE.BoxGeometry(0.30, 0.06, 0.30).translate(0, 1.68, 0),
+      ]);
+      const glassG = new THREE.CylinderGeometry(0.10, 0.10, 0.24, 8);
+      glassG.translate(0, 1.54, 0);
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x3b352d, roughness: 0.45, metalness: 0.65 });
+      const slPlatLanternMat = new THREE.MeshStandardMaterial({
+        color: 0xffe8c2,
+        emissive: new THREE.Color(0xffc978),
+        emissiveIntensity: 0,
+        roughness: 0.25,
+      });
+      platformNightMats.push({ mat: slPlatLanternMat, maxI: 1.45 });
+      const capsIm = inst(collarG, capMat, lPosts, ([x, z, a], M) => M.compose(new THREE.Vector3(x, y0, z), qq.setFromAxisAngle(Yax, a), one));
+      capsIm.name = 'sl-plat-lantern-caps';
+      const glassIm = inst(glassG, slPlatLanternMat, lPosts, ([x, z, a], M) => M.compose(new THREE.Vector3(x, y0, z), qq.setFromAxisAngle(Yax, a), one));
+      glassIm.name = 'sl-plat-lanterns';
+      glassIm.castShadow = false;
+      for (const [lx, lz] of lPosts) {
+        addLampPool(lx, y0, lz, 0, { reach: 0, h: 4.6, k: 1.4, warm: true });
+      }
+      for (const a of [0.45, 1.15, 1.98, 2.68]) {
+        const [wx2, wz2] = at2(a, 0.48);
+        addLampPool(wx2, y0, wz2, 0, { reach: 0, h: 5.0, k: 1.3, warm: true });
+      }
+    }
     const S = feats.stele;
     const steleMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.6 });
     if (!Q.get('shot')) {
@@ -1808,26 +1842,76 @@ async function build(scene, ctx) {
       const stex = new THREE.CanvasTexture(scv); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 4;
       steleMat.map = stex; steleMat.color.set(0xffffff);
     }
+    if (SL_NIGHT) {
+      if (steleMat.map) {
+        steleMat.emissiveMap = steleMat.map;
+        steleMat.emissive = new THREE.Color(0xffe6bb);
+        steleMat.emissiveIntensity = 0;
+        platformNightMats.push({ mat: steleMat, maxI: 0.45 });
+      }
+      addLampPool(S.x, y0, S.z, 0, { reach: 0, h: 4.4, k: 1.45, warm: true });
+    }
     const st = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), steleMat);
     st.position.set(S.x, y + 0.35 + S.h / 2, S.z); st.rotation.y = Math.atan2(tx_, tz_); st.castShadow = true; root.add(st);
     const Yz = feats.yizhan; const yz = new THREE.Group();
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xefeeea, roughness: 0.7 });
     if (Q.get('yzf') !== '0') {   // r11: shopfront — glazed bays between white piers, dark aluminium frames, blue sign fascia 【估 layout】
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'), H = 256, py = (m) => H - m / Yz.h * H;
+      const emCv = SL_NIGHT ? document.createElement('canvas') : null;
+      const eg = emCv ? emCv.getContext('2d') : null;
+      if (emCv) { emCv.width = 512; emCv.height = 256; eg.fillStyle = '#000000'; eg.fillRect(0, 0, 512, 256); }
       g.fillStyle = '#ecebe6'; g.fillRect(0, 0, 512, H);
       g.fillStyle = '#35629a'; g.fillRect(0, 0, 512, py(Yz.h - 0.55));                                   // fascia
-      g.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 4; k++) g.fillRect(170 + k * 46, py(Yz.h - 0.15), 30, py(Yz.h - 0.45) - py(Yz.h - 0.15));
+      g.fillStyle = 'rgba(255,255,255,0.85)';
+      if (eg) eg.fillStyle = '#dceeff';
+      for (let k = 0; k < 4; k++) {
+        const fx = 170 + k * 46, fy = py(Yz.h - 0.15), fw = 30, fh = py(Yz.h - 0.45) - fy;
+        g.fillRect(fx, fy, fw, fh);
+        if (eg) eg.fillRect(fx, fy, fw, fh);
+      }
       const nb = 4, bw = 512 / nb;
       for (let b = 0; b < nb; b++) { const x = b * bw + 14, w = bw - 28, y0 = py(Math.min(2.6, Yz.h - 0.75)), y1 = py(0.15);
         g.fillStyle = '#4a4f55'; g.fillRect(x - 4, y0 - 4, w + 8, y1 - y0 + 8);
         const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#7f93a3'); gr.addColorStop(0.45, '#46525d'); gr.addColorStop(1, '#2c3238');
         g.fillStyle = gr; g.fillRect(x, y0, w, y1 - y0);
+        if (eg) {
+          const egr = eg.createLinearGradient(0, y0, 0, y1);
+          egr.addColorStop(0, '#ffcf85'); egr.addColorStop(1, '#d89648');
+          eg.fillStyle = egr; eg.fillRect(x, y0, w, y1 - y0);
+        }
         g.fillStyle = '#4a4f55'; g.fillRect(x + w / 2 - 2, y0, 4, y1 - y0); g.fillRect(x, py(2.1), w, 3);
+        if (eg) { eg.fillStyle = '#000000'; eg.fillRect(x + w / 2 - 2, y0, 4, y1 - y0); eg.fillRect(x, py(2.1), w, 3); }
         g.fillStyle = 'rgba(255,255,255,0.10)'; g.beginPath(); g.moveTo(x, y1); g.lineTo(x + w * 0.4, y0); g.lineTo(x + w * 0.6, y0); g.lineTo(x + w * 0.2, y1); g.fill(); }
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; bodyMat.map = t; bodyMat.color.set(0xffffff); }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; bodyMat.map = t; bodyMat.color.set(0xffffff);
+      if (emCv) {
+        const emTex = new THREE.CanvasTexture(emCv);
+        emTex.colorSpace = THREE.SRGBColorSpace;
+        emTex.anisotropy = 4;
+        bodyMat.emissiveMap = emTex;
+        bodyMat.emissive = new THREE.Color(0xffffff);
+        bodyMat.emissiveIntensity = 0;
+        platformNightMats.push({ mat: bodyMat, maxI: 1.45 });
+      }
+    }
     const body = new THREE.Mesh(new THREE.BoxGeometry(Yz.w, Yz.h, Yz.d), bodyMat); body.position.y = Yz.h / 2;
     const roof = new THREE.Mesh(new THREE.BoxGeometry(Yz.w + 0.8, 0.35, Yz.d + 0.8), new THREE.MeshStandardMaterial({ color: 0x3f6e9e, roughness: 0.5 })); roof.position.y = Yz.h + 0.17;
-    yz.add(body, roof); yz.position.set(Yz.x, y + 0.35, Yz.z); yz.rotation.y = Math.atan2(tx_, tz_); yz.traverse(o => { o.castShadow = o.receiveShadow = true; }); root.add(yz);
+    yz.add(body, roof);
+    if (SL_NIGHT) {
+      const yzEaveMat = new THREE.MeshStandardMaterial({
+        color: 0xffe4b5,
+        emissive: new THREE.Color(0xffd796),
+        emissiveIntensity: 0,
+        roughness: 0.35,
+      });
+      const yzEave = new THREE.Mesh(new THREE.BoxGeometry(Yz.w + 0.5, 0.08, Yz.d + 0.5), yzEaveMat);
+      yzEave.position.y = Yz.h - 0.02;
+      yz.add(yzEave);
+      platformNightMats.push({ mat: yzEaveMat, maxI: 1.55 });
+      for (const o of [-8, 0, 8]) {
+        addLampPool(Yz.x + tx_ * o + wx * 5.0, y0, Yz.z + tz_ * o + wz * 5.0, 0, { reach: 0, h: 5.0, k: 1.45, warm: true });
+      }
+    }
+    yz.position.set(Yz.x, y + 0.35, Yz.z); yz.rotation.y = Math.atan2(tx_, tz_); yz.traverse(o => { o.castShadow = o.receiveShadow = true; }); root.add(yz);
   }
 
   // ---------- r4: platform trees + visitors ----------
@@ -2126,7 +2210,7 @@ async function build(scene, ctx) {
     cm.onBeforeCompile = (sh) => { sh.uniforms.uCF = { value: +(Q.get('cloudfog') ?? 0.15) };
       sh.vertexShader = 'varying vec2 vCuLoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCuLoc = position.xy / ' + (SZ * 0.5).toFixed(1) + ';');
       sh.fragmentShader = 'varying vec2 vCuLoc;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= 1.0 - smoothstep(0.45, 0.96, length(vCuLoc));');
-      sh.fragmentShader = 'uniform float uCF;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + ' float fogFactor = 1.0 - exp( - fogDensity * uCF * vFogDepth );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n' + S2_POST + '#endif'); };
+      sh.fragmentShader = 'uniform float uCF;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n' + S2_PRE + ' float fogFactor = 1.0 - exp( - fogDensity * uCF * max( vFogDepth, 0.0 ) );\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n' + S2_POST + '#endif'); };
     cm.userData.hooks = ['slcloud'];
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), cm); cloud.rotation.x = -Math.PI / 2; cloud.position.set(1800, 1800, 2400); cloud.renderOrder = -1;
     cloud.castShadow = false; cloud.receiveShadow = false; root.add(cloud);
@@ -2279,6 +2363,16 @@ async function build(scene, ctx) {
     { const el = ctx.lighting?.sunEl, cz = ctx.lighting?.camera?.position.z, F = window.__slFarLk;   // look-4 C2: salt-lake noon weight
       LK4.value = LK4_FIX !== null ? +LK4_FIX : (el === undefined ? 1 : THREE.MathUtils.smoothstep(el, 3, 20)) * (cz === undefined ? 1 : THREE.MathUtils.smoothstep(cz, 1300, 2000));
       if (F) { if (F.FFOG.lk) F.FFOG.value = 1 + (0.15 - 1) * LK4.value; if (F.FTNT.lk) F.FTNT.value = 0.6 + (1 - 0.6) * LK4.value; } }
+    if (platformNightMats.length) {
+      const rawN = typeof window !== 'undefined' ? window.__yhNight : 0;
+      const nn = Math.max(0, Math.min(1, Number.isFinite(rawN) ? rawN : 0));
+      if (Math.abs(nn - lastSlNight) > 0.004) {
+        lastSlNight = nn;
+        for (let i = 0; i < platformNightMats.length; i++) {
+          platformNightMats[i].mat.emissiveIntensity = nn * platformNightMats[i].maxI;
+        }
+      }
+    }
     requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   // r7 debug ?chips=1: black/white test chips pinned in front of the camera at 20 m / 400 m / 4 km (top row of the frame,
   // NDC y 0.86), per distance: unlit black (fog on), lit black albedo 0.03, lit white 0.9, unlit black with fog off.
