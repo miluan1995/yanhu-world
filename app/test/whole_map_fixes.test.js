@@ -66,3 +66,26 @@ test('ring.js and xiezhou.js avoid zero-normal skirt windings and lighting.js gu
   const slBlock = main.slice(main.indexOf('const ensureSaltlake'), main.indexOf('if (typeof window !== \'undefined\') window.__yhEnsureSaltlake'));
   assert.match(slBlock, /import\('\.\/district\.js'\)/);
 });
+
+test('tail views 10/11/12 polish adds xiezhou far seam blend, college campus trees/berm, district NaN-safe windows, and saltlake island weathering', () => {
+  const xz = read('app/src/xiezhou.js');
+  assert.match(xz, /xz-ground-far-mf1/);
+  assert.match(xz, /window\.__slFarOBC/);
+  assert.match(xz, /xz-corridor-trees/);
+
+  const dist = read('app/src/district.js');
+  assert.match(dist, /dist-bld-mf1/);
+  assert.match(dist, /nLen\s*>\s*1e-6\s*\?\s*\(nRaw\s*\/\s*nLen\)/);
+  assert.doesNotMatch(dist, /normalize\(cross\(dFdx/);
+  assert.match(dist, /e\.m\.material\s*!==\s*distBldMat/);
+  assert.match(dist, /-6167\.9,\s*-12155\.7,\s*135/);
+
+  const pads = read('app/src/core/forecourt_pads.js');
+  assert.match(pads, /college_campus_trees/);
+  assert.match(pads, /college-lawn-mf1/);
+  assert.match(pads, /college_campus_berm/);
+
+  const sl = read('app/src/saltlake.js');
+  assert.match(sl, /sl-island-mf1/);
+  assert.match(sl, /sl-island-veg/);
+});

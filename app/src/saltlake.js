@@ -96,6 +96,7 @@ const DET2 = DET && Q.get('det2') !== '0';
 // det-water-1 R1 (default ON since defaults-on-1 2026-12-07; ?wat2=0 = old look): shoreline zones (U4 SIGGRAPH16 wetness A–D, Lagarde porosity, 运城 硝花 line) on the
 // faces that meet the brine: dyke sides (mud), causeway wall (concrete), riprap (rock). Off → this block adds nothing.
 const WAT2 = Q.get('wat2') !== '0';
+const MAP_FIX = Q.get('mapfix') !== '0';
 function shoreWet(mat, wl, poro, salt) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uSwWL = { value: wl };
@@ -2002,6 +2003,10 @@ async function build(scene, ctx) {
       };
       bankMat.customProgramCacheKey = () => 'sl-dyke-bank-r2';
     }
+    if (MAP_FIX && WAT2) {
+      if (!bankMat.customProgramCacheKey) bankMat.customProgramCacheKey = () => 'sl-dyke-bank-base';
+      shoreWet(bankMat, meta.water_level - +(Q.get('wstep') ?? 0.3), 0.45, 0.50);
+    }
     const trackMat = new THREE.MeshStandardMaterial({ color: SLV1 ? 0x4f6840 : 0x2f7a46, roughness: SLV1 ? 0.95 : 0.8 }); trackMat.userData.veg = 'dyke';   // green strip seen in the target stills
     const add = (geos, mat) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; root.add(m); };
     if (D.sec && Q.get('dsec') !== '0') {   // layout-1 (?dsec=0 → v0.24 14 m road): cross-section from the z18 ortho, [n0, n1, kind], n north + of D.p (o = −n)
@@ -2055,10 +2060,79 @@ async function build(scene, ctx) {
     add(ribbon(D.p, y, [[-hw, 0.05, -hw + 3, 0.05]]), new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.85 }));
     add(ribbon(D.p, y, [[hw, 0.05, hw + 3, meta.water_level - 1.2 - y], [-hw - 3, meta.water_level - 1.2 - y, -hw, 0.05]]), bankMat); }
     const I = feats.island;
-    const it = new THREE.Mesh(triPoly(I, I.y), new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 5), color: 0xb9b59d, roughness: 0.95 }));
+    const islandMat = new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 5), color: MAP_FIX ? 0xa49d88 : 0xb9b59d, roughness: 0.95 });
+    if (MAP_FIX) {
+      islandMat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vIsP;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIsP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vIsP;\nfloat isH(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }\nfloat isN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(isH(i),isH(i+vec2(1.,0.)),f.x),mix(isH(i+vec2(0.,1.)),isH(i+vec2(1.,1.)),f.x),f.y); }')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+          {
+            float n42 = isN(vIsP.xz / 42.0);
+            float n11 = isN(vIsP.xz / 11.0 + 7.3);
+            float n3 = isN(vIsP.xz / 3.0 + 19.1);
+            vec3 silt = vec3(0.42, 0.40, 0.34);
+            vec3 crust = vec3(0.66, 0.64, 0.57);
+            vec3 sage = vec3(0.27, 0.31, 0.21);
+            float wSilt = smoothstep(0.32, 0.72, n42 * 0.65 + n11 * 0.35);
+            float wCrust = smoothstep(0.58, 0.85, n11 * 0.55 + n3 * 0.45);
+            float wSage = smoothstep(0.64, 0.88, n42 * 0.55 + (1.0 - n3) * 0.45);
+            diffuseColor.rgb = mix(diffuseColor.rgb, silt, wSilt * 0.42);
+            diffuseColor.rgb = mix(diffuseColor.rgb, crust, wCrust * 0.28);
+            diffuseColor.rgb = mix(diffuseColor.rgb, sage, wSage * 0.35);
+          }`);
+      };
+      islandMat.customProgramCacheKey = () => 'sl-island-mf1';
+    }
+    const it = new THREE.Mesh(triPoly(I, I.y), islandMat);
     it.receiveShadow = true; root.add(it);
     const iw = new THREE.Mesh(walls(I.p, meta.water_level - 1.2, I.y), bankMat); root.add(iw);
     add(ribbon(feats.ringroad.p, I.y + 0.04, [[-3.5, 0, 3.5, 0]]), roadMat);
+    if (MAP_FIX && feats.ringroad?.p?.length > 2) {
+      const iVegPts = [];
+      let ivSeed = 9311;
+      const ivRnd = () => ((ivSeed = (ivSeed * 16807) % 2147483647) / 2147483647);
+      const rp = feats.ringroad.p;
+      for (let k = 0; k < rp.length - 1 && iVegPts.length < 48; k++) {
+        const [ax, az] = rp[k], [bx, bz] = rp[k + 1];
+        const L = Math.hypot(bx - ax, bz - az);
+        if (L < 3) continue;
+        const nx = -(bz - az) / L, nz = (bx - ax) / L;
+        const step = Math.max(12, L / 3);
+        for (let d = 6; d < L && iVegPts.length < 48; d += step) {
+          const px = ax + ((bx - ax) * d) / L + nx * (10 + ivRnd() * 14) * (ivRnd() < 0.5 ? 1 : -1);
+          const pz = az + ((bz - az) * d) / L + nz * (10 + ivRnd() * 14) * (ivRnd() < 0.5 ? 1 : -1);
+          if (inPoly(px, pz, I.p)) iVegPts.push([px, I.y, pz, 0.7 + ivRnd() * 0.6]);
+        }
+      }
+      if (iVegPts.length) {
+        const iVeg = new THREE.Group();
+        iVeg.name = 'sl-island-veg';
+        const trkG = new THREE.CylinderGeometry(0.18, 0.25, 2.2, 5); trkG.translate(0, 1.1, 0);
+        const crwG = new THREE.DodecahedronGeometry(2.2, 0); crwG.scale(1.15, 0.7, 1.15); crwG.translate(0, 2.9, 0);
+        const trkM = new THREE.InstancedMesh(trkG, new THREE.MeshStandardMaterial({ color: 0x5d4f3d, roughness: 0.94 }), iVegPts.length);
+        const crwM = new THREE.InstancedMesh(crwG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), iVegPts.length);
+        const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
+        const tones = [0x516244, 0x62704e, 0x4b5b3f, 0x6d7753];
+        iVegPts.forEach(([x, yy, z, sc], idx) => {
+          Q4.setFromAxisAngle(YAX, ivRnd() * Math.PI * 2);
+          S3.set(sc, sc * (0.75 + ivRnd() * 0.4), sc);
+          P3.set(x, yy - 0.1, z);
+          M4.compose(P3, Q4, S3);
+          trkM.setMatrixAt(idx, M4);
+          crwM.setMatrixAt(idx, M4);
+          crwM.setColorAt(idx, C3.setHex(tones[idx % tones.length]));
+        });
+        trkM.instanceMatrix.needsUpdate = true; crwM.instanceMatrix.needsUpdate = true;
+        if (crwM.instanceColor) crwM.instanceColor.needsUpdate = true;
+        trkM.castShadow = crwM.castShadow = false;
+        trkM.receiveShadow = crwM.receiveShadow = true;
+        iVeg.add(trkM, crwM);
+        root.add(iVeg);
+      }
+    }
     // 彩虹门 r4: white double-rib arch (offline reference): two flat rectangular-section ribs (≈2.2 m wide, 0.9 m deep) on a
     // near-elliptical line, the inner rib lower and 5 m behind, tied by vertical plates near both feet, on low red plinths.
     // Span/rise 【估】 as r1 (?arch=r3 → round tubes).
