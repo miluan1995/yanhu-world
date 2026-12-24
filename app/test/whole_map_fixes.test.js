@@ -88,4 +88,18 @@ test('tail views 10/11/12 polish adds xiezhou far seam blend, college campus tre
   const sl = read('app/src/saltlake.js');
   assert.match(sl, /sl-island-mf1/);
   assert.match(sl, /sl-island-veg/);
+  assert.match(sl, /sl-dyke-top-mf1/);
+});
+
+test('PR #78 polish clears college bld.json overlaps, disables far GTAO, and throttles/caps V10 aerial load', () => {
+  const dist = read('app/src/district.js');
+  const loadBBlock = dist.slice(dist.indexOf('async function loadB()'), dist.indexOf('function airport(ws)'));
+  assert.match(loadBBlock, /inClearZone\(/);
+  assert.equal((dist.match(/userData\.noAO\s*=\s*true/g) || []).length >= 3, true);
+
+  const v10 = read('app/src/modules/v10estates.js');
+  assert.match(v10, /const MAX_ACTIVE =/);
+  assert.match(v10, /lod1\.userData\.noAO\s*=\s*true/);
+  assert.match(v10, /citySyncDelay/);
+  assert.match(v10, /l2Cache\.size\s*>\s*2048/);
 });

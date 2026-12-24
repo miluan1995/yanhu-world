@@ -77,7 +77,7 @@ export async function init(scene, { camera, base }) {
       const skirt = (list) => { for (let m = 0; m < list.length - 1; m++) { const [i, j] = list[m], [i2, j2] = list[m + 1]; const a0 = vert(i, j, 0), c0 = vert(i2, j2, 0), a1 = vert(i, j, -40), c1 = vert(i2, j2, -40); I.push(a0, a1, c0, c0, a1, c1, a0, c0, a1, c0, c1, a1); } };
       skirt(Jj.map(j => [Ii[0], j])); skirt(Jj.map(j => [Ii[Ii.length - 1], j])); skirt(Ii.map(i => [i, Jj[0]])); skirt(Ii.map(i => [i, Jj[W - 1]])); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.computeBoundingSphere();
-    const tm = new THREE.Mesh(g, farMat()); tm.name = 'dist-ground'; tm.castShadow = tm.receiveShadow = false; tm.layers.enable(6); scene.add(tm); window.__yhRegister?.(tm);
+    const tm = new THREE.Mesh(g, farMat()); tm.name = 'dist-ground'; tm.castShadow = tm.receiveShadow = false; tm.layers.enable(6); if (MAP_FIX) tm.userData.noAO = true; scene.add(tm); window.__yhRegister?.(tm);
     // roads / rail: ribbons 0.8 m over the block heights
     { const rd = await fetchJSONCached(B + 'roads.json'), acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540'), minor = lin('#77746e');
       for (const r of rd.roads) { const q = r.p, w = r.w / 2, c = r.c === 'rail' ? rail : ['unclassified', 'residential', 'living_street', 'tertiary_link'].includes(r.c) ? minor : road;
@@ -152,7 +152,7 @@ export async function init(scene, { camera, base }) {
         for (let q = 0; q < n; q++) { const p0 = pts[q], p1 = pts[(q + 1) % n]; if (A2 > 0) acc.quad([p0[0], y0, p0[1]], [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], [p1[0], y0, p1[1]], cl); else acc.quad([p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y1, p1[1]], [p0[0], y1, p0[1]], cl); }
         const rc = h < 4.5 ? tileC : roofC; for (let q = 1; q + 1 < n; q++) acc.tri([pts[0][0], y1, pts[0][1]], [pts[q][0], y1, pts[q][1]], [pts[q + 1][0], y1, pts[q + 1][1]], rc); }
       const e = ent; if (e.gone || BN.get(key) !== e || !acc.p.length) return;
-      const m = new THREE.Mesh(acc.geo(), distBldMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })); m.name = 'dist-bn'; m.castShadow = m.receiveShadow = false; scene.add(m); window.__yhRegister?.(m); e.m = m;
+      const m = new THREE.Mesh(acc.geo(), distBldMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })); m.name = 'dist-bn'; m.castShadow = m.receiveShadow = false; if (MAP_FIX) m.userData.noAO = true; scene.add(m); window.__yhRegister?.(m); e.m = m;
       console.log('district: north footprints', key, nb); } catch (err) { console.warn('district bn', key, err); } finally { window.__cityBusy--; } }
     const tickN = () => {
       const c = camera.position;
@@ -172,12 +172,17 @@ export async function init(scene, { camera, base }) {
     };
     tick(); tickN(); setInterval(() => { tick(); tickN(); }, 400);
     async function loadB() { window.__cityBusy++; try { const d = await fetchJSONCached(B + 'bld.json'), acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
-      d.b.forEach(([h, y, f], k) => { const pts = []; for (let i = 0; i < f.length; i += 2) pts.push([f[i], f[i + 1]]); const y0 = y - 3, y1 = y + h, cl = pal[(k * 7) % pal.length];
+      d.b.forEach(([h, y, f], k) => { const pts = []; for (let i = 0; i < f.length; i += 2) pts.push([f[i], f[i + 1]]);
+        if (clearZones.length && pts.length) {
+          let sx = 0, sz = 0; for (let i = 0; i < pts.length; i++) { sx += pts[i][0]; sz += pts[i][1]; }
+          if (inClearZone(sx / pts.length, sz / pts.length)) return;
+        }
+        const y0 = y - 3, y1 = y + h, cl = pal[(k * 7) % pal.length];
         let A2 = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; A2 += a[0] * c[1] - c[0] * a[1]; }
         for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; if (A2 > 0) acc.quad([a[0], y0, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [c[0], y0, c[1]], cl); else acc.quad([a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], cl); }
         const tr = THREE.ShapeUtils.triangulateShape(pts.map(q => new THREE.Vector2(q[0], -q[1])), []), rc = h < 4.5 ? tileC : roofC;
         for (const [i0, i1, i2] of tr) acc.tri([pts[i0][0], y1, pts[i0][1]], [pts[i1][0], y1, pts[i1][1]], [pts[i2][0], y1, pts[i2][1]], rc); });
-      if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), distBldMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })); m.name = 'dist-bld'; m.castShadow = m.receiveShadow = false; scene.add(m); window.__yhRegister?.(m); }
+      if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), distBldMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })); m.name = 'dist-bld'; m.castShadow = m.receiveShadow = false; if (MAP_FIX) m.userData.noAO = true; scene.add(m); window.__yhRegister?.(m); }
       console.log('district: footprints', d.b.length); } catch (e) { console.warn('district bld', e); } finally { window.__cityBusy--; } }
     // 运城关公机场: runway / taxiway ribbons and the apron on the OSM ways (heights = GLO-30 + bias, +0.9 m; the city tiles' ground
     // under the south half is the same DEM) 【估 taxiway 23 m, apron lift】; terminals are 3D-GloBFP buildings in the city tiles
