@@ -122,3 +122,16 @@ test('saltlake.js wires warm night lighting for viewing platform, stele, and yiz
   assert.match(slSrc, /platformNightMats/);
   assert.match(slSrc, /window\.__yhNight/);
 });
+
+test('linear fog exp() clamps vFogDepth >= 0 to prevent oblique-mirror bloom blow-up', () => {
+  const lightingSrc = read('app/src/lighting.js');
+  const slSrc = read('app/src/saltlake.js');
+  const lpSrc = read('app/src/modules/lightpool.js');
+  assert.match(lightingSrc, /exp\(\s*-\s*fogDensity\s*\*\s*max\(\s*vFogDepth,\s*0\.0\s*\)\s*\)/);
+  assert.match(lightingSrc, /exp\(\s*-\s*fogDensity\s*\*\s*max\(\s*vFogDepth,\s*0\.0\s*\)\s*\*\s*yhFogF/);
+  assert.match(slSrc, /exp\(\s*-\s*fogDensity\s*\*\s*uFarFog\s*\*\s*max\(\s*vFogDepth,\s*0\.0\s*\)\s*\*\s*yhFogF/);
+  assert.match(slSrc, /exp\(\s*-\s*fogDensity\s*\*\s*uFarFog\s*\*\s*max\(\s*vFogDepth,\s*0\.0\s*\)\s*\)/);
+  assert.match(slSrc, /exp\(\s*-\s*fogDensity\s*\*\s*uCF\s*\*\s*max\(\s*vFogDepth,\s*0\.0\s*\)\s*\)/);
+  assert.match(lpSrc, /exp\(\s*-\s*fogDensity\s*\*\s*max\(\s*vFogDepth,\s*0\.0\s*\)\s*\*\s*yhFogF/);
+  assert.match(lpSrc, /exp\(\s*-\s*fogDensity\s*\*\s*max\(\s*vFogDepth,\s*0\.0\s*\)\s*\)/);
+});
