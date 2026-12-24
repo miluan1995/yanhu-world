@@ -121,3 +121,16 @@
   - PR #74（`a4ea77f7`，Pages `51621497806`）：新增 `core/shader_key.js`，将 `aging.js` / `landmarks.js` / `fartree.js` 字面量参数改为 uniform 驱动共享着色器代码，清理 `bake.js` / `lightmap.js` / `propwear.js` / `saltlake.js` 链式缓存键，并在主城低空视角暂隐不可见近岸盐湖细部。
   - PR #75（`a7c6d28f`，Pages `51624392830`）：`json_cache.js` 支持 SPA HTML 兜底空结果缓存及 GLB 二进制缓冲去重（彻底消除最后 2 项重复请求）；新增 `core/coldstart_policy.js`（`SALTLAKE_LAZY_Z = 400`, `SALTLAKE_LAZY_Y = 60`，`?sllazy=0` 可回退），默认钟楼出生点按需延迟加载盐湖并保留 `prevSlHeightAt` 地标高度链。
   - **线上零缓存终检（RTX 2060 SUPER）**：交互就绪 `107.6 s -> 54.64 s`（`-49.2%`），首屏传输 `52.26 MB (320 次) -> 35.83 MB (247 次)`（`-31.4%`），重复请求 `0`，出生点着色器程序数 `210 -> 103`（`-51.0%`）；传送盐湖观景台自动按需拉起（`slLoaded=true`, `err=0, fail=0`）；本地测试 199/199（pass 197 / skip 2 / fail 0）。
+
+## 14 增量进展（2026-12-25 CST · PR #77–#78 全图审查整治、盲区精修与高空性能优化）
+- **门禁调整**：用户明确将最终合并门禁调整为「用户目视审查改前 vs 改后 RTX 2060 SUPER 对比图」。
+- **PR #77（已合并 `main @ 94a568e7`，Pages Run `51655190421`）**：
+  - **P0 根治**：消除 `citylandmarks.js` 对 37.7 万三角面无 BVH `dist-ground` 的暴力射线检测（运城学院传送 `>240 s` 卡死 → 线上 `10.65 s` 就绪）；修复 `main.js` 默认 `sllazy=1` 下 `district.js` 提前返回 `null` 导致校区浮空问题（跳转后 `+23.5 s` 自动补齐 `dist-ground` 与盐湖）；消除 `ring.js`/`xiezhou.js` 反向重复裙边导致的零法线 → `UnrealBloomPass` 整屏泛光黑屏（`meanLuma 9.1 -> 134.4–147.6`），并加 `softNormals` 零向量兜底与 Bloom 高通 NaN/Inf/Clamp 防护。
+  - **全图质感与密度**：`v10estates.js` 改按小区挂载局部挖空并跳过 3 个过大院落清空框（消除视角 `08` 北区平原白印空地，线上 `v10=17`），扩容外围 `city.js` 与 `v10estates.js` 流式距离；`ground4.js` 柔和化棋盘橄榄绿与白水泥；`roofs.js` 扩展 `KIT_R` 至 `2800`、`s5modular.js` 升级至 `s5-night-win-v3` 屋顶多样化。
+  - **盲区 10/11/12 精修**：`xiezhou.js` 将 `xz-ground` 匹配 `sl-far` 并补 `xz-corridor-trees`（刺眼方形拼缝消失，线上 `44.97 FPS`）；`district.js` 农田斑驳与 NaN-safe `dist-bld-mf1` 窗格；`forecourt_pads.js` 补充运城学院校园林带、暖土台基与石板拼缝；`saltlake.js` 为中心岛面加风化肌理与湿岸植被。
+  - **线上实拍验收**：`08/10/11/12` 全点位 `totalErr=0, totalFail=0`。
+- **PR #78（当前分支 `feat/map-polish-perf-docs`）**：
+  - 清理 `district.js` `loadB()`（`bld.json` 南缘底图）落在运城学院/北站/机场净空区内的残余灰块，并将 `dist-ground`/`dist-bn`/`dist-bld` 设为免 GTAO（`noAO = true`）。
+  - 为 `saltlake.js` `sl-dyke` 盐壳/堤顶增加多尺度风化肌理（`sl-dyke-top-mf1`）并柔和夏季堤岸暗边。
+  - `v10estates.js` 高空性能治理：按最近距离排序并限制并发上限（`MAX_ACTIVE=14`, `UNMOUNT_CAP=16`）、远景 `lod1` 免 GTAO、高空（`y > 95 m`）关闭 V10 投射阴影、`curLoads` 同步增加 `1.2 s / 2.5 s` 防抖、`l2Cache` 上限 2048。
+- **全图真实完成度与剩余路线**：经本轮整治后，核心城区、53 个小区、16 处地标昼夜、解州走廊与盐湖东西池已全部打通且无 P0 阻塞（整体观感从整治前约 40–45% 提升至可全图畅游阶段）；后续高收益方向为远郊/村庄街景细节深化、盐湖近景岸线与动态交通生态、以及进一步压缩 GLB 资源冷启动体积。

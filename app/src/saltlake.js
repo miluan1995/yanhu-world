@@ -1189,7 +1189,33 @@ async function build(scene, ctx) {
     // in summer, keep its normal map; other seasons keep the soil texture
     const topMat = season === 'summer' ? new THREE.MeshStandardMaterial({ normalMap: tx('dyke_nor.jpg', false, 4), color: 0xa9a69b, roughness: 0.95 })
       : new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), normalMap: tx('dyke_nor.jpg', false, 4), color: 0xcfcdc4, roughness: 0.95 });
-    const sideMat = new THREE.MeshStandardMaterial({ map: tx('mud_col.jpg', true, 2.5), normalMap: tx('mud_nor.jpg', false, 2.5), color: +('0x' + (Q.get('mudc') || '5c5a52')), roughness: 0.4, side: THREE.DoubleSide });   // wet mud at the waterline (r8 darker, wetter: r7 8b8a80 / .55, ?mudc=)
+    if (MAP_FIX) {
+      topMat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vDtP;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvDtP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vDtP;\nfloat dtH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat dtN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(dtH(i),dtH(i+vec2(1.,0.)),f.x),mix(dtH(i+vec2(0.,1.)),dtH(i+vec2(1.,1.)),f.x),f.y); }')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+          {
+            float n55 = dtN(vDtP.xz / 55.0);
+            float n16 = dtN(vDtP.xz / 16.0 + 5.7);
+            float n4 = dtN(vDtP.xz / 4.0 + 13.3);
+            vec3 silt = vec3(0.41, 0.38, 0.31);
+            vec3 crust = vec3(0.58, 0.56, 0.50);
+            vec3 sage = vec3(0.29, 0.32, 0.22);
+            float wSilt = smoothstep(0.30, 0.72, n55 * 0.6 + n16 * 0.4);
+            float wCrust = smoothstep(0.56, 0.86, n16 * 0.5 + n4 * 0.5);
+            float wSage = smoothstep(0.68, 0.90, n55 * 0.55 + (1.0 - n4) * 0.45);
+            diffuseColor.rgb = mix(diffuseColor.rgb, silt, wSilt * 0.46);
+            diffuseColor.rgb = mix(diffuseColor.rgb, crust, wCrust * 0.26);
+            diffuseColor.rgb = mix(diffuseColor.rgb, sage, wSage * 0.32);
+          }`);
+      };
+      topMat.customProgramCacheKey = () => 'sl-dyke-top-mf1';
+    }
+    const defaultMud = MAP_FIX && season === 'summer' ? '6c685e' : '5c5a52';
+    const sideMat = new THREE.MeshStandardMaterial({ map: tx('mud_col.jpg', true, 2.5), normalMap: tx('mud_nor.jpg', false, 2.5), color: +('0x' + (Q.get('mudc') || defaultMud)), roughness: 0.4, side: THREE.DoubleSide });   // wet mud at the waterline (r8 darker, wetter: r7 8b8a80 / .55, ?mudc=)
     if (WAT2) shoreWet(sideMat, WL, 0.7, season === 'summer' ? 0.2 : 0.7);   // det-water-1 R1: basins sit at WL
     const mt = new THREE.Mesh(mergeGeometries(tops), topMat), ms = new THREE.Mesh(mergeGeometries(sides), sideMat);
     mt.receiveShadow = ms.receiveShadow = true; mt.castShadow = true; mt.name = ms.name = 'sl-dyke'; root.add(mt, ms);

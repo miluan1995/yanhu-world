@@ -47,6 +47,8 @@ const YARD_IN_DIST = V10_OPT ? 480 : 650;
 const YARD_OUT_DIST = V10_OPT ? 640 : 900;
 const LOD1_DIST = V10_OPT && V10_QUAD_ON ? 340 : 420;
 const CULL_DIST = MAP_FIX ? 2400 : (V10_OPT ? (V10_QUAD_ON ? 1680 : 2100) : 2400);
+const MAX_ACTIVE = MAP_FIX ? 14 : Infinity;
+const UNMOUNT_CAP = MAP_FIX ? 16 : Infinity;
 const V10_SHADOW_DIST = 340;
 const NIGHT_EMISSIVE_MAX = 2.4;
 
@@ -140,6 +142,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     const qz = Math.round(z / 16) * 16;
     const key = `${qx},${qz}`;
     if (l2Cache.has(key)) return l2Cache.get(key);
+    if (l2Cache.size > 2048) l2Cache.clear();
     if (!cachedL2 || !cachedL2.parent) cachedL2 = scene.getObjectByName('city-l2');
     if (!cachedL2) return null;
     l2Origin.set(qx, 260, qz);
@@ -197,6 +200,8 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
   const commClearZones = new Map();
   let disposed = false;
   let timer = coldOpt ? -1.8 : 0.85;
+  let citySyncDelay = -1;
+  let citySyncWait = 0;
   const active = new Map();
 
   function publishStats() {
@@ -248,12 +253,14 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     if (!V10_OPT || !V10_QUAD_ON) return;
     const rx = camera?.position?.x ?? fx;
     const rz = camera?.position?.z ?? fz;
+    const aerial = (camera?.position?.y ?? 0) > 95;
     for (const rec of active.values()) {
       if (rec.pending || !rec.node) continue;
       const lod0 = rec.node.levels?.[0]?.object;
       if (!lod0) continue;
       for (const ch of lod0.children || []) {
         if (!ch.isMesh) continue;
+        if (MAP_FIX && aerial) { ch.castShadow = false; continue; }
         if (!ch.geometry.boundingSphere) ch.geometry.computeBoundingSphere();
         const bs = ch.geometry.boundingSphere;
         if (!bs) continue;
@@ -285,6 +292,10 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
         mergeCommunityLod(lod0, comm.buildings, { THREE, castShadow: true, receiveShadow: true, splitThreshold });
         if (lod1) mergeCommunityLod(lod1, comm.buildings, { THREE, castShadow: false, receiveShadow: true, splitThreshold });
       }
+      if (MAP_FIX && lod1) {
+        lod1.userData.noAO = true;
+        lod1.traverse((o) => { if (o.isMesh) o.userData.noAO = true; });
+      }
       root.add(lod);
       active.set(comm.id, { pending: false, node: lod, comm });
       updateShadowCasters(fx, fz);
@@ -303,17 +314,21 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
   function refresh(focusX = pos.x, focusZ = pos.z, maxNew = Infinity) {
     if (disposed || !pack?.communities) return [];
     const promises = [];
-    let spawnedNew = 0;
+    const candidates = [];
     for (const comm of pack.communities) {
       const d = Math.hypot(focusX - comm.cx, focusZ - comm.cz);
-      if (d <= STREAM_IN_DIST) {
-        if (!active.has(comm.id)) {
-          if (spawnedNew >= maxNew) continue;
-          spawnedNew++;
-        }
+      if (d <= STREAM_IN_DIST) candidates.push({ comm, d });
+    }
+    candidates.sort((a, b) => a.d - b.d);
+    let spawnedNew = 0;
+    for (const { comm } of candidates) {
+      if (!active.has(comm.id)) {
+        if (spawnedNew >= maxNew || active.size >= MAX_ACTIVE) continue;
+        spawnedNew++;
         promises.push(mountCommunity(comm, focusX, focusZ));
       }
     }
+    const activeDists = [];
     for (const [id, rec] of active.entries()) {
       if (rec.pending) continue;
       const d = Math.hypot(focusX - rec.comm.cx, focusZ - rec.comm.cz);
@@ -321,10 +336,22 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
         if (rec.node) root.remove(rec.node);
         courtyards.unmount(id);
         active.delete(id);
-      } else if (d <= YARD_IN_DIST) {
-        promises.push(courtyards.mount(rec.comm, sampleGround));
-      } else if (d > YARD_OUT_DIST) {
+      } else {
+        activeDists.push({ id, rec, d });
+        if (d <= YARD_IN_DIST) {
+          promises.push(courtyards.mount(rec.comm, sampleGround));
+        } else if (d > YARD_OUT_DIST) {
+          courtyards.unmount(id);
+        }
+      }
+    }
+    if (activeDists.length > UNMOUNT_CAP) {
+      activeDists.sort((a, b) => b.d - a.d);
+      while (activeDists.length > UNMOUNT_CAP) {
+        const { id, rec } = activeDists.shift();
+        if (rec.node) root.remove(rec.node);
         courtyards.unmount(id);
+        active.delete(id);
       }
     }
     updateShadowCasters(focusX, focusZ);
@@ -456,7 +483,16 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
       const curLoads = window.__cityStats?.loads || 0;
       if (curLoads !== lastCityLoads) {
         lastCityLoads = curLoads;
-        syncHeights(sampleGround, { clear: true });
+        citySyncDelay = 1.2;
+      }
+      if (citySyncDelay >= 0) {
+        citySyncDelay -= dt;
+        citySyncWait += dt;
+        if (citySyncDelay <= 0 || citySyncWait >= 2.5) {
+          citySyncDelay = -1;
+          citySyncWait = 0;
+          syncHeights(sampleGround, { clear: true });
+        }
       }
     }
     if (!pack) return;
