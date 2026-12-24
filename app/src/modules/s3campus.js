@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { sampleFootprintMinY } from './terrain_snap.js';
+import { loadGLBCached } from '../core/json_cache.js';
 
 export const S3_MODEL_FILES = {
   estate_gate: 'models/s3/s3_estate_gate.glb',
@@ -121,34 +122,29 @@ export function initS3Campus({ scene, pos, heightAt, groundAt, lighting = null, 
     if (!rel) return Promise.resolve(null);
     if (protoCache.has(kind)) return Promise.resolve(protoCache.get(kind));
     if (protoPending.has(kind)) return protoPending.get(kind);
-    const p = new Promise((resolve) => {
-      loader.load(
-        assetBase + rel,
-        (gltf) => {
-          gltf.scene.updateMatrixWorld(true);
-          gltf.scene.traverse((o) => {
-            if (!o.isMesh) return;
-            const prev = o.material;
-            o.material = sharedMat;
-            o.castShadow = true;
-            o.receiveShadow = true;
-            if (prev && prev !== sharedMat && typeof prev.dispose === 'function') prev.dispose();
-          });
-          const box = new THREE.Box3().setFromObject(gltf.scene);
-          const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
-          const entry = { scene: gltf.scene, minY };
-          protoCache.set(kind, entry);
-          protoPending.delete(kind);
-          resolve(entry);
-        },
-        undefined,
-        (err) => {
-          console.warn('s3campus proto failed', kind, err);
-          protoPending.delete(kind);
-          resolve(null);
-        }
-      );
-    });
+    const p = loadGLBCached(loader, assetBase + rel)
+      .then((gltf) => {
+        gltf.scene.updateMatrixWorld(true);
+        gltf.scene.traverse((o) => {
+          if (!o.isMesh) return;
+          const prev = o.material;
+          o.material = sharedMat;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          if (prev && prev !== sharedMat && typeof prev.dispose === 'function') prev.dispose();
+        });
+        const box = new THREE.Box3().setFromObject(gltf.scene);
+        const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+        const entry = { scene: gltf.scene, minY };
+        protoCache.set(kind, entry);
+        protoPending.delete(kind);
+        return entry;
+      })
+      .catch((err) => {
+        console.warn('s3campus proto failed', kind, err);
+        protoPending.delete(kind);
+        return null;
+      });
     protoPending.set(kind, p);
     return p;
   }
