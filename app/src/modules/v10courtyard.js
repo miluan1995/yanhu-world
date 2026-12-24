@@ -12,6 +12,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { cityPool7, ballGroup, cityHedge } from './veg2.js';
 import { addLampPool } from './lightpool.js';
 import { mergeGroupByMaterial } from '../core/mesh_batch.js';
+import { loadGLBCached } from '../core/json_cache.js';
 
 const V10_OPT = (() => {
   try {
@@ -651,8 +652,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     const p = new Promise((resolve) => {
       try {
         const mat = ensureCampusMat();
-        campusLoader.load(
-          assetBase + rel,
+        loadGLBCached(campusLoader, assetBase + rel).then(
           (gltf) => {
             gltf.scene.updateMatrixWorld(true);
             gltf.scene.traverse((o) => {
@@ -682,10 +682,8 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
             campusProtoCache.set(rel, entry);
             campusProtoPending.delete(rel);
             resolve(entry);
-          },
-          undefined,
-          (err) => { console.warn('[v10courtyard] campus glb', rel, err); campusProtoPending.delete(rel); resolve(null); }
-        );
+          }
+        ).catch((err) => { console.warn('[v10courtyard] campus glb', rel, err); campusProtoPending.delete(rel); resolve(null); });
       } catch (e) {
         console.warn('[v10courtyard] campus init', rel, e);
         campusProtoPending.delete(rel);

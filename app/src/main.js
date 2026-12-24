@@ -32,6 +32,7 @@ import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
 import { pickS5Candidate, buildS5ForbiddenZones, initS5Modular } from './modules/s5modular.js';
 import { fetchJSONCached } from './core/json_cache.js';
+import { shouldDeferSaltlake, shouldLoadSaltlakeForPos } from './core/coldstart_policy.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 const isMobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -46,6 +47,7 @@ const _WANT_CRUN = _Q0.get('crun') !== '0';   // a1-one-view: main's player defa
 const _WANT_STRADA = _Q0.get('strada') !== '0';
 const _WANT_S5MOD = _Q0.get('s5mod') !== '0';
 const _COLD_OPT = _Q0.get('coldopt') !== '0';
+const _SL_LAZY = _COLD_OPT && _Q0.get('sllazy') !== '0';
 const _WANT_STUDIO = _Q0.get('studio') === '1' || _Q0.get('shot') === 'studio';
 
 // ---------- renderer / quality tier (3-tier graceful fallback) ----------
@@ -639,12 +641,61 @@ prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile, { pveg: _WANT_PVEG });
 if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/streetpits.js')).expect(BASE + 'master_plan_pack.json', _masterPlanPack);   // veg-integrate: city tiles wait for cityassembler's pit list (one street tree per spot; ?v2pits=1 off)
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
+const _initZParam = _QPLAY.get('z');
+const _deferSl = _WANT_SL && shouldDeferSaltlake({
+  initSpotKey: _initSpotKey,
+  initSpotObj: _initSpotObj,
+  initZ: _initZParam !== null ? +_initZParam : null,
+  coldOpt: _COLD_OPT,
+  slLazy: _SL_LAZY,
+});
+let _slPromise = null;
+let _slWetlandFlushed = false;
+if (typeof window !== 'undefined') window.__yhSlLoaded = false;
+const ensureSaltlake = () => {
+  if (!_WANT_SL) return Promise.resolve(null);
+  if (_slPromise) return _slPromise;
+  window.__yhPending = (window.__yhPending || 0) + 1;
+  _slPromise = (async () => {
+    try {
+      const mod = await import('./saltlake.js');
+      const slRoot = await mod.init(scene, {
+        world,
+        renderer,
+        camera,
+        lighting,
+        base: BASE,
+        heightAt,
+        hideChishenMiao: !!(_w7LmData?.placements?.some(p => p.arch === 'W7_01')),
+      });
+      if (typeof window !== 'undefined') window.__yhSlLoaded = true;
+      terrainOracle.notifyRegionReady('saltlake:lazy');
+      if (_deferSl) {
+        if (!_slWetlandFlushed && _veg2) {
+          _slWetlandFlushed = true;
+          _veg2.flushSaltmarsh(scene, camera, renderer).catch(e => console.warn('veg2 saltmarsh failed:', e));
+        }
+        import('./ring.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('ring', e));
+        import('./ridge.js').then(m => m.init(scene, { base: BASE })).catch(e => console.warn('ridge', e));
+        import('./xiezhou.js').then(m => m.init(scene, { camera, base: BASE, renderer })).catch(e => console.warn('xiezhou', e));
+      }
+      return slRoot;
+    } catch (e) {
+      console.warn('saltlake lazy init failed', e);
+      return null;
+    } finally {
+      window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1);
+    }
+  })();
+  return _slPromise;
+};
+if (typeof window !== 'undefined') window.__yhEnsureSaltlake = ensureSaltlake;
 {
   const q = new URLSearchParams(location.search);
   const wantCity = (q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1';
   const wantLm6 = _QPLAY.get('lm6') !== '0';
   const initTasks = [];
-  initTasks.push(_WANT_SL ? import('./saltlake.js').then(m => m.init(scene, { world, renderer, camera, lighting, base: BASE, heightAt, hideChishenMiao: !!(_w7LmData?.placements?.some(p => p.arch === 'W7_01')) })) : Promise.resolve());
+  initTasks.push((_WANT_SL && !_deferSl) ? ensureSaltlake() : Promise.resolve());
   initTasks.push(wantCity ? import('./city.js').then(m => m.init(scene, { camera, base: BASE, mats: { wallMat, roofMat }, renderer })).then(res => { CITY = res; }) : Promise.resolve());
   initTasks.push(wantLm6 ? import('./modules/citylandmarks.js').then(m => m.init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads })) : Promise.resolve());
   await Promise.all(initTasks);
@@ -661,15 +712,15 @@ if (_QPLAY.get('viaduct') !== '0') {
 }
 if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC, roadsFallback: KITSKIP ? () => buildRoads(scene, roads.filter(r => KITSKIP.has(r.id)), heightAt, KITLAY) : null });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
-if (_WANT_SL) {
+if (_WANT_SL && !_deferSl) {
   const _startXz = () => import('./xiezhou.js').then(m => m.init(scene, { camera, base: BASE, renderer })).catch(e => console.warn('xiezhou', e));
   if (_initSpotKey === 'guandi') await _startXz();
   else _scheduleDeferred(_startXz, 1500);
 }
 // city-8: village ring ≤ 8 km + G521 corridor to 解州 (ring.js, per-patch load radius); ?ring=0 off
-if (_WANT_SL) _scheduleDeferred(() => import('./ring.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('ring', e)), 1800);
+if (_WANT_SL && !_deferSl) _scheduleDeferred(() => import('./ring.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('ring', e)), 1800);
 // city-10: 中条山 west face on a 30 m GLO-30 grid (ridge.js, after the first frames); ?ridge=0 off
-if (_WANT_SL) _scheduleDeferred(() => import('./ridge.js').then(m => m.init(scene, { base: BASE })).catch(e => console.warn('ridge', e)), 1800);
+if (_WANT_SL && !_deferSl) _scheduleDeferred(() => import('./ridge.js').then(m => m.init(scene, { base: BASE })).catch(e => console.warn('ridge', e)), 1800);
 // city-10: 盐湖区 north of the far grid (district.js: GLO-30 band terrain + OSM roads; 舜帝陵 / 机场 / footprints near only); ?district=0 off
 if (_WANT_SL) _scheduleDeferred(() => import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e)), 1800);
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
@@ -678,10 +729,10 @@ if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
 }
 _parkVegProto = await _parkVegPromise;
 if (_parkVegProto && _parkVegMod) {
-  await _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL, roads, base: BASE,
+  await _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL && !_deferSl, roads, base: BASE,
     slotBuilders: _veg2 ? _veg2.parkSlotBuilders({ camera, renderer, prototypes: _parkVegProto }) : null });
 }
-if (_veg2) await _veg2.flushSaltmarsh(scene, camera, renderer).catch(e => console.warn('veg2 saltmarsh failed:', e));
+if (_veg2 && !_deferSl) { _slWetlandFlushed = true; await _veg2.flushSaltmarsh(scene, camera, renderer).catch(e => console.warn('veg2 saltmarsh failed:', e)); }
 if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: n0Bounds, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...HIDDEN_BLDG_IDS, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto, veg2: _veg2, renderer });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
 let bgrade = null;
 if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, camera, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
@@ -1000,6 +1051,16 @@ const SPOT_PLACES = [];
         xzP.then(() => terrainOracle.notifyRegionReady('xiezhou:ensure'));
       }
     }
+    if (sp.needSl || id === 'temple' || wz >= 650) {
+      ensureSaltlake().then(() => {
+        if (activeSpot && activeSpot.id === id) {
+          const ny = groundAtW(activeSpot.wx, activeSpot.wz) + 0.1;
+          pos.y = ny;
+          player.position.copy(pos);
+          window.__snapCam = true;
+        }
+      });
+    }
     terrainOracle.notifyRegionReady('spot:' + id);
     const pe = document.getElementById('place'); if (pe) pe.textContent = sp.name;
     tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on');
@@ -1014,6 +1075,7 @@ const SPOT_PLACES = [];
   };
   window.__yhGoto = (x, z, yaw = 0, pitch = 0.20, dist = 16) => {
     if (typeof x === 'string') return goSpot(x);
+    if (z >= 650) ensureSaltlake();
     activeSpot = null;
     pos.set(x, groundAtW(x, z) + 0.1, z);
     ctl.yaw = yaw;
@@ -1024,6 +1086,7 @@ const SPOT_PLACES = [];
     window.__snapCam = true;
   };
   window.__yhSetShotCam = (px, py, pz, tx, ty, tz, fov = 55) => {
+    if (pz >= 650 || py >= 80) ensureSaltlake();
     shotCam = { p: new THREE.Vector3(px, py, pz), t: new THREE.Vector3(tx, ty, tz), fov };
     document.body.classList.add('shot');
   };
@@ -1413,6 +1476,7 @@ renderer.setAnimationLoop(() => {
     camera.position.lerp(cp, 1 - Math.pow(0.0001, dt)); if (window.__snapCam) { camera.position.copy(cp); window.__snapCam = false; } camera.lookAt(tgt);
   }
   if (shotCam) { camera.position.copy(shotCam.p); camera.fov = shotCam.fov; camera.updateProjectionMatrix(); camera.lookAt(shotCam.t); player.visible = false; }
+  if (_deferSl && !_slPromise && shouldLoadSaltlakeForPos(camera.position, pos)) ensureSaltlake();
 
   // sun & sky
   const d = simDate();
