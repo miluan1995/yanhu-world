@@ -162,8 +162,47 @@ export function buildS5ForbiddenZones(SPOTS = {}) {
   return zones;
 }
 
-const LOD0_DIST = 260;
-const LOD1_DIST = 1150;
+const LOD0_DIST = 140;
+const LOD1_DIST = 1050;
+
+function attachS5NightWindows(mat, uS5Night) {
+  if (!mat || mat.userData?.s5NightHooked) return;
+  mat.userData.s5NightHooked = true;
+  mat.userData.hookKey = 's5-night-win-v1';
+  mat.customProgramCacheKey = () => 's5-night-win-v1';
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uS5Night = uS5Night;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vS5WP;\nvarying vec3 vS5WN;')
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+vec4 s5p = vec4(transformed, 1.0);
+vec3 s5n = objectNormal;
+#ifdef USE_INSTANCING
+s5p = instanceMatrix * s5p;
+s5n = mat3(instanceMatrix) * s5n;
+#endif
+vS5WP = (modelMatrix * s5p).xyz;
+vS5WN = normalize(mat3(modelMatrix) * s5n);`
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uS5Night;\nvarying vec3 vS5WP;\nvarying vec3 vS5WN;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+if (uS5Night > 0.005) {
+  float isGlass = (1.0 - smoothstep(0.26, 0.42, roughnessFactor)) * (1.0 - step(0.55, abs(vS5WN.y)));
+  vec2 s5Cell = floor(vec2((vS5WP.x + vS5WP.z) / 3.2, vS5WP.y / 3.1));
+  float s5H = fract(sin(dot(s5Cell, vec2(127.1, 311.7))) * 43758.5453);
+  float s5Lit = step(0.44, s5H);
+  vec3 s5Col = mix(vec3(1.0, 0.76, 0.40), vec3(1.0, 0.92, 0.72), fract(s5H * 13.7));
+  totalEmissiveRadiance += s5Col * (isGlass * s5Lit * uS5Night * 1.75);
+}`
+      );
+  };
+  mat.needsUpdate = true;
+}
 
 function extractNormalizedProto(gltfScene) {
   gltfScene.updateMatrixWorld(true);
@@ -227,6 +266,7 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
   const stats = { total: placements.length, lod0: 0, lod1: 0, byArch: {}, ready: false };
   if (typeof window !== 'undefined') window.__s5Stats = stats;
 
+  const uS5Night = { value: (typeof window !== 'undefined' && Number.isFinite(window.__yhNight)) ? Math.max(0, Math.min(1, window.__yhNight)) : 0 };
   const pools = [];
   const entries = [...byArch.entries()];
   await Promise.all(entries.map(async ([arch, list]) => {
@@ -237,6 +277,8 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
     if (!p0 && !p1) return;
     const proto0 = p0 || p1;
     const proto1 = p1 || p0;
+    attachS5NightWindows(proto0.mat, uS5Night);
+    attachS5NightWindows(proto1.mat, uS5Night);
     const im0 = new THREE.InstancedMesh(proto0.geo, proto0.mat, list.length);
     im0.name = `s5_${arch}_lod0`;
     im0.castShadow = true;
@@ -267,6 +309,7 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
   const sph = new THREE.Sphere();
 
   let lastCamX = 1e9, lastCamZ = 1e9, lastQuat = new THREE.Quaternion();
+  let lastNight = uS5Night.value;
   let dirty = true;
 
   const repack = () => {
@@ -307,6 +350,12 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
   let disposed = false;
   const tick = () => {
     if (disposed) return;
+    const rawN = (typeof window !== 'undefined' && Number.isFinite(window.__yhNight)) ? window.__yhNight : 0;
+    const nn = Math.max(0, Math.min(1, rawN));
+    if (Math.abs(nn - lastNight) > 0.004) {
+      lastNight = nn;
+      uS5Night.value = nn;
+    }
     if (dirty || Math.hypot(camera.position.x - lastCamX, camera.position.z - lastCamZ) > 16 || Math.abs(camera.quaternion.dot(lastQuat)) < 0.9994) {
       repack();
     }
