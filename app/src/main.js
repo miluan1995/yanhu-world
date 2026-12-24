@@ -643,7 +643,7 @@ const _parkVegPromise = _WANT_PVEG
   ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL, { skip: _V2SKIP }); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
   : Promise.resolve(null);
 const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT) ? await fetchJSONCached(BASE + 'city_atlas.json', { coldOpt: _COLD_OPT, allowNull: true }) : null;
-let _gujieStreet = null, _gujieSweep = null;
+let _gujieStreet = null, _gujieSweep = null, _gujieStatues = null;
 if (_gujie?.lots.length) {
   // signboard text: real shop POIs (amap_storefronts) go on the nearest lot, the rest from the generic 盬街 sign pool (made-up names)
   const [_pois, _pool] = await Promise.all([fetchJSON('amap_storefronts.json').catch(() => null), fetchJSON('yanhu_shop_signs_200.json').catch(() => null)]);
@@ -657,7 +657,9 @@ if (_gujie?.lots.length) {
   }
   names.push('河东古戏台');
   _gujieStreet = _GJ.buildGujie(scene, { layout: _gujie, names, heightAt, base: import.meta.env.BASE_URL });
-  for (const rec of _gujieStreet.colliders)
+  const _GS = await import('./modules/gujie_statues.js');   // 关公像 + 街心群雕 (inside the street group: same merge / sweep exclusions)
+  _gujieStatues = _GS.buildStatues(_gujieStreet.group, { spots: _GS.statueSpots(_gujie, roads), heightAt });
+  for (const rec of [..._gujieStreet.colliders, ..._gujieStatues.colliders])
     for (let gx = Math.floor(rec.minx / CG); gx <= Math.floor(rec.maxx / CG); gx++)
       for (let gz = Math.floor(rec.minz / CG); gz <= Math.floor(rec.maxz / CG); gz++) {
         const k = gx + ',' + gz; (colGrid.get(k) || colGrid.set(k, []).get(k)).push(rec);
@@ -1875,7 +1877,7 @@ renderer.setAnimationLoop(() => {
   if (!farLOD && FARD > 0 && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) farLOD = buildFarLOD();
   if (farLOD && giDone) farLOD.update(camera);                       // (the GI bake's cube renders keep the full-detail parts)
   window.__yhCull && window.__yhCull.apply(camera);
-  if (_gujieSweep) { _gujieSweep(); _gujieStreet.update(window.__yhNight || 0, camera.position); }
+  if (_gujieSweep) { _gujieSweep(); _gujieStreet.update(window.__yhNight || 0, camera.position); _gujieStatues.update(window.__yhNight || 0, camera.position); }
   renderer.info.reset(); window.__yhPass = [];
   lighting.render(); window.__frames++;
   if (!window.__yhFirstFrameAt) window.__yhFirstFrameAt = performance.now() / 1000;

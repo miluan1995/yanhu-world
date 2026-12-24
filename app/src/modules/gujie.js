@@ -16,7 +16,7 @@ const DETAIL_R = 190;
 const rng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // ---------- layout (pure, tested in node) ----------
-function along(line, s) {
+export function along(line, s) {
   for (let i = 0; i + 1 < line.length; i++) {
     const [ax, az] = line[i], [bx, bz] = line[i + 1], L = Math.hypot(bx - ax, bz - az);
     if (s <= L || i + 2 === line.length) {
