@@ -2179,6 +2179,110 @@ async function build(scene, ctx) {
         if (iVeg) root.add(iVeg);
       }
     }
+    if (MAP_FIX) {
+      const rockPts = [], reedPts = [];
+      let es = 5507;
+      const ernd = () => ((es = (es * 16807) % 2147483647) / 2147483647);
+      const sampleRing = (poly, step, outOff, pushRock, pushReed) => {
+        if (!poly || poly.length < 3) return;
+        for (let k = 0; k < poly.length; k++) {
+          const [ax, az] = poly[k], [bx, bz] = poly[(k + 1) % poly.length];
+          const L = Math.hypot(bx - ax, bz - az);
+          if (L < 2) continue;
+          const nx = -(bz - az) / L, nz = (bx - ax) / L;
+          for (let d = 0; d < L; d += step) {
+            const px = ax + ((bx - ax) * d) / L + nx * outOff;
+            const pz = az + ((bz - az) * d) / L + nz * outOff;
+            if (pushRock && rockPts.length < 150 && ernd() < 0.72) {
+              rockPts.push([px + (ernd() - 0.5) * 3.0, WL + 0.04 + ernd() * 0.22, pz + (ernd() - 0.5) * 3.0, 0.75 + ernd() * 1.15]);
+            }
+            if (pushReed && reedPts.length < 320 && ernd() < 0.85) {
+              reedPts.push([px + (ernd() - 0.5) * 3.5, WL + 0.03 + ernd() * 0.24, pz + (ernd() - 0.5) * 3.5, 0.8 + ernd() * 0.75]);
+            }
+          }
+        }
+      };
+      sampleRing(I?.p, 22, 0.8, true, true);
+      sampleRing(feats.platform?.p, 14, 1.4, true, true);
+      if (D?.p?.length >= 2) {
+        const halfD = (D.sec ? Math.max(...D.sec.map(r => Math.abs(r[1]))) : hw) + 1.8;
+        for (let k = 0; k + 1 < D.p.length; k++) {
+          const [ax, az] = D.p[k], [bx, bz] = D.p[k + 1];
+          const L = Math.hypot(bx - ax, bz - az);
+          if (L < 4) continue;
+          const nx = -(bz - az) / L, nz = (bx - ax) / L;
+          for (let d = 12; d < L; d += 26) {
+            for (const s of [-1, 1]) {
+              const px = ax + ((bx - ax) * d) / L + nx * s * halfD;
+              const pz = az + ((bz - az) * d) / L + nz * s * halfD;
+              if (rockPts.length < 150 && ernd() < 0.55) rockPts.push([px, WL + 0.05 + ernd() * 0.20, pz, 0.65 + ernd() * 0.85]);
+              if (reedPts.length < 320 && ernd() < 0.78) reedPts.push([px + (ernd() - 0.5) * 2.5, WL + 0.03 + ernd() * 0.20, pz + (ernd() - 0.5) * 2.5, 0.75 + ernd() * 0.7]);
+            }
+          }
+        }
+      }
+      if (rockPts.length) {
+        const rGeo = new THREE.DodecahedronGeometry(0.65, 1);
+        const rp = rGeo.attributes.position;
+        for (let i = 0; i < rp.count; i++) {
+          const vx = rp.getX(i), vy = rp.getY(i), vz = rp.getZ(i);
+          const n = 0.86 + 0.26 * Math.sin(vx * 4.3 + vz * 3.7) * Math.cos(vy * 5.1);
+          rp.setXYZ(i, vx * n, vy * n, vz * n);
+        }
+        rGeo.computeVertexNormals();
+        const rMesh = new THREE.InstancedMesh(rGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.90 }), rockPts.length);
+        rMesh.name = 'sl-shore-boulders';
+        const rTones = [0x6f6c64, 0x5c5a54, 0x7a7467, 0x52514d];
+        const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
+        rockPts.forEach(([x, yy, z, sc], idx) => {
+          Q4.setFromAxisAngle(YAX, ernd() * Math.PI * 2);
+          S3.set(sc * (0.9 + ernd() * 0.5), sc * (0.55 + ernd() * 0.30), sc * (0.9 + ernd() * 0.5));
+          P3.set(x, yy, z);
+          M4.compose(P3, Q4, S3);
+          rMesh.setMatrixAt(idx, M4);
+          rMesh.setColorAt(idx, C3.setHex(rTones[idx % rTones.length]));
+        });
+        rMesh.instanceMatrix.needsUpdate = true;
+        if (rMesh.instanceColor) rMesh.instanceColor.needsUpdate = true;
+        rMesh.castShadow = false; rMesh.receiveShadow = true; rMesh.userData.noAO = true;
+        root.add(rMesh);
+      }
+      if (reedPts.length) {
+        const planes = [];
+        for (let k = 0; k < 3; k++) {
+          const pg = new THREE.PlaneGeometry(1.15, 1.15);
+          pg.translate(0, 0.54, 0);
+          pg.rotateY((k * Math.PI) / 3);
+          planes.push(pg);
+        }
+        const reedGeo = mergeGeometries(planes);
+        const reedMat = new THREE.MeshStandardMaterial({
+          map: tuftTexture(128, 73),
+          color: 0xffffff,
+          alphaTest: 0.38,
+          alphaToCoverage: true,
+          side: THREE.DoubleSide,
+          roughness: 0.90,
+        });
+        windSway(reedMat, 'card');
+        const reedMesh = new THREE.InstancedMesh(reedGeo, reedMat, reedPts.length);
+        reedMesh.name = 'sl-shore-reeds';
+        const reedTones = [0x767c46, 0x8c844c, 0x5d6d3b, 0x7a3832, 0x6b4536];
+        const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
+        reedPts.forEach(([x, yy, z, sc], idx) => {
+          Q4.setFromAxisAngle(YAX, ernd() * Math.PI * 2);
+          S3.set(sc, sc * (0.85 + ernd() * 0.45), sc);
+          P3.set(x, yy, z);
+          M4.compose(P3, Q4, S3);
+          reedMesh.setMatrixAt(idx, M4);
+          reedMesh.setColorAt(idx, C3.setHex(reedTones[idx % reedTones.length]));
+        });
+        reedMesh.instanceMatrix.needsUpdate = true;
+        if (reedMesh.instanceColor) reedMesh.instanceColor.needsUpdate = true;
+        reedMesh.castShadow = false; reedMesh.receiveShadow = true; reedMesh.userData.noAO = true;
+        root.add(reedMesh);
+      }
+    }
     // 彩虹门 r4: white double-rib arch (offline reference): two flat rectangular-section ribs (≈2.2 m wide, 0.9 m deep) on a
     // near-elliptical line, the inner rib lower and 5 m behind, tied by vertical plates near both feet, on low red plinths.
     // Span/rise 【估】 as r1 (?arch=r3 → round tubes).
@@ -2201,12 +2305,21 @@ async function build(scene, ctx) {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng; };
       const geos = [rib(A.span, A.rise, 0, 2.2, 0.9), rib(A.span * 0.86, A.rise * 0.84, 5.0, 1.6, 0.7)];
       // tie plates near both feet (between the ribs) and plinths
-      for (const sd of [-1, 1]) for (const [fr, hh] of [[0.40, 7], [0.33, 4.5]]) { const s2 = sd * A.span * fr, b = new THREE.BoxGeometry(0.5, hh, 5.0);
-        b.rotateY(-Math.atan2(uz, ux)); b.translate(A.x + ax * s2 + ux * 2.5, y + hh / 2 + 1.0, A.z + az * s2 + uz * 2.5); const bn = b.toNonIndexed(); bn.deleteAttribute('uv'); geos.push(bn); }
+      for (const sd of [-1, 1]) for (const [fr, hh] of [[0.40, 7], [0.33, 4.5]]) {
+        const s2 = sd * A.span * fr;
+        const b = MAP_FIX ? new THREE.BoxGeometry(5.0, hh, 0.42) : new THREE.BoxGeometry(0.5, hh, 5.0);
+        b.rotateY(-Math.atan2(uz, ux));
+        b.translate(A.x + ax * s2 + ux * 2.5, y + hh / 2 + (MAP_FIX ? 0.35 : 1.0), A.z + az * s2 + uz * 2.5);
+        const bn = b.toNonIndexed(); bn.deleteAttribute('uv'); geos.push(bn);
+      }
       const am = new THREE.Mesh(mergeGeometries(geos), archMat); am.castShadow = am.receiveShadow = true; am.name = 'sl-arch'; root.add(am);
       const plMat = new THREE.MeshStandardMaterial({ color: 0xb8574a, roughness: 0.8 });
-      for (const sd of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(5, 0.4, 9), plMat); b.rotation.y = -Math.atan2(uz, ux);
-        b.position.set(A.x + ax * sd * A.span / 2 + ux * 2.5, y + 0.2, A.z + az * sd * A.span / 2 + uz * 2.5); b.receiveShadow = true; root.add(b); }
+      for (const sd of [-1, 1]) {
+        const b = new THREE.Mesh(MAP_FIX ? new THREE.BoxGeometry(7.2, 0.45, 4.6) : new THREE.BoxGeometry(5, 0.4, 9), plMat);
+        b.rotation.y = -Math.atan2(uz, ux);
+        b.position.set(A.x + ax * sd * A.span / 2 + ux * 2.5, y + (MAP_FIX ? 0.225 : 0.2), A.z + az * sd * A.span / 2 + uz * 2.5);
+        b.receiveShadow = true; root.add(b);
+      }
     } catch (e) { console.error('saltlake r4 arch failed', e); }
   }
 

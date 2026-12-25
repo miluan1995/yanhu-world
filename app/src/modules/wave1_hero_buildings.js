@@ -13,6 +13,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { registerClearZones, clearGenericBoxes } from '../core/spot_registry.js';
 import { addLampPool } from './lightpool.js';
 import { mergeGroupByMaterial } from '../core/mesh_batch.js';
+import { loadGLBCached } from '../core/json_cache.js';
 
 const KIT_PREFIXES = ['W6_', 'W8_'];
 const SKIP_KIT_ARCHES = new Set(['W6_01', 'W6_03', 'W6_04']);
@@ -565,7 +566,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   const _hiddenIds = typeof window !== 'undefined' && window.__hiddenBldgIds instanceof Set ? window.__hiddenBldgIds : null;
   const { kitList, coreHeroList, outerHeroList } = partitionHeroPlacements(placements, {
     focus: initialFocus || { x: 0, z: 0 },
-    coreRadius: 1100,
+    coreRadius: coldOpt ? 620 : 1100,
     coldOpt,
     includeLegacyW6,
     hiddenBldgIds: _hiddenIds,
@@ -598,7 +599,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     await Promise.all(files.map(async (file) => {
       const lod1File = file.replace(/_(hero|lod0)\.glb$/, '_lod1.glb');
       const tasks = [
-        loader.loadAsync(modelBase + file)
+        loadGLBCached(loader, modelBase + file, { cache: false, retries: 2 })
           .then((gltf) => {
             const pr = prepareProto(gltf.scene, { castShadow });
             applyHeroNightToProto(pr, file);
@@ -608,7 +609,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       ];
       if (needLod1 && useLod1 && lod1File !== file) {
         tasks.push(
-          loader.loadAsync(modelBase + lod1File)
+          loadGLBCached(loader, modelBase + lod1File, { cache: false, retries: 2 })
             .then((gltf) => {
               const pr1 = prepareProto(gltf.scene, { castShadow: false });
               applyHeroNightToProto(pr1, lod1File);
@@ -707,7 +708,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
 
   // Non-blocking stage-1 load for N0 core; outer buildings stream lazily when player approaches within 2400 m
   const outerCtrl = createOuterStreamController(outerHeroList, {
-    streamRadius: 2400,
+    streamRadius: coldOpt ? 1050 : 2400,
     maxRetries: 2,
     fetchBatch: (due) => fetchModels(due, { needLod1: true, castShadow: true }),
     hasLoaded: (p) => proto0Map.has(p.file),
@@ -722,7 +723,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   const streamOuterNear = outerCtrl.streamNear;
   const ensureLoaded = outerCtrl.ensureLoaded;
 
-  if (initialFocus && Number.isFinite(initialFocus.x) && Number.isFinite(initialFocus.z)) {
+  if (!coldOpt && initialFocus && Number.isFinite(initialFocus.x) && Number.isFinite(initialFocus.z)) {
     ensureLoaded(initialFocus.x, initialFocus.z);
   }
 

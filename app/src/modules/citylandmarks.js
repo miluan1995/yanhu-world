@@ -8,7 +8,7 @@ import { attachNightFacade, syncNightFacade } from '../core/night_facade.js';
 import { SPOTS, pointInPad } from '../core/spot_registry.js';
 import { addLampPool } from './lightpool.js';
 import { mergeGroupByMaterial } from '../core/mesh_batch.js';
-import { fetchJSONCached, fetchArrayBufferCached } from '../core/json_cache.js';
+import { fetchJSONCached, fetchArrayBufferCached, loadGLBCached } from '../core/json_cache.js';
 
 const LM_OPT = (() => {
   try {
@@ -611,7 +611,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     const rec = { loading: true, group: null, y: lm.fallbackY, supTick: 0 };
     state.set(lm.id, rec);
     window.__yhPending = (window.__yhPending || 0) + 1;
-    loader.load(modelsBase + lm.file, (gltf) => {
+    loadGLBCached(loader, modelsBase + lm.file, { cache: false, retries: 2 }).then((gltf) => {
       const grp = gltf.scene;
       grp.name = 'lm_' + lm.id;
       const padY = syncLandmarkPad(lm);
@@ -1005,7 +1005,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       if (Number.isFinite(padY)) window.__yhTerrain?.notifyRegionReady?.('landmark_loaded:' + lm.spot);
       window.__yhPending--;
       console.log('citylandmarks: loaded', lm.name, 'y=', y.toFixed(2));
-    }, undefined, (err) => {
+    }).catch((err) => {
       rec.loading = false;
       window.__yhPending--;
       console.warn('citylandmarks load failed:', lm.file, err?.message || err);

@@ -54,12 +54,34 @@ export function fetchJSONCached(url, { coldOpt = COLD_OPT, allowNull = false } =
   return allowNull ? p.catch(() => null) : p;
 }
 
-export function fetchArrayBufferCached(url, { coldOpt = COLD_OPT } = {}) {
-  const runFetch = () => fetch(url).then((r) => {
-    if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
-    return r.arrayBuffer();
-  });
-  if (!coldOpt) return runFetch();
+const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+
+async function fetchArrayBufferWithRetry(url, retries = 2) {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) {
+        const err = new Error(`HTTP ${r.status} for ${url}`);
+        err.status = r.status;
+        if (!RETRY_STATUS.has(r.status) || attempt >= retries) throw err;
+        lastErr = err;
+      } else {
+        return await r.arrayBuffer();
+      }
+    } catch (err) {
+      if (err?.status && !RETRY_STATUS.has(err.status)) throw err;
+      lastErr = err;
+      if (attempt >= retries) throw err;
+    }
+    await new Promise((res) => setTimeout(res, 350 * (attempt + 1)));
+  }
+  throw lastErr || new Error(`Fetch failed for ${url}`);
+}
+
+export function fetchArrayBufferCached(url, { coldOpt = COLD_OPT, cache = true, retries = 2 } = {}) {
+  const runFetch = () => fetchArrayBufferWithRetry(url, retries);
+  if (!coldOpt || !cache) return runFetch();
   const key = normalizeKey(url);
   let p = _bufCache.get(key);
   if (!p) {
@@ -72,14 +94,15 @@ export function fetchArrayBufferCached(url, { coldOpt = COLD_OPT } = {}) {
   return p.then((ab) => ab.slice(0));
 }
 
-export function loadGLBCached(loader, url, { coldOpt = COLD_OPT } = {}) {
-  if (!coldOpt) {
+export function loadGLBCached(loader, url, { coldOpt = COLD_OPT, cache = true, retries = 2 } = {}) {
+  if (typeof fetch !== 'function') {
     return new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
   }
   const resourcePath = String(url).slice(0, String(url).lastIndexOf('/') + 1);
-  return fetchArrayBufferCached(url, { coldOpt: true }).then((buf) => new Promise((resolve, reject) => {
-    loader.parse(buf, resourcePath, resolve, reject);
-  }));
+  return fetchArrayBufferCached(url, { coldOpt: true, cache: coldOpt && cache, retries })
+    .then((buf) => new Promise((resolve, reject) => {
+      loader.parse(buf, resourcePath, resolve, reject);
+    }));
 }
 
 export function clearJSONCache() {
