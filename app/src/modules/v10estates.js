@@ -46,6 +46,7 @@ const STREAM_OUT_DIST = MAP_FIX ? 2750 : (V10_OPT ? (V10_QUAD_ON ? 2150 : 2650) 
 const YARD_IN_DIST = V10_OPT ? 480 : 650;
 const YARD_OUT_DIST = V10_OPT ? 640 : 900;
 const LOD1_DIST = V10_OPT && V10_QUAD_ON ? 340 : 420;
+const LOD0_LAZY_DIST = 520;
 const CULL_DIST = MAP_FIX ? 2400 : (V10_OPT ? (V10_QUAD_ON ? 1680 : 2100) : 2400);
 const MAX_ACTIVE = MAP_FIX ? 14 : Infinity;
 const UNMOUNT_CAP = MAP_FIX ? 16 : Infinity;
@@ -208,6 +209,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     let spawned = 0;
     let bldgs = 0;
     let em = 0;
+    let lazyLod0Count = 0;
     for (const mat of kitMats.values()) {
       em = Math.max(em, mat.emissiveIntensity);
     }
@@ -215,6 +217,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
       if (rec.pending) continue;
       spawned++;
       bldgs += rec.comm.buildings?.length || 0;
+      if (rec.hasLod0 === false) lazyLod0Count++;
     }
     const allReady = kitReady.size > 0 && [...kitReady.values()].every(Boolean);
     window.__v10Stats = {
@@ -222,6 +225,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
       atlasReady: allReady,
       total: pack?.communities?.length || 0,
       active: spawned,
+      lazyLod0Count,
       buildings: bldgs,
       excludeS4Count: typeof window !== 'undefined' && window.__v10ExcludeS4 ? window.__v10ExcludeS4.size : 0,
       emissiveIntensity: +em.toFixed(3),
@@ -270,26 +274,63 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     }
   }
 
+  function upgradeCommunityLod0(rec, fx = pos.x, fz = pos.z) {
+    if (disposed || !rec || rec.pending || rec.hasLod0 || rec.lod0Pending || !rec.comm?.lod0) return Promise.resolve();
+    rec.lod0Pending = true;
+    const mat = ensureKitMat(rec.comm.kit || 'kit03');
+    return loadSingleGlb(rec.comm.lod0, mat, true).then((lod0) => {
+      if (disposed || !lod0 || active.get(rec.comm.id) !== rec) return;
+      const bmap = new Map();
+      for (const b of rec.comm.buildings || []) bmap.set(b.name, b);
+      for (const ch of lod0.children) {
+        const info = bmap.get(ch.name) || bmap.get((ch.name || '').replace(/\.\d+$/, ''));
+        if (!info) continue;
+        const gy = sampleGround(rec.comm.cx + info.dx, rec.comm.cz + info.dz);
+        if (Number.isFinite(gy) && Math.abs(ch.position.y - gy) > 0.02) ch.position.y = gy;
+      }
+      if (V10_OPT) {
+        const splitThreshold = V10_QUAD_ON ? 20 : 0;
+        mergeCommunityLod(lod0, rec.comm.buildings, { THREE, castShadow: true, receiveShadow: true, splitThreshold });
+      }
+      const lod = rec.node;
+      lod.levels.length = 0;
+      lod.clear();
+      lod.addLevel(lod0, 0);
+      if (rec.lod1) lod.addLevel(rec.lod1, LOD1_DIST);
+      lod.addLevel(new THREE.Object3D(), CULL_DIST);
+      rec.hasLod0 = true;
+      rec.lod0Pending = false;
+      updateShadowCasters(fx, fz);
+      publishStats();
+    });
+  }
+
   function mountCommunity(comm, fx = pos.x, fz = pos.z) {
     if (active.has(comm.id)) return Promise.resolve();
     active.set(comm.id, { pending: true, comm });
     const mat = ensureKitMat(comm.kit || 'kit03');
-    return Promise.all([
-      loadSingleGlb(comm.lod0, mat, true),
-      loadSingleGlb(comm.lod1, mat, false),
-    ]).then(([lod0, lod1]) => {
-      if (disposed || !lod0 || !active.has(comm.id)) return;
+    const dInit = Math.hypot(fx - comm.cx, fz - comm.cz);
+    const needLod0Now = !MAP_FIX || !comm.lod1 || dInit <= LOD0_LAZY_DIST;
+    const loadP = needLod0Now
+      ? Promise.all([loadSingleGlb(comm.lod0, mat, true), loadSingleGlb(comm.lod1, mat, false)])
+      : loadSingleGlb(comm.lod1, mat, false).then((lod1) => [null, lod1]);
+    return loadP.then(([lod0, lod1]) => {
+      if (disposed || (!lod0 && !lod1) || !active.has(comm.id)) return;
       const lod = new THREE.LOD();
       lod.name = comm.id;
       lod.userData.v10Community = comm;
-      lod.addLevel(lod0, 0);
-      if (lod1) lod.addLevel(lod1, LOD1_DIST);
+      if (lod0) {
+        lod.addLevel(lod0, 0);
+        if (lod1) lod.addLevel(lod1, LOD1_DIST);
+      } else {
+        lod.addLevel(lod1, 0);
+      }
       lod.addLevel(new THREE.Object3D(), CULL_DIST);
       lod.position.set(comm.cx, 0, comm.cz);
       groundCommunityNode(comm, lod);
       if (V10_OPT) {
         const splitThreshold = V10_QUAD_ON ? 20 : 0;
-        mergeCommunityLod(lod0, comm.buildings, { THREE, castShadow: true, receiveShadow: true, splitThreshold });
+        if (lod0) mergeCommunityLod(lod0, comm.buildings, { THREE, castShadow: true, receiveShadow: true, splitThreshold });
         if (lod1) mergeCommunityLod(lod1, comm.buildings, { THREE, castShadow: false, receiveShadow: true, splitThreshold });
       }
       if (MAP_FIX && lod1) {
@@ -297,7 +338,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
         lod1.traverse((o) => { if (o.isMesh) o.userData.noAO = true; });
       }
       root.add(lod);
-      active.set(comm.id, { pending: false, node: lod, comm });
+      active.set(comm.id, { pending: false, node: lod, comm, lod1, hasLod0: !!lod0, lod0Pending: false });
       updateShadowCasters(fx, fz);
       const dYard = Math.hypot(fx - comm.cx, fz - comm.cz);
       const yp = dYard <= YARD_IN_DIST ? courtyards.mount(comm, sampleGround) : Promise.resolve();
@@ -338,6 +379,9 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
         active.delete(id);
       } else {
         activeDists.push({ id, rec, d });
+        if (MAP_FIX && !rec.hasLod0 && !rec.lod0Pending && d <= LOD0_LAZY_DIST) {
+          promises.push(upgradeCommunityLod0(rec, focusX, focusZ));
+        }
         if (d <= YARD_IN_DIST) {
           promises.push(courtyards.mount(rec.comm, sampleGround));
         } else if (d > YARD_OUT_DIST) {
@@ -497,9 +541,9 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     }
     if (!pack) return;
     timer += dt;
-    if (timer >= 0.9) {
+    if (timer >= (MAP_FIX ? 0.55 : 0.9)) {
       timer = 0;
-      refresh(pos.x, pos.z, coldOpt ? (MAP_FIX && active.size < 8 ? 2 : 1) : Infinity);
+      refresh(pos.x, pos.z, coldOpt ? (MAP_FIX ? (active.size < 10 ? 3 : 2) : 1) : Infinity);
     }
   }
 

@@ -134,6 +134,14 @@ function shoreWet(mat, wl, poro, salt) {
 }   // detail-2: trunks/bark/branch crowns, greener tufts, kerb joints along the kerb, larger near-causeway ripple (?det2=0 = detail-1)   // detail-1: eye-level road / lamp / vegetation-card / near-causeway water detail (?det=0 = before)
 
 // ---------- small geometry helpers ----------
+function inPoly(px, pz, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if ((zi > pz) !== (zj > pz) && px < (xj - xi) * (pz - zi) / ((zj - zi) || 1e-9) + xi) inside = !inside;
+  }
+  return inside;
+}
 function triPoly(rings, y) {        // rings: {p:[[x,z]..], h:[[..]]} → flat geometry at height y (normal up)
   const toV = (r) => r.map(([x, z]) => new THREE.Vector2(x, -z));
   let outer = toV(rings.p); if (THREE.ShapeUtils.isClockWise(outer)) outer.reverse();
@@ -557,6 +565,18 @@ async function build(scene, ctx) {
         let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of d.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
         const j0 = Math.max(0, Math.floor((x0 - 20 - T.x0) / T.step)), j1 = Math.min(T.nx - 1, Math.ceil((x1 + 20 - T.x0) / T.step)), i0 = Math.max(0, Math.floor((z0 - 20 - T.z0) / T.step)), i1 = Math.min(T.nz - 1, Math.ceil((z1 + 20 - T.z0) / T.step));
         for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * T.nx + j; if (Hs[k] > WL - 1 && nc(T.x0 + j * T.step, T.z0 + i * T.step) > 45) Hs[k] = WL - 1; } } } }
+  if (MAP_FIX && feats?.island?.p?.length > 3 && Number.isFinite(feats.island.y)) {
+    const ip = feats.island.p, capY = feats.island.y - 0.15;
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const [x, z] of ip) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const j0 = Math.max(0, Math.floor((x0 - T.x0) / T.step)), j1 = Math.min(T.nx - 1, Math.ceil((x1 - T.x0) / T.step));
+    const i0 = Math.max(0, Math.floor((z0 - T.z0) / T.step)), i1 = Math.min(T.nz - 1, Math.ceil((z1 - T.z0) / T.step));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const gx = T.x0 + j * T.step, gz = T.z0 + i * T.step;
+      const k = i * T.nx + j;
+      if (Hs[k] > capY && inPoly(gx, gz, ip)) Hs[k] = capY;
+    }
+  }
   window.__slStripHeightAt = (x, z) => {
     const fj = (x - T.x0) / T.step, fi = (z - T.z0) / T.step;
     if (fj < 0 || fj > T.nx - 1 || fi < 0 || fi > T.nz - 1) return null;
@@ -1187,7 +1207,7 @@ async function build(scene, ctx) {
     for (const d of dykes.d) { if (subm(d)) continue; tops.push(triPoly(d, dykes.top)); sides.push(walls(d.p, dykes.bed, dykes.top, true, 0.9)); for (const h of d.h) sides.push(walls(h, dykes.bed, dykes.top, true, -0.9)); }
     // summer (屿境 stills): dyke crowns read pale grey-beige, not the brown of the CC0 soil albedo → drop the albedo map
     // in summer, keep its normal map; other seasons keep the soil texture
-    const topMat = season === 'summer' ? new THREE.MeshStandardMaterial({ normalMap: tx('dyke_nor.jpg', false, 4), color: 0xa9a69b, roughness: 0.95 })
+    const topMat = season === 'summer' ? new THREE.MeshStandardMaterial({ normalMap: tx('dyke_nor.jpg', false, 4), color: MAP_FIX ? 0x8c877a : 0xa9a69b, roughness: 0.95 })
       : new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 4), normalMap: tx('dyke_nor.jpg', false, 4), color: 0xcfcdc4, roughness: 0.95 });
     if (MAP_FIX) {
       topMat.onBeforeCompile = (sh) => {
@@ -1201,15 +1221,15 @@ async function build(scene, ctx) {
             float n55 = dtN(vDtP.xz / 55.0);
             float n16 = dtN(vDtP.xz / 16.0 + 5.7);
             float n4 = dtN(vDtP.xz / 4.0 + 13.3);
-            vec3 silt = vec3(0.41, 0.38, 0.31);
-            vec3 crust = vec3(0.58, 0.56, 0.50);
-            vec3 sage = vec3(0.29, 0.32, 0.22);
-            float wSilt = smoothstep(0.30, 0.72, n55 * 0.6 + n16 * 0.4);
-            float wCrust = smoothstep(0.56, 0.86, n16 * 0.5 + n4 * 0.5);
-            float wSage = smoothstep(0.68, 0.90, n55 * 0.55 + (1.0 - n4) * 0.45);
-            diffuseColor.rgb = mix(diffuseColor.rgb, silt, wSilt * 0.46);
-            diffuseColor.rgb = mix(diffuseColor.rgb, crust, wCrust * 0.26);
-            diffuseColor.rgb = mix(diffuseColor.rgb, sage, wSage * 0.32);
+            vec3 dampMud = vec3(0.095, 0.088, 0.068);
+            vec3 crustVein = vec3(0.245, 0.230, 0.190);
+            vec3 sage = vec3(0.062, 0.082, 0.040);
+            float wMud = smoothstep(0.28, 0.72, n55 * 0.6 + n16 * 0.4);
+            float wCrust = smoothstep(0.66, 0.88, n16 * 0.55 + n4 * 0.45);
+            float wSage = smoothstep(0.66, 0.88, n55 * 0.55 + (1.0 - n4) * 0.45);
+            diffuseColor.rgb = mix(diffuseColor.rgb, dampMud, wMud * 0.52);
+            diffuseColor.rgb = mix(diffuseColor.rgb, crustVein, wCrust * 0.24);
+            diffuseColor.rgb = mix(diffuseColor.rgb, sage, wSage * 0.36);
           }`);
       };
       topMat.customProgramCacheKey = () => 'sl-dyke-top-mf1';
@@ -2086,62 +2106,80 @@ async function build(scene, ctx) {
     add(ribbon(D.p, y, [[-hw, 0.05, -hw + 3, 0.05]]), new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.85 }));
     add(ribbon(D.p, y, [[hw, 0.05, hw + 3, meta.water_level - 1.2 - y], [-hw - 3, meta.water_level - 1.2 - y, -hw, 0.05]]), bankMat); }
     const I = feats.island;
-    const islandMat = new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 5), color: MAP_FIX ? 0xa49d88 : 0xb9b59d, roughness: 0.95 });
+    const islandMat = new THREE.MeshStandardMaterial({ map: tx('dyke_col.jpg', true, 5), color: MAP_FIX ? 0x7a7465 : 0xb9b59d, roughness: 0.95 });
     if (MAP_FIX) {
       islandMat.onBeforeCompile = (sh) => {
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vIsP;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIsP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vIsP;\nfloat isH(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }\nfloat isN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(isH(i),isH(i+vec2(1.,0.)),f.x),mix(isH(i+vec2(0.,1.)),isH(i+vec2(1.,1.)),f.x),f.y); }')
+          .replace('#include <common>', '#include <common>\nvarying vec3 vIsP; float isWetSilt;\nfloat isH(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }\nfloat isN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(isH(i),isH(i+vec2(1.,0.)),f.x),mix(isH(i+vec2(0.,1.)),isH(i+vec2(1.,1.)),f.x),f.y); }')
           .replace('#include <color_fragment>', `#include <color_fragment>
           {
             float n42 = isN(vIsP.xz / 42.0);
             float n11 = isN(vIsP.xz / 11.0 + 7.3);
             float n3 = isN(vIsP.xz / 3.0 + 19.1);
-            vec3 silt = vec3(0.42, 0.40, 0.34);
-            vec3 crust = vec3(0.66, 0.64, 0.57);
-            vec3 sage = vec3(0.27, 0.31, 0.21);
-            float wSilt = smoothstep(0.32, 0.72, n42 * 0.65 + n11 * 0.35);
-            float wCrust = smoothstep(0.58, 0.85, n11 * 0.55 + n3 * 0.45);
-            float wSage = smoothstep(0.64, 0.88, n42 * 0.55 + (1.0 - n3) * 0.45);
-            diffuseColor.rgb = mix(diffuseColor.rgb, silt, wSilt * 0.42);
-            diffuseColor.rgb = mix(diffuseColor.rgb, crust, wCrust * 0.28);
-            diffuseColor.rgb = mix(diffuseColor.rgb, sage, wSage * 0.35);
-          }`);
+            vec3 dampMud = vec3(0.085, 0.078, 0.058);
+            vec3 drySilt = vec3(0.145, 0.132, 0.098);
+            vec3 crustVein = vec3(0.240, 0.222, 0.180);
+            vec3 halophyte = vec3(0.055, 0.076, 0.036);
+            float wMud = smoothstep(0.24, 0.68, n42 * 0.65 + n11 * 0.35);
+            float wSilt = smoothstep(0.35, 0.78, (1.0 - n42) * 0.55 + n11 * 0.45);
+            float wCrust = smoothstep(0.70, 0.90, n11 * 0.55 + n3 * 0.45);
+            float wSage = smoothstep(0.58, 0.85, n42 * 0.5 + (1.0 - n3) * 0.5);
+            isWetSilt = wMud;
+            diffuseColor.rgb = mix(diffuseColor.rgb, drySilt, wSilt * 0.45);
+            diffuseColor.rgb = mix(diffuseColor.rgb, dampMud, wMud * 0.58);
+            diffuseColor.rgb = mix(diffuseColor.rgb, crustVein, wCrust * 0.25);
+            diffuseColor.rgb = mix(diffuseColor.rgb, halophyte, wSage * 0.45);
+          }`)
+          .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+            roughnessFactor = mix(roughnessFactor, 0.50, isWetSilt * 0.65);`);
       };
       islandMat.customProgramCacheKey = () => 'sl-island-mf1';
     }
     const it = new THREE.Mesh(triPoly(I, I.y), islandMat);
+    it.name = 'sl-island';
     it.receiveShadow = true; root.add(it);
     const iw = new THREE.Mesh(walls(I.p, meta.water_level - 1.2, I.y), bankMat); root.add(iw);
     add(ribbon(feats.ringroad.p, I.y + 0.04, [[-3.5, 0, 3.5, 0]]), roadMat);
-    if (MAP_FIX && feats.ringroad?.p?.length > 2) {
+    if (MAP_FIX && I?.p?.length > 3) {
       const iVegPts = [];
       let ivSeed = 9311;
       const ivRnd = () => ((ivSeed = (ivSeed * 16807) % 2147483647) / 2147483647);
-      const rp = feats.ringroad.p;
-      for (let k = 0; k < rp.length - 1 && iVegPts.length < 48; k++) {
+      const rp = feats.ringroad?.p || [];
+      for (let k = 0; k < rp.length - 1 && iVegPts.length < 40; k++) {
         const [ax, az] = rp[k], [bx, bz] = rp[k + 1];
         const L = Math.hypot(bx - ax, bz - az);
         if (L < 3) continue;
         const nx = -(bz - az) / L, nz = (bx - ax) / L;
         const step = Math.max(12, L / 3);
-        for (let d = 6; d < L && iVegPts.length < 48; d += step) {
+        for (let d = 6; d < L && iVegPts.length < 40; d += step) {
           const px = ax + ((bx - ax) * d) / L + nx * (10 + ivRnd() * 14) * (ivRnd() < 0.5 ? 1 : -1);
           const pz = az + ((bz - az) * d) / L + nz * (10 + ivRnd() * 14) * (ivRnd() < 0.5 ? 1 : -1);
-          if (inPoly(px, pz, I.p)) iVegPts.push([px, I.y, pz, 0.7 + ivRnd() * 0.6]);
+          if (inPoly(px, pz, I.p)) iVegPts.push([px, I.y, pz, 0.85 + ivRnd() * 0.75]);
+        }
+      }
+      let ix0 = Infinity, ix1 = -Infinity, iz0 = Infinity, iz1 = -Infinity;
+      for (const [px, pz] of I.p) { if (px < ix0) ix0 = px; if (px > ix1) ix1 = px; if (pz < iz0) iz0 = pz; if (pz > iz1) iz1 = pz; }
+      for (let gx = ix0 + 18; gx < ix1 - 18 && iVegPts.length < 95; gx += 28) {
+        for (let gz = iz0 + 18; gz < iz1 - 18 && iVegPts.length < 95; gz += 28) {
+          const px = gx + (ivRnd() - 0.5) * 20;
+          const pz = gz + (ivRnd() - 0.5) * 20;
+          if (!inPoly(px, pz, I.p)) continue;
+          if (ivRnd() < 0.58) continue;
+          iVegPts.push([px, I.y, pz, 0.85 + ivRnd() * 0.80]);
         }
       }
       if (iVegPts.length) {
         const iVeg = new THREE.Group();
         iVeg.name = 'sl-island-veg';
-        const trkG = new THREE.CylinderGeometry(0.18, 0.25, 2.2, 5); trkG.translate(0, 1.1, 0);
-        const crwG = new THREE.DodecahedronGeometry(2.2, 0); crwG.scale(1.15, 0.7, 1.15); crwG.translate(0, 2.9, 0);
+        const trkG = new THREE.CylinderGeometry(0.22, 0.30, 2.8, 5); trkG.translate(0, 1.4, 0);
+        const crwG = new THREE.DodecahedronGeometry(3.4, 0); crwG.scale(1.15, 0.72, 1.15); crwG.translate(0, 3.8, 0);
         const trkM = new THREE.InstancedMesh(trkG, new THREE.MeshStandardMaterial({ color: 0x5d4f3d, roughness: 0.94 }), iVegPts.length);
         const crwM = new THREE.InstancedMesh(crwG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), iVegPts.length);
         const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
-        const tones = [0x516244, 0x62704e, 0x4b5b3f, 0x6d7753];
+        const tones = [0x4c5e3f, 0x5a6846, 0x435339, 0x646f4c];
         iVegPts.forEach(([x, yy, z, sc], idx) => {
           Q4.setFromAxisAngle(YAX, ivRnd() * Math.PI * 2);
           S3.set(sc, sc * (0.75 + ivRnd() * 0.4), sc);
@@ -2520,7 +2558,6 @@ async function build(scene, ctx) {
     mirror.hide.push(...chips);
     window.__chips = chips.map(c => ({ ndc: c.userData.ndc, d: c.userData.d, kind: c.material.type + (c.material.fog ? '' : ':nofog') }));
   }
-  const inPoly = (px, pz, poly) => { let inside = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > pz) !== (zj > pz) && px < (xj - xi) * (pz - zi) / ((zj - zi) || 1e-9) + xi) inside = !inside; } return inside; };
   const nearLineY = (px, pz, pts, ys, maxD) => { let bd2 = maxD * maxD, out = null; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1; const t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / l2)); const dx = px - (ax + ex * t), dz = pz - (az + ez * t), d2 = dx * dx + dz * dz; if (d2 <= bd2) { bd2 = d2; out = typeof ys === 'number' ? ys : ys[i] + (ys[i + 1] - ys[i]) * t; } } return out; };
   const prevSlHeightAt = typeof window !== 'undefined' ? window.__slHeightAt : null;
   window.__slHeightAt = (x, z) => {

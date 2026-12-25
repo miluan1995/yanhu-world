@@ -861,10 +861,14 @@ async function build(scene, meta, B, renderer, camera = null) {
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vXzP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvXzP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vXzP;').replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 nW = normalize(cross(dFdx(vXzP), dFdy(vXzP))); vec2 t = normalize(vec2(-nW.z, nW.x) + 1e-5); vec2 g = vec2(dot(vXzP.xz, t) / 3.4, vXzP.y / 3.0);
-        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(nW.y), 0.5);
+      { vec3 nRaw = cross(dFdx(vXzP), dFdy(vXzP)); float nLen = length(nRaw); vec3 nW = nLen > 1e-6 ? (nRaw / nLen) : vec3(0.0, 1.0, 0.0);
+        float isWall = step(abs(nW.y), 0.55);
+        vec2 tRaw = vec2(-nW.z, nW.x); float tLen = length(tRaw); vec2 t = tLen > 1e-5 ? (tRaw / tLen) : vec2(1.0, 0.0);
+        vec2 g = vec2(dot(vXzP.xz, t) / 3.4, vXzP.y / 3.0);
+        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * isWall;
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
+        float roofVar = (1.0 - isWall) * (0.88 + 0.16 * sin(floor(vXzP.x / 16.0) * 1.9 + floor(vXzP.z / 16.0) * 2.7));
+        diffuseColor.rgb *= mix(roofVar + isWall, mix(1.214, 0.45, win), fade); }`); };
     mat.customProgramCacheKey = () => 'xz-bld-c7';
     mat.userData.hookKey = 'xz-bld-c7';
     const m = new THREE.Mesh(acc.geo(), mat); m.castShadow = m.receiveShadow = false; m.name = 'xz-town'; root.add(m); }   // no CSM: double-sided flat geometry self-shadowed to black (guandi2, 7e)
@@ -968,15 +972,15 @@ function addXiezhouCorridorTrees(root, meta, hAt, inCourt, at, courtY) {
   }
   // Roadside tree rows along major roads & G521 corridor
   for (const r of meta.roads || []) {
-    if (r.c === 'rail' || pts.length >= 230) continue;
+    if (r.c === 'rail' || pts.length >= 320) continue;
     const off = (r.w || 8) * 0.5 + 6.5;
-    let carry = 16;
-    for (let k = 0; k + 1 < r.p.length && pts.length < 230; k++) {
+    let carry = 14;
+    for (let k = 0; k + 1 < r.p.length && pts.length < 320; k++) {
       const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1];
       const L = Math.hypot(bx - ax, bz - az);
       if (L < 4) continue;
       const nx = -(bz - az) / L, nz = (bx - ax) / L;
-      for (let d = carry; d < L && pts.length < 230; d += 34 + rnd() * 14) {
+      for (let d = carry; d < L && pts.length < 320; d += 26 + rnd() * 10) {
         const s = rnd() < 0.5 ? -1 : 1;
         const wx = ax + ((bx - ax) * d) / L + nx * s * off;
         const wz = az + ((bz - az) * d) / L + nz * s * off;
@@ -984,7 +988,7 @@ function addXiezhouCorridorTrees(root, meta, hAt, inCourt, at, courtY) {
         if (nearRoad(wx, wz, 3.2)) continue;
         pts.push([wx, Math.max(hAt(wx, wz), courtY - 40), wz, 0.85 + rnd() * 0.65]);
       }
-      carry = Math.max(8, 34 - (L % 34));
+      carry = Math.max(8, 26 - (L % 26));
     }
   }
   if (!pts.length) return;
@@ -1013,6 +1017,7 @@ function addXiezhouCorridorTrees(root, meta, hAt, inCourt, at, courtY) {
   if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
   trunks.castShadow = crowns.castShadow = false;
   trunks.receiveShadow = crowns.receiveShadow = true;
+  trunks.userData.noAO = crowns.userData.noAO = true;
   grp.add(trunks, crowns);
   root.add(grp);
   window.__yhRegister?.(grp);

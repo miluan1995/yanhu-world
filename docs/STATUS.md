@@ -129,8 +129,12 @@
   - **全图质感与密度**：`v10estates.js` 改按小区挂载局部挖空并跳过 3 个过大院落清空框（消除视角 `08` 北区平原白印空地，线上 `v10=17`），扩容外围 `city.js` 与 `v10estates.js` 流式距离；`ground4.js` 柔和化棋盘橄榄绿与白水泥；`roofs.js` 扩展 `KIT_R` 至 `2800`、`s5modular.js` 升级至 `s5-night-win-v3` 屋顶多样化。
   - **盲区 10/11/12 精修**：`xiezhou.js` 将 `xz-ground` 匹配 `sl-far` 并补 `xz-corridor-trees`（刺眼方形拼缝消失，线上 `44.97 FPS`）；`district.js` 农田斑驳与 NaN-safe `dist-bld-mf1` 窗格；`forecourt_pads.js` 补充运城学院校园林带、暖土台基与石板拼缝；`saltlake.js` 为中心岛面加风化肌理与湿岸植被。
   - **线上实拍验收**：`08/10/11/12` 全点位 `totalErr=0, totalFail=0`。
-- **PR #78（当前分支 `feat/map-polish-perf-docs`）**：
+- **PR #78（已合并 `main @ c51fcbe8`，Pages Run `51658509687`）**：
   - 清理 `district.js` `loadB()`（`bld.json` 南缘底图）落在运城学院/北站/机场净空区内的残余灰块，并将 `dist-ground`/`dist-bn`/`dist-bld` 设为免 GTAO（`noAO = true`）。
   - 为 `saltlake.js` `sl-dyke` 盐壳/堤顶增加多尺度风化肌理（`sl-dyke-top-mf1`）并柔和夏季堤岸暗边。
   - `v10estates.js` 高空性能治理：按最近距离排序并限制并发上限（`MAX_ACTIVE=14`, `UNMOUNT_CAP=16`）、远景 `lod1` 免 GTAO、高空（`y > 95 m`）关闭 V10 投射阴影、`curLoads` 同步增加 `1.2 s / 2.5 s` 防抖、`l2Cache` 上限 2048。
+- **PR #79（当前分支 `feat/saltlake-streaming-suburbs`）**：
+  - 修复 `saltlake.js` `inPoly` 变量提前引用（TDZ）导致 `sl-island-veg`、彩虹门及 `__slHeightAt` 被静默跳过的隐患；将 `sl-terrain` DEM 在 `feats.island` 范围内压至 `island.y - 0.15`，并将 `sl-island-mf1`/`sl-dyke-top-mf1` 校准为真实线性空间风化盐泥与湿润粗糙度变化（命名 `sl-island`）。
+  - `v10estates.js` 新增远距免载 `lod0.glb`（`LOD0_LAZY_DIST=520`，仅加载 `lod1`，靠近再无缝升级 `lod0`）并暴露 `lazyLod0Count`；`city.js` 将并发上限升至 `MAXQ=4` 并让 `g4Tile` 与 GLB 拉取并行。
+  - `ring.js`/`xiezhou.js` 改用 NaN-safe 偏导法线与屋顶色差（保留 `ring-bld-c8`/`xz-bld-c7`），新增 `ring-trees` 与 `ring-ground-far-mf1` 拼缝融合，加厚 `xz-corridor-trees`（`320` 株）；`district.js` 新增北郊主干道林带 `dist-road-trees` 与轻量实例化远郊动态车流 `dist-traffic`（仅 `camera.z < -3000` 更新）。
 - **全图真实完成度与剩余路线**：经本轮整治后，核心城区、53 个小区、16 处地标昼夜、解州走廊与盐湖东西池已全部打通且无 P0 阻塞（整体观感从整治前约 40–45% 提升至可全图畅游阶段）；后续高收益方向为远郊/村庄街景细节深化、盐湖近景岸线与动态交通生态、以及进一步压缩 GLB 资源冷启动体积。

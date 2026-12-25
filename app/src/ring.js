@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 
 const Q = new URLSearchParams(location.search);
+const MAP_FIX = Q.get('mapfix') !== '0';
 const ringInitByScene = new WeakMap();
 class Acc {   // vertex-colour triangles, non-indexed → computeVertexNormals gives face normals (GTAO needs real normals, city-7g)
   constructor() { this.p = []; this.c = []; }
@@ -25,10 +26,14 @@ function buildingMat() {   // walls with the city LOD1 world-space window grid (
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRgP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRgP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRgP;').replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 nW = normalize(cross(dFdx(vRgP), dFdy(vRgP))); vec2 t = normalize(vec2(-nW.z, nW.x) + 1e-5); vec2 g = vec2(dot(vRgP.xz, t) / 3.4, vRgP.y / 3.0);
-        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(nW.y), 0.5);
+      { vec3 nRaw = cross(dFdx(vRgP), dFdy(vRgP)); float nLen = length(nRaw); vec3 nW = nLen > 1e-6 ? (nRaw / nLen) : vec3(0.0, 1.0, 0.0);
+        float isWall = step(abs(nW.y), 0.55);
+        vec2 tRaw = vec2(-nW.z, nW.x); float tLen = length(tRaw); vec2 t = tLen > 1e-5 ? (tRaw / tLen) : vec2(1.0, 0.0);
+        vec2 g = vec2(dot(vRgP.xz, t) / 3.4, vRgP.y / 3.0);
+        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * isWall;
         float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
+        float roofVar = (1.0 - isWall) * (0.90 + 0.14 * sin(floor(vRgP.x / 18.0) * 1.7 + floor(vRgP.z / 18.0) * 2.3));
+        diffuseColor.rgb *= mix(roofVar + isWall, mix(1.214, 0.45, win), fade); }`); };
   mat.customProgramCacheKey = () => 'ring-bld-c8';
   mat.userData.hookKey = 'ring-bld-c8';
   return mat;
@@ -114,7 +119,8 @@ async function initOnce(scene, { camera, base }) {
           if (A2 > 0) acc.quad([a[0], y0, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [c[0], y0, c[1]], col); else acc.quad([a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], col); }
         const tr = THREE.ShapeUtils.triangulateShape(pts.map(q => new THREE.Vector2(q[0], -q[1])), []), rc = h < 4.5 ? tileC : roofC;
         for (const [i0, i1, i2] of tr) acc.tri([pts[i0][0], y1, pts[i0][1]], [pts[i1][0], y1, pts[i1][1]], [pts[i2][0], y1, pts[i2][1]], rc); });
-      if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), buildingMat()); m.castShadow = m.receiveShadow = false; m.name = 'ring-bld'; root.add(m); } }
+      if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), buildingMat()); m.castShadow = m.receiveShadow = false; m.name = 'ring-bld'; if (MAP_FIX) m.userData.noAO = true; root.add(m); } }
+    if (MAP_FIX && d.roads?.length) addRingVillageTrees(root, d, hAt, E);
     root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     scene.add(root); window.__yhRegister?.(root);
     console.log('ring:', p.file, p.kind, 'buildings', d.b.length, 'roads', d.roads.length);
@@ -150,10 +156,19 @@ function ground(d, H, n, s, E) {
   const inW = (x, z) => { for (const p of wp) { let ins = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, az] = p[i], [bx, bz] = p[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) ins = !ins; } if (ins) return true; } return false; };
   if (wp.length) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (inW(E.x0 + j * s, E.z0 + i * s)) H[i * n + j] = Math.min(H[i * n + j], FW.y - 3);
   const P = [], Cc = [], I = [], col = new THREE.Color(), SG = window.__slGround, sc = [0, 0, 0];
+  const ssf = (t) => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = E.x0 + j * s, z = E.z0 + i * s, h = H[i * n + j]; P.push(x, h, z);
     const f = near(x, z); col.setRGB(f[0], f[1], f[2]);
     if (SG) { const ww = SG.w(x, z, h); if (ww > 0) { SG.at(x, z, sc); col.r += (sc[0] - col.r) * ww; col.g += (sc[1] - col.g) * ww; col.b += (sc[2] - col.b) * ww; } }   // city-10: S2 ground at 50 m
-    const mt = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.multiplyScalar(0.96 + 0.08 * mt);
+    if (MAP_FIX) {
+      const ed = Math.min(x - E.x0, E.x1 - x, z - E.z0, E.z1 - z);
+      const iw = ssf(ed / 240);
+      const quilt = (Math.sin(Math.floor(x / 180) * 1.7 + Math.floor(z / 180) * 2.3) * 0.5 + 0.5) * 0.10 - 0.05;
+      const mt = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5;
+      col.multiplyScalar(1 + (quilt + (mt - 0.5) * 0.07) * iw);
+    } else {
+      const mt = Math.sin(x * 0.013 + z * 0.021) * 0.5 + 0.5; col.multiplyScalar(0.96 + 0.08 * mt);
+    }
     const hx = (H[i * n + Math.min(j + 1, n - 1)] - H[i * n + Math.max(j - 1, 0)]) / (2 * s), hz = (H[Math.min(i + 1, n - 1) * n + j] - H[Math.max(i - 1, 0) * n + j]) / (2 * s);
     col.multiplyScalar(1 - Math.min(0.10, Math.hypot(hx, hz) * 0.25)); Cc.push(col.r, col.g, col.b); }
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, dd = c + 1; I.push(a, c, b, b, c, dd); }
@@ -161,5 +176,62 @@ function ground(d, H, n, s, E) {
     Cc.push(Cc[a * 3], Cc[a * 3 + 1], Cc[a * 3 + 2], Cc[b * 3], Cc[b * 3 + 1], Cc[b * 3 + 2]); I.push(a, va, b, b, va, va + 1); } };
   const R0 = [...Array(n).keys()]; edge(R0); edge(R0.map(j => (n - 1) * n + j)); edge(R0.map(i => i * n)); edge(R0.map(i => i * n + n - 1));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals(); softNormals(g); g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide })); m.name = 'ring-ground'; return m;
+  const gMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide });
+  if (MAP_FIX && window.__slFarOBC) {
+    const obc = window.__slFarOBC;
+    gMat.onBeforeCompile = (sh, r) => {
+      obc(sh, r);
+      sh.uniforms.uRidge = { value: [new THREE.Vector4(), new THREE.Vector4()] };
+      sh.uniforms.uHoleF = { value: Array.from({ length: 16 }, () => new THREE.Vector4()) };
+    };
+    gMat.userData.hooks = ['slring'];
+    gMat.customProgramCacheKey = () => 'ring-ground-far-mf1';
+  }
+  const m = new THREE.Mesh(g, gMat); m.name = 'ring-ground'; if (MAP_FIX) m.userData.noAO = true; return m;
+}
+
+function addRingVillageTrees(root, d, hAt, E) {
+  const pts = [];
+  let seed = Math.abs(Math.round(E.x0 * 3 + E.z0 * 7)) + 131;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const rd of d.roads || []) {
+    if (rd.c === 'rail' || pts.length >= 90) continue;
+    const off = (rd.w || 6) * 0.5 + 5.5;
+    const q = rd.p;
+    for (let k = 0; k + 5 < q.length && pts.length < 90; k += 3) {
+      const ax = q[k] + E.x0, az = q[k + 2] + E.z0, bx = q[k + 3] + E.x0, bz = q[k + 5] + E.z0;
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 8) continue;
+      const nx = -(bz - az) / L, nz = (bx - ax) / L;
+      for (let dist = 10; dist < L && pts.length < 90; dist += 42 + rnd() * 20) {
+        const s = rnd() < 0.5 ? -1 : 1;
+        const wx = ax + ((bx - ax) * dist) / L + nx * s * off;
+        const wz = az + ((bz - az) * dist) / L + nz * s * off;
+        const wy = hAt ? hAt(wx, wz) : q[k + 1];
+        pts.push([wx, wy, wz, 0.85 + rnd() * 0.65]);
+      }
+    }
+  }
+  if (!pts.length) return;
+  const grp = new THREE.Group();
+  grp.name = 'ring-trees';
+  const trkG = new THREE.CylinderGeometry(0.22, 0.30, 3.6, 5); trkG.translate(0, 1.8, 0);
+  const crwG = new THREE.DodecahedronGeometry(3.2, 0); crwG.scale(1.05, 0.82, 1.05); crwG.translate(0, 5.0, 0);
+  const trk = new THREE.InstancedMesh(trkG, new THREE.MeshStandardMaterial({ color: 0x5c4c3b, roughness: 0.94 }), pts.length);
+  const crw = new THREE.InstancedMesh(crwG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), pts.length);
+  const M = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
+  const tones = [0x4c5f3f, 0x5a6b45, 0x45583a, 0x64724b];
+  pts.forEach(([x, y, z, sc], i) => {
+    Q4.setFromAxisAngle(YAX, rnd() * Math.PI * 2);
+    S3.set(sc, sc * (0.9 + rnd() * 0.25), sc);
+    P3.set(x, y - 0.15, z);
+    M.compose(P3, Q4, S3);
+    trk.setMatrixAt(i, M); crw.setMatrixAt(i, M);
+    crw.setColorAt(i, C3.setHex(tones[i % tones.length]));
+  });
+  trk.instanceMatrix.needsUpdate = true; crw.instanceMatrix.needsUpdate = true;
+  if (crw.instanceColor) crw.instanceColor.needsUpdate = true;
+  trk.userData.noAO = crw.userData.noAO = true;
+  grp.add(trk, crw);
+  root.add(grp);
 }
