@@ -88,7 +88,7 @@ export class Weather {
     this.rainMap = null; this.snowMap = null;
     if (!AWX_ON && typeof document !== 'undefined' && Q.get('yctex') !== '0') {
       const tl = new THREE.TextureLoader();
-      tl.load((import.meta.env?.BASE_URL || './') + 'tex/city/yuncheng_weather_vfx_alpha_1024_v1.png', (tex) => {
+      tl.load((import.meta.env?.BASE_URL || './') + 'tex/city/yuncheng_weather_vfx_alpha_1024_v1.webp', (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
         const rainT = tex.clone(); rainT.repeat.set(0.5, 0.5); rainT.offset.set(0.5, 0.5); rainT.needsUpdate = true;
         const snowT = tex.clone(); snowT.repeat.set(0.5, 0.5); snowT.offset.set(0.5, 0.0); snowT.needsUpdate = true;

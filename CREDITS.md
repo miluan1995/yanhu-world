@@ -192,17 +192,17 @@ Python 移植），均为本仓库自写代码。
 ## city-model-m2m4：正交自制贴图与公交站数据（?busst=1 / M4 城市素材）
 | 文件 / 数据 | 来源与许可 | 用途 |
 |---|---|---|
-| `app/public/tex/city/yuncheng_oldtown_trim_sheet_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 老城商业街门窗与檐口正交 Trim Sheet（1024×1024） |
-| `app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 晋南民居青砖灰瓦正交无缝贴图（1024×1024） |
-| `app/public/tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城城区人行道暖灰/砖红透水砖与黄色条形盲道正交无缝贴图（1024×1024） |
-| `app/public/tex/city/yuncheng_bus_shelter_trim_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城现代公交候车亭立面组件正交图集（1024×1024） |
+| `app/public/tex/city/yuncheng_oldtown_trim_sheet_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 老城商业街门窗与檐口正交 Trim Sheet（1024×1024） |
+| `app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 晋南民居青砖灰瓦正交无缝贴图（1024×1024） |
+| `app/public/tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城城区人行道暖灰/砖红透水砖与黄色条形盲道正交无缝贴图（1024×1024） |
+| `app/public/tex/city/yuncheng_bus_shelter_trim_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城现代公交候车亭立面组件正交图集（1024×1024） |
 | `app/public/data/bus_stops_hand.json`（及 `tools/geo/bus_stops_hand.json`） | OpenStreetMap contributors（ODbL 1.0）+ 公开街景【估】点位 | 五洲汽车站/老汽车站/红旗东街候车亭实测坐标与朝向 |
-| `app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城老小区外墙水刷石/马赛克/真石漆/防盗窗正交立面图集（1024×1024） |
-| `app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城沿街商铺铝塑板/卷帘门/玻璃门/花岗岩正交图集（1024×1024） |
+| `app/public/tex/city/yuncheng_old_residential_facade_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城老小区外墙水刷石/马赛克/真石漆/防盗窗正交立面图集（1024×1024） |
+| `app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M4 运城沿街商铺铝塑板/卷帘门/玻璃门/花岗岩正交图集（1024×1024） |
 | `app/public/tex/city/yuncheng_asphalt_road_markings_manhole_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） | M3/M4 运城沥青路面/双黄线/斑马线/铸铁井盖俯视正交图集（1024×1024） |
-| `app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png` | 本项目自研 AI 生成（Gemini Imagen / Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 中条山灌木/枯枝/盐湖芦苇/碱蓬 v2 原生 RGBA 透明图集（1024×1024） |
-| `app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4 运城路面与人行道回纹井盖/沥青龟裂/秋季落叶/路缘排水箅子 2x2 原生 RGBA 透明图集（1024×1024） |
-| `app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.png` | 本项目自研 AI 生成（Nano Banana 3，2026-12-10，MIT / 无第三方限制） | 运城雨丝/雪花/盐湖薄雾/夜间路灯光晕 2x2 原生 RGBA 透明精灵图集（1024×1024） |
+| `app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.webp` | 本项目自研 AI 生成（Gemini Imagen / Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M2/M4 中条山灌木/枯枝/盐湖芦苇/碱蓬 v2 原生 RGBA 透明图集（1024×1024） |
+| `app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.webp` | 本项目自研 AI 生成（Nano Banana 3，2026-12-09，MIT / 无第三方限制） | M4 运城路面与人行道回纹井盖/沥青龟裂/秋季落叶/路缘排水箅子 2x2 原生 RGBA 透明图集（1024×1024） |
+| `app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.webp` | 本项目自研 AI 生成（Nano Banana 3，2026-12-10，MIT / 无第三方限制） | 运城雨丝/雪花/盐湖薄雾/夜间路灯光晕 2x2 原生 RGBA 透明精灵图集（1024×1024） |
 | `app/public/data/city_atlas.json` | 由 `tools/city/build_city_atlas.py` 从仓库 `data/plan/plan.geojson` 编译生成（OSM ODbL / OpenData） | 全城 12 分区（N0/L0/P1–P10）、20+ km 路网、功能区用地与细颗粒地块、立交禁建区、信号路口与 26 座分类地标图集（供 `placement.js` 与 `minimap.js` 使用） |
 
 ## 核心可步入地标 3D GLB 与 M4 街具包（`?lm6=1` / `?glbkit=1`）

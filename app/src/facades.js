@@ -127,10 +127,10 @@ export function facadeAtlas() {
   if (YCTEX && typeof Image !== 'undefined') {
     const B = (import.meta.env?.BASE_URL || './') + 'tex/city/';
     Promise.all([
-      loadImg(B + 'yuncheng_old_residential_facade_1024_ai.png'),
-      loadImg(B + 'yuncheng_street_shopfront_trim_1024_ai.png'),
-      loadImg(B + 'yuncheng_oldtown_trim_sheet_1024_ai.png'),
-      loadImg(B + 'jinnan_qingbrick_graytile_1024_ai.png'),
+      loadImg(B + 'yuncheng_old_residential_facade_1024_ai.webp'),
+      loadImg(B + 'yuncheng_street_shopfront_trim_1024_ai.webp'),
+      loadImg(B + 'yuncheng_oldtown_trim_sheet_1024_ai.webp'),
+      loadImg(B + 'jinnan_qingbrick_graytile_1024_ai.webp'),
     ]).then(([oldRes, shop, oldTown, qb]) => {
       for (let s = 0; s < FAC_COLS; s++) {
         // Row 0: 标准层高精正交立面替换 (s = 0..6)

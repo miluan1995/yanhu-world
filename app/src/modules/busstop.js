@@ -154,7 +154,7 @@ export async function init(scene, { heightAt, lighting, roads, base = '/data/', 
   root.name = 'bus-stops';
   scene.add(root);
 
-  const texUrl = `${import.meta.env.BASE_URL}tex/city/yuncheng_bus_shelter_trim_1024_ai.png`;
+  const texUrl = `${import.meta.env.BASE_URL}tex/city/yuncheng_bus_shelter_trim_1024_ai.webp`;
   const trimTex = new THREE.TextureLoader().load(texUrl, undefined, undefined, () => {
     console.warn('busstop: trim texture failed, fallback to base PBR colors');
   });
