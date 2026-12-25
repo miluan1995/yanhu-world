@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { cloneBakedGeometry } from '../core/geometry_utils.js';
 import { computeOnewayPairs } from './road_pairs.js';
+import { loadGLBCached } from '../core/json_cache.js';
 
 export async function init(scene, { roads, heightAt, lighting, placement, busStops = null }) {
   if (!roads?.length) return null;
@@ -212,7 +213,7 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
     if (!spec || !list?.length) return;
     window.__yhPending = (window.__yhPending || 0) + 1;
     try {
-      const gltf = await loader.loadAsync(M4 + spec.file);
+      const gltf = await loadGLBCached(loader, M4 + spec.file, { cache: false, retries: 2 });
       gltf.scene.updateMatrixWorld(true);
       const sceneBox = new THREE.Box3().setFromObject(gltf.scene);
       const yOffset = Number.isFinite(sceneBox.min.y) ? -sceneBox.min.y : 0;

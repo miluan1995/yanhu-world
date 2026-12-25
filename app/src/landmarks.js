@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { buildTower } from './tower.js';
 import { ageMasonry } from './aging.js';
 import { appendShaderKey } from './core/shader_key.js';
+import { loadGLBCached } from './core/json_cache.js';
 
 const MODELS = import.meta.env.BASE_URL + 'models/';
 const _QLM = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
@@ -52,7 +53,7 @@ const GRIME = /brick|wall|render|stone|platform/i;
 function placeGLB(scene, L, file, onReady) {
   window.__yhPending = (window.__yhPending || 0) + 1;
   const done = () => { window.__yhPending--; };
-  gltfLoader().load(MODELS + file, (g) => {
+  loadGLBCached(gltfLoader(), MODELS + file, { cache: false, retries: 2 }).then((g) => {
     const root = g.scene;
     const seen = new Set();
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8;
@@ -71,7 +72,7 @@ function placeGLB(scene, L, file, onReady) {
       import('./lightmap.js').then(m => m.applyZhonglouLm(root, file, THREE, MODELS + 'lm/')).catch(e => console.warn('zhonglou lm failed', e))
         .finally(() => { window.__yhPending--; }); }
     done();
-  }, undefined, (e) => { done(); console.warn('GLB load failed, keeping procedural fallback:', file, e?.message || e); });
+  }).catch((e) => { done(); console.warn('GLB load failed, keeping procedural fallback:', file, e?.message || e); });
 }
 
 // night / dusk floodlighting (盬街望钟楼亮灯 2026-11 frame): warm gold on the timber pavilion, cool-white wash
@@ -136,7 +137,7 @@ function gulouNight(root) {
   };
 }
 
-export async function buildLandmarks(scene, list, renderer) {
+export async function buildLandmarks(scene, list, renderer, camera = null) {
   const col = [];
   const useGulouGLB = useGLB && new URLSearchParams(location.search).get('gulouglb') !== '0';
   gltfLoader(renderer);
@@ -160,7 +161,26 @@ export async function buildLandmarks(scene, list, renderer) {
         for (const b of pz.blocks) col.push(colRec(b.p.map(([x, z]) => toWorld(L, x, z)), L.y + b.h));
       } catch (e) { console.warn('plaza collision json missing', e); }
     } else if (L.kind === 'gulou' && useGulouGLB) {
-      placeGLB(scene, L, 'landmarks/gulou.glb', (root) => { scene.remove(t.group); L.glb = true; L.setNight = gulouNight(root); });
+      let gulouStarted = false;
+      const mountGulou = () => {
+        if (gulouStarted) return;
+        gulouStarted = true;
+        placeGLB(scene, L, 'landmarks/gulou.glb', (root) => { scene.remove(t.group); L.glb = true; L.setNight = gulouNight(root); });
+      };
+      if (typeof window !== 'undefined') window.__yhEnsureGulou = mountGulou;
+      const deferGulou = COLD_OPT && camera && !/^(gulou)$/i.test(_QLM.get('spot') || '') && !_QLM.get('cam') && !_QLM.get('shot') && !_QLM.get('lmcam');
+      if (!deferGulou) {
+        mountGulou();
+      } else {
+        const iv = setInterval(() => {
+          if (gulouStarted) { clearInterval(iv); return; }
+          const p = camera.position;
+          if (p && Math.hypot(p.x - L.x, p.z - L.z) <= 520) {
+            clearInterval(iv);
+            mountGulou();
+          }
+        }, 500);
+      }
     }
   }
   return col;

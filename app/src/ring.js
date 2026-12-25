@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
+import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
 
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
@@ -21,21 +22,10 @@ class Acc {   // vertex-colour triangles, non-indexed → computeVertexNormals g
 }
 const lin = (h) => new THREE.Color(h);
 let bldMat = null;
-function buildingMat() {   // walls with the city LOD1 world-space window grid (same as xiezhou.js / city_vcw)
+function buildingMat() {   // walls with the city LOD1 world-space window grid + night windows (suburb_materials.js)
   if (bldMat) return bldMat;
   const mat = bldMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
-  mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRgP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRgP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRgP;').replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 nRaw = cross(dFdx(vRgP), dFdy(vRgP)); float nLen = length(nRaw); vec3 nW = nLen > 1e-6 ? (nRaw / nLen) : vec3(0.0, 1.0, 0.0);
-        float isWall = step(abs(nW.y), 0.55);
-        vec2 tRaw = vec2(-nW.z, nW.x); float tLen = length(tRaw); vec2 t = tLen > 1e-5 ? (tRaw / tLen) : vec2(1.0, 0.0);
-        vec2 g = vec2(dot(vRgP.xz, t) / 3.4, vRgP.y / 3.0);
-        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * isWall;
-        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-        float roofVar = (1.0 - isWall) * (0.90 + 0.14 * sin(floor(vRgP.x / 18.0) * 1.7 + floor(vRgP.z / 18.0) * 2.3));
-        diffuseColor.rgb *= mix(roofVar + isWall, mix(1.214, 0.45, win), fade); }`); };
-  mat.customProgramCacheKey = () => 'ring-bld-c8';
+  attachSuburbBuildingShader(mat, { hookKey: 'ring-bld-c8', bayW: 3.4, floorH: 3.0, roofScale: 18.0 });
   mat.userData.hookKey = 'ring-bld-c8';
   return mat;
 }
@@ -109,7 +99,7 @@ async function initOnce(scene, { camera, base }) {
         for (let k = 0; k + 5 < q.length; k += 3) { const ax = q[k] + E.x0, az = q[k + 2] + E.z0, bx = q[k + 3] + E.x0, bz = q[k + 5] + E.z0, L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
           const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = (hAt ? hAt(ax, az) : q[k + 1]) + lift, yb = (hAt ? hAt(bx, bz) : q[k + 4]) + lift;
           acc.quad([ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz], [ax - nx, ya, az - nz], col); } }
-      if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+      if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), MAP_FIX ? createSuburbRoadMaterial({ cacheKey: 'suburb-road-ring-v1' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
         m.name = 'ring-roads'; root.add(m); } }
     // buildings: extruded 3D-GloBFP footprints, plaster / brick palette + grey or tile roofs 【估 colours】
     { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163'), skirt = p.kind === 'far' ? 2 : 4;

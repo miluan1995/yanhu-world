@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fetchJSONCached } from '../core/json_cache.js';
+import { fetchJSONCached, loadGLBCached } from '../core/json_cache.js';
 
 export const PARK_VEG_SLOTS = [
   { slot: 've.guohuai', file: 've_guohuai.glb', name: '国槐' },
@@ -553,7 +553,7 @@ export async function loadParkVegPrototypes(base = './', { skip = null } = {}) {
   await Promise.all(PARK_VEG_SLOTS.map(async (spec) => {
     if (skip && skip.has(spec.slot)) { bySlot.set(spec.slot, { slot: spec.slot, name: spec.name, procedural: true, trunkGeo: null, trunkMat: null, crownGeo: null, leafMat: null }); return; }
     try {
-      const gltf = await gltfLoader.loadAsync(cleanBase + 'models/veg/' + spec.file);
+      const gltf = await loadGLBCached(gltfLoader, cleanBase + 'models/veg/' + spec.file, { cache: false, retries: 2 });
       gltf.scene.updateMatrixWorld(true);
       const trunkParts = [];
       const foliageParts = [];

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SPOTS, pointInPad, clearGenericBoxes } from './spot_registry.js';
 import { createClusteredTreeGroup } from '../modules/vegetation.js';
+import { createUnifiedPadMaterial } from './suburb_materials.js';
 
 const MAP_FIX = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mapfix') !== '0' : true;
 
@@ -168,27 +169,37 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   root.add(collegePad);
 
   // 运城市中心医院干爽花岗岩前广场地坪
+  const padMat = (kind, color, roughness) => (MAP_FIX ? createUnifiedPadMaterial(kind, { color, roughness }) : new THREE.MeshStandardMaterial({ color, roughness }));
   const hospitalPad = new THREE.Group();
   hospitalPad.name = 'hospital_forecourt_pad';
   const hospBase = new THREE.Mesh(
     new THREE.BoxGeometry(84, 10, 76),
-    new THREE.MeshStandardMaterial({ color: 0xc2bcb2, roughness: 0.9 })
+    padMat('granite', 0xc2bcb2, 0.9)
   );
   hospBase.position.set(0, -5.0, 0);
   hospBase.receiveShadow = true;
   const hospPlaza = new THREE.Mesh(
     new THREE.BoxGeometry(76, 0.06, 68),
-    new THREE.MeshStandardMaterial({ color: 0xd0cbc2, roughness: 0.88 })
+    padMat('granite', 0xd0cbc2, 0.88)
   );
   hospPlaza.position.set(0, 0.0, 0);
   hospPlaza.receiveShadow = true;
   const hospWalk = new THREE.Mesh(
     new THREE.BoxGeometry(10, 0.08, 34),
-    new THREE.MeshStandardMaterial({ color: 0xb0aba2, roughness: 0.86 })
+    padMat('granite', 0xb0aba2, 0.86)
   );
   hospWalk.position.set(0, 0.0, 14);
   hospWalk.receiveShadow = true;
   hospitalPad.add(hospBase, hospPlaza, hospWalk);
+  if (MAP_FIX) {
+    const hospTreePts = [
+      [-34, 0, -28, 1.05], [-34, 0, -14, 0.95], [-34, 0, 2, 1.02], [-34, 0, 16, 0.98], [-34, 0, 28, 1.04],
+      [34, 0, -28, 1.00], [34, 0, -14, 1.06], [34, 0, 2, 0.96], [34, 0, 16, 1.02], [34, 0, 28, 0.95],
+      [-22, 0, 28, 0.92], [-12, 0, 28, 0.96], [12, 0, 28, 0.94], [22, 0, 28, 1.00],
+    ];
+    const hTrees = createClusteredTreeGroup(hospTreePts, { name: 'hospital_trees', seed: 419, noAO: false, receiveShadow: true });
+    if (hTrees) hospitalPad.add(hTrees);
+  }
   hospitalPad.rotation.y = HOSP_ROT;
   const syncHospitalPad = () => {
     hospitalPadY = computeHospitalPadY();
@@ -202,23 +213,34 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   peoplesparkPad.name = 'peoplespark_plaza_pad';
   const parkLawn = new THREE.Mesh(
     new THREE.BoxGeometry(92, 6, 84),
-    new THREE.MeshStandardMaterial({ color: 0x567247, roughness: 0.96 })
+    padMat('lawn', 0x567247, 0.96)
   );
   parkLawn.position.set(0, -3.04, 0);
   parkLawn.receiveShadow = true;
   const parkStone = new THREE.Mesh(
     new THREE.BoxGeometry(44, 0.08, 44),
-    new THREE.MeshStandardMaterial({ color: 0xc2bcb0, roughness: 0.9 })
+    padMat('granite', 0xc2bcb0, 0.9)
   );
   parkStone.position.set(0, -0.02, -4);
   parkStone.receiveShadow = true;
   const parkWalk = new THREE.Mesh(
     new THREE.BoxGeometry(10, 0.1, 68),
-    new THREE.MeshStandardMaterial({ color: 0xd0c9bc, roughness: 0.88 })
+    padMat('granite', 0xd0c9bc, 0.88)
   );
   parkWalk.position.set(0, -0.01, 4);
   parkWalk.receiveShadow = true;
   peoplesparkPad.add(parkLawn, parkStone, parkWalk);
+  if (MAP_FIX) {
+    const parkTreePts = [
+      [-38, -0.04, -34, 1.15], [-24, -0.04, -34, 1.05], [-14, -0.04, -32, 0.98], [14, -0.04, -32, 1.08], [26, -0.04, -34, 1.02], [38, -0.04, -34, 1.12],
+      [-38, -0.04, -18, 1.04], [-38, -0.04, -2, 1.10], [-38, -0.04, 14, 0.98], [-38, -0.04, 30, 1.14],
+      [38, -0.04, -18, 1.08], [38, -0.04, -2, 1.00], [38, -0.04, 14, 1.12], [38, -0.04, 30, 1.02],
+      [-28, -0.04, 32, 1.06], [-16, -0.04, 32, 0.96], [16, -0.04, 32, 1.04], [28, -0.04, 32, 1.10],
+      [-28, -0.04, 20, 0.94], [28, -0.04, 20, 0.98],
+    ];
+    const pTrees = createClusteredTreeGroup(parkTreePts, { name: 'peoplespark_trees', seed: 521, noAO: false, receiveShadow: true });
+    if (pTrees) peoplesparkPad.add(pTrees);
+  }
   const syncPeoplesparkPad = () => {
     peoplesparkPadY = computePeoplesparkPadY();
     peoplesparkPad.position.set(peoplesparkPadSpec.cx, peoplesparkPadY, peoplesparkPadSpec.cz);
@@ -231,19 +253,19 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   busterminalPad.name = 'busterminal_plaza_pad';
   const busBase = new THREE.Mesh(
     new THREE.BoxGeometry(108, 12, 92),
-    new THREE.MeshStandardMaterial({ color: 0x676a6e, roughness: 0.92 })
+    padMat('asphalt', 0x676a6e, 0.92)
   );
   busBase.position.set(0, -6.02, 0);
   busBase.receiveShadow = true;
   const busApron = new THREE.Mesh(
     new THREE.BoxGeometry(98, 0.08, 52),
-    new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.9 })
+    padMat('asphalt', 0x55585c, 0.9)
   );
   busApron.position.set(0, -0.02, 14);
   busApron.receiveShadow = true;
   const busPlatform = new THREE.Mesh(
     new THREE.BoxGeometry(92, 0.14, 34),
-    new THREE.MeshStandardMaterial({ color: 0xc9c3b8, roughness: 0.88 })
+    padMat('granite', 0xc9c3b8, 0.88)
   );
   busPlatform.position.set(0, 0.02, -22);
   busPlatform.receiveShadow = true;

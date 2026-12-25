@@ -10,6 +10,7 @@ import { makeAnimalGroup } from '../third_party/animajs/batching.js';
 import { makeInsectView, makeSurface, TAU } from '../third_party/animajs/frame.js';
 import { makeBird } from '../third_party/animajs/birds.js';
 import { makeTwilight } from '../third_party/animajs/twilight.js';
+import { loadGLBCached } from '../core/json_cache.js';
 
 const PACKS = [
   'animals-streets-far.glb',
@@ -260,11 +261,7 @@ export function initWildlife({ scene, groundAt, surfaceAt = null, waterY = SALTL
   }
 
   Promise.allSettled(
-    PACKS.map((file) =>
-      new Promise((resolve, reject) => {
-        loader.load(`${publicRoot}models/wildlife/${file}`, resolve, undefined, reject);
-      })
-    )
+    PACKS.map((file) => loadGLBCached(loader, `${publicRoot}models/wildlife/${file}`, { cache: false, retries: 2 }))
   ).then((results) => {
     if (disposed) return;
     let okPacks = 0;

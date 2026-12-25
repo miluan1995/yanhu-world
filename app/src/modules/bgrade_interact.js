@@ -10,7 +10,7 @@
 //   - cell.vt : veh_taxi_qinev_b_grade.glb (enterable & static slope-tilted fleet)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { fetchJSONCached } from '../core/json_cache.js';
+import { fetchJSONCached, loadGLBCached } from '../core/json_cache.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sampleFootprintMinY, computeSlopePose } from './terrain_snap.js';
@@ -340,40 +340,35 @@ export function initBGradeInteract({
   function loadProto(relPath) {
     if (protoCache.has(relPath)) return Promise.resolve(protoCache.get(relPath));
     if (protoPending.has(relPath)) return protoPending.get(relPath);
-    const p = new Promise((resolve) => {
-      loader.load(
-        modelBase + relPath,
-        (gltf) => {
-          gltf.scene.updateMatrixWorld(true);
-          const batchRes = batchFurnitureProto(relPath, gltf.scene, { enabled: _bgOptOn });
-          if (!batchRes.skipped) {
-            protoBatchStats[relPath] = batchRes;
-            if (typeof window !== 'undefined') window.__bgradeBatchStats = { ...protoBatchStats };
-          }
-          gltf.scene.updateMatrixWorld(true);
-          const box = new THREE.Box3().setFromObject(gltf.scene);
-          const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
-          const sz = new THREE.Vector3();
-          box.getSize(sz);
-          const entry = {
-            scene: gltf.scene,
-            minY,
-            sizeX: Number.isFinite(sz.x) && sz.x > 0 ? sz.x : 1,
-            sizeY: Number.isFinite(sz.y) && sz.y > 0 ? sz.y : 1,
-            sizeZ: Number.isFinite(sz.z) && sz.z > 0 ? sz.z : 1,
-          };
-          protoCache.set(relPath, entry);
-          protoPending.delete(relPath);
-          resolve(entry);
-        },
-        undefined,
-        (err) => {
-          console.warn('bgrade proto failed', relPath, err);
-          protoPending.delete(relPath);
-          resolve(null);
+    const p = loadGLBCached(loader, modelBase + relPath, { cache: false, retries: 2 })
+      .then((gltf) => {
+        gltf.scene.updateMatrixWorld(true);
+        const batchRes = batchFurnitureProto(relPath, gltf.scene, { enabled: _bgOptOn });
+        if (!batchRes.skipped) {
+          protoBatchStats[relPath] = batchRes;
+          if (typeof window !== 'undefined') window.__bgradeBatchStats = { ...protoBatchStats };
         }
-      );
-    });
+        gltf.scene.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(gltf.scene);
+        const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+        const sz = new THREE.Vector3();
+        box.getSize(sz);
+        const entry = {
+          scene: gltf.scene,
+          minY,
+          sizeX: Number.isFinite(sz.x) && sz.x > 0 ? sz.x : 1,
+          sizeY: Number.isFinite(sz.y) && sz.y > 0 ? sz.y : 1,
+          sizeZ: Number.isFinite(sz.z) && sz.z > 0 ? sz.z : 1,
+        };
+        protoCache.set(relPath, entry);
+        protoPending.delete(relPath);
+        return entry;
+      })
+      .catch((err) => {
+        console.warn('bgrade proto failed', relPath, err);
+        protoPending.delete(relPath);
+        return null;
+      });
     protoPending.set(relPath, p);
     return p;
   }

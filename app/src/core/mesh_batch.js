@@ -22,7 +22,20 @@ function harmonizeGeometries(geos, THREE) {
     if (g !== src) src.dispose();
     // Drop non-common attributes & ensure consistent Float32/BufferAttribute layout
     for (const k of Object.keys(g.attributes)) {
-      if (!common.has(k)) g.deleteAttribute(k);
+      if (!common.has(k)) { g.deleteAttribute(k); continue; }
+      const at = g.attributes[k];
+      if (at && (!(at.array instanceof Float32Array) || at.isInterleavedBufferAttribute || at.normalized)) {
+        const isz = at.itemSize || 2;
+        const arr = new Float32Array(at.count * isz);
+        for (let j = 0; j < at.count; j++) {
+          const b = j * isz;
+          arr[b] = at.getX(j);
+          if (isz > 1) arr[b + 1] = at.getY(j);
+          if (isz > 2) arr[b + 2] = at.getZ(j);
+          if (isz > 3) arr[b + 3] = at.getW(j);
+        }
+        g.setAttribute(k, new THREE.BufferAttribute(arr, isz, false));
+      }
     }
     if (!common.has('normal') && g.attributes.position) {
       g.computeVertexNormals();

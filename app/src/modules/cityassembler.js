@@ -281,6 +281,29 @@ export async function init(scene, { bdata, heightAt, groundAt, camera, lighting,
   const hedgeGeo = makeHedgeGeo();
   const hedgeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   hedgeMat.userData.shared = true;
+  hedgeMat.userData.hookKey = 'ca-hedge-core-v1';
+  hedgeMat.customProgramCacheKey = () => 'ca-hedge-core-v1';
+  hedgeMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCaHW;')
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+vec4 caHp = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+caHp = instanceMatrix * caHp;
+#endif
+vCaHW = (modelMatrix * caHp).xyz;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vCaHW;
+float caHh(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(caHh(i), caHh(i + vec2(1.0, 0.0)), f.x), mix(caHh(i + vec2(0.0, 1.0)), caHh(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  float n1 = caHn(vCaHW.xz * 2.1 + vCaHW.y * 1.3);
+  float n2 = caHn(vCaHW.xz * 7.5 - vCaHW.y * 3.1);
+  float fF = 1.0 - smoothstep(0.06, 0.35, max(fwidth(vCaHW.x), fwidth(vCaHW.z)));
+  diffuseColor.rgb *= mix(0.80, 1.18, n1) * (0.92 + 0.16 * n2 * fF);
+}`);
+  };
 
   const wireMat = new THREE.LineBasicMaterial({ color: 0x26292e });
   wireMat.userData.shared = true;
