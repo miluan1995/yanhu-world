@@ -217,7 +217,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
   // LOD0/LOD1 live on layer 5 only: the main camera (and its shadow pass) sees them, the planar mirror (layer 0) reflects LOD2
   const LAYER = 5; camera.layers.enable(LAYER);
   // ---- streaming ----
-  const MAXQ = 2; let inflight = 0;
+  const MAXQ = MAP_FIX ? 4 : 2; let inflight = 0;
   const [NX0, NX1, NZ0, NZ1] = man.north || [0, 0, 0, 0], T = man.tile;
   const rd = (x0, x1, z0, z1, p) => Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1));
   const dist = (t, p) => { const x0 = t.x0, z0 = t.z0, x1 = x0 + T, z1 = z0 + T; let d;
@@ -274,8 +274,9 @@ async function build(scene, { camera, base, mats, renderer = null }) {
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
       const alt = e.obj[e.want === 0 ? 1 : 0]; if (alt && e.cur !== (e.want === 0 ? 1 : 0)) { e.cur = e.want === 0 ? 1 : 0; show(e); }
       if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want; window.__cityBusy++;   // round 7: busy until the tile is planted (was: only while the GLB fetch/parse ran → shots taken mid-load)
+        const g4p = (G4 && lod < 2 && e.t.g4 && !e.g4tex) ? g4Tile(B, e.t.g4, window.__cityStats).catch(() => null) : null;
         fetchGLB(e.t.files[lod]).then(async g => {
-          if (G4 && lod < 2 && e.t.g4 && !e.g4tex) e.g4tex = await g4Tile(B, e.t.g4, window.__cityStats).catch(() => null);
+          if (g4p && !e.g4tex) e.g4tex = await g4p;
           if (PITS_ON && lod === 0 && pitsReady()) await pitsReady();   // veg-integrate: cityassembler's pit list first (snap trees into pits)
           if (v2m && lod === 0) await v2m;   // v2map: species map + veg2 before the trees are planted
           const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s;

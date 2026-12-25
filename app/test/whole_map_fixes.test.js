@@ -103,3 +103,37 @@ test('PR #78 polish clears college bld.json overlaps, disables far GTAO, and thr
   assert.match(v10, /citySyncDelay/);
   assert.match(v10, /l2Cache\.size\s*>\s*2048/);
 });
+
+test('PR #79 calibrates saltlake linear colors, lazy-loads V10 lod0, parallelizes city g4, and enriches outer suburbs', () => {
+  const sl = read('app/src/saltlake.js');
+  assert.match(sl, /vec3 dampMud = vec3\(0\.085,\s*0\.078,\s*0\.058\)/);
+  assert.match(sl, /roughnessFactor = mix\(roughnessFactor,\s*0\.50,\s*isWetSilt \* 0\.65\)/);
+  assert.match(sl, /vec3 dampMud = vec3\(0\.095,\s*0\.088,\s*0\.068\)/);
+  assert.match(sl, /function inPoly\(/);
+  assert.doesNotMatch(sl, /const inPoly\s*=/);
+  assert.match(sl, /Hs\[k\]\s*=\s*capY/);
+  assert.match(sl, /it\.name\s*=\s*'sl-island'/);
+
+  const v10 = read('app/src/modules/v10estates.js');
+  assert.match(v10, /const LOD0_LAZY_DIST = 520/);
+  assert.match(v10, /function upgradeCommunityLod0/);
+  assert.match(v10, /lazyLod0Count/);
+
+  const city = read('app/src/city.js');
+  assert.match(city, /const MAXQ = MAP_FIX \? 4 : 2/);
+  assert.match(city, /const g4p =/);
+
+  const ring = read('app/src/ring.js');
+  assert.doesNotMatch(ring, /normalize\(cross\(dFdx/);
+  assert.match(ring, /hookKey\s*=\s*'ring-bld-c8'/);
+  assert.match(ring, /ring-ground-far-mf1/);
+  assert.match(ring, /ring-trees/);
+
+  const xz = read('app/src/xiezhou.js');
+  assert.doesNotMatch(xz, /normalize\(cross\(dFdx/);
+  assert.match(xz, /hookKey\s*=\s*'xz-bld-c7'/);
+
+  const dist = read('app/src/district.js');
+  assert.match(dist, /dist-road-trees/);
+  assert.match(dist, /dist-traffic/);
+});

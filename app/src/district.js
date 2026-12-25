@@ -85,7 +85,108 @@ export async function init(scene, { camera, base }) {
           const nx_ = -(bz - az) / L * w, nz_ = (bx - ax) / L * w, ya = hAt(ax, az) + 0.8, yb = hAt(bx, bz) + 0.8;
           acc.quad([ax + nx_, ya, az + nz_], [bx + nx_, yb, bz + nz_], [bx - nx_, yb, bz - nz_], [ax - nx_, ya, az - nz_], c); } }
       const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-      m.name = 'dist-roads'; m.castShadow = m.receiveShadow = false; scene.add(m); window.__yhRegister?.(m); }
+      m.name = 'dist-roads'; m.castShadow = m.receiveShadow = false; scene.add(m); window.__yhRegister?.(m);
+      if (MAP_FIX) {
+        const focusPts = [[-6167.9, -12155.7, 135], [-1219.0, -9369.0, 95], [4148.0, -11333.0, 98]];
+        const inFocus = (x, z) => focusPts.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 4200);
+        const inExcl = (x, z) => focusPts.some(([fx, fz, fr]) => Math.hypot(x - fx, z - fz) < fr);
+        const tPts = [], tracks = [];
+        let ds = 7717;
+        const drnd = () => ((ds = (ds * 16807) % 2147483647) / 2147483647);
+        for (const r of rd.roads) {
+          if (!['motorway', 'trunk', 'primary', 'secondary', 'tertiary'].includes(r.c)) continue;
+          const q = r.p;
+          if (!q || q.length < 4) continue;
+          let rLen = 0;
+          const segs = [];
+          for (let k = 0; k + 3 < q.length; k += 2) {
+            const ax = q[k], az = q[k + 1], bx = q[k + 2], bz = q[k + 3], L = Math.hypot(bx - ax, bz - az);
+            if (L < 2) continue;
+            segs.push([ax, az, bx, bz, L, rLen]);
+            rLen += L;
+          }
+          if (['primary', 'secondary', 'motorway', 'trunk'].includes(r.c) && rLen > 420 && q[1] > -16000 && tracks.length < 24) {
+            tracks.push({ segs, len: rLen, w: r.w || 12 });
+          }
+          if (tPts.length >= 280) continue;
+          const off = (r.w || 10) * 0.5 + 5.5;
+          for (const [ax, az, bx, bz, L] of segs) {
+            if (!inFocus((ax + bx) * 0.5, (az + bz) * 0.5)) continue;
+            const nx_ = -(bz - az) / L, nz_ = (bx - ax) / L;
+            for (let d = 18; d < L && tPts.length < 280; d += 36 + drnd() * 18) {
+              const s = drnd() < 0.5 ? -1 : 1;
+              const wx = ax + ((bx - ax) * d) / L + nx_ * s * off;
+              const wz = az + ((bz - az) * d) / L + nz_ * s * off;
+              if (inExcl(wx, wz)) continue;
+              tPts.push([wx, hAt(wx, wz), wz, 0.85 + drnd() * 0.65]);
+            }
+          }
+        }
+        if (tPts.length) {
+          const tGrp = new THREE.Group(); tGrp.name = 'dist-road-trees';
+          const trkG = new THREE.CylinderGeometry(0.24, 0.34, 3.8, 5); trkG.translate(0, 1.9, 0);
+          const crwG = new THREE.DodecahedronGeometry(3.4, 0); crwG.scale(1.05, 0.82, 1.05); crwG.translate(0, 5.2, 0);
+          const trkM = new THREE.InstancedMesh(trkG, new THREE.MeshStandardMaterial({ color: 0x5c4c3b, roughness: 0.94 }), tPts.length);
+          const crwM = new THREE.InstancedMesh(crwG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), tPts.length);
+          const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
+          const tones = [0x4c5f3f, 0x5a6b45, 0x45583a, 0x64724b];
+          tPts.forEach(([wx, wy, wz, sc], i) => {
+            Q4.setFromAxisAngle(YAX, drnd() * Math.PI * 2);
+            S3.set(sc, sc * (0.9 + drnd() * 0.25), sc);
+            P3.set(wx, wy - 0.15, wz);
+            M4.compose(P3, Q4, S3);
+            trkM.setMatrixAt(i, M4); crwM.setMatrixAt(i, M4);
+            crwM.setColorAt(i, C3.setHex(tones[i % tones.length]));
+          });
+          trkM.instanceMatrix.needsUpdate = true; crwM.instanceMatrix.needsUpdate = true;
+          if (crwM.instanceColor) crwM.instanceColor.needsUpdate = true;
+          trkM.userData.noAO = crwM.userData.noAO = true;
+          trkM.castShadow = crwM.castShadow = false;
+          tGrp.add(trkM, crwM); scene.add(tGrp); window.__yhRegister?.(tGrp);
+        }
+        if (tracks.length) {
+          const cars = [];
+          for (let i = 0; i < 48; i++) {
+            const tr = tracks[i % tracks.length];
+            const dir = i % 2 === 0 ? 1 : -1;
+            cars.push({ tr, dir, s: drnd() * tr.len, v: 11 + drnd() * 8 });
+          }
+          const cGrp = new THREE.Group(); cGrp.name = 'dist-traffic';
+          const bodyG = new THREE.BoxGeometry(1.9, 0.85, 4.3); bodyG.translate(0, 0.65, 0);
+          const cabG = new THREE.BoxGeometry(1.65, 0.62, 2.1); cabG.translate(0, 1.32, -0.2);
+          const bodies = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.35 }), cars.length);
+          const cabs = new THREE.InstancedMesh(cabG, new THREE.MeshStandardMaterial({ color: 0x262e36, roughness: 0.25, metalness: 0.65 }), cars.length);
+          const carCols = [0xd8dad6, 0x2d3238, 0x8e9296, 0x6e2824, 0x2c4868, 0xc8c0ae];
+          const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(1, 1, 1), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
+          const updateCars = (dt) => {
+            for (let i = 0; i < cars.length; i++) {
+              const car = cars[i];
+              car.s = (car.s + car.dir * car.v * dt + car.tr.len) % car.tr.len;
+              const segs = car.tr.segs;
+              let sg = segs[segs.length - 1];
+              for (let j = 0; j < segs.length; j++) { if (car.s <= segs[j][5] + segs[j][4]) { sg = segs[j]; break; } }
+              const t = Math.max(0, Math.min(1, (car.s - sg[5]) / sg[4]));
+              const dx = sg[2] - sg[0], dz = sg[3] - sg[1], nx_ = -dz / sg[4], nz_ = dx / sg[4];
+              const laneOff = car.dir * Math.min(3.5, car.tr.w * 0.22);
+              const wx = sg[0] + dx * t + nx_ * laneOff, wz = sg[1] + dz * t + nz_ * laneOff;
+              const yaw = Math.atan2(dx * car.dir, dz * car.dir);
+              P3.set(wx, hAt(wx, wz) + 0.82, wz);
+              Q4.setFromAxisAngle(YAX, yaw);
+              M4.compose(P3, Q4, S3);
+              bodies.setMatrixAt(i, M4); cabs.setMatrixAt(i, M4);
+              if (dt === 0) bodies.setColorAt(i, C3.setHex(carCols[i % carCols.length]));
+            }
+            bodies.instanceMatrix.needsUpdate = true; cabs.instanceMatrix.needsUpdate = true;
+            if (dt === 0 && bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+          };
+          updateCars(0);
+          bodies.frustumCulled = cabs.frustumCulled = false;
+          bodies.userData.noAO = cabs.userData.noAO = true;
+          bodies.castShadow = cabs.castShadow = false;
+          cGrp.add(bodies, cabs); scene.add(cGrp); window.__yhRegister?.(cGrp);
+          setInterval(() => { if (camera.position.z < -3000) updateCars(0.05); }, 50);
+        }
+      } }
     console.log('district: north block', nx + '×' + nz, 'verts', nv, 'tris', I.length / 3);
     // near-only: footprints + landmarks, when the camera comes within lmR of the block's south strip / a landmark
     const near = { b: 0, a: 0, s: 0 }, R = ix.lmR || 3000;
