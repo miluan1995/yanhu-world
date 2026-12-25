@@ -156,4 +156,12 @@
   - **本地 RTX 2060 SUPER 实拍验证通过**（`totalErr=0, totalFail=0`）：零缓存冷启动 `41.61 MB (251r) -> 40.52 MB (248r)`（`interactive=28.35 s`, `dupes=0`, `lazyLod0Skipped=3`, `total=2840, lod0=0, lod1=230`）；彩虹门 `48.81 FPS`（横梁与双管拉杆齐平）；关帝庙夜景重拍 `88.38 FPS`（`hasCenserFx=true, hasIncense=true, incenseCount=24`）。
 - **v1.1 里程碑收口（PR #68–#83）与 v1.2 路线图**：
   - **v1.1 已闭环**：主线已完成全城总规划默认开启、53 个 V10 小区保窗压缩与远距免 `lod0`、16 件 S5 模块化时代楼宇与按距懒加载、16 处地标昼夜全亮、关帝庙牌匾/红灯笼/香炉香烟夜景、全图 P0 黑屏/学院卡死/盐湖 `inPoly` 修复、`tex/city` 9 张 PNG→WebP 瘦身（`-78.5%`）、`ground.jpg` 瘦身（`-74.2%`）、5 处写实 M2 枝叶团替换、彩虹门镂空拉杆与盐湖岸石/芦苇/环岛护栏、以及桌面端+夜间 4 点+手机竖屏全套实机验收（`totalErr=0, totalFail=0`）。线上 0 缓存冷启动体积从基线 `52.26 MB` 持续压降至 `28.19 MB`（PR #82 线上实测），本次 S5 `lod0` 懒加载完成后向 `< 25 MB` 冲刺。
-  - **v1.2 规划（3 项高收益方向）**：① 远郊乡镇/村庄街景与外围主干道细节深化（路灯、招牌、村口标识与院落围墙）；② 盐湖近景岸线质感与全城动态交通/行人生态扩容；③ GLB 资产进一步分包/量化压缩与首屏调度优化，目标线上冷启动稳定进入 `< 20 MB`。
+  - **v1.2 规划（3 项高收益方向）**：① 远郊乡镇/村庄与主干道街景细节深化；② 盐湖近景岸线质感与全城动态交通/行人生态扩容；③ GLB 资产进一步分包/量化压缩与首屏调度优化。
+- **PR #84（已合并 `main @ f7ce676d`，Pages Run `51761237819`）**：
+  - **全量 503 自动重试补齐**：`mobility_npc.js`、`bgrade_interact.js`、`glbkit.js`、`parkveg.js`、`s4highrises.js`、`veg2.js`、`wildlife.js`、`landmarks.js` 全部接入 `loadGLBCached(..., { cache: false, retries: 2 })`。
+  - **首屏大幅瘦身**：线上零缓存冷启动 `27.02 MB (263r) -> 23.85 MB (254r)`（`-3.17 MB / -9r`, `dupes=0`, `s5.lazyLod0Skipped=7`, `totalErr=0, totalFail=0`）；本地 `40.52 MB -> 36.11 MB`（`-4.41 MB`）。
+  - **全城统一质感与 Bug 根治**：新增 `suburb_materials.js` 接入医院/人民公园/汽车站地坪（补种 34 株 M2 乔木）、外环/北郊/解州道路与建筑（使用 `vSbN` 顶点法线根治 13.5 km 窗格横纹噪点，暖琥珀色夜窗 ~26% 亮灯）、舜帝陵 `ageMasonry`、`cityassembler` `ca-hedge-core-v1`；修复 `mesh_batch.js` 合并前量化 `uv` 升 `Float32Array` 消除汽车站 4 条控制台报错。人民公园线上 `39.99 FPS`、北郊夜间 `75.81 FPS`。
+- **PR #85（当前分支 `feat/pr85-suburb-streetscape-coldstart22`）**：
+  - **远郊乡镇与主干道街景模块**：新增纯实例化 `suburb_streetscape.js`（单臂乡镇路灯+夜间暖光池、晋南灰砖院墙、8 类中文乡镇商铺招牌图集、双立柱中文片区入口龙门标识牌），接入 `district.js`（`dist-streetscape`，含运城学院/北站/空港 3 处入口牌）、`xiezhou.js`（`xz-streetscape`，含「解州镇 · 关帝庙」牌）、`ring.js`（`ring-streetscape`）。
+  - **人民公园绿化补密**：`peoplespark_trees` 扩至 32 株并新增 `peoplespark_hedges` 环绕绿篱遮挡裸坡背景。
+  - **首屏冲刺 `< 22 MB`**：`wave1_hero_buildings.js` 收窄 `coreRadius=180 / streamRadius=260` 且核心批次 `needLod1: !coldOpt`。

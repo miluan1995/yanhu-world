@@ -214,8 +214,8 @@ test('PR #81 retries transient GLB 503s, fixes Rainbow Arch tie plates, adds sho
   assert.match(sl, /sl-island-rail/);
 
   const hero = read('app/src/modules/wave1_hero_buildings.js');
-  assert.match(hero, /coreRadius:\s*coldOpt\s*\?\s*240\s*:\s*1100/);
-  assert.match(hero, /streamRadius:\s*coldOpt\s*\?\s*380\s*:\s*2400/);
+  assert.match(hero, /coreRadius:\s*coldOpt\s*\?\s*180\s*:\s*1100/);
+  assert.match(hero, /streamRadius:\s*coldOpt\s*\?\s*260\s*:\s*2400/);
 
   const groundSz = fs.statSync(path.join(ROOT, 'app/public/data/ground.jpg')).size;
   assert.ok(groundSz < 700_000, `ground.jpg should be < 700 KB, got ${groundSz}`);
@@ -274,4 +274,19 @@ test('PR #84 wires 503 retry to 8 more GLB loaders, trims cold-start, and unifie
 
   const ca = read('app/src/modules/cityassembler.js');
   assert.match(ca, /ca-hedge-core-v1/);
+});
+
+test('PR #85 adds suburban streetscape kit, wires district/xiezhou/ring portals & signs, and thickens People Park hedges', () => {
+  const ss = read('app/src/modules/suburb_streetscape.js');
+  assert.match(ss, /export function buildSuburbStreetscape/);
+  assert.match(ss, /suburb-lamps-pole/);
+  assert.match(ss, /suburb-walls/);
+  assert.match(ss, /suburb-signs/);
+  assert.match(ss, /suburb-portals/);
+
+  assert.match(read('app/src/district.js'), /dist-streetscape/);
+  assert.match(read('app/src/xiezhou.js'), /xz-streetscape/);
+  assert.match(read('app/src/ring.js'), /ring-streetscape/);
+  assert.match(read('app/src/core/forecourt_pads.js'), /peoplespark_hedges/);
+  assert.match(read('app/src/modules/wave1_hero_buildings.js'), /needLod1:\s*!coldOpt/);
 });

@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
+import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
@@ -111,7 +112,28 @@ async function initOnce(scene, { camera, base }) {
         const tr = THREE.ShapeUtils.triangulateShape(pts.map(q => new THREE.Vector2(q[0], -q[1])), []), rc = h < 4.5 ? tileC : roofC;
         for (const [i0, i1, i2] of tr) acc.tri([pts[i0][0], y1, pts[i0][1]], [pts[i1][0], y1, pts[i1][1]], [pts[i2][0], y1, pts[i2][1]], rc); });
       if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), buildingMat()); m.castShadow = m.receiveShadow = false; m.name = 'ring-bld'; if (MAP_FIX) m.userData.noAO = true; root.add(m); } }
-    if (MAP_FIX && d.roads?.length) addRingVillageTrees(root, d, hAt, E);
+    if (MAP_FIX && d.roads?.length) {
+      addRingVillageTrees(root, d, hAt, E);
+      const liftR = p.kind === 'far' ? 0.4 : 1.2;
+      const normRingRoads = d.roads
+        .filter((rd) => rd.c !== 'rail' && Array.isArray(rd.p) && rd.p.length >= 6)
+        .map((rd) => {
+          const pts = [];
+          for (let k = 0; k + 2 < rd.p.length; k += 3) pts.push([rd.p[k] + E.x0, rd.p[k + 2] + E.z0]);
+          return { c: rd.c || 'secondary', w: rd.w || 7, p: pts };
+        });
+      const ringSS = hAt ? buildSuburbStreetscape({
+        roads: normRingRoads,
+        heightAt: (wx, wz) => hAt(wx, wz) + liftR,
+        name: 'ring-streetscape',
+        maxLamps: 36,
+        maxWalls: 28,
+        maxSigns: 18,
+        lampPools: false,
+        seed: Math.abs(Math.round(E.x0 + E.z0 * 3)) + 8533,
+      }) : null;
+      if (ringSS) root.add(ringSS);
+    }
     root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     scene.add(root); window.__yhRegister?.(root);
     console.log('ring:', p.file, p.kind, 'buildings', d.b.length, 'roads', d.roads.length);
