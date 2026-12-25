@@ -174,6 +174,14 @@ const S5_MAP_FIX = (() => {
   }
 })();
 
+const S5_LAZY_LOD0 = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('coldopt') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
+
 function attachS5NightWindows(mat, uS5Night) {
   if (!mat || mat.userData?.s5NightHooked) return;
   mat.userData.s5NightHooked = true;
@@ -298,9 +306,11 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
       return null;
     });
 
-  const stats = { total: placements.length, lod0: 0, lod1: 0, byArch: {}, ready: false };
+  const stats = { total: placements.length, lod0: 0, lod1: 0, lazyLod0Skipped: 0, byArch: {}, ready: false };
   if (typeof window !== 'undefined') window.__s5Stats = stats;
 
+  const initX = Number.isFinite(camera?.position?.x) ? camera.position.x : 0;
+  const initZ = Number.isFinite(camera?.position?.z) ? camera.position.z : 0;
   const uS5Night = { value: (typeof window !== 'undefined' && Number.isFinite(window.__yhNight)) ? Math.max(0, Math.min(1, window.__yhNight)) : 0 };
   const pools = [];
   const entries = [...byArch.entries()];
@@ -308,19 +318,19 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
     const spec = S5_ARCHETYPES[arch];
     if (!spec) return;
     stats.byArch[arch] = list.length;
-    const [p0, p1] = await Promise.all([loadOne(spec.lod0), loadOne(spec.lod1)]);
+    const needLod0Now = !S5_LAZY_LOD0 || list.some((it) => Math.hypot(it.cx - initX, it.cz - initZ) <= LOD0_DIST + 40);
+    let p0 = null;
+    let p1 = null;
+    if (needLod0Now) {
+      [p0, p1] = await Promise.all([loadOne(spec.lod0), loadOne(spec.lod1)]);
+    } else {
+      p1 = await loadOne(spec.lod1);
+      if (p1) stats.lazyLod0Skipped++;
+      else p0 = await loadOne(spec.lod0);
+    }
     if (!p0 && !p1) return;
-    const proto0 = p0 || p1;
     const proto1 = p1 || p0;
-    attachS5NightWindows(proto0.mat, uS5Night);
     attachS5NightWindows(proto1.mat, uS5Night);
-    const im0 = new THREE.InstancedMesh(proto0.geo, proto0.mat, list.length);
-    im0.name = `s5_${arch}_lod0`;
-    im0.castShadow = true;
-    im0.receiveShadow = true;
-    im0.frustumCulled = false;
-    im0.count = 0;
-
     const im1 = new THREE.InstancedMesh(proto1.geo, proto1.mat, list.length);
     im1.name = `s5_${arch}_lod1`;
     im1.castShadow = false;
@@ -328,8 +338,29 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
     im1.frustumCulled = false;
     im1.count = 0;
 
-    root.add(im0, im1);
-    pools.push({ arch, list, im0, im1 });
+    let im0 = null;
+    if (p0) {
+      attachS5NightWindows(p0.mat, uS5Night);
+      im0 = new THREE.InstancedMesh(p0.geo, p0.mat, list.length);
+      im0.name = `s5_${arch}_lod0`;
+      im0.castShadow = true;
+      im0.receiveShadow = true;
+      im0.frustumCulled = false;
+      im0.count = 0;
+      root.add(im0);
+    }
+
+    root.add(im1);
+    pools.push({
+      arch,
+      spec,
+      list,
+      im0,
+      im1,
+      hasLod0: !!im0,
+      lod0Loading: false,
+      lod0Failed: false,
+    });
   }));
 
   lighting?.register?.(root);
@@ -346,6 +377,33 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
   let lastCamX = 1e9, lastCamZ = 1e9, lastQuat = new THREE.Quaternion();
   let lastNight = uS5Night.value;
   let dirty = true;
+  let disposed = false;
+
+  const ensurePoolLod0 = (pool) => {
+    if (!pool || pool.im0 || pool.lod0Loading || pool.lod0Failed || disposed) return;
+    pool.lod0Loading = true;
+    loadOne(pool.spec.lod0).then((p0) => {
+      if (disposed) return;
+      if (!p0) {
+        pool.lod0Failed = true;
+        pool.lod0Loading = false;
+        return;
+      }
+      attachS5NightWindows(p0.mat, uS5Night);
+      const im0 = new THREE.InstancedMesh(p0.geo, p0.mat, pool.list.length);
+      im0.name = `s5_${pool.arch}_lod0`;
+      im0.castShadow = true;
+      im0.receiveShadow = true;
+      im0.frustumCulled = false;
+      im0.count = 0;
+      root.add(im0);
+      lighting?.register?.(im0);
+      pool.im0 = im0;
+      pool.hasLod0 = true;
+      pool.lod0Loading = false;
+      dirty = true;
+    });
+  };
 
   const repack = () => {
     dirty = false;
@@ -368,10 +426,17 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
         q.setFromAxisAngle(yAx, it.yaw);
         sclV.set(it.w, it.h, it.d);
         m.compose(posV, q, sclV);
-        if (d <= LOD0_DIST) pool.im0.setMatrixAt(c0++, m);
-        else pool.im1.setMatrixAt(c1++, m);
+        if (d <= LOD0_DIST) {
+          if (pool.im0) pool.im0.setMatrixAt(c0++, m);
+          else {
+            pool.im1.setMatrixAt(c1++, m);
+            ensurePoolLod0(pool);
+          }
+        } else {
+          pool.im1.setMatrixAt(c1++, m);
+        }
       }
-      pool.im0.count = c0; pool.im0.instanceMatrix.needsUpdate = true;
+      if (pool.im0) { pool.im0.count = c0; pool.im0.instanceMatrix.needsUpdate = true; }
       pool.im1.count = c1; pool.im1.instanceMatrix.needsUpdate = true;
       n0 += c0; n1 += c1;
     }
@@ -382,7 +447,6 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
   repack();
   stats.ready = true;
   let raf = 0;
-  let disposed = false;
   const tick = () => {
     if (disposed) return;
     const rawN = (typeof window !== 'undefined' && Number.isFinite(window.__yhNight)) ? window.__yhNight : 0;
