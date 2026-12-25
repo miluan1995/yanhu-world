@@ -32,7 +32,7 @@ const lin = (h) => new THREE.Color(h);
 // olive-grey 琉璃 (春秋楼 lit eave #7a7a60, toned to albedo) instead of the v0.20 saturated green, column red #ad5058 lit → #9a3a36
 const C = { glaze: lin('#6b7457'), ridge: lin('#b58a32'), red: lin('#9a3a36'), redWall: lin('#93463a'), brick: lin('#8a8580'),
   stone: lin('#b9b3a7'), pave: lin('#a8a296'), cap: lin('#55595a'), dark: lin('#2e2a28'), wood: lin('#6e3a26'), cypress: lin('#3c4a34'),
-  glazeB: lin('#46664a'), bronze: lin('#434c44') };
+  glazeB: lin('#46664a'), bronze: lin('#5b6254') };
 
 function kindOfColor(col) {
   if (col === C.pave) return 1;
@@ -200,7 +200,7 @@ float xzNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
 {
   float kind = floor(vXzKind + 0.5);
-  if (kind > 6.5 && kind < 7.5) metalnessFactor = 0.72;
+  if (kind > 6.5 && kind < 7.5) metalnessFactor = 0.38;
 }`);
   };
   mat.customProgramCacheKey = () => 'xz-guandi-arch-v2';
@@ -248,9 +248,21 @@ function bronzeCenser(acc, P, Y) {
   for (const s of [-1, 1]) {
     box(acc, (a, b, y) => P(a, s * 1.05 + b, y), 0.26, 0.36, Y + 1.85, Y + 2.68, C.bronze);
   }
-  roof(acc, P, 2.35, 2.35, Y + 2.48, Y + 3.05, 0.6, C.bronze, C.ridge);
-  roof(acc, P, 1.45, 1.45, Y + 3.05, Y + 3.65, 0.8, C.bronze, C.ridge);
-  box(acc, P, 0.34, 0.34, Y + 3.60, Y + 4.10, C.ridge);
+  // Proportionally stepped bronze double-eave lid (avoids hall-scale 1.9 m ridge chiwen blocks from roof())
+  const lidTier = (w0, w1, y0, y1, col) => {
+    const h0 = w0 * 0.5, h1 = w1 * 0.5;
+    const b0 = [[-h0, -h0], [h0, -h0], [h0, h0], [-h0, h0]];
+    const b1 = [[-h1, -h1], [h1, -h1], [h1, h1], [-h1, h1]];
+    for (let k = 0; k < 4; k++) {
+      const k1 = (k + 1) % 4;
+      acc.quad(P(b0[k][0], b0[k][1], y0), P(b0[k1][0], b0[k1][1], y0), P(b1[k1][0], b1[k1][1], y1), P(b1[k][0], b1[k][1], y1), col);
+    }
+    acc.quad(P(-h1, -h1, y1), P(h1, -h1, y1), P(h1, h1, y1), P(-h1, h1, y1), col);
+  };
+  lidTier(2.38, 1.56, Y + 2.48, Y + 2.94, C.bronze);
+  box(acc, P, 1.48, 1.48, Y + 2.92, Y + 3.06, C.ridge);
+  lidTier(1.76, 0.58, Y + 3.06, Y + 3.52, C.bronze);
+  box(acc, P, 0.34, 0.34, Y + 3.50, Y + 3.92, C.ridge);
 }
 
 function addImperialPathAndCourtyardProps(acc, at, F, Fx, Y, includePits = true) {
@@ -378,7 +390,24 @@ function mountGuandiPlaques(root, at, u, Y) {
   return plaqueMats;
 }
 
-function mountGuandiNightLighting(root, at, u, Y, plaqueMats = []) {
+function makeIncensePuffTex() {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(235, 224, 206, 0.72)');
+  grad.addColorStop(0.45, 'rgba(218, 206, 190, 0.34)');
+  grad.addColorStop(1, 'rgba(205, 196, 184, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function mountGuandiNightLighting(root, at, u, Y, plaqueMats = [], camera = null) {
   if (!XZ_DETAIL) return null;
   const grp = new THREE.Group();
   grp.name = 'xz-guandi-night';
@@ -493,6 +522,78 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = []) {
   lChunqiu.position.set(px2, Y + 11.5, pz2);
   grp.add(lPaifang, lChunqiu);
 
+  // Bronze censers (d=-58, d=-22) warm ember glow, firelight pool, and gentle rising incense wisps
+  const censerFx = new THREE.Group();
+  censerFx.name = 'xz-guandi-censer-fx';
+  const emberMat = new THREE.MeshStandardMaterial({
+    color: 0x4a1204,
+    emissive: new THREE.Color(0xff420a),
+    emissiveIntensity: 0,
+    roughness: 0.9,
+    metalness: 0.0,
+  });
+  const emberGeo = new THREE.BoxGeometry(2.04, 0.14, 2.04);
+  const censerLights = [];
+  const censerCenters = [];
+  const censerYaw = Math.atan2(-u[0], -u[1]);
+  for (const cd of [-58, -22]) {
+    const [cx, cz] = at(cd, 0);
+    censerCenters.push([cx, cz]);
+    const ember = new THREE.Mesh(emberGeo, emberMat);
+    ember.position.set(cx, Y + 2.46, cz);
+    ember.rotation.y = censerYaw;
+    ember.userData.noAO = true;
+    censerFx.add(ember);
+    addLampPool(cx, Y + 0.12, cz, 0, { reach: 0, h: 3.4, k: 1.45, warm: true });
+    const cl = new THREE.PointLight(0xff7824, 0, 14, 1.9);
+    cl.position.set(cx, Y + 2.55, cz);
+    censerFx.add(cl);
+    censerLights.push(cl);
+  }
+
+  const PUFF_COUNT = 24;
+  const puffTex = makeIncensePuffTex();
+  const puffMat = new THREE.MeshBasicMaterial({
+    map: puffTex || undefined,
+    color: 0xe6ddd0,
+    transparent: true,
+    opacity: 0.08,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const puffGeo = new THREE.PlaneGeometry(0.68, 0.68);
+  const incenseMesh = new THREE.InstancedMesh(puffGeo, puffMat, PUFF_COUNT);
+  incenseMesh.name = 'xz-guandi-incense';
+  incenseMesh.userData.noAO = true;
+  incenseMesh.frustumCulled = false;
+  censerFx.add(incenseMesh);
+  root.add(censerFx);
+
+  const pMat4 = new THREE.Matrix4();
+  const pPos = new THREE.Vector3();
+  const pScl = new THREE.Vector3();
+  const pQuat = new THREE.Quaternion();
+  const midX = (censerCenters[0][0] + censerCenters[1][0]) * 0.5;
+  const midZ = (censerCenters[0][1] + censerCenters[1][1]) * 0.5;
+  const updateIncense = (tSec) => {
+    for (let i = 0; i < PUFF_COUNT; i++) {
+      const [cx, cz] = censerCenters[i % 2];
+      const phase = ((tSec * 0.14) + i * (1 / 12)) % 1;
+      const swayX = Math.sin(tSec * 0.65 + i * 1.9) * (0.08 + phase * 0.36) + phase * 0.22;
+      const swayZ = Math.cos(tSec * 0.5 + i * 1.3) * (0.08 + phase * 0.28);
+      const yy = Y + 3.45 + phase * 2.8;
+      const sc = (0.35 + phase * 0.85) * Math.sin(Math.min(1, phase * 1.05) * Math.PI);
+      pPos.set(cx + swayX, yy, cz + swayZ);
+      if (camera?.quaternion) pQuat.copy(camera.quaternion);
+      else pQuat.identity();
+      pScl.setScalar(Math.max(0.05, sc));
+      pMat4.compose(pPos, pQuat, pScl);
+      incenseMesh.setMatrixAt(i, pMat4);
+    }
+    incenseMesh.instanceMatrix.needsUpdate = true;
+  };
+  updateIncense(0);
+
   let lastN = -1;
   const syncNight = (forceVal) => {
     const raw = forceVal !== undefined ? forceVal : (typeof window !== 'undefined' ? window.__yhNight : 0);
@@ -503,10 +604,19 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = []) {
     for (const pm of plaqueMats) pm.emissiveIntensity = n * 0.72;
     lPaifang.intensity = n * 68;
     lChunqiu.intensity = n * 90;
+    emberMat.emissiveIntensity = n * 1.35;
+    for (const cl of censerLights) cl.intensity = n * 12;
+    puffMat.opacity = 0.08 + n * 0.07;
   };
   syncNight();
   root.userData.syncNight = syncNight;
-  if (typeof setInterval !== 'undefined') setInterval(() => syncNight(), 250);
+  if (typeof setInterval !== 'undefined') {
+    setInterval(() => syncNight(), 250);
+    setInterval(() => {
+      if (camera?.position && Math.hypot(camera.position.x - midX, camera.position.z - midZ) > 420) return;
+      updateIncense((typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001);
+    }, 66);
+  }
   root.add(grp);
   return grp;
 }
@@ -673,7 +783,7 @@ function buildFallbackTemple(scene, renderer = null, camera = null) {
   m.castShadow = m.receiveShadow = XZ_DETAIL; m.name = 'xz-guandimiao-fallback'; root.add(m);
   if (XZ_DETAIL) {
     const plaqueMats = mountGuandiPlaques(root, at, u, Y);
-    mountGuandiNightLighting(root, at, u, Y, plaqueMats);
+    mountGuandiNightLighting(root, at, u, Y, plaqueMats, camera);
   }
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) populateGuandiGrove(root, at, Y, renderer, camera, scene);
@@ -926,7 +1036,7 @@ async function build(scene, meta, B, renderer, camera = null) {
     m.castShadow = m.receiveShadow = XZ_DETAIL; m.name = 'xz-guandimiao'; root.add(m); }
   if (XZ_DETAIL) {
     const plaqueMats = mountGuandiPlaques(root, at, u, Y);
-    mountGuandiNightLighting(root, at, u, Y, plaqueMats);
+    mountGuandiNightLighting(root, at, u, Y, plaqueMats, camera);
   }
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) await populateGuandiGrove(root, at, Y, renderer, camera, scene);

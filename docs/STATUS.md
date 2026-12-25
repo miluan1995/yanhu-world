@@ -145,8 +145,15 @@
   - **GLB 瞬时 503 自动退避重试**：`json_cache.js` 新增 `fetchArrayBufferWithRetry`（仅重试 `429/500/502/503/504`/网络抖动，`404` 立即失败）及 `cache: false` 模式避免常驻内存膨胀，接入 `s5modular.js`、`v10estates.js`、`citylandmarks.js`、`wave1_hero_buildings.js`。
   - **彩虹门连板落地与盐湖近岸生态**：`saltlake.js` 修正彩虹门两侧连板尺寸与高度（`BoxGeometry(5.0, hh, 0.42)`、`y + hh/2 + 0.35`）并拓宽红底座；新增 `sl-shore-boulders`（约 150 块岸石）与 `sl-shore-reeds`（约 320 丛芦苇/碱蓬，风吹摇曳，2 次绘制）。
   - **冷启动进一步瘦身**：`data/ground.jpg` 缩放优化至 `2048×2492` 渐进 JPEG（`2220 KB -> 573.1 KB`，`-74.2%`），`wave1_hero_buildings.js` 在 `coldOpt` 下将 `coreRadius` 收窄至 `620 m`、`streamRadius` 至 `1050 m`；线上 0 缓存冷启动 `33.30 MB -> 30.69 MB`（`18.79 s`, `dupes=0`, `totalErr=0, totalFail=0`）。
-- **PR #82（当前分支 `feat/pr82-coldstart-arch-mobile-night`）**：
-  - **首屏预算继续下压**：`wave1_hero_buildings.js` 收窄 `coreRadius=380` / `streamRadius=620`；`city.js` 新增地面出生点 `b0Cap=1.8 MB`（保留高空 `3.6 MB`）；`v10estates.js` 将 `LOD0_LAZY_DIST` 调至 `420 m`。本地 0 缓存冷启动 `44.80 MB (262r) -> 41.61 MB (251r)`，`dupes=0`。
+- **PR #82（已合并 `main @ 6b47f394`，Pages Run `51751348435`）**：
+  - **首屏预算继续下压**：`wave1_hero_buildings.js` 收窄 `coreRadius=380` / `streamRadius=620`；`city.js` 新增地面出生点 `b0Cap=1.8 MB`（保留高空 `3.6 MB`）；`v10estates.js` 将 `LOD0_LAZY_DIST` 调至 `420 m`。线上 0 缓存冷启动 `30.69 MB -> 28.19 MB`（`266` req，`dupes=0`）。
   - **彩虹门镂空双管拉杆 + 泥岛环岛护栏**：`saltlake.js` 将纯白连板升级为细双管拉杆+双横梁（`CylinderGeometry(0.18, 0.22, hh, 10)` + `BoxGeometry(4.4, 0.28, 0.32)`），并在泥岛环岛路外侧补齐钢护栏（`sl-island-rail`）与路缘芦苇/碱蓬带（上限 `460`）。
-  - **夜间 4 点 + 手机竖屏 `390×844` 双点全城巡检通过**（RTX 2060 SUPER，`totalErr=0, totalFail=0`）：钟楼夜 `38.41 FPS`、盐湖观景台夜 `26.65 FPS`、关帝庙红灯笼夜 `53.94 FPS`、运城学院夜 `69.66 FPS`、手机钟楼 `52.41 FPS`、手机盐湖观景台 `51.38 FPS`。
-- **全图真实完成度与剩余路线**：经本轮整治后，核心城区、53 个小区、16 处地标昼夜、解州走廊与盐湖东西池已全部打通且无 P0 阻塞（整体观感从整治前约 40–45% 提升至可全图畅游阶段）；后续高收益方向为远郊/村庄街景细节深化、盐湖近景岸线与动态交通生态、以及进一步压缩 GLB 资源冷启动体积。
+  - **夜间 4 点 + 手机竖屏 `390×844` 双点全城巡检通过**（RTX 2060 SUPER，`totalErr=0, totalFail=0`）：钟楼夜 `38.41 FPS`、盐湖观景台夜 `26.65 FPS`、关帝庙红灯笼夜 `53.94 FPS`、运城学院夜 `69.66 FPS`、手机钟楼 `52.41 FPS`、手机盐湖观景台 `51.38 FPS`（线上 `52.1 FPS`）。
+- **PR #83（当前分支 `feat/pr83-s5-lazy-censer-v11` · v1.1 里程碑收口）**：
+  - **S5 模块化 `lod0.glb` 按距懒加载**：`s5modular.js` 新增 `S5_LAZY_LOD0`（默认开，`?coldopt=0` 可回退），出生点周围 `LOD0_DIST + 40 m`（`180 m`）内无该户型实例时仅加载轻量 `lod1.glb`；靠近 `140 m` 内由 `ensurePoolLod0(pool)` 无缝按需升级 `lod0.glb` 并注册光照，同时暴露 `window.__s5Stats.lazyLod0Skipped`。
+  - **彩虹门横梁端头收齐**：`saltlake.js` 将双管拉杆横梁由 `BoxGeometry(4.4, 0.28, 0.32)` 精准裁至 `BoxGeometry(4.0, 0.24, 0.26)`，端头与两根竖管中心（`off=0.5 / 4.5`）齐平，消除探出毛边。
+  - **关帝庙青铜香炉夜间炉火与袅袅香烟**：`xiezhou.js` 在 `mountGuandiNightLighting` 中为中轴两尊青铜香炉（`d = -58` / `-22`）挂载 `xz-guandi-censer-fx` 组（暖橘红炉口炭火缝、地面暖光池、`PointLight(0xff7824, n*12, 14, 1.9)`）与 `xz-guandi-incense`（24 片径向渐变半透烟团，15 Hz 仅在相机距炉中点 `<=420 m` 时轻柔飘升）；同时将 `bronzeCenser` 炉盖改为台阶式双檐 `lidTier`（移除误复用大殿 `roof()` 产生的 1.9 m 大殿级鸱吻巨块，完整露出「气肃千秋」牌匾），并将青铜 `metalnessFactor` 调至 `0.38`（`#5b6254`）。
+  - **本地 RTX 2060 SUPER 实拍验证通过**（`totalErr=0, totalFail=0`）：零缓存冷启动 `41.61 MB (251r) -> 40.52 MB (248r)`（`interactive=28.35 s`, `dupes=0`, `lazyLod0Skipped=3`, `total=2840, lod0=0, lod1=230`）；彩虹门 `48.81 FPS`（横梁与双管拉杆齐平）；关帝庙夜景重拍 `88.38 FPS`（`hasCenserFx=true, hasIncense=true, incenseCount=24`）。
+- **v1.1 里程碑收口（PR #68–#83）与 v1.2 路线图**：
+  - **v1.1 已闭环**：主线已完成全城总规划默认开启、53 个 V10 小区保窗压缩与远距免 `lod0`、16 件 S5 模块化时代楼宇与按距懒加载、16 处地标昼夜全亮、关帝庙牌匾/红灯笼/香炉香烟夜景、全图 P0 黑屏/学院卡死/盐湖 `inPoly` 修复、`tex/city` 9 张 PNG→WebP 瘦身（`-78.5%`）、`ground.jpg` 瘦身（`-74.2%`）、5 处写实 M2 枝叶团替换、彩虹门镂空拉杆与盐湖岸石/芦苇/环岛护栏、以及桌面端+夜间 4 点+手机竖屏全套实机验收（`totalErr=0, totalFail=0`）。线上 0 缓存冷启动体积从基线 `52.26 MB` 持续压降至 `28.19 MB`（PR #82 线上实测），本次 S5 `lod0` 懒加载完成后向 `< 25 MB` 冲刺。
+  - **v1.2 规划（3 项高收益方向）**：① 远郊乡镇/村庄街景与外围主干道细节深化（路灯、招牌、村口标识与院落围墙）；② 盐湖近景岸线质感与全城动态交通/行人生态扩容；③ GLB 资产进一步分包/量化压缩与首屏调度优化，目标线上冷启动稳定进入 `< 20 MB`。

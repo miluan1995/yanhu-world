@@ -205,7 +205,7 @@ test('PR #81 retries transient GLB 503s, fixes Rainbow Arch tie plates, adds sho
   }
 
   const sl = read('app/src/saltlake.js');
-  assert.match(sl, /BoxGeometry\(4\.4,\s*0\.28,\s*0\.32\)/);
+  assert.match(sl, /BoxGeometry\(4\.0,\s*0\.24,\s*0\.26\)/);
   assert.match(sl, /CylinderGeometry\(0\.18,\s*0\.22,\s*hh,\s*10\)/);
   assert.match(sl, /sl-shore-boulders/);
   assert.match(sl, /sl-shore-reeds/);
@@ -217,4 +217,19 @@ test('PR #81 retries transient GLB 503s, fixes Rainbow Arch tie plates, adds sho
 
   const groundSz = fs.statSync(path.join(ROOT, 'app/public/data/ground.jpg')).size;
   assert.ok(groundSz < 700_000, `ground.jpg should be < 700 KB, got ${groundSz}`);
+});
+
+test('PR #83 lazy-loads S5 lod0 GLBs, trims Rainbow Arch beams, and adds Guandi bronze censer night glow & incense', () => {
+  const s5 = read('app/src/modules/s5modular.js');
+  assert.match(s5, /const S5_LAZY_LOD0 =/);
+  assert.match(s5, /ensurePoolLod0/);
+  assert.match(s5, /lazyLod0Skipped/);
+
+  const sl = read('app/src/saltlake.js');
+  assert.match(sl, /BoxGeometry\(4\.0,\s*0\.24,\s*0\.26\)/);
+
+  const xz = read('app/src/xiezhou.js');
+  assert.match(xz, /xz-guandi-censer-fx/);
+  assert.match(xz, /xz-guandi-incense/);
+  assert.match(xz, /mountGuandiNightLighting\(root,\s*at,\s*u,\s*Y,\s*plaqueMats,\s*camera\)/);
 });

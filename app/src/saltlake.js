@@ -2358,7 +2358,7 @@ async function build(scene, ctx) {
             const sn = st.toNonIndexed(); sn.deleteAttribute('uv'); geos.push(sn);
           }
           for (const yf of [0.45, 0.88]) {
-            const cb = new THREE.BoxGeometry(4.4, 0.28, 0.32);
+            const cb = new THREE.BoxGeometry(4.0, 0.24, 0.26);
             cb.rotateY(yaw);
             cb.translate(A.x + ax * s2 + ux * 2.5, y + hh * yf + 0.35, A.z + az * s2 + uz * 2.5);
             const cn = cb.toNonIndexed(); cn.deleteAttribute('uv'); geos.push(cn);
