@@ -153,4 +153,16 @@ test('PR #80 converts all app/public/tex/city textures to WebP with zero remaini
   for (const rel of srcFiles) {
     assert.doesNotMatch(read(rel), /tex\/city\/[^'"`]*\.png|_1024_(?:ai|v1)\.png/, `${rel} still references a PNG in tex/city`);
   }
+
+  assert.match(read('app/src/modules/vegetation.js'), /export function createClusteredTreeGroup/);
+  for (const rel of [
+    'app/src/core/forecourt_pads.js',
+    'app/src/saltlake.js',
+    'app/src/xiezhou.js',
+    'app/src/ring.js',
+    'app/src/district.js',
+  ]) {
+    assert.match(read(rel), /createClusteredTreeGroup/, `${rel} should use createClusteredTreeGroup`);
+    assert.doesNotMatch(read(rel), /DodecahedronGeometry/, `${rel} still uses faceted DodecahedronGeometry for trees`);
+  }
 });

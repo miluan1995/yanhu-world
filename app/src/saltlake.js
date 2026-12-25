@@ -17,7 +17,7 @@ import { SKY2, S2, S2K, S2_PRE, S2_POST } from './skylut.js';   // sky-1: LUT ae
 import { WIND, CUSH, CU_P, FROZEN, TREESWAY, CUSHADOW, simTime } from './wind.js';   // cloud-1: live wind, frozen review clock, cloud drift + shadows
 import { vflag } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on)
 import { FT_NEAR, bakeImpostor, ditherNear, ditherFar, attachPool, ungate } from './modules/fartree.js';   // veg-kit-1: ?slimp=1 near pool + baked impostor (default off)
-import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway } from './modules/vegetation.js';   // module kit M2
+import { M2, treeTrunk, leafCrownLobed, barkDetail, tuftTexture, cardFade, tuftColor, windSway, createClusteredTreeGroup } from './modules/vegetation.js';   // module kit M2
 import { M1, kerbJointGLSL, marksGLSL, marksPlaceGLSL, RD2, rd2Material, rd2DetailGLSL, rd2AggGLSL, rd2HeadGLSL, rd2NormalGLSL, RD3, RD3U, rd3Wetness, rd3HeadGLSL, rd3SurfaceGLSL, rd3MarksGLSL, rd3RoughGLSL, rd3NormalGLSL } from './modules/road.js';   // road-1: ?rd2=1 asphalt   // module kit M1
 import { RD5 as RD5Q, makeRd5Tile, rd5HeadGLSL, rd5SurfaceGLSL, rd5RoughGLSL } from './modules/roadtile.js';   // det-road-1b: ?rd5=1 asphalt tile (default off)
 import { FurnKit, polyFrame, wallProfile } from './modules/furniture.js';
@@ -2172,29 +2172,11 @@ async function build(scene, ctx) {
         }
       }
       if (iVegPts.length) {
-        const iVeg = new THREE.Group();
-        iVeg.name = 'sl-island-veg';
-        const trkG = new THREE.CylinderGeometry(0.22, 0.30, 2.8, 5); trkG.translate(0, 1.4, 0);
-        const crwG = new THREE.DodecahedronGeometry(3.4, 0); crwG.scale(1.15, 0.72, 1.15); crwG.translate(0, 3.8, 0);
-        const trkM = new THREE.InstancedMesh(trkG, new THREE.MeshStandardMaterial({ color: 0x5d4f3d, roughness: 0.94 }), iVegPts.length);
-        const crwM = new THREE.InstancedMesh(crwG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), iVegPts.length);
-        const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
-        const tones = [0x4c5e3f, 0x5a6846, 0x435339, 0x646f4c];
-        iVegPts.forEach(([x, yy, z, sc], idx) => {
-          Q4.setFromAxisAngle(YAX, ivRnd() * Math.PI * 2);
-          S3.set(sc, sc * (0.75 + ivRnd() * 0.4), sc);
-          P3.set(x, yy - 0.1, z);
-          M4.compose(P3, Q4, S3);
-          trkM.setMatrixAt(idx, M4);
-          crwM.setMatrixAt(idx, M4);
-          crwM.setColorAt(idx, C3.setHex(tones[idx % tones.length]));
-        });
-        trkM.instanceMatrix.needsUpdate = true; crwM.instanceMatrix.needsUpdate = true;
-        if (crwM.instanceColor) crwM.instanceColor.needsUpdate = true;
-        trkM.castShadow = crwM.castShadow = false;
-        trkM.receiveShadow = crwM.receiveShadow = true;
-        iVeg.add(trkM, crwM);
-        root.add(iVeg);
+        const iVeg = createClusteredTreeGroup(
+          iVegPts.map(([x, yy, z, sc]) => [x, yy - 0.1, z, sc * 0.95]),
+          { name: 'sl-island-veg', seed: 9311, tones: [0x4b5f3d, 0x5d6e47, 0x425437, 0x67724c], noAO: true, receiveShadow: true }
+        );
+        if (iVeg) root.add(iVeg);
       }
     }
     // 彩虹门 r4: white double-rib arch (offline reference): two flat rectangular-section ribs (≈2.2 m wide, 0.9 m deep) on a

@@ -8,6 +8,7 @@
 // north of lat 35.13 per far chunk, near only (bn/).
 import * as THREE from 'three';
 import { fetchJSONCached } from './core/json_cache.js';
+import { createClusteredTreeGroup } from './modules/vegetation.js';
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
 const lin = (h) => new THREE.Color(h);
@@ -123,26 +124,11 @@ export async function init(scene, { camera, base }) {
           }
         }
         if (tPts.length) {
-          const tGrp = new THREE.Group(); tGrp.name = 'dist-road-trees';
-          const trkG = new THREE.CylinderGeometry(0.24, 0.34, 3.8, 5); trkG.translate(0, 1.9, 0);
-          const crwG = new THREE.DodecahedronGeometry(3.4, 0); crwG.scale(1.05, 0.82, 1.05); crwG.translate(0, 5.2, 0);
-          const trkM = new THREE.InstancedMesh(trkG, new THREE.MeshStandardMaterial({ color: 0x5c4c3b, roughness: 0.94 }), tPts.length);
-          const crwM = new THREE.InstancedMesh(crwG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), tPts.length);
-          const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
-          const tones = [0x4c5f3f, 0x5a6b45, 0x45583a, 0x64724b];
-          tPts.forEach(([wx, wy, wz, sc], i) => {
-            Q4.setFromAxisAngle(YAX, drnd() * Math.PI * 2);
-            S3.set(sc, sc * (0.9 + drnd() * 0.25), sc);
-            P3.set(wx, wy - 0.15, wz);
-            M4.compose(P3, Q4, S3);
-            trkM.setMatrixAt(i, M4); crwM.setMatrixAt(i, M4);
-            crwM.setColorAt(i, C3.setHex(tones[i % tones.length]));
-          });
-          trkM.instanceMatrix.needsUpdate = true; crwM.instanceMatrix.needsUpdate = true;
-          if (crwM.instanceColor) crwM.instanceColor.needsUpdate = true;
-          trkM.userData.noAO = crwM.userData.noAO = true;
-          trkM.castShadow = crwM.castShadow = false;
-          tGrp.add(trkM, crwM); scene.add(tGrp); window.__yhRegister?.(tGrp);
+          const tGrp = createClusteredTreeGroup(
+            tPts.map(([wx, wy, wz, sc]) => [wx, wy - 0.15, wz, sc * 1.35]),
+            { name: 'dist-road-trees', seed: 7717, noAO: true, receiveShadow: false }
+          );
+          if (tGrp) { scene.add(tGrp); window.__yhRegister?.(tGrp); }
         }
         if (tracks.length) {
           const cars = [];

@@ -166,3 +166,88 @@ export function windSway(mat, kind = 'tree') {
         transformed += transpose( yhM ) * yhDisp / max( dot( yhM[ 0 ], yhM[ 0 ] ), 1e-6 ); }`); };
   mat.customProgramCacheKey = () => pk() + ':sw' + kind; mat.needsUpdate = true; return mat;
 }
+
+// Reusable realistic M2 clustered-leaf tree group (2 InstancedMesh draws total, shared cached assets)
+let _clusterTreeAssets = null;
+function makeClusterLeafTexture(size = 256, seed = 37) {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const g = cv.getContext('2d');
+  if (!g) return null;
+  let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  g.clearRect(0, 0, size, size);
+  const tw = []; for (let t = 0; t < 7; t++) tw.push([r() * 6.283, 0.24 + r() * 0.19]);
+  for (let k = 0; k < 540; k++) {
+    const [ta, tl] = tw[k % tw.length];
+    const u = Math.pow(r(), 0.7), ang = ta + (r() - 0.5) * 0.55 * (1 - u * 0.5);
+    const rad = u * tl * size + (r() - 0.5) * size * 0.05;
+    const x = size * 0.5 + Math.cos(ang) * rad, y = size * 0.5 + Math.sin(ang) * rad;
+    const L = 135 + r() * 115 - (rad / size) * 40, len = size * (0.032 + r() * 0.026), rot = r() * 6.283;
+    g.save(); g.translate(x, y); g.rotate(rot);
+    g.fillStyle = `rgb(${(L * 0.92) | 0},${L | 0},${(L * 0.78) | 0})`;
+    g.beginPath(); g.ellipse(0, 0, len, len * 0.56, 0, 0, 6.283); g.fill();
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function getClusterTreeAssets() {
+  if (_clusterTreeAssets) return _clusterTreeAssets;
+  const tk = treeTrunk(M2.trunk);
+  const crownGeo = leafCrownLobed(tk.tips, 72, 3.9, 2.0, 2.0, 29, [1, 1, 1], 1.0, 0.65, [1.15, 0.55]);
+  const leafTex = makeClusterLeafTexture();
+  const trunkMat = new THREE.MeshStandardMaterial({ color: M2.bark.color, roughness: 0.92 });
+  windSway(trunkMat, 'tree');
+  const crownMat = new THREE.MeshStandardMaterial({
+    map: leafTex,
+    color: 0xffffff,
+    vertexColors: true,
+    alphaTest: 0.36,
+    alphaToCoverage: true,
+    side: THREE.DoubleSide,
+    roughness: 0.86,
+  });
+  windSway(crownMat, 'crown');
+  _clusterTreeAssets = { trunkGeo: tk.geo, crownGeo, trunkMat, crownMat };
+  return _clusterTreeAssets;
+}
+export function createClusteredTreeGroup(pts, {
+  name = 'clustered-trees',
+  scaleMul = 1.0,
+  tones = [0x4c623d, 0x5c7246, 0x435737, 0x67794d],
+  seed = 101,
+  noAO = true,
+  castShadow = false,
+  receiveShadow = true,
+} = {}) {
+  if (!pts?.length) return null;
+  const { trunkGeo, crownGeo, trunkMat, crownMat } = getClusterTreeAssets();
+  const grp = new THREE.Group();
+  grp.name = name;
+  const trk = new THREE.InstancedMesh(trunkGeo, trunkMat, pts.length);
+  const crw = new THREE.InstancedMesh(crownGeo, crownMat, pts.length);
+  let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const M = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
+  pts.forEach((pt, i) => {
+    const [x, y, z, sc = 1.0, yawArg] = pt;
+    const yaw = Number.isFinite(yawArg) ? yawArg : rnd() * Math.PI * 2;
+    const bs = sc * scaleMul;
+    Q4.setFromAxisAngle(YAX, yaw);
+    S3.set(bs, bs * (0.88 + rnd() * 0.30), bs);
+    P3.set(x, y, z);
+    M.compose(P3, Q4, S3);
+    trk.setMatrixAt(i, M);
+    crw.setMatrixAt(i, M);
+    crw.setColorAt(i, C3.setHex(tones[i % tones.length]));
+  });
+  trk.instanceMatrix.needsUpdate = true;
+  crw.instanceMatrix.needsUpdate = true;
+  if (crw.instanceColor) crw.instanceColor.needsUpdate = true;
+  trk.castShadow = crw.castShadow = castShadow;
+  trk.receiveShadow = crw.receiveShadow = receiveShadow;
+  trk.userData.noAO = crw.userData.noAO = noAO;
+  grp.add(trk, crw);
+  return grp;
+}

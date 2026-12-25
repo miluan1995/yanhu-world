@@ -6110,7 +6110,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "58c0301",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6171,7 +6171,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "58c0301",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6236,7 +6236,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "58c0301",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6297,7 +6297,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "58c0301",
+      "commit": "4dc39302",
       "flag": "?busst=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6358,7 +6358,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "9a6190b",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6419,7 +6419,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "9a6190b",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6539,7 +6539,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "bb99df3",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关; 芦苇另需 ?sl=1)",
       "live_version": "v1",
       "sources": [
@@ -9003,7 +9003,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "1079a17",
+      "commit": "4dc39302",
       "flag": "默认开 (?yctex=0 关)",
       "live_version": "v1",
       "sources": [
@@ -9064,7 +9064,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "1079a17",
+      "commit": "4dc39302",
       "flag": "默认开 (?yctex=0 关)",
       "live_version": "v1",
       "sources": [
