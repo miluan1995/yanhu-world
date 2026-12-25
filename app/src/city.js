@@ -258,11 +258,12 @@ async function build(scene, { camera, base, mats, renderer = null }) {
     for (const e of tiles.values()) { const d = dist(e.t, p), v = inView(e.t, p, fx, fz, cosH); e.d = d; order.push([v ? d : d + 600, e, v]); }
     order.sort((a, b) => a[0] - b[0]);
     let b0 = 0;
+    const b0Cap = (MAP_FIX && CP && p.y < 65 && p.x > NX0 && p.x < NX1 && p.z > NZ0 && p.z < NZ1) ? 1.8e6 : B0;
     for (const [, e, v] of order) { const d = e.d, by = (e.t.bytes ? e.t.bytes[0] : 6e5) + (G4 && e.t.g4_bytes ? e.t.g4_bytes : 0);
       const d1 = CP && p.y < 120 ? D1G : D1A;
       let want = d < D0 ? 0 : d < d1 ? 1 : 2;
       if (want === 0 && !v && d > 150) want = 1;
-      if (want === 0 && b0 + by > B0 && b0 > 0) want = 1;
+      if (want === 0 && b0 + by > b0Cap && b0 > 0) want = 1;
       if (want === 1 && !v && d > D1B) want = 2;
       if (want === 0) b0 += by;
       e.want = want; }
