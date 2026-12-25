@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import { fetchJSONCached } from './core/json_cache.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
+import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
+import { ageMasonry } from './aging.js';
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
 const lin = (h) => new THREE.Color(h);
@@ -85,7 +87,7 @@ export async function init(scene, { camera, base }) {
         for (let k = 0; k + 3 < q.length; k += 2) { const ax = q[k], az = q[k + 1], bx = q[k + 2], bz = q[k + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
           const nx_ = -(bz - az) / L * w, nz_ = (bx - ax) / L * w, ya = hAt(ax, az) + 0.8, yb = hAt(bx, bz) + 0.8;
           acc.quad([ax + nx_, ya, az + nz_], [bx + nx_, yb, bz + nz_], [bx - nx_, yb, bz - nz_], [ax - nx_, ya, az - nz_], c); } }
-      const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+      const m = new THREE.Mesh(acc.geo(), MAP_FIX ? createSuburbRoadMaterial({ cacheKey: 'suburb-road-dist-v1' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
       m.name = 'dist-roads'; m.castShadow = m.receiveShadow = false; scene.add(m); window.__yhRegister?.(m);
       if (MAP_FIX) {
         const focusPts = [[-6167.9, -12155.7, 135], [-1219.0, -9369.0, 95], [4148.0, -11333.0, 98]];
@@ -193,30 +195,7 @@ export async function init(scene, { camera, base }) {
     let distBldMat = null;
     if (MAP_FIX) {
       distBldMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide });
-      distBldMat.onBeforeCompile = (sh) => {
-        sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vDbP;')
-          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvDbP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-        sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vDbP;')
-          .replace('#include <color_fragment>', `#include <color_fragment>
-          {
-            vec3 nRaw = cross(dFdx(vDbP), dFdy(vDbP));
-            float nLen = length(nRaw);
-            vec3 nW = nLen > 1e-6 ? (nRaw / nLen) : vec3(0.0, 1.0, 0.0);
-            float isWall = step(abs(nW.y), 0.55);
-            vec2 tRaw = vec2(-nW.z, nW.x);
-            float tLen = length(tRaw);
-            vec2 t = tLen > 1e-5 ? (tRaw / tLen) : vec2(1.0, 0.0);
-            vec2 g = vec2(dot(vDbP.xz, t) / 3.6, vDbP.y / 3.1);
-            vec2 f = fract(g), fw = fwidth(g);
-            float fade = clamp(1.4 - max(fw.x, fw.y) * 2.2, 0.0, 1.0) * isWall;
-            float win = step(0.24, f.x) * step(f.x, 0.76) * step(0.32, f.y) * step(f.y, 0.78);
-            float roofVar = (1.0 - isWall) * (0.90 + 0.14 * sin(floor(vDbP.x / 18.0) * 1.7 + floor(vDbP.z / 18.0) * 2.3));
-            diffuseColor.rgb *= mix(roofVar + isWall, mix(1.12, 0.48, win), fade);
-          }`);
-      };
-      distBldMat.customProgramCacheKey = () => 'dist-bld-mf1';
+      attachSuburbBuildingShader(distBldMat, { hookKey: 'dist-bld-mf1', bayW: 3.6, floorH: 3.1, roofScale: 18.0 });
       distBldMat.userData.hookKey = 'dist-bld-mf1';
     }
     const rectD = (c, j, i) => { const x0 = ix.x0 + j * CHB, z0 = ix.z0 + i * CHB; return Math.hypot(Math.max(x0 - c.x, 0, c.x - x0 - CHB), Math.max(z0 - c.z, 0, c.z - z0 - CHB)); };
@@ -280,7 +259,7 @@ export async function init(scene, { camera, base }) {
             if (w.k === 'runway') { const cw = 0.45; for (let s = 0; s < L; s += 50) { const e = Math.min(s + 30, L); acc.quad([ax + ux * s - uz * cw, ay + lift + 0.05, az + uz * s + ux * cw], [ax + ux * e - uz * cw, ay + lift + 0.05, az + uz * e + ux * cw], [ax + ux * e + uz * cw, ay + lift + 0.05, az + uz * e - ux * cw], [ax + ux * s + uz * cw, ay + lift + 0.05, az + uz * s - ux * cw], mark); } } } }
         else if (w.k === 'apron' && p.length > 3) { const pts = p.slice(0, -1), tr = THREE.ShapeUtils.triangulateShape(pts.map(q => new THREE.Vector2(q[0], -q[2])), []);
           for (const [i0, i1, i2] of tr) acc.tri([pts[i0][0], pts[i0][1] + 0.9, pts[i0][2]], [pts[i1][0], pts[i1][1] + 0.9, pts[i1][2]], [pts[i2][0], pts[i2][1] + 0.9, pts[i2][2]], conc); } }
-      const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
+      const m = new THREE.Mesh(acc.geo(), MAP_FIX ? createSuburbRoadMaterial({ roughness: 0.85, polygonOffsetFactor: -3, polygonOffsetUnits: -6, cacheKey: 'suburb-road-airport-v1' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
       m.name = 'dist-airport'; m.castShadow = false; m.receiveShadow = true; scene.add(m); window.__yhRegister?.(m); console.log('district: airport ways', ws.length); }
     // 舜帝陵 axis, south → north (坐北朝南). Sourced: 陵冢 13.3 m square × 2.9 m; 皇城 49 × 112 m, walls 6.9 m, ~30 m north of the
     // 陵; 正殿 five bays, double-eave hip-and-gable. 【估】: every other size / spacing, 神道 width, 山门 two storeys, platform heights.
@@ -306,7 +285,8 @@ export async function init(scene, { camera, base }) {
       acc.box(x - 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey }); acc.box(x + 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey });   // 钟 / 鼓楼 【估】
       for (const sx of [-1, 1]) acc.box(x + sx * 19, yc - 0.3, zc - 2, 6, 60, 4.5, wall, { h: 2, c: grey });   // 东西廊房 【估】
       const zs = z0 + 1000; for (let zz = z0 + 85; zz < zs; zz += 40) acc.box(x, y(zz + 20) + 0.15, zz + 20, 10, 40.5, 0.4, pave);   // 神道 ~1000 m 【估 10 m wide】
-      const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })); m.name = 'dist-sdl'; m.castShadow = true; m.receiveShadow = true; scene.add(m); window.__yhRegister?.(m);
+      const sdlMat = MAP_FIX ? ageMasonry(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), { kind: 'stone' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+      const m = new THREE.Mesh(acc.geo(), sdlMat); m.name = 'dist-sdl'; m.castShadow = true; m.receiveShadow = true; scene.add(m); window.__yhRegister?.(m);
       console.log('district: 舜帝陵 axis at', x.toFixed(0), z0.toFixed(0)); }
     window.__districtStats = { verts: nv };
     return tm;

@@ -309,8 +309,6 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
   const stats = { total: placements.length, lod0: 0, lod1: 0, lazyLod0Skipped: 0, byArch: {}, ready: false };
   if (typeof window !== 'undefined') window.__s5Stats = stats;
 
-  const initX = Number.isFinite(camera?.position?.x) ? camera.position.x : 0;
-  const initZ = Number.isFinite(camera?.position?.z) ? camera.position.z : 0;
   const uS5Night = { value: (typeof window !== 'undefined' && Number.isFinite(window.__yhNight)) ? Math.max(0, Math.min(1, window.__yhNight)) : 0 };
   const pools = [];
   const entries = [...byArch.entries()];
@@ -318,7 +316,7 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
     const spec = S5_ARCHETYPES[arch];
     if (!spec) return;
     stats.byArch[arch] = list.length;
-    const needLod0Now = !S5_LAZY_LOD0 || list.some((it) => Math.hypot(it.cx - initX, it.cz - initZ) <= LOD0_DIST + 40);
+    const needLod0Now = !S5_LAZY_LOD0;
     let p0 = null;
     let p1 = null;
     if (needLod0Now) {

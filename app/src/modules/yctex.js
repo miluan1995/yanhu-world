@@ -235,16 +235,24 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
   stats.nightHalos = 0;
 
   if (Array.isArray(roads)) {
-    const vfxTex = loader.load(B + 'yuncheng_weather_vfx_alpha_1024_v1.webp');
-    vfxTex.colorSpace = THREE.SRGBColorSpace;
+    let vfxLoaded = false;
     const haloMat = new THREE.MeshBasicMaterial({
-      map: vfxTex,
       transparent: true,
       opacity: 0.72,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
+    const ensureVfxTex = () => {
+      if (vfxLoaded) return;
+      vfxLoaded = true;
+      const vfxTex = loader.load(B + 'yuncheng_weather_vfx_alpha_1024_v1.webp', () => {
+        haloMat.needsUpdate = true;
+      });
+      vfxTex.colorSpace = THREE.SRGBColorSpace;
+      haloMat.map = vfxTex;
+      haloMat.needsUpdate = true;
+    };
     const haloPts = [];
     let hIdx = 0;
     for (const r of roads) {
@@ -272,12 +280,14 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
       addInstanced(nightGroup, makeCrossedCard(0.02, 0.52, 0.48, 0.98, 3.2, 3.2), haloMat, haloPts, { renderOrder: 7 });
       stats.nightHalos = haloPts.length;
     }
+    nightGroup.userData.ensureVfxTex = ensureVfxTex;
   }
 
   const updateNight = () => {
     const k = window.__yhNight || 0;
     nightGroup.visible = k > 0.02;
     if (nightGroup.visible) {
+      nightGroup.userData.ensureVfxTex?.();
       nightGroup.traverse(o => { if (o.material) o.material.opacity = Math.min(0.92, k * 0.95); });
     }
   };

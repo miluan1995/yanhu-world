@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { sampleFootprintMinY } from './terrain_snap.js';
 import { registerClearZones, clearGenericBoxes } from '../core/spot_registry.js';
+import { loadGLBCached } from '../core/json_cache.js';
 
 export const S4_ARCH_FILES = {
   curtain_tower: {
@@ -144,28 +145,23 @@ export function initS4Highrises({ scene, pos, heightAt, groundAt, lighting = nul
   const protoPending = new Map();
 
   function loadSingleGlb(relPath, castShadow) {
-    return new Promise((resolve) => {
-      loader.load(
-        assetBase + relPath,
-        (gltf) => {
-          gltf.scene.updateMatrixWorld(true);
-          gltf.scene.traverse((o) => {
-            if (!o.isMesh) return;
-            const prev = o.material;
-            o.material = sharedMat;
-            o.castShadow = castShadow;
-            o.receiveShadow = true;
-            if (prev && prev !== sharedMat && typeof prev.dispose === 'function') prev.dispose();
-          });
-          resolve(gltf.scene);
-        },
-        undefined,
-        (err) => {
-          console.warn('[s4highrises] glb failed', relPath, err);
-          resolve(null);
-        }
-      );
-    });
+    return loadGLBCached(loader, assetBase + relPath, { cache: false, retries: 2 })
+      .then((gltf) => {
+        gltf.scene.updateMatrixWorld(true);
+        gltf.scene.traverse((o) => {
+          if (!o.isMesh) return;
+          const prev = o.material;
+          o.material = sharedMat;
+          o.castShadow = castShadow;
+          o.receiveShadow = true;
+          if (prev && prev !== sharedMat && typeof prev.dispose === 'function') prev.dispose();
+        });
+        return gltf.scene;
+      })
+      .catch((err) => {
+        console.warn('[s4highrises] glb failed', relPath, err);
+        return null;
+      });
   }
 
   function loadArchetype(arch) {

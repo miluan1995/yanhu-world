@@ -74,9 +74,11 @@ test('tail views 10/11/12 polish adds xiezhou far seam blend, college campus tre
   assert.match(xz, /xz-corridor-trees/);
 
   const dist = read('app/src/district.js');
+  const sm = read('app/src/core/suburb_materials.js');
   assert.match(dist, /dist-bld-mf1/);
-  assert.match(dist, /nLen\s*>\s*1e-6\s*\?\s*\(nRaw\s*\/\s*nLen\)/);
+  assert.match(sm, /nLen\s*>\s*1e-6\s*\?\s*\(nRaw\s*\/\s*nLen\)/);
   assert.doesNotMatch(dist, /normalize\(cross\(dFdx/);
+  assert.doesNotMatch(sm, /normalize\(cross\(dFdx/);
   assert.match(dist, /e\.m\.material\s*!==\s*distBldMat/);
   assert.match(dist, /-6167\.9,\s*-12155\.7,\s*135/);
 
@@ -212,8 +214,8 @@ test('PR #81 retries transient GLB 503s, fixes Rainbow Arch tie plates, adds sho
   assert.match(sl, /sl-island-rail/);
 
   const hero = read('app/src/modules/wave1_hero_buildings.js');
-  assert.match(hero, /coreRadius:\s*coldOpt\s*\?\s*380\s*:\s*1100/);
-  assert.match(hero, /streamRadius:\s*coldOpt\s*\?\s*620\s*:\s*2400/);
+  assert.match(hero, /coreRadius:\s*coldOpt\s*\?\s*240\s*:\s*1100/);
+  assert.match(hero, /streamRadius:\s*coldOpt\s*\?\s*380\s*:\s*2400/);
 
   const groundSz = fs.statSync(path.join(ROOT, 'app/public/data/ground.jpg')).size;
   assert.ok(groundSz < 700_000, `ground.jpg should be < 700 KB, got ${groundSz}`);
@@ -232,4 +234,44 @@ test('PR #83 lazy-loads S5 lod0 GLBs, trims Rainbow Arch beams, and adds Guandi 
   assert.match(xz, /xz-guandi-censer-fx/);
   assert.match(xz, /xz-guandi-incense/);
   assert.match(xz, /mountGuandiNightLighting\(root,\s*at,\s*u,\s*Y,\s*plaqueMats,\s*camera\)/);
+});
+
+test('PR #84 wires 503 retry to 8 more GLB loaders, trims cold-start, and unifies suburb/pad/hedge materials', () => {
+  for (const rel of [
+    'app/src/modules/mobility_npc.js',
+    'app/src/modules/bgrade_interact.js',
+    'app/src/modules/glbkit.js',
+    'app/src/modules/parkveg.js',
+    'app/src/modules/s4highrises.js',
+    'app/src/modules/veg2.js',
+    'app/src/modules/wildlife.js',
+    'app/src/landmarks.js',
+  ]) {
+    assert.match(read(rel), /loadGLBCached/, `${rel} should route GLB fetches through loadGLBCached`);
+  }
+
+  const sm = read('app/src/core/suburb_materials.js');
+  assert.doesNotMatch(sm, /normalize\(cross\(dFdx/);
+  assert.match(sm, /uSuburbNight/);
+  assert.match(sm, /export function createUnifiedPadMaterial/);
+  assert.match(sm, /export function createSuburbRoadMaterial/);
+  assert.match(sm, /export function attachSuburbBuildingShader/);
+
+  const pads = read('app/src/core/forecourt_pads.js');
+  assert.match(pads, /createUnifiedPadMaterial/);
+  assert.match(pads, /peoplespark_trees/);
+  assert.match(pads, /hospital_trees/);
+
+  const yctex = read('app/src/modules/yctex.js');
+  assert.match(yctex, /ensureVfxTex/);
+  assert.match(yctex, /let vfxLoaded = false/);
+
+  const s5 = read('app/src/modules/s5modular.js');
+  assert.match(s5, /const needLod0Now = !S5_LAZY_LOD0;/);
+
+  const lm = read('app/src/landmarks.js');
+  assert.match(lm, /__yhEnsureGulou/);
+
+  const ca = read('app/src/modules/cityassembler.js');
+  assert.match(ca, /ca-hedge-core-v1/);
 });

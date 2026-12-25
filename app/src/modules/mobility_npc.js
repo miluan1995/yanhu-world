@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { loadGLBCached } from '../core/json_cache.js';
 
 const NPC_FILES = [
   'npc_youth_male.glb',
@@ -156,9 +157,9 @@ export async function initMobilityNpc({
   scene.add(root);
 
   const [xiaolanGltf, sedanGltf, ...npcGltfs] = await Promise.all([
-    loader.loadAsync(cleanBase + 'models/veh/veh_xiaolan_v2.glb').catch(() => null),
-    loader.loadAsync(cleanBase + 'models/veh/veh_sedan_family.glb').catch(() => null),
-    ...NPC_FILES.map((f) => loader.loadAsync(cleanBase + 'models/npc/' + f).catch(() => null)),
+    loadGLBCached(loader, cleanBase + 'models/veh/veh_xiaolan_v2.glb', { cache: false, retries: 2 }).catch(() => null),
+    loadGLBCached(loader, cleanBase + 'models/veh/veh_sedan_family.glb', { cache: false, retries: 2 }).catch(() => null),
+    ...NPC_FILES.map((f) => loadGLBCached(loader, cleanBase + 'models/npc/' + f, { cache: false, retries: 2 }).catch(() => null)),
   ]);
 
   const npcTemplates = npcGltfs.filter(Boolean);

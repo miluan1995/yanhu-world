@@ -17,6 +17,7 @@ import { speciesTree } from './species.js';
 import { fatongFar } from './fatong.js';
 import { trees6Far, TREES6_FAR_GAIN, TREES6_FAR } from './trees6.js';
 import { BIG_NEAR, CITY_CROWN, CITY_FAR, cityTint } from './vegflags.js';
+import { loadGLBCached } from '../core/json_cache.js';
 
 const Q = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(''); } })();
 const TREE_SEASON = Q.get('season') === 'autumn' ? 'autumn' : 'summer';   // trees keep their default (summer); saltmarsh keeps its own (autumn)
@@ -79,68 +80,66 @@ export function preloadPttSpecies(base = '') {
   _pttPromise = Promise.resolve(MeshoptDecoder.ready).then(() => {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    return Promise.all(Object.entries(PTT_SPECIES).map(([sp, rel]) => new Promise((resolve) => {
-    loader.load(pfx + rel, (gltf) => {
-      try {
-        gltf.scene.updateMatrixWorld(true);
-        let trunkGeo = null, crownGeo = null, trunkMat = null, leafMat = null;
-        gltf.scene.traverse((o) => {
-          if (!o.isMesh || !o.geometry) return;
-          const nm = (o.name || o.parent?.name || '').toLowerCase();
-          const m = Array.isArray(o.material) ? o.material[0] : o.material;
-          const isLeaf = nm.includes('crown') || nm.includes('leaf') || m?.alphaTest > 0 || /leaf/i.test(m?.name || '');
-          const g = o.geometry.clone();
-          for (const attrName of ['position', 'normal', 'uv']) {
-            const srcA = g.attributes[attrName];
-            if (!srcA) continue;
-            if (srcA.isInterleavedBufferAttribute || srcA.normalized || !(srcA.array instanceof Float32Array)) {
-              const itemSize = srcA.itemSize, out = new Float32Array(srcA.count * itemSize);
-              for (let i = 0; i < srcA.count; i++) for (let c = 0; c < itemSize; c++) {
-                out[i * itemSize + c] = c === 0 ? srcA.getX(i) : c === 1 ? srcA.getY(i) : c === 2 ? srcA.getZ(i) : srcA.getW(i);
+    return Promise.all(Object.entries(PTT_SPECIES).map(([sp, rel]) =>
+      loadGLBCached(loader, pfx + rel, { cache: false, retries: 2 }).then((gltf) => {
+        try {
+          gltf.scene.updateMatrixWorld(true);
+          let trunkGeo = null, crownGeo = null, trunkMat = null, leafMat = null;
+          gltf.scene.traverse((o) => {
+            if (!o.isMesh || !o.geometry) return;
+            const nm = (o.name || o.parent?.name || '').toLowerCase();
+            const m = Array.isArray(o.material) ? o.material[0] : o.material;
+            const isLeaf = nm.includes('crown') || nm.includes('leaf') || m?.alphaTest > 0 || /leaf/i.test(m?.name || '');
+            const g = o.geometry.clone();
+            for (const attrName of ['position', 'normal', 'uv']) {
+              const srcA = g.attributes[attrName];
+              if (!srcA) continue;
+              if (srcA.isInterleavedBufferAttribute || srcA.normalized || !(srcA.array instanceof Float32Array)) {
+                const itemSize = srcA.itemSize, out = new Float32Array(srcA.count * itemSize);
+                for (let i = 0; i < srcA.count; i++) for (let c = 0; c < itemSize; c++) {
+                  out[i * itemSize + c] = c === 0 ? srcA.getX(i) : c === 1 ? srcA.getY(i) : c === 2 ? srcA.getZ(i) : srcA.getW(i);
+                }
+                g.setAttribute(attrName, new THREE.BufferAttribute(out, itemSize));
               }
-              g.setAttribute(attrName, new THREE.BufferAttribute(out, itemSize));
+            }
+            g.applyMatrix4(o.matrixWorld);
+            g.computeBoundingBox();
+            g.computeBoundingSphere();
+            if (isLeaf && !crownGeo) {
+              crownGeo = softenCrownNormals(g, 0.45);
+              leafMat = m.clone();
+              leafMat.alphaTest = LEAF_AT || 0.42;
+              leafMat.transparent = false;
+              leafMat.depthWrite = true;
+              leafMat.side = THREE.DoubleSide;
+              leafMat.roughness = 0.80;
+              leafMat.metalness = 0.0;
+            } else if (!trunkGeo) {
+              trunkGeo = g;
+              trunkMat = m.clone();
+              trunkMat.roughness = 0.90;
+              trunkMat.metalness = 0.0;
+            }
+          });
+          if (trunkGeo && crownGeo && trunkMat && leafMat) {
+            const box = trunkGeo.boundingBox.clone().union(crownGeo.boundingBox);
+            const H = box.max.y - box.min.y;
+            if (Number.isFinite(H) && H >= 2 && H <= 25) {
+              trunkGeo.userData.shared = true;
+              crownGeo.userData.shared = true;
+              _pttAssets.set(sp, { trunkGeo, crownGeo, trunkMat, leafMat });
+              if (!V2_STATS.ptt.loaded.includes(sp)) V2_STATS.ptt.loaded.push(sp);
+            } else {
+              console.warn('veg2 ptt rejected bad bounds:', sp, H);
             }
           }
-          g.applyMatrix4(o.matrixWorld);
-          g.computeBoundingBox();
-          g.computeBoundingSphere();
-          if (isLeaf && !crownGeo) {
-            crownGeo = softenCrownNormals(g, 0.45);
-            leafMat = m.clone();
-            leafMat.alphaTest = LEAF_AT || 0.42;
-            leafMat.transparent = false;
-            leafMat.depthWrite = true;
-            leafMat.side = THREE.DoubleSide;
-            leafMat.roughness = 0.80;
-            leafMat.metalness = 0.0;
-          } else if (!trunkGeo) {
-            trunkGeo = g;
-            trunkMat = m.clone();
-            trunkMat.roughness = 0.90;
-            trunkMat.metalness = 0.0;
-          }
-        });
-        if (trunkGeo && crownGeo && trunkMat && leafMat) {
-          const box = trunkGeo.boundingBox.clone().union(crownGeo.boundingBox);
-          const H = box.max.y - box.min.y;
-          if (Number.isFinite(H) && H >= 2 && H <= 25) {
-            trunkGeo.userData.shared = true;
-            crownGeo.userData.shared = true;
-            _pttAssets.set(sp, { trunkGeo, crownGeo, trunkMat, leafMat });
-            if (!V2_STATS.ptt.loaded.includes(sp)) V2_STATS.ptt.loaded.push(sp);
-          } else {
-            console.warn('veg2 ptt rejected bad bounds:', sp, H);
-          }
+        } catch (err) {
+          console.warn('veg2 ptt parse failed:', sp, err);
         }
-      } catch (err) {
-        console.warn('veg2 ptt parse failed:', sp, err);
-      }
-      resolve();
-    }, undefined, (err) => {
-      console.warn('veg2 ptt load failed:', sp, err);
-      resolve();
-    });
-  })));
+      }).catch((err) => {
+        console.warn('veg2 ptt load failed:', sp, err);
+      })
+    ));
   }).then(() => _pttAssets);
   return _pttPromise;
 }

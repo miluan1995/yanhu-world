@@ -524,7 +524,7 @@ window.__bldgAt = (mesh, faceIndex) => { const B = mesh?.userData?.bldg; if (!B)
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (B.start[mid] <= v) lo = mid; else hi = mid - 1; } return B.ids[lo]; };
 prog(0.75, '地标（钟楼 / 鼓楼 占位）');
 const landmarks = await fetchJSON('landmarks.json');
-const lmCollide = await buildLandmarks(scene, landmarks, renderer);
+const lmCollide = await buildLandmarks(scene, landmarks, renderer, camera);
 for (const rec of lmCollide) {
   for (let gx = Math.floor(rec.minx / CG); gx <= Math.floor(rec.maxx / CG); gx++)
     for (let gz = Math.floor(rec.minz / CG); gz <= Math.floor(rec.maxz / CG); gz++) {

@@ -21,6 +21,7 @@ import { SPOTS } from './core/spot_registry.js';
 import { addLampPool } from './modules/lightpool.js';
 import { mergeGroupByMaterial } from './core/mesh_batch.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
+import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
 
 const Q = new URLSearchParams(location.search);
 const XZ_DETAIL = Q.get('xzdetail') !== '0';
@@ -960,7 +961,7 @@ async function build(scene, meta, B, renderer, camera = null) {
       for (let k = 0; k < r.p.length - 1; k++) { const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
         const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = hAt(ax, az) + 0.3, yb = hAt(bx, bz) + 0.3;
         acc.quad([ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz], [ax - nx, ya, az - nz], col); } }
-    const m = new THREE.Mesh(acc.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'xz-roads'; root.add(m); }
+    const m = new THREE.Mesh(acc.geo(), MAP_FIX ? createSuburbRoadMaterial({ polygonOffsetFactor: -2, polygonOffsetUnits: -2, cacheKey: 'suburb-road-xz-v1' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'xz-roads'; root.add(m); }
   // ---- 解州镇 buildings (3D-GloBFP): extruded footprints, walls with the city LOD1 window grid ----
   { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
     bj.b.forEach((b, k) => { const p = b.p, y0b = b.y - 2, y1 = b.y + b.h, col = pal[k % pal.length];
@@ -969,18 +970,7 @@ async function build(scene, meta, B, renderer, camera = null) {
       const ct = p.map(q => new THREE.Vector2(q[0], -q[1])); const tr = THREE.ShapeUtils.triangulateShape(ct, []);
       const rc = b.h < 4.5 ? tileC : roofC; for (const [i0, i1, i2] of tr) acc.tri([p[i0][0], y1, p[i0][1]], [p[i1][0], y1, p[i1][1]], [p[i2][0], y1, p[i2][1]], rc); });
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
-    mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vXzP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvXzP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vXzP;').replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 nRaw = cross(dFdx(vXzP), dFdy(vXzP)); float nLen = length(nRaw); vec3 nW = nLen > 1e-6 ? (nRaw / nLen) : vec3(0.0, 1.0, 0.0);
-        float isWall = step(abs(nW.y), 0.55);
-        vec2 tRaw = vec2(-nW.z, nW.x); float tLen = length(tRaw); vec2 t = tLen > 1e-5 ? (tRaw / tLen) : vec2(1.0, 0.0);
-        vec2 g = vec2(dot(vXzP.xz, t) / 3.4, vXzP.y / 3.0);
-        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * isWall;
-        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-        float roofVar = (1.0 - isWall) * (0.88 + 0.16 * sin(floor(vXzP.x / 16.0) * 1.9 + floor(vXzP.z / 16.0) * 2.7));
-        diffuseColor.rgb *= mix(roofVar + isWall, mix(1.214, 0.45, win), fade); }`); };
-    mat.customProgramCacheKey = () => 'xz-bld-c7';
+    attachSuburbBuildingShader(mat, { hookKey: 'xz-bld-c7', bayW: 3.4, floorH: 3.0, roofScale: 16.0 });
     mat.userData.hookKey = 'xz-bld-c7';
     const m = new THREE.Mesh(acc.geo(), mat); m.castShadow = m.receiveShadow = false; m.name = 'xz-town'; root.add(m); }   // no CSM: double-sided flat geometry self-shadowed to black (guandi2, 7e)
   // ---- 关帝庙 main axis ----

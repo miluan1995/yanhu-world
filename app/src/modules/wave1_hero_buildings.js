@@ -566,7 +566,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   const _hiddenIds = typeof window !== 'undefined' && window.__hiddenBldgIds instanceof Set ? window.__hiddenBldgIds : null;
   const { kitList, coreHeroList, outerHeroList } = partitionHeroPlacements(placements, {
     focus: initialFocus || { x: 0, z: 0 },
-    coreRadius: coldOpt ? 380 : 1100,
+    coreRadius: coldOpt ? 240 : 1100,
     coldOpt,
     includeLegacyW6,
     hiddenBldgIds: _hiddenIds,
@@ -708,7 +708,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
 
   // Non-blocking stage-1 load for N0 core; outer buildings stream lazily when player approaches within 2400 m
   const outerCtrl = createOuterStreamController(outerHeroList, {
-    streamRadius: coldOpt ? 620 : 2400,
+    streamRadius: coldOpt ? 380 : 2400,
     maxRetries: 2,
     fetchBatch: (due) => fetchModels(due, { needLod1: true, castShadow: true }),
     hasLoaded: (p) => proto0Map.has(p.file),
