@@ -2204,6 +2204,22 @@ async function build(scene, ctx) {
       };
       sampleRing(I?.p, 22, 0.8, true, true);
       sampleRing(feats.platform?.p, 14, 1.4, true, true);
+      if (feats.ringroad?.p?.length >= 2) {
+        const rp = feats.ringroad.p;
+        for (let k = 0; k < rp.length - 1; k++) {
+          const [ax, az] = rp[k], [bx, bz] = rp[k + 1];
+          const L = Math.hypot(bx - ax, bz - az);
+          if (L < 3) continue;
+          const nx = -(bz - az) / L, nz = (bx - ax) / L;
+          for (let d = 6; d < L && reedPts.length < 460; d += 16) {
+            for (const s of [-1, 1]) {
+              const px = ax + ((bx - ax) * d) / L + nx * s * (5.0 + ernd() * 4.5);
+              const pz = az + ((bz - az) * d) / L + nz * s * (5.0 + ernd() * 4.5);
+              if (inPoly(px, pz, I.p) && reedPts.length < 460) reedPts.push([px, I.y + 0.02, pz, 0.8 + ernd() * 0.7]);
+            }
+          }
+        }
+      }
       if (D?.p?.length >= 2) {
         const halfD = (D.sec ? Math.max(...D.sec.map(r => Math.abs(r[1]))) : hw) + 1.8;
         for (let k = 0; k + 1 < D.p.length; k++) {
@@ -2216,7 +2232,7 @@ async function build(scene, ctx) {
               const px = ax + ((bx - ax) * d) / L + nx * s * halfD;
               const pz = az + ((bz - az) * d) / L + nz * s * halfD;
               if (rockPts.length < 150 && ernd() < 0.55) rockPts.push([px, WL + 0.05 + ernd() * 0.20, pz, 0.65 + ernd() * 0.85]);
-              if (reedPts.length < 320 && ernd() < 0.78) reedPts.push([px + (ernd() - 0.5) * 2.5, WL + 0.03 + ernd() * 0.20, pz + (ernd() - 0.5) * 2.5, 0.75 + ernd() * 0.7]);
+              if (reedPts.length < 460 && ernd() < 0.78) reedPts.push([px + (ernd() - 0.5) * 2.5, WL + 0.03 + ernd() * 0.20, pz + (ernd() - 0.5) * 2.5, 0.75 + ernd() * 0.7]);
             }
           }
         }
@@ -2282,6 +2298,33 @@ async function build(scene, ctx) {
         reedMesh.castShadow = false; reedMesh.receiveShadow = true; reedMesh.userData.noAO = true;
         root.add(reedMesh);
       }
+      if (feats.ringroad?.p?.length >= 2) {
+        const railGeos = [];
+        const rp = feats.ringroad.p;
+        for (let k = 0; k < rp.length - 1; k++) {
+          const [ax, az] = rp[k], [bx, bz] = rp[k + 1];
+          const L = Math.hypot(bx - ax, bz - az);
+          if (L < 3) continue;
+          const nx = -(bz - az) / L, nz = (bx - ax) / L;
+          const ang = -Math.atan2(bz - az, bx - ax);
+          const ox = nx * 4.2, oz = nz * 4.2;
+          const bar = new THREE.BoxGeometry(L, 0.07, 0.07);
+          bar.rotateY(ang);
+          bar.translate((ax + bx) * 0.5 + ox, I.y + 0.84, (az + bz) * 0.5 + oz);
+          railGeos.push(bar.toNonIndexed());
+          for (let d = 0; d <= L; d += 8) {
+            const post = new THREE.BoxGeometry(0.08, 0.86, 0.08);
+            post.translate(ax + ((bx - ax) * d) / L + ox, I.y + 0.43, az + ((bz - az) * d) / L + oz);
+            railGeos.push(post.toNonIndexed());
+          }
+        }
+        if (railGeos.length) {
+          const rlm = new THREE.Mesh(mergeGeometries(railGeos), new THREE.MeshStandardMaterial({ color: 0x4b5158, roughness: 0.62, metalness: 0.35 }));
+          rlm.name = 'sl-island-rail';
+          rlm.castShadow = false; rlm.receiveShadow = true; rlm.userData.noAO = true;
+          root.add(rlm);
+        }
+      }
     }
     // 彩虹门 r4: white double-rib arch (offline reference): two flat rectangular-section ribs (≈2.2 m wide, 0.9 m deep) on a
     // near-elliptical line, the inner rib lower and 5 m behind, tied by vertical plates near both feet, on low red plinths.
@@ -2304,13 +2347,28 @@ async function build(scene, ctx) {
         for (let i = 0; i < N; i++) for (let f = 0; f < 4; f++) { const a = i * 4 + f, b = i * 4 + (f + 1) % 4, c = a + 4, d = b + 4; idx.push(a, b, d, a, d, c); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng; };
       const geos = [rib(A.span, A.rise, 0, 2.2, 0.9), rib(A.span * 0.86, A.rise * 0.84, 5.0, 1.6, 0.7)];
-      // tie plates near both feet (between the ribs) and plinths
+      // tie struts near both feet (slender twin vertical tubes + cross-beams under MAP_FIX) and plinths
       for (const sd of [-1, 1]) for (const [fr, hh] of [[0.40, 7], [0.33, 4.5]]) {
         const s2 = sd * A.span * fr;
-        const b = MAP_FIX ? new THREE.BoxGeometry(5.0, hh, 0.42) : new THREE.BoxGeometry(0.5, hh, 5.0);
-        b.rotateY(-Math.atan2(uz, ux));
-        b.translate(A.x + ax * s2 + ux * 2.5, y + hh / 2 + (MAP_FIX ? 0.35 : 1.0), A.z + az * s2 + uz * 2.5);
-        const bn = b.toNonIndexed(); bn.deleteAttribute('uv'); geos.push(bn);
+        if (MAP_FIX) {
+          const yaw = -Math.atan2(uz, ux);
+          for (const offT of [0.5, 4.5]) {
+            const st = new THREE.CylinderGeometry(0.18, 0.22, hh, 10);
+            st.translate(A.x + ax * s2 + ux * offT, y + hh / 2 + 0.35, A.z + az * s2 + uz * offT);
+            const sn = st.toNonIndexed(); sn.deleteAttribute('uv'); geos.push(sn);
+          }
+          for (const yf of [0.45, 0.88]) {
+            const cb = new THREE.BoxGeometry(4.4, 0.28, 0.32);
+            cb.rotateY(yaw);
+            cb.translate(A.x + ax * s2 + ux * 2.5, y + hh * yf + 0.35, A.z + az * s2 + uz * 2.5);
+            const cn = cb.toNonIndexed(); cn.deleteAttribute('uv'); geos.push(cn);
+          }
+        } else {
+          const b = new THREE.BoxGeometry(0.5, hh, 5.0);
+          b.rotateY(-Math.atan2(uz, ux));
+          b.translate(A.x + ax * s2 + ux * 2.5, y + hh / 2 + 1.0, A.z + az * s2 + uz * 2.5);
+          const bn = b.toNonIndexed(); bn.deleteAttribute('uv'); geos.push(bn);
+        }
       }
       const am = new THREE.Mesh(mergeGeometries(geos), archMat); am.castShadow = am.receiveShadow = true; am.name = 'sl-arch'; root.add(am);
       const plMat = new THREE.MeshStandardMaterial({ color: 0xb8574a, roughness: 0.8 });

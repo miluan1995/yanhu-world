@@ -141,8 +141,12 @@
   - **贴图 WebP 瘦身**：将 `app/public/tex/city/` 全部 9 张 1024×1024 PNG 转为 WebP（保留 3 张透明图集 RGBA 通道），体积从 `14.31 MB` 降至 `3.07 MB`（净省 `11.23 MB` / `-78.5%`），同步更新 `CREDITS.md`、`registry.json` 与代码引用（`registry_check.py --unregistered`: 218 项资产 `0 errors · 0 missing · 0 unregistered`）。
   - **5 处树冠写实升级**：在 `vegetation.js` 导出共享 `createClusteredTreeGroup`（M2 分叉树干 + 72 片 540 叶簇透明叶片 + 风吹摇曳，2 次绘制），替换 `forecourt_pads.js`、`saltlake.js`、`xiezhou.js`、`ring.js`、`district.js` 中全部低模十二面体树冠。
   - **6 点人眼近景体检通过**（RTX 2060 SUPER，`totalErr=0, totalFail=0`）：观景台 `35.99 FPS`、彩虹门 `28.81 FPS`、盐池泥岛 `49.85 FPS`、解州关帝庙院内中轴 `72.29 FPS`、运城学院林荫道 `109.77 FPS`、钟楼广场零缓存默认首屏 `54.52 FPS`（`dupes=0`）。
-- **PR #81（当前分支 `feat/pr81-retry-ecology-coldstart`）**：
+- **PR #81（已合并 `main @ 0c44de14`，Pages Run `51746899718`）**：
   - **GLB 瞬时 503 自动退避重试**：`json_cache.js` 新增 `fetchArrayBufferWithRetry`（仅重试 `429/500/502/503/504`/网络抖动，`404` 立即失败）及 `cache: false` 模式避免常驻内存膨胀，接入 `s5modular.js`、`v10estates.js`、`citylandmarks.js`、`wave1_hero_buildings.js`。
   - **彩虹门连板落地与盐湖近岸生态**：`saltlake.js` 修正彩虹门两侧连板尺寸与高度（`BoxGeometry(5.0, hh, 0.42)`、`y + hh/2 + 0.35`）并拓宽红底座；新增 `sl-shore-boulders`（约 150 块岸石）与 `sl-shore-reeds`（约 320 丛芦苇/碱蓬，风吹摇曳，2 次绘制）。
-  - **冷启动进一步瘦身**：`data/ground.jpg` 缩放优化至 `2048×2492` 渐进 JPEG（`2220 KB -> 573.1 KB`，`-74.2%`），`wave1_hero_buildings.js` 在 `coldOpt` 下将 `coreRadius` 收窄至 `620 m`、`streamRadius` 至 `1050 m` 并跳过启动期外围强制预载；本地 0 缓存冷启动 `47.89 MB (268r) -> 44.80 MB (262r)`，`interactive=13.57s`，`totalErr=0, totalFail=0`。
+  - **冷启动进一步瘦身**：`data/ground.jpg` 缩放优化至 `2048×2492` 渐进 JPEG（`2220 KB -> 573.1 KB`，`-74.2%`），`wave1_hero_buildings.js` 在 `coldOpt` 下将 `coreRadius` 收窄至 `620 m`、`streamRadius` 至 `1050 m`；线上 0 缓存冷启动 `33.30 MB -> 30.69 MB`（`18.79 s`, `dupes=0`, `totalErr=0, totalFail=0`）。
+- **PR #82（当前分支 `feat/pr82-coldstart-arch-mobile-night`）**：
+  - **首屏预算继续下压**：`wave1_hero_buildings.js` 收窄 `coreRadius=380` / `streamRadius=620`；`city.js` 新增地面出生点 `b0Cap=1.8 MB`（保留高空 `3.6 MB`）；`v10estates.js` 将 `LOD0_LAZY_DIST` 调至 `420 m`。本地 0 缓存冷启动 `44.80 MB (262r) -> 41.61 MB (251r)`，`dupes=0`。
+  - **彩虹门镂空双管拉杆 + 泥岛环岛护栏**：`saltlake.js` 将纯白连板升级为细双管拉杆+双横梁（`CylinderGeometry(0.18, 0.22, hh, 10)` + `BoxGeometry(4.4, 0.28, 0.32)`），并在泥岛环岛路外侧补齐钢护栏（`sl-island-rail`）与路缘芦苇/碱蓬带（上限 `460`）。
+  - **夜间 4 点 + 手机竖屏 `390×844` 双点全城巡检通过**（RTX 2060 SUPER，`totalErr=0, totalFail=0`）：钟楼夜 `38.41 FPS`、盐湖观景台夜 `26.65 FPS`、关帝庙红灯笼夜 `53.94 FPS`、运城学院夜 `69.66 FPS`、手机钟楼 `52.41 FPS`、手机盐湖观景台 `51.38 FPS`。
 - **全图真实完成度与剩余路线**：经本轮整治后，核心城区、53 个小区、16 处地标昼夜、解州走廊与盐湖东西池已全部打通且无 P0 阻塞（整体观感从整治前约 40–45% 提升至可全图畅游阶段）；后续高收益方向为远郊/村庄街景细节深化、盐湖近景岸线与动态交通生态、以及进一步压缩 GLB 资源冷启动体积。

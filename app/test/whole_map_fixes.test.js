@@ -115,13 +115,14 @@ test('PR #79 calibrates saltlake linear colors, lazy-loads V10 lod0, parallelize
   assert.match(sl, /it\.name\s*=\s*'sl-island'/);
 
   const v10 = read('app/src/modules/v10estates.js');
-  assert.match(v10, /const LOD0_LAZY_DIST = 520/);
+  assert.match(v10, /const LOD0_LAZY_DIST = 420/);
   assert.match(v10, /function upgradeCommunityLod0/);
   assert.match(v10, /lazyLod0Count/);
 
   const city = read('app/src/city.js');
   assert.match(city, /const MAXQ = MAP_FIX \? 4 : 2/);
   assert.match(city, /const g4p =/);
+  assert.match(city, /const b0Cap =/);
 
   const ring = read('app/src/ring.js');
   assert.doesNotMatch(ring, /normalize\(cross\(dFdx/);
@@ -204,13 +205,15 @@ test('PR #81 retries transient GLB 503s, fixes Rainbow Arch tie plates, adds sho
   }
 
   const sl = read('app/src/saltlake.js');
-  assert.match(sl, /BoxGeometry\(5\.0,\s*hh,\s*0\.42\)/);
+  assert.match(sl, /BoxGeometry\(4\.4,\s*0\.28,\s*0\.32\)/);
+  assert.match(sl, /CylinderGeometry\(0\.18,\s*0\.22,\s*hh,\s*10\)/);
   assert.match(sl, /sl-shore-boulders/);
   assert.match(sl, /sl-shore-reeds/);
+  assert.match(sl, /sl-island-rail/);
 
   const hero = read('app/src/modules/wave1_hero_buildings.js');
-  assert.match(hero, /coreRadius:\s*coldOpt\s*\?\s*620\s*:\s*1100/);
-  assert.match(hero, /streamRadius:\s*coldOpt\s*\?\s*1050\s*:\s*2400/);
+  assert.match(hero, /coreRadius:\s*coldOpt\s*\?\s*380\s*:\s*1100/);
+  assert.match(hero, /streamRadius:\s*coldOpt\s*\?\s*620\s*:\s*2400/);
 
   const groundSz = fs.statSync(path.join(ROOT, 'app/public/data/ground.jpg')).size;
   assert.ok(groundSz < 700_000, `ground.jpg should be < 700 KB, got ${groundSz}`);
