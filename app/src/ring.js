@@ -8,6 +8,7 @@
 // each). ?ring=0 off, ?ringr= scales every R.
 import * as THREE from 'three';
 import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
+import { createClusteredTreeGroup } from './modules/vegetation.js';
 
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
@@ -213,25 +214,9 @@ function addRingVillageTrees(root, d, hAt, E) {
     }
   }
   if (!pts.length) return;
-  const grp = new THREE.Group();
-  grp.name = 'ring-trees';
-  const trkG = new THREE.CylinderGeometry(0.22, 0.30, 3.6, 5); trkG.translate(0, 1.8, 0);
-  const crwG = new THREE.DodecahedronGeometry(3.2, 0); crwG.scale(1.05, 0.82, 1.05); crwG.translate(0, 5.0, 0);
-  const trk = new THREE.InstancedMesh(trkG, new THREE.MeshStandardMaterial({ color: 0x5c4c3b, roughness: 0.94 }), pts.length);
-  const crw = new THREE.InstancedMesh(crwG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), pts.length);
-  const M = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
-  const tones = [0x4c5f3f, 0x5a6b45, 0x45583a, 0x64724b];
-  pts.forEach(([x, y, z, sc], i) => {
-    Q4.setFromAxisAngle(YAX, rnd() * Math.PI * 2);
-    S3.set(sc, sc * (0.9 + rnd() * 0.25), sc);
-    P3.set(x, y - 0.15, z);
-    M.compose(P3, Q4, S3);
-    trk.setMatrixAt(i, M); crw.setMatrixAt(i, M);
-    crw.setColorAt(i, C3.setHex(tones[i % tones.length]));
-  });
-  trk.instanceMatrix.needsUpdate = true; crw.instanceMatrix.needsUpdate = true;
-  if (crw.instanceColor) crw.instanceColor.needsUpdate = true;
-  trk.userData.noAO = crw.userData.noAO = true;
-  grp.add(trk, crw);
-  root.add(grp);
+  const grp = createClusteredTreeGroup(
+    pts.map(([x, y, z, sc]) => [x, y - 0.15, z, sc * 1.35]),
+    { name: 'ring-trees', seed: 317, noAO: true, receiveShadow: false }
+  );
+  if (grp) root.add(grp);
 }

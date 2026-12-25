@@ -125,7 +125,7 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
     for (let k = 0; k < 48; k++) { const ang = rnd() * Math.PI * 2, dist = 30 + rnd() * 20; suaedaPts.push([1953.2 + Math.cos(ang) * dist, -43.95, 2561.2 + Math.sin(ang) * dist, rnd() * 6.28, 0.7 + rnd() * 0.5]); }
     wetlandVeg(reedPts, suaedaPts); stats.reeds = reedPts.length; stats.suaeda = suaedaPts.length;
   } else if (Q.get('sl') !== '0' && !skipWetlandVeg) {
-    const vegTex = loader.load(B + 'zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png');
+    const vegTex = loader.load(B + 'zhongtiao_shrub_yanhu_reed_alpha_1024_ai.webp');
     vegTex.colorSpace = THREE.SRGBColorSpace;
     vegTex.anisotropy = 4;
     const vegMat = new THREE.MeshStandardMaterial({
@@ -153,7 +153,7 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
   }
 
   // 3) 运城街区与主干道 2x2 原生 RGBA 地面贴花（回纹井盖 / 路面龟裂 / 秋季落叶 / 路缘排水箅子）
-  const gDecTex = loader.load(B + 'yuncheng_ground_decals_alpha_1024_ai.png');
+  const gDecTex = loader.load(B + 'yuncheng_ground_decals_alpha_1024_ai.webp');
   gDecTex.colorSpace = THREE.SRGBColorSpace;
   gDecTex.anisotropy = 8;
   const gDecMat = new THREE.MeshStandardMaterial({
@@ -235,7 +235,7 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
   stats.nightHalos = 0;
 
   if (Array.isArray(roads)) {
-    const vfxTex = loader.load(B + 'yuncheng_weather_vfx_alpha_1024_v1.png');
+    const vfxTex = loader.load(B + 'yuncheng_weather_vfx_alpha_1024_v1.webp');
     vfxTex.colorSpace = THREE.SRGBColorSpace;
     const haloMat = new THREE.MeshBasicMaterial({
       map: vfxTex,

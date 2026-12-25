@@ -6110,7 +6110,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "58c0301",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6119,7 +6119,7 @@
           "functions": []
         },
         {
-          "path": "app/public/tex/city/yuncheng_oldtown_trim_sheet_1024_ai.png",
+          "path": "app/public/tex/city/yuncheng_oldtown_trim_sheet_1024_ai.webp",
           "functions": []
         }
       ],
@@ -6132,10 +6132,10 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/yuncheng_oldtown_trim_sheet_1024_ai.png",
+          "file": "app/public/tex/city/yuncheng_oldtown_trim_sheet_1024_ai.webp",
           "slot": "facade row0 s5,s6",
           "size": 1024,
-          "bytes": 2053727,
+          "bytes": 308380,
           "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:196"
         }
       ],
@@ -6171,7 +6171,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "58c0301",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6184,7 +6184,7 @@
           "functions": []
         },
         {
-          "path": "app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.png",
+          "path": "app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.webp",
           "functions": []
         }
       ],
@@ -6197,10 +6197,10 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.png",
+          "file": "app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.webp",
           "slot": "facade row0 s5,s6 + 盬街 stone",
           "size": 1024,
-          "bytes": 1908982,
+          "bytes": 261070,
           "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:197"
         }
       ],
@@ -6236,7 +6236,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "58c0301",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6245,7 +6245,7 @@
           "functions": []
         },
         {
-          "path": "app/public/tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png",
+          "path": "app/public/tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.webp",
           "functions": []
         }
       ],
@@ -6258,10 +6258,10 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png",
+          "file": "app/public/tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.webp",
           "slot": "walk",
           "size": 1024,
-          "bytes": 2203053,
+          "bytes": 344650,
           "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:198"
         }
       ],
@@ -6297,7 +6297,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "58c0301",
+      "commit": "4dc39302",
       "flag": "?busst=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6306,7 +6306,7 @@
           "functions": []
         },
         {
-          "path": "app/public/tex/city/yuncheng_bus_shelter_trim_1024_ai.png",
+          "path": "app/public/tex/city/yuncheng_bus_shelter_trim_1024_ai.webp",
           "functions": []
         }
       ],
@@ -6319,10 +6319,10 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/yuncheng_bus_shelter_trim_1024_ai.png",
+          "file": "app/public/tex/city/yuncheng_bus_shelter_trim_1024_ai.webp",
           "slot": "trimMetal,trimStone",
           "size": 1024,
-          "bytes": 1316819,
+          "bytes": 104498,
           "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:199"
         }
       ],
@@ -6358,7 +6358,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "9a6190b",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6367,7 +6367,7 @@
           "functions": []
         },
         {
-          "path": "app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png",
+          "path": "app/public/tex/city/yuncheng_old_residential_facade_1024_ai.webp",
           "functions": []
         }
       ],
@@ -6380,10 +6380,10 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png",
+          "file": "app/public/tex/city/yuncheng_old_residential_facade_1024_ai.webp",
           "slot": "facade row0 s0-s4",
           "size": 1024,
-          "bytes": 2015349,
+          "bytes": 328582,
           "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:201"
         }
       ],
@@ -6419,7 +6419,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "9a6190b",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关)",
       "live_version": "v1",
       "sources": [
@@ -6428,7 +6428,7 @@
           "functions": []
         },
         {
-          "path": "app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.png",
+          "path": "app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.webp",
           "functions": []
         }
       ],
@@ -6441,10 +6441,10 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.png",
+          "file": "app/public/tex/city/yuncheng_street_shopfront_trim_1024_ai.webp",
           "slot": "facade row1 s0-s5,s7",
           "size": 1024,
-          "bytes": 1530409,
+          "bytes": 135638,
           "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:202"
         }
       ],
@@ -6539,7 +6539,7 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "bb99df3",
+      "commit": "4dc39302",
       "flag": "?yctex=1 (默认关; 芦苇另需 ?sl=1)",
       "live_version": "v1",
       "sources": [
@@ -6548,7 +6548,7 @@
           "functions": []
         },
         {
-          "path": "app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png",
+          "path": "app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.webp",
           "functions": []
         }
       ],
@@ -6561,10 +6561,10 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png",
+          "file": "app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.webp",
           "slot": "shrub,reed cards (RGBA)",
           "size": 1024,
-          "bytes": 1006559,
+          "bytes": 464938,
           "licence": "本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:204"
         }
       ],
@@ -9003,12 +9003,12 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "1079a17",
+      "commit": "4dc39302",
       "flag": "默认开 (?yctex=0 关)",
       "live_version": "v1",
       "sources": [
         {
-          "path": "app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png",
+          "path": "app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.webp",
           "functions": []
         },
         {
@@ -9024,10 +9024,10 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.png",
+          "file": "app/public/tex/city/yuncheng_ground_decals_alpha_1024_ai.webp",
           "slot": "—",
           "size": null,
-          "bytes": 1578766,
+          "bytes": 651514,
           "licence": "Nano Banana 3 AI 生成（CREDITS 登记 MIT，2026-12-09）"
         }
       ],
@@ -9064,12 +9064,12 @@
       "version": "v1",
       "status": "live_main",
       "branch": "main",
-      "commit": "1079a17",
+      "commit": "4dc39302",
       "flag": "默认开 (?yctex=0 关)",
       "live_version": "v1",
       "sources": [
         {
-          "path": "app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.png",
+          "path": "app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.webp",
           "functions": []
         },
         {
@@ -9085,10 +9085,10 @@
       "draws": null,
       "textures": [
         {
-          "file": "app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.png",
+          "file": "app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.webp",
           "slot": "—",
           "size": null,
-          "bytes": 1216896,
+          "bytes": 624476,
           "licence": "Nano Banana 3 AI 生成（CREDITS 登记 MIT，2026-12-10）"
         }
       ],

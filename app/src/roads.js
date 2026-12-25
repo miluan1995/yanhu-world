@@ -210,7 +210,7 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
   add(asphalt, asphaltM, 1, true);
   let walkMat;
   if (YCTEX) {
-    const wt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.png');
+    const wt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/city/yuncheng_sidewalk_paver_tactile_1024_ai.webp');
     wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.ClampToEdgeWrapping; wt.wrapT = THREE.RepeatWrapping; wt.anisotropy = 8;
     walkMat = ageMasonry(po(new THREE.MeshStandardMaterial({ map: wt, color: 0xe0deda, roughness: 0.88 }), -2), { kind: 'paving' });
   } else walkMat = ageMasonry(po(pbr('pavement_04', 2.5), -2), { kind: 'paving' });

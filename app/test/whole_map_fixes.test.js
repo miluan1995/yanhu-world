@@ -137,3 +137,32 @@ test('PR #79 calibrates saltlake linear colors, lazy-loads V10 lod0, parallelize
   assert.match(dist, /dist-road-trees/);
   assert.match(dist, /dist-traffic/);
 });
+
+test('PR #80 converts all app/public/tex/city textures to WebP with zero remaining PNG references', () => {
+  const texDir = path.join(ROOT, 'app/public/tex/city');
+  const pngs = fs.readdirSync(texDir).filter((f) => f.toLowerCase().endsWith('.png'));
+  assert.deepEqual(pngs, [], `unexpected PNGs left in tex/city: ${pngs.join(', ')}`);
+
+  const srcFiles = [
+    'app/src/facades.js',
+    'app/src/roads.js',
+    'app/src/weather.js',
+    'app/src/modules/busstop.js',
+    'app/src/modules/yctex.js',
+  ];
+  for (const rel of srcFiles) {
+    assert.doesNotMatch(read(rel), /tex\/city\/[^'"`]*\.png|_1024_(?:ai|v1)\.png/, `${rel} still references a PNG in tex/city`);
+  }
+
+  assert.match(read('app/src/modules/vegetation.js'), /export function createClusteredTreeGroup/);
+  for (const rel of [
+    'app/src/core/forecourt_pads.js',
+    'app/src/saltlake.js',
+    'app/src/xiezhou.js',
+    'app/src/ring.js',
+    'app/src/district.js',
+  ]) {
+    assert.match(read(rel), /createClusteredTreeGroup/, `${rel} should use createClusteredTreeGroup`);
+    assert.doesNotMatch(read(rel), /DodecahedronGeometry/, `${rel} still uses faceted DodecahedronGeometry for trees`);
+  }
+});

@@ -1,6 +1,7 @@
 // core/forecourt_pads.js — 4 处重点公共建筑/公园/客运站前广场地坪与白模清理
 import * as THREE from 'three';
 import { SPOTS, pointInPad, clearGenericBoxes } from './spot_registry.js';
+import { createClusteredTreeGroup } from '../modules/vegetation.js';
 
 const MAP_FIX = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mapfix') !== '0' : true;
 
@@ -150,31 +151,14 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
     for (let lx = -96; lx <= 96; lx += 16) {
       tPts.push([lx, -96, 1.2], [lx + 6, -78, 0.95]);
     }
-    const cTrees = new THREE.Group();
-    cTrees.name = 'college_campus_trees';
-    const trunkG = new THREE.CylinderGeometry(0.24, 0.34, 4.0, 6); trunkG.translate(0, 2.0, 0);
-    const crownG = new THREE.DodecahedronGeometry(3.5, 0); crownG.scale(1.0, 0.85, 1.0); crownG.translate(0, 5.6, 0);
-    const trk = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x5c4c3b, roughness: 0.94 }), tPts.length);
-    const crw = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), tPts.length);
-    const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
-    const tones = [0x4c603e, 0x5a6e46, 0x455838, 0x67754d];
-    tPts.forEach(([lx, lz, sc], i) => {
-      const jit = ((i * 73) % 17) / 17 - 0.5;
-      Q4.setFromAxisAngle(YAX, i * 1.9);
-      S3.set(sc * (0.92 + Math.abs(jit) * 0.25), sc * (0.9 + (i % 5) * 0.08), sc * (0.92 + Math.abs(jit) * 0.25));
-      P3.set(lx + jit * 2.2, -0.08, lz + jit * 1.8);
-      M4.compose(P3, Q4, S3);
-      trk.setMatrixAt(i, M4);
-      crw.setMatrixAt(i, M4);
-      crw.setColorAt(i, C3.setHex(tones[i % tones.length]));
-    });
-    trk.instanceMatrix.needsUpdate = true;
-    crw.instanceMatrix.needsUpdate = true;
-    if (crw.instanceColor) crw.instanceColor.needsUpdate = true;
-    trk.castShadow = crw.castShadow = false;
-    trk.receiveShadow = crw.receiveShadow = true;
-    cTrees.add(trk, crw);
-    collegePad.add(cTrees);
+    const cTrees = createClusteredTreeGroup(
+      tPts.map(([lx, lz, sc], i) => {
+        const jit = ((i * 73) % 17) / 17 - 0.5;
+        return [lx + jit * 2.2, -0.08, lz + jit * 1.8, sc * 1.45];
+      }),
+      { name: 'college_campus_trees', seed: 511, noAO: false, receiveShadow: true }
+    );
+    if (cTrees) collegePad.add(cTrees);
   }
   const syncCollegePad = () => {
     collegePadY = computeCollegePadY();

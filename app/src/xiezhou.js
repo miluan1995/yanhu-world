@@ -20,6 +20,7 @@ import { softNormals } from './ring.js';   // city-8: same DSM-noise normal soft
 import { SPOTS } from './core/spot_registry.js';
 import { addLampPool } from './modules/lightpool.js';
 import { mergeGroupByMaterial } from './core/mesh_batch.js';
+import { createClusteredTreeGroup } from './modules/vegetation.js';
 
 const Q = new URLSearchParams(location.search);
 const XZ_DETAIL = Q.get('xzdetail') !== '0';
@@ -992,33 +993,11 @@ function addXiezhouCorridorTrees(root, meta, hAt, inCourt, at, courtY) {
     }
   }
   if (!pts.length) return;
-  const grp = new THREE.Group();
-  grp.name = 'xz-corridor-trees';
-  const trunkGeo = new THREE.CylinderGeometry(0.24, 0.34, 3.8, 6);
-  trunkGeo.translate(0, 1.9, 0);
-  const crownGeo = new THREE.DodecahedronGeometry(3.2, 0);
-  crownGeo.scale(1.0, 0.82, 1.0);
-  crownGeo.translate(0, 5.2, 0);
-  const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x5c4c3b, roughness: 0.94 }), pts.length);
-  const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), pts.length);
-  const M = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), Y_AXIS = new THREE.Vector3(0, 1, 0);
-  const tones = [0x4c5f3f, 0x596b45, 0x46583b, 0x64724c];
-  pts.forEach(([x, y, z, sc], i) => {
-    Q4.setFromAxisAngle(Y_AXIS, rnd() * Math.PI * 2);
-    S3.set(sc, sc * (0.9 + rnd() * 0.25), sc);
-    P3.set(x, y - 0.15, z);
-    M.compose(P3, Q4, S3);
-    trunks.setMatrixAt(i, M);
-    crowns.setMatrixAt(i, M);
-    crowns.setColorAt(i, C3.setHex(tones[i % tones.length]));
-  });
-  trunks.instanceMatrix.needsUpdate = true;
-  crowns.instanceMatrix.needsUpdate = true;
-  if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-  trunks.castShadow = crowns.castShadow = false;
-  trunks.receiveShadow = crowns.receiveShadow = true;
-  trunks.userData.noAO = crowns.userData.noAO = true;
-  grp.add(trunks, crowns);
+  const grp = createClusteredTreeGroup(
+    pts.map(([x, y, z, sc]) => [x, y - 0.15, z, sc * 1.35]),
+    { name: 'xz-corridor-trees', seed: 4177, noAO: true, receiveShadow: true }
+  );
+  if (!grp) return;
   root.add(grp);
   window.__yhRegister?.(grp);
 }
