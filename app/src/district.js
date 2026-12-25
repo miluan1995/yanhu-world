@@ -11,6 +11,7 @@ import { fetchJSONCached } from './core/json_cache.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
 import { ageMasonry } from './aging.js';
+import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
 const lin = (h) => new THREE.Color(h);
@@ -132,6 +133,50 @@ export async function init(scene, { camera, base }) {
           );
           if (tGrp) { scene.add(tGrp); window.__yhRegister?.(tGrp); }
         }
+        const normDistRoads = rd.roads
+          .filter((r) => ['trunk', 'primary', 'secondary', 'tertiary'].includes(r.c) && Array.isArray(r.p) && r.p.length >= 4)
+          .map((r) => {
+            const p = [];
+            for (let k = 0; k + 1 < r.p.length; k += 2) p.push([r.p[k], r.p[k + 1]]);
+            return { c: r.c, w: r.w || 10, p };
+          })
+          .filter((r) => r.p.some(([px, pz]) => inFocus(px, pz)));
+        const snapPortal = (tx0, tz0, label, style = 'blue', minR = 160, maxR = 620) => {
+          let best = null, bd = 1e9;
+          for (const r of normDistRoads) {
+            for (let k = 0; k + 1 < r.p.length; k++) {
+              const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1];
+              const L = Math.hypot(bx - ax, bz - az);
+              if (L < 30) continue;
+              const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+              const d = Math.hypot(mx - tx0, mz - tz0);
+              if (d < minR || d > maxR || inExcl(mx, mz)) continue;
+              if (d < bd) {
+                bd = d;
+                best = { label, style, x: mx, z: mz, yaw: Math.atan2(bx - ax, bz - az), span: Math.max(12, (r.w || 10) + 4.2) };
+              }
+            }
+          }
+          return best;
+        };
+        const distPortals = [
+          snapPortal(-6167.9, -12155.7, '运城学院 · 大学城', 'blue', 165, 900),
+          snapPortal(-1219.0, -9369.0, '运城北站片区', 'blue', 120, 900),
+          snapPortal(4148.0, -11333.0, '运城空港新区', 'blue', 140, 950),
+        ].filter(Boolean);
+        const distSS = buildSuburbStreetscape({
+          roads: normDistRoads,
+          heightAt: (wx, wz) => hAt(wx, wz) + 0.8,
+          excludeFn: inExcl,
+          name: 'dist-streetscape',
+          maxLamps: 120,
+          maxWalls: 96,
+          maxSigns: 64,
+          portals: distPortals,
+          lampPools: true,
+          seed: 8511,
+        });
+        if (distSS) { scene.add(distSS); window.__yhRegister?.(distSS); }
         if (tracks.length) {
           const cars = [];
           for (let i = 0; i < 48; i++) {

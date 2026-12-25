@@ -22,6 +22,7 @@ import { addLampPool } from './modules/lightpool.js';
 import { mergeGroupByMaterial } from './core/mesh_batch.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
+import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 
 const Q = new URLSearchParams(location.search);
 const XZ_DETAIL = Q.get('xzdetail') !== '0';
@@ -1030,7 +1031,38 @@ async function build(scene, meta, B, renderer, camera = null) {
   }
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) await populateGuandiGrove(root, at, Y, renderer, camera, scene);
-  if (MAP_FIX) addXiezhouCorridorTrees(root, meta, hAt, inCourt, at, Y);
+  if (MAP_FIX) {
+    addXiezhouCorridorTrees(root, meta, hAt, inCourt, at, Y);
+    const [sx0, sz0] = at(-300, 0);
+    let xzPortal = null, bdP = 1e9;
+    for (const r of meta.roads || []) {
+      if (r.c === 'rail' || !Array.isArray(r.p) || r.p.length < 2) continue;
+      for (let k = 0; k + 1 < r.p.length; k++) {
+        const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1];
+        if (Math.hypot(bx - ax, bz - az) < 20) continue;
+        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+        if (inCourt(mx, mz, 36)) continue;
+        const d = Math.hypot(mx - sx0, mz - sz0);
+        if (d < bdP && d < 650) {
+          bdP = d;
+          xzPortal = { label: '解州镇 · 关帝庙', style: 'heritage', x: mx, z: mz, yaw: Math.atan2(bx - ax, bz - az), span: Math.max(12, (r.w || 10) + 4.2) };
+        }
+      }
+    }
+    const xzSS = buildSuburbStreetscape({
+      roads: meta.roads || [],
+      heightAt: (wx, wz) => hAt(wx, wz) + 0.3,
+      excludeFn: (wx, wz) => inCourt(wx, wz, 34),
+      name: 'xz-streetscape',
+      maxLamps: 72,
+      maxWalls: 56,
+      maxSigns: 40,
+      portals: xzPortal ? [xzPortal] : [],
+      lampPools: true,
+      seed: 8522,
+    });
+    if (xzSS) root.add(xzSS);
+  }
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
   const sp = at(SPOTS.guandi.courtAxisD, 0);
   window.__xzHeightAt = (x, z) => {
