@@ -157,7 +157,6 @@ test('PR #80 converts all app/public/tex/city textures to WebP with zero remaini
   assert.match(read('app/src/modules/vegetation.js'), /export function createClusteredTreeGroup/);
   for (const rel of [
     'app/src/core/forecourt_pads.js',
-    'app/src/saltlake.js',
     'app/src/xiezhou.js',
     'app/src/ring.js',
     'app/src/district.js',
@@ -165,4 +164,54 @@ test('PR #80 converts all app/public/tex/city textures to WebP with zero remaini
     assert.match(read(rel), /createClusteredTreeGroup/, `${rel} should use createClusteredTreeGroup`);
     assert.doesNotMatch(read(rel), /DodecahedronGeometry/, `${rel} still uses faceted DodecahedronGeometry for trees`);
   }
+  assert.match(read('app/src/saltlake.js'), /createClusteredTreeGroup/);
+});
+
+test('PR #81 retries transient GLB 503s, fixes Rainbow Arch tie plates, adds shore ecology, and slims cold start', async () => {
+  const { fetchArrayBufferCached, clearJSONCache } = await import('../src/core/json_cache.js');
+  clearJSONCache();
+  const origFetch = globalThis.fetch;
+  try {
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls++;
+      if (calls === 1) return { ok: false, status: 503, arrayBuffer: async () => new ArrayBuffer(0) };
+      return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer };
+    };
+    const buf = await fetchArrayBufferCached('http://local/test_retry.glb', { cache: false, retries: 2 });
+    assert.equal(buf.byteLength, 4);
+    assert.equal(calls, 2);
+
+    let calls404 = 0;
+    globalThis.fetch = async () => {
+      calls404++;
+      return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
+    };
+    await assert.rejects(() => fetchArrayBufferCached('http://local/test_404.glb', { cache: false, retries: 2 }), /HTTP 404/);
+    assert.equal(calls404, 1);
+  } finally {
+    globalThis.fetch = origFetch;
+    clearJSONCache();
+  }
+
+  for (const rel of [
+    'app/src/modules/s5modular.js',
+    'app/src/modules/v10estates.js',
+    'app/src/modules/citylandmarks.js',
+    'app/src/modules/wave1_hero_buildings.js',
+  ]) {
+    assert.match(read(rel), /loadGLBCached/, `${rel} should route GLB fetches through loadGLBCached`);
+  }
+
+  const sl = read('app/src/saltlake.js');
+  assert.match(sl, /BoxGeometry\(5\.0,\s*hh,\s*0\.42\)/);
+  assert.match(sl, /sl-shore-boulders/);
+  assert.match(sl, /sl-shore-reeds/);
+
+  const hero = read('app/src/modules/wave1_hero_buildings.js');
+  assert.match(hero, /coreRadius:\s*coldOpt\s*\?\s*620\s*:\s*1100/);
+  assert.match(hero, /streamRadius:\s*coldOpt\s*\?\s*1050\s*:\s*2400/);
+
+  const groundSz = fs.statSync(path.join(ROOT, 'app/public/data/ground.jpg')).size;
+  assert.ok(groundSz < 700_000, `ground.jpg should be < 700 KB, got ${groundSz}`);
 });

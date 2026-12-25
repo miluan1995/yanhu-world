@@ -137,8 +137,12 @@
   - 修复 `saltlake.js` `inPoly` 变量提前引用（TDZ）导致 `sl-island-veg`、彩虹门及 `__slHeightAt` 被静默跳过的隐患；将 `sl-terrain` DEM 在 `feats.island` 范围内压至 `island.y - 0.15`，并将 `sl-island-mf1`/`sl-dyke-top-mf1` 校准为真实线性空间风化盐泥与湿润粗糙度变化（命名 `sl-island`）。
   - `v10estates.js` 新增远距免载 `lod0.glb`（`LOD0_LAZY_DIST=520`，仅加载 `lod1`，靠近再无缝升级 `lod0`）并暴露 `lazyLod0Count`；`city.js` 将并发上限升至 `MAXQ=4` 并让 `g4Tile` 与 GLB 拉取并行。
   - `ring.js`/`xiezhou.js` 改用 NaN-safe 偏导法线与屋顶色差（保留 `ring-bld-c8`/`xz-bld-c7`），新增 `ring-trees` 与 `ring-ground-far-mf1` 拼缝融合，加厚 `xz-corridor-trees`（`320` 株）；`district.js` 新增北郊主干道林带 `dist-road-trees` 与轻量实例化远郊动态车流 `dist-traffic`（仅 `camera.z < -3000` 更新）。
-- **PR #80（当前分支 `perf/tex-city-webp-and-eye-audit`）**：
+- **PR #80（已合并 `main @ a956cdea`，Pages Run `51740678050`）**：
   - **贴图 WebP 瘦身**：将 `app/public/tex/city/` 全部 9 张 1024×1024 PNG 转为 WebP（保留 3 张透明图集 RGBA 通道），体积从 `14.31 MB` 降至 `3.07 MB`（净省 `11.23 MB` / `-78.5%`），同步更新 `CREDITS.md`、`registry.json` 与代码引用（`registry_check.py --unregistered`: 218 项资产 `0 errors · 0 missing · 0 unregistered`）。
   - **5 处树冠写实升级**：在 `vegetation.js` 导出共享 `createClusteredTreeGroup`（M2 分叉树干 + 72 片 540 叶簇透明叶片 + 风吹摇曳，2 次绘制），替换 `forecourt_pads.js`、`saltlake.js`、`xiezhou.js`、`ring.js`、`district.js` 中全部低模十二面体树冠。
   - **6 点人眼近景体检通过**（RTX 2060 SUPER，`totalErr=0, totalFail=0`）：观景台 `35.99 FPS`、彩虹门 `28.81 FPS`、盐池泥岛 `49.85 FPS`、解州关帝庙院内中轴 `72.29 FPS`、运城学院林荫道 `109.77 FPS`、钟楼广场零缓存默认首屏 `54.52 FPS`（`dupes=0`）。
+- **PR #81（当前分支 `feat/pr81-retry-ecology-coldstart`）**：
+  - **GLB 瞬时 503 自动退避重试**：`json_cache.js` 新增 `fetchArrayBufferWithRetry`（仅重试 `429/500/502/503/504`/网络抖动，`404` 立即失败）及 `cache: false` 模式避免常驻内存膨胀，接入 `s5modular.js`、`v10estates.js`、`citylandmarks.js`、`wave1_hero_buildings.js`。
+  - **彩虹门连板落地与盐湖近岸生态**：`saltlake.js` 修正彩虹门两侧连板尺寸与高度（`BoxGeometry(5.0, hh, 0.42)`、`y + hh/2 + 0.35`）并拓宽红底座；新增 `sl-shore-boulders`（约 150 块岸石）与 `sl-shore-reeds`（约 320 丛芦苇/碱蓬，风吹摇曳，2 次绘制）。
+  - **冷启动进一步瘦身**：`data/ground.jpg` 缩放优化至 `2048×2492` 渐进 JPEG（`2220 KB -> 573.1 KB`，`-74.2%`），`wave1_hero_buildings.js` 在 `coldOpt` 下将 `coreRadius` 收窄至 `620 m`、`streamRadius` 至 `1050 m` 并跳过启动期外围强制预载；本地 0 缓存冷启动 `47.89 MB (268r) -> 44.80 MB (262r)`，`interactive=13.57s`，`totalErr=0, totalFail=0`。
 - **全图真实完成度与剩余路线**：经本轮整治后，核心城区、53 个小区、16 处地标昼夜、解州走廊与盐湖东西池已全部打通且无 P0 阻塞（整体观感从整治前约 40–45% 提升至可全图畅游阶段）；后续高收益方向为远郊/村庄街景细节深化、盐湖近景岸线与动态交通生态、以及进一步压缩 GLB 资源冷启动体积。

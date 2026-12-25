@@ -9,6 +9,7 @@ import { registerClearZones, clearGenericBoxes, getAllClearZones } from '../core
 import { initV10Courtyards } from './v10courtyard.js';
 import { mergeCommunityLod, syncMergedLodHeights } from '../core/mesh_batch.js';
 import { computeCommunityInnerHull } from '../core/v10_hull.js';
+import { loadGLBCached } from '../core/json_cache.js';
 
 const V10_OPT = (() => {
   try {
@@ -172,28 +173,23 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
   }
 
   function loadSingleGlb(relPath, mat, castShadow) {
-    return new Promise((resolve) => {
-      loader.load(
-        assetBase + relPath,
-        (gltf) => {
-          gltf.scene.updateMatrixWorld(true);
-          gltf.scene.traverse((o) => {
-            if (!o.isMesh) return;
-            const prev = o.material;
-            o.material = mat;
-            o.castShadow = castShadow;
-            o.receiveShadow = true;
-            if (prev && prev !== mat && typeof prev.dispose === 'function') prev.dispose();
-          });
-          resolve(gltf.scene);
-        },
-        undefined,
-        (err) => {
-          console.warn('[v10estates] glb failed', relPath, err);
-          resolve(null);
-        }
-      );
-    });
+    return loadGLBCached(loader, assetBase + relPath, { cache: false, retries: 2 })
+      .then((gltf) => {
+        gltf.scene.updateMatrixWorld(true);
+        gltf.scene.traverse((o) => {
+          if (!o.isMesh) return;
+          const prev = o.material;
+          o.material = mat;
+          o.castShadow = castShadow;
+          o.receiveShadow = true;
+          if (prev && prev !== mat && typeof prev.dispose === 'function') prev.dispose();
+        });
+        return gltf.scene;
+      })
+      .catch((err) => {
+        console.warn('[v10estates] glb failed', relPath, err);
+        return null;
+      });
   }
 
   let pack = null;

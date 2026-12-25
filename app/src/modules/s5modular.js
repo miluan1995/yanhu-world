@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { loadGLBCached } from '../core/json_cache.js';
 import { cloneBakedGeometry } from '../core/geometry_utils.js';
 
 export const S5_ARCHETYPES = {
@@ -290,12 +291,12 @@ export async function initS5Modular({ scene, camera, lighting, base = './', plac
 
   const assetBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const loadOne = (rel) => new Promise((resolve) => {
-    loader.load(assetBase + rel, (gltf) => resolve(extractNormalizedProto(gltf.scene)), undefined, (err) => {
+  const loadOne = (rel) => loadGLBCached(loader, assetBase + rel, { cache: false, retries: 2 })
+    .then((gltf) => extractNormalizedProto(gltf.scene))
+    .catch((err) => {
       console.warn('[s5modular] failed to load', rel, err?.message || err);
-      resolve(null);
+      return null;
     });
-  });
 
   const stats = { total: placements.length, lod0: 0, lod1: 0, byArch: {}, ready: false };
   if (typeof window !== 'undefined') window.__s5Stats = stats;
