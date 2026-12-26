@@ -65,9 +65,15 @@ float stN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     float v = 1.0 + 0.45 * (l / lm - 1.0);                                          // photo tile at 45 % contrast, grey
     vec2 w = vStW.xz;
     float mac = stN(w / 90.0) * 0.55 + stN(w / 37.0 + 5.3) * 0.3 + stN(w / 23.0 + 11.7) * 0.15;   // 23–90 m blotches
-    v *= 0.93 + 0.14 * mac;
+    float pCell = stH(floor(w / 22.0) + 3.1);
+    float patchTone = (pCell > 0.78) ? (0.94 + 0.08 * fract(pCell * 17.3)) : 1.0;
+    float fine = (stN(w * 2.4 + 7.9) - 0.5) * 0.07;
+    v *= (0.93 + 0.14 * mac + fine) * patchTone;
     diffuseColor.rgb *= uStAlb * v * vec3(1.10, 0.975, 0.93); }                     // neutral grey, a hair warm: hosted noon light is cool → render a*/b* ≈ +2.4 / +3.5 vs 运城 pano +3.2 / +5.0
-#endif`);
+#endif`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  { float rMac = stN(vStW.xz / 18.0 + 2.7) * 0.6 + stN(vStW.xz / 4.5 + 9.1) * 0.4;
+    roughnessFactor = clamp(0.82 + 0.11 * rMac, 0.80, 0.95); }`);
   };
   return m;
 }

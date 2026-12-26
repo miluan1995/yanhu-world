@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
+import { buildSuburbRoadGeometry } from './core/suburb_roads.js';
 import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 import { buildSuburbTraffic } from './modules/suburb_traffic.js';
 
@@ -95,13 +96,19 @@ async function initOnce(scene, { camera, base }) {
         return (H[i0 * n + j0] * (1 - a) + H[i0 * n + j0 + 1] * a) * (1 - b) + (H[(i0 + 1) * n + j0] * (1 - a) + H[(i0 + 1) * n + j0 + 1] * a) * b; };
       root.add(ground(d, H, n, s, E));
     }
-    // roads: ribbons on the stored GLO-30 heights (+0.4 m on the own ground, +1.2 m over the coarser face mesh)
-    { const acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540'), lift = p.kind === 'far' ? 0.4 : 1.2;
-      for (const rd of d.roads) { const w = rd.w / 2, col = rd.c === 'rail' ? rail : road, q = rd.p;
-        for (let k = 0; k + 5 < q.length; k += 3) { const ax = q[k] + E.x0, az = q[k + 2] + E.z0, bx = q[k + 3] + E.x0, bz = q[k + 5] + E.z0, L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
-          const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = (hAt ? hAt(ax, az) : q[k + 1]) + lift, yb = (hAt ? hAt(bx, bz) : q[k + 4]) + lift;
-          acc.quad([ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz], [ax - nx, ya, az - nz], col); } }
-      if (acc.p.length) { const m = new THREE.Mesh(acc.geo(), MAP_FIX ? createSuburbRoadMaterial({ cacheKey: 'suburb-road-ring-v1' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    // roads: ribbons with markings + embankment skirts on the stored GLO-30 heights
+    { const lift = p.kind === 'far' ? 0.38 : 1.0;
+      const roadGeo = MAP_FIX
+        ? buildSuburbRoadGeometry(d.roads, { heightAt: hAt, lift, skirtDepth: 1.8, originX: E.x0, originZ: E.z0, pointStride: 3 })
+        : (() => {
+            const acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540');
+            for (const rd of d.roads) { const w = rd.w / 2, col = rd.c === 'rail' ? rail : road, q = rd.p;
+              for (let k = 0; k + 5 < q.length; k += 3) { const ax = q[k] + E.x0, az = q[k + 2] + E.z0, bx = q[k + 3] + E.x0, bz = q[k + 5] + E.z0, L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
+                const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = (hAt ? hAt(ax, az) : q[k + 1]) + lift, yb = (hAt ? hAt(bx, bz) : q[k + 4]) + lift;
+                acc.quad([ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz], [ax - nx, ya, az - nz], col); } }
+            return acc.geo();
+          })();
+      if (roadGeo.attributes.position.count > 0) { const m = new THREE.Mesh(roadGeo, MAP_FIX ? createSuburbRoadMaterial({ cacheKey: 'suburb-road-ring-v2' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
         m.name = 'ring-roads'; root.add(m); } }
     // buildings: extruded 3D-GloBFP footprints, plaster / brick palette + grey or tile roofs 【估 colours】
     { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163'), skirt = p.kind === 'far' ? 2 : 4;

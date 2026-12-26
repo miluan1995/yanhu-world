@@ -12,6 +12,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { fetchJSONCached, loadGLBCached } from './core/json_cache.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader, uSuburbNight } from './core/suburb_materials.js';
+import { buildSuburbRoadGeometry } from './core/suburb_roads.js';
 import { ageMasonry } from './aging.js';
 import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 import { buildSuburbTraffic } from './modules/suburb_traffic.js';
@@ -111,13 +112,19 @@ export async function init(scene, { camera, base }) {
       skirt(Jj.map(j => [Ii[0], j])); skirt(Jj.map(j => [Ii[Ii.length - 1], j])); skirt(Ii.map(i => [i, Jj[0]])); skirt(Ii.map(i => [i, Jj[W - 1]])); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.computeBoundingSphere();
     const tm = new THREE.Mesh(g, farMat()); tm.name = 'dist-ground'; tm.castShadow = tm.receiveShadow = false; tm.layers.enable(6); if (MAP_FIX) tm.userData.noAO = true; scene.add(tm); window.__yhRegister?.(tm);
-    // roads / rail: ribbons 0.8 m over the block heights
-    { const rd = await fetchJSONCached(B + 'roads.json'), acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540'), minor = lin('#77746e');
-      for (const r of rd.roads) { const q = r.p, w = r.w / 2, c = r.c === 'rail' ? rail : ['unclassified', 'residential', 'living_street', 'tertiary_link'].includes(r.c) ? minor : road;
-        for (let k = 0; k + 3 < q.length; k += 2) { const ax = q[k], az = q[k + 1], bx = q[k + 2], bz = q[k + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
-          const nx_ = -(bz - az) / L * w, nz_ = (bx - ax) / L * w, ya = hAt(ax, az) + 0.8, yb = hAt(bx, bz) + 0.8;
-          acc.quad([ax + nx_, ya, az + nz_], [bx + nx_, yb, bz + nz_], [bx - nx_, yb, bz - nz_], [ax - nx_, ya, az - nz_], c); } }
-      const m = new THREE.Mesh(acc.geo(), MAP_FIX ? createSuburbRoadMaterial({ cacheKey: 'suburb-road-dist-v1' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    // roads / rail: ribbons with markings + embankment skirts over the block heights
+    { const rd = await fetchJSONCached(B + 'roads.json');
+      const roadGeo = MAP_FIX
+        ? buildSuburbRoadGeometry(rd.roads, { heightAt: hAt, lift: 0.55, skirtDepth: 1.8, pointStride: 2 })
+        : (() => {
+            const acc = new Acc(), road = lin('#5c5c5d'), rail = lin('#4a4540'), minor = lin('#77746e');
+            for (const r of rd.roads) { const q = r.p, w = r.w / 2, c = r.c === 'rail' ? rail : ['unclassified', 'residential', 'living_street', 'tertiary_link'].includes(r.c) ? minor : road;
+              for (let k = 0; k + 3 < q.length; k += 2) { const ax = q[k], az = q[k + 1], bx = q[k + 2], bz = q[k + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
+                const nx_ = -(bz - az) / L * w, nz_ = (bx - ax) / L * w, ya = hAt(ax, az) + 0.8, yb = hAt(bx, bz) + 0.8;
+                acc.quad([ax + nx_, ya, az + nz_], [bx + nx_, yb, bz + nz_], [bx - nx_, yb, bz - nz_], [ax - nx_, ya, az - nz_], c); } }
+            return acc.geo();
+          })();
+      const m = new THREE.Mesh(roadGeo, MAP_FIX ? createSuburbRoadMaterial({ cacheKey: 'suburb-road-dist-v2' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
       m.name = 'dist-roads'; m.castShadow = m.receiveShadow = false; scene.add(m); window.__yhRegister?.(m);
       if (MAP_FIX) {
         const focusPts = [[-6167.9, -12155.7, 135], [-1219.0, -9369.0, 95], [4148.0, -11333.0, 98]];

@@ -25,6 +25,7 @@ import { addLampPool } from './modules/lightpool.js';
 import { mergeGroupByMaterial } from './core/mesh_batch.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
+import { buildSuburbRoadGeometry } from './core/suburb_roads.js';
 import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 import { buildSuburbTraffic } from './modules/suburb_traffic.js';
 
@@ -1045,13 +1046,18 @@ async function build(scene, meta, B, renderer, camera = null) {
       gMat.customProgramCacheKey = () => 'xz-ground-far-mf1';
     }
     const m = new THREE.Mesh(g, gMat); m.receiveShadow = false; m.name = 'xz-ground'; root.add(m); }
-  // ---- roads / rail (ribbons 0.3 m over the ground) ----
-  { const acc = new Acc(), road = lin('#59595a'), rail = lin('#4a4540');
-    for (const r of meta.roads) { const w = r.w / 2, col = r.c === 'rail' ? rail : road;
-      for (let k = 0; k < r.p.length - 1; k++) { const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
-        const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = hAt(ax, az) + 0.3, yb = hAt(bx, bz) + 0.3;
-        acc.quad([ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz], [ax - nx, ya, az - nz], col); } }
-    const m = new THREE.Mesh(acc.geo(), MAP_FIX ? createSuburbRoadMaterial({ polygonOffsetFactor: -2, polygonOffsetUnits: -2, cacheKey: 'suburb-road-xz-v1' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'xz-roads'; root.add(m); }
+  // ---- roads / rail (ribbons with markings + embankment skirts over the ground) ----
+  { const roadGeo = MAP_FIX
+      ? buildSuburbRoadGeometry(meta.roads, { heightAt: hAt, lift: 0.28, skirtDepth: 1.4 })
+      : (() => {
+          const acc = new Acc(), road = lin('#59595a'), rail = lin('#4a4540');
+          for (const r of meta.roads) { const w = r.w / 2, col = r.c === 'rail' ? rail : road;
+            for (let k = 0; k < r.p.length - 1; k++) { const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
+              const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = hAt(ax, az) + 0.3, yb = hAt(bx, bz) + 0.3;
+              acc.quad([ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz], [ax - nx, ya, az - nz], col); } }
+          return acc.geo();
+        })();
+    const m = new THREE.Mesh(roadGeo, MAP_FIX ? createSuburbRoadMaterial({ polygonOffsetFactor: -2, polygonOffsetUnits: -2, cacheKey: 'suburb-road-xz-v2' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'xz-roads'; root.add(m); }
   // ---- 解州镇 buildings (3D-GloBFP): extruded footprints, walls with the city LOD1 window grid ----
   { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
     bj.b.forEach((b, k) => { const p = b.p, y0b = b.y - 2, y1 = b.y + b.h, col = pal[k % pal.length];
