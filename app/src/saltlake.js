@@ -9,6 +9,8 @@
 // Estimates are marked 【估】 in pipeline/build_saltlake.py and data/saltlake/meta.json.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { pbr, facadeTexture } from './materials.js';
 import { applyFacadeAtlas, facadeFor } from './facades.js';
 import { volumetricCumulus } from './vcloud.js';
@@ -28,7 +30,7 @@ import { hedgeStrip } from './modules/hedge3.js';   // det-hedge-3: ?hedge3=1 ne
 import { registerSigns } from './modules/signs.js';   // module kit M3 r3: guardrails + GB 5768 signs   // module kit M3 (module-m3): street furniture
 import { addLampPool } from './modules/lightpool.js';
 import { appendShaderKey } from './core/shader_key.js';
-import { fetchJSONCached } from './core/json_cache.js';
+import { fetchJSONCached, loadGLBCached } from './core/json_cache.js';
 
 export function shouldSkipPlanarMirror(camPos, slOutside, mirSkip = true) {
   if (!mirSkip || !slOutside || !camPos) return false;
@@ -2016,6 +2018,51 @@ async function build(scene, ctx) {
       }
     }
     yz.position.set(Yz.x, y + 0.35, Yz.z); yz.rotation.y = Math.atan2(tx_, tz_); yz.traverse(o => { o.castShadow = o.receiveShadow = true; }); root.add(yz);
+    const SL_GLB = Q.get('slglb') !== '0' && MAP_FIX;
+    if (typeof window !== 'undefined') window.__slLandmarksGLB = window.__slLandmarksGLB || { yizhan: false, arch: false };
+    if (SL_GLB) {
+      window.__yhPending = (window.__yhPending || 0) + 1;
+      const slLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      loadGLBCached(slLoader, import.meta.env.BASE_URL + 'models/landmarks/sl_yizhan.glb', { cache: true, retries: 2 })
+        .then((g) => {
+          const glbRoot = g.scene;
+          glbRoot.name = 'sl-yizhan-glb';
+          glbRoot.position.set(Yz.x, y + 0.35, Yz.z);
+          glbRoot.rotation.y = Math.atan2(tx_, tz_);
+          glbRoot.traverse((o) => {
+            if (!o.isMesh || !o.material) return;
+            o.castShadow = true;
+            o.receiveShadow = true;
+            if (o.material.map) o.material.map.anisotropy = 8;
+            const n = o.material.name || '';
+            if (SL_NIGHT && /sl_yz_glass/i.test(n)) {
+              o.material.emissive = new THREE.Color(0xffc97a);
+              o.material.emissiveIntensity = 0;
+              platformNightMats.push({ mat: o.material, maxI: 0.65 });
+            } else if (SL_NIGHT && /sl_yz_clerestory_glass/i.test(n)) {
+              o.material.emissive = new THREE.Color(0xffd796);
+              o.material.emissiveIntensity = 0;
+              platformNightMats.push({ mat: o.material, maxI: 0.90 });
+            } else if (SL_NIGHT && /sl_yz_sign_/i.test(n)) {
+              if (o.material.map) o.material.emissiveMap = o.material.map;
+              o.material.emissive = new THREE.Color(0xeef6ff);
+              o.material.emissiveIntensity = 0;
+              platformNightMats.push({ mat: o.material, maxI: 1.35 });
+            } else if (SL_NIGHT && /sl_yz_eave_led/i.test(n)) {
+              o.material.emissive = new THREE.Color(0xffd89c);
+              o.material.emissiveIntensity = 0;
+              platformNightMats.push({ mat: o.material, maxI: 1.75 });
+            }
+          });
+          root.remove(yz);
+          root.add(glbRoot);
+          lighting?.register?.(glbRoot);
+          if (typeof window !== 'undefined') window.__slLandmarksGLB.yizhan = true;
+          lastSlNight = -1;
+        })
+        .catch((e) => console.warn('sl_yizhan.glb load failed, keeping procedural fallback:', e?.message || e))
+        .finally(() => { window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1); });
+    }
     if (MAP_FIX) {
       // Viewing platform lakeside benches facing outward toward the salt lake
       const benchAngles = [0.22, 0.58, 0.94, 1.30, 1.84, 2.20, 2.56, 2.92];
@@ -2516,11 +2563,14 @@ async function build(scene, ctx) {
     // Span/rise 【估】 as r1 (?arch=r3 → round tubes).
     const A = feats.arch; const p0 = D.p[0], p1 = D.p[Math.min(3, D.p.length - 1)];
     const dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz), ax = -dz / L, az = dx / L, ux = dx / L, uz = dz / L;
+    const archFallback = new THREE.Group();
+    archFallback.name = 'sl-arch-fallback';
+    root.add(archFallback);
     const archMat = new THREE.MeshStandardMaterial({ color: 0xf3f3f0, roughness: 0.35, metalness: 0.1 });
     if (Q.get('arch') === 'r3') {
       for (const [span, rise, off, r] of [[A.span, A.rise, 0, 0.9], [A.span * 0.62, A.rise * 0.72, 4.5, 0.6]]) {
         const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, s = (t - 0.5) * span; pts.push(new THREE.Vector3(A.x + ax * s + dx / L * off, y + rise * (1 - Math.pow(2 * t - 1, 2)), A.z + az * s + dz / L * off)); }
-        const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, r, 10, false), archMat); m.castShadow = true; root.add(m); }
+        const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, r, 10, false), archMat); m.castShadow = true; archFallback.add(m); }
     } else try {
       const rib = (span, rise, off, W, Tk) => {   // swept rectangle: W across (along the road axis u), Tk in the arch plane
         const N = 64, v = [], idx = [], P = [];
@@ -2555,15 +2605,57 @@ async function build(scene, ctx) {
           const bn = b.toNonIndexed(); bn.deleteAttribute('uv'); geos.push(bn);
         }
       }
-      const am = new THREE.Mesh(mergeGeometries(geos), archMat); am.castShadow = am.receiveShadow = true; am.name = 'sl-arch'; root.add(am);
+      const am = new THREE.Mesh(mergeGeometries(geos), archMat); am.castShadow = am.receiveShadow = true; am.name = 'sl-arch'; archFallback.add(am);
       const plMat = new THREE.MeshStandardMaterial({ color: 0xb8574a, roughness: 0.8 });
       for (const sd of [-1, 1]) {
         const b = new THREE.Mesh(MAP_FIX ? new THREE.BoxGeometry(7.2, 0.45, 4.6) : new THREE.BoxGeometry(5, 0.4, 9), plMat);
         b.rotation.y = -Math.atan2(uz, ux);
         b.position.set(A.x + ax * sd * A.span / 2 + ux * 2.5, y + (MAP_FIX ? 0.225 : 0.2), A.z + az * sd * A.span / 2 + uz * 2.5);
-        b.receiveShadow = true; root.add(b);
+        b.receiveShadow = true; archFallback.add(b);
       }
     } catch (e) { console.error('saltlake r4 arch failed', e); }
+    const SL_ARCH_GLB = Q.get('slglb') !== '0' && MAP_FIX;
+    if (typeof window !== 'undefined') window.__slLandmarksGLB = window.__slLandmarksGLB || { yizhan: false, arch: false };
+    if (SL_ARCH_GLB) {
+      window.__yhPending = (window.__yhPending || 0) + 1;
+      const archLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      loadGLBCached(archLoader, import.meta.env.BASE_URL + 'models/landmarks/sl_rainbow_arch.glb', { cache: true, retries: 2 })
+        .then((g) => {
+          const glbRoot = g.scene;
+          glbRoot.name = 'sl-rainbow-arch-glb';
+          glbRoot.position.set(A.x, y, A.z);
+          glbRoot.rotation.y = Math.atan2(ux, uz);
+          glbRoot.traverse((o) => {
+            if (!o.isMesh || !o.material) return;
+            o.castShadow = true;
+            o.receiveShadow = true;
+            if (o.material.map) o.material.map.anisotropy = 8;
+            const n = o.material.name || '';
+            if (SL_NIGHT && /sl_arch_rainbow_led/i.test(n)) {
+              if (o.material.map) o.material.emissiveMap = o.material.map;
+              o.material.emissive = new THREE.Color(0xffffff);
+              o.material.emissiveIntensity = 0;
+              platformNightMats.push({ mat: o.material, maxI: 1.85 });
+            } else if (SL_NIGHT && /sl_arch_crown_sign/i.test(n)) {
+              if (o.material.map) o.material.emissiveMap = o.material.map;
+              o.material.emissive = new THREE.Color(0xeef6ff);
+              o.material.emissiveIntensity = 0;
+              platformNightMats.push({ mat: o.material, maxI: 1.45 });
+            } else if (SL_NIGHT && /sl_arch_steel/i.test(n)) {
+              o.material.emissive = new THREE.Color(0xd6e4ff);
+              o.material.emissiveIntensity = 0;
+              platformNightMats.push({ mat: o.material, maxI: 0.16 });
+            }
+          });
+          root.remove(archFallback);
+          root.add(glbRoot);
+          lighting?.register?.(glbRoot);
+          if (typeof window !== 'undefined') window.__slLandmarksGLB.arch = true;
+          lastSlNight = -1;
+        })
+        .catch((e) => console.warn('sl_rainbow_arch.glb load failed, keeping procedural fallback:', e?.message || e))
+        .finally(() => { window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1); });
+    }
   }
 
   // ---------- buildings (Overture footprints + GloBFP heights; white walls, grey flat roofs) ----------

@@ -374,3 +374,10 @@ Python 移植），均为本仓库自写代码。
 | `app/public/tex/s5/oldtown_shutter_dado_albedo.webp`, `app/public/tex/s5/oldtown_shutter_dado_normal.webp`, `app/public/tex/s5/oldtown_shutter_dado_roughness.webp` | 本项目 S5 批次程序化合成 PBR 贴图（commit `8b1f0fcf`，登记 MIT；待后续核验原始生成脚本） | 9F v2 老城卷帘底商墙裙 1K PBR |
 | `app/public/tex/s5/yanhu_salt_crust_mud_albedo.webp`, `app/public/tex/s5/yanhu_salt_crust_mud_normal.webp`, `app/public/tex/s5/yanhu_salt_crust_mud_roughness.webp` | 本项目 S5 批次程序化合成 PBR 贴图（commit `8b1f0fcf`，登记 MIT；待后续核验原始生成脚本） | 9F v2 盐湖盐壳泥面 1K PBR |
 | `app/public/tex/windows/comm_interior_day.webp`, `app/public/tex/windows/res_interior_day.webp` | 本项目 S5 批次合成与校准生成（commit `8b1f0fcf`，1024×1024 4×4 WebP 图集，登记 MIT；待后续核验原始生成脚本） | 10D 商业与住宅日间视差室内窗景图集（已接入 `app/src/windows.js`） |
+
+## 盐湖景区 Blender 5.3 自研 PBR 地标精模（PR #95）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/landmarks/sl_yizhan.glb` | 本项目自研 MIT（`tools/assets/build_sl_yizhan_blender.py` + `tools/assets/build_sl_landmarks_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素） | 运城盐湖驿站高精 PBR 模型（11.4×28.15×5.44 m，两级花岗岩台基+雪松亲水木栈道+白钢H型门架+钛蓝金属直立锁边屋面+采光天窗+「运城盐湖驿站」夜景发光铭牌，1,452 tris，198 KB） |
+| `app/public/models/landmarks/sl_rainbow_arch.glb` | 本项目自研 MIT（`tools/assets/build_sl_rainbow_arch_blender.py` + `tools/assets/build_sl_landmarks_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素） | 运城盐湖彩虹门高精 PBR 模型（跨度 52.5 m，高 17.35 m，倒角双肋白钢拱+内槽七彩LED光谱带+12道圆管桁架斜撑+双层红砂岩花岗岩桥墩+双面「运城盐湖 · 七彩盐池」拱顶网关牌，3,036 tris，215 KB） |
