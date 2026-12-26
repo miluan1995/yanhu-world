@@ -6962,12 +6962,12 @@
       "id": "lm.nanfeng",
       "zh": "南风广场主雕塑",
       "category": "特色建筑",
-      "version": "v1",
+      "version": "v2",
       "status": "live_main",
       "branch": "main",
-      "commit": "1079a17",
+      "commit": "24708deb",
       "flag": "默认开 (?lm6=0 关)",
-      "live_version": "v1",
+      "live_version": "v2",
       "sources": [
         {
           "path": "app/src/modules/citylandmarks.js",
@@ -6976,6 +6976,18 @@
         {
           "path": "app/public/models/landmarks/nanfeng_sculpture.glb",
           "functions": []
+        },
+        {
+          "path": "tools/assets/build_nanfeng_sculpture_blender.py",
+          "functions": [
+            "build_nanfeng"
+          ]
+        },
+        {
+          "path": "tools/assets/build_nanfeng_textures.py",
+          "functions": [
+            "build_all"
+          ]
         }
       ],
       "impl_note": "citylandmarks.js: 6 座硬编码 spot (OSM id), suppressGenericBoxes 把 clearRect 内的通用白盒沉到 y=-250, clearN0Collision 清碰撞, 链 window.__slHeightAt 支持可步入 podium/楼层; 玩家移动 >60 m 且 <1150 m 才流式加载 (模块头注释写的 1600 m 已过期); window.__lmDistrictH / __lmExtendBounds 扩到 x -9000..11000, z -14000..5500; GLB 22 primitives, 0 张内嵌贴图",
@@ -6990,7 +7002,7 @@
           "file": "app/public/models/landmarks/nanfeng_sculpture.glb",
           "slot": "内嵌 PBR (漫反射/法线/粗糙度/中文标识/叶脉 alphaMode MASK)",
           "size": null,
-          "bytes": 166580,
+          "bytes": 339164,
           "licence": "本项目自研 Blender PBR 资产（MIT / 无第三方限制）"
         }
       ],
@@ -7026,6 +7038,12 @@
           "date": "2026-12-09",
           "commit": "5a526bf",
           "what": "随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main)"
+        },
+        {
+          "v": "v2",
+          "date": "2026-12-26",
+          "commit": "24708deb",
+          "what": "PR #99 Blender 5.3 物理 PBR 重制《南风歌/凤凰腾飞》雕塑（331KB, 3870 tris, 内嵌 WebP PBR 与暖金上照灯环）"
         }
       ],
       "next": "跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属"
@@ -18033,6 +18051,88 @@
       ],
       "next": "线上验收通过后合入 main",
       "dims_source": "盐湖区文物保护中心公开文字描述（零图片引用）"
+    },
+    {
+      "id": "lm.gujie_paifang",
+      "zh": "盬街·四柱三楼青砖琉璃牌楼",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/citywide-polish-nanfeng-gujie-pr99",
+      "commit": "24708deb",
+      "flag": "默认开 (?gjglb=0 回落旧模)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/gujie_paifang.glb",
+          "functions": [
+            "lm_gujie_paifang"
+          ]
+        },
+        {
+          "path": "tools/assets/build_gujie_paifang_blender.py",
+          "functions": [
+            "build_paifang"
+          ]
+        },
+        {
+          "path": "tools/assets/build_gujie_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "mountWave1HeroBuildings"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 盬街四柱三楼牌楼（抱鼓石柱础+地下裙边埋深-0.5m+青砖墩+双面「盬街」楷书匾额+错高三楼歇山筒板布瓦与绿金琉璃剪边+红宫灯）",
+      "tris": {
+        "hi": 2254,
+        "lo": null,
+        "other": null
+      },
+      "draws": 8,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (plaque 1024x384)",
+          "bytes": 250296,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 14.75,
+        "W": 3.7,
+        "H": 11.73
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "盬街南北口实测门洞净跨与晋南四柱三楼牌楼形制"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "24708deb",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 盬街四柱三楼青砖琉璃牌楼"
+        }
+      ],
+      "next": "线上验收通过后合入 main",
+      "dims_source": "app/public/data/wave7_landmark_placements.json 南北双门锚点"
     }
   ],
   "withdrawn": [
