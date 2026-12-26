@@ -86,6 +86,31 @@ export function evaluateBuildingSliver(poly, h) {
   return { action: 'keep', h, area, minW };
 }
 
+/**
+ * Sanitise outer-district / village-ring / Xiezhou 3D-GloBFP footprints:
+ * hides sharp triangular fragments (area < 240 m^2) and razor-thin slivers,
+ * and caps overly tall narrow strips while keeping normal buildings intact.
+ */
+export function evaluateSuburbBuilding(poly, h) {
+  if (!Array.isArray(poly) || poly.length < 3 || !Number.isFinite(h)) {
+    return { action: 'keep', h, area: 0, minW: 0 };
+  }
+  const base = evaluateBuildingSliver(poly, h);
+  if (base.action === 'hide') return base;
+  const { area, minW } = base;
+  if (poly.length === 3 && area < 240) {
+    return { action: 'hide', h: 0, area, minW };
+  }
+  if (minW < 3.0 && h >= 7.5) {
+    return { action: 'hide', h: 0, area, minW };
+  }
+  if (minW < 4.2 && area < 65 && h > 9) {
+    const capped = Math.min(h, Math.max(6.0, +(minW * 2.4).toFixed(2)));
+    if (capped < h) return { action: 'cap', h: capped, area, minW };
+  }
+  return base;
+}
+
 // Reclassify industrial blue-roof warehouse & unmatched west-edge boxes beside Nanfeng Plaza
 // into cohesive warm limestone civic/cultural architecture with flat parapet roofs.
 export const NANFENG_CIVIC_OVERRIDES = Object.freeze({

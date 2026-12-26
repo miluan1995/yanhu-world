@@ -26,6 +26,7 @@ import { mergeGroupByMaterial } from './core/mesh_batch.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
 import { buildSuburbRoadGeometry } from './core/suburb_roads.js';
+import { evaluateSuburbBuilding } from './core/bldg_sanitise.js';
 import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 import { buildSuburbTraffic } from './modules/suburb_traffic.js';
 
@@ -1060,7 +1061,15 @@ async function build(scene, meta, B, renderer, camera = null) {
     const m = new THREE.Mesh(roadGeo, MAP_FIX ? createSuburbRoadMaterial({ polygonOffsetFactor: -2, polygonOffsetUnits: -2, cacheKey: 'suburb-road-xz-v2' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'xz-roads'; root.add(m); }
   // ---- 解州镇 buildings (3D-GloBFP): extruded footprints, walls with the city LOD1 window grid ----
   { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163');
-    bj.b.forEach((b, k) => { const p = b.p, y0b = b.y - 2, y1 = b.y + b.h, col = pal[k % pal.length];
+    bj.b.forEach((b, k) => { const p = b.p;
+      let effH = b.h;
+      if (MAP_FIX) {
+        const san = evaluateSuburbBuilding(p, b.h);
+        const sSt = window.__suburbSanitiseStats || (window.__suburbSanitiseStats = { hidden: 0, capped: 0 });
+        if (san.action === 'hide') { sSt.hidden++; return; }
+        if (san.action === 'cap') { sSt.capped++; effH = san.h; }
+      }
+      const y0b = b.y - 2, y1 = b.y + effH, col = pal[k % pal.length];
       let A2 = 0; for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length]; A2 += a[0] * c[1] - c[0] * a[1]; }
       for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length]; if (A2 > 0) acc.quad([a[0], y0b, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [c[0], y0b, c[1]], col); else acc.quad([a[0], y0b, a[1]], [c[0], y0b, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], col); }
       const ct = p.map(q => new THREE.Vector2(q[0], -q[1])); const tr = THREE.ShapeUtils.triangulateShape(ct, []);

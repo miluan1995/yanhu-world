@@ -301,8 +301,9 @@ async function build(scene, { camera, base, mats, renderer = null }) {
     order.sort((a, b) => a[0] - b[0]);
     let b0 = 0;
     const b0Cap = (MAP_FIX && CP && p.y < 65 && p.x > NX0 && p.x < NX1 && p.z > NZ0 && p.z < NZ1) ? 1.8e6 : B0;
+    const atSpawn = MAP_FIX && CP && p.y < 65 && Math.hypot(p.x, p.z) < 60;
     for (const [, e, v] of order) { const d = e.d, by = (e.t.bytes ? e.t.bytes[0] : 6e5) + (G4 && e.t.g4_bytes ? e.t.g4_bytes : 0);
-      const d1 = CP && p.y < 120 ? D1G : D1A;
+      const d1 = CP && p.y < 120 ? (atSpawn ? Math.min(D1G, 2000) : D1G) : D1A;
       let want = d < D0 ? 0 : d < d1 ? 1 : 2;
       if (want === 0 && !v && d > 150) want = 1;
       if (want === 0 && b0 + by > b0Cap && b0 > 0) want = 1;
@@ -328,7 +329,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)
     if (DBA > 0) for (const [, e, v] of order) { const f = e.t.files[2]; if (!f) continue;
-      const db = CP && p.y < 120 ? DBG : DBA, bw = e.want === 2 && v && e.d < db;
+      const db = atSpawn ? Math.min(DBG, 2400) : (p.y > 110 ? Math.min(DBA, 3400) : (CP && p.y < 120 ? DBG : DBA)), bw = e.want === 2 && v && e.d < db;
       if (e.band) { e.band.visible = bw && e.cur === 2; if (e.d > db + T) { root.remove(e.band); e.band.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); e.band = null; } continue; }
       if (bw && !e.bandLoading && inflight < MAXQ && settled) { e.bandLoading = true; inflight++; window.__cityBusy++;
         fetchGLB(f).then(g => { const s = g.scene; s.traverse(o => { o.layers.set(LAYER); if (o.isMesh) { o.material.dispose?.(); o.material = bandMat; o.castShadow = o.receiveShadow = false; o.name = 'city-band'; } });

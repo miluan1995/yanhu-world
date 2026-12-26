@@ -13,6 +13,7 @@ import { fetchJSONCached, loadGLBCached } from './core/json_cache.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader, uSuburbNight } from './core/suburb_materials.js';
 import { buildSuburbRoadGeometry } from './core/suburb_roads.js';
+import { evaluateSuburbBuilding } from './core/bldg_sanitise.js';
 import { ageMasonry } from './aging.js';
 import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 import { buildSuburbTraffic } from './modules/suburb_traffic.js';
@@ -56,11 +57,24 @@ export async function init(scene, { camera, base }) {
   vec2 dp = vHoleXZ;
   float fw = max(fwidth(dp.x), fwidth(dp.y));
   float fClose = 1.0 - smoothstep(0.6, 5.2, fw);
-  float nMac = 0.5 + 0.5 * sin(dp.x * 0.017 + sin(dp.y * 0.013) * 1.4) * cos(dp.y * 0.019 - dp.x * 0.008);
-  float nMed = 0.5 + 0.5 * sin(dp.x * 0.071 + dp.y * 0.053) * cos(dp.y * 0.067 - dp.x * 0.049);
+  float fMid = 1.0 - smoothstep(0.3, 2.2, fw);
+  // 120 m Jin-nan patchwork farmland fields + dark ridge borders
+  vec2 fId = floor(dp / 120.0);
+  float fh = fract(sin(dot(fId, vec2(127.1, 311.7))) * 43758.5453);
+  vec2 ff = abs(fract(dp / 120.0) - 0.5);
+  float ridge = smoothstep(0.47, 0.50, max(ff.x, ff.y)) * fMid;
+  vec3 fieldCol = fh < 0.33
+    ? vec3(0.84, 0.90, 0.72)   // wheat / olive green
+    : fh < 0.66
+      ? vec3(0.95, 0.94, 0.80) // pale meadow
+      : vec3(1.04, 0.96, 0.84); // warm loam
+  // 18 m shrub/grass dapple + 2.5 m micro turf/gravel detail
+  float nMed = 0.5 + 0.5 * sin(dp.x * 0.089 + sin(dp.y * 0.073) * 1.2) * cos(dp.y * 0.097 - dp.x * 0.061);
   float nFine = 0.5 + 0.5 * sin(dp.x * 0.43 + dp.y * 0.31) * cos(dp.x * 0.29 - dp.y * 0.51);
-  vec3 tint = mix(vec3(0.89, 0.91, 0.82), vec3(1.07, 1.03, 0.93), nMac * 0.65 + nMed * 0.35);
-  diffuseColor.rgb *= mix(vec3(1.0), tint * (0.93 + 0.14 * nFine), fClose * 0.78);
+  vec3 dapple = mix(vec3(0.86, 0.90, 0.80), vec3(1.06, 1.03, 0.94), nMed);
+  vec3 texMul = mix(vec3(1.0), fieldCol * dapple * (0.92 + 0.16 * nFine), fClose * 0.86);
+  texMul *= 1.0 - ridge * 0.18;
+  diffuseColor.rgb *= texMul;
 }`
         );
       }
@@ -274,13 +288,19 @@ export async function init(scene, { camera, base }) {
         if (clearZones.length && inClearZone(bCx, bCz)) continue;
         let A2 = 0;
         for (let q = 0; q < n; q++) { const p0 = pts[q], p1 = pts[(q + 1) % n]; A2 += p0[0] * p1[1] - p1[0] * p0[1]; }
-        if (MAP_FIX && n === 3 && Math.abs(A2) * 0.5 < 24) continue;
+        let effH = h;
+        if (MAP_FIX) {
+          const san = evaluateSuburbBuilding(pts, h);
+          const sSt = window.__suburbSanitiseStats || (window.__suburbSanitiseStats = { hidden: 0, capped: 0 });
+          if (san.action === 'hide') { sSt.hidden++; continue; }
+          if (san.action === 'cap') { sSt.capped++; effH = san.h; }
+        }
         if (MAP_FIX && bnTreePts.length < 36 && nb % 24 === 0) {
           const ang = (nb * 2.399) % (Math.PI * 2), dist = 9.0 + (nb % 4);
           const tx = bCx + Math.cos(ang) * dist, tz = bCz + Math.sin(ang) * dist;
           if (!inClearZone(tx, tz)) bnTreePts.push([tx, hAt(tx, tz) - 0.15, tz, 0.9 + (nb % 3) * 0.18]);
         }
-        const y0 = y - 3, y1 = y + Math.max(h, 2.5), cl = pal[(nb++ * 7) % pal.length];
+        const y0 = y - 3, y1 = y + Math.max(effH, 2.5), cl = pal[(nb++ * 7) % pal.length];
         for (let q = 0; q < n; q++) { const p0 = pts[q], p1 = pts[(q + 1) % n]; if (A2 > 0) acc.quad([p0[0], y0, p0[1]], [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], [p1[0], y0, p1[1]], cl); else acc.quad([p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y1, p1[1]], [p0[0], y1, p0[1]], cl); }
         const rc = h < 4.5 ? tileC : roofC; for (let q = 1; q + 1 < n; q++) acc.tri([pts[0][0], y1, pts[0][1]], [pts[q][0], y1, pts[q][1]], [pts[q + 1][0], y1, pts[q + 1][1]], rc); }
       const e = ent; if (e.gone || BN.get(key) !== e || !acc.p.length) return;
@@ -316,7 +336,14 @@ export async function init(scene, { camera, base }) {
           let sx = 0, sz = 0; for (let i = 0; i < pts.length; i++) { sx += pts[i][0]; sz += pts[i][1]; }
           if (inClearZone(sx / pts.length, sz / pts.length)) return;
         }
-        const y0 = y - 3, y1 = y + h, cl = pal[(k * 7) % pal.length];
+        let effH = h;
+        if (MAP_FIX) {
+          const san = evaluateSuburbBuilding(pts, h);
+          const sSt = window.__suburbSanitiseStats || (window.__suburbSanitiseStats = { hidden: 0, capped: 0 });
+          if (san.action === 'hide') { sSt.hidden++; return; }
+          if (san.action === 'cap') { sSt.capped++; effH = san.h; }
+        }
+        const y0 = y - 3, y1 = y + effH, cl = pal[(k * 7) % pal.length];
         let A2 = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; A2 += a[0] * c[1] - c[0] * a[1]; }
         for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; if (A2 > 0) acc.quad([a[0], y0, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [c[0], y0, c[1]], cl); else acc.quad([a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], cl); }
         const tr = THREE.ShapeUtils.triangulateShape(pts.map(q => new THREE.Vector2(q[0], -q[1])), []), rc = h < 4.5 ? tileC : roofC;

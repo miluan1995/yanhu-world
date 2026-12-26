@@ -58,13 +58,20 @@ export function ageFacade(mat, grid = [1, 1], { zl = false } = {}) {
         vec3 dusty = vec3(dot(col, vec3(0.33))) * vec3(1.04, 1.0, 0.93);
         col = mix(col, dusty * mix(0.9, 1.06, p), ${zl ? '0.55' : '0.35'} * smoothstep(0.35, 0.75, p) * k);
         col *= mix(1.0, mix(0.9, 1.05, p), k);
-        // 3 ground splash / dust: first ~1.4 m, noisy top edge
+        // 3 ground splash / dust + granite plinth base (0..0.95 m) + contact AO so buildings sit firmly grounded
         float g = 1.0 - smoothstep(0.0, 1.0 + 0.8 * agN(m * vec2(1.3, 0.0) + seed), hM);
 ${BAGE ? `        #ifdef KIT_AG
         g *= 1.0 - gKitAg;   // R3: the kit draws its own base splash + saturated band (same integral)
         #endif
 ` : ''}        col *= mix(vec3(1.0), vec3(0.72, 0.68, 0.62), g * 0.8 * k);
-        // 4 run-off from the roof line / parapet: streaks fading over ~5 m
+        float plinth = 1.0 - smoothstep(0.78, 0.96, hM);
+        float plinthGrain = 0.92 + 0.14 * agN(m * 3.8 + seed * 11.0);
+        col = mix(col, vec3(0.32, 0.31, 0.29) * plinthGrain, plinth * 0.58 * k * step(0.01, hM));
+        float baseAO = mix(0.62, 1.0, smoothstep(0.0, 1.15, hM));
+        col *= mix(1.0, baseAO, k);
+        // 4 run-off from the roof line / parapet + crisp coping darkening (0..0.55 m)
+        float coping = (1.0 - smoothstep(0.0, 0.55, topM)) * step(0.0, topM);
+        col *= 1.0 - 0.14 * coping * k;
         float rs = agStreak(vec2(m.x * 2.2 + seed * 31.0, m.y), 0.45) * (1.0 - smoothstep(0.0, 4.0 + 3.0 * agH(vec2(floor(m.x * 2.2), seed)), topM)) * step(0.0, topM);
         col *= 1.0 - 0.32 * rs * k;
         // 5 drips under window sills (and AC units, right of the window on ~45 % of 钟楼小区 bays)
