@@ -633,11 +633,21 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
 
   const includeLegacyW6 = sp?.get('w6legacy') === '1';
   const enableOuterClear = sp?.get('outerclear') !== '0';
+  const csGlbOn = sp ? sp.get('csglb') !== '0' : true;
+  const effPlacements = placements.map((p) => (
+    !csGlbOn && p?.slot_id === 'W7_01_CHISHENMIAO'
+      ? { ...p, file: 'wave7/W7_01_sp_chishenmiao_hero.glb' }
+      : p
+  ));
 
   const heroClearZones = [];
-  for (const p of placements) {
+  for (const p of effPlacements) {
     if (!p || isKitPlacement(p)) continue;
     const arch = String(p.arch || '');
+    if (p.slot_id === 'W7_01_CHISHENMIAO' && csGlbOn) {
+      heroClearZones.push({ id: 'chishen_city_W7_01_CHISHENMIAO', kind: 'city', cx: p.x, cz: p.z, hx: 36, hz: 18, rot: p.rot || 0, wholeBuilding: true });
+      heroClearZones.push({ id: 'chishen_dist_W7_01_CHISHENMIAO', kind: 'dist', cx: p.x, cz: p.z, hx: 36, hz: 18, rot: p.rot || 0, wholeBuilding: true });
+    }
     if (arch.startsWith('LM10A_')) {
       if (p.zone === 'N0') continue;
       const [bw = 36, , bd = 24] = Array.isArray(p.bbox_xyz_m) ? p.bbox_xyz_m : [36, 20, 24];
@@ -662,7 +672,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   }
 
   const _hiddenIds = typeof window !== 'undefined' && window.__hiddenBldgIds instanceof Set ? window.__hiddenBldgIds : null;
-  const { kitList, coreHeroList, outerHeroList } = partitionHeroPlacements(placements, {
+  const { kitList, coreHeroList, outerHeroList } = partitionHeroPlacements(effPlacements, {
     focus: initialFocus || { x: 0, z: 0 },
     coreRadius: coldOpt ? 180 : 1100,
     coldOpt,
@@ -759,12 +769,54 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       node.scale.set(p.sx || 1, p.sy || 1, p.sz || 1);
       node.name = `${p.arch}_${p.slot_id || p.bldg_id || mounted}`;
       node.userData.wave1Hero = p;
-      const nightSpec = heroNightOn && p.slot_id ? HERO_NIGHT_SLOTS[p.slot_id] : null;
-      if (nightSpec && !nightMountedSlots.has(p.slot_id)) {
-        nightMountedSlots.add(p.slot_id);
-        const fix = buildHeroNightFixture(nightSpec, p, gy, nightEmissives, nightLights);
-        node.add(fix);
+      const isChishenHero = p.slot_id === 'W7_01_CHISHENMIAO' && p.file === 'landmarks/chishen_sandadian.glb';
+      if (isChishenHero) {
+        node.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          const m = o.material;
+          if (m.map) m.map.anisotropy = 8;
+          const mn = m.name || '';
+          if (/^cs_lattice/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffbe6b);
+            m.emissiveIntensity = 0;
+            nightEmissives.push({ mat: m, maxI: 0.85 });
+          } else if (/^cs_plaque_/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffdfa0);
+            m.emissiveIntensity = 0;
+            nightEmissives.push({ mat: m, maxI: 1.25 });
+          } else if (/^cs_lantern/i.test(mn)) {
+            m.emissive = new THREE.Color(0xe63b14);
+            m.emissiveIntensity = 0;
+            nightEmissives.push({ mat: m, maxI: 0.95 });
+          } else if (/^cs_dougong/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffbe68);
+            m.emissiveIntensity = 0;
+            nightEmissives.push({ mat: m, maxI: 0.40 });
+          } else if (/^cs_vermilion/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xd95838);
+            m.emissiveIntensity = 0;
+            nightEmissives.push({ mat: m, maxI: 0.22 });
+          }
+        });
+        for (const lx of [-20, 0, 20]) {
+          addLampPool(p.x + lx, gy, p.z + 15, p.rot || 0, { reach: 0, h: 7.0, k: 0.9, warm: true });
+        }
+        if (typeof window !== 'undefined') window.__chishenHeroLoaded = true;
         lastNightApplied = -1;
+      } else {
+        const nightSpec = heroNightOn && p.slot_id ? HERO_NIGHT_SLOTS[p.slot_id] : null;
+        if (nightSpec && !nightMountedSlots.has(p.slot_id)) {
+          nightMountedSlots.add(p.slot_id);
+          const fix = buildHeroNightFixture(nightSpec, p, gy, nightEmissives, nightLights);
+          node.add(fix);
+          lastNightApplied = -1;
+        }
       }
       heroGroup.add(node);
       mountedNodes.push({ node, p });

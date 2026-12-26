@@ -30,7 +30,7 @@ export const SPOTS = {
   temple: {
     name: '池神庙（三大殿）',
     desc: '盐湖北岸全国重点文物保护单位',
-    wx: 782.2, wz: 848.0, yaw: 0.0,
+    wx: 782.2, wz: 866.0, yaw: 0.0,
     needSl: true,
   },
   hongqi: {
