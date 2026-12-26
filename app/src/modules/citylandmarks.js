@@ -1112,6 +1112,28 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         PointLightCtor: COLD_OPT ? null : THREE.PointLight,
         uplights: COLD_OPT ? [] : lmUplights,
       });
+      if (lm.spot === 'nanfeng') {
+        const nfMats = [];
+        grp.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          const m = o.material;
+          if (m.map) m.map.anisotropy = 8;
+          const mn = m.name || '';
+          if (/^nf_uplight/i.test(mn)) {
+            nfMats.push({ mat: m, color: 0xffbe58, maxI: 1.35 });
+          } else if (/^nf_plaque_nanfeng/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            nfMats.push({ mat: m, color: 0xffdfa0, maxI: 1.25 });
+          } else if (/^nf_bronze_gold/i.test(mn)) {
+            nfMats.push({ mat: m, color: 0xd88828, maxI: 0.18 });
+          }
+        });
+        if (nfMats.length) {
+          rec.nightFacade = rec.nightFacade || { lights: [], mats: [] };
+          const existing = new Set(rec.nightFacade.mats.map((e) => e.mat));
+          for (const e of nfMats) if (!existing.has(e.mat)) rec.nightFacade.mats.push(e);
+        }
+      }
       rootGroup.add(grp);
       lighting?.register?.(grp);
       if (lm.replacesPlaceholder) {

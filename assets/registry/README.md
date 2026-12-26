@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-21 · 共 225 个资产 · main 83d2168
+更新: 2026-12-21 · 共 226 个资产 · main 83d2168
 
-按类别: 建筑模块 47 · 树木 30 · 特色建筑 29 · 小摆件 28 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
+按类别: 建筑模块 47 · 树木 30 · 特色建筑 30 · 小摆件 28 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 214 · 仅分支 9 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 215 · 仅分支 9 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -169,9 +169,10 @@
 | [池神庙·三大殿](lm.chishen_sandadian.md) `lm.chishen_sandadian` | 特色建筑 | v1 | main 已上线 | feat/chishen-temple-slcars-pr98 / 默认开 (?csglb=0 回落旧模) | 7446 / ? | 线上验收通过后合入 main |
 | [解州关帝庙·崇宁殿](lm.guandi_chongning.md) `lm.guandi_chongning` | 特色建筑 | v1 | main 已上线 | feat/guandi-halls-pbr-pr96 / 默认开 (?xzglb=0 回落程序化) | 4562 / ? | 用户审片前后对比图通过后合入 main |
 | [解州关帝庙·春秋楼](lm.guandi_chunqiu.md) `lm.guandi_chunqiu` | 特色建筑 | v1 | main 已上线 | feat/guandi-halls-pbr-pr96 / 默认开 (?xzglb=0 回落程序化) | 5498 / ? | 用户审片前后对比图通过后合入 main |
+| [盬街·四柱三楼青砖琉璃牌楼](lm.gujie_paifang.md) `lm.gujie_paifang` | 特色建筑 | v1 | main 已上线 | feat/citywide-polish-nanfeng-gujie-pr99 / 默认开 (?gjglb=0 回落旧模) | 2254 / ? | 线上验收通过后合入 main |
 | [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v3 | main 已上线 | main / 默认开 (?gulouglb=0 回落程序化) | 11454 / ? | 用户审片前后对比图通过后合入 main |
 | [运城博物馆（可步入室内外一体）](lm.museum.md) `lm.museum` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 56392 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
-| [南风广场主雕塑](lm.nanfeng.md) `lm.nanfeng` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 5396 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
+| [南风广场主雕塑](lm.nanfeng.md) `lm.nanfeng` | 特色建筑 | v2 | main 已上线 | main / 默认开 (?lm6=0 关) | 5396 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [运城北站（可步入室内外一体）](lm.north_station.md) `lm.north_station` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 43664 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [舜帝陵·山门](lm.shundi_shanmen.md) `lm.shundi_shanmen` | 特色建筑 | v1 | main 已上线 | feat/shundi-halls-pbr-pr97 / 默认开 (?sdlglb=0 回落程序化) | 4092 / ? | 线上验收通过后合入 main |
 | [舜帝陵·正殿](lm.shundi_zhengdian.md) `lm.shundi_zhengdian` | 特色建筑 | v1 | main 已上线 | feat/shundi-halls-pbr-pr97 / 默认开 (?sdlglb=0 回落程序化) | 4862 / ? | 线上验收通过后合入 main |

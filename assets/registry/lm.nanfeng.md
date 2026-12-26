@@ -5,10 +5,10 @@
 | 字段 | 值 |
 |---|---|
 | 类别 | 特色建筑 |
-| 最新版本 | **v1** |
+| 最新版本 | **v2** |
 | 状态 | main 已上线 (`live_main`) |
-| main 上版本 | v1 |
-| 分支 / 提交 | main / 1079a17 |
+| main 上版本 | v2 |
+| 分支 / 提交 | main / 24708deb |
 | 开关 | 默认开 (?lm6=0 关) |
 | 面数 hi / lo | 5396 / ? |
 | draws | — |
@@ -22,9 +22,11 @@
 ## 源文件
 - `app/src/modules/citylandmarks.js` 
 - `app/public/models/landmarks/nanfeng_sculpture.glb` 
+- `tools/assets/build_nanfeng_sculpture_blender.py` — build_nanfeng
+- `tools/assets/build_nanfeng_textures.py` — build_all
 
 ## 纹理
-- app/public/models/landmarks/nanfeng_sculpture.glb · slot 内嵌 PBR (漫反射/法线/粗糙度/中文标识/叶脉 alphaMode MASK) · — · 166580 B · 许可 本项目自研 Blender PBR 资产（MIT / 无第三方限制）
+- app/public/models/landmarks/nanfeng_sculpture.glb · slot 内嵌 PBR (漫反射/法线/粗糙度/中文标识/叶脉 alphaMode MASK) · — · 339164 B · 许可 本项目自研 Blender PBR 资产（MIT / 无第三方限制）
 
 ## Lookdev
 - 镜头: —
@@ -45,3 +47,4 @@
 | 版本 | 日期 | 提交 | 变化 |
 |---|---|---|---|
 | v1 | 2026-12-09 | 5a526bf | 随 5a526bf 挂载到 city-landmarks-glb-1209 (未合 main) |
+| v2 | 2026-12-26 | 24708deb | PR #99 Blender 5.3 物理 PBR 重制《南风歌/凤凰腾飞》雕塑（331KB, 3870 tris, 内嵌 WebP PBR 与暖金上照灯环） |
