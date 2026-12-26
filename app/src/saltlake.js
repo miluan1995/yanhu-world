@@ -2300,39 +2300,42 @@ async function build(scene, ctx) {
       }
       // Near-shore salt crystal crust clusters along causeway and central mud island waterlines
       const crystPts = [];
-      for (let i = 0; i < rockPts.length && crystPts.length < 260; i++) {
+      for (let i = 0; i < rockPts.length && crystPts.length < 420; i++) {
         const [rx, , rz] = rockPts[i];
-        crystPts.push([rx + (ernd() - 0.5) * 3.8, WL + 0.015 + ernd() * 0.055, rz + (ernd() - 0.5) * 3.8, 0.7 + ernd() * 1.1]);
+        crystPts.push([rx + (ernd() - 0.5) * 4.4, WL + 0.015 + ernd() * 0.085, rz + (ernd() - 0.5) * 4.4, 1.0 + ernd() * 1.1]);
+        if (crystPts.length < 420 && ernd() < 0.72) {
+          crystPts.push([rx + (ernd() - 0.5) * 6.0, WL + 0.015 + ernd() * 0.075, rz + (ernd() - 0.5) * 6.0, 0.85 + ernd() * 1.05]);
+        }
       }
       if (feats.island?.p?.length >= 3) {
         const ip = feats.island.p;
-        for (let k = 0; k < ip.length - 1 && crystPts.length < 260; k++) {
+        for (let k = 0; k < ip.length - 1 && crystPts.length < 420; k++) {
           const [ax, az] = ip[k], [bx, bz] = ip[k + 1];
           const L = Math.hypot(bx - ax, bz - az);
-          for (let d = 6; d < L && crystPts.length < 260; d += 14 + ernd() * 12) {
+          for (let d = 6; d < L && crystPts.length < 420; d += 10 + ernd() * 8) {
             const cx = ax + ((bx - ax) * d) / L + (ernd() - 0.5) * 3.0;
             const cz = az + ((bz - az) * d) / L + (ernd() - 0.5) * 3.0;
-            crystPts.push([cx, WL + 0.01 + ernd() * 0.06, cz, 0.65 + ernd() * 1.25]);
+            crystPts.push([cx, WL + 0.015 + ernd() * 0.085, cz, 1.05 + ernd() * 1.25]);
           }
         }
       }
       if (crystPts.length) {
-        const cGeo = new THREE.OctahedronGeometry(0.46, 1);
+        const cGeo = new THREE.OctahedronGeometry(0.58, 1);
         const cp = cGeo.attributes.position;
         for (let i = 0; i < cp.count; i++) {
           const vx = cp.getX(i), vy = cp.getY(i), vz = cp.getZ(i);
-          const n = 0.78 + 0.34 * Math.sin(vx * 5.7 + vz * 4.9) * Math.cos(vy * 3.1);
-          cp.setXYZ(i, vx * n, vy * 0.24 * n, vz * n);
+          const n = 0.80 + 0.34 * Math.sin(vx * 5.7 + vz * 4.9) * Math.cos(vy * 3.1);
+          cp.setXYZ(i, vx * n, vy * 0.18 * n, vz * n);
         }
         cGeo.computeVertexNormals();
-        const cMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0.06 });
+        const cMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.08 });
         const crystMesh = new THREE.InstancedMesh(cGeo, cMat, crystPts.length);
         crystMesh.name = 'sl-salt-crystals';
-        const cTones = [0xf4f1ea, 0xebe5dc, 0xf6ebe4, 0xe2ded5];
+        const cTones = [0xf7f5ef, 0xeee9df, 0xf8ece5, 0xe6e2d8];
         const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
         crystPts.forEach(([x, yy, z, sc], idx) => {
           Q4.setFromAxisAngle(YAX, ernd() * Math.PI * 2);
-          S3.set(sc * (0.9 + ernd() * 0.7), sc * (0.7 + ernd() * 0.5), sc * (0.85 + ernd() * 0.6));
+          S3.set(sc * (1.1 + ernd() * 0.9), sc * (0.75 + ernd() * 0.5), sc * (1.05 + ernd() * 0.85));
           P3.set(x, yy, z);
           M4.compose(P3, Q4, S3);
           crystMesh.setMatrixAt(idx, M4);

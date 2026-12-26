@@ -9,6 +9,16 @@ import { SPOTS, pointInPad } from '../core/spot_registry.js';
 import { addLampPool } from './lightpool.js';
 import { mergeGroupByMaterial } from '../core/mesh_batch.js';
 import { fetchJSONCached, fetchArrayBufferCached, loadGLBCached } from '../core/json_cache.js';
+import { createUnifiedPadMaterial } from '../core/suburb_materials.js';
+import { createClusteredTreeGroup } from './vegetation.js';
+
+const MAP_FIX = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mapfix') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
 
 const LM_OPT = (() => {
   try {
@@ -379,17 +389,39 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       const w = padSpec.halfX * 2, d = padSpec.halfZ * 2;
       const skirt = new THREE.Mesh(
         new THREE.BoxGeometry(w, 16, d),
-        new THREE.MeshStandardMaterial({ color: 0xbbb6ad, roughness: 0.92 })
+        MAP_FIX
+          ? createUnifiedPadMaterial('granite', { color: 0xbbb6ad, roughness: 0.92, wetKind: 'paving' })
+          : new THREE.MeshStandardMaterial({ color: 0xbbb6ad, roughness: 0.92 })
       );
       skirt.position.set(0, -8.02, 0);
       skirt.receiveShadow = true;
       const deck = new THREE.Mesh(
         new THREE.BoxGeometry(w - 2, 0.08, d - 2),
-        new THREE.MeshStandardMaterial({ color: 0xcbc6bc, roughness: 0.88 })
+        MAP_FIX
+          ? createUnifiedPadMaterial('granite', { color: 0xcbc6bc, roughness: 0.88, wetKind: 'paving' })
+          : new THREE.MeshStandardMaterial({ color: 0xcbc6bc, roughness: 0.88 })
       );
       deck.position.set(0, -0.02, 0);
       deck.receiveShadow = true;
       grp.add(skirt, deck);
+      if (MAP_FIX) {
+        const edgeX = Math.max(24, padSpec.halfX - 6);
+        const spanZ = Math.max(20, padSpec.halfZ - 12);
+        const pts = [];
+        for (const sd of [-1, 1]) {
+          for (let i = 0; i < 7; i++) {
+            const lz = -spanZ + (i / 6) * (spanZ * 2);
+            pts.push([sd * edgeX, 0, lz, 0.96 + (i % 3) * 0.08]);
+          }
+        }
+        const padTrees = createClusteredTreeGroup(pts, {
+          name: 'lm_pad_trees_' + lm.spot,
+          seed: 870 + lm.spot.length * 19,
+          noAO: false,
+          receiveShadow: true,
+        });
+        if (padTrees) grp.add(padTrees);
+      }
       grp.rotation.y = padSpec.rot || 0;
       rootGroup.add(grp);
       lighting?.register?.(grp);
@@ -572,6 +604,20 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           treeSpecs.push([0, [[hx, rec.y + 0.08, hz, side * 0.8, 1.0]], 10.5]);
           treeSpecs.push([4, [[gx, rec.y + 0.08, gz, side * 1.9, 1.0]], 10.0]);
         }
+      } else if (lm.spot === 'wanda') {
+        for (const side of [-1, 1]) {
+          [[-2.0, -0.1, 'red'], [-0.6, 0.25, 'gold'], [0.8, 0.25, 'box'], [2.2, -0.1, 'red']].forEach(([ox, oz, k], i) => {
+            const [wx, wz] = toW(side * 22.0 + ox, 47.5 + oz);
+            const pt = [wx, rec.y + 1.04, wz, i * 1.3 + side, k === 'gold' ? 1.08 : 0.94];
+            if (k === 'gold') goldPts.push(pt);
+            else if (k === 'box') boxPts.push(pt);
+            else redPts.push(pt);
+          });
+          const [gx, gz] = toW(side * 29.0, 47.0);
+          const [sx, sz] = toW(side * 34.5, 49.5);
+          treeSpecs.push([4, [[gx, rec.y + 0.60, gz, side * 1.2, 1.0]], 10.5]);
+          treeSpecs.push([6, [[sx, rec.y + 0.60, sz, side * 2.1, 1.0]], 11.2]);
+        }
       } else if (lm.spot === 'airport') {
         for (const side of [-1, 1]) {
           [[-2.4, -0.1, 'red'], [-0.8, 0.25, 'gold'], [0.8, 0.25, 'box'], [2.4, -0.1, 'red']].forEach(([ox, oz, k], i) => {
@@ -641,8 +687,12 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       if (lm.spot === 'station') {
         const steps = new THREE.Group();
         steps.name = 'station_front_steps';
-        const stepMat = new THREE.MeshStandardMaterial({ color: 0xc8c3ba, roughness: 0.86 });
-        const curbMat = new THREE.MeshStandardMaterial({ color: 0xb6b0a6, roughness: 0.9 });
+        const stepMat = MAP_FIX
+          ? createUnifiedPadMaterial('granite', { color: 0xc8c3ba, roughness: 0.86, wetKind: 'paving' })
+          : new THREE.MeshStandardMaterial({ color: 0xc8c3ba, roughness: 0.86 });
+        const curbMat = MAP_FIX
+          ? createUnifiedPadMaterial('granite', { color: 0xb6b0a6, roughness: 0.9, wetKind: 'paving' })
+          : new THREE.MeshStandardMaterial({ color: 0xb6b0a6, roughness: 0.9 });
         const nSteps = 5;
         const stepDepth = 3.6 / nSteps;
         const stepWidth = 32;
@@ -669,9 +719,13 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       if (lm.spot === 'nanfeng') {
         const apron = new THREE.Group();
         apron.name = 'nanfeng_ceremonial_plaza';
-        const innerMat = new THREE.MeshStandardMaterial({ color: 0xa49f96, roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const innerMat = MAP_FIX
+          ? createUnifiedPadMaterial('granite', { color: 0xa49f96, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+          : new THREE.MeshStandardMaterial({ color: 0xa49f96, roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
         innerMat.userData.wetKind = 'paving';
-        const borderMat = new THREE.MeshStandardMaterial({ color: 0x676560, roughness: 0.86, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const borderMat = MAP_FIX
+          ? createUnifiedPadMaterial('granite', { color: 0x676560, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+          : new THREE.MeshStandardMaterial({ color: 0x676560, roughness: 0.86, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
         borderMat.userData.wetKind = 'paving';
         const postMat = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.45, metalness: 0.65 });
         const lanternMat = new THREE.MeshStandardMaterial({ name: 'NanfengBollardGlass', color: 0xffe8c2, roughness: 0.25, metalness: 0.0 });
@@ -717,7 +771,60 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           const wz = lm.z - lx * sR + lz * cR;
           addLampPool(wx, y + topY, wz, 0, { reach: 0, h: 5.2, k: 1.55, warm: true });
         }
+        if (MAP_FIX) {
+          const nfPts = [];
+          for (let k = 0; k < 12; k++) {
+            const ang = (k / 12) * Math.PI * 2 + Math.PI / 12;
+            // Keep clear of the 4 cardinal axial granite walks
+            if (Math.min(Math.abs(Math.sin(ang)), Math.abs(Math.cos(ang))) < 0.24) continue;
+            nfPts.push([Math.sin(ang) * 34.0, 0.0, Math.cos(ang) * 34.0, 0.94 + (k % 3) * 0.1]);
+          }
+          const nfTrees = createClusteredTreeGroup(nfPts, { name: 'nanfeng_plaza_trees', seed: 8741, noAO: false, receiveShadow: true });
+          if (nfTrees) apron.add(nfTrees);
+        }
         grp.add(apron);
+      }
+      if (lm.spot === 'wanda' && PLAZA_GREEN_ON) {
+        const furn = new THREE.Group();
+        furn.name = 'wanda_plaza_furn';
+        const baseY = 0.60;
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0xb9b3a9, roughness: 0.88 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x8c734b, roughness: 0.42, metalness: 0.55 });
+        const soilMat = new THREE.MeshStandardMaterial({ color: 0x4b4034, roughness: 0.96 });
+        const ironMat = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.48, metalness: 0.6 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5436, roughness: 0.72 });
+        const curbGeo = new THREE.BoxGeometry(6.6, 0.46, 2.6);
+        const trimGeo = new THREE.BoxGeometry(6.68, 0.05, 2.68);
+        const soilGeo = new THREE.BoxGeometry(6.1, 0.08, 2.1);
+        for (const side of [-1, 1]) {
+          const lx = side * 22.0, lz = 47.5;
+          const curb = new THREE.Mesh(curbGeo, curbMat);
+          curb.position.set(lx, baseY + 0.23, lz);
+          curb.castShadow = true; curb.receiveShadow = true;
+          const trim = new THREE.Mesh(trimGeo, trimMat);
+          trim.position.set(lx, baseY + 0.46, lz);
+          trim.receiveShadow = true;
+          const soil = new THREE.Mesh(soilGeo, soilMat);
+          soil.position.set(lx, baseY + 0.42, lz);
+          soil.receiveShadow = true;
+          furn.add(curb, trim, soil);
+          const bg = new THREE.Group();
+          bg.position.set(lx, baseY, 50.8);
+          for (const bx of [-0.95, 0.95]) {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.44, 0.52), ironMat);
+            leg.position.set(bx, 0.22, 0);
+            leg.castShadow = true; leg.receiveShadow = true;
+            bg.add(leg);
+          }
+          for (const sz of [-0.14, 0.0, 0.14]) {
+            const sl = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 0.13), woodMat);
+            sl.position.set(0, 0.46, sz);
+            sl.castShadow = true; sl.receiveShadow = true;
+            bg.add(sl);
+          }
+          furn.add(bg);
+        }
+        grp.add(furn);
       }
       if (lm.spot === 'wanda' && LM_FIX_ON) {
         const gate1 = grp.getObjectByName('Gate1Sign');
@@ -999,7 +1106,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       syncNightFacade(rec.nightFacade, window.__yhNight || 0);
       clearN0Collision(lm);
       suppressGenericBoxes(lm);
-      if (PLAZA_GREEN_ON && (lm.spot === 'museum' || lm.spot === 'northstation' || lm.spot === 'airport')) {
+      if (PLAZA_GREEN_ON && (lm.spot === 'museum' || lm.spot === 'wanda' || lm.spot === 'northstation' || lm.spot === 'airport')) {
         populateLandmarkForecourtVeg(lm, rec);
       }
       if (Number.isFinite(padY)) window.__yhTerrain?.notifyRegionReady?.('landmark_loaded:' + lm.spot);

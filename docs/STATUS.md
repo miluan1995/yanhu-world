@@ -165,8 +165,12 @@
   - **远郊乡镇与主干道街景模块**：新增纯实例化 `suburb_streetscape.js`（单臂乡镇路灯+夜间暖光池、晋南灰砖院墙、8 类中文乡镇商铺招牌图集、双立柱中文片区入口龙门标识牌），接入 `district.js`（`dist-streetscape`）、`xiezhou.js`（`xz-streetscape`）、`ring.js`（`ring-streetscape`）。
   - **人民公园绿化补密**：`peoplespark_trees` 扩至 32 株并新增 `peoplespark_hedges` 环绕绿篱遮挡裸坡背景。
   - **线上实测**：零缓存冷启动 `23.85 MB -> 22.94 MB`（`247` req, `dupes=0`, `interactive=19.36s`, `totalErr=0, totalFail=0`），人民公园 `49.4 FPS`，北郊主路夜间 `122.78 FPS`。
-- **PR #86（当前分支 `feat/pr86-webp20-hero-signs-saltlake-traffic`）**：
+- **PR #86（已合并 `main @ 3902ef00`，Pages Run `51876997294`）**：
   - **18 张老 JPG 全量转 WebP + 注册表/溯源同步**：`app/public/tex/` 下全部 18 张 `.jpg`（`3857.6 KB -> 2749.7 KB`, `-28.7%`）转为同名 `.webp`，同步 `materials.js`、`city.js`、`main.js`、`ground4.js`、`CREDITS.md`、`tools/assets/unreg-allow.txt` 与 `registry.json`（含 `registry_check.py --write` 卡片重生成）。
-  - **首屏冲刺 `< 20 MB`**：`yctex.js` 干道井盖贴图（`401 KB`）改为离开钟楼 `85 m` 懒加载；`mobility_npc.js` 在钟楼出生点延迟加载 `npc_elder.glb` 与 `npc_student.glb`（`~670 KB`）。
-  - **地标门头空白板根治**：`wave1_hero_buildings.js` 新增 `makeHeroSignTex`，将医院、汽车站、运城学院白天空白米色发光盒改为深色大厅玻璃/金属柱条，并挂载「运城市中心医院」「运城中心汽车站」「运城学院 · 主教学楼 / 图书馆 / 实验楼」中文实体门头字牌。
-  - **盐湖近岸生态与动态生活感**：`saltlake.js` 新增 `sl-salt-crystals`（约 260 簇近水盐结晶壳）；`xiezhou.js` 新增 `xz-traffic`（32 辆双向动态车辆）；`mobility_npc.js` 为人民公园、中心医院、中心汽车站广场各增 2 名动态行人（总上限 `14 -> 20`）。
+  - **首屏与门头字牌**：`yctex.js` 干道井盖贴图与 `mobility_npc.js` 远郊行人模板懒加载；`wave1_hero_buildings.js` 修复医院/汽车站/运城学院米色空白发光盒并挂高清中文门头；线上零缓存首屏 `22.94 MB -> 20.86 MB`（`243` req, `dupes=0`, `interactive=17.97s`, `totalErr=0, totalFail=0`），医院 `35.3 FPS`、汽车站 `54.66 FPS`。
+  - **盐湖与动态生态**：`saltlake.js` 新增 `sl-salt-crystals`（`260` 簇）；`xiezhou.js` 新增 `xz-traffic`（`32` 辆）；`mobility_npc.js` 扩至 `20` 人。
+- **PR #87（当前分支 `feat/pr87-sub20mb-landmarks16-traffic-mobile`）**：
+  - **跨过 `< 20 MB` 首屏门槛**：`yctex.js` 地面贴花（`636 KB`）、`wave1_hero_buildings.js` `W6/W8` 小件（`520 KB`）与 `main.js` 高架桥模块（`~320 KB`）按距懒加载（`?coldopt=0` 可回退）。
+  - **盐湖水线结晶精调**：`sl-salt-crystals` 扩容至 `420` 簇、压扁为多面体微反光卤盐壳紧贴堤路与泥岛水线。
+  - **剩余传送地标统一质感与牌匾**：`suburb_materials.js` 透传 `polygonOffset`/`wetKind`；`citylandmarks.js` 升级博物馆/万达/北站/机场/运城站/南风广场统一花岗岩石板并补种外围乔木与万达对称花坛（保留 `wetKind = 'paving'`）；`wave1_hero_buildings.js` 为池神庙挂上金字牌匾；`district.js` 为舜帝陵神道补种 34 株苍柏并增设「舜帝陵景区」入口牌。
+  - **多车型夜间亮灯动态车流**：新增 `suburb_traffic.js`（轿车/出租/SUV/公交厢货 3 车型 + 夜间暖白大灯/红色尾灯带），接入 `district.js`（`72` 辆）、`xiezhou.js`（`48` 辆）与 `ring.js` `far` 村镇块（每块 `10` 辆）。

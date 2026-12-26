@@ -229,6 +229,23 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
       cap.position.set(bx, 1.66, bz);
       grp.add(cap);
     }
+    const templeTex = makeHeroSignTex('池神庙', { bg: '#6d1a14', border: '#e2ba5a', fg: '#fff0bd' });
+    const templeSignMat = addEmissive(
+      new THREE.MeshStandardMaterial({
+        color: templeTex ? 0xffffff : 0x6d1a14,
+        map: templeTex || undefined,
+        emissiveMap: templeTex || undefined,
+        emissive: 0xffe0a8,
+        emissiveIntensity: 0,
+        roughness: 0.36,
+        metalness: 0.14,
+      }),
+      0xffe0a8,
+      0.72
+    );
+    const templeSign = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.08, 0.16), templeSignMat);
+    templeSign.position.set(0, 4.88, 6.26);
+    grp.add(templeSign);
     addPoint(-4.6, 2.4, 8.2, 0xffc670, 105, 48, 1.4);
     addPoint(4.6, 2.4, 8.2, 0xffc670, 105, 48, 1.4);
     for (const [px, pz] of [[-5.0, 8.4], [0, 8.4], [5.0, 8.4], [-6.5, 13.5], [0, 13.5], [6.5, 13.5]]) {
@@ -804,19 +821,36 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     ensureLoaded(initialFocus.x, initialFocus.z);
   }
 
+  const deferKit = coldOpt && kitList.length > 0 && Math.hypot(initialFocus?.x || 0, initialFocus?.z || 0) < 60;
+  let kitLoaded = !deferKit;
+  const ensureKitLoaded = () => {
+    if (kitLoaded || !kitList.length) return;
+    kitLoaded = true;
+    fetchModels(kitList, { needLod1: false, castShadow: false })
+      .then(() => {
+        mountKitBatch(kitList);
+        if (typeof window !== 'undefined') window.__yhRegister?.(kitGroup);
+      })
+      .catch((err) => console.warn('[wave1_hero] lazy kit load failed', err));
+  };
+
   (async () => {
-    await Promise.all([
-      fetchModels(coreHeroList, { needLod1: !coldOpt, castShadow: true }),
-      fetchModels(kitList, { needLod1: false, castShadow: false }),
-    ]);
+    await Promise.all(
+      deferKit
+        ? [fetchModels(coreHeroList, { needLod1: !coldOpt, castShadow: true })]
+        : [
+            fetchModels(coreHeroList, { needLod1: !coldOpt, castShadow: true }),
+            fetchModels(kitList, { needLod1: false, castShadow: false }),
+          ]
+    );
     mountHeroBatch(coreHeroList);
-    mountKitBatch(kitList);
+    if (!deferKit) mountKitBatch(kitList);
     if (typeof window !== 'undefined') window.__yhRegister?.(group);
 
     console.log(
       `[wave1_hero] mounted ${mounted}/${placements.length} core assets ` +
-      `(heroLOD=${mountedNodes.length}, instancedKit=${kitList.length} in ${instancedGroups.length} draw calls, ` +
-      `outerLazy=${pendingOuter.length}, lod=${useLod1 ? lodDist + 'm/' + bldgCullDist + 'm' : 'off'})`
+      `(heroLOD=${mountedNodes.length}, instancedKit=${deferKit ? 0 : kitList.length} in ${instancedGroups.length} draw calls, ` +
+      `kitLazy=${deferKit ? kitList.length : 0}, outerLazy=${pendingOuter.length}, lod=${useLod1 ? lodDist + 'm/' + bldgCullDist + 'm' : 'off'})`
     );
   })();
 
@@ -853,6 +887,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   };
   const update = (px, pz, night = 0, force = false) => {
     syncHeroNight(px, pz, night);
+    if (!kitLoaded && Math.hypot(px, pz) >= 60) ensureKitLoaded();
     // Hide N0 instanced kit automatically when player travels far away (e.g. Salt Lake / Xiezhou / Airport)
     const nearCore = px > -2200 && px < 2200 && pz > -2200 && pz < 1800;
     if (nearCore !== lastKitVis) {

@@ -317,3 +317,29 @@ test('PR #86 converts public/tex JPGs to WebP, replaces blank hero lobby/sign ba
   assert.match(read('app/src/modules/yctex.js'), /ensureManholeTex/);
   assert.match(read('app/src/modules/mobility_npc.js'), /deferExtraNpcs/);
 });
+
+test('PR #87 pushes cold-start <20 MB, upgrades remaining landmarks & Shundi Avenue, and adds multi-class night-lit traffic', () => {
+  const tr = read('app/src/modules/suburb_traffic.js');
+  assert.match(tr, /export function buildSuburbTraffic/);
+  assert.match(tr, /lamps\.visible\s*=\s*isNight\(\)/);
+  assert.match(read('app/src/district.js'), /dist-traffic/);
+  assert.match(read('app/src/district.js'), /buildSuburbTraffic/);
+  assert.match(read('app/src/district.js'), /dist-sdl-trees/);
+  assert.match(read('app/src/xiezhou.js'), /buildSuburbTraffic/);
+  assert.match(read('app/src/xiezhou.js'), /xz-traffic/);
+  assert.match(read('app/src/ring.js'), /buildSuburbTraffic/);
+  assert.match(read('app/src/ring.js'), /ring-traffic/);
+
+  const lm = read('app/src/modules/citylandmarks.js');
+  assert.match(lm, /createUnifiedPadMaterial/);
+  assert.match(lm, /lm_pad_trees_/);
+  assert.match(lm, /nanfeng_plaza_trees/);
+  assert.match(lm, /wanda_plaza_furn/);
+  assert.match(lm, /wetKind\s*=\s*'paving'/);
+
+  const hero = read('app/src/modules/wave1_hero_buildings.js');
+  assert.match(hero, /池神庙/);
+  assert.match(hero, /const deferKit =/);
+  assert.match(read('app/src/modules/yctex.js'), /ensureGroundDecals/);
+  assert.match(read('app/src/main.js'), /_ensureViaducts/);
+});

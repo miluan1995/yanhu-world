@@ -39,8 +39,23 @@ float smNoise(vec2 x) {
 }
 `;
 
-export function createUnifiedPadMaterial(kind = 'granite', { color = 0xc2bcb2, roughness = 0.9 } = {}) {
-  const mat = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.0 });
+export function createUnifiedPadMaterial(kind = 'granite', {
+  color = 0xc2bcb2,
+  roughness = 0.9,
+  polygonOffset = false,
+  polygonOffsetFactor = 0,
+  polygonOffsetUnits = 0,
+  wetKind = null,
+} = {}) {
+  const mat = new THREE.MeshStandardMaterial({
+    color,
+    roughness,
+    metalness: 0.0,
+    polygonOffset,
+    polygonOffsetFactor,
+    polygonOffsetUnits,
+  });
+  if (wetKind) mat.userData.wetKind = wetKind;
   const cacheKey = `unified-pad-${kind}-v1`;
   mat.userData.hookKey = cacheKey;
   mat.customProgramCacheKey = () => cacheKey;
