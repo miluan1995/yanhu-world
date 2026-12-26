@@ -14,7 +14,10 @@
 //   precinct from the OSM wall (way 520809995). Everything else — bay widths, depths, the axis spacing, gate/tower heights,
 //   colours (green glaze + yellow ridges, vermilion columns/walls, grey brick) — is 【估】.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { fetchJSON, fetchArrayBuffer } from './data-loader.js';
+import { loadGLBCached } from './core/json_cache.js';
 import { obb } from './roofs.js';
 import { softNormals } from './ring.js';   // city-8: same DSM-noise normal softening as the ring patches
 import { SPOTS } from './core/spot_registry.js';
@@ -29,6 +32,7 @@ const Q = new URLSearchParams(location.search);
 const COLD_OPT = Q.get('coldopt') !== '0';
 const XZ_DETAIL = Q.get('xzdetail') !== '0';
 const MAP_FIX = Q.get('mapfix') !== '0';
+const XZ_GLB = Q.get('xzglb') !== '0' && MAP_FIX;
 const xiezhouInitByScene = new WeakMap();
 const lin = (h) => new THREE.Color(h);
 // colours (sRGB numbers, all 【估】)
@@ -366,7 +370,9 @@ function mountGuandiPlaques(root, at, u, Y) {
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.65, metalness: 0.1 });
   const yaw = Math.atan2(-u[0], -u[1]);
   const plaqueMats = [];
+  const REPLACED_PLAQUES = new Set(['崇宁殿', '神勇', '春秋楼', '大义参天']);
   for (const pl of GUANDI_PLAQUES) {
+    if (XZ_GLB && REPLACED_PLAQUES.has(pl.text)) continue;
     const [wx, wz] = at(pl.d, pl.b);
     const holder = new THREE.Group();
     holder.position.set(wx, Y + pl.hOff, wz);
@@ -613,6 +619,8 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = [], camera = null
     lastN = n;
     lanternSilkMat.emissiveIntensity = n * 1.45;
     for (const pm of plaqueMats) pm.emissiveIntensity = n * 0.72;
+    const hnm = root.userData.heroNightMats;
+    if (hnm) for (const e of hnm) e.mat.emissiveIntensity = n * e.maxI;
     if (lPaifang) lPaifang.intensity = n * 68;
     if (lChunqiu) lChunqiu.intensity = n * 90;
     emberMat.emissiveIntensity = n * 1.35;
@@ -757,6 +765,77 @@ function courtSurfaceY(d, b, Y) {
   return h;
 }
 
+function mountGuandiHeroHalls(root, at, u, Y) {
+  if (!XZ_GLB) return;
+  const heroNightMats = [];
+  root.userData.heroNightMats = heroNightMats;
+  if (typeof window !== 'undefined') window.__xzHeroHalls = { chongning: false, chunqiu: false };
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const yaw = Math.atan2(-u[0], -u[1]);
+  const specs = [
+    { key: 'chongning', file: 'models/landmarks/guandi_chongning.glb', d: -88, name: 'xz-chongning-glb' },
+    { key: 'chunqiu', file: 'models/landmarks/guandi_chunqiu.glb', d: 0, name: 'xz-chunqiu-glb' },
+  ];
+  for (const sp of specs) {
+    if (typeof window !== 'undefined') window.__yhPending = (window.__yhPending || 0) + 1;
+    loadGLBCached(loader, import.meta.env.BASE_URL + sp.file, { cache: true, retries: 2 })
+      .then((g) => {
+        const grp = g.scene;
+        grp.name = sp.name;
+        const [wx, wz] = at(sp.d, 0);
+        grp.position.set(wx, Y, wz);
+        grp.rotation.y = yaw;
+        const seen = new Set();
+        grp.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          const m = o.material;
+          if (m.map) m.map.anisotropy = 8;
+          if (seen.has(m)) return;
+          seen.add(m);
+          const n = m.name || '';
+          if (/gd_lattice/i.test(n)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffbe68);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 0.90 });
+          } else if (/gd_plaque_/i.test(n)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffe6aa);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 1.25 });
+          } else if (/gd_vermilion/i.test(n)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xd95838);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 0.24 });
+          } else if (/gd_dougong|gd_glaze_gold/i.test(n)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffbe68);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 0.22 });
+          } else if (/gd_bluestone|gd_dragon_stone/i.test(n)) {
+            m.emissive = new THREE.Color(0xd8dce8);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 0.14 });
+          }
+        });
+        root.add(grp);
+        window.__yhRegister?.(grp);
+        if (typeof window !== 'undefined' && window.__xzHeroHalls) window.__xzHeroHalls[sp.key] = true;
+        if (root.userData.syncNight) {
+          const cur = typeof window !== 'undefined' ? (window.__yhNight || 0) : 0;
+          for (const e of heroNightMats) e.mat.emissiveIntensity = cur * e.maxI;
+        }
+      })
+      .catch((e) => console.warn('guandi hall GLB load failed:', sp.file, e?.message || e))
+      .finally(() => {
+        if (typeof window !== 'undefined') window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1);
+      });
+  }
+}
+
 function buildFallbackTemple(scene, renderer = null, camera = null) {
   const cx = -13522.34, cz = 11464.51;
   const Y = (typeof window !== 'undefined' && window.__slFarHeightAt?.(cx, cz)) ?? -17.64;
@@ -780,11 +859,11 @@ function buildFallbackTemple(scene, renderer = null, camera = null) {
   hall(acc, Fx(-165), { L: 29.4, W: 19, H: 12, base: Y, g: 1, pH: 1.4 });
   paifang(acc, Fx(-148), 14, 8, Y);
   hall(acc, Fx(-130), { L: 17, W: 15, H: 17.04, base: Y, storeys: 2, eaves: 3, g: 0.45 });
-  box(acc, F(-88 - 19), 18, 30, Y - 1, Y + 1.6, C.stone);
-  hall(acc, Fx(-88), { L: 31.5, W: 21.6, H: 20.32, base: Y, eaves: 2, g: 0.45, pH: 2.0, ov: 2.0 });
+  if (!XZ_GLB) box(acc, F(-88 - 19), 18, 30, Y - 1, Y + 1.6, C.stone);
+  if (!XZ_GLB) hall(acc, Fx(-88), { L: 31.5, W: 21.6, H: 20.32, base: Y, eaves: 2, g: 0.45, pH: 2.0, ov: 2.0 });
   paifang(acc, Fx(-50), 16, 10, Y);
   for (const s of [-1, 1]) hall(acc, Fx(-32, s * 26), { L: 10, W: 10, H: 17, base: Y, storeys: 2, eaves: 3, g: 0.45, cross: true });
-  hall(acc, Fx(0), { L: 31, W: 23, H: 23.41, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
+  if (!XZ_GLB) hall(acc, Fx(0), { L: 31, W: 23, H: 23.41, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
   if (XZ_DETAIL) addImperialPathAndCourtyardProps(acc, at, F, Fx, Y, !!(renderer && camera));
   if (!XZ_DETAIL || !renderer || !camera) {
     for (let d = -228; d <= 10; d += 14) for (const s of [-1, 1]) { if (Math.abs(d + 88) < 20 || Math.abs(d + 165) < 14) continue; const [x, z] = at(d, s * (40 + ((d * 7) % 5))); cypress(acc, x, Y, z, 13 + ((d * 13) % 5), 2.6); }
@@ -796,6 +875,7 @@ function buildFallbackTemple(scene, renderer = null, camera = null) {
     const plaqueMats = mountGuandiPlaques(root, at, u, Y);
     mountGuandiNightLighting(root, at, u, Y, plaqueMats, camera);
   }
+  mountGuandiHeroHalls(root, at, u, Y);
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) populateGuandiGrove(root, at, Y, renderer, camera, scene);
   if (typeof window !== 'undefined' && window.__slFarXZ) window.__slFarXZ.layers.set(7);
@@ -1018,14 +1098,14 @@ async function build(scene, meta, B, renderer, camera = null) {
   // 钟亭 / 碑亭 (d −112, ±28): small 重檐 pavilions 【估 6 × 6 m, 9 m】
   for (const s of [-1, 1]) hall(acc, Fx(-112, s * 28), { L: 6, W: 6, H: 9, base: Y, eaves: 2, g: 1, pH: 0.8, ov: 1.0 });
   // 崇宁殿 (d −88): 7 × 6 bays, 重檐歇山, 20.32 m (official) on a stone platform + 月台 【估 bays 4.5 / 3.6 m】
-  box(acc, F(-88 - 19), 18, 30, Y - 1, Y + 1.6, C.stone);   // 月台
-  hall(acc, Fx(-88), { L: 31.5, W: 21.6, H: 20.32, base: Y, eaves: 2, g: 0.45, pH: 2.0, ov: 2.0 });
+  if (!XZ_GLB) box(acc, F(-88 - 19), 18, 30, Y - 1, Y + 1.6, C.stone);   // 月台
+  if (!XZ_GLB) hall(acc, Fx(-88), { L: 31.5, W: 21.6, H: 20.32, base: Y, eaves: 2, g: 0.45, pH: 2.0, ov: 2.0 });
   paifang(acc, Fx(-50), 16, 10, Y);   // 气肃千秋坊 (the tallest wooden 牌坊 on the axis) 【估】
   // 刀楼 / 印楼 (d −32, ±26): 3 × 3 bays, 2 storeys, 3 eaves, 十字歇山 【估 10 × 10 m, 17 m】
   for (const s of [-1, 1]) hall(acc, Fx(-32, s * 26), { L: 10, W: 10, H: 17, base: Y, storeys: 2, eaves: 3, g: 0.45, cross: true });
   // 春秋楼 (d 0): 7 × 6 bays, 2 storeys, 3 eaves 歇山, total height 23.41 m — city-8: the custodian's own figure (运城市解州关帝庙文物保护所,
   // guandimiao.com.cn/ybgm/show-142.html, same page as 崇宁殿 20.32 m); the round '33 m' of travel guides / '约30米' (Xinhua) dropped 【估 bays 4.4 / 3.8 m incl. the 回廊】
-  hall(acc, Fx(0), { L: 31, W: 23, H: 23.41, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
+  if (!XZ_GLB) hall(acc, Fx(0), { L: 31, W: 23, H: 23.41, base: Y, storeys: 2, eaves: 3, g: 0.45, pH: 1.8, ov: 2.0 });
   if (XZ_DETAIL) addImperialPathAndCourtyardProps(acc, at, F, Fx, Y, !!(renderer && camera));
   // 松柏 along the courts 【估 positions】
   if (!XZ_DETAIL || !renderer || !camera) {
@@ -1038,6 +1118,7 @@ async function build(scene, meta, B, renderer, camera = null) {
     const plaqueMats = mountGuandiPlaques(root, at, u, Y);
     mountGuandiNightLighting(root, at, u, Y, plaqueMats, camera);
   }
+  mountGuandiHeroHalls(root, at, u, Y);
   scene.add(root); window.__yhRegister?.(root);
   if (XZ_DETAIL && renderer && camera) await populateGuandiGrove(root, at, Y, renderer, camera, scene);
   if (MAP_FIX) {

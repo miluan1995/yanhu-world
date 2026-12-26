@@ -381,3 +381,10 @@ Python 移植），均为本仓库自写代码。
 |---|---|---|
 | `app/public/models/landmarks/sl_yizhan.glb` | 本项目自研 MIT（`tools/assets/build_sl_yizhan_blender.py` + `tools/assets/build_sl_landmarks_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素） | 运城盐湖驿站高精 PBR 模型（11.4×28.15×5.44 m，两级花岗岩台基+雪松亲水木栈道+白钢H型门架+钛蓝金属直立锁边屋面+采光天窗+「运城盐湖驿站」夜景发光铭牌，1,452 tris，198 KB） |
 | `app/public/models/landmarks/sl_rainbow_arch.glb` | 本项目自研 MIT（`tools/assets/build_sl_rainbow_arch_blender.py` + `tools/assets/build_sl_landmarks_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素） | 运城盐湖彩虹门高精 PBR 模型（跨度 52.5 m，高 17.35 m，倒角双肋白钢拱+内槽七彩LED光谱带+12道圆管桁架斜撑+双层红砂岩花岗岩桥墩+双面「运城盐湖 · 七彩盐池」拱顶网关牌，3,036 tris，215 KB） |
+
+## 解州关帝庙主殿群 Blender 5.3 物理过程 PBR 精模（PR #96）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/landmarks/guandi_chongning.glb` | 本项目自研 MIT（`tools/assets/build_guandi_chongning_blender.py` + `tools/assets/build_guandi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 解州关帝庙崇宁殿高精 PBR 模型（31.5×21.6×20.32 m，2.0 m T 型节理青石须弥座+三出陛丹陛御路+26根盘龙石柱回廊+重檐歇山橄榄绿金边琉璃瓦顶+青绿点金彩画斗拱+「崇宁殿 / 神勇」匾额，4,562 tris，514 KB） |
+| `app/public/models/landmarks/guandi_chunqiu.glb` | 本项目自研 MIT（`tools/assets/build_guandi_chunqiu_blender.py` + `tools/assets/build_guandi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 解州关帝庙春秋楼高精 PBR 模型（31.0×23.0×23.41 m，1.8 m 青石台基+二层悬梁吊柱回廊+三檐歇山橄榄绿金边琉璃瓦顶+青绿点金彩画斗拱+「春秋楼 / 大义参天」匾额，5,498 tris，561 KB） |
