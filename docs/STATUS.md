@@ -161,7 +161,12 @@
   - **全量 503 自动重试补齐**：`mobility_npc.js`、`bgrade_interact.js`、`glbkit.js`、`parkveg.js`、`s4highrises.js`、`veg2.js`、`wildlife.js`、`landmarks.js` 全部接入 `loadGLBCached(..., { cache: false, retries: 2 })`。
   - **首屏大幅瘦身**：线上零缓存冷启动 `27.02 MB (263r) -> 23.85 MB (254r)`（`-3.17 MB / -9r`, `dupes=0`, `s5.lazyLod0Skipped=7`, `totalErr=0, totalFail=0`）；本地 `40.52 MB -> 36.11 MB`（`-4.41 MB`）。
   - **全城统一质感与 Bug 根治**：新增 `suburb_materials.js` 接入医院/人民公园/汽车站地坪（补种 34 株 M2 乔木）、外环/北郊/解州道路与建筑（使用 `vSbN` 顶点法线根治 13.5 km 窗格横纹噪点，暖琥珀色夜窗 ~26% 亮灯）、舜帝陵 `ageMasonry`、`cityassembler` `ca-hedge-core-v1`；修复 `mesh_batch.js` 合并前量化 `uv` 升 `Float32Array` 消除汽车站 4 条控制台报错。人民公园线上 `39.99 FPS`、北郊夜间 `75.81 FPS`。
-- **PR #85（当前分支 `feat/pr85-suburb-streetscape-coldstart22`）**：
-  - **远郊乡镇与主干道街景模块**：新增纯实例化 `suburb_streetscape.js`（单臂乡镇路灯+夜间暖光池、晋南灰砖院墙、8 类中文乡镇商铺招牌图集、双立柱中文片区入口龙门标识牌），接入 `district.js`（`dist-streetscape`，含运城学院/北站/空港 3 处入口牌）、`xiezhou.js`（`xz-streetscape`，含「解州镇 · 关帝庙」牌）、`ring.js`（`ring-streetscape`）。
+- **PR #85（已合并 `main @ 351465b4`，Pages Run `51764448066`）**：
+  - **远郊乡镇与主干道街景模块**：新增纯实例化 `suburb_streetscape.js`（单臂乡镇路灯+夜间暖光池、晋南灰砖院墙、8 类中文乡镇商铺招牌图集、双立柱中文片区入口龙门标识牌），接入 `district.js`（`dist-streetscape`）、`xiezhou.js`（`xz-streetscape`）、`ring.js`（`ring-streetscape`）。
   - **人民公园绿化补密**：`peoplespark_trees` 扩至 32 株并新增 `peoplespark_hedges` 环绕绿篱遮挡裸坡背景。
-  - **首屏冲刺 `< 22 MB`**：`wave1_hero_buildings.js` 收窄 `coreRadius=180 / streamRadius=260` 且核心批次 `needLod1: !coldOpt`。
+  - **线上实测**：零缓存冷启动 `23.85 MB -> 22.94 MB`（`247` req, `dupes=0`, `interactive=19.36s`, `totalErr=0, totalFail=0`），人民公园 `49.4 FPS`，北郊主路夜间 `122.78 FPS`。
+- **PR #86（当前分支 `feat/pr86-webp20-hero-signs-saltlake-traffic`）**：
+  - **18 张老 JPG 全量转 WebP + 注册表/溯源同步**：`app/public/tex/` 下全部 18 张 `.jpg`（`3857.6 KB -> 2749.7 KB`, `-28.7%`）转为同名 `.webp`，同步 `materials.js`、`city.js`、`main.js`、`ground4.js`、`CREDITS.md`、`tools/assets/unreg-allow.txt` 与 `registry.json`（含 `registry_check.py --write` 卡片重生成）。
+  - **首屏冲刺 `< 20 MB`**：`yctex.js` 干道井盖贴图（`401 KB`）改为离开钟楼 `85 m` 懒加载；`mobility_npc.js` 在钟楼出生点延迟加载 `npc_elder.glb` 与 `npc_student.glb`（`~670 KB`）。
+  - **地标门头空白板根治**：`wave1_hero_buildings.js` 新增 `makeHeroSignTex`，将医院、汽车站、运城学院白天空白米色发光盒改为深色大厅玻璃/金属柱条，并挂载「运城市中心医院」「运城中心汽车站」「运城学院 · 主教学楼 / 图书馆 / 实验楼」中文实体门头字牌。
+  - **盐湖近岸生态与动态生活感**：`saltlake.js` 新增 `sl-salt-crystals`（约 260 簇近水盐结晶壳）；`xiezhou.js` 新增 `xz-traffic`（32 辆双向动态车辆）；`mobility_npc.js` 为人民公园、中心医院、中心汽车站广场各增 2 名动态行人（总上限 `14 -> 20`）。

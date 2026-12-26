@@ -8,7 +8,7 @@
 | 最新版本 | **v1** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | main / 1079a17 |
+| 分支 / 提交 | main / 4dc39302 |
 | 开关 | 默认开 (?yctex=0 关) |
 | 面数 hi / lo | — |
 | draws | — |
@@ -20,11 +20,11 @@
 | 下一步 | 用户审片/渲染门禁通过后再决定是否默认开 |
 
 ## 源文件
-- `app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.png` 
+- `app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.webp` 
 - `app/src/modules/yctex.js` 
 
 ## 纹理
-- app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.png · slot — · — · 1216896 B · 许可 Nano Banana 3 AI 生成（CREDITS 登记 MIT，2026-12-10）
+- app/public/tex/city/yuncheng_weather_vfx_alpha_1024_v1.webp · slot — · — · 624476 B · 许可 Nano Banana 3 AI 生成（CREDITS 登记 MIT，2026-12-10）
 
 ## Lookdev
 - 镜头: —

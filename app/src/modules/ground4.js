@@ -24,7 +24,7 @@ const MAP_FIX = (() => {
 
 let pavTex = null;
 const pavReady = () => pavTex || (pavTex = new Promise((res, rej) => {
-  const t = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/large_grey_tiles_Diffuse.jpg', () => {
+  const t = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/large_grey_tiles_Diffuse.webp', () => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, rej);
 }));
 

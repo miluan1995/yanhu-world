@@ -290,3 +290,30 @@ test('PR #85 adds suburban streetscape kit, wires district/xiezhou/ring portals 
   assert.match(read('app/src/core/forecourt_pads.js'), /peoplespark_hedges/);
   assert.match(read('app/src/modules/wave1_hero_buildings.js'), /needLod1:\s*!coldOpt/);
 });
+
+test('PR #86 converts public/tex JPGs to WebP, replaces blank hero lobby/sign bars with Chinese signboards, and adds salt crystals & Xiezhou traffic', () => {
+  const texDir = path.join(ROOT, 'app/public/tex');
+  const jpgs = fs.readdirSync(texDir).filter((f) => /\.jpe?g$/i.test(f));
+  assert.deepEqual(jpgs, [], `unexpected JPGs left in app/public/tex: ${jpgs.join(', ')}`);
+
+  for (const rel of ['app/src/materials.js', 'app/src/city.js', 'app/src/main.js', 'app/src/modules/ground4.js']) {
+    assert.doesNotMatch(
+      read(rel),
+      /(?:asphalt_02|large_grey_tiles|pavement_04|plastered_wall_02|roof_tiles|wood_table_001)_(?:Diffuse|nor_gl|arm)\.jpg/,
+      `${rel} still references a legacy JPG in app/public/tex/`
+    );
+  }
+
+  const hero = read('app/src/modules/wave1_hero_buildings.js');
+  assert.match(hero, /function makeHeroSignTex/);
+  assert.match(hero, /运城市中心医院/);
+  assert.match(hero, /运城中心汽车站/);
+  assert.match(hero, /运城学院 · 主教学楼/);
+  assert.match(hero, /运城学院 · 图书馆/);
+  assert.match(hero, /运城学院 · 实验楼/);
+
+  assert.match(read('app/src/saltlake.js'), /sl-salt-crystals/);
+  assert.match(read('app/src/xiezhou.js'), /xz-traffic/);
+  assert.match(read('app/src/modules/yctex.js'), /ensureManholeTex/);
+  assert.match(read('app/src/modules/mobility_npc.js'), /deferExtraNpcs/);
+});

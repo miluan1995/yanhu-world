@@ -16,9 +16,9 @@ function tex(url, srgb, size) {
 }
 export function pbr(name, size, opts = {}) {
   const m = new THREE.MeshStandardMaterial({
-    map: tex(TEX + name + '_Diffuse.jpg', true, size),
-    normalMap: tex(TEX + name + '_nor_gl.jpg', false, size),
-    roughnessMap: tex(TEX + name + '_arm.jpg', false, size),
+    map: tex(TEX + name + '_Diffuse.webp', true, size),
+    normalMap: tex(TEX + name + '_nor_gl.webp', false, size),
+    roughnessMap: tex(TEX + name + '_arm.webp', false, size),
     roughness: 1, metalness: 0, ...opts,
   });
   m.normalScale = new THREE.Vector2(opts.normal ?? 1, opts.normal ?? 1);

@@ -4611,10 +4611,10 @@
       "draws": 0,
       "textures": [
         {
-          "file": "app/public/tex/asphalt_02_Diffuse.jpg / _arm / _nor_gl",
+          "file": "app/public/tex/asphalt_02_Diffuse.webp / _arm / _nor_gl",
           "slot": "asphalt (rd4 下停用)",
           "size": "【待确认】",
-          "bytes": 1068740,
+          "bytes": 989116,
           "licence": "CC0 Poly Haven 【待确认】"
         },
         {
@@ -5894,10 +5894,10 @@
       "draws": 0,
       "textures": [
         {
-          "file": "app/public/tex/large_grey_tiles_Diffuse.jpg",
+          "file": "app/public/tex/large_grey_tiles_Diffuse.webp",
           "slot": "paving",
           "size": "1024²",
-          "bytes": 198521,
+          "bytes": 120058,
           "licence": "CC0 Poly Haven"
         },
         {

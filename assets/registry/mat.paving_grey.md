@@ -25,7 +25,7 @@
 - `app/src/city.js` 
 
 ## 纹理
-- app/public/tex/large_grey_tiles_Diffuse.jpg · slot paving · 1024² · 198521 B · 许可 CC0 Poly Haven
+- app/public/tex/large_grey_tiles_Diffuse.webp · slot paving · 1024² · 120058 B · 许可 CC0 Poly Haven
 - app/public/data/city_p/t_r_c_g4.png（68 张, 构建产物, 不入库） · slot g4 weight (r/g/b = 三种地面) · 1024² RGB · 2667340 B · 许可 own (pipeline/build_city.py 生成)
 
 ## Lookdev

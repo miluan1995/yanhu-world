@@ -95,7 +95,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
   // city-5 seam: the north world's ground detail (CC0 plaster, 1 tile = 3 m, mean-preserving ×(d / 0.62) at 0.75, main.js) on
   // the city ground too, so the two grounds read the same up close where they meet; ?cseam=0 off
   let gDetail = null;
-  if (Q.get('cseam') !== '0') { const dt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.jpg');
+  if (Q.get('cseam') !== '0') { const dt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.webp');
     dt.wrapS = dt.wrapT = THREE.RepeatWrapping; dt.colorSpace = THREE.SRGBColorSpace; dt.anisotropy = 8;
     gDetail = (sh) => { sh.uniforms.gDetailMap = { value: dt };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGdW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
