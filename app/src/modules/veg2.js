@@ -451,14 +451,16 @@ export class CityPool {
     this.merged = merged; this.root = root; this.far = null; this.farCap = 0; this.farDirty = false;
     const it = this.it = new THREE.InstancedMesh(K.N.trunk, K.trunkMat, max), ic = this.ic = new THREE.InstancedMesh(K.N.crown, K.crownMat, max);
     ic.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
-    for (const m of [it, ic]) { m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.name = 'veg2-city-near'; root.add(m); }
+    for (const m of [it, ic]) { m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.name = 'veg2-city-near'; root.add(m); }
     ic.userData.noAO = true; this.max = max;
     const R = K.near + Math.min(8, K.near * 0.2);
     const tick = () => { const p = camera.position;
       if (this.dirty || !this.last || Math.hypot(p.x - this.last.x, p.y - this.last.y, p.z - this.last.z) >= 2) { this.dirty = false; this.last = p.clone(); let k = 0;
-        for (const { m, c, cn, n } of this.sets.values()) for (let i = 0; i < n && k < max; i++) { if (cityD2(m[i * 16 + 12] - p.x, m[i * 16 + 13] - p.y, m[i * 16 + 14] - p.z) > R * R) continue;   // 3-D under CITY_FAR.d3 (matches the switch)
-          it.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceColor.array.set((cn || c).subarray(i * 3, i * 3 + 3), k * 3); k++; }
-        it.count = ic.count = k; it.instanceMatrix.needsUpdate = ic.instanceMatrix.needsUpdate = ic.instanceColor.needsUpdate = true;
+        if (p.y <= 105) {
+          for (const { m, c, cn, n } of this.sets.values()) for (let i = 0; i < n && k < max; i++) { if (cityD2(m[i * 16 + 12] - p.x, m[i * 16 + 13] - p.y, m[i * 16 + 14] - p.z) > R * R) continue;   // 3-D under CITY_FAR.d3 (matches the switch)
+            it.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceMatrix.array.set(m.subarray(i * 16, i * 16 + 16), k * 16); ic.instanceColor.array.set((cn || c).subarray(i * 3, i * 3 + 3), k * 3); k++; }
+        }
+        it.count = ic.count = k; it.visible = ic.visible = k > 0; it.instanceMatrix.needsUpdate = ic.instanceMatrix.needsUpdate = ic.instanceColor.needsUpdate = true;
         V2_STATS.city[K.sp + (K.age || '')] = { ...(V2_STATS.city[K.sp + (K.age || '')] || {}), sets: this.sets.size, near: k, trisNear: K.trisNear }; }
       if (this.merged && !this.farDirty && this.far) {   // round 6: the merged far mesh is packed with what the camera can see → re-pack on a move / turn
         const q = camera.quaternion, L = this.farCam;
@@ -489,7 +491,7 @@ export class CityPool {
         const sc = Math.hypot(m[o], m[o + 1], m[o + 2]); _sph.center.set(x, y + cr * sc, z); _sph.radius = cr * sc + 6;
         if (!_fr.intersectsSphere(_sph)) continue;
         for (let j = 0; j < 16; j++) A[k * 16 + j] = m[o + j]; Cc[k * 3] = c[i * 3]; Cc[k * 3 + 1] = c[i * 3 + 1]; Cc[k * 3 + 2] = c[i * 3 + 2]; k++; } }
-    this.far.count = k; this.far.instanceMatrix.needsUpdate = this.far.instanceColor.needsUpdate = true;
+    this.far.count = k; this.far.visible = k > 0; this.far.instanceMatrix.needsUpdate = this.far.instanceColor.needsUpdate = true;
     V2_STATS.city[this.K.sp + (this.K.age || '')] = { ...(V2_STATS.city[this.K.sp + (this.K.age || '')] || {}), far: k, farAll: n };
   }
   cell(id, list, mul) {

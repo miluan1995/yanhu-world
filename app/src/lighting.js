@@ -672,6 +672,11 @@ export class Lighting {
     if (this.ex2) { const q = QS.get('ex2amt');   // exposure-1: same zone × daylight weight as AtmoGrade (independent of ?agrade/?agamt)
       this.ex2.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20);
       this.ex2.enabled = this.ex2.uniforms.amt.value > 0; }   // city / dusk: pass skipped (the amt 0 branch is an identity anyway)
+    if (this.gtao && QS.get('gtaofix') !== '0' && VIEW !== 'ao') {
+      const aerialNoAo = this.camera.position.y > 105 && !(typeof window !== 'undefined' && window.__yhAgradeOn);
+      this.gtao.enabled = !aerialNoAo;
+      if (this.aoComp) this.aoComp.enabled = !aerialNoAo;
+    }
     if (this.aoComp) { const u = this.aoComp.uniforms; u.exposure.value = this.exposure; u.cameraNear.value = this.camera.near; u.cameraFar.value = this.camera.far; u.tAO.value = this.gtao.gtaoMap; u.tDepth.value = this.gtao.depthTexture; }
     return { exposure: this.exposure, sunI: sunLum, skyE };
   }

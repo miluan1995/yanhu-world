@@ -111,11 +111,29 @@ export function distanceRules(scene, camera) {
     scene.traverse(o => { if (o.name === 'sl-cumulus') o.traverse(m => m.layers.enable(6)); });
   }
   const cp = new THREE.Vector3(); let k = 0;
+  let lastAerialHide = false;
+  const aerialHidden = [];
+  const AERIAL_PROP_RE = /^city-m3-(cobra|bollard|rail-rail)$/;
   console.log('distance rules: strip detail', det.length, 'small casters', cast.length, 'far-mirror objects', nFar);
   return { det, cast, update() { cp.setFromMatrixPosition(camera.matrixWorld);
     const outside = R ? !R.containsPoint(cp) : true; window.__slOutside = nFar > 0 && outside;
     for (const e of det) { const far = outside && cp.distanceTo(e.sp.center) - e.sp.radius > SLD;
       if (far) e.o.visible = false; else if (e.far) e.o.visible = true; e.far = far; }
+    const aerialHide = cp.y > 105;
+    if (aerialHide && (!lastAerialHide || (k % 60) === 0)) {
+      for (const o of scene.children) {
+        if (o.visible && AERIAL_PROP_RE.test(o.name || '')) {
+          o.visible = false;
+          aerialHidden.push(o);
+        }
+      }
+    } else if (!aerialHide && lastAerialHide) {
+      while (aerialHidden.length) {
+        const o = aerialHidden.pop();
+        o.visible = true;
+      }
+    }
+    lastAerialHide = aerialHide;
     if ((k++ & 7) === 0) for (const e of cast) { const off = cp.distanceTo(e.sp.center) - e.sp.radius > SHD; if (off !== e.off) { e.o.castShadow = !off; e.off = off; } } } };
 }
 

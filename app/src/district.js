@@ -372,11 +372,13 @@ export async function init(scene, { camera, base }) {
         acc.box(x, y(z0 + 45) - 0.3, z0 + 45, 20, 10, 7.5, wall, { h: 3.8, c: grey });           // 过殿 five bays 【估】
       }
       if (!SDL_GLB) acc.box(x, y(z0 + 75) - 0.5, z0 + 75, 22, 11, 10, wall, { h: 4.5, c: glaze });           // 山门 two storeys 【估】
-      acc.box(x - 28, y(z0) - 0.3, z0 + 2, 9, 7, 5.5, wall, { h: 2.8, c: grey }); acc.box(x + 28, y(z0) - 0.3, z0 + 2, 9, 7, 5.5, wall, { h: 2.8, c: grey });   // 关公祠 / 敤首祠 【估】
+      if (!SDL_GLB) {
+        acc.box(x - 28, y(z0) - 0.3, z0 + 2, 9, 7, 5.5, wall, { h: 2.8, c: grey }); acc.box(x + 28, y(z0) - 0.3, z0 + 2, 9, 7, 5.5, wall, { h: 2.8, c: grey });   // 关公祠 / 敤首祠 【估】
+      }
       const zc = z0 - 6.65 - 30 - 56, yc = y(zc);                                                // 皇城: south wall ~30 m north of the 陵, 112 m N–S
       acc.box(x, yc - 1, zc + 55.75, 49, 0.8, 7.9, wall); acc.box(x, yc - 1, zc - 55.75, 49, 0.8, 7.9, wall);   // walls 6.9 m (+1 m footing)
       acc.box(x - 24.1, yc - 1, zc, 0.8, 112, 7.9, wall); acc.box(x + 24.1, yc - 1, zc, 0.8, 112, 7.9, wall);
-      acc.box(x, yc + 6.9, zc + 55.75, 14, 4, 2.5, grey);                                       // gate-tower cap over the three south arches 【估】
+      acc.box(x, yc + 6.9, zc + 55.75, 14, 4.2, 2.0, wall, { h: 2.4, c: glaze, o: 0.7 });        // gate-tower cap over the three south arches 【估】
       if (!SDL_GLB) {
         acc.box(x, yc - 0.3, zc + 38, 10, 8, 5, wall, { h: 3, c: grey });                         // 戏台 【估】
         acc.box(x, yc - 0.3, zc + 22, 14, 8, 5.5, wall, { h: 2.5, c: grey });                     // 卷棚 【估】
@@ -410,36 +412,46 @@ export async function init(scene, { camera, base }) {
       if (MAP_FIX) {
         const sdlPts = [];
         for (let zz = z0 + 95; zz <= z0 + 545; zz += 28) {
-          sdlPts.push([x - 8.5, y(zz) - 0.15, zz, 1.15]);
-          sdlPts.push([x + 8.5, y(zz) - 0.15, zz, 1.15]);
+          sdlPts.push([x - 8.5, y(zz) - 0.15, zz, 1.25]);
+          sdlPts.push([x + 8.5, y(zz) - 0.15, zz, 1.25]);
         }
         // Millennium cypress & pine groves surrounding east, west, and north sides of imperial courtyard
         let ts = 3109;
         const trnd = () => ((ts = (ts * 16807) % 2147483647) / 2147483647);
         for (const sd of [-1, 1]) {
-          for (let row = 0; row < 3; row++) {
-            const tx0 = x + sd * (34 + row * 16);
-            for (let zz = zc - 62; zz <= z0 + 48; zz += 18) {
-              const jx = tx0 + (trnd() - 0.5) * 6.5;
-              const jz = zz + (trnd() - 0.5) * 6.5;
-              sdlPts.push([jx, hAt(jx, jz) - 0.15, jz, 1.05 + trnd() * 0.45]);
+          for (let row = 0; row < 4; row++) {
+            const tx0 = x + sd * (32 + row * 12.5);
+            for (let zz = zc - 66; zz <= z0 + 96; zz += 12) {
+              const jx = tx0 + (trnd() - 0.5) * 4.8;
+              const jz = zz + (trnd() - 0.5) * 4.8;
+              if (Math.abs(jx - (x + sd * 28)) < 8.5 && Math.abs(jz - (z0 + 2)) < 7.5) continue;
+              sdlPts.push([jx, hAt(jx, jz) - 0.15, jz, 1.45 + trnd() * 0.65]);
             }
           }
         }
         // North backing shelterbelt behind imperial courtyard
-        for (let row = 0; row < 2; row++) {
-          const rz = zc - 68 - row * 18;
-          for (let tx = x - 62; tx <= x + 62; tx += 17) {
-            const jx = tx + (trnd() - 0.5) * 5.5;
-            const jz = rz + (trnd() - 0.5) * 5.5;
-            sdlPts.push([jx, hAt(jx, jz) - 0.15, jz, 1.15 + trnd() * 0.42]);
+        for (let row = 0; row < 3; row++) {
+          const rz = zc - 66 - row * 13;
+          for (let tx = x - 76; tx <= x + 76; tx += 12) {
+            const jx = tx + (trnd() - 0.5) * 4.2;
+            const jz = rz + (trnd() - 0.5) * 4.2;
+            sdlPts.push([jx, hAt(jx, jz) - 0.15, jz, 1.50 + trnd() * 0.65]);
+          }
+        }
+        // Ceremonial ancient cypresses framing burial mound & south gate plaza
+        for (const sd of [-1, 1]) {
+          for (const zz of [z0 - 12, z0 + 14, z0 + 34, zc + 64]) {
+            const jx = x + sd * 21;
+            sdlPts.push([jx, hAt(jx, zz) - 0.15, zz, 1.65 + trnd() * 0.25]);
           }
         }
         // Farmland windbreak belt east of arterial corridor
-        for (let zz = zc - 40; zz <= z0 + 360; zz += 32) {
-          const wx = x + 132 + (trnd() - 0.5) * 8.0;
-          const wz = zz + (trnd() - 0.5) * 8.0;
-          sdlPts.push([wx, hAt(wx, wz) - 0.15, wz, 1.0 + trnd() * 0.38]);
+        for (const wx0 of [x + 126, x + 142]) {
+          for (let zz = zc - 50; zz <= z0 + 380; zz += 22) {
+            const wx = wx0 + (trnd() - 0.5) * 5.0;
+            const wz = zz + (trnd() - 0.5) * 5.0;
+            sdlPts.push([wx, hAt(wx, wz) - 0.15, wz, 1.25 + trnd() * 0.42]);
+          }
         }
         window.__shundiGardenTrees = sdlPts.length;
         const sdlTrees = createClusteredTreeGroup(sdlPts, { name: 'dist-sdl-trees', seed: 8733, noAO: true, receiveShadow: false });
@@ -677,6 +689,8 @@ function mountShundiHeroHalls(scene, base, x, z0, zc, yc, yFn, heroNightMats) {
         ['xitai', x, yc, zc + 38, 0.76, 0.84, 0.85, Math.PI],
         ['juanpeng', x, yc, zc + 22, 0.98, 0.88, 0.86, 0],
         ['qingong', x, yc, zc - 42, 0.92, 0.92, 0.86, 0],
+        ['guangongci', x - 28, yFn(z0 + 2), z0 + 2, 0.56, 0.72, 0.72, Math.PI * 0.5],
+        ['keshousi', x + 28, yFn(z0 + 2), z0 + 2, 0.56, 0.72, 0.72, -Math.PI * 0.5],
       ];
       placements.forEach(([nm, px, py, pz, sx, sy, sz, rot], idx) => {
         const inst = idx === 0 ? proto : proto.clone(true);

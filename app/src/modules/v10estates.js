@@ -251,6 +251,8 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     for (const lvl of lodNode.levels || []) apply(lvl.object);
   }
 
+  let lastAerial = false;
+
   function updateShadowCasters(fx = pos.x, fz = pos.z) {
     if (!V10_OPT || !V10_QUAD_ON) return;
     const rx = camera?.position?.x ?? fx;
@@ -258,17 +260,22 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
     const aerial = (camera?.position?.y ?? 0) > 95;
     for (const rec of active.values()) {
       if (rec.pending || !rec.node) continue;
+      if (MAP_FIX && aerial) {
+        rec.node.traverse((ch) => { if (ch.isMesh) ch.castShadow = false; });
+        continue;
+      }
       const lod0 = rec.node.levels?.[0]?.object;
-      if (!lod0) continue;
-      for (const ch of lod0.children || []) {
-        if (!ch.isMesh) continue;
-        if (MAP_FIX && aerial) { ch.castShadow = false; continue; }
+      const lod1 = rec.node.levels?.[1]?.object;
+      if (lod1 && lod1 !== lod0) lod1.traverse((ch) => { if (ch.isMesh) ch.castShadow = false; });
+      if (!lod0 || !rec.hasLod0) continue;
+      lod0.traverse((ch) => {
+        if (!ch.isMesh) return;
         if (!ch.geometry.boundingSphere) ch.geometry.computeBoundingSphere();
         const bs = ch.geometry.boundingSphere;
-        if (!bs) continue;
+        if (!bs) return;
         const d = Math.hypot((rec.comm.cx + bs.center.x) - rx, (rec.comm.cz + bs.center.z) - rz) - bs.radius;
         ch.castShadow = d <= V10_SHADOW_DIST;
-      }
+      });
     }
   }
 
@@ -518,6 +525,11 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
 
   function update(dt, night = 0) {
     if (disposed) return;
+    const curAerial = (camera?.position?.y ?? 0) > 95;
+    if (curAerial !== lastAerial) {
+      lastAerial = curAerial;
+      updateShadowCasters(pos.x, pos.z);
+    }
     if (!v10Unlocked && Math.hypot(pos?.x || 0, pos?.z || 0) >= 60) {
       v10Unlocked = true;
       if (pack) refresh(pos.x, pos.z, coldOpt ? 2 : Infinity);
