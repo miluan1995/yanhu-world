@@ -917,9 +917,14 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       if (typeof window !== 'undefined') window.__yhRegister?.(heroGroup);
     },
   });
+  const deferOuterAtSpawn = coldOpt && Math.hypot(initialFocus?.x || 0, initialFocus?.z || 0) < 60;
+  let outerUnlocked = !deferOuterAtSpawn;
   const pendingOuter = outerCtrl.pendingOuter;
   const streamOuterNear = outerCtrl.streamNear;
-  const ensureLoaded = outerCtrl.ensureLoaded;
+  const ensureLoaded = (px, pz) => {
+    outerUnlocked = true;
+    return outerCtrl.ensureLoaded(px, pz);
+  };
 
   if (!coldOpt && initialFocus && Number.isFinite(initialFocus.x) && Number.isFinite(initialFocus.z)) {
     ensureLoaded(initialFocus.x, initialFocus.z);
@@ -999,7 +1004,10 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       lastKitVis = nearCore;
     }
     const now = performance.now();
-    if (pendingOuter.length && (force || now - lastStreamCheckT > 600)) {
+    if (!outerUnlocked && (force || Math.hypot(px, pz) >= 62)) {
+      outerUnlocked = true;
+    }
+    if (outerUnlocked && pendingOuter.length && (force || now - lastStreamCheckT > 600)) {
       lastStreamCheckT = now;
       streamOuterNear(px, pz);
     }

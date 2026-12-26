@@ -56,10 +56,19 @@ function medianRail(P = SIGNS.median) {   // one post + base + cap at z = 0 and 
 
 // ---------- sign faces (procedural canvas, GB 5768 layout; generic legends) ----------
 const TEX = {};
+const GUIDE_LEGENDS = {
+  guide_1: { top: '↑ 解放路 · 南风广场', left: '← 红旗西街', right: '红旗东街 →' },
+  guide_2: { top: '↑ 盐湖大道 · 池神庙', left: '← 盬街', right: '鼓楼 →' },
+  guide_3: { top: '↑ 禹都大道 · 运城北站', left: '← 人民路', right: '槐东路 →' },
+  guide_4: { top: '↑ 河东东街 · 博物馆', left: '← 运城站', right: '机场 →' },
+};
 function face(kind) {
   if (TEX[kind] !== undefined) return TEX[kind];
   if (typeof document === 'undefined') return (TEX[kind] = null);
-  const C = SIGNS.col, hex = (c) => '#' + c.toString(16).padStart(6, '0'), cv = document.createElement('canvas'), W = 256; cv.width = W; cv.height = kind.startsWith('guide') || kind === 'tour' ? 154 : W;
+  const C = SIGNS.col, hex = (c) => '#' + c.toString(16).padStart(6, '0'), cv = document.createElement('canvas');
+  const isGuide = kind.startsWith('guide') || kind === 'tour';
+  const W = isGuide ? 512 : 256;
+  cv.width = W; cv.height = isGuide ? 308 : W;
   const g = cv.getContext('2d'), H = cv.height; g.fillStyle = hex(C.back); g.fillRect(0, 0, W, H);
   if (kind === 'warn') { const tri = (m, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(W / 2, m * 0.866 + 6); g.lineTo(W - m, H - m * 0.5 - 20); g.lineTo(m, H - m * 0.5 - 20); g.closePath(); g.fill(); };
     tri(2, hex(C.black)); tri(16, hex(C.yellow)); g.fillStyle = hex(C.black); g.fillRect(W / 2 - 9, 96, 18, 62); g.fillRect(W / 2 - 9, 170, 18, 18); }   // generic "!" (注意危险)
@@ -68,12 +77,27 @@ function face(kind) {
     else { g.save(); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 4); g.fillStyle = hex(C.red); g.fillRect(-W / 2 + 30, -14, W - 60, 28); g.restore(); } }
   else if (kind === 'mand') { g.fillStyle = hex(C.blue); g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 2, 0, 7); g.fill(); g.fillStyle = hex(C.white);
     g.fillRect(W / 2 - 14, 92, 28, 110); g.beginPath(); g.moveTo(W / 2, 46); g.lineTo(W / 2 + 46, 100); g.lineTo(W / 2 - 46, 100); g.closePath(); g.fill(); }   // 直行
-  else { const bg = kind === 'guideG' ? C.green : kind === 'tour' ? C.brown : C.blue; g.fillStyle = hex(bg); g.fillRect(0, 0, W, H); g.strokeStyle = hex(C.white); g.lineWidth = 5; g.strokeRect(7, 7, W - 14, H - 14);
-    g.fillStyle = hex(C.white); for (const [x, y, w] of [[24, 30, 92], [150, 30, 80], [24, 100, 70], [150, 100, 86]]) for (let k = 0; k < w; k += 24) g.fillRect(x + k, y, 18, 22);   // legend blocks (no real text)
-    g.fillRect(W / 2 - 4, 30, 8, 92); g.beginPath(); g.moveTo(W / 2, 20); g.lineTo(W / 2 + 14, 40); g.lineTo(W / 2 - 14, 40); g.closePath(); g.fill(); }
+  else if (GUIDE_LEGENDS[kind]) {
+    const leg = GUIDE_LEGENDS[kind];
+    g.fillStyle = hex(C.blue); g.fillRect(0, 0, W, H);
+    g.strokeStyle = hex(C.white); g.lineWidth = 9; g.strokeRect(12, 12, W - 24, H - 24);
+    g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(28, H * 0.48, W - 56, 3);
+    g.fillStyle = hex(C.white);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 42px "Microsoft YaHei", "SimHei", sans-serif';
+    g.fillText(leg.top, W * 0.5, H * 0.27, W - 48);
+    g.font = 'bold 34px "Microsoft YaHei", "SimHei", sans-serif';
+    g.textAlign = 'left';
+    g.fillText(leg.left, 34, H * 0.72, W * 0.44);
+    g.textAlign = 'right';
+    g.fillText(leg.right, W - 34, H * 0.72, W * 0.44);
+  }
+  else { const bg = kind === 'guideG' ? C.green : kind === 'tour' ? C.brown : C.blue; g.fillStyle = hex(bg); g.fillRect(0, 0, W, H); g.strokeStyle = hex(C.white); g.lineWidth = 8; g.strokeRect(14, 14, W - 28, H - 28);
+    g.fillStyle = hex(C.white); for (const [x, y, w] of [[48, 60, 184], [300, 60, 160], [48, 200, 140], [300, 200, 172]]) for (let k = 0; k < w; k += 48) g.fillRect(x + k, y, 36, 44);
+    g.fillRect(W / 2 - 8, 60, 16, 184); g.beginPath(); g.moveTo(W / 2, 40); g.lineTo(W / 2 + 28, 80); g.lineTo(W / 2 - 28, 80); g.closePath(); g.fill(); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (TEX[kind] = t);
 }
-const SHAPE = { warn: 'tri', prohib: 'disc', speed: 'disc', mand: 'disc', guide: 'rect', guideG: 'rect', tour: 'rect' };
+const SHAPE = { warn: 'tri', prohib: 'disc', speed: 'disc', mand: 'disc', guide: 'rect', guideG: 'rect', tour: 'rect', guide_1: 'rect', guide_2: 'rect', guide_3: 'rect', guide_4: 'rect' };
 function panel(kind, size) {   // face toward −x, lower edge at y = 0; uv on the face; back face plain
   const s = SHAPE[kind]; let g;
   if (s === 'disc') g = new THREE.CircleGeometry(size / 2, 28).translate(0, size / 2, 0);
@@ -369,9 +393,89 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
     }
   }
 
+  // PR #104 (?m3art=0 off): N0 arterial champagne median railings, F-type Chinese guide signs & cast-iron manhole discs
+  const artOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('m3art') !== '0';
+  let medianBays = 0, guideSigns = 0, manholes = 0;
+  if (artOn) {
+    const medItem = railKit.item('median');
+    const signItems = ['guide_1', 'guide_2', 'guide_3', 'guide_4'].map(k => lampKit.item('signF', { kind: k }));
+    const signCoords = [];
+    const mhMatrices = [];
+    const M4 = new THREE.Matrix4();
+    const EX_ZONES = [[0, 0, 185], [320, -68, 70], [568.3, -1432.5, 110], [-545, -1260, 110]];
+    const inArtExcl = (x, z) => EX_ZONES.some(([ex, ez, er]) => Math.hypot(x - ex, z - ez) < er);
+
+    for (const r of roads) {
+      if (!r?.p || r.p.length < 2 || jfSkip.has(r.id)) continue;
+      if (!['trunk', 'primary', 'secondary'].includes(r.c)) continue;
+      const rw = Number((r.pw ?? r.w) || 0);
+      if (rw < 10) continue;
+      const pts = rs(r.p, 2.5);
+      if (pts.length < 2) continue;
+      const liftRoad = 0.04 + rw / 1000;
+      const W = polyFrame(pts, pts.map(([x, z]) => heightAt(x, z) + liftRoad));
+
+      // Champagne median isolation railing on wide two-way arterials (skip junctions & clear zones)
+      if (!r.oneway && rw >= 13 && medianBays < 420 && W.len > 90) {
+        for (let s = 28; s + 2.5 <= W.len - 28 && medianBays < 420; s += 2.5) {
+          const [x0, y0, z0] = W.at(s);
+          const [x1, , z1] = W.at(s + 2.5);
+          const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+          if (inArtExcl(mx, mz)) continue;
+          if (placement && (placement.nearJunction(mx, mz, 26) || placement.inKeepout(mx, mz, 1.5))) continue;
+          railKit.add(medItem, x0, y0, z0, Math.atan2(x1 - x0, z1 - z0), Math.hypot(x1 - x0, z1 - z0));
+          medianBays++;
+        }
+      }
+
+      // F-type cantilever Chinese guide signs at arterial right kerbs (spacing >= 180 m, max 18)
+      if (rw >= 12 && guideSigns < 18 && W.len > 110) {
+        const hw = rw * 0.5;
+        for (const s of [36, W.len - 36]) {
+          if (guideSigns >= 18 || s < 24 || s > W.len - 24) continue;
+          const [x, y, z, tx, tz] = W.at(s);
+          const rx = -tz, rz = tx;
+          const sx = x + rx * (hw + 0.7), sz = z + rz * (hw + 0.7);
+          if (inArtExcl(sx, sz)) continue;
+          if (signCoords.some(([ox, oz]) => Math.hypot(sx - ox, sz - oz) < 180)) continue;
+          if (placement && (placement.inBuilding(sx, sz, 1.2) || placement.inKeepout(sx, sz, 1.5))) continue;
+          lampKit.add(signItems[guideSigns % signItems.length], sx, y + 0.15, sz, Math.atan2(-rz, rx));
+          signCoords.push([sx, sz]);
+          guideSigns++;
+        }
+      }
+
+      // Lightweight cast-iron manhole discs (single InstancedMesh, 1 draw call, max 160)
+      if (mhMatrices.length < 160 && W.len > 60) {
+        const hw = rw * 0.5;
+        const off = Math.max(1.2, hw - 1.1);
+        for (let s = 22; s <= W.len - 22 && mhMatrices.length < 160; s += 45) {
+          const [x, y, z, tx, tz] = W.at(s);
+          const mx = x + (-tz) * off, mz = z + tx * off;
+          if (inArtExcl(mx, mz)) continue;
+          M4.makeTranslation(mx, y + 0.018, mz);
+          mhMatrices.push(M4.clone());
+        }
+      }
+    }
+
+    if (mhMatrices.length) {
+      const mhGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.015, 10);
+      const mhMat = new THREE.MeshStandardMaterial({ color: 0x3b3d40, roughness: 0.62, metalness: 0.58 });
+      const mhInst = new THREE.InstancedMesh(mhGeo, mhMat, mhMatrices.length);
+      mhInst.name = 'city-m3-manholes';
+      mhInst.castShadow = false;
+      mhInst.receiveShadow = true;
+      for (let i = 0; i < mhMatrices.length; i++) mhInst.setMatrixAt(i, mhMatrices[i]);
+      mhInst.instanceMatrix.needsUpdate = true;
+      root.add(mhInst);
+      manholes = mhMatrices.length;
+    }
+  }
+
   const stL = lampKit.build(root);
   const stR = railKit.build(root);
-  window.__m3city = { lamps, minorLamps, railBays, bollards, lampStats: stL, railStats: stR, medianKitSkip: kitMedianIds ? kitMedianIds.size : 0 };
+  window.__m3city = { lamps, minorLamps, railBays, bollards, medianBays, guideSigns, manholes, lampStats: stL, railStats: stR, medianKitSkip: kitMedianIds ? kitMedianIds.size : 0 };
   const tick = () => { lampKit.night(lighting?.su?.sunPosition?.value); requestAnimationFrame(tick); };
   tick();
   return { lampKit, railKit };

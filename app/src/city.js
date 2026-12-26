@@ -401,32 +401,67 @@ function streetKit(Q, v2mOf = () => null) {
   road.onBeforeCompile = (sh) => { worldPos(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRdU; attribute vec2 aRdA; attribute vec2 aRdB; varying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRdU = aRdU; vRdA = aRdA; vRdB = aRdB;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;\nfloat rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1.0 - smoothstep(hw - fw * 0.5, hw + fw * 0.5, abs(x - c)); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;
+float vCityRut = 0.0; float vCityPaint = 0.0;
+float rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1.0 - smoothstep(hw - fw * 0.5, hw + fw * 0.5, abs(x - c)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       { const float RDD = ${RDD.toFixed(1)}; float x = vRdU.x, s = vRdU.y, w = vRdA.x, lanes = mod(vRdA.y, 16.0), ow = step(15.5, vRdA.y), rk = vRdB.x, jd = vRdB.y;
         float vd = length(vViewPosition);   // city-5: lane lines / fine wear only within RDD m (sub-pixel beyond; the loop was paid on every far road pixel)
         float n = stN(vStW.xz * 0.35) * 0.6 + (vd < RDD ? stN(vStW.xz * 2.1) : 0.5) * 0.4; diffuseColor.rgb *= (0.82 + 0.36 * n) * 0.6;   // c3 citystreet: asphalt read light grey → ×0.6 【估】
         if (vd < RDD) {
-        float on = (rk < 8.5 ? 1.0 : 0.0) * smoothstep(0.0, 1.5, jd) * (1.0 - smoothstep(RDD * 0.7, RDD, vd)), dash = step(fract(s / 15.0), 0.4);
+        float on = (rk < 8.5 ? 1.0 : 0.0) * smoothstep(0.0, 1.5, jd) * (1.0 - smoothstep(RDD * 0.7, RDD, vd));
+        float fZ = (1.0 - smoothstep(140.0, 220.0, vd));
+        float per = ow > 0.5 ? max(lanes, 1.0) : max(floor(lanes * 0.5), 1.0);
+        float lw = (ow > 0.5 ? w : w * 0.5) / per;
+        // Wheel-path polish + subtle transverse crack seal every 18 m
+        float lanePos = fract((ow > 0.5 ? x : (x < w * 0.5 ? x : x - w * 0.5)) / max(lw, 1.0)) * lw - lw * 0.5;
+        float rut = exp(-pow((abs(lanePos) - 0.85) / 0.35, 2.0)) * step(0.4, x) * step(x, w - 0.4) * fZ;
+        vCityRut = rut;
+        diffuseColor.rgb *= 1.0 - 0.11 * rut;
+        float cs = floor(s / 18.0);
+        if (stH(vec2(cs, 5.7)) < 0.28) {
+          float sc = cs * 18.0 + 3.0 + 12.0 * stH(vec2(cs, 2.3)) + 0.22 * (stN(vec2(x * 0.5, cs)) - 0.5);
+          float fwS = max(fwidth(s), 0.015);
+          float seal = (1.0 - smoothstep(0.025, 0.025 + fwS, abs(s - sc))) * fZ;
+          diffuseColor.rgb *= 1.0 - 0.22 * seal;
+        }
+        float isGuide = step(7.2, jd) * step(jd, 28.0) * step(rk, 7.4);
+        float dash = max(step(fract(s / 15.0), 0.4), isGuide);
         float white = 0.0, yel = 0.0;
         if (rk < 7.5 && w > 6.0) white = max(rdL(x, 0.45, 0.08), rdL(x, w - 0.45, 0.08));
-        if (ow < 0.5 && lanes >= 2.0) { if (rk < 5.5) yel = max(rdL(x, w * 0.5 - 0.15, 0.075), rdL(x, w * 0.5 + 0.15, 0.075)); else white = max(white, rdL(x, w * 0.5, 0.075) * step(fract(s / 6.0), 0.33)); }
-        float per = ow > 0.5 ? lanes : floor(lanes * 0.5), lw = (ow > 0.5 ? w : w * 0.5) / max(per, 1.0);
+        if (ow < 0.5 && lanes >= 2.0) { if (rk < 5.5) yel = max(rdL(x, w * 0.5 - 0.15, 0.075), rdL(x, w * 0.5 + 0.15, 0.075)); else white = max(white, rdL(x, w * 0.5, 0.075) * max(step(fract(s / 6.0), 0.33), isGuide)); }
         for (int k = 1; k < 4; k++) { if (float(k) >= per) break; float c = float(k) * lw; white = max(white, rdL(x, c, 0.075) * dash); if (ow < 0.5) white = max(white, rdL(x, w - c, 0.075) * dash); }
+        // Intersection crosswalk (jd 1.8..5.8 m) + stop line (jd 6.8..7.2 m)
+        if (rk < 7.5 && w >= 7.0 && fZ > 0.01) {
+          float inCw = step(1.8, jd) * step(jd, 5.8) * step(0.5, x) * step(x, w - 0.5);
+          float fwX = max(fwidth(x), 0.015);
+          float barP = abs(fract((x + 50.0) / 1.05) - 0.5) * 1.05;
+          float bar = 1.0 - smoothstep(0.225 - fwX * 0.5, 0.225 + fwX * 0.5, barP);
+          if (inCw > 0.5) { white = max(white, bar * fZ); yel *= 1.0 - fZ; }
+          float inStop = step(6.8, jd) * step(jd, 7.2) * (ow > 0.5 ? step(0.3, x) * step(x, w - 0.3) : step(w * 0.5 + 0.25, x) * step(x, w - 0.3));
+          white = max(white, inStop * fZ);
+        }
         float wear = 0.75 + 0.25 * stN(vStW.xz * 1.3);
+        vCityPaint = max(white, yel) * on * wear;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.72, 0.68), white * on * wear);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.44, 0.08), yel * on * wear); } }`); };
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.44, 0.08), yel * on * wear); } }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = mix(roughnessFactor, 0.76, vCityRut);
+      roughnessFactor = mix(roughnessFactor, 0.55, vCityPaint);`); };
   road.userData.cityKind = 'city_road';
   road.userData.wetKind = 'asphalt';
   road.userData.hookKey = 'city-road-st';
-  // kerbs / sidewalks / plazas: vertex colour × 0.5 m paver joints (uv = metres) + mottling
+  // kerbs / sidewalks / plazas: vertex colour × 0.5 m paver joints (uv = metres) + granite mottling + tactile strip hint
   const walk = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   walk.onBeforeCompile = (sh) => { worldPos(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 p = vStW.xz; float j = 0.0, h = 0.5;
         if (length(vViewPosition) < ${WDD.toFixed(1)}) { vec2 g = abs(fract(p * vec2(2.0, 4.0)) - 0.5); float fw = max(fwidth(p.x * 4.0), 1e-3);   // city-5: joints faded out by ~80 m anyway (fw term)
           j = smoothstep(0.5 - fw, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.3, 0.9, fw * 4.0)); h = stH(floor(p * vec2(2.0, 4.0))); }
-        float n = stN(p * 0.5) * 0.5 + h * 0.5; diffuseColor.rgb *= (0.86 + 0.24 * n) * (1.0 - 0.28 * j); }`); };
+        float n = stN(p * 0.5) * 0.5 + h * 0.5;
+        vec3 warmG = mix(vec3(0.95, 0.94, 0.92), vec3(1.06, 1.03, 0.97), h);
+        diffuseColor.rgb *= warmG * (0.86 + 0.24 * n) * (1.0 - 0.28 * j); }`); };
   walk.userData.cityKind = 'city_walk';
   walk.userData.wetKind = 'paving';
   walk.userData.hookKey = 'city-walk-st';

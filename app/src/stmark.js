@@ -96,7 +96,7 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
   };
   // rectangle in the local frame at arclength s: along a0..a1 (+ = p order), lateral l0..l1
   const rect = (R1, s, a0, a1, l0, l1, k) => { const [x, z, tx, tz] = at(R1.p, R1.c, s); const P = (a, l) => [x + tx * a - tz * l, z + tz * a + tx * l]; quad([P(a0, l0), P(a1, l0), P(a1, l1), P(a0, l1)], k); };
-  const stat = { roads: R.length, junctions: 0, zebra: 0, stop: 0, arrow: 0 };
+  const stat = { roads: R.length, junctions: 0, zebra: 0, stop: 0, arrow: 0, turnArrow: 0, diamond: 0, edgeLine: 0 };
   for (let q = 0; q < R.length; q++) {
     const R1 = R[q], r = R1.r, hw = R1.hw, fast = (ST3_SPEED[r.c] ?? 40) >= 60, lw = fast ? 0.15 : 0.10, dl = fast ? 6 : 2, dg = fast ? 9 : 4;
     lift = 0.04 + r.w / 1000 + 0.014;
@@ -124,13 +124,44 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
       solid.push([...ins(d0 + 6.4, d0 + 6.4 + 30), r.oneway ? 0 : Math.sign(toJ)]);   // 导向实线 only on the approach half (lateral sign = toJ on two-way)
       if (room < d0 + 6.4 + 3 + 4.5 + 2) continue;
       const n = Math.max(1, Math.round((l1 - l0) / 3.5)), lane = (l1 - l0) / n, sa = sp(d0 + 6.4 + 3);   // arrow tip, 3 m behind the stop line
-      for (let i = 0; i < n; i++) {   // 直行箭头 4.5 m: shaft 0.15 × 3.0 m, head 1.5 m long, 0.45 m wide 【估 GB 5768.3 ≤60 km/h】
+      for (let i = 0; i < n; i++) {   // GB 5768.3 4.5 m导向箭头：多车道外侧增加直左/直右复合箭头
         const lc = l0 + lane * (i + 0.5), [x, z, tx0, tz0] = at(R1.p, R1.c, sa), tx = tx0 * toJ, tz = tz0 * toJ;   // tip points toward the junction
         const P = (a, l) => [x + tx * a - tz * l * toJ, z + tz * a + tx * l * toJ];
-        const L0 = lc - 0.075, L1 = lc + 0.075;
+        const L0 = lc - 0.085, L1 = lc + 0.085;
         quad([P(-4.5, L0), P(-1.5, L0), P(-1.5, L1), P(-4.5, L1)], WHITE);
-        const b = pos.length / 3; for (const [a, l] of [[-1.5, lc - 0.225], [0, lc], [-1.5, lc + 0.225]]) { const [px, pz] = P(a, l); vtx(px, pz, WHITE); } idx.push(b, b + 1, b + 2);
+        const b = pos.length / 3; for (const [a, l] of [[-1.5, lc - 0.28], [0, lc], [-1.5, lc + 0.28]]) { const [px, pz] = P(a, l); vtx(px, pz, WHITE); } idx.push(b, b + 1, b + 2);
+        // Compound left/right turn branch (lateral dir: -1 = left of travel, +1 = right of travel)
+        const leftTurn = n >= 2 && (toJ > 0 ? i === 0 : i === n - 1);
+        const rightTurn = n >= 2 && (toJ > 0 ? i === n - 1 : i === 0);
+        if (leftTurn || rightTurn) {
+          const td = leftTurn ? -1 : 1;
+          const bL0 = lc + td * 0.08, bL1 = lc + td * 0.85;
+          quad([P(-3.1, bL0), P(-2.78, bL0), P(-2.78, bL1), P(-3.1, bL1)], WHITE);
+          const tb = pos.length / 3;
+          for (const [a, l] of [[-3.38, bL1], [-2.50, bL1], [-2.94, lc + td * 1.48]]) {
+            const [px, pz] = P(a, l); vtx(px, pz, WHITE);
+          }
+          idx.push(tb, tb + 1, tb + 2);
+          stat.turnArrow++;
+        }
         stat.arrow++;
+      }
+      // Crosswalk-ahead warning diamond (GB 5768 图 16): 3.0 m × 1.5 m hollow white diamond 22 m behind stop line
+      if (room >= d0 + 6.4 + 26) {
+        const sdia = sp(d0 + 6.4 + 22);
+        const [dx, dz, dtx0, dtz0] = at(R1.p, R1.c, sdia), dtx = dtx0 * toJ, dtz = dtz0 * toJ;
+        const PD = (a, l) => [dx + dtx * a - dtz * l * toJ, dz + dtz * a + dtx * l * toJ];
+        for (let i = 0; i < n; i++) {
+          const lc = l0 + lane * (i + 0.5);
+          const edges = [
+            [PD(1.5, lc), PD(0, lc - 0.75), PD(0, lc - 0.54), PD(1.12, lc)],
+            [PD(1.5, lc), PD(1.12, lc), PD(0, lc + 0.54), PD(0, lc + 0.75)],
+            [PD(-1.5, lc), PD(0, lc + 0.75), PD(0, lc + 0.54), PD(-1.12, lc)],
+            [PD(-1.5, lc), PD(-1.12, lc), PD(0, lc - 0.54), PD(0, lc - 0.75)],
+          ];
+          for (const qPts of edges) quad(qPts, WHITE);
+          stat.diamond++;
+        }
       }
     }
     // longitudinal: free intervals = [0, L] minus cuts; dashed outside solid zones
@@ -145,6 +176,11 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
     } };
     const lanesOf = (w) => Math.max(1, Math.round(w / 3.5));
     for (const [a, b] of free) {
+      if (hw >= 5.0 && b - a > 4) {
+        line(R1, a, b, -(hw - 0.35), 0.12, WHITE);
+        line(R1, a, b, hw - 0.35, 0.12, WHITE);
+        stat.edgeLine += 2;
+      }
       if (r.oneway) { const n = lanesOf(2 * hw); for (let i = 1; i < n; i++) dashed(a, b, -hw + 2 * hw * i / n); }
       else {
         line(R1, a, b, -0.175, 0.15, YELLOW); line(R1, a, b, 0.175, 0.15, YELLOW);

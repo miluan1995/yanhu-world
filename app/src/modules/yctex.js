@@ -282,6 +282,25 @@ export async function init(scene, { roads, heightAt, placement, camera = null, s
   root.add(nightGroup);
   stats.nightHalos = 0;
 
+function makeWarmHaloTex() {
+  if (typeof document === 'undefined') return null;
+  const sz = 64;
+  const cv = document.createElement('canvas');
+  cv.width = sz;
+  cv.height = sz;
+  const g = cv.getContext('2d');
+  const grad = g.createRadialGradient(sz * 0.5, sz * 0.5, 0, sz * 0.5, sz * 0.5, sz * 0.5);
+  grad.addColorStop(0.0, 'rgba(255, 220, 145, 1.0)');
+  grad.addColorStop(0.38, 'rgba(255, 190, 90, 0.45)');
+  grad.addColorStop(1.0, 'rgba(255, 160, 60, 0.0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, sz, sz);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
   if (Array.isArray(roads)) {
     let vfxLoaded = false;
     const haloMat = new THREE.MeshBasicMaterial({
@@ -294,12 +313,11 @@ export async function init(scene, { roads, heightAt, placement, camera = null, s
     const ensureVfxTex = () => {
       if (vfxLoaded) return;
       vfxLoaded = true;
-      const vfxTex = loader.load(B + 'yuncheng_weather_vfx_alpha_1024_v1.webp', () => {
+      const vfxTex = makeWarmHaloTex();
+      if (vfxTex) {
+        haloMat.map = vfxTex;
         haloMat.needsUpdate = true;
-      });
-      vfxTex.colorSpace = THREE.SRGBColorSpace;
-      haloMat.map = vfxTex;
-      haloMat.needsUpdate = true;
+      }
     };
     const haloPts = [];
     let hIdx = 0;
@@ -325,7 +343,7 @@ export async function init(scene, { roads, heightAt, placement, camera = null, s
       }
     }
     if (haloPts.length) {
-      addInstanced(nightGroup, makeCrossedCard(0.02, 0.52, 0.48, 0.98, 3.2, 3.2), haloMat, haloPts, { renderOrder: 7 });
+      addInstanced(nightGroup, makeCrossedCard(0, 0, 1, 1, 3.2, 3.2), haloMat, haloPts, { renderOrder: 7 });
       stats.nightHalos = haloPts.length;
     }
     nightGroup.userData.ensureVfxTex = ensureVfxTex;

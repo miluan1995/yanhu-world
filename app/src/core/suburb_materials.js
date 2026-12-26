@@ -109,7 +109,7 @@ export function createSuburbRoadMaterial({
   roughness = 0.9,
   polygonOffsetFactor = -2,
   polygonOffsetUnits = -4,
-  cacheKey = 'suburb-road-v1',
+  cacheKey = 'suburb-road-v2',
 } = {}) {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -125,10 +125,10 @@ export function createSuburbRoadMaterial({
   mat.customProgramCacheKey = () => cacheKey;
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSrW;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSrW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nattribute vec2 aRoadMeta;\nvarying vec3 vSrW;\nvarying vec2 vSrUv;\nvarying vec2 vSrMeta;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvSrUv = uv;\nvSrMeta = aRoadMeta;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vSrW;\n${NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vSrW;\nvarying vec2 vSrUv;\nvarying vec2 vSrMeta;\n${NOISE_GLSL}\nfloat srLine(float d, float hw, float fw){ return 1.0 - smoothstep(hw - fw * 0.5, hw + fw * 0.5, d); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec2 p = vSrW.xz;
@@ -138,7 +138,68 @@ export function createSuburbRoadMaterial({
   float nMed = smNoise(p * 0.42 + 19.7);
   float nAgg = smNoise(p * 2.8 + 5.3);
   float patchVar = (smHash(floor(p / 14.0)) - 0.5) * 0.07;
+  float vd = length(vViewPosition);
+  float rw = vSrMeta.x;
+  float rKind = vSrMeta.y;
   diffuseColor.rgb *= (0.88 + 0.18 * nMac + patchVar) * (0.94 + 0.12 * nMed) * (1.0 + (nAgg - 0.5) * 0.16 * fFine);
+  if (rw > 0.01) {
+    float u = vSrUv.x;
+    float s = vSrUv.y;
+    if (rKind >= 2.5) {
+      // Embankment shoulder gravel skirt (no road markings)
+      float grav = smNoise(p * 1.9 + 3.1) * 0.6 + smNoise(p * 6.5) * 0.4;
+      diffuseColor.rgb *= 0.80 + 0.34 * grav;
+    } else if (rKind >= 1.5) {
+      // Railway ballast + concrete/wood sleepers (0.65 m pitch) + twin steel rails
+      float ballast = smNoise(p * 4.5) * 0.6 + smNoise(p * 12.0 + 7.7) * 0.4;
+      diffuseColor.rgb = mix(vec3(0.18, 0.16, 0.14), vec3(0.30, 0.27, 0.24), ballast);
+      float xM = (u - 0.5) * rw;
+      float fMark = 1.0 - smoothstep(180.0, 320.0, vd);
+      float fwX = max(fwidth(xM), 0.01);
+      float slp = (1.0 - smoothstep(0.10, 0.14, abs(fract(s / 0.65) - 0.5) * 0.65)) * (1.0 - smoothstep(1.15, 1.25, abs(xM)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.21, 0.18), slp * 0.72 * fMark);
+      float rail = max(srLine(abs(xM - 0.75), 0.055, fwX), srLine(abs(xM + 0.75), 0.055, fwX));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.58, 0.60), rail * fMark);
+    } else if (rKind < 1.5) {
+      // Asphalt road: shoulders + wheel ruts + GB 5768 markings by width
+      float xM = (u - 0.5) * rw;
+      float absX = abs(xM);
+      float hw = rw * 0.5;
+      float fwX = max(fwidth(xM), 0.015);
+      float fMark = 1.0 - smoothstep(200.0, 320.0, vd);
+      if (rw >= 6.0 && vd < 340.0) {
+        // Subtle hardened gravel shoulder outside edge line
+        float shMask = smoothstep(hw - 0.45 - fwX, hw - 0.45 + fwX, absX);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.16, 1.13, 1.08), shMask * 0.55 * fMark);
+        // Subtle darker wheel-path wear in lane halves
+        float laneRef = rw >= 11.0 ? mod(absX, 3.5) - 1.75 : absX - rw * 0.25;
+        float rut = exp(-pow((abs(laneRef) - 0.85) / 0.34, 2.0));
+        diffuseColor.rgb *= 1.0 - 0.10 * rut * fMark;
+        float wear = 0.78 + 0.22 * smNoise(p * 1.15 + 2.9);
+        float wLine = 0.0, yLine = 0.0;
+        // White solid edge lines
+        wLine = max(wLine, srLine(abs(absX - (hw - 0.42)), 0.075, fwX));
+        if (rw >= 11.0) {
+          // Arterial: double solid yellow centreline + white lane dashes (6 m / 9 m)
+          yLine = max(yLine, max(srLine(abs(xM - 0.16), 0.075, fwX), srLine(abs(xM + 0.16), 0.075, fwX)));
+          float dash = step(fract(s / 15.0), 0.40);
+          float lOff = rw >= 16.0 ? 3.5 : 3.25;
+          if (hw - lOff > 1.2) {
+            wLine = max(wLine, srLine(abs(absX - lOff), 0.075, fwX) * dash);
+          }
+          if (rw >= 20.0 && hw - 7.0 > 1.2) {
+            wLine = max(wLine, srLine(abs(absX - 7.0), 0.075, fwX) * dash);
+          }
+        } else {
+          // Secondary / county road: dashed yellow centreline (4 m / 6 m)
+          float yDash = step(fract(s / 10.0), 0.40);
+          yLine = max(yLine, srLine(absX, 0.075, fwX) * yDash);
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.46, 0.44), wLine * fMark * wear);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.48, 0.34, 0.06), yLine * fMark * wear);
+      }
+    }
+  }
 }`);
   };
   return mat;
