@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ITEMS, FURN, FurnKit, polyFrame, along } from './furniture.js';
+import { evalSignalState } from './transit_sim.js';
 
 const ni = (g) => (g.index ? g.toNonIndexed() : g);
 const merge = (gs) => { const g = mergeGeometries(gs.map(ni).map(q => { q = q.clone(); q.deleteAttribute('uv'); q.deleteAttribute('normal'); return q; })); g.computeVertexNormals(); return g; };   // parts carry no uv (only sign faces do)
@@ -62,6 +63,44 @@ const GUIDE_LEGENDS = {
   guide_3: { top: '↑ 禹都大道 · 运城北站', left: '← 人民路', right: '槐东路 →' },
   guide_4: { top: '↑ 河东东街 · 博物馆', left: '← 运城站', right: '机场 →' },
 };
+function drawGuideCanvas(leg) {
+  if (typeof document === 'undefined') return null;
+  const C = SIGNS.col, hex = (c) => '#' + c.toString(16).padStart(6, '0');
+  const W = 512, H = 308;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = hex(C.blue); g.fillRect(0, 0, W, H);
+  g.strokeStyle = hex(C.white); g.lineWidth = 9; g.strokeRect(12, 12, W - 24, H - 24);
+  g.fillStyle = 'rgba(255,255,255,0.48)'; g.fillRect(28, H * 0.48, W - 56, 3);
+  g.fillStyle = hex(C.white);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 42px "Microsoft YaHei", "SimHei", sans-serif';
+  const topTxt = leg.top || (leg.straight ? `↑ ${leg.straight}` : '↑ 前方主干道');
+  g.fillText(topTxt, W * 0.5, H * 0.27, W - 48);
+  g.font = 'bold 34px "Microsoft YaHei", "SimHei", sans-serif';
+  g.textAlign = 'left';
+  const leftTxt = leg.left || (leg.leftName ? `← ${leg.leftName}` : '');
+  if (leftTxt) g.fillText(leftTxt, 34, H * 0.72, W * 0.44);
+  g.textAlign = 'right';
+  const rightTxt = leg.right || (leg.rightName ? `${leg.rightName} →` : '');
+  if (rightTxt) g.fillText(rightTxt, W - 34, H * 0.72, W * 0.44);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+export function createDynamicGuideTex({ straight = '', left = '', right = '' } = {}) {
+  const key = `dyn_guide|${straight}|${left}|${right}`;
+  if (TEX[key] !== undefined) return TEX[key];
+  const tex = drawGuideCanvas({
+    top: straight ? `↑ ${straight}` : '↑ 前方主干道',
+    left: left ? `← ${left}` : '',
+    right: right ? `${right} →` : '',
+  });
+  TEX[key] = tex;
+  return tex;
+}
 function face(kind) {
   if (TEX[kind] !== undefined) return TEX[kind];
   if (typeof document === 'undefined') return (TEX[kind] = null);
@@ -78,19 +117,8 @@ function face(kind) {
   else if (kind === 'mand') { g.fillStyle = hex(C.blue); g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 2, 0, 7); g.fill(); g.fillStyle = hex(C.white);
     g.fillRect(W / 2 - 14, 92, 28, 110); g.beginPath(); g.moveTo(W / 2, 46); g.lineTo(W / 2 + 46, 100); g.lineTo(W / 2 - 46, 100); g.closePath(); g.fill(); }   // 直行
   else if (GUIDE_LEGENDS[kind]) {
-    const leg = GUIDE_LEGENDS[kind];
-    g.fillStyle = hex(C.blue); g.fillRect(0, 0, W, H);
-    g.strokeStyle = hex(C.white); g.lineWidth = 9; g.strokeRect(12, 12, W - 24, H - 24);
-    g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(28, H * 0.48, W - 56, 3);
-    g.fillStyle = hex(C.white);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'bold 42px "Microsoft YaHei", "SimHei", sans-serif';
-    g.fillText(leg.top, W * 0.5, H * 0.27, W - 48);
-    g.font = 'bold 34px "Microsoft YaHei", "SimHei", sans-serif';
-    g.textAlign = 'left';
-    g.fillText(leg.left, 34, H * 0.72, W * 0.44);
-    g.textAlign = 'right';
-    g.fillText(leg.right, W - 34, H * 0.72, W * 0.44);
+    const t = drawGuideCanvas(GUIDE_LEGENDS[kind]);
+    return (TEX[kind] = t);
   }
   else { const bg = kind === 'guideG' ? C.green : kind === 'tour' ? C.brown : C.blue; g.fillStyle = hex(bg); g.fillRect(0, 0, W, H); g.strokeStyle = hex(C.white); g.lineWidth = 8; g.strokeRect(14, 14, W - 28, H - 28);
     g.fillStyle = hex(C.white); for (const [x, y, w] of [[48, 60, 184], [300, 60, 160], [48, 200, 140], [300, 200, 172]]) for (let k = 0; k < w; k += 48) g.fillRect(x + k, y, 36, 44);
@@ -99,7 +127,7 @@ function face(kind) {
 }
 const SHAPE = { warn: 'tri', prohib: 'disc', speed: 'disc', mand: 'disc', guide: 'rect', guideG: 'rect', tour: 'rect', guide_1: 'rect', guide_2: 'rect', guide_3: 'rect', guide_4: 'rect' };
 function panel(kind, size) {   // face toward −x, lower edge at y = 0; uv on the face; back face plain
-  const s = SHAPE[kind]; let g;
+  const s = SHAPE[kind] || 'rect'; let g;
   if (s === 'disc') g = new THREE.CircleGeometry(size / 2, 28).translate(0, size / 2, 0);
   else if (s === 'tri') { g = new THREE.BufferGeometry(); const a = size, hgt = a * 0.866;
     g.setAttribute('position', new THREE.Float32BufferAttribute([-a / 2, 0, 0, a / 2, 0, 0, 0, hgt, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0.04, 0.08, 0.96, 0.08, 0.5, 0.97], 2)); g.computeVertexNormals(); }
@@ -116,13 +144,145 @@ function signPost(kind = 'prohib', { y0 = 2.2 } = {}) {
   return { hi: [[f, 'sign_' + kind], [merge([pole, back]), 'signPole']], lo: [[f, 'sign_' + kind], [box(0.06, top, 0.06, 0.03, top / 2, 0), 'signPole']], lod: FURN.lod.small, kinds: [kind] };
 }
 // cantilever (F) guide sign: Ø273 post at the kerb, arm along −x over the lanes, guide panel 4.0 × 2.2 m, clearance 5.5 m 【估】
-function signF(kind = 'guide', { arm = 6.0, clr = 5.5 } = {}) {
-  const [w, h] = SIGNS.guideF, { face: f, back } = panel(kind, [w, h]);
-  const rot = (g) => { g.rotateY(-Math.PI / 2); return g; };   // face (−x) → −z: the panel spans the arm and faces traffic coming along −z
-  rot(f); rot(back); f.translate(-arm + w / 2 + 0.3, clr, 0); back.translate(-arm + w / 2 + 0.3, clr, 0);
-  const H = clr + h + 0.3, pole = cyl(0.1365, 0.1365, H, 14, 0, H / 2, 0), arms = [box(arm, 0.2, 0.2, -arm / 2, clr + h * 0.8, 0.12), box(arm, 0.16, 0.16, -arm / 2, clr + h * 0.2, 0.12)];
+// When placed on right kerb with rotY = atan2(-rz, rx), local -X points over road and local +Z faces incoming traffic (-tx, -tz).
+export function signF(kind = 'guide', { arm = 6.0, clr = 5.5, faceTraffic = false } = {}) {
+  const [w, h] = SIGNS.guideF;
+  const shouldFaceTraffic = faceTraffic || /^dyn_guide_/.test(kind) || /^guide_\d/.test(kind);
+  let f, back;
+  if (shouldFaceTraffic) {
+    f = new THREE.PlaneGeometry(w, h).translate(-arm + w / 2 + 0.3, clr + h / 2, 0.14);
+    back = new THREE.PlaneGeometry(w, h);
+    back.rotateY(Math.PI);
+    back.translate(-arm + w / 2 + 0.3, clr + h / 2, 0.08);
+    back.deleteAttribute('uv');
+  } else {
+    ({ face: f, back } = panel(kind, [w, h]));
+    f.rotateY(-Math.PI / 2); back.rotateY(-Math.PI / 2);
+    f.translate(-arm + w / 2 + 0.3, clr, 0); back.translate(-arm + w / 2 + 0.3, clr, 0);
+  }
+  const H = clr + h + 0.3, pole = cyl(0.1365, 0.1365, H, 14, 0, H / 2, 0), arms = [box(arm, 0.2, 0.2, -arm / 2, clr + h * 0.8, 0.0), box(arm, 0.16, 0.16, -arm / 2, clr + h * 0.2, 0.0)];
   const flange = cyl(0.3, 0.3, 0.04, 14, 0, 0.02, 0);
-  return { hi: [[f, 'sign_' + kind], [merge([pole, ...arms, flange, back]), 'signPole']], lo: [[f, 'sign_' + kind], [merge([box(0.27, H, 0.27, 0, H / 2, 0), box(arm, 0.2, 0.2, -arm / 2, clr + h / 2, 0.12)]), 'signPole']], lod: FURN.lod.lamp, kinds: [kind] };
+  return { hi: [[f, 'sign_' + kind], [merge([pole, ...arms, flange, back]), 'signPole']], lo: [[f, 'sign_' + kind], [merge([box(0.27, H, 0.27, 0, H / 2, 0), box(arm, 0.2, 0.2, -arm / 2, clr + h / 2, 0.0)]), 'signPole']], lod: FURN.lod.lamp, kinds: [kind] };
+}
+
+function cleanRoadName(n) {
+  return String(n || '').replace(/辅路$/, '').trim();
+}
+function segIntersect2D(a, b, c, d) {
+  const rx = b[0] - a[0], rz = b[1] - a[1], sx = d[0] - c[0], sz = d[1] - c[1];
+  const den = rx * sz - rz * sx;
+  if (Math.abs(den) < 1e-9) return null;
+  const qx = c[0] - a[0], qz = c[1] - a[1];
+  const t = (qx * sz - qz * sx) / den;
+  const u = (qx * rz - qz * rx) / den;
+  if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+    return { x: a[0] + t * rx, z: a[1] + t * rz, sin: Math.abs(den) / ((Math.hypot(rx, rz) * Math.hypot(sx, sz)) || 1) };
+  }
+  return null;
+}
+/** Pure topology extractor: finds unique named arterial intersections and per-approach guide legends. */
+export function extractNamedIntersections(roads, { minCrossSin = 0.42, dedupeDist = 52 } = {}) {
+  const VALID = new Set(['trunk', 'primary', 'secondary', 'tertiary']);
+  const art = (roads || []).filter(r => r && VALID.has(r.c) && r.n && Array.isArray(r.p) && r.p.length >= 2);
+  const rawPts = [];
+
+  for (let i = 0; i < art.length; i++) {
+    const A = art[i];
+    const nA = cleanRoadName(A.n);
+    if (!nA) continue;
+    for (let j = i + 1; j < art.length; j++) {
+      const B = art[j];
+      const nB = cleanRoadName(B.n);
+      if (!nB || nA === nB) continue;
+      let hit = null;
+      for (let ia = 0; ia + 1 < A.p.length && !hit; ia++) {
+        for (let ib = 0; ib + 1 < B.p.length; ib++) {
+          const p = segIntersect2D(A.p[ia], A.p[ia + 1], B.p[ib], B.p[ib + 1]);
+          if (p && p.sin >= minCrossSin) { hit = p; break; }
+        }
+      }
+      if (!hit) {
+        // Endpoint T-junction fallback (within 10 m)
+        for (const endA of [A.p[0], A.p[A.p.length - 1]]) {
+          const [d, qx, qz] = nearest(endA, [B]);
+          if (d <= 10) { hit = { x: qx, z: qz, sin: 1 }; break; }
+        }
+      }
+      if (hit) rawPts.push({ cx: hit.x, cz: hit.z, names: new Set([nA, nB]) });
+    }
+  }
+
+  // Cluster intersections within dedupeDist
+  const clusters = [];
+  for (const pt of rawPts) {
+    let cl = clusters.find(c => Math.hypot(c.cx - pt.cx, c.cz - pt.cz) < dedupeDist);
+    if (!cl) {
+      cl = { cx: pt.cx, cz: pt.cz, sumX: pt.cx, sumZ: pt.cz, count: 1, names: new Set(pt.names), approaches: [] };
+      clusters.push(cl);
+    } else {
+      cl.sumX += pt.cx; cl.sumZ += pt.cz; cl.count++;
+      cl.cx = cl.sumX / cl.count; cl.cz = cl.sumZ / cl.count;
+      for (const nm of pt.names) cl.names.add(nm);
+    }
+  }
+
+  // Build incoming approach vectors (pointing toward junction center)
+  for (const cl of clusters) {
+    const seenDir = [];
+    for (const r of art) {
+      const rName = cleanRoadName(r.n);
+      const [d, qx, qz] = nearest([cl.cx, cl.cz], [r]);
+      if (d > 26) continue;
+      // Check both directions departing from (qx, qz) along polyline
+      const pts = r.p;
+      let bi = 0, bd = 1e18;
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const [dk] = nearest([qx, qz], [{ p: [pts[k], pts[k + 1]] }]);
+        if (dk < bd) { bd = dk; bi = k; }
+      }
+      const p0 = pts[bi], p1 = pts[Math.min(pts.length - 1, bi + 1)];
+      const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+      const ux = (p1[0] - p0[0]) / L, uz = (p1[1] - p0[1]) / L;
+      const hw = Number((r.pw ?? r.w) || 10) * 0.5;
+      // Sample outgoing segments along both sides of the polyline to name left/right turns accurately
+      const candDirs = [[ux, uz], [-ux, -uz]];
+      for (const [ox, oz] of candDirs) {
+        // Incoming direction toward junction is (-ox, -oz)
+        const tx = -ox, tz = -oz;
+        const ang = Math.atan2(tz, tx);
+        if (seenDir.some(a => Math.abs(Math.atan2(Math.sin(ang - a), Math.cos(ang - a))) < 0.55)) continue;
+        // Skip outgoing-only oneway approaches? Keep if road is wide or two-way
+        const ax = qx + ox * 32, az = qz + oz * 32;
+        // Confirm road actually extends >= 28 m out along (ox, oz)
+        const [dExt] = nearest([ax, az], [r]);
+        if (dExt > 12) continue;
+        seenDir.push(ang);
+        cl.approaches.push({ roadId: r.id, roadName: rName, roadW: hw * 2, hw, x: qx, z: qz, outX: ox, outZ: oz, tx, tz, oneway: !!r.oneway });
+      }
+    }
+    // Resolve left/right/straight road names for each incoming approach
+    for (const ap of cl.approaches) {
+      const rx = -ap.tz, rz = ap.tx; // right-hand vector of incoming travel
+      let straight = ap.roadName, left = '', right = '';
+      for (const other of cl.approaches) {
+        if (other === ap) continue;
+        const dotFwd = other.outX * ap.tx + other.outZ * ap.tz;
+        const dotRgt = other.outX * rx + other.outZ * rz;
+        if (dotFwd > 0.72) straight = other.roadName;
+        else if (dotRgt < -0.55) left = other.roadName;
+        else if (dotRgt > 0.55) right = other.roadName;
+      }
+      if (!left && !right) {
+        const alt = [...cl.names].find(n => n !== ap.roadName) || '';
+        left = alt;
+        right = alt;
+      }
+      ap.straightName = straight;
+      ap.leftName = left;
+      ap.rightName = right;
+    }
+  }
+  return clusters.filter(c => c.names.size >= 2 && c.approaches.length >= 2);
 }
 
 // register the items + materials on the shared kit tables (call once before kit.item('wbeam' | 'median' | 'signpost' | 'signF'))
@@ -393,18 +553,21 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
     }
   }
 
-  // PR #104 (?m3art=0 off): N0 arterial champagne median railings, F-type Chinese guide signs & cast-iron manhole discs
+  // PR #104/105 (?m3art=0 off): N0 arterial champagne median railings, real-name F-type Chinese guide signs,
+  // live emissive cantilever signals (6 shared mats, 0 dynamic lights), & cast-iron manhole discs
   const artOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('m3art') !== '0';
-  let medianBays = 0, guideSigns = 0, manholes = 0;
+  let medianBays = 0, guideSigns = 0, liveSignals = 0, manholes = 0, realIntersections = 0;
+  const guideSignList = [];
+  const sigTimers = [];
   if (artOn) {
     const medItem = railKit.item('median');
-    const signItems = ['guide_1', 'guide_2', 'guide_3', 'guide_4'].map(k => lampKit.item('signF', { kind: k }));
     const signCoords = [];
     const mhMatrices = [];
     const M4 = new THREE.Matrix4();
-    const EX_ZONES = [[0, 0, 185], [320, -68, 70], [568.3, -1432.5, 110], [-545, -1260, 110]];
+    const EX_ZONES = [[0, 0, 145], [320, -68, 65], [568.3, -1432.5, 110], [-545, -1260, 110]];
     const inArtExcl = (x, z) => EX_ZONES.some(([ex, ez, er]) => Math.hypot(x - ex, z - ez) < er);
 
+    // 1) Median railings + cast-iron manholes
     for (const r of roads) {
       if (!r?.p || r.p.length < 2 || jfSkip.has(r.id)) continue;
       if (!['trunk', 'primary', 'secondary'].includes(r.c)) continue;
@@ -415,7 +578,6 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
       const liftRoad = 0.04 + rw / 1000;
       const W = polyFrame(pts, pts.map(([x, z]) => heightAt(x, z) + liftRoad));
 
-      // Champagne median isolation railing on wide two-way arterials (skip junctions & clear zones)
       if (!r.oneway && rw >= 13 && medianBays < 420 && W.len > 90) {
         for (let s = 28; s + 2.5 <= W.len - 28 && medianBays < 420; s += 2.5) {
           const [x0, y0, z0] = W.at(s);
@@ -428,24 +590,6 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
         }
       }
 
-      // F-type cantilever Chinese guide signs at arterial right kerbs (spacing >= 180 m, max 18)
-      if (rw >= 12 && guideSigns < 18 && W.len > 110) {
-        const hw = rw * 0.5;
-        for (const s of [36, W.len - 36]) {
-          if (guideSigns >= 18 || s < 24 || s > W.len - 24) continue;
-          const [x, y, z, tx, tz] = W.at(s);
-          const rx = -tz, rz = tx;
-          const sx = x + rx * (hw + 0.7), sz = z + rz * (hw + 0.7);
-          if (inArtExcl(sx, sz)) continue;
-          if (signCoords.some(([ox, oz]) => Math.hypot(sx - ox, sz - oz) < 180)) continue;
-          if (placement && (placement.inBuilding(sx, sz, 1.2) || placement.inKeepout(sx, sz, 1.5))) continue;
-          lampKit.add(signItems[guideSigns % signItems.length], sx, y + 0.15, sz, Math.atan2(-rz, rx));
-          signCoords.push([sx, sz]);
-          guideSigns++;
-        }
-      }
-
-      // Lightweight cast-iron manhole discs (single InstancedMesh, 1 draw call, max 160)
       if (mhMatrices.length < 160 && W.len > 60) {
         const hw = rw * 0.5;
         const off = Math.max(1.2, hw - 1.1);
@@ -457,6 +601,107 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
           mhMatrices.push(M4.clone());
         }
       }
+    }
+
+    // 2) Real-name F-type Chinese guide signs (facing incoming traffic) + live emissive cantilever signals
+    const intersections = extractNamedIntersections(roads, { minCrossSin: 0.42, dedupeDist: 52 });
+    realIntersections = intersections.length;
+    const sigItem = lampKit.item('signal', { h: 6.8, arm: 7.5 });
+    const sigMatAxes = [0, 1].map(() => ({
+      red: new THREE.MeshStandardMaterial({ color: 0x3b0f0f, emissive: 0xff2820, emissiveIntensity: 0.08, roughness: 0.35 }),
+      yellow: new THREE.MeshStandardMaterial({ color: 0x3a2f08, emissive: 0xffbe1a, emissiveIntensity: 0.08, roughness: 0.35 }),
+      green: new THREE.MeshStandardMaterial({ color: 0x0b351f, emissive: 0x1ee878, emissiveIntensity: 2.8, roughness: 0.35 }),
+    }));
+    const sigLensGeo = new THREE.SphereGeometry(0.14, 8, 6);
+    const sigLensBuckets = [[], []]; // axis 0, axis 1
+
+    for (const inter of intersections) {
+      if (inArtExcl(inter.cx, inter.cz)) continue;
+      for (const ap of inter.approaches) {
+        const rx = -ap.tz, rz = ap.tx;
+        const rotY = Math.atan2(-rz, rx);
+        const kerbO = ap.hw + 0.65;
+
+        // Live cantilever signal pole at 17 m back from junction center (max 48)
+        if (liveSignals < 48 && (!ap.oneway || ap.roadW >= 8)) {
+          const sx = ap.x + ap.outX * 17 + rx * kerbO;
+          const sz = ap.z + ap.outZ * 17 + rz * kerbO;
+          if (!inArtExcl(sx, sz) && !(placement && placement.inBuilding(sx, sz, 1.0))) {
+            const sy = heightAt(sx, sz) + 0.19;
+            lampKit.add(sigItem, sx, sy, sz, rotY);
+            const axis = Math.abs(ap.tx) >= Math.abs(ap.tz) ? 0 : 1;
+            const cR = Math.cos(rotY), sR = Math.sin(rotY);
+            for (const lx of [-3.37, -5.25, -6.90]) {
+              const wx = sx + lx * cR + 0.18 * sR;
+              const wz = sz - lx * sR + 0.18 * cR;
+              sigLensBuckets[axis].push([wx, sy, wz]);
+            }
+            liveSignals++;
+          }
+        }
+
+        // Dynamic real-name F-type Chinese guide sign at 32 m back from junction center (max 32)
+        if (guideSigns < 32) {
+          const gx = ap.x + ap.outX * 32 + rx * (ap.hw + 0.85);
+          const gz = ap.z + ap.outZ * 32 + rz * (ap.hw + 0.85);
+          if (!inArtExcl(gx, gz)
+            && !signCoords.some(([ox, oz]) => Math.hypot(gx - ox, gz - oz) < 55)
+            && !(placement && (placement.inBuilding(gx, gz, 1.2) || placement.inKeepout(gx, gz, 1.5)))) {
+            const kind = `dyn_guide_${guideSigns}`;
+            const tex = createDynamicGuideTex({ straight: ap.straightName, left: ap.leftName, right: ap.rightName });
+            if (tex) {
+              lampKit.mats['sign_' + kind] = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.35, metalness: 0.0, side: THREE.FrontSide });
+              const armLen = Math.min(7.2, Math.max(5.2, ap.hw * 0.72 + 2.2));
+              const item = signF(kind, { arm: armLen, clr: 5.5, faceTraffic: true });
+              const gy = heightAt(gx, gz) + 0.19;
+              lampKit.geo.set(kind, item);
+              lampKit.add(kind, gx, gy, gz, rotY);
+              signCoords.push([gx, gz]);
+              guideSignList.push({
+                x: gx, y: gy, z: gz, tx: ap.tx, tz: ap.tz, rx, rz, rotY,
+                straight: ap.straightName, left: ap.leftName, right: ap.rightName,
+                arm: armLen,
+              });
+              guideSigns++;
+            }
+          }
+        }
+      }
+    }
+
+    // Build shared emissive signal lens meshes (6 draw calls total city-wide, 0 dynamic lights)
+    for (const axis of [0, 1]) {
+      const pts = sigLensBuckets[axis];
+      if (!pts.length) continue;
+      const mats = sigMatAxes[axis];
+      for (const [colorKey, yOff] of [['red', 6.18], ['yellow', 5.85], ['green', 5.52]]) {
+        const im = new THREE.InstancedMesh(sigLensGeo, mats[colorKey], pts.length);
+        im.name = `city-m3-sig-${axis}-${colorKey}`;
+        im.castShadow = false;
+        im.receiveShadow = false;
+        for (let i = 0; i < pts.length; i++) {
+          M4.makeTranslation(pts[i][0], pts[i][1] + yOff, pts[i][2]);
+          im.setMatrixAt(i, M4);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        root.add(im);
+      }
+    }
+
+    if (liveSignals > 0 && typeof setInterval !== 'undefined') {
+      const t0 = Date.now();
+      const syncSig = () => {
+        const elapsed = (Date.now() - t0) * 0.001;
+        for (const axis of [0, 1]) {
+          const st = evalSignalState(elapsed, 0, axis);
+          const m = sigMatAxes[axis];
+          m.red.emissiveIntensity = st.vehColor === 'red' ? 2.8 : 0.08;
+          m.yellow.emissiveIntensity = st.vehColor === 'yellow' ? 2.8 : 0.08;
+          m.green.emissiveIntensity = st.vehColor === 'green' ? (st.vehBlink ? 0.4 : 2.8) : 0.08;
+        }
+      };
+      syncSig();
+      sigTimers.push(setInterval(syncSig, 250));
     }
 
     if (mhMatrices.length) {
@@ -475,7 +720,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
 
   const stL = lampKit.build(root);
   const stR = railKit.build(root);
-  window.__m3city = { lamps, minorLamps, railBays, bollards, medianBays, guideSigns, manholes, lampStats: stL, railStats: stR, medianKitSkip: kitMedianIds ? kitMedianIds.size : 0 };
+  window.__m3city = { lamps, minorLamps, railBays, bollards, medianBays, realIntersections, guideSigns, liveSignals, manholes, guideSignList, lampStats: stL, railStats: stR, medianKitSkip: kitMedianIds ? kitMedianIds.size : 0 };
   const tick = () => { lampKit.night(lighting?.su?.sunPosition?.value); requestAnimationFrame(tick); };
   tick();
   return { lampKit, railKit };

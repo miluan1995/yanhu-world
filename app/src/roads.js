@@ -281,8 +281,176 @@ function kerbEndCaps(pts, lo, hi, lift0, lift1, heightAt, mask) {
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
+// Pure helper: build rounded corner sidewalk apron fans, curved kerb walls, and yellow tactile curb ramps
+// at trunk/primary/secondary intersections. Exported for Node unit testing.
+export function buildIntersectionCorners(roads, heightAt, { minCrossSin = 0.45, radius = 4.2, dedupeDist = 45 } = {}) {
+  const VALID = new Set(['trunk', 'primary', 'secondary']);
+  const art = (roads || []).filter(r => r && VALID.has(r.c) && Array.isArray(r.p) && r.p.length >= 2);
+  const segX = (a, b, c, d) => {
+    const rx = b[0] - a[0], rz = b[1] - a[1], sx = d[0] - c[0], sz = d[1] - c[1];
+    const den = rx * sz - rz * sx;
+    if (Math.abs(den) < 1e-9) return null;
+    const qx = c[0] - a[0], qz = c[1] - a[1];
+    const t = (qx * sz - qz * sx) / den, u = (qx * rz - qz * rx) / den;
+    if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+    const la = Math.hypot(rx, rz) || 1, lb = Math.hypot(sx, sz) || 1;
+    const sin = Math.abs(den) / (la * lb);
+    if (sin < minCrossSin) return null;
+    return { x: a[0] + t * rx, z: a[1] + t * rz, ax: rx / la, az: rz / la, bx: sx / lb, bz: sz / lb };
+  };
+
+  const juncs = [];
+  for (let i = 0; i < art.length; i++) {
+    const A = art[i];
+    const hwA = Number((A.pw ?? A.w) || 10) * 0.5;
+    for (let j = i + 1; j < art.length; j++) {
+      const B = art[j];
+      if (A.n && B.n && A.n === B.n) continue;
+      const hwB = Number((B.pw ?? B.w) || 10) * 0.5;
+      for (let ia = 0; ia + 1 < A.p.length; ia++) {
+        for (let ib = 0; ib + 1 < B.p.length; ib++) {
+          const hit = segX(A.p[ia], A.p[ia + 1], B.p[ib], B.p[ib + 1]);
+          if (!hit) continue;
+          if (juncs.some(q => Math.hypot(q.x - hit.x, q.z - hit.z) < dedupeDist)) continue;
+          juncs.push({ ...hit, hwA, hwB, lift: 0.04 + (Math.max(hwA, hwB) * 2) / 1000 });
+        }
+      }
+    }
+  }
+
+  const walkGeos = [], kerbGeos = [], tactileGeos = [];
+  let cornerArcs = 0;
+  const ARC_SEGS = 5;
+
+  for (const J of juncs) {
+    const h0 = heightAt(J.x, J.z);
+    const topY = h0 + J.lift + 0.15;
+    const botY = h0 + J.lift;
+    // Two orthogonal-ish basis directions from A and B
+    const nAx = -J.az, nAz = J.ax;
+    const nBx = -J.bz, nBz = J.bx;
+
+    for (const sA of [1, -1]) {
+      for (const sB of [1, -1]) {
+        // Outer corner intersection of road A kerb edge and road B kerb edge
+        const dA = J.hwA, dB = J.hwB;
+        const pAx = nAx * sA, pAz = nAz * sA;
+        const pBx = nBx * sB, pBz = nBz * sB;
+        const det = pAx * pBz - pAz * pBx;
+        if (Math.abs(det) < 0.2) continue;
+        // Solve p·pA = dA and p·pB = dB for corner vertex V
+        const vx = (dA * pBz - dB * pAz) / det;
+        const vz = (pAx * dB - pBx * dA) / det;
+        const cx = J.x + vx, cz = J.z + vz;
+
+        // Tangent directions pointing outward into quadrant away from junction center
+        const outAx = (J.ax * ((vx * J.ax + vz * J.az) >= 0 ? 1 : -1));
+        const outAz = (J.az * ((vx * J.ax + vz * J.az) >= 0 ? 1 : -1));
+        const outBx = (J.bx * ((vx * J.bx + vz * J.bz) >= 0 ? 1 : -1));
+        const outBz = (J.bz * ((vx * J.bx + vz * J.bz) >= 0 ? 1 : -1));
+
+        // Build fillet arc between point A = V + outA*r and point B = V + outB*r
+        // Skip acute/obtuse degenerate corners so fans/tactile strips never poke into intersection center
+        if (Math.abs(outAx * outBx + outAz * outBz) > 0.72) continue;
+        const r = radius;
+        const p0x = cx + outAx * r, p0z = cz + outAz * r;
+        const p2x = cx + outBx * r, p2z = cz + outBz * r;
+        // Quadratic Bezier control vertex pulls into corner apex for clean rounded kerb fillet
+        const midX = cx + (outAx + outBx) * r * 0.28;
+        const midZ = cz + (outAz + outBz) * r * 0.28;
+        const apexX = cx + (outAx + outBx) * r * 1.15;
+        const apexZ = cz + (outAz + outBz) * r * 1.15;
+        // Ensure apex stays strictly farther from junction center than corner vertex V
+        if (Math.hypot(apexX - J.x, apexZ - J.z) <= Math.hypot(cx - J.x, cz - J.z) + 0.5) continue;
+
+        const arcPts = [];
+        for (let k = 0; k <= ARC_SEGS; k++) {
+          const t = k / ARC_SEGS, it = 1 - t;
+          arcPts.push([
+            it * it * p0x + 2 * it * t * midX + t * t * p2x,
+            it * it * p0z + 2 * it * t * midZ + t * t * p2z,
+          ]);
+        }
+
+        // 1) Sidewalk corner fan filling behind the curve
+        const fPos = [], fUv = [], fIdx = [];
+        fPos.push(apexX, topY, apexZ); fUv.push(0.5, 0.5);
+        for (let k = 0; k <= ARC_SEGS; k++) {
+          const [ax, az] = arcPts[k];
+          fPos.push(ax, topY, az);
+          fUv.push(0.5 + (ax - apexX) / 2.4, 0.5 + (az - apexZ) / 2.4);
+        }
+        for (let k = 1; k <= ARC_SEGS; k++) {
+          fIdx.push(0, k, k + 1);
+        }
+        const fg = new THREE.BufferGeometry();
+        fg.setAttribute('position', new THREE.Float32BufferAttribute(fPos, 3));
+        fg.setAttribute('uv', new THREE.Float32BufferAttribute(fUv, 2));
+        fg.setIndex(fIdx);
+        fg.computeVertexNormals();
+        // Ensure upward normal
+        if (fg.attributes.normal.getY(0) < 0) {
+          const ix = fg.index.array;
+          for (let q = 0; q < ix.length; q += 3) { const tmp = ix[q + 1]; ix[q + 1] = ix[q + 2]; ix[q + 2] = tmp; }
+          fg.computeVertexNormals();
+        }
+        walkGeos.push(fg);
+
+        // 2) Curved granite kerb face along arcPts
+        const kPos = [], kUv = [], kIdx = [];
+        let sK = 0;
+        for (let k = 0; k <= ARC_SEGS; k++) {
+          const [ax, az] = arcPts[k];
+          if (k > 0) sK += Math.hypot(ax - arcPts[k - 1][0], az - arcPts[k - 1][1]);
+          kPos.push(ax, botY, az, ax, topY, az);
+          kUv.push(sK, 0, sK, 0.15);
+          if (k < ARC_SEGS) {
+            const b = k * 2;
+            kIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+          }
+        }
+        const kg = new THREE.BufferGeometry();
+        kg.setAttribute('position', new THREE.Float32BufferAttribute(kPos, 3));
+        kg.setAttribute('uv', new THREE.Float32BufferAttribute(kUv, 2));
+        kg.setIndex(kIdx);
+        kg.computeVertexNormals();
+        kerbGeos.push(kg);
+
+        // 3) Yellow tactile curb-ramp warning strip at mid-curve (2.4 m x 0.65 m, +8 mm above paving)
+        const mPt = arcPts[Math.floor(ARC_SEGS / 2)];
+        const ddx = p2x - p0x, ddz = p2z - p0z, ddl = Math.hypot(ddx, ddz) || 1;
+        const tx = ddx / ddl, tz = ddz / ddl;
+        const nx = -tz, nz = tx;
+        const toApex = ((apexX - mPt[0]) * nx + (apexZ - mPt[1]) * nz) >= 0 ? 1 : -1;
+        const sx = mPt[0] + nx * toApex * 0.45;
+        const sz = mPt[1] + nz * toApex * 0.45;
+        const ty = topY + 0.008;
+        const hl = 1.2, hw = 0.325;
+        const tg = new THREE.BufferGeometry();
+        const tPos = [
+          sx - tx * hl - nx * hw, ty, sz - tz * hl - nz * hw,
+          sx + tx * hl - nx * hw, ty, sz + tz * hl - nz * hw,
+          sx + tx * hl + nx * hw, ty, sz + tz * hl + nz * hw,
+          sx - tx * hl + nx * hw, ty, sz - tz * hl + nz * hw,
+        ];
+        tg.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3));
+        tg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+        tg.setIndex([0, 1, 2, 0, 2, 3]);
+        tg.computeVertexNormals();
+        if (tg.attributes.normal.getY(0) < 0) {
+          tg.setIndex([0, 2, 1, 0, 3, 2]);
+          tg.computeVertexNormals();
+        }
+        tactileGeos.push(tg);
+        cornerArcs++;
+      }
+    }
+  }
+  return { walkGeos, kerbGeos, tactileGeos, cornerArcs };
+}
+
 export function buildRoads(scene, roads, heightAt, lay = null) {
-  const asphalt = [], walk = [], stone = [], kerbs = [], dash = [], dbl = [], median = [];
+  const asphalt = [], walk = [], stone = [], kerbs = [], dash = [], dbl = [], median = [], tactile = [];
   const PAIR = ST1 ? stPairs(roads) : null;
   let medianMaskedPts = 0, totalMedianPts = 0;
   for (const r of roads) {
@@ -356,7 +524,15 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
       else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true));
     }
   }
-  if (ST1 && typeof window !== 'undefined') window.__st1 = { pairs: PAIR.size, medianMaskedPts, totalMedianPts, st3: ST3, ids: [...PAIR.entries()].map(([k, v]) => k + ':' + v.side + ':' + v.sep.toFixed(1)) };
+  let cornerArcs = 0;
+  if (MAP_FIX) {
+    const corners = buildIntersectionCorners(roads, heightAt, { minCrossSin: 0.45, radius: 4.2 });
+    walk.push(...corners.walkGeos);
+    kerbs.push(...corners.kerbGeos);
+    tactile.push(...corners.tactileGeos);
+    cornerArcs = corners.cornerArcs;
+  }
+  if (ST1 && typeof window !== 'undefined') window.__st1 = { pairs: PAIR.size, medianMaskedPts, totalMedianPts, cornerArcs, st3: ST3, ids: [...PAIR.entries()].map(([k, v]) => k + ':' + v.side + ':' + v.sep.toFixed(1)) };
   const add = (list, mat, order, isRoad = false) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeometries(list), mat); m.receiveShadow = true; m.renderOrder = order; if (isRoad) m.userData.isRoadSurface = true; scene.add(m); };
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
   const asphaltM = po(ST1 ? stAsphalt(pbr('asphalt_02', 4, { color: 0xd0d0d0 })) : pbr('asphalt_02', 4, { color: 0xd0d0d0 }), -1);
@@ -380,6 +556,10 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
   add(stone, stoneM, 2, true);
   const kerbM = ageMasonry(new THREE.MeshStandardMaterial({ color: 0xa9a7a0, roughness: 0.9, side: THREE.DoubleSide }), { kind: 'kerb' });
   add(kerbs, kerbM, 2);
+  if (tactile.length) {
+    const tacMat = po(new THREE.MeshStandardMaterial({ color: 0xd4b648, roughness: 0.78, metalness: 0.0, side: THREE.DoubleSide }), -3);
+    add(tactile, tacMat, 3);
+  }
   let medianTex = null;
   if (typeof document !== 'undefined') {
     const sz = 256, cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;

@@ -640,13 +640,19 @@ const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
 if (placement) window.__yhPlacement = placement;
 const _WANT_SIGNS = _QPLAY.get('signs') !== '0';
 let _BUSSTOP = null, _STOREFRONTS = null, _HERO_BLDGS = null, _busStopIdx = null, _masterPlanPack = null;
-let coreTraffic = null, ambience = null, lotInfillDone = false, coreStreetscape = null, coreStreetStarted = false;
+let coreTraffic = null, ambience = null, lotInfillDone = false, coreStreetscape = null, coreStreetStarted = false, streetLifeStarted = false;
 const _initCoreStreetscape = () => {
   if (coreStreetStarted || _QPLAY.get('cstreet') === '0') return;
   coreStreetStarted = true;
   import('./modules/core_streetscape.js').then((m) => m.initCoreStreetscape(scene, {
     buildings: bdata.b, roads, hiddenIds: HIDDEN_BLDG_IDS, heightAt, groundAt: groundAtW, base: BASE, lighting,
   })).then((cs) => { if (cs) coreStreetscape = cs; }).catch((e) => console.warn('core_streetscape', e));
+  if (!streetLifeStarted && _QPLAY.get('streetlife') !== '0') {
+    streetLifeStarted = true;
+    import('./modules/street_life.js').then((m) => m.initStreetLife(scene, {
+      roads, heightAt, groundAt: groundAtW, placement, lighting,
+    })).catch((e) => console.warn('street_life', e));
+  }
 };
 const _initUrbanLotInfill = () => {
   if (lotInfillDone || _QPLAY.get('lotinfill') === '0') return;

@@ -3,6 +3,7 @@
 // 并在 city.js LOD0 瓦片就绪后自动升级贴合 2.5 m 精度人行道顶面。
 import * as THREE from 'three';
 import { FurnKit, polyFrame } from './furniture.js';
+import { registerSigns, signF, createDynamicGuideTex } from './signs.js';
 
 const CELL = 500;
 const ROAD_CELL = 64;
@@ -248,20 +249,24 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
   };
 
   const built = new Map();
-  const stats = { cells: 0, outerRoads: outerRoads.length, lamps: 0, railBays: 0, bollards: 0 };
+  const stats = { cells: 0, outerRoads: outerRoads.length, lamps: 0, railBays: 0, bollards: 0, signals: 0, guideSigns: 0 };
   let clockTick = 0;
 
   const updateGlobalStats = () => {
-    let lamps = 0, railBays = 0, bollards = 0;
+    let lamps = 0, railBays = 0, bollards = 0, signals = 0, guideSigns = 0;
     for (const e of built.values()) {
       lamps += e.lamps;
       railBays += e.railBays;
       bollards += e.bollards;
+      signals += e.signals || 0;
+      guideSigns += e.guideSigns || 0;
     }
     stats.cells = built.size;
     stats.lamps = lamps;
     stats.railBays = railBays;
     stats.bollards = bollards;
+    stats.signals = signals;
+    stats.guideSigns = guideSigns;
     window.__outerM3Stats = { ...stats };
   };
 
@@ -271,11 +276,13 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
     if (!list?.length) return null;
 
     const x0 = gx * CELL, x1 = x0 + CELL, z0 = gz * CELL, z1 = z0 + CELL;
-    const lampKit = new FurnKit({ name: 'outer-m3-' + key, chunk: CELL, shadows: true });
+    const lampKit = registerSigns(new FurnKit({ name: 'outer-m3-' + key, chunk: CELL, shadows: true }));
     const railKit = new FurnKit({ name: 'outer-m3r-' + key, chunk: CELL, shadows: false });
     const lamp10 = lampKit.item('cobra', { h: 10 });
     const bol = lampKit.item('bollard');
     const rail = railKit.item('rail');
+    const sigItem = lampKit.item('signal', { h: 6.8, arm: 7.5 });
+    const placedOuterJuncs = [];
 
     const localLamps = [];
     const nearLocalLamp = (x, z) => {
@@ -286,7 +293,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
       return false;
     };
 
-    let lamps = 0, railBays = 0, bollards = 0;
+    let lamps = 0, railBays = 0, bollards = 0, signals = 0, guideSigns = 0;
     let probe = null;
     let sawValidHeight = false;
 
@@ -389,11 +396,54 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
       }
     }
 
+    // 外围主干道十字路口补齐悬臂信号灯与面向来车的中文蓝牌（每 500 m 格最多 4 处，间距 >= 90 m）
+    if (sawValidHeight && list.length) {
+      const seenJ = [];
+      for (const { r, hw, isMain } of list) {
+        if (!isMain || !r.p || r.p.length < 2) continue;
+        const F = polyFrame(r.p, 0);
+        if (F.len < 60) continue;
+        for (const s of [22, F.len - 22]) {
+          if (placedOuterJuncs.length >= 4) break;
+          const [jx, , jz, tx, tz] = F.at(s);
+          if (Math.floor(jx / CELL) !== gx || Math.floor(jz / CELL) !== gz) continue;
+          if (inN0OrSouth(jx, jz) || badZoneOrArea(jx, jz)) continue;
+          if (!inOuterJuncOrRamp(jx, jz)) continue;
+          if (seenJ.some(([ox, oz]) => Math.hypot(jx - ox, jz - oz) < 90)) continue;
+          const rx = -tz, rz = tx;
+          const sx = jx + rx * (hw + 0.75), sz = jz + rz * (hw + 0.75);
+          const sy = sampleOuterY(sx, sz);
+          if (sy === null || hitsCityBuilding(sx, sz, sy, 1.0)) continue;
+          const rotY = Math.atan2(-rz, rx);
+          lampKit.add(sigItem, sx, sy, sz, rotY);
+          signals++;
+          if (guideSigns < 2) {
+            const gxP = jx - tx * 16 + rx * (hw + 0.85);
+            const gzP = jz - tz * 16 + rz * (hw + 0.85);
+            const gyP = sampleOuterY(gxP, gzP);
+            if (gyP !== null && !hitsCityBuilding(gxP, gzP, gyP, 1.2)) {
+              const rName = r.n || '运城主干道';
+              const gKey = `dyn_guide_outer_${key}_${guideSigns}`;
+              const tex = createDynamicGuideTex({ straight: rName, left: '城区方向', right: '环线方向' });
+              if (tex) {
+                lampKit.mats['sign_' + gKey] = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.35, metalness: 0.0, side: THREE.FrontSide });
+                lampKit.geo.set(gKey, signF(gKey, { arm: 6.0, clr: 5.5, faceTraffic: true }));
+                lampKit.add(gKey, gxP, gyP, gzP, rotY);
+                guideSigns++;
+              }
+            }
+          }
+          seenJ.push([jx, jz]);
+          placedOuterJuncs.push([jx, jz]);
+        }
+      }
+    }
+
     if (!sawValidHeight) return null; // 瓦片地形尚未就绪，下个 tick 再补建
 
     const grp = new THREE.Group();
     grp.name = 'outer-m3-cell-' + key;
-    if (lamps > 0 || bollards > 0) lampKit.build(grp);
+    if (lamps > 0 || bollards > 0 || signals > 0 || guideSigns > 0) lampKit.build(grp);
     if (railBays > 0) railKit.build(grp);
     root.add(grp);
     if (grp.children.length) lighting?.register?.(grp);
@@ -408,7 +458,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
       hasProbe: !!probe,
       rebuilt: alreadyLod0,
       lastUsed: ++clockTick,
-      lamps, railBays, bollards,
+      lamps, railBays, bollards, signals, guideSigns,
     };
     built.set(key, entry);
     return entry;
