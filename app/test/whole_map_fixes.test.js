@@ -412,3 +412,22 @@ test('PR #89 fixes avatar leg clipping & bottom-bar overlap, upgrades Gulou/Shun
   assert.match(lm, /gulou_streetscape/);
   assert.match(lm, /gulou_trees/);
 });
+
+test('PR #90 accelerates cold-start via zero-light night wash, compileAsync, appendShaderKey windSway, and progressive hydration', () => {
+  const props = read('app/src/props.js');
+  assert.match(props, /const COLD_OPT =/);
+  assert.match(props, /addLampPool\(/);
+
+  const lm = read('app/src/landmarks.js');
+  assert.match(lm, /Zero-light night wash matching gulouNight/);
+  assert.match(lm, /<=\s*240/);
+
+  const main = read('app/src/main.js');
+  assert.match(main, /renderer\.compileAsync\(scene,\s*camera\)/);
+  assert.match(main, /const _progressiveBoot = _COLD_OPT && !_Q0\.get\('spot'\)/);
+  assert.match(main, /window\.__yhHydrated/);
+  assert.match(main, /if \(_COLD_OPT\) player\.add\(avatar, ebike, car\)/);
+
+  const veg = read('app/src/modules/vegetation.js');
+  assert.match(veg, /appendShaderKey\(mat, 'sw:' \+ kind/);
+});

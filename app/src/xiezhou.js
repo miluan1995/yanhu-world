@@ -26,6 +26,7 @@ import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 import { buildSuburbTraffic } from './modules/suburb_traffic.js';
 
 const Q = new URLSearchParams(location.search);
+const COLD_OPT = Q.get('coldopt') !== '0';
 const XZ_DETAIL = Q.get('xzdetail') !== '0';
 const MAP_FIX = Q.get('mapfix') !== '0';
 const xiezhouInitByScene = new WeakMap();
@@ -516,14 +517,19 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = [], camera = null
   // Batch all lanterns and lamp-standard parts by shared material (collapses ~178 meshes to 5 draws)
   mergeGroupByMaterial(grp, { THREE });
 
-  // 2 warm architectural PointLights illuminating 气肃千秋坊 & 春秋楼 at night
+  // 2 warm architectural PointLights illuminating 气肃千秋坊 & 春秋楼 at night (skipped under COLD_OPT to avoid full-scene shader recompile)
   const [px1, pz1] = at(-54, 0);
-  const lPaifang = new THREE.PointLight(0xffae52, 0, 46, 1.65);
-  lPaifang.position.set(px1, Y + 7.5, pz1);
   const [px2, pz2] = at(-15, 0);
-  const lChunqiu = new THREE.PointLight(0xffae52, 0, 62, 1.6);
-  lChunqiu.position.set(px2, Y + 11.5, pz2);
-  grp.add(lPaifang, lChunqiu);
+  const lPaifang = COLD_OPT ? null : new THREE.PointLight(0xffae52, 0, 46, 1.65);
+  const lChunqiu = COLD_OPT ? null : new THREE.PointLight(0xffae52, 0, 62, 1.6);
+  if (lPaifang && lChunqiu) {
+    lPaifang.position.set(px1, Y + 7.5, pz1);
+    lChunqiu.position.set(px2, Y + 11.5, pz2);
+    grp.add(lPaifang, lChunqiu);
+  } else {
+    addLampPool(px1, Y + 0.12, pz1, 0, { reach: 0, h: 7.5, k: 1.65, warm: true });
+    addLampPool(px2, Y + 0.12, pz2, 0, { reach: 0, h: 9.5, k: 1.75, warm: true });
+  }
 
   // Bronze censers (d=-58, d=-22) warm ember glow, firelight pool, and gentle rising incense wisps
   const censerFx = new THREE.Group();
@@ -548,10 +554,12 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = [], camera = null
     ember.userData.noAO = true;
     censerFx.add(ember);
     addLampPool(cx, Y + 0.12, cz, 0, { reach: 0, h: 3.4, k: 1.45, warm: true });
-    const cl = new THREE.PointLight(0xff7824, 0, 14, 1.9);
-    cl.position.set(cx, Y + 2.55, cz);
-    censerFx.add(cl);
-    censerLights.push(cl);
+    if (!COLD_OPT) {
+      const cl = new THREE.PointLight(0xff7824, 0, 14, 1.9);
+      cl.position.set(cx, Y + 2.55, cz);
+      censerFx.add(cl);
+      censerLights.push(cl);
+    }
   }
 
   const PUFF_COUNT = 24;
@@ -605,8 +613,8 @@ function mountGuandiNightLighting(root, at, u, Y, plaqueMats = [], camera = null
     lastN = n;
     lanternSilkMat.emissiveIntensity = n * 1.45;
     for (const pm of plaqueMats) pm.emissiveIntensity = n * 0.72;
-    lPaifang.intensity = n * 68;
-    lChunqiu.intensity = n * 90;
+    if (lPaifang) lPaifang.intensity = n * 68;
+    if (lChunqiu) lChunqiu.intensity = n * 90;
     emberMat.emissiveIntensity = n * 1.35;
     for (const cl of censerLights) cl.intensity = n * 12;
     puffMat.opacity = 0.08 + n * 0.07;

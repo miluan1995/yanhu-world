@@ -95,6 +95,22 @@ function towerNight(scene, L, root) {
   const spots = [], c = Math.cos(L.rot || 0), s = Math.sin(L.rot || 0);
   const W = (x, z) => new THREE.Vector3(L.x + x * c + z * s, L.y, L.z - x * s + z * c);
   const half = 10.4;
+  if (COLD_OPT) {
+    // Zero-light night wash matching gulouNight: avoids adding 5 dynamic lights that trigger a full-scene D3D11 shader recompile.
+    const wash = new THREE.Color(0xcad8ff), wallMats = new Set();
+    root.traverse(o => { if (o.isMesh && /brick|stone/i.test(o.material.name)) wallMats.add(o.material); });
+    for (const m of wallMats) { m.emissive = wash.clone(); if (m.map) m.emissiveMap = m.map; m.emissiveIntensity = 0; }
+    for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      const p = W(dx * 11.4, dz * 11.4);
+      addLampPool(p.x, L.y, p.z, 0, { reach: 0, h: 3.8, k: 1.05, warm: true });
+    }
+    const ap = W(0, 0);
+    addLampPool(ap.x, L.y, ap.z, 0, { reach: 0, h: 4.5, k: 1.5, warm: true });
+    return (n, k = 1) => {
+      for (const m of mats) m.emissiveIntensity = 0.32 * n * k;
+      for (const m of wallMats) m.emissiveIntensity = 0.26 * n * k;
+    };
+  }
   // pass 2: one wide, soft wash per face from further out (two spots at ±6 m drew two hard lobes either side of the
   // arch; the 2026-11 night frame shows an even cool-white wash), decay 2 + finite distance (was 1.6 / 1.5) 【估】
   for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
@@ -219,10 +235,12 @@ export async function buildLandmarks(scene, list, renderer, camera = null) {
       if (!deferGulou) {
         mountGulou();
       } else {
+        t.group.visible = false;
+        setTimeout(() => { if (!gulouStarted) t.group.visible = true; }, 1200);
         const iv = setInterval(() => {
           if (gulouStarted) { clearInterval(iv); return; }
           const p = camera.position;
-          if (p && Math.hypot(p.x - L.x, p.z - L.z) <= 520) {
+          if (p && Math.hypot(p.x - L.x, p.z - L.z) <= 240) {
             clearInterval(iv);
             mountGulou();
           }

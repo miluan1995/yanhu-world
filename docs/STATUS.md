@@ -181,7 +181,11 @@
   - **线上实测**：零缓存首屏 **`19.71 MB (234r, dupes=0, tpBtnCount=16, totalFail=0)`**。
 - **v1.2 里程碑收口（PR #84–#88）与 v1.3 路线图**：
   - **v1.2 已闭环**：全量 GLB `503` 自动退避重试、零贴图远郊材质体系与街景套件、18 张老 JPG 全量转 WebP、核心与公共地标统一花岗岩石板及中文门头牌匾、盐湖水线卤盐结晶与驿站/长椅/打卡牌微细节、北郊/解州/外环多车型夜间亮灯车流、雨雾天气物理色彩与湿润反光全覆盖、16 点位传送菜单解锁与圆形小地图金边徽标、以及线上零缓存首屏传输稳定 `< 20 MB`。
-- **PR #89（当前分支 `feat/pr89-v13-avatar-gulou-shundi-photo-tour` · v1.3 Sprint 1）**：
-  - **实拍瑕疵清零**：修复 `main.js` `setMode` 中旧黑色胶囊腿在写实角色加载后仍被重新显示导致小腿穿模的缺陷；上调 `#help` 堆叠媒体查询至 `1440 px` 消除 `1280×720` 下底栏重叠；盐湖石碑增加双层花岗岩台基（`sl-stele-plinth`），驿站改用独立 3D 边框发光中文牌匾（`sl-yizhan-sign`）；北郊 `loadN()` 剔除极小退化三角片并自动补种 M2 村缘乔木（`dist-bn-trees`）。
-  - **鼓楼/核心商圈与舜帝陵升级**：新增「运城鼓楼」与「舜帝陵景区」直达传送点（总计 **18 处**）；为鼓楼挂装红灯笼街景与 6 株乔木（`gulou_streetscape` / `gulou_trees`），并在鼓楼/红旗街各增 2 名动态行人；为舜帝陵轴线新增汉白玉台阶御道、朱红立柱、暗铜大门、「舜帝陵」/「德孝千秋」金字发光匾额、青铜香炉（`dist-sdl-censer`）、6 对神道望柱与夜间暖光池（`dist-sdl-detail`）。
-  - **专业拍照模式与一键导览**：新增 4 档实时滤镜（原图/暖胶片/盐湖青/黑白）、九宫格构图辅助线、带滤镜一键 PNG 高清保存，以及 8 站「一键精选导览」按钮（`#tourbtn` / `window.__yhNextTourStop`）。
+- **PR #89（已合并 `main @ fa964bff`，Pages Run `51906404481`）**：
+  - **实拍瑕疵清零**：修复 `main.js` `setMode` 中旧黑色胶囊腿穿模；上调 `#help` 堆叠媒体查询至 `1440 px`；盐湖石碑增加双层花岗岩台基（`sl-stele-plinth`），驿站改用独立 3D 边框发光中文牌匾（`sl-yizhan-sign`）；北郊 `loadN()` 剔除极小退化三角片并补种 M2 村缘乔木（`dist-bn-trees`）。
+  - **鼓楼/核心商圈与舜帝陵升级**：新增「运城鼓楼」与「舜帝陵景区」直达传送点（总计 **18 处**）；清空舜帝陵全轴线白模遮挡并升级 `dist-sdl-detail`（汉白玉台阶御道、朱红立柱、「舜帝陵」/「德孝千秋」金字匾额、青铜香炉、6 对望柱）。
+  - **专业拍照模式与一键导览**：新增 4 档实时滤镜、九宫格、带滤镜一键保存 PNG，以及 8 站「一键精选导览」。线上 0 缓存 `19.82 MB (234r, dupes=0, totalErr=0, totalFail=0)`。
+- **PR #90（当前分支 `feat/pr90-v13-fast-coldstart-compileasync` · v1.3 阶段 1 极速进图）**：
+  - **零冗余动态光源 + 夜间光池替代**：`props.js`、`landmarks.js`（`towerNight`）、`main.js`（`playerBeam`）、`citylandmarks.js`、`wave1_hero_buildings.js`、`xiezhou.js` 在 `COLD_OPT` 下移除全部 14 盏日间强度为 0 的动态 `PointLight`/`SpotLight`，统一改用洗墙发光与 `addLampPool` 夜间光池（消除全城 108 套 PBR 着色器的 18 路循环展开与传送时全场景重编）。
+  - **首帧精简与并行预编译**：`vegetation.js` `windSway` 改用 `appendShaderKey`；`landmarks.js` 收窄鼓楼懒加载至 `240 m` 并隐藏初始占位；`main.js` 新增首帧后 4 段分帧水合（`_progressiveBoot`、`window.__yhHydrated`）并先完成环境贴图校准再执行 `renderer.compileAsync(scene, camera)` 避免 `USE_ENVMAP` 二次重编。
+  - **本地严格无着色器缓存实测（RTX 2060 SUPER）**：首帧 `f1At` **`53.7 s -> 37.1 s`（`-30.9%`）**、首帧主阻塞 `f1Dur` **`44.7 s -> 17.2 s`（`-61.5%`）**、`f6At` **`62.4 s -> 41.3 s`（`-33.8%`）**、`f1Progs` `108 -> 81`、`SpotLight=0, PointLight=0`，钟楼白天 `60–77 FPS`，`totalErr=0, totalFail=0`。

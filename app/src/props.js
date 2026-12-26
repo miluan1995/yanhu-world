@@ -4,6 +4,9 @@
 // offline reference frames of the 正南/北券门 (not in repo); not surveyed. Trees follow the season of the simulated date.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { addLampPool } from './modules/lightpool.js';
+
+const COLD_OPT = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('coldopt') !== '0' : true;
 
 function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
 function paint(g, hex) {
@@ -152,7 +155,10 @@ export function buildProps(scene, L, mobile, { pveg = false } = {}) {
   const pvegAnchors = { trees: T.map(toAnchor), planters: P.map(toAnchor) };
   const heads = Lp.map(t => { const v = new THREE.Vector3(Math.sin(t.ry) * 1.75, 8.7, Math.cos(t.ry) * 1.75).add(new THREE.Vector3(t.x, 0.04, t.z)); return grp.localToWorld(v); });
   const _isShotP = typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('shot');
-  const POOL = mobile ? 0 : 8, pool = [];
+  const POOL = (mobile || COLD_OPT) ? 0 : 8, pool = [];
+  if (COLD_OPT && !mobile) {
+    for (const h of heads) addLampPool(h.x, h.y - 8.7, h.z, 0, { reach: 0, h: 8.7, k: 1.55, warm: true });
+  }
   for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffc58a, 0, _isShotP ? 16 : 28, _isShotP ? 2 : 1.6); scene.add(l); pool.push(l); }   // ≈2700 K 【估】 (盬街 2026-11 night frame: warm white heads)
   let poolT = 0;
   return {
