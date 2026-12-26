@@ -332,16 +332,53 @@ export async function initMap({ base, atlas: initialAtlas = null, getPos, getBea
     const g = mc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
     pendMini = drawTiles(g, v, W, H, 6) > 0;
     miniFirst = false;
-    for (const l of lms) {
+    const miniOrdered = [...lms].sort((a, b) => (a.spot ? 1 : 0) - (b.spot ? 1 : 0));
+    let nearSpot = null, nearDist = 140;
+    for (const l of miniOrdered) {
+      if (l.spot) {
+        const dWorld = Math.hypot(l.x - p.x, l.z - p.z);
+        if (dWorld < nearDist) { nearDist = dWorld; nearSpot = l; }
+      }
       const q = worldToScreen(v, l.x, l.z);
       if (Math.hypot(q.u - R, q.v - R) < R - 6 * dpr) {
-        g.beginPath(); g.arc(q.u, q.v, 4.5 * dpr, 0, 7);
-        g.fillStyle = POI_COL[l.cat] || POI_COL.landmark; g.fill();
-        g.lineWidth = 1.5 * dpr; g.strokeStyle = '#fff'; g.stroke();
+        if (l.spot) {
+          const dr = 5.8 * dpr;
+          g.beginPath();
+          g.moveTo(q.u, q.v - dr);
+          g.lineTo(q.u + dr, q.v);
+          g.lineTo(q.u, q.v + dr);
+          g.lineTo(q.u - dr, q.v);
+          g.closePath();
+          g.fillStyle = POI_COL[l.cat] || POI_COL.landmark; g.fill();
+          g.lineWidth = 2 * dpr; g.strokeStyle = '#ffe599'; g.stroke();
+          g.beginPath(); g.arc(q.u, q.v, 1.7 * dpr, 0, 7); g.fillStyle = '#fff'; g.fill();
+        } else {
+          g.beginPath(); g.arc(q.u, q.v, 4.2 * dpr, 0, 7);
+          g.fillStyle = POI_COL[l.cat] || POI_COL.landmark; g.fill();
+          g.lineWidth = 1.4 * dpr; g.strokeStyle = '#fff'; g.stroke();
+        }
       }
     }
     arrow(g, R, R, 0, 9 * dpr, '#ff5a36');
     const nr = R - 11 * dpr, nu = R + Math.sin(-b) * nr, nv = R - Math.cos(-b) * nr;
+    if (nearSpot) {
+      const label = nearDist < 35 ? `${nearSpot.name} · 打卡点` : `${nearSpot.name} ${Math.round(nearDist)}m`;
+      g.font = `600 ${10 * dpr}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
+      const tw = g.measureText(label).width;
+      const pw = Math.min(W - 34 * dpr, tw + 12 * dpr), ph = 17 * dpr;
+      const px = R - pw / 2, py = nv > H - 44 * dpr ? 16 * dpr : H - 28 * dpr, rr = ph / 2;
+      g.beginPath();
+      g.moveTo(px + rr, py);
+      g.arcTo(px + pw, py, px + pw, py + ph, rr);
+      g.arcTo(px + pw, py + ph, px, py + ph, rr);
+      g.arcTo(px, py + ph, px, py, rr);
+      g.arcTo(px, py, px + pw, py, rr);
+      g.closePath();
+      g.fillStyle = 'rgba(15,22,32,0.84)'; g.fill();
+      g.lineWidth = 1 * dpr; g.strokeStyle = 'rgba(255,229,153,0.72)'; g.stroke();
+      g.fillStyle = '#fff8dc'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(label, R, py + ph / 2 + 0.5 * dpr, pw - 8 * dpr);
+    }
     g.beginPath(); g.arc(nu, nv, 8 * dpr, 0, 7); g.fillStyle = '#000b'; g.fill();
     g.fillStyle = '#fff'; g.font = `600 ${11 * dpr}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', nu, nv + 0.5 * dpr);
   }

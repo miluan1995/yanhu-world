@@ -299,6 +299,11 @@ export async function initMobilityNpc({
       const obj = SkeletonUtils.clone(tpl.scene);
       obj.name = `npc-10b-${idx}`;
       prepModel(obj);
+      let slSnapped = !a.onPlatform;
+      if (a.onPlatform && window.__yhSlLoaded && typeof window.__slHeightAt === 'function') {
+        const sy = window.__slHeightAt(a.x, a.z);
+        if (Number.isFinite(sy)) { a.y = sy; slSnapped = true; }
+      }
       obj.position.set(a.x, a.y, a.z);
       obj.rotation.y = a.yaw;
       root.add(obj);
@@ -328,6 +333,7 @@ export async function initMobilityNpc({
         speed: a.speed,
         phase: a.phase,
         onPlatform: a.onPlatform,
+        slSnapped,
         distCull: false,
       });
     };
@@ -409,6 +415,14 @@ export async function initMobilityNpc({
       }
       const refPos = camera ? camera.position : pos;
       for (const n of npcs) {
+        if (n.onPlatform && !n.slSnapped && window.__yhSlLoaded && typeof window.__slHeightAt === 'function') {
+          const sy = window.__slHeightAt(n.ax, n.az);
+          if (Number.isFinite(sy)) {
+            n.ay = sy;
+            n.obj.position.y = sy;
+            n.slSnapped = true;
+          }
+        }
         const dist = refPos ? Math.hypot(n.obj.position.x - refPos.x, n.obj.position.z - refPos.z) : 0;
         const vis = dist < 115;
         n.obj.visible = vis;
@@ -424,7 +438,8 @@ export async function initMobilityNpc({
           const z = n.az + Math.sin(t) * n.walkRadius;
           const vx = -Math.sin(t);
           const vz = Math.cos(t);
-          const py = n.onPlatform ? n.ay : sampleY(x, z);
+          const sy = n.onPlatform && typeof window.__slHeightAt === 'function' ? window.__slHeightAt(x, z) : null;
+          const py = n.onPlatform ? (Number.isFinite(sy) ? sy : n.ay) : sampleY(x, z);
           n.obj.position.set(x, py, z);
           n.obj.rotation.y = Math.atan2(vx, vz);
         } else if (!n.onPlatform && n.ay === 0) {

@@ -343,3 +343,36 @@ test('PR #87 pushes cold-start <20 MB, upgrades remaining landmarks & Shundi Ave
   assert.match(read('app/src/modules/yctex.js'), /ensureGroundDecals/);
   assert.match(read('app/src/main.js'), /_ensureViaducts/);
 });
+
+test('PR #88 fixes weather sky/fog, wetness coverage, 16-spot teleport menu, platform NPCs/benches/signs, and minimap badges', () => {
+  const html = read('app/index.html');
+  assert.match(html, /get\('lm6'\)==='0'/);
+  assert.match(html, /overflow-y:auto/);
+
+  const lighting = read('app/src/lighting.js');
+  assert.match(lighting, /ocHaze/);
+  assert.match(lighting, /clearK/);
+
+  assert.match(read('app/src/landmarks.js'), /wetKind\s*=/);
+  assert.match(read('app/src/core/forecourt_pads.js'), /wetKind\s*=/);
+  assert.match(read('app/src/core/suburb_materials.js'), /mat\.userData\.wetKind\s*=\s*'asphalt'/);
+  assert.match(read('app/src/modules/citylandmarks.js'), /plaza\|apron\|pave\|step\|ground\|floor\|terrace/);
+
+  const sl = read('app/src/saltlake.js');
+  assert.match(sl, /pave\.userData\.wetKind\s*=\s*'paving'/);
+  assert.match(sl, /运城盐湖驿站/);
+  assert.match(sl, /sl-plat-benches/);
+  assert.match(sl, /sl-scenic-signs/);
+  assert.match(sl, /steleSideMat/);
+  assert.match(sl, /wantLegacyPlat/);
+
+  const npc = read('app/src/modules/mobility_npc.js');
+  assert.match(npc, /slSnapped/);
+  assert.match(npc, /__slHeightAt/);
+
+  assert.match(read('app/src/district.js'), /sldist-mf1/);
+
+  const mm = read('app/src/map/minimap.js');
+  assert.match(mm, /#ffe599/);
+  assert.match(mm, /打卡点/);
+});

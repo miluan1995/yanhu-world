@@ -60,9 +60,14 @@ function placeGLB(scene, L, file, onReady) {
       if (!seen.has(o.material)) { seen.add(o.material); const n = o.material.name;
         if (GRIME.test(n)) addGrime(o.material, L.y + 0.04);
         // pass 2 weathering (aging.js): AO grime everywhere except glass/metal/signs; per-kind stains/wear/dust
-        if (!/glass|gold|iron|sign|guard|rail|alu|beast/i.test(n)) ageMasonry(o.material, {
-          kind: /brick/i.test(n) ? 'brick' : /paving|apron|platform|asphalt/i.test(n) ? 'paving' : 'stone', groundY: L.y + 0.04,
-          tower: { x: L.x, z: L.z, rot: L.rot || 0, half: (L.base || 20.8) / 2 } }); } } });
+        if (!/glass|gold|iron|sign|guard|rail|alu|beast/i.test(n)) {
+          if (/paving|apron|platform|asphalt/i.test(n)) {
+            o.material.userData.wetKind = /asphalt/i.test(n) ? 'asphalt' : 'paving';
+          }
+          ageMasonry(o.material, {
+            kind: /brick/i.test(n) ? 'brick' : /paving|apron|platform|asphalt/i.test(n) ? 'paving' : 'stone', groundY: L.y + 0.04,
+            tower: { x: L.x, z: L.z, rot: L.rot || 0, half: (L.base || 20.8) / 2 } });
+        } } } });
     if (window.__yhRegister) window.__yhRegister(root);
     root.position.set(L.x, L.y, L.z); root.rotation.y = L.rot || 0;
     scene.add(root); onReady && onReady(root);

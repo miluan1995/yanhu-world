@@ -169,8 +169,15 @@
   - **18 张老 JPG 全量转 WebP + 注册表/溯源同步**：`app/public/tex/` 下全部 18 张 `.jpg`（`3857.6 KB -> 2749.7 KB`, `-28.7%`）转为同名 `.webp`，同步 `materials.js`、`city.js`、`main.js`、`ground4.js`、`CREDITS.md`、`tools/assets/unreg-allow.txt` 与 `registry.json`（含 `registry_check.py --write` 卡片重生成）。
   - **首屏与门头字牌**：`yctex.js` 干道井盖贴图与 `mobility_npc.js` 远郊行人模板懒加载；`wave1_hero_buildings.js` 修复医院/汽车站/运城学院米色空白发光盒并挂高清中文门头；线上零缓存首屏 `22.94 MB -> 20.86 MB`（`243` req, `dupes=0`, `interactive=17.97s`, `totalErr=0, totalFail=0`），医院 `35.3 FPS`、汽车站 `54.66 FPS`。
   - **盐湖与动态生态**：`saltlake.js` 新增 `sl-salt-crystals`（`260` 簇）；`xiezhou.js` 新增 `xz-traffic`（`32` 辆）；`mobility_npc.js` 扩至 `20` 人。
-- **PR #87（当前分支 `feat/pr87-sub20mb-landmarks16-traffic-mobile`）**：
-  - **跨过 `< 20 MB` 首屏门槛**：`yctex.js` 地面贴花（`636 KB`）、`wave1_hero_buildings.js` `W6/W8` 小件（`520 KB`）与 `main.js` 高架桥模块（`~320 KB`）按距懒加载（`?coldopt=0` 可回退）。
+- **PR #87（已合并 `main @ 843cc95e`，Pages Run `51891525301`）**：
+  - **跨过 `< 20 MB` 首屏门槛**：`yctex.js` 地面贴花（`636 KB`）、`wave1_hero_buildings.js` `W6/W8` 小件（`520 KB`）与 `main.js` 高架桥模块（`~320 KB`）按距懒加载（`?coldopt=0` 可回退）。线上零缓存首屏 `19.76 MB (234r, dupes=0, interactive=19.78s, totalErr=0, totalFail=0)`，手机端 `390×844` 钟楼 `90.52 FPS`。
   - **盐湖水线结晶精调**：`sl-salt-crystals` 扩容至 `420` 簇、压扁为多面体微反光卤盐壳紧贴堤路与泥岛水线。
   - **剩余传送地标统一质感与牌匾**：`suburb_materials.js` 透传 `polygonOffset`/`wetKind`；`citylandmarks.js` 升级博物馆/万达/北站/机场/运城站/南风广场统一花岗岩石板并补种外围乔木与万达对称花坛（保留 `wetKind = 'paving'`）；`wave1_hero_buildings.js` 为池神庙挂上金字牌匾；`district.js` 为舜帝陵神道补种 34 株苍柏并增设「舜帝陵景区」入口牌。
   - **多车型夜间亮灯动态车流**：新增 `suburb_traffic.js`（轿车/出租/SUV/公交厢货 3 车型 + 夜间暖白大灯/红色尾灯带），接入 `district.js`（`72` 辆）、`xiezhou.js`（`48` 辆）与 `ring.js` `far` 村镇块（每块 `10` 辆）。
+- **PR #88（当前分支 `feat/pr88-weather-ux-platform-lowq-v12` · v1.2 里程碑收口）**：
+  - **雨雾天气与湿润反光修复**：`lighting.js` 接入云量霾度 `ocHaze`（消除雨天晴蓝天空）与清晰度门控 `clearK`（消除浓雾中条山霓虹青色山脊，晴日零回归）；补齐 `landmarks.js`（钟楼广场）、`forecourt_pads.js`（4 处前广场）、`suburb_materials.js`（远郊道路与机场跑道）、`saltlake.js`（观景台石板）、`citylandmarks.js`（GLB 广场地面）全部 `wetKind` 标记。
+  - **全图低质点修复与 16 点传送菜单解锁**：修复 `app/index.html` 默认首页误删 10 处 `[data-lm6="1"]` 传送按钮的严重 UX 缺陷（改为 `get('lm6')==='0'` 才隐藏，并为 `#tpmenu` 增加 `max-height:70vh;overflow-y:auto` 滚动）；`saltlake.js` 在 `MAP_FIX` 下默认隐藏 46 个简陋圆柱假人（显式传 `?people=N` 仍保留）并将「盐湖」石碑改为 6 面独立材质避免顶面/侧面重复拉伸文字；`mobility_npc.js` 在盐湖加载完成后按 `__slHeightAt` 精准重采样观景台写实骨骼行人高度（修复膝盖沉入石板问题）；`district.js` 在 `farMat()` 新增 `sldist-mf1` 抗锯齿农田/土壤微纹理消除北郊平塑料地面。
+  - **观景台微细节与小地图体验升级**：`saltlake.js` 将驿站门头 4 个白块升级为「运城盐湖驿站」高清中英双语发光字牌，新增 8 张面向湖面的石腿木质观景长椅（`sl-plat-benches`）与 2 块打卡解说牌（`sl-scenic-signs`）；`minimap.js` 将 16 处可传送地标改为金边菱形徽标并增加 140 m 内最近景点名称与距离胶囊提示。
+- **v1.2 里程碑收口（PR #84–#88）与 v1.3 路线图**：
+  - **v1.2 已闭环**：全量 GLB `503` 自动退避重试、零贴图远郊材质体系与街景套件（路灯/灰砖墙/商铺招牌/龙门入口牌）、18 张老 JPG 全量转 WebP、核心与公共地标统一花岗岩石板及中文门头牌匾、盐湖水线卤盐结晶与驿站/长椅/打卡牌微细节、北郊/解州/外环多车型夜间亮灯车流、雨雾天气物理色彩与湿润反光全覆盖、16 点位传送菜单解锁与圆形小地图金边徽标、以及线上零缓存首屏传输正式跨过 **`< 20 MB`** 门槛（PR #87 实测 `19.76 MB / 234r`）。
+  - **v1.3 规划方向**：① 深化鼓楼周边商业街区与城市核心商圈（红旗街/盬街/南风广场）人流/光影与室内细节；② 扩展更多地标近景与郊野村落/农田/舜帝陵精模替换；③ 进一步压低交互就绪时间（首屏 JS 分包、Worker 解析与移动端帧率调优）并完善拍照模式与导览路线。

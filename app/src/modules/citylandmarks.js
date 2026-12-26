@@ -682,6 +682,10 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           o.castShadow = true;
           o.receiveShadow = true;
           if (o.material?.map) o.material.map.anisotropy = 8;
+          if (o.material && !/glass|metal|gold|sign|rail|alu|copper|bronze|wood/i.test(o.material.name || '')
+            && /plaza|apron|pave|step|ground|floor|terrace/i.test((o.name || '') + ' ' + (o.material.name || ''))) {
+            o.material.userData.wetKind = 'paving';
+          }
         }
       });
       if (lm.spot === 'station') {

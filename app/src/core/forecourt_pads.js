@@ -105,6 +105,7 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   }
   const makePlazaMat = (col) => {
     const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 });
+    m.userData.wetKind = 'paving';
     if (MAP_FIX) {
       m.onBeforeCompile = (sh) => {
         sh.vertexShader = sh.vertexShader
@@ -169,7 +170,13 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   root.add(collegePad);
 
   // 运城市中心医院干爽花岗岩前广场地坪
-  const padMat = (kind, color, roughness) => (MAP_FIX ? createUnifiedPadMaterial(kind, { color, roughness }) : new THREE.MeshStandardMaterial({ color, roughness }));
+  const padMat = (kind, color, roughness) => {
+    const wetKind = kind === 'asphalt' ? 'asphalt' : kind === 'granite' ? 'paving' : null;
+    if (MAP_FIX) return createUnifiedPadMaterial(kind, { color, roughness, wetKind });
+    const m = new THREE.MeshStandardMaterial({ color, roughness });
+    if (wetKind) m.userData.wetKind = wetKind;
+    return m;
+  };
   const hospitalPad = new THREE.Group();
   hospitalPad.name = 'hospital_forecourt_pad';
   const hospBase = new THREE.Mesh(
