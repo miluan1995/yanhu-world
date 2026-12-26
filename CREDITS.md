@@ -401,3 +401,10 @@ Python 移植），均为本仓库自写代码。
 | 资产文件 | 来源与许可 | 说明 |
 |---|---|---|
 | `app/public/models/landmarks/chishen_sandadian.glb` | 本项目自研 MIT（`tools/assets/build_chishen_sandadian_blender.py` + `tools/assets/build_chishen_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 池神庙三大殿（中殿灵庆公殿、东殿太阳殿、西殿风神殿）高精 PBR 模型（64.6×29.59×21.14 m，含卧云岗护坡地下裙边埋深至 -2.8 m、共享月台石栏杆与三出石阶、勾心斗角错高重檐歇山、晋南筒板布瓦与黄绿蓝琉璃剪边、四块楷书匾额与红宫灯，7,446 tris，689 KB） |
+
+## 全城白盒立面升级与核心城市地标 PBR 重制（PR #99）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/landmarks/nanfeng_sculpture.glb` | 本项目自研 MIT（`tools/assets/build_nanfeng_sculpture_blender.py` + `tools/assets/build_nanfeng_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 南风广场主雕塑《南风歌 / 凤凰腾飞》重制高精 PBR 模型（21.2×21.2×22.19 m，含花岗岩台阶与碧水环池、八角青石与中国红花岗岩基座、鎏金青铜双翼凤凰雕塑、暖金上照灯环与「南风歌」铭牌，3,870 tris，331 KB，零新增动态光源） |
+| `app/public/models/landmarks/gujie_paifang.glb` | 本项目自研 MIT（`tools/assets/build_gujie_paifang_blender.py` + `tools/assets/build_gujie_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 盬街四柱三楼青砖琉璃牌楼高精 PBR 模型（14.75×3.7×12.23 m，含地下裙边埋深至 -0.5 m、抱鼓石柱础、双面「盬街」楷书匾额、错高三楼歇山筒板布瓦与绿金琉璃剪边、红宫灯，2,254 tris，244 KB） |

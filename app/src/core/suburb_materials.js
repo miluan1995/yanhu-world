@@ -145,7 +145,7 @@ export function createSuburbRoadMaterial({
 }
 
 export function attachSuburbBuildingShader(mat, {
-  hookKey = 'suburb-bld-v1',
+  hookKey = 'suburb-bld-v2',
   bayW = 3.4,
   floorH = 3.0,
   roofScale = 18.0,
@@ -170,17 +170,41 @@ export function attachSuburbBuildingShader(mat, {
   vec2 tRaw = vec2(-nW.z, nW.x);
   float tLen = length(tRaw);
   vec2 t = tLen > 1e-5 ? (tRaw / tLen) : vec2(1.0, 0.0);
-  vec2 g = vec2(dot(vSbP.xz, t) / ${bayW.toFixed(2)}, vSbP.y / ${floorH.toFixed(2)});
+  float uCoord = dot(vSbP.xz, t);
+  vec2 g = vec2(uCoord / ${bayW.toFixed(2)}, vSbP.y / ${floorH.toFixed(2)});
   vec2 f = fract(g), fw = fwidth(g);
   float fade = clamp(1.55 - max(fw.x, fw.y) * 2.4, 0.0, 1.0) * isWall;
-  float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-  float plaster = (smNoise(vec2(dot(vSbP.xz, t) * 0.45, vSbP.y * 0.6)) - 0.5) * 0.14;
-  float slab = (1.0 - smoothstep(0.0, 0.06, min(f.y, 1.0 - f.y))) * 0.14;
-  float wallTone = (1.0 + plaster) * (1.0 - slab * fade);
+  float bHash = smHash(floor(vSbP.xz / 18.0));
+  vec3 bTint = mix(
+    mix(vec3(1.05, 1.00, 0.92), vec3(0.95, 0.97, 1.00), smoothstep(0.0, 0.5, bHash)),
+    mix(vec3(1.04, 0.94, 0.86), vec3(0.92, 0.90, 0.88), smoothstep(0.5, 1.0, bHash)),
+    step(0.5, bHash)
+  );
+  float winX = step(0.20, f.x) * step(f.x, 0.80);
+  float winY = step(0.30, f.y) * step(f.y, 0.80);
+  float win = winX * winY;
+  float frame = (step(0.18, f.x) * step(f.x, 0.82) * step(0.28, f.y) * step(f.y, 0.82)) - win;
+  float mullion = win * step(abs(f.x - 0.5), 0.025);
+  float sill = step(0.17, f.x) * step(f.x, 0.83) * step(0.24, f.y) * step(f.y, 0.30);
+  float lintel = step(0.18, f.x) * step(f.x, 0.82) * step(0.80, f.y) * step(f.y, 0.86);
+  float pilaster = 1.0 - smoothstep(0.0, 0.048, min(f.x, 1.0 - f.x));
+  float plaster = (smNoise(vec2(uCoord * 0.55, vSbP.y * 0.65)) - 0.5) * 0.14;
+  float fineGrain = (smNoise(vec2(uCoord * 2.2, vSbP.y * 2.6)) - 0.5) * 0.06;
+  float slab = (1.0 - smoothstep(0.0, 0.065, min(f.y, 1.0 - f.y))) * 0.16;
+  float plinth = 1.0 - (1.0 - smoothstep(0.0, 3.2, max(vSbP.y, 0.0))) * 0.14;
+  vec3 wallBase = diffuseColor.rgb * bTint * (1.0 + plaster + fineGrain * fade) * (1.0 - slab * fade) * mix(1.0, plinth, fade) * (1.0 + 0.06 * pilaster * fade);
+  vec3 glassCol = mix(vec3(0.20, 0.27, 0.34), vec3(0.38, 0.48, 0.58), smoothstep(0.30, 0.80, f.y)) * (0.85 + 0.22 * smHash(floor(g) + bHash * 7.3));
+  vec3 winDetail = mix(wallBase, glassCol, win);
+  winDetail = mix(winDetail, wallBase * 0.48, frame);
+  winDetail = mix(winDetail, wallBase * 0.72, mullion);
+  winDetail = mix(winDetail, wallBase * 1.18, sill);
+  winDetail = mix(winDetail, wallBase * 0.78, lintel);
+  vec3 wallCol = mix(wallBase, winDetail, fade);
   float roofHash = smHash(floor(vSbP.xz / ${roofScale.toFixed(1)}));
-  float roofVar = 0.86 + 0.22 * roofHash + (smNoise(vSbP.xz * 0.35) - 0.5) * 0.12;
-  float wallFactor = mix(wallTone, mix(1.16 * wallTone, 0.44, win), fade);
-  diffuseColor.rgb *= mix(roofVar, wallFactor, isWall);
+  float roofAgg = (smNoise(vSbP.xz * 0.65) - 0.5) * 0.12 + (smNoise(vSbP.xz * 2.4) - 0.5) * 0.06;
+  float roofRim = smoothstep(0.84, 0.96, max(abs(fract(vSbP.x / ${roofScale.toFixed(1)}) - 0.5), abs(fract(vSbP.z / ${roofScale.toFixed(1)}) - 0.5)) * 2.0) * 0.10;
+  vec3 roofCol = diffuseColor.rgb * mix(vec3(0.95, 0.96, 0.98), vec3(1.05, 1.02, 0.96), roofHash) * (0.86 + 0.22 * roofHash + roofAgg - roofRim);
+  diffuseColor.rgb = mix(roofCol, wallCol, isWall);
 }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
@@ -195,11 +219,13 @@ export function attachSuburbBuildingShader(mat, {
   vec2 fE = fract(gE), fwE = fwidth(gE);
   if (uSuburbNight > 0.005) {
     float fadeE = clamp(1.3 - max(fwE.x, fwE.y) * 2.2, 0.0, 1.0) * isWallE;
-    float winE = step(0.24, fE.x) * step(fE.x, 0.76) * step(0.32, fE.y) * step(fE.y, 0.78);
+    float winE = step(0.22, fE.x) * step(fE.x, 0.78) * step(0.32, fE.y) * step(fE.y, 0.78);
+    float mulE = 1.0 - step(abs(fE.x - 0.5), 0.03);
+    float curtain = 0.70 + 0.30 * smoothstep(0.32, 0.72, fE.y);
     float hE = smHash(floor(gE) + floor(vSbP.xz * 0.02));
-    float litE = step(0.74, hE);
-    vec3 wCol = mix(vec3(1.0, 0.54, 0.16), vec3(1.0, 0.76, 0.34), fract(hE * 13.7));
-    totalEmissiveRadiance += wCol * (winE * litE * fadeE * uSuburbNight * ${nightIntensity.toFixed(2)});
+    float litE = step(0.72, hE);
+    vec3 wCol = mix(vec3(1.0, 0.62, 0.24), vec3(1.0, 0.84, 0.54), fract(hE * 13.7));
+    totalEmissiveRadiance += wCol * (winE * mulE * curtain * litE * fadeE * uSuburbNight * ${nightIntensity.toFixed(2)});
   }
 }`);
   };

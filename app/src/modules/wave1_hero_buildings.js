@@ -634,19 +634,24 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   const includeLegacyW6 = sp?.get('w6legacy') === '1';
   const enableOuterClear = sp?.get('outerclear') !== '0';
   const csGlbOn = sp ? sp.get('csglb') !== '0' : true;
-  const effPlacements = placements.map((p) => (
-    !csGlbOn && p?.slot_id === 'W7_01_CHISHENMIAO'
-      ? { ...p, file: 'wave7/W7_01_sp_chishenmiao_hero.glb' }
-      : p
-  ));
+  const gjGlbOn = sp ? sp.get('gjglb') !== '0' : true;
+  const effPlacements = placements.map((p) => {
+    if (!csGlbOn && p?.slot_id === 'W7_01_CHISHENMIAO') {
+      return { ...p, file: 'wave7/W7_01_sp_chishenmiao_hero.glb' };
+    }
+    if (!gjGlbOn && p?.slot_id && p.slot_id.startsWith('W7_02_GUJIE_')) {
+      return { ...p, file: 'wave7/W7_02_sp_gujie_kit_hero.glb' };
+    }
+    return p;
+  });
 
   const heroClearZones = [];
   for (const p of effPlacements) {
     if (!p || isKitPlacement(p)) continue;
     const arch = String(p.arch || '');
     if (p.slot_id === 'W7_01_CHISHENMIAO' && csGlbOn) {
-      heroClearZones.push({ id: 'chishen_city_W7_01_CHISHENMIAO', kind: 'city', cx: p.x, cz: p.z, hx: 36, hz: 18, rot: p.rot || 0, wholeBuilding: true });
-      heroClearZones.push({ id: 'chishen_dist_W7_01_CHISHENMIAO', kind: 'dist', cx: p.x, cz: p.z, hx: 36, hz: 18, rot: p.rot || 0, wholeBuilding: true });
+      heroClearZones.push({ id: 'chishen_city_W7_01_CHISHENMIAO', kind: 'city', cx: p.x, cz: p.z, hx: 44, hz: 22, rot: p.rot || 0, wholeBuilding: true });
+      heroClearZones.push({ id: 'chishen_dist_W7_01_CHISHENMIAO', kind: 'dist', cx: p.x, cz: p.z, hx: 44, hz: 22, rot: p.rot || 0, wholeBuilding: true });
     }
     if (arch.startsWith('LM10A_')) {
       if (p.zone === 'N0') continue;
@@ -770,6 +775,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       node.name = `${p.arch}_${p.slot_id || p.bldg_id || mounted}`;
       node.userData.wave1Hero = p;
       const isChishenHero = p.slot_id === 'W7_01_CHISHENMIAO' && p.file === 'landmarks/chishen_sandadian.glb';
+      const isGujieHero = !!(p.slot_id && p.slot_id.startsWith('W7_02_GUJIE_') && p.file === 'landmarks/gujie_paifang.glb');
       if (isChishenHero) {
         node.traverse((o) => {
           if (!o.isMesh || !o.material) return;
@@ -808,6 +814,38 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
           addLampPool(p.x + lx, gy, p.z + 15, p.rot || 0, { reach: 0, h: 7.0, k: 0.9, warm: true });
         }
         if (typeof window !== 'undefined') window.__chishenHeroLoaded = true;
+        lastNightApplied = -1;
+      } else if (isGujieHero) {
+        node.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          const m = o.material;
+          if (m.map) m.map.anisotropy = 8;
+          const mn = m.name || '';
+          if (/^gj_lantern/i.test(mn)) {
+            m.emissive = new THREE.Color(0xe63b14);
+            m.emissiveIntensity = 0;
+            nightEmissives.push({ mat: m, maxI: 0.95 });
+          } else if (/^gj_plaque_gujie/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffdfa0);
+            m.emissiveIntensity = 0;
+            nightEmissives.push({ mat: m, maxI: 1.25 });
+          } else if (/^gj_dougong/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffbe68);
+            m.emissiveIntensity = 0;
+            nightEmissives.push({ mat: m, maxI: 0.40 });
+          } else if (/^gj_vermilion/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xd95838);
+            m.emissiveIntensity = 0;
+            nightEmissives.push({ mat: m, maxI: 0.22 });
+          }
+        });
+        addLampPool(p.x, gy, p.z, p.rot || 0, { reach: 0, h: 6.2, k: 0.95, warm: true });
+        if (typeof window !== 'undefined') window.__gujiePaifangLoaded = true;
         lastNightApplied = -1;
       } else {
         const nightSpec = heroNightOn && p.slot_id ? HERO_NIGHT_SLOTS[p.slot_id] : null;

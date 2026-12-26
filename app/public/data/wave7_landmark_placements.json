@@ -28,8 +28,8 @@
     },
     {
       "arch": "W7_02",
-      "file": "wave7/W7_02_sp_gujie_kit_hero.glb",
-      "label": "盬街四柱三楼青砖牌楼(V5)",
+      "file": "landmarks/gujie_paifang.glb",
+      "label": "盬街四柱三楼青砖琉璃牌楼(Blender PBR)",
       "slot_id": "W7_02_GUJIE_SOUTH",
       "name": "盬街南门主牌楼",
       "zone": "N0",
@@ -46,8 +46,8 @@
     },
     {
       "arch": "W7_02",
-      "file": "wave7/W7_02_sp_gujie_kit_hero.glb",
-      "label": "盬街四柱三楼青砖牌楼(V5)",
+      "file": "landmarks/gujie_paifang.glb",
+      "label": "盬街四柱三楼青砖琉璃牌楼(Blender PBR)",
       "slot_id": "W7_02_GUJIE_NORTH",
       "name": "盬街北口钟楼轴线牌楼",
       "zone": "N0",
