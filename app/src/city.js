@@ -58,11 +58,32 @@ async function build(scene, { camera, base, mats, renderer = null }) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP; varying vec3 vCwN;' + (LBF ? ' varying vec2 vCwBayFloor;' : '') + (L1W ? '\nuniform float uLod1Night;' : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec2 yhCwG; float yhCwWin = 0.0; float yhCwFade = 0.0;
-      { vec2 t = normalize(vec2(-vCwN.z, vCwN.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / ${LBF ? 'vCwBayFloor.x' : '3.4'}, vCwP.y / ${LBF ? 'vCwBayFloor.y' : '3.0'});
-        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(vCwN.y), 0.5);
-        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-        yhCwG = floor(g); yhCwWin = win; yhCwFade = fade;
-        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`);
+      { vec2 bId = floor(vCwP.xz / 18.0);
+        float bh = fract(sin(dot(bId, vec2(12.9898, 78.233))) * 43758.5453);
+        vec3 bTint = mix(vec3(0.92, 0.90, 0.87), vec3(1.08, 1.03, 0.96), bh);
+        if (abs(vCwN.y) > 0.5) {
+          vec2 rId = floor(vCwP.xz / 16.0);
+          float rh = fract(sin(dot(rId, vec2(41.7, 289.3))) * 43758.5453);
+          float rNoise = fract(sin(dot(floor(vCwP.xz / 3.5), vec2(127.1, 311.7))) * 43758.5453);
+          vec3 roofCol = mix(vec3(0.86, 0.84, 0.80), vec3(1.06, 1.02, 0.96), rNoise * 0.5 + rh * 0.5);
+          if (rh > 0.86) roofCol = mix(roofCol, vec3(0.68, 0.84, 1.02), 0.35);
+          diffuseColor.rgb *= roofCol;
+        } else {
+          vec2 t = normalize(vec2(-vCwN.z, vCwN.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / ${LBF ? 'vCwBayFloor.x' : '3.4'}, vCwP.y / ${LBF ? 'vCwBayFloor.y' : '3.0'});
+          vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0);
+          float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
+          float mullion = step(0.47, f.x) * step(f.x, 0.53) * win;
+          float sill = step(0.20, f.x) * step(f.x, 0.80) * step(0.24, f.y) * step(f.y, 0.30);
+          float lintel = step(0.20, f.x) * step(f.x, 0.80) * step(0.80, f.y) * step(f.y, 0.86);
+          float band = step(0.95, f.y);
+          vec3 glassCol = mix(vec3(0.26, 0.34, 0.44), vec3(0.48, 0.62, 0.76), smoothstep(0.30, 0.80, f.y));
+          vec3 wallBase = diffuseColor.rgb * bTint * mix(1.0, 1.12, fade);
+          vec3 facCol = mix(wallBase, glassCol, (win - mullion * 0.65) * fade * 0.88);
+          facCol = mix(facCol, vec3(0.76, 0.74, 0.70), sill * fade * 0.45);
+          facCol *= 1.0 - lintel * fade * 0.24 - band * fade * 0.14;
+          yhCwG = floor(g); yhCwWin = win; yhCwFade = fade;
+          diffuseColor.rgb = facCol;
+        } }`);
     if (L1W) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       if (uLod1Night > 0.01 && yhCwWin > 0.5 && yhCwFade > 0.05) {
@@ -86,10 +107,22 @@ async function build(scene, { camera, base, mats, renderer = null }) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCwP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCwP;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 nW = normalize(cross(dFdx(vCwP), dFdy(vCwP))); vec2 t = normalize(vec2(-nW.z, nW.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / 3.4, vCwP.y / 3.0);
-        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(nW.y), 0.5);
-        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`); };
+      { vec3 nW = normalize(cross(dFdx(vCwP), dFdy(vCwP)));
+        vec2 bId = floor(vCwP.xz / 18.0);
+        float bh = fract(sin(dot(bId, vec2(12.9898, 78.233))) * 43758.5453);
+        vec3 bTint = mix(vec3(0.92, 0.90, 0.87), vec3(1.08, 1.03, 0.96), bh);
+        if (abs(nW.y) > 0.5) {
+          float rh = fract(sin(dot(floor(vCwP.xz / 16.0), vec2(41.7, 289.3))) * 43758.5453);
+          vec3 roofCol = mix(vec3(0.88, 0.85, 0.81), vec3(1.06, 1.02, 0.96), rh);
+          if (rh > 0.86) roofCol = mix(roofCol, vec3(0.68, 0.84, 1.02), 0.35);
+          diffuseColor.rgb *= roofCol;
+        } else {
+          vec2 t = normalize(vec2(-nW.z, nW.x) + 1e-5); vec2 g = vec2(dot(vCwP.xz, t) / 3.4, vCwP.y / 3.0);
+          vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0);
+          float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
+          vec3 glassCol = mix(vec3(0.26, 0.34, 0.44), vec3(0.48, 0.62, 0.76), smoothstep(0.30, 0.80, f.y));
+          diffuseColor.rgb = mix(diffuseColor.rgb * bTint * mix(1.0, 1.12, fade), glassCol, win * fade * 0.82);
+        } }`); };
     bandMat.customProgramCacheKey = () => 'city-band-c7';
     bandMat.userData.hookKey = 'city-band-c7'; }
   // city-5 seam: the north world's ground detail (CC0 plaster, 1 tile = 3 m, mean-preserving ×(d / 0.62) at 0.75, main.js) on
@@ -204,10 +237,19 @@ async function build(scene, { camera, base, mats, renderer = null }) {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vL2P;')
         .replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 nW = normalize(cross(dFdx(vL2P), dFdy(vL2P))); vec2 t = normalize(vec2(-nW.z, nW.x) + 1e-5); vec2 g = vec2(dot(vL2P.xz, t) / 3.4, vL2P.y / 3.0);
-        vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0) * step(abs(nW.y), 0.5);
-        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
-        diffuseColor.rgb *= mix(1.0, mix(1.214, 0.45, win), fade); }`);
+      { vec3 nW = normalize(cross(dFdx(vL2P), dFdy(vL2P)));
+        float bh = fract(sin(dot(floor(vL2P.xz / 18.0), vec2(12.9898, 78.233))) * 43758.5453);
+        vec3 bTint = mix(vec3(0.92, 0.90, 0.87), vec3(1.08, 1.03, 0.96), bh);
+        if (abs(nW.y) > 0.5) {
+          float rh = fract(sin(dot(floor(vL2P.xz / 16.0), vec2(41.7, 289.3))) * 43758.5453);
+          diffuseColor.rgb *= mix(vec3(0.90, 0.87, 0.83), vec3(1.05, 1.02, 0.97), rh);
+        } else {
+          vec2 t = normalize(vec2(-nW.z, nW.x) + 1e-5); vec2 g = vec2(dot(vL2P.xz, t) / 3.4, vL2P.y / 3.0);
+          vec2 f = fract(g), w = fwidth(g); float fade = clamp(1.6 - max(w.x, w.y) * 2.5, 0.0, 1.0);
+          float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.30, f.y) * step(f.y, 0.80);
+          vec3 glassCol = mix(vec3(0.26, 0.34, 0.44), vec3(0.48, 0.62, 0.76), smoothstep(0.30, 0.80, f.y));
+          diffuseColor.rgb = mix(diffuseColor.rgb * bTint * mix(1.0, 1.12, fade), glassCol, win * fade * 0.78);
+        } }`);
     }
   };
   l2Mat.customProgramCacheKey = () => (L2WIN ? 'city-l2-win' : 'city-l2');
