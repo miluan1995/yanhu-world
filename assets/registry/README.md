@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-21 · 共 220 个资产 · main 83d2168
+更新: 2026-12-21 · 共 222 个资产 · main 83d2168
 
-按类别: 建筑模块 47 · 树木 30 · 小摆件 28 · 特色建筑 24 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
+按类别: 建筑模块 47 · 树木 30 · 小摆件 28 · 特色建筑 26 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 209 · 仅分支 9 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 211 · 仅分支 9 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -166,6 +166,8 @@
 | [10A 禹都公园主大门牌楼+水景廊亭](lm.10a_yudu_park_gate.md) `lm.10a_yudu_park_gate` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 6688 / 1336 | 待用户审图批准后开 PR 合入 main |
 | [10A 运城/康杰中学主教学楼](lm.10a_yuncheng_school.md) `lm.10a_yuncheng_school` | 特色建筑 | v2 | main 已上线 | feat/s4-10a-landmarks-batch2 / 默认开启（?lm10a=0 回退） | 4224 / 844 | 待用户审图批准后开 PR 合入 main |
 | [运城盐湖国际机场航站楼（可步入出发大厅）](lm.airport.md) `lm.airport` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 26308 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
+| [解州关帝庙·崇宁殿](lm.guandi_chongning.md) `lm.guandi_chongning` | 特色建筑 | v1 | main 已上线 | feat/guandi-halls-pbr-pr96 / 默认开 (?xzglb=0 回落程序化) | 4562 / ? | 用户审片前后对比图通过后合入 main |
+| [解州关帝庙·春秋楼](lm.guandi_chunqiu.md) `lm.guandi_chunqiu` | 特色建筑 | v1 | main 已上线 | feat/guandi-halls-pbr-pr96 / 默认开 (?xzglb=0 回落程序化) | 5498 / ? | 用户审片前后对比图通过后合入 main |
 | [运城鼓楼](lm.gulou.md) `lm.gulou` | 特色建筑 | v3 | main 已上线 | main / 默认开 (?gulouglb=0 回落程序化) | 11454 / ? | 用户审片前后对比图通过后合入 main |
 | [运城博物馆（可步入室内外一体）](lm.museum.md) `lm.museum` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 56392 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
 | [南风广场主雕塑](lm.nanfeng.md) `lm.nanfeng` | 特色建筑 | v1 | main 已上线 | main / 默认开 (?lm6=0 关) | 5396 / ? | 跑渲染门禁后合 main; 把 .blend 源文件入库或记录其归属 |
