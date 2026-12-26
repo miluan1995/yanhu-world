@@ -68,6 +68,8 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
   const root = new THREE.Group();
   root.name = 'V10EstatesRoot';
   scene.add(root);
+  const _deferV10AtSpawn = coldOpt && typeof location !== 'undefined' && !new URLSearchParams(location.search).get('spot') && Math.hypot(pos?.x || 0, pos?.z || 0) < 60;
+  let v10Unlocked = !_deferV10AtSpawn;
   const courtyards = initV10Courtyards({ scene, parent: root, camera, renderer, base });
 
   const assetBase = base.replace(/\/data\/?$/, '/').replace(/\/?$/, '/');
@@ -496,11 +498,12 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
         registerClearZones(clearZones);
         clearGenericBoxes(scene, clearZones, THREE.Matrix4);
       }
-      refresh();
+      if (v10Unlocked) refresh();
     })
     .catch((e) => console.warn('[v10estates] pack fetch', e));
 
   async function ensureLoaded(px, pz) {
+    v10Unlocked = true;
     await packPromise;
     if (disposed) return;
     const fx = Number.isFinite(px) ? px : pos.x;
@@ -515,6 +518,10 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
 
   function update(dt, night = 0) {
     if (disposed) return;
+    if (!v10Unlocked && Math.hypot(pos?.x || 0, pos?.z || 0) >= 60) {
+      v10Unlocked = true;
+      if (pack) refresh(pos.x, pos.z, coldOpt ? 2 : Infinity);
+    }
     const n = Math.max(0, Math.min(1, Number.isFinite(night) ? night : 0));
     const em = n > 0.01 ? Math.min(NIGHT_EMISSIVE_MAX, Math.pow(n, 0.65) * 2.5) : 0.0;
     for (const mat of kitMats.values()) mat.emissiveIntensity = em;
@@ -535,7 +542,7 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
         }
       }
     }
-    if (!pack) return;
+    if (!pack || !v10Unlocked) return;
     timer += dt;
     if (timer >= (MAP_FIX ? 0.55 : 0.9)) {
       timer = 0;

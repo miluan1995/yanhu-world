@@ -72,75 +72,103 @@ function softenCrownNormals(geo, blend = 0.55) {
   return geo;
 }
 
-/** Preload MIT ProcThreeTree v2.20.0 pilot species GLBs (chuiliu / yinxing). Safe no-op when ?ptt=0. */
+const CORE_PTT_KEYS = ['guohuai', 'fatong'];
+const DEFERRED_PTT_KEYS = ['baila', 'nvzhen', 'yinxing', 'chuiliu', 'xuesong'];
+
+/** Preload MIT ProcThreeTree v2.20.0 pilot species GLBs. Defers non-core 5 species at default spawn (coldOpt). */
 export function preloadPttSpecies(base = '') {
   if (!PTT_ON || typeof fetch !== 'function') return Promise.resolve(_pttAssets);
   if (_pttPromise) return _pttPromise;
   const pfx = base && !base.endsWith('/') ? base + '/' : (base || '');
-  _pttPromise = Promise.resolve(MeshoptDecoder.ready).then(() => {
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    return Promise.all(Object.entries(PTT_SPECIES).map(([sp, rel]) =>
-      loadGLBCached(loader, pfx + rel, { cache: false, retries: 2 }).then((gltf) => {
-        try {
-          gltf.scene.updateMatrixWorld(true);
-          let trunkGeo = null, crownGeo = null, trunkMat = null, leafMat = null;
-          gltf.scene.traverse((o) => {
-            if (!o.isMesh || !o.geometry) return;
-            const nm = (o.name || o.parent?.name || '').toLowerCase();
-            const m = Array.isArray(o.material) ? o.material[0] : o.material;
-            const isLeaf = nm.includes('crown') || nm.includes('leaf') || m?.alphaTest > 0 || /leaf/i.test(m?.name || '');
-            const g = o.geometry.clone();
-            for (const attrName of ['position', 'normal', 'uv']) {
-              const srcA = g.attributes[attrName];
-              if (!srcA) continue;
-              if (srcA.isInterleavedBufferAttribute || srcA.normalized || !(srcA.array instanceof Float32Array)) {
-                const itemSize = srcA.itemSize, out = new Float32Array(srcA.count * itemSize);
-                for (let i = 0; i < srcA.count; i++) for (let c = 0; c < itemSize; c++) {
-                  out[i * itemSize + c] = c === 0 ? srcA.getX(i) : c === 1 ? srcA.getY(i) : c === 2 ? srcA.getZ(i) : srcA.getW(i);
-                }
-                g.setAttribute(attrName, new THREE.BufferAttribute(out, itemSize));
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+
+  const loadOnePtt = (sp) => {
+    const rel = PTT_SPECIES[sp];
+    if (!rel || _pttAssets.has(sp)) return Promise.resolve();
+    return loadGLBCached(loader, pfx + rel, { cache: false, retries: 2 }).then((gltf) => {
+      try {
+        gltf.scene.updateMatrixWorld(true);
+        let trunkGeo = null, crownGeo = null, trunkMat = null, leafMat = null;
+        gltf.scene.traverse((o) => {
+          if (!o.isMesh || !o.geometry) return;
+          const nm = (o.name || o.parent?.name || '').toLowerCase();
+          const m = Array.isArray(o.material) ? o.material[0] : o.material;
+          const isLeaf = nm.includes('crown') || nm.includes('leaf') || m?.alphaTest > 0 || /leaf/i.test(m?.name || '');
+          const g = o.geometry.clone();
+          for (const attrName of ['position', 'normal', 'uv']) {
+            const srcA = g.attributes[attrName];
+            if (!srcA) continue;
+            if (srcA.isInterleavedBufferAttribute || srcA.normalized || !(srcA.array instanceof Float32Array)) {
+              const itemSize = srcA.itemSize, out = new Float32Array(srcA.count * itemSize);
+              for (let i = 0; i < srcA.count; i++) for (let c = 0; c < itemSize; c++) {
+                out[i * itemSize + c] = c === 0 ? srcA.getX(i) : c === 1 ? srcA.getY(i) : c === 2 ? srcA.getZ(i) : srcA.getW(i);
               }
-            }
-            g.applyMatrix4(o.matrixWorld);
-            g.computeBoundingBox();
-            g.computeBoundingSphere();
-            if (isLeaf && !crownGeo) {
-              crownGeo = softenCrownNormals(g, 0.45);
-              leafMat = m.clone();
-              leafMat.alphaTest = LEAF_AT || 0.42;
-              leafMat.transparent = false;
-              leafMat.depthWrite = true;
-              leafMat.side = THREE.DoubleSide;
-              leafMat.roughness = 0.80;
-              leafMat.metalness = 0.0;
-            } else if (!trunkGeo) {
-              trunkGeo = g;
-              trunkMat = m.clone();
-              trunkMat.roughness = 0.90;
-              trunkMat.metalness = 0.0;
-            }
-          });
-          if (trunkGeo && crownGeo && trunkMat && leafMat) {
-            const box = trunkGeo.boundingBox.clone().union(crownGeo.boundingBox);
-            const H = box.max.y - box.min.y;
-            if (Number.isFinite(H) && H >= 2 && H <= 25) {
-              trunkGeo.userData.shared = true;
-              crownGeo.userData.shared = true;
-              _pttAssets.set(sp, { trunkGeo, crownGeo, trunkMat, leafMat });
-              if (!V2_STATS.ptt.loaded.includes(sp)) V2_STATS.ptt.loaded.push(sp);
-            } else {
-              console.warn('veg2 ptt rejected bad bounds:', sp, H);
+              g.setAttribute(attrName, new THREE.BufferAttribute(out, itemSize));
             }
           }
-        } catch (err) {
-          console.warn('veg2 ptt parse failed:', sp, err);
+          g.applyMatrix4(o.matrixWorld);
+          g.computeBoundingBox();
+          g.computeBoundingSphere();
+          if (isLeaf && !crownGeo) {
+            crownGeo = softenCrownNormals(g, 0.45);
+            leafMat = m.clone();
+            leafMat.alphaTest = LEAF_AT || 0.42;
+            leafMat.transparent = false;
+            leafMat.depthWrite = true;
+            leafMat.side = THREE.DoubleSide;
+            leafMat.roughness = 0.80;
+            leafMat.metalness = 0.0;
+          } else if (!trunkGeo) {
+            trunkGeo = g;
+            trunkMat = m.clone();
+            trunkMat.roughness = 0.90;
+            trunkMat.metalness = 0.0;
+          }
+        });
+        if (trunkGeo && crownGeo && trunkMat && leafMat) {
+          const box = trunkGeo.boundingBox.clone().union(crownGeo.boundingBox);
+          const H = box.max.y - box.min.y;
+          if (Number.isFinite(H) && H >= 2 && H <= 25) {
+            trunkGeo.userData.shared = true;
+            crownGeo.userData.shared = true;
+            _pttAssets.set(sp, { trunkGeo, crownGeo, trunkMat, leafMat });
+            if (!V2_STATS.ptt.loaded.includes(sp)) V2_STATS.ptt.loaded.push(sp);
+          } else {
+            console.warn('veg2 ptt rejected bad bounds:', sp, H);
+          }
         }
-      }).catch((err) => {
-        console.warn('veg2 ptt load failed:', sp, err);
-      })
-    ));
-  }).then(() => _pttAssets);
+      } catch (err) {
+        console.warn('veg2 ptt parse failed:', sp, err);
+      }
+    }).catch((err) => {
+      console.warn('veg2 ptt load failed:', sp, err);
+    });
+  };
+
+  let deferredStarted = false;
+  const loadDeferredPtt = () => {
+    if (deferredStarted) return;
+    deferredStarted = true;
+    Promise.resolve(MeshoptDecoder.ready).then(() => Promise.all(DEFERRED_PTT_KEYS.map(loadOnePtt)));
+  };
+  if (typeof window !== 'undefined') window.__yhUnlockPtt = loadDeferredPtt;
+
+  const isDefaultSpawn = Q.get('coldopt') !== '0' && !Q.get('spot') && !Q.get('shot');
+  const eagerKeys = isDefaultSpawn ? CORE_PTT_KEYS : Object.keys(PTT_SPECIES);
+  _pttPromise = Promise.resolve(MeshoptDecoder.ready).then(() => Promise.all(eagerKeys.map(loadOnePtt))).then(() => {
+    if (isDefaultSpawn && typeof window !== 'undefined' && typeof setInterval !== 'undefined') {
+      const iv = setInterval(() => {
+        if (deferredStarted) { clearInterval(iv); return; }
+        const p = window.__yhCam?.position || window.__yhPos;
+        if (p && Math.hypot(p.x || 0, p.z || 0) >= 60) {
+          clearInterval(iv);
+          loadDeferredPtt();
+        }
+      }, 800);
+    }
+    return _pttAssets;
+  });
   return _pttPromise;
 }
 
