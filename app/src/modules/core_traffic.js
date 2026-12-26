@@ -182,9 +182,9 @@ export async function initCoreTraffic(scene, {
   const cleanBase = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [sedanGltf, taxiGltf, busGltf] = await Promise.all([
-    loadGLBCached(loader, cleanBase + 'models/veh/veh_sedan_family.glb', { cache: false, retries: 2 }).catch(() => null),
-    loadGLBCached(loader, cleanBase + 'models/vehicles/veh_taxi_qinev_b_grade.glb', { cache: false, retries: 2 }).catch(() => null),
-    loadGLBCached(loader, cleanBase + 'models/vehicles/veh_bus_dayun_b_grade.glb', { cache: false, retries: 2 }).catch(() => null),
+    loadGLBCached(loader, cleanBase + 'models/veh/veh_sedan_family.glb', { cache: true, retries: 2 }).catch(() => null),
+    loadGLBCached(loader, cleanBase + 'models/vehicles/veh_taxi_qinev_b_grade.glb', { cache: true, retries: 2 }).catch(() => null),
+    loadGLBCached(loader, cleanBase + 'models/vehicles/veh_bus_dayun_b_grade.glb', { cache: true, retries: 2 }).catch(() => null),
   ]);
 
   const junctions = extractSignalJunctions(masterPlanPack);

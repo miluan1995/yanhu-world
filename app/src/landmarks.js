@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { buildTower } from './tower.js';
+import { pbr } from './materials.js';
 import { ageMasonry } from './aging.js';
 import { appendShaderKey } from './core/shader_key.js';
 import { loadGLBCached } from './core/json_cache.js';
@@ -160,7 +161,7 @@ function gulouNight(root) {
   };
 }
 
-export async function buildLandmarks(scene, list, renderer, camera = null) {
+export async function buildLandmarks(scene, list, renderer, camera = null, heightAt = null) {
   const col = [];
   const useGulouGLB = useGLB && new URLSearchParams(location.search).get('gulouglb') !== '0';
   gltfLoader(renderer);
@@ -194,10 +195,180 @@ export async function buildLandmarks(scene, list, renderer, camera = null) {
           L.setNight = gulouNight(root);
           const baseNight = L.setNight;
           let lanternMat = null;
+          let shopWinMat = null;
           if (_QLM.get('mapfix') !== '0') {
             const sg = new THREE.Group();
             sg.name = 'gulou_streetscape';
             sg.position.set(L.x, L.y, L.z);
+            const gOff = (ox, oz) => {
+              if (typeof heightAt === 'function') {
+                const gy = heightAt(L.x + ox, L.z + oz);
+                if (Number.isFinite(gy)) return gy - L.y;
+              }
+              return 0;
+            };
+            const tilePlaneUV = (geo, w, d, tileM) => {
+              const uv = geo.attributes.uv;
+              for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w / tileM), uv.getY(i) * (d / tileM));
+              uv.needsUpdate = true;
+              return geo;
+            };
+            const drapePlane = (w, d, sx, sz, cx, cz, lift, tileM) => {
+              const g = tilePlaneUV(new THREE.PlaneGeometry(w, d, sx, sz), w, d, tileM);
+              g.rotateX(-Math.PI / 2);
+              const pos = g.attributes.position;
+              for (let i = 0; i < pos.count; i++) {
+                const ox = pos.getX(i) + cx, oz = pos.getZ(i) + cz;
+                pos.setXYZ(i, ox, gOff(ox, oz) + lift, oz);
+              }
+              g.computeVertexNormals();
+              return g;
+            };
+
+            // 1. Terrain-draped Bluestone Plaza Apron (50 m E-W x 56 m N-S, ox in [-23, 27], oz in [-26, 30])
+            const plazaMat = ageMasonry(pbr('large_grey_tiles', 2.4, { color: 0xc8c6c0, roughness: 0.88 }), { kind: 'paving', groundY: L.y + 0.08 });
+            plazaMat.userData.wetKind = 'paving';
+            plazaMat.polygonOffset = true; plazaMat.polygonOffsetFactor = -1; plazaMat.polygonOffsetUnits = -1;
+            const plaza = new THREE.Mesh(drapePlane(50, 56, 20, 22, 2, 2, 0.08, 2.4), plazaMat);
+            plaza.receiveShadow = true;
+            plaza.renderOrder = 0;
+            plaza.name = 'gulou_plaza_apron';
+            sg.add(plaza);
+
+            const curbMat = ageMasonry(new THREE.MeshStandardMaterial({ color: 0x8f8c85, roughness: 0.88, metalness: 0 }), { kind: 'kerb', groundY: L.y });
+            const darkGraniteMat = ageMasonry(pbr('large_grey_tiles', 2.0, { color: 0x82807a, roughness: 0.84 }), { kind: 'paving', groundY: L.y + 0.11 });
+            darkGraniteMat.userData.wetKind = 'paving';
+            darkGraniteMat.polygonOffset = true; darkGraniteMat.polygonOffsetFactor = -1; darkGraniteMat.polygonOffsetUnits = -2;
+
+            // Central ceremonial stone runner draped cleanly along terrain (south spawn straight through arch)
+            const runner = new THREE.Mesh(drapePlane(8.5, 54, 6, 22, 0, 3, 0.105, 2.0), darkGraniteMat);
+            runner.receiveShadow = true;
+            runner.renderOrder = 0;
+            runner.name = 'gulou_stone_runner';
+            sg.add(runner);
+
+            const mkBox = (w, h, d, x, y, z, mat, cast = false) => {
+              const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+              m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; return m;
+            };
+            // Outer granite curb posts along E/N/W perimeter draped to terrain
+            for (let ox = -23; ox <= 27; ox += 5) {
+              const gy = gOff(ox, -26.0);
+              sg.add(mkBox(5.2, 0.34, 0.45, ox, gy + 0.10, -26.0, curbMat));
+            }
+            for (const ex of [-23.0, 27.0]) {
+              for (let oz = -24; oz <= 28; oz += 4) {
+                const gy = gOff(ex, oz);
+                sg.add(mkBox(0.45, 0.34, 4.2, ex, gy + 0.10, oz, curbMat));
+              }
+            }
+
+            // 2-step granite plinth collar split cleanly on N/S archways (keep central x in [-3.2, 3.2] flat)
+            for (const sx of [-1, 1]) {
+              const py = gOff(sx * 6.0, 0);
+              sg.add(
+                mkBox(6.0, 0.32, 18.4, sx * 6.2, py + 0.04, 0, curbMat, true),
+                mkBox(5.0, 0.24, 16.4, sx * 5.7, py + 0.22, 0, curbMat, true),
+              );
+            }
+
+            // 2. Tree-pit granite curbs, raised boxwood planters, and cedar/granite benches (each snapped to exact terrain)
+            const soilMat = new THREE.MeshStandardMaterial({ color: 0x3f372d, roughness: 0.98 });
+            const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x455a33, roughness: 0.92 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x7b5233, roughness: 0.84 });
+            const treePts = [];
+            for (const [tx, tz, sc] of [[-14.5, -13, 1.05], [14.5, -13, 1.02], [-14.5, 0, 0.98], [14.5, 0, 1.04], [-14.5, 13, 1.06], [14.5, 13, 1.0]]) {
+              const gy = gOff(tx, tz) + 0.08;
+              sg.add(
+                mkBox(2.2, 0.42, 0.22, tx, gy + 0.07, tz - 1.0, curbMat, true),
+                mkBox(2.2, 0.42, 0.22, tx, gy + 0.07, tz + 1.0, curbMat, true),
+                mkBox(0.22, 0.42, 1.8, tx - 1.0, gy + 0.07, tz, curbMat, true),
+                mkBox(0.22, 0.42, 1.8, tx + 1.0, gy + 0.07, tz, curbMat, true),
+                mkBox(1.85, 0.28, 1.85, tx, gy + 0.01, tz, soilMat),
+              );
+              treePts.push([tx, gy + 0.05, tz, sc]);
+            }
+            for (const [px, pz] of [[-15.5, -19], [15.5, -19], [-15.5, 19], [15.5, 19]]) {
+              const gy = gOff(px, pz) + 0.08;
+              sg.add(
+                mkBox(4.8, 0.56, 2.4, px, gy + 0.14, pz, curbMat, true),
+                mkBox(4.2, 0.56, 1.8, px, gy + 0.56, pz, hedgeMat, true),
+              );
+            }
+            for (const [bx, bz] of [[-9.5, 16], [9.5, 16], [-9.5, 23], [9.5, 23]]) {
+              const gy = gOff(bx, bz) + 0.08;
+              sg.add(
+                mkBox(0.55, 0.08, 2.1, bx, gy + 0.46, bz, woodMat, true),
+                mkBox(0.48, 0.56, 0.18, bx, gy + 0.18, bz - 0.72, curbMat, true),
+                mkBox(0.48, 0.56, 0.18, bx, gy + 0.18, bz + 0.72, curbMat, true),
+              );
+            }
+
+            // 3. West-edge carved stone bollards separating plaza from 解放路 (keeps traffic visible)
+            for (let bz = -22; bz <= 26; bz += 6) {
+              const gy = gOff(-22.2, bz) + 0.08;
+              const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 1.04, 8), curbMat);
+              post.position.set(-22.2, gy + 0.42, bz);
+              post.castShadow = post.receiveShadow = true;
+              const cap = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), curbMat);
+              cap.position.set(-22.2, gy + 0.96, bz);
+              sg.add(post, cap);
+            }
+
+            // 4. Traditional grey-brick & vermilion-column colonnade framing (East flank & N-E / N-W corners)
+            const brickMat = ageMasonry(new THREE.MeshStandardMaterial({ color: 0x6f706e, roughness: 0.9 }), { kind: 'brick', groundY: L.y });
+            const roofTileMat = pbr('large_grey_tiles', 1.6, { color: 0x45494e, roughness: 0.82 });
+            const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x2d2f33, roughness: 0.82 });
+            const pillarMat = new THREE.MeshStandardMaterial({ color: 0x7e251c, roughness: 0.7 });
+            shopWinMat = new THREE.MeshStandardMaterial({
+              color: 0xa47949,
+              emissive: new THREE.Color(0xffb454),
+              emissiveIntensity: 0,
+              roughness: 0.42,
+            });
+            const buildColonnadeWing = (cx, cz, len, depth, rotY) => {
+              const wg = new THREE.Group();
+              const gy = gOff(cx, cz) + 0.08;
+              wg.position.set(cx, gy, cz);
+              wg.rotation.y = rotY;
+              const wallFrontX = 0.6 - (depth - 1.2) * 0.5;
+              // Base stone plinth (extends down 0.5m into slope so zero floating gap) & grey-brick rear/side walls
+              wg.add(
+                mkBox(depth + 0.8, 0.78, len + 0.6, 0, -0.11, 0, curbMat, true),
+                mkBox(depth - 1.2, 3.6, len, 0.6, 2.08, 0, brickMat, true),
+                mkBox(depth + 0.3, 0.34, len + 0.3, 0, 3.72, 0, pillarMat, true),
+              );
+              const nBays = Math.max(2, Math.round(len / 4.0));
+              for (let i = 0; i <= nBays; i++) {
+                const lz = -len * 0.5 + (len * i) / nBays;
+                const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 3.55, 8), pillarMat);
+                col.position.set(-depth * 0.5 + 0.28, 1.95, lz);
+                col.castShadow = col.receiveShadow = true;
+                wg.add(col);
+                if (i < nBays) {
+                  const mz = -len * 0.5 + (len * (i + 0.5)) / nBays;
+                  wg.add(mkBox(0.12, 1.95, len / nBays - 0.9, wallFrontX - 0.06, 2.08, mz, shopWinMat));
+                }
+              }
+              const slopeLen = Math.hypot(depth * 0.5 + 1.05, 1.72);
+              const slopeAng = Math.atan2(1.72, depth * 0.5 + 1.05);
+              for (const sd of [-1, 1]) {
+                const rfGeo = tilePlaneUV(new THREE.BoxGeometry(slopeLen, 0.18, len + 1.4), slopeLen, len + 1.4, 1.6);
+                const rf = new THREE.Mesh(rfGeo, roofTileMat);
+                rf.position.set(sd * (depth * 0.25 + 0.22), 4.65, 0);
+                rf.rotation.z = -sd * slopeAng;
+                rf.castShadow = rf.receiveShadow = true;
+                wg.add(rf);
+              }
+              wg.add(mkBox(0.32, 0.34, len + 1.4, 0, 5.52, 0, ridgeMat, true));
+              sg.add(wg);
+            };
+            buildColonnadeWing(24.2, -10.5, 17.5, 5.6, 0);
+            buildColonnadeWing(24.2, 10.5, 17.5, 5.6, 0);
+            buildColonnadeWing(-15.5, -23.0, 13.0, 5.2, Math.PI / 2);
+            buildColonnadeWing(15.5, -23.0, 13.0, 5.2, Math.PI / 2);
+
+            // 5. Palace lantern posts (4 tower corners + 4 south approach lamps, pools snapped to plaza surface!)
             const postMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.48, metalness: 0.65 });
             lanternMat = new THREE.MeshStandardMaterial({
               color: 0xc82b24,
@@ -205,21 +376,23 @@ export async function buildLandmarks(scene, list, renderer, camera = null) {
               emissiveIntensity: 0,
               roughness: 0.35,
             });
-            for (const [ox, oz] of [[-11.5, -10.5], [11.5, -10.5], [-11.5, 10.5], [11.5, 10.5]]) {
+            const lampPts = [
+              [-11.5, -10.5], [11.5, -10.5], [-11.5, 10.5], [11.5, 10.5],
+              [-10.5, 19.0], [10.5, 19.0], [-10.5, 26.5], [10.5, 26.5],
+            ];
+            for (const [ox, oz] of lampPts) {
+              const gy = gOff(ox, oz) + 0.08;
               const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.6, 8), postMat);
-              post.position.set(ox, 1.8, oz);
+              post.position.set(ox, gy + 1.8, oz);
               post.castShadow = post.receiveShadow = true;
               const arm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.08), postMat);
-              arm.position.set(ox + (ox < 0 ? 0.3 : -0.3), 3.48, oz);
+              arm.position.set(ox + (ox < 0 ? 0.3 : -0.3), gy + 3.48, oz);
               const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.46, 10), lanternMat);
-              lantern.position.set(ox + (ox < 0 ? 0.56 : -0.56), 3.16, oz);
+              lantern.position.set(ox + (ox < 0 ? 0.56 : -0.56), gy + 3.16, oz);
               sg.add(post, arm, lantern);
-              addLampPool(L.x + ox, L.y, L.z + oz, 0, { reach: 0, h: 4.5, k: 1.5, warm: true });
+              addLampPool(L.x + ox, L.y + gy + 0.03, L.z + oz, 0, { reach: 0, h: 4.5, k: 1.5, warm: true });
             }
-            const gTrees = createClusteredTreeGroup(
-              [[-14.5, 0, -13, 1.05], [14.5, 0, -13, 1.02], [-14.5, 0, 0, 0.98], [14.5, 0, 0, 1.04], [-14.5, 0, 13, 1.06], [14.5, 0, 13, 1.0]],
-              { name: 'gulou_trees', seed: 912, noAO: false, receiveShadow: true }
-            );
+            const gTrees = createClusteredTreeGroup(treePts, { name: 'gulou_trees', seed: 912, noAO: false, receiveShadow: true });
             if (gTrees) sg.add(gTrees);
             scene.add(sg);
             if (window.__yhRegister) window.__yhRegister(sg);
@@ -227,6 +400,7 @@ export async function buildLandmarks(scene, list, renderer, camera = null) {
           L.setNight = (n, k = 1) => {
             baseNight(n, k);
             if (lanternMat) lanternMat.emissiveIntensity = 1.65 * n * k;
+            if (shopWinMat) shopWinMat.emissiveIntensity = 0.85 * n * k;
           };
         });
       };

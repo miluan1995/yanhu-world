@@ -106,6 +106,12 @@ const MAIN_MF1 = `
     float g4Dapple = mix(0.76, 1.18, nM1 * 0.55 + nM2 * 0.30 + nM3 * 0.15);
     vec3 cP = pav * g4PavTint * (0.94 + 0.18 * (nM2 - 0.5) + 0.14 * (g4n(P / 23.0) - 0.5) + 0.08 * (nB - 0.5) * fB);
     vec3 cT = mix(g4TurfA, g4TurfB, nM1 * 0.5 + nM2 * 0.5) * g4Dapple * (1.0 + 0.16 * (nB - 0.5) * fB + 0.20 * (nC - 0.5) * fC);
+    // Soft organic urban parcel variation (replaces uniform flat beige without sharp artificial grid cuts)
+    float uPatch = g4n(P / 26.0 + 7.3) * 0.6 + g4n(P / 58.0 + 19.1) * 0.4;
+    float uSlate = smoothstep(0.62, 0.78, uPatch);
+    float uMoss = smoothstep(0.64, 0.80, g4n(P / 31.0 + 41.7) * 0.65 + nM1 * 0.35);
+    cP = mix(cP, cP * vec3(0.74, 0.76, 0.79), uSlate * 0.68);
+    cP = mix(cP, cT * 0.88, uMoss * (1.0 - uSlate * 0.7) * 0.48);
     vec3 cS = mix(g4SoilA, g4SoilB, nM1 * 0.45 + nM3 * 0.55) * (0.92 + 0.22 * nM2 + 0.16 * (nB - 0.5) * fB + 0.20 * (nC - 0.5) * fC);
     diffuseColor.rgb = diffuseColor.rgb * gl + cP * gw.r + cT * gw.g + cS * gw.b;
   } }

@@ -1,0 +1,395 @@
+// modules/urban_lot_infill.js — 3D infill for bare urban block interiors in N0 (?lotinfill=0 off).
+// Pure MIT runtime module: 0 new binary files, 0 dynamic lights, merged static materials + single instanced tree group.
+// Generates surface parking courts (A), pocket courtyard gardens (B), and walled compound courtyards (C)
+// strictly inside urban gaps between buildings and clear of roads, landmark plazas, and V10 estates.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createClusteredTreeGroup } from './vegetation.js';
+import { pointInPoly2D } from '../core/v10_hull.js';
+
+export const DEFAULT_EXCLUDE_ZONES = [
+  { id: 'zhonglou', x: 0, z: 0, r: 105 },
+  { id: 'gulou', x: 320, z: -68, r: 62 },
+  { id: 'nanfeng', x: 650, z: -1425, r: 155 },
+  { id: 'station', x: -545, z: -1260, r: 125 },
+  { id: 'peoplespark', x: -669, z: -302, r: 85 },
+  { id: 'temple', x: 782, z: 848, r: 130 },
+];
+
+const LOT_BOUNDS = { x0: -760, x1: 2150, z0: -1950, z1: 700 };
+const GRID_STEP = 28;
+const CELL_SIZE = 32;
+const CLEAR_PAD = 4.5;
+
+function detHash(a, b) {
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) | 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function pointToSegDist2(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az;
+  const L2 = dx * dx + dz * dz;
+  if (L2 < 1e-6) return (px - ax) * (px - ax) + (pz - az) * (pz - az);
+  let t = ((px - ax) * dx + (pz - az) * dz) / L2;
+  if (t < 0) t = 0; else if (t > 1) t = 1;
+  const ex = ax + t * dx - px, ez = az + t * dz - pz;
+  return ex * ex + ez * ez;
+}
+
+function minDistToPolyEdge(px, pz, poly) {
+  let best2 = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const d2 = pointToSegDist2(px, pz, poly[j][0], poly[j][1], poly[i][0], poly[i][1]);
+    if (d2 < best2) best2 = d2;
+  }
+  return Math.sqrt(best2);
+}
+
+function buildSpatialIndex(buildings, roads) {
+  const bGrid = new Map();
+  const rGrid = new Map();
+  const push = (map, gx, gz, val) => {
+    const k = gx + ',' + gz;
+    let arr = map.get(k);
+    if (!arr) { arr = []; map.set(k, arr); }
+    arr.push(val);
+  };
+
+  for (const b of buildings || []) {
+    const p = b.p;
+    if (!p || p.length < 3) continue;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < p.length; i++) {
+      const x = p[i][0], z = p[i][1];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    const rec = { p, minX: minX - CLEAR_PAD, maxX: maxX + CLEAR_PAD, minZ: minZ - CLEAR_PAD, maxZ: maxZ + CLEAR_PAD };
+    const gx0 = Math.floor(rec.minX / CELL_SIZE), gx1 = Math.floor(rec.maxX / CELL_SIZE);
+    const gz0 = Math.floor(rec.minZ / CELL_SIZE), gz1 = Math.floor(rec.maxZ / CELL_SIZE);
+    for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) push(bGrid, gx, gz, rec);
+  }
+
+  for (const r of roads || []) {
+    const p = r.p;
+    if (!p || p.length < 2) continue;
+    const hw = (r.pw ?? r.w ?? 8) * 0.5 + (r.sw ?? 4) + CLEAR_PAD;
+    for (let i = 1; i < p.length; i++) {
+      const [ax, az] = p[i - 1], [bx, bz] = p[i];
+      const seg = { ax, az, bx, bz, hw, hw2: hw * hw, yaw: Math.atan2(-(bz - az), bx - ax) };
+      const gx0 = Math.floor((Math.min(ax, bx) - hw) / CELL_SIZE), gx1 = Math.floor((Math.max(ax, bx) + hw) / CELL_SIZE);
+      const gz0 = Math.floor((Math.min(az, bz) - hw) / CELL_SIZE), gz1 = Math.floor((Math.max(az, bz) + hw) / CELL_SIZE);
+      for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) push(rGrid, gx, gz, seg);
+    }
+  }
+  return { bGrid, rGrid };
+}
+
+function hitRoad(rGrid, x, z) {
+  const arr = rGrid.get(Math.floor(x / CELL_SIZE) + ',' + Math.floor(z / CELL_SIZE));
+  if (!arr) return false;
+  for (let i = 0; i < arr.length; i++) {
+    const s = arr[i];
+    if (pointToSegDist2(x, z, s.ax, s.az, s.bx, s.bz) < s.hw2) return true;
+  }
+  return false;
+}
+
+function hitBuilding(bGrid, x, z) {
+  const arr = bGrid.get(Math.floor(x / CELL_SIZE) + ',' + Math.floor(z / CELL_SIZE));
+  if (!arr) return false;
+  for (let i = 0; i < arr.length; i++) {
+    const b = arr[i];
+    if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) continue;
+    if (pointInPoly2D(x, z, b.p)) return true;
+    if (minDistToPolyEdge(x, z, b.p) < CLEAR_PAD) return true;
+  }
+  return false;
+}
+
+function nearestBuildingDist(bGrid, x, z) {
+  const cx = Math.floor(x / CELL_SIZE), cz = Math.floor(z / CELL_SIZE);
+  let best = Infinity;
+  const seen = new Set();
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+    const arr = bGrid.get((cx + dx) + ',' + (cz + dz));
+    if (!arr) continue;
+    for (let i = 0; i < arr.length; i++) {
+      const b = arr[i];
+      if (seen.has(b)) continue;
+      seen.add(b);
+      if (pointInPoly2D(x, z, b.p)) return 0;
+      const d = minDistToPolyEdge(x, z, b.p);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
+function nearestRoadYaw(rGrid, x, z) {
+  const cx = Math.floor(x / CELL_SIZE), cz = Math.floor(z / CELL_SIZE);
+  let best2 = 75 * 75, yaw = 0;
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+    const arr = rGrid.get((cx + dx) + ',' + (cz + dz));
+    if (!arr) continue;
+    for (let i = 0; i < arr.length; i++) {
+      const s = arr[i];
+      const d2 = pointToSegDist2(x, z, s.ax, s.az, s.bx, s.bz);
+      if (d2 < best2) { best2 = d2; yaw = s.yaw; }
+    }
+  }
+  return yaw;
+}
+
+function prepHulls(v10Hulls) {
+  const out = [];
+  for (const h of v10Hulls || []) {
+    const poly = Array.isArray(h) ? h : h?.hull || h?.poly || h?.polygon;
+    if (!poly || poly.length < 3) continue;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const [x, z] of poly) {
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    out.push({ poly, minX: minX - 4, maxX: maxX + 4, minZ: minZ - 4, maxZ: maxZ + 4 });
+  }
+  return out;
+}
+
+function hitHull(hulls, x, z) {
+  for (let i = 0; i < hulls.length; i++) {
+    const h = hulls[i];
+    if (x < h.minX || x > h.maxX || z < h.minZ || z > h.maxZ) continue;
+    if (pointInPoly2D(x, z, h.poly)) return true;
+  }
+  return false;
+}
+
+function hitExclude(zones, x, z) {
+  for (let i = 0; i < zones.length; i++) {
+    const e = zones[i];
+    const dx = x - e.x, dz = z - e.z;
+    if (dx * dx + dz * dz < e.r * e.r) return true;
+  }
+  return false;
+}
+
+/** Pure selector exported for Node unit tests. */
+export function selectUrbanLots({
+  buildings = [],
+  roads = [],
+  heightAt = () => 0,
+  excludeZones = DEFAULT_EXCLUDE_ZONES,
+  v10Hulls = [],
+  bounds = LOT_BOUNDS,
+  maxLots = 220,
+  minBldgDist = 5.5,
+  maxBldgDist = 52,
+  gridStep = GRID_STEP,
+} = {}) {
+  const { bGrid, rGrid } = buildSpatialIndex(buildings, roads);
+  const hulls = prepHulls(v10Hulls);
+  const candidates = [];
+  const halfW = 7.5, halfD = 6.0;
+
+  let gi = 0;
+  for (let gx = bounds.x0; gx <= bounds.x1; gx += gridStep, gi++) {
+    let gj = 0;
+    for (let gz = bounds.z0; gz <= bounds.z1; gz += gridStep, gj++) {
+      const h1 = detHash(gi * 13 + 7, gj * 29 + 3);
+      const h2 = detHash(gi * 31 + 11, gj * 17 + 5);
+      const h3 = detHash(gi * 43 + 19, gj * 23 + 13);
+      const cx = gx + (h1 - 0.5) * 10;
+      const cz = gz + (h2 - 0.5) * 10;
+
+      if (hitExclude(excludeZones, cx, cz)) continue;
+      if (hitHull(hulls, cx, cz)) continue;
+
+      const bDist = nearestBuildingDist(bGrid, cx, cz);
+      if (bDist < minBldgDist || bDist > maxBldgDist) continue;
+
+      const yaw = nearestRoadYaw(rGrid, cx, cz);
+      const cos = Math.cos(yaw), sin = Math.sin(yaw);
+      const samplePts = [
+        [cx, cz],
+        [cx - halfW * cos - halfD * sin, cz + halfW * sin - halfD * cos],
+        [cx + halfW * cos - halfD * sin, cz - halfW * sin - halfD * cos],
+        [cx + halfW * cos + halfD * sin, cz - halfW * sin + halfD * cos],
+        [cx - halfW * cos + halfD * sin, cz + halfW * sin + halfD * cos],
+      ];
+
+      let blocked = false;
+      let yMin = Infinity, yMax = -Infinity;
+      for (let k = 0; k < 5; k++) {
+        const [px, pz] = samplePts[k];
+        if (hitExclude(excludeZones, px, pz) || hitHull(hulls, px, pz) || hitRoad(rGrid, px, pz) || hitBuilding(bGrid, px, pz)) {
+          blocked = true; break;
+        }
+        const y = heightAt(px, pz);
+        if (!Number.isFinite(y)) { blocked = true; break; }
+        if (y < yMin) yMin = y;
+        if (y > yMax) yMax = y;
+      }
+      if (blocked || (yMax - yMin) > 0.85) continue;
+
+      // Prioritize lots closer to the central urban spine (Zhonglou / Gulou / Hongqi / Nanfeng)
+      const prio = Math.min(
+        Math.hypot(cx - 0, cz - 0),
+        Math.hypot(cx - 320, cz + 68),
+        Math.hypot(cx - 545, cz + 556),
+        Math.hypot(cx - 650, cz + 1425)
+      );
+      const type = h3 < 0.40 ? 'A' : h3 < 0.75 ? 'B' : 'C';
+      candidates.push({ x: cx, z: cz, y: yMax + 0.05, yMin, yaw, type, prio, seed: Math.floor(h3 * 1e6) });
+    }
+  }
+
+  candidates.sort((a, b) => a.prio - b.prio);
+  return candidates.slice(0, maxLots);
+}
+
+function addBox(bucket, w, h, d, lx, ly, lz, lot) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Matrix4().compose(
+    new THREE.Vector3(
+      lot.x + lx * Math.cos(lot.yaw) + lz * Math.sin(lot.yaw),
+      lot.y + ly,
+      lot.z - lx * Math.sin(lot.yaw) + lz * Math.cos(lot.yaw)
+    ),
+    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), lot.yaw),
+    new THREE.Vector3(1, 1, 1)
+  );
+  g.applyMatrix4(m);
+  bucket.push(g);
+}
+
+function worldPt(lot, lx, lz) {
+  const c = Math.cos(lot.yaw), s = Math.sin(lot.yaw);
+  return [lot.x + lx * c + lz * s, lot.y, lot.z - lx * s + lz * c];
+}
+
+export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt, v10Hulls = [], lighting } = {}) {
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('lotinfill') === '0') {
+    return null;
+  }
+  const sampleH = typeof groundAt === 'function' ? groundAt : (heightAt || (() => 0));
+  const lots = selectUrbanLots({ buildings, roads, heightAt: sampleH, v10Hulls });
+  if (!lots.length) return null;
+
+  const asphaltG = [], stoneG = [], wallG = [], paintG = [], turfG = [], woodG = [];
+  const treePts = [];
+  const byType = { A: 0, B: 0, C: 0 };
+
+  for (const lot of lots) {
+    byType[lot.type]++;
+    if (lot.type === 'A') {
+      // Surface parking lot: asphalt slab with buried skirt, perimeter granite curb, 5 white bay lines, wheel stops, back wall, 2 shade trees
+      addBox(asphaltG, 15.0, 0.72, 11.0, 0, -0.32, 0, lot);
+      addBox(stoneG, 15.4, 0.44, 0.25, 0, -0.06, -5.6, lot);
+      addBox(stoneG, 0.25, 0.44, 11.2, -7.6, -0.06, 0, lot);
+      addBox(stoneG, 0.25, 0.44, 11.2, 7.6, -0.06, 0, lot);
+      for (let bx = -5.0; bx <= 5.0; bx += 2.5) {
+        addBox(paintG, 0.12, 0.02, 5.0, bx, 0.06, -2.5, lot);
+      }
+      for (let bx = -3.75; bx <= 3.75; bx += 2.5) {
+        addBox(stoneG, 1.5, 0.12, 0.16, bx, 0.10, -4.5, lot);
+      }
+      addBox(wallG, 15.2, 2.25, 0.28, 0, 0.625, -5.5, lot);
+      addBox(stoneG, 15.4, 0.14, 0.42, 0, 1.82, -5.5, lot);
+      for (const px of [-7.5, -2.5, 2.5, 7.5]) addBox(wallG, 0.45, 2.42, 0.45, px, 0.71, -5.5, lot);
+      const [t1x, t1y, t1z] = worldPt(lot, -6.2, 3.8);
+      const [t2x, t2y, t2z] = worldPt(lot, 6.2, 3.8);
+      treePts.push([t1x, t1y, t1z, 0.92], [t2x, t2y, t2z, 0.86]);
+    } else if (lot.type === 'B') {
+      // Pocket courtyard garden: granite slab with buried skirt, raised planter, olive turf bed, boxwood hedges, 2 benches, 2-3 trees
+      addBox(stoneG, 14.0, 0.72, 12.0, 0, -0.32, 0, lot);
+      addBox(stoneG, 8.8, 0.36, 0.32, 0, 0.20, -3.25, lot);
+      addBox(stoneG, 8.8, 0.36, 0.32, 0, 0.20, 3.25, lot);
+      addBox(stoneG, 0.32, 0.36, 6.2, -4.25, 0.20, 0, lot);
+      addBox(stoneG, 0.32, 0.36, 6.2, 4.25, 0.20, 0, lot);
+      addBox(turfG, 8.2, 0.32, 6.2, 0, 0.18, 0, lot);
+      // Low clipped boxwood hedge perimeter inside planter
+      addBox(turfG, 7.4, 0.62, 0.65, 0, 0.60, -2.55, lot);
+      addBox(turfG, 0.65, 0.62, 5.2, -3.5, 0.60, 0, lot);
+      addBox(turfG, 0.65, 0.62, 5.2, 3.5, 0.60, 0, lot);
+      // 2 cedar/granite benches
+      for (const bx of [-2.2, 2.2]) {
+        addBox(woodG, 1.8, 0.08, 0.52, bx, 0.48, 4.3, lot);
+        addBox(stoneG, 0.16, 0.44, 0.48, bx - 0.65, 0.22, 4.3, lot);
+        addBox(stoneG, 0.16, 0.44, 0.48, bx + 0.65, 0.22, 4.3, lot);
+      }
+      const [t1x, t1y, t1z] = worldPt(lot, -1.8, -0.5);
+      const [t2x, t2y, t2z] = worldPt(lot, 2.1, 0.4);
+      treePts.push([t1x, t1y + 0.30, t1z, 1.05], [t2x, t2y + 0.30, t2z, 0.92]);
+      if (lot.seed % 3 === 0) {
+        const [t3x, t3y, t3z] = worldPt(lot, 0.2, -1.5);
+        treePts.push([t3x, t3y + 0.30, t3z, 0.78]);
+      }
+    } else {
+      // Walled compound courtyard: granite slab with buried skirt, U-shaped brick wall with pilasters & coping, planting border, 1-2 trees
+      addBox(stoneG, 15.0, 0.72, 13.0, 0, -0.32, 0, lot);
+      addBox(wallG, 15.0, 2.35, 0.28, 0, 0.675, -6.35, lot);
+      addBox(wallG, 0.28, 2.35, 11.2, -7.35, 0.675, -0.75, lot);
+      addBox(wallG, 0.28, 2.35, 11.2, 7.35, 0.675, -0.75, lot);
+      addBox(stoneG, 15.2, 0.14, 0.42, 0, 1.92, -6.35, lot);
+      addBox(stoneG, 0.42, 0.14, 11.4, -7.35, 1.92, -0.75, lot);
+      addBox(stoneG, 0.42, 0.14, 11.4, 7.35, 1.92, -0.75, lot);
+      for (const px of [-7.35, -3.6, 0, 3.6, 7.35]) addBox(wallG, 0.48, 2.02, 0.48, px, 1.01, -6.35, lot);
+      for (const pz of [-2.0, 4.6]) {
+        addBox(wallG, 0.48, 2.02, 0.48, -7.35, 1.01, pz, lot);
+        addBox(wallG, 0.48, 2.02, 0.48, 7.35, 1.01, pz, lot);
+      }
+      addBox(turfG, 12.6, 0.22, 1.6, 0, 0.14, -5.2, lot);
+      const [t1x, t1y, t1z] = worldPt(lot, -4.4, -4.6);
+      treePts.push([t1x, t1y + 0.14, t1z, 0.96]);
+      if (lot.seed % 2 === 0) {
+        const [t2x, t2y, t2z] = worldPt(lot, 4.6, -4.5);
+        treePts.push([t2x, t2y + 0.14, t2z, 0.88]);
+      }
+    }
+  }
+
+  const root = new THREE.Group();
+  root.name = 'urban_lot_infill';
+
+  const addMerged = (list, mat, cast, order, name) => {
+    if (!list.length) return;
+    const merged = mergeGeometries(list, false);
+    list.forEach(g => g.dispose());
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.name = name;
+    mesh.castShadow = cast;
+    mesh.receiveShadow = true;
+    mesh.renderOrder = order;
+    root.add(mesh);
+  };
+
+  const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
+  const asphaltMat = po(new THREE.MeshStandardMaterial({ color: 0x3b3e42, roughness: 0.92, metalness: 0 }), -1);
+  asphaltMat.userData.wetKind = 'asphalt';
+  const stoneMat = po(new THREE.MeshStandardMaterial({ color: 0xb0aba1, roughness: 0.88, metalness: 0 }), -1);
+  stoneMat.userData.wetKind = 'paving';
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x9b958b, roughness: 0.92, metalness: 0 });
+  const paintMat = po(new THREE.MeshStandardMaterial({ color: 0xd8d8d4, roughness: 0.65, metalness: 0 }), -2);
+  const turfMat = new THREE.MeshStandardMaterial({ color: 0x4f643a, roughness: 0.96, metalness: 0 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x7b5638, roughness: 0.85, metalness: 0 });
+
+  addMerged(asphaltG, asphaltMat, false, 1, 'urban_lots_asphalt');
+  addMerged(stoneG, stoneMat, true, 1, 'urban_lots_stone');
+  addMerged(wallG, wallMat, true, 1, 'urban_lots_walls');
+  addMerged(paintG, paintMat, false, 2, 'urban_lots_paint');
+  addMerged(turfG, turfMat, false, 1, 'urban_lots_turf');
+  addMerged(woodG, woodMat, true, 1, 'urban_lots_wood');
+
+  if (treePts.length) {
+    const tGrp = createClusteredTreeGroup(treePts, { name: 'urban_lot_trees', seed: 733, noAO: false, receiveShadow: true });
+    if (tGrp) root.add(tGrp);
+  }
+
+  scene.add(root);
+  lighting?.register?.(root);
+  const stats = { count: lots.length, byType, trees: treePts.length };
+  if (typeof window !== 'undefined') window.__urbanLotInfill = stats;
+  return stats;
+}
