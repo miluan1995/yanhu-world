@@ -7,7 +7,9 @@
 // city-11 (v0.23): + OSM minor roads (unclassified / residential) north of lat 35.13 in the ribbon draw, + 3D-GloBFP footprints
 // north of lat 35.13 per far chunk, near only (bn/).
 import * as THREE from 'three';
-import { fetchJSONCached } from './core/json_cache.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { fetchJSONCached, loadGLBCached } from './core/json_cache.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader, uSuburbNight } from './core/suburb_materials.js';
 import { ageMasonry } from './aging.js';
@@ -16,6 +18,7 @@ import { buildSuburbTraffic } from './modules/suburb_traffic.js';
 import { addLampPool } from './modules/lightpool.js';
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
+const SDL_GLB = Q.get('sdlglb') !== '0' && MAP_FIX;
 const lin = (h) => new THREE.Color(h);
 class Acc {
   constructor() { this.p = []; this.c = []; }
@@ -332,7 +335,7 @@ export async function init(scene, { camera, base }) {
       acc.box(x, y(z0) + 2.9, z0, 12.6, 12.6, 0.6, mound);                                     // planted top
       acc.box(x, y(z0 - 20) - 0.3, z0 + 20, 12, 8, 6.5, wall, { h: 3.2, c: grey });            // 享厅 three bays 【估 12 × 8 m】 (south of the 陵)
       acc.box(x, y(z0 + 45) - 0.3, z0 + 45, 20, 10, 7.5, wall, { h: 3.8, c: grey });           // 过殿 five bays 【估】
-      acc.box(x, y(z0 + 75) - 0.5, z0 + 75, 22, 11, 10, wall, { h: 4.5, c: glaze });           // 山门 two storeys 【估】
+      if (!SDL_GLB) acc.box(x, y(z0 + 75) - 0.5, z0 + 75, 22, 11, 10, wall, { h: 4.5, c: glaze });           // 山门 two storeys 【估】
       acc.box(x - 28, y(z0) - 0.3, z0 + 2, 9, 7, 5.5, wall, { h: 2.8, c: grey }); acc.box(x + 28, y(z0) - 0.3, z0 + 2, 9, 7, 5.5, wall, { h: 2.8, c: grey });   // 关公祠 / 敤首祠 【估】
       const zc = z0 - 6.65 - 30 - 56, yc = y(zc);                                                // 皇城: south wall ~30 m north of the 陵, 112 m N–S
       acc.box(x, yc - 1, zc + 55.75, 49, 0.8, 7.9, wall); acc.box(x, yc - 1, zc - 55.75, 49, 0.8, 7.9, wall);   // walls 6.9 m (+1 m footing)
@@ -341,9 +344,11 @@ export async function init(scene, { camera, base }) {
       acc.box(x, yc - 0.3, zc + 38, 10, 8, 5, wall, { h: 3, c: grey });                         // 戏台 【估】
       acc.box(x, yc - 0.3, zc + 22, 14, 8, 5.5, wall, { h: 2.5, c: grey });                     // 卷棚 【估】
       acc.box(x, yc + 0.3, zc + 8, 16, 10, 6.5, wall, { h: 3.5, c: glaze });                    // 献殿 【估】
-      acc.box(x, yc + 1.0, zc - 14, 26, 18, 1.2, stone);                                       // 正殿 platform 【估】
-      acc.box(x, yc + 2.2, zc - 14, 21, 15, 7.5, wall, { h: 2.2, c: glaze, o: 2.4 });          // 正殿 lower eave (五间, 重檐歇山) 【估 21 × 15 m】
-      acc.box(x, yc + 11.9, zc - 14, 17, 11, 2.2, wall, { h: 4.6, c: glaze });                  // upper eave
+      if (!SDL_GLB) {
+        acc.box(x, yc + 1.0, zc - 14, 26, 18, 1.2, stone);                                       // 正殿 platform 【估】
+        acc.box(x, yc + 2.2, zc - 14, 21, 15, 7.5, wall, { h: 2.2, c: glaze, o: 2.4 });          // 正殿 lower eave (五间, 重檐歇山) 【估 21 × 15 m】
+        acc.box(x, yc + 11.9, zc - 14, 17, 11, 2.2, wall, { h: 4.6, c: glaze });                  // upper eave
+      }
       acc.box(x, yc - 0.3, zc - 42, 13, 8, 6, wall, { h: 3, c: grey });                         // 寝宫 三楹 【估】
       acc.box(x - 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey }); acc.box(x + 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey });   // 钟 / 鼓楼 【估】
       for (const sx of [-1, 1]) acc.box(x + sx * 19, yc - 0.3, zc - 2, 6, 60, 4.5, wall, { h: 2, c: grey });   // 东西廊房 【估】
@@ -388,16 +393,18 @@ export async function init(scene, { camera, base }) {
             detail.add(ramp);
           }
         };
-        addStair(z0 + 75 + 5.5, y(z0 + 82) - 0.1, 8.2, 4.0, 0.95, false);
+        if (!SDL_GLB) addStair(z0 + 75 + 5.5, y(z0 + 82) - 0.1, 8.2, 4.0, 0.95, false);
         addStair(zc + 8 + 5.0, yc, 7.6, 3.6, 0.9, false);
-        addStair(zc - 14 + 8.9, yc + 1.0, 11.4, 5.2, 1.35, true);
+        if (!SDL_GLB) addStair(zc - 14 + 8.9, yc + 1.0, 11.4, 5.2, 1.35, true);
 
         const pilCoords = [];
-        for (const px of [-8.0, -4.8, -1.6, 1.6, 4.8, 8.0]) pilCoords.push([x + px, y(z0 + 75) - 0.2, z0 + 75 + 5.65, 9.6]);
+        if (!SDL_GLB) for (const px of [-8.0, -4.8, -1.6, 1.6, 4.8, 8.0]) pilCoords.push([x + px, y(z0 + 75) - 0.2, z0 + 75 + 5.65, 9.6]);
         for (const px of [-6.0, -2.0, 2.0, 6.0]) pilCoords.push([x + px, y(z0 + 45) - 0.2, z0 + 45 + 5.15, 7.3]);
         for (const px of [-5.2, -1.8, 1.8, 5.2]) pilCoords.push([x + px, yc + 0.3, zc + 8 + 5.15, 6.4]);
-        for (const px of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) pilCoords.push([x + px, yc + 2.2, zc - 14 + 7.65, 7.5]);
-        for (const px of [-6.6, -2.2, 2.2, 6.6]) pilCoords.push([x + px, yc + 11.9, zc - 14 + 5.65, 2.2]);
+        if (!SDL_GLB) {
+          for (const px of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) pilCoords.push([x + px, yc + 2.2, zc - 14 + 7.65, 7.5]);
+          for (const px of [-6.6, -2.2, 2.2, 6.6]) pilCoords.push([x + px, yc + 11.9, zc - 14 + 5.65, 2.2]);
+        }
         const pilGeo = new THREE.CylinderGeometry(0.30, 0.34, 1, 10);
         const pilIm = new THREE.InstancedMesh(pilGeo, pillarMat, pilCoords.length);
         const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), Vp = new THREE.Vector3(), Vs = new THREE.Vector3();
@@ -408,17 +415,21 @@ export async function init(scene, { camera, base }) {
         pilIm.castShadow = pilIm.receiveShadow = true;
         detail.add(pilIm);
 
-        for (const [dz, dy0, dw, dh] of [
-          [z0 + 75 + 5.55, y(z0 + 75) + 0.1, 3.4, 4.4],
-          [zc + 8 + 5.05, yc + 0.4, 3.2, 3.8],
-          [zc - 14 + 7.55, yc + 2.3, 4.2, 4.8],
-        ]) {
+        const doorSpecs = SDL_GLB
+          ? [[zc + 8 + 5.05, yc + 0.4, 3.2, 3.8]]
+          : [
+              [z0 + 75 + 5.55, y(z0 + 75) + 0.1, 3.4, 4.4],
+              [zc + 8 + 5.05, yc + 0.4, 3.2, 3.8],
+              [zc - 14 + 7.55, yc + 2.3, 4.2, 4.8],
+            ];
+        for (const [dz, dy0, dw, dh] of doorSpecs) {
           const dm = new THREE.Mesh(new THREE.BoxGeometry(dw, dh, 0.18), doorMat);
           dm.position.set(x, dy0 + dh * 0.5, dz);
           detail.add(dm);
         }
 
         const plaqueMats = [];
+        const heroNightMats = [];
         const makePlaque = (title, pw, ph, px, py, pz) => {
           const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192;
           const g2 = cv.getContext('2d');
@@ -435,12 +446,21 @@ export async function init(scene, { camera, base }) {
           mesh.position.set(px, py, pz);
           detail.add(mesh);
         };
-        makePlaque('舜帝陵', 4.8, 1.6, x, y(z0 + 75) + 8.2, z0 + 75 + 5.75);
-        makePlaque('德孝千秋', 4.4, 1.45, x, yc + 9.6, zc - 14 + 7.8);
-        setInterval(() => {
-          const ni = uSuburbNight.value * 1.4;
+        if (!SDL_GLB) {
+          makePlaque('舜帝陵', 4.8, 1.6, x, y(z0 + 75) + 8.2, z0 + 75 + 5.75);
+          makePlaque('德孝千秋', 4.4, 1.45, x, yc + 9.6, zc - 14 + 7.8);
+        } else {
+          mountShundiHeroHalls(scene, base, x, z0, zc, yc, y, heroNightMats);
+        }
+        const syncSdlNight = () => {
+          const n = Math.max(0, Math.min(1, uSuburbNight.value));
+          const ni = n * 1.4;
           for (const pm of plaqueMats) pm.emissiveIntensity = Math.max(0.08, ni);
-        }, 500);
+          const emScale = n > 0.005 ? Math.pow(n, 0.65) : 0;
+          for (const e of heroNightMats) e.mat.emissiveIntensity = emScale * e.maxI;
+        };
+        syncSdlNight();
+        setInterval(syncSdlNight, 500);
 
         const censerGrp = new THREE.Group();
         censerGrp.name = 'dist-sdl-censer';
@@ -484,4 +504,62 @@ export async function init(scene, { camera, base }) {
     return tm;
   } catch (e) { console.warn('district', e); return null; }
   finally { window.__cityBusy--; }
+}
+
+function mountShundiHeroHalls(scene, base, x, z0, zc, yc, yFn, heroNightMats) {
+  if (typeof window !== 'undefined') window.__shundiHeroHalls = { shanmen: false, zhengdian: false };
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const specs = [
+    { key: 'shanmen', file: 'models/landmarks/shundi_shanmen.glb', px: x, py: yFn(z0 + 75), pz: z0 + 75 },
+    { key: 'zhengdian', file: 'models/landmarks/shundi_zhengdian.glb', px: x, py: yc, pz: zc - 14 },
+  ];
+  const mBase = base ? base.replace(/data\/?$/, '') : (import.meta.env.BASE_URL || '/');
+  for (const s of specs) {
+    if (typeof window !== 'undefined') window.__yhPending = (window.__yhPending || 0) + 1;
+    loadGLBCached(loader, mBase + s.file, { cache: true, retries: 2 })
+      .then((g) => {
+        const glbRoot = g.scene;
+        glbRoot.name = `shundi-${s.key}-glb`;
+        glbRoot.position.set(s.px, s.py, s.pz);
+        glbRoot.rotation.y = 0;
+        glbRoot.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          const m = o.material;
+          if (m.map) m.map.anisotropy = 8;
+          const mn = m.name || '';
+          if (/^sd_lattice/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffbe6b);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 0.85 });
+          } else if (/^sd_plaque_/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffdfa0);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 1.25 });
+          } else if (/^sd_lantern/i.test(mn)) {
+            m.emissive = new THREE.Color(0xe63b14);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 0.95 });
+          } else if (/^sd_dougong/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xffbe68);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 0.42 });
+          } else if (/^sd_vermilion/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0xd95838);
+            m.emissiveIntensity = 0;
+            heroNightMats.push({ mat: m, maxI: 0.22 });
+          }
+        });
+        scene.add(glbRoot);
+        window.__yhRegister?.(glbRoot);
+        if (typeof window !== 'undefined') window.__shundiHeroHalls[s.key] = true;
+      })
+      .catch((e) => console.warn(`shundi ${s.key} GLB load failed:`, e?.message || e))
+      .finally(() => { if (typeof window !== 'undefined') window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1); });
+  }
 }

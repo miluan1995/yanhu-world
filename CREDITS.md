@@ -388,3 +388,10 @@ Python 移植），均为本仓库自写代码。
 |---|---|---|
 | `app/public/models/landmarks/guandi_chongning.glb` | 本项目自研 MIT（`tools/assets/build_guandi_chongning_blender.py` + `tools/assets/build_guandi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 解州关帝庙崇宁殿高精 PBR 模型（31.5×21.6×20.32 m，2.0 m T 型节理青石须弥座+三出陛丹陛御路+26根盘龙石柱回廊+重檐歇山橄榄绿金边琉璃瓦顶+青绿点金彩画斗拱+「崇宁殿 / 神勇」匾额，4,562 tris，514 KB） |
 | `app/public/models/landmarks/guandi_chunqiu.glb` | 本项目自研 MIT（`tools/assets/build_guandi_chunqiu_blender.py` + `tools/assets/build_guandi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 解州关帝庙春秋楼高精 PBR 模型（31.0×23.0×23.41 m，1.8 m 青石台基+二层悬梁吊柱回廊+三檐歇山橄榄绿金边琉璃瓦顶+青绿点金彩画斗拱+「春秋楼 / 大义参天」匾额，5,498 tris，561 KB） |
+
+## 舜帝陵主建筑群 Blender 5.3 物理过程 PBR 精模（PR #97）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/landmarks/shundi_shanmen.glb` | 本项目自研 MIT（`tools/assets/build_shundi_shanmen_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵山门高精 PBR 模型（26.1×18.3×16.34 m，含地下裙边埋深至 -0.8 m、三券青砖门洞、6 根朱红廊柱、二层五间楼阁、重檐歇山帝黄琉璃孔雀绿剪边屋顶、宫灯及「舜帝陵」匾额，4,092 tris，445 KB） |
+| `app/public/models/landmarks/shundi_zhengdian.glb` | 本项目自研 MIT（`tools/assets/build_shundi_zhengdian_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵正殿高精 PBR 模型（28.72×23.81×20.0 m，含地下裙边埋深至 -1.2 m、2.2 m T 型节理青石须弥座+三出陛丹陛御路、22 根朱红回廊柱、重檐歇山帝黄琉璃孔雀绿剪边屋顶、宫灯及「舜帝正殿 / 德孝千秋」匾额，4,862 tris，518 KB） |
