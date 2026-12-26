@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
+| 状态 | main 已上线 (`live_main`) |
 | main 上版本 | — |
-| 分支 / 提交 | feat/city-polish-and-ptt-7of7 / 02dab10 |
+| 分支 / 提交 | main / 02dab10 |
 | 开关 | 默认开 (?ptt=0 回退 species.js) |
 | 面数 hi / lo | 7264 / ? |
 | draws | 2 |
@@ -17,7 +17,7 @@
 | 变体 | B, a, y,  , L, a, u, r, e, l,  , s, i, n, g, l, e, -, t, r, u, n, k,  , s, k, e, l, e, t, o, n,  , +,  , d, e, e, p,  , e, v, e, r, g, r, e, e, n,  , p, a, l, e, t, t, e, ,,  , s, e, e, d, =, 8, 4 |
 | 研究 | https://github.com/SamG-Coder/ProcThreeTree |
 | 报告 | — |
-| 下一步 | 目视审片通过后合入 main |
+| 下一步 | 已随 PR #58/#62 上线 main，持续按街区巡检 |
 
 ## 源文件
 - `app/public/models/veg_ptt/ptt_nvzhen.glb` 

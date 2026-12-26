@@ -210,7 +210,7 @@ terrainOracle.registerSource('saltlake_deck', { priority: 120, heightAt: (x, z) 
   const tex = await _groundTexP;
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   // macro colour (baked land cover) × tiled detail (CC0 concrete/paving, 1 tile = 3 m) to kill the blur up close
-  const detail = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.jpg');
+  const detail = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.webp');
   detail.wrapS = detail.wrapT = THREE.RepeatWrapping; detail.colorSpace = THREE.SRGBColorSpace; detail.anisotropy = 8;
   const gmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
   const SEAMB = new URLSearchParams(location.search).get('cseam') !== '0' && _WANT_SL;
@@ -633,7 +633,7 @@ if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene,
 if (_WANT_M3ALL) (await import('./modules/walllamps.js')).wallLamps(scene, { colGrid, CG, heightAt, roads, lighting, mobile: isMobile });   // look-2: 墙灯 on lane / courtyard walls + their ground pools
 const _veg2 = _veg2Promise ? await _veg2Promise : null;
 if (_veg2?.preloadPttSpecies) await _veg2.preloadPttSpecies(import.meta.env.BASE_URL).catch(e => console.warn('veg2 ptt preload failed:', e));
-if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, skipWetlandVeg: _WANT_PVEG,
+if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, camera, skipWetlandVeg: _WANT_PVEG,
   wetlandVeg: _veg2 ? (reeds, suaeda) => { reeds.forEach(([x, y, z, , s], i) => _veg2.queueReed(x, y, z, s, 9001 + i)); suaeda.forEach(([x, y, z, , s], i) => _veg2.queueSuaeda(x, y, z, s, 9501 + i)); } : null });   // veg-integrate: AI reed / 碱蓬 cards → saltmarsh.js   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
 if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement, busStops: _busStopIdx });   // M4 glbkit: CC0 真实低模车流与市政街具
 if (placement) window.__yhPlacementStats = placement.stats();

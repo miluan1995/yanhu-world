@@ -1062,6 +1062,7 @@ async function build(scene, meta, B, renderer, camera = null) {
       seed: 8522,
     });
     if (xzSS) root.add(xzSS);
+    addXiezhouTraffic(root, meta, hAt, inCourt, camera, o.cx, o.cz);
   }
   if (window.__slFarXZ) window.__slFarXZ.layers.set(7);   // hide the 100 m far chunk this patch replaces
   const sp = at(SPOTS.guandi.courtAxisD, 0);
@@ -1132,4 +1133,73 @@ function addXiezhouCorridorTrees(root, meta, hAt, inCourt, at, courtY) {
   if (!grp) return;
   root.add(grp);
   window.__yhRegister?.(grp);
+}
+
+function addXiezhouTraffic(root, meta, hAt, inCourt, camera, cx, cz) {
+  const tracks = [];
+  for (const r of meta.roads || []) {
+    if (r.c === 'rail' || !Array.isArray(r.p) || r.p.length < 2) continue;
+    const segs = [];
+    let len = 0;
+    for (let k = 0; k + 1 < r.p.length; k++) {
+      const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 2) continue;
+      if (inCourt((ax + bx) * 0.5, (az + bz) * 0.5, 38)) continue;
+      segs.push([ax, az, bx, bz, L, len]);
+      len += L;
+    }
+    if (len > 260 && segs.length && tracks.length < 18) {
+      tracks.push({ segs, len, w: r.w || 10 });
+    }
+  }
+  if (!tracks.length) return;
+  let sd = 8631;
+  const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const cars = [];
+  for (let i = 0; i < 32; i++) {
+    const tr = tracks[i % tracks.length];
+    cars.push({ tr, dir: i % 2 === 0 ? 1 : -1, s: rnd() * tr.len, v: 9 + rnd() * 7 });
+  }
+  const cGrp = new THREE.Group();
+  cGrp.name = 'xz-traffic';
+  const bodyG = new THREE.BoxGeometry(1.9, 0.85, 4.3); bodyG.translate(0, 0.65, 0);
+  const cabG = new THREE.BoxGeometry(1.65, 0.62, 2.1); cabG.translate(0, 1.32, -0.2);
+  const bodies = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.35 }), cars.length);
+  const cabs = new THREE.InstancedMesh(cabG, new THREE.MeshStandardMaterial({ color: 0x262e36, roughness: 0.25, metalness: 0.65 }), cars.length);
+  const carCols = [0xd8dad6, 0x2d3238, 0x8e9296, 0x6e2824, 0x2c4868, 0xc8c0ae];
+  const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(1, 1, 1), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
+  const updateCars = (dt) => {
+    for (let i = 0; i < cars.length; i++) {
+      const car = cars[i];
+      car.s = (car.s + car.dir * car.v * dt + car.tr.len) % car.tr.len;
+      const segs = car.tr.segs;
+      let sg = segs[segs.length - 1];
+      for (let j = 0; j < segs.length; j++) { if (car.s <= segs[j][5] + segs[j][4]) { sg = segs[j]; break; } }
+      const t = Math.max(0, Math.min(1, (car.s - sg[5]) / sg[4]));
+      const dx = sg[2] - sg[0], dz = sg[3] - sg[1], nx_ = -dz / sg[4], nz_ = dx / sg[4];
+      const laneOff = car.dir * Math.min(3.2, car.tr.w * 0.22);
+      const wx = sg[0] + dx * t + nx_ * laneOff, wz = sg[1] + dz * t + nz_ * laneOff;
+      const yaw = Math.atan2(dx * car.dir, dz * car.dir);
+      P3.set(wx, hAt(wx, wz) + 0.34, wz);
+      Q4.setFromAxisAngle(YAX, yaw);
+      M4.compose(P3, Q4, S3);
+      bodies.setMatrixAt(i, M4); cabs.setMatrixAt(i, M4);
+      if (dt === 0) bodies.setColorAt(i, C3.setHex(carCols[i % carCols.length]));
+    }
+    bodies.instanceMatrix.needsUpdate = true; cabs.instanceMatrix.needsUpdate = true;
+    if (dt === 0 && bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+  };
+  updateCars(0);
+  bodies.frustumCulled = cabs.frustumCulled = false;
+  bodies.userData.noAO = cabs.userData.noAO = true;
+  bodies.castShadow = cabs.castShadow = false;
+  cGrp.add(bodies, cabs);
+  root.add(cGrp);
+  window.__yhRegister?.(cGrp);
+  if (typeof setInterval !== 'undefined') {
+    setInterval(() => {
+      if (camera?.position && Math.hypot(camera.position.x - cx, camera.position.z - cz) < 4500) updateCars(0.05);
+    }, 50);
+  }
 }

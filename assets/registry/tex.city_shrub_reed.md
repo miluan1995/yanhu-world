@@ -8,7 +8,7 @@
 | 最新版本 | **v1** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | main / bb99df3 |
+| 分支 / 提交 | main / 4dc39302 |
 | 开关 | ?yctex=1 (默认关; 芦苇另需 ?sl=1) |
 | 面数 hi / lo | — |
 | draws | — |
@@ -21,10 +21,10 @@
 
 ## 源文件
 - `app/src/modules/yctex.js` 
-- `app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png` 
+- `app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.webp` 
 
 ## 纹理
-- app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.png · slot shrub,reed cards (RGBA) · 1024 · 1006559 B · 许可 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:204
+- app/public/tex/city/zhongtiao_shrub_yanhu_reed_alpha_1024_ai.webp · slot shrub,reed cards (RGBA) · 1024 · 464938 B · 许可 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:204
 
 ## Lookdev
 - 镜头: —

@@ -6,9 +6,9 @@
 |---|---|
 | 类别 | 树木 |
 | 最新版本 | **v1** |
-| 状态 | 仅分支 (`branch_only`) |
+| 状态 | main 已上线 (`live_main`) |
 | main 上版本 | — |
-| 分支 / 提交 | feat/procthreetree-xuesong / 4c59b9b |
+| 分支 / 提交 | main / 4c59b9b |
 | 开关 | 默认开 (?ptt=0 回退 trees6.js) |
 | 面数 hi / lo | 9136 / ? |
 | draws | 2 |
@@ -17,7 +17,7 @@
 | 变体 | B, l, u, e,  , S, p, r, u, c, e,  , s, k, e, l, e, t, o, n,  , +,  , D, e, o, d, a, r,  , g, r, e, e, n, ,,  , s, e, e, d, =, 3, 3 |
 | 研究 | https://github.com/SamG-Coder/ProcThreeTree |
 | 报告 | — |
-| 下一步 | 目视审片通过后合入 main |
+| 下一步 | 已随 PR #58/#62 上线 main，持续按街区巡检 |
 
 ## 源文件
 - `app/public/models/veg_ptt/ptt_xuesong.glb` 

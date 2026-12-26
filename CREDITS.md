@@ -32,12 +32,12 @@ Copernicus DEM 署名（许可第 6 条）：produced using Copernicus WorldDEM-
 全部 Poly Haven CC0 1.0（https://polyhaven.com/license），1K 原图（Diffuse / ARM / nor_gl）。
 | 素材 | 文件 | 来源 |
 |---|---|---|
-| asphalt_02（Rob Tuytel） | `asphalt_02_Diffuse.jpg`, `asphalt_02_arm.jpg`, `asphalt_02_nor_gl.jpg` | https://polyhaven.com/a/asphalt_02 |
-| large_grey_tiles（Rob Tuytel） | `large_grey_tiles_Diffuse.jpg`, `large_grey_tiles_arm.jpg`, `large_grey_tiles_nor_gl.jpg` | https://polyhaven.com/a/large_grey_tiles |
-| pavement_04（Jan Burghardt） | `pavement_04_Diffuse.jpg`, `pavement_04_arm.jpg`, `pavement_04_nor_gl.jpg` | https://polyhaven.com/a/pavement_04 |
-| plastered_wall_02（Charlotte Baglioni） | `plastered_wall_02_Diffuse.jpg`, `plastered_wall_02_arm.jpg`, `plastered_wall_02_nor_gl.jpg` | https://polyhaven.com/a/plastered_wall_02 |
-| roof_tiles（Stephan Seeliger） | `roof_tiles_Diffuse.jpg`, `roof_tiles_arm.jpg`, `roof_tiles_nor_gl.jpg` | https://polyhaven.com/a/roof_tiles |
-| wood_table_001（Dimitrios Savva, Rico Cilliers） | `wood_table_001_Diffuse.jpg`, `wood_table_001_arm.jpg`, `wood_table_001_nor_gl.jpg` | https://polyhaven.com/a/wood_table_001 |
+| asphalt_02（Rob Tuytel） | `asphalt_02_Diffuse.webp`, `asphalt_02_arm.webp`, `asphalt_02_nor_gl.webp` | https://polyhaven.com/a/asphalt_02 |
+| large_grey_tiles（Rob Tuytel） | `large_grey_tiles_Diffuse.webp`, `large_grey_tiles_arm.webp`, `large_grey_tiles_nor_gl.webp` | https://polyhaven.com/a/large_grey_tiles |
+| pavement_04（Jan Burghardt） | `pavement_04_Diffuse.webp`, `pavement_04_arm.webp`, `pavement_04_nor_gl.webp` | https://polyhaven.com/a/pavement_04 |
+| plastered_wall_02（Charlotte Baglioni） | `plastered_wall_02_Diffuse.webp`, `plastered_wall_02_arm.webp`, `plastered_wall_02_nor_gl.webp` | https://polyhaven.com/a/plastered_wall_02 |
+| roof_tiles（Stephan Seeliger） | `roof_tiles_Diffuse.webp`, `roof_tiles_arm.webp`, `roof_tiles_nor_gl.webp` | https://polyhaven.com/a/roof_tiles |
+| wood_table_001（Dimitrios Savva, Rico Cilliers） | `wood_table_001_Diffuse.webp`, `wood_table_001_arm.webp`, `wood_table_001_nor_gl.webp` | https://polyhaven.com/a/wood_table_001 |
 
 ## 工具代码（tools/cine）
 

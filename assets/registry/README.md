@@ -4,7 +4,7 @@
 
 按类别: 建筑模块 47 · 树木 30 · 小摆件 28 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 204 · 仅分支 12 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 207 · 仅分支 9 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -26,9 +26,6 @@
 | [10C 老城空调外机与护罩](fu.10c_ac_outdoor_unit.md) `fu.10c_ac_outdoor_unit` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 104 / ? | 重做写实版或归档至 withdrawn |
 | [10C 街角无商标便民服务亭](fu.10c_street_kiosk.md) `fu.10c_street_kiosk` | 小摆件 | v1 | 仅分支 | drive:G/out/s3_street_microprops_v1 / 默认 | 120 / ? | 重做写实版或归档至 withdrawn |
 | [F1 历史单栋实验楼 B03533 v5 (已归档分支)](bm.f1_b03533_sample.md) `bm.f1_b03533_sample` | 建筑模块 | v1 | 仅分支 | origin/feat/f1-b03533-current-main-1211 / 默认 | — | 仅作历史归档留痕，无需迁移 |
-| [ProcThreeTree v2.20.0 白蜡](ve.ptt_baila.md) `ve.ptt_baila` | 树木 | v1 | 仅分支 | feat/city-polish-and-ptt-7of7 / 默认开 (?ptt=0 回退 species.js) | 6102 / ? | 目视审片通过后合入 main |
-| [ProcThreeTree v2.20.0 大叶女贞](ve.ptt_nvzhen.md) `ve.ptt_nvzhen` | 树木 | v1 | 仅分支 | feat/city-polish-and-ptt-7of7 / 默认开 (?ptt=0 回退 species.js) | 7264 / ? | 目视审片通过后合入 main |
-| [ProcThreeTree v2.20.0 尖顶雪松](ve.ptt_xuesong.md) `ve.ptt_xuesong` | 树木 | v1 | 仅分支 | feat/procthreetree-xuesong / 默认开 (?ptt=0 回退 trees6.js) | 9136 / ? | 目视审片通过后合入 main |
 | [红砖墙实拍对比基准贴图组 (real-vs-render 分支)](tex.brick_wall_10_ref.md) `tex.brick_wall_10_ref` | 纹理图集 | v1 | 仅分支 | origin/real-vs-render-colour / 默认 | — | 保留分支历史溯源即可 |
 | [M3 历史原版 PNG 路面/立面/行道树贴图集 (已转 WebP)](tex.legacy_m3_png_archive.md) `tex.legacy_m3_png_archive` | 纹理图集 | v1 | 仅分支 | origin/main~historical / 默认 | — | 维持当前主线 WebP 实现，不再启用旧 PNG |
 | [中条山远山](env.mtn.md) `env.mtn` | 山 | v2 | 研究/未过 | terrain-2 / ?tr2=1 (implies ?tr1=1) | — | det-mtn M0–M5 待批 |
@@ -84,7 +81,7 @@
 | [V10批量·Kit_04现代简约双色7小区（荟萃/现代城等144栋）](bldg.v10_kit04_estates.md) `bldg.v10_kit04_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 12, buildings 283, bytes_lod0 41893092, bytes_lod1 16047860 | 全量 53/53 V10 小区已合入 main 并完成台账登记 |
 | [V10批量·Kit_05单位多层6小区（禹都/金地花苑等128栋）](bldg.v10_kit05_estates.md) `bldg.v10_kit05_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 7, buildings 196, bytes_lod0 13639072, bytes_lod1 7268240 | 全量 53/53 V10 小区已合入 main 并完成台账登记 |
 | [V10批量·Kit_06晋南红砖步梯3小区（钟楼/和平/民政67栋）](bldg.v10_kit06_estates.md) `bldg.v10_kit06_estates` | 建筑 | v1 | main 已上线 | main / 默认开 (?v10=0 关; 需 ?sl=1) | communities 3, buildings 67, bytes_lod0 4146776, bytes_lod1 2155328 | 已合入 main 上线；待剩余 24 个大型 V10 小区上传云盘后按同管线增量补齐 |
-| [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | main 已上线 | main / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | 按街区建筑年代谱系接入程序化实例化装配 |
+| [9C S5 七大谱系运城普通建筑模块化母模与屋顶阳台套件 (v3)](bm.9c_modular_house_kit.md) `bm.9c_modular_house_kit` | 建筑模块 | v3 | main 已上线 | main / 默认 | 8件LOD0合计 17,608 tris, 8件LOD1合计 1,116 tris | 已完成程序化实例化装配，后续按街景实拍微调材质与年代配比 |
 | [空调外机](bm.ac_unit.md) `bm.ac_unit` | 建筑模块 | v1.1 | main 已上线 | main / 默认 | 12 / 0 | det-bldg-1 R3: 1P 0.78×0.54×0.26 / 2P 0.90×0.68×0.34 + 2 托架 + 前脸着色, ≤60 tris, draw +0 |
 | [封闭阳台开间](bm.bay_balcony.md) `bm.bay_balcony` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
 | [老式红砖/青砖低层](bm.bay_low_brick.md) `bm.bay_low_brick` | 建筑模块 | v1 | main 已上线 | main / 默认 | per_bay 0 | — |
@@ -138,9 +135,12 @@
 | [绿篱(红叶石楠/金森女贞)](ve.hedge.md) `ve.hedge` | 树木 | v1 | main 已上线 | main / 默认 | per_m 40 | — |
 | [远景低模树](ve.lowpoly_far.md) `ve.lowpoly_far` | 树木 | v1 | main 已上线 | main / 默认 | 30 / ? | — |
 | [大叶女贞(常绿乔木)](ve.nvzhen_tree.md) `ve.nvzhen_tree` | 树木 | v2 | main 已上线 | main / veg-integrate: 默认开 (?veg2) — 替换 pv2 ve.nvzhen_tree 槽与 cityassembler 女贞行道树; lab: specieslab.html?sp=nvzhen&ft=1 | ? / 6 | 用户确认后接入魏风街等路段或 pv2 槽位 (flag) |
+| [ProcThreeTree v2.20.0 白蜡](ve.ptt_baila.md) `ve.ptt_baila` | 树木 | v1 | main 已上线 | main / 默认开 (?ptt=0 回退 species.js) | 6102 / ? | 已随 PR #58/#62 上线 main，持续按街区巡检 |
 | [ProcThreeTree v2.20.0 垂柳试点](ve.ptt_chuiliu.md) `ve.ptt_chuiliu` | 树木 | v1 | main 已上线 | main / 默认开 (?ptt=0 回退 trees6.js) | 7214 / ? | 已合入 main（PR #55） |
 | [ProcThreeTree v2.20.0 法桐](ve.ptt_fatong.md) `ve.ptt_fatong` | 树木 | v1 | main 已上线 | main / 默认开 (?ptt=0 回退程序化旧树) | 6196 / ? | 已合入 main（PR #56） |
 | [ProcThreeTree v2.20.0 国槐](ve.ptt_guohuai.md) `ve.ptt_guohuai` | 树木 | v1 | main 已上线 | main / 默认开 (?ptt=0 回退程序化旧树) | 6004 / ? | 已合入 main（PR #56） |
+| [ProcThreeTree v2.20.0 大叶女贞](ve.ptt_nvzhen.md) `ve.ptt_nvzhen` | 树木 | v1 | main 已上线 | main / 默认开 (?ptt=0 回退 species.js) | 7264 / ? | 已随 PR #58/#62 上线 main，持续按街区巡检 |
+| [ProcThreeTree v2.20.0 尖顶雪松](ve.ptt_xuesong.md) `ve.ptt_xuesong` | 树木 | v1 | main 已上线 | main / 默认开 (?ptt=0 回退 trees6.js) | 9136 / ? | 已随 PR #58/#62 上线 main，持续按街区巡检 |
 | [ProcThreeTree v2.20.0 银杏试点](ve.ptt_yinxing.md) `ve.ptt_yinxing` | 树木 | v1 | main 已上线 | main / 默认开 (?ptt=0 回退 trees6.js) | 6742 / ? | 已合入 main（PR #55） |
 | [parkveg v2 白蜡](ve.pv2_baila.md) `ve.pv2_baila` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |
 | [parkveg v2 垂柳](ve.pv2_chuiliu.md) `ve.pv2_chuiliu` | 树木 | v1 | main 已上线 | main / 默认开 (?pveg=0 关; ProcThreeTree) | 1594 / ? | 用户审片/渲染门禁通过后再决定是否默认开 |

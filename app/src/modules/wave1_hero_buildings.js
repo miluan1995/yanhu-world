@@ -133,6 +133,32 @@ if (uHeroNight > 0.005) {
   return true;
 }
 
+const _heroSignTexCache = new Map();
+function makeHeroSignTex(title, { bg = '#133e75', border = '#e8f0fa', fg = '#ffffff' } = {}) {
+  if (typeof document === 'undefined') return null;
+  const key = `${bg}|${border}|${fg}|${title}`;
+  if (_heroSignTexCache.has(key)) return _heroSignTexCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 46px "Microsoft YaHei", "SimHei", sans-serif';
+  ctx.fillText(title, c.width * 0.5, c.height * 0.52, c.width - 44);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  _heroSignTexCache.set(key, tex);
+  return tex;
+}
+
 function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
   const grp = new THREE.Group();
   grp.name = `HeroNight_${p.slot_id}`;
@@ -256,7 +282,7 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
     grp.add(vBar, hBar);
 
     const lobbyMat = addEmissive(
-      new THREE.MeshStandardMaterial({ color: 0xffe4bc, emissive: 0xffd89e, emissiveIntensity: 0, roughness: 0.25 }),
+      new THREE.MeshStandardMaterial({ color: 0x223240, emissive: 0xffd89e, emissiveIntensity: 0, roughness: 0.22, metalness: 0.30 }),
       0xffd89e,
       0.55
     );
@@ -265,6 +291,24 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
       band.position.set(sx, 2.1, 10.68);
       grp.add(band);
     }
+
+    const hospTex = makeHeroSignTex('运城市中心医院', { bg: '#0f4c75', border: '#e6f1fa', fg: '#ffffff' });
+    const hospSignMat = addEmissive(
+      new THREE.MeshStandardMaterial({
+        color: hospTex ? 0xffffff : 0x0f4c75,
+        map: hospTex || undefined,
+        emissiveMap: hospTex || undefined,
+        emissive: 0xffe4be,
+        emissiveIntensity: 0,
+        roughness: 0.35,
+        metalness: 0.1,
+      }),
+      0xffe4be,
+      0.72
+    );
+    const hospSign = new THREE.Mesh(new THREE.BoxGeometry(7.8, 1.12, 0.18), hospSignMat);
+    hospSign.position.set(0, 4.92, 10.98);
+    grp.add(hospSign);
 
     addPoint(-7.2, 3.6, 13.8, 0xffe6c8, 62, 52, 1.4);
     addPoint(7.2, 3.6, 13.8, 0xffe6c8, 62, 52, 1.4);
@@ -282,7 +326,7 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
     grp.add(mainStrip);
 
     const pillarGlow = addEmissive(
-      new THREE.MeshStandardMaterial({ color: 0xffe0aa, emissive: 0xffca7a, emissiveIntensity: 0, roughness: 0.3 }),
+      new THREE.MeshStandardMaterial({ color: 0x9aa3ad, emissive: 0xffca7a, emissiveIntensity: 0, roughness: 0.32, metalness: 0.45 }),
       0xffca7a,
       0.70
     );
@@ -291,8 +335,22 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
       col.position.set(px, 2.2, 13.45);
       grp.add(col);
     }
-    const signBar = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.9, 0.24), pillarGlow);
-    signBar.position.set(0, 6.2, 13.52);
+    const busTex = makeHeroSignTex('运城中心汽车站', { bg: '#143f78', border: '#e8f0fa', fg: '#ffffff' });
+    const busSignMat = addEmissive(
+      new THREE.MeshStandardMaterial({
+        color: busTex ? 0xffffff : 0x143f78,
+        map: busTex || undefined,
+        emissiveMap: busTex || undefined,
+        emissive: 0xffe4be,
+        emissiveIntensity: 0,
+        roughness: 0.35,
+        metalness: 0.1,
+      }),
+      0xffe4be,
+      0.75
+    );
+    const signBar = new THREE.Mesh(new THREE.BoxGeometry(10.4, 1.22, 0.24), busSignMat);
+    signBar.position.set(0, 6.18, 13.56);
     grp.add(signBar);
 
     addPoint(-9.0, 3.8, 16.5, 0xffe0b4, 68, 56, 1.4);
@@ -311,13 +369,32 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
     grp.add(strip);
 
     const lobbyGlow = addEmissive(
-      new THREE.MeshStandardMaterial({ color: 0xffe4b8, emissive: 0xffd088, emissiveIntensity: 0, roughness: 0.25 }),
+      new THREE.MeshStandardMaterial({ color: 0x24323f, emissive: 0xffd088, emissiveIntensity: 0, roughness: 0.22, metalness: 0.30 }),
       0xffd088,
       0.55
     );
     const winBand = new THREE.Mesh(new THREE.BoxGeometry(9.6, 2.1, 0.16), lobbyGlow);
     winBand.position.set(0, 2.2, 8.18);
     grp.add(winBand);
+
+    const colLabel = p.slot_id === 'W4_EDU_02' ? '运城学院 · 图书馆' : p.slot_id === 'W4_EDU_03' ? '运城学院 · 实验楼' : '运城学院 · 主教学楼';
+    const colTex = makeHeroSignTex(colLabel, { bg: '#6b1d24', border: '#e6c878', fg: '#fff6e0' });
+    const colSignMat = addEmissive(
+      new THREE.MeshStandardMaterial({
+        color: colTex ? 0xffffff : 0x6b1d24,
+        map: colTex || undefined,
+        emissiveMap: colTex || undefined,
+        emissive: 0xffe2b6,
+        emissiveIntensity: 0,
+        roughness: 0.36,
+        metalness: 0.1,
+      }),
+      0xffe2b6,
+      0.72
+    );
+    const colSign = new THREE.Mesh(new THREE.BoxGeometry(7.4, 1.05, 0.18), colSignMat);
+    colSign.position.set(0, 5.12, 8.32);
+    grp.add(colSign);
 
     if (spec.kind === 'college_main') {
       addPoint(-7.0, 3.2, 10.8, 0xffe2b6, 62, 52, 1.4);

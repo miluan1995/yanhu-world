@@ -5,19 +5,19 @@ app/public/models/lm/zl_ground.webp pre-registry, present at 7af3c03
 app/public/models/lm/zl_tower.webp pre-registry, present at 7af3c03
 app/public/models/zhonglou.glb pre-registry, present at 7af3c03
 app/public/models/zhonglou_plaza.glb pre-registry, present at 7af3c03
-app/public/tex/asphalt_02_arm.jpg pre-registry, present at 7af3c03
-app/public/tex/asphalt_02_nor_gl.jpg pre-registry, present at 7af3c03
-app/public/tex/large_grey_tiles_arm.jpg pre-registry, present at 7af3c03
-app/public/tex/large_grey_tiles_nor_gl.jpg pre-registry, present at 7af3c03
-app/public/tex/pavement_04_Diffuse.jpg pre-registry, present at 7af3c03
-app/public/tex/pavement_04_arm.jpg pre-registry, present at 7af3c03
-app/public/tex/pavement_04_nor_gl.jpg pre-registry, present at 7af3c03
-app/public/tex/plastered_wall_02_Diffuse.jpg pre-registry, present at 7af3c03
-app/public/tex/plastered_wall_02_arm.jpg pre-registry, present at 7af3c03
-app/public/tex/plastered_wall_02_nor_gl.jpg pre-registry, present at 7af3c03
-app/public/tex/roof_tiles_Diffuse.jpg pre-registry, present at 7af3c03
-app/public/tex/roof_tiles_arm.jpg pre-registry, present at 7af3c03
-app/public/tex/roof_tiles_nor_gl.jpg pre-registry, present at 7af3c03
-app/public/tex/wood_table_001_Diffuse.jpg pre-registry, present at 7af3c03
-app/public/tex/wood_table_001_arm.jpg pre-registry, present at 7af3c03
-app/public/tex/wood_table_001_nor_gl.jpg pre-registry, present at 7af3c03
+app/public/tex/asphalt_02_arm.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/asphalt_02_nor_gl.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/large_grey_tiles_arm.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/large_grey_tiles_nor_gl.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/pavement_04_Diffuse.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/pavement_04_arm.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/pavement_04_nor_gl.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/plastered_wall_02_Diffuse.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/plastered_wall_02_arm.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/plastered_wall_02_nor_gl.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/roof_tiles_Diffuse.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/roof_tiles_arm.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/roof_tiles_nor_gl.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/wood_table_001_Diffuse.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/wood_table_001_arm.webp pre-registry, present at 7af3c03 (WebP converted PR #86)
+app/public/tex/wood_table_001_nor_gl.webp pre-registry, present at 7af3c03 (WebP converted PR #86)

@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLBCached } from '../core/json_cache.js';
+import { SPOTS } from '../core/spot_registry.js';
 
 const NPC_FILES = [
   'npc_youth_male.glb',
@@ -156,10 +157,16 @@ export async function initMobilityNpc({
   root.name = 'MobilityNpcRoot';
   scene.add(root);
 
+  const coldOpt = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('coldopt') !== '0' : false;
+  const initCamDist = camera?.position ? Math.hypot(camera.position.x, camera.position.z) : 999;
+  const deferExtraNpcs = coldOpt && initCamDist < 120;
+  const eagerNpcFiles = deferExtraNpcs ? NPC_FILES.slice(0, 2) : NPC_FILES;
+  const lazyNpcFiles = deferExtraNpcs ? NPC_FILES.slice(2) : [];
+
   const [xiaolanGltf, sedanGltf, ...npcGltfs] = await Promise.all([
     loadGLBCached(loader, cleanBase + 'models/veh/veh_xiaolan_v2.glb', { cache: false, retries: 2 }).catch(() => null),
     loadGLBCached(loader, cleanBase + 'models/veh/veh_sedan_family.glb', { cache: false, retries: 2 }).catch(() => null),
-    ...NPC_FILES.map((f) => loadGLBCached(loader, cleanBase + 'models/npc/' + f, { cache: false, retries: 2 }).catch(() => null)),
+    ...eagerNpcFiles.map((f) => loadGLBCached(loader, cleanBase + 'models/npc/' + f, { cache: false, retries: 2 }).catch(() => null)),
   ]);
 
   const npcTemplates = npcGltfs.filter(Boolean);
@@ -277,7 +284,17 @@ export async function initMobilityNpc({
     ];
     for (const w of zhonglouWalkers) anchors.push({ ...w, y: sampleY(w.x, w.z), onPlatform: false });
 
-    anchors.slice(0, 14).forEach((a, idx) => {
+    // 人民公园、中心医院前广场、中心汽车站广场各 2 名动态行人（距离 <115 m 才显示/更新）
+    for (const key of ['peoplespark', 'hospital', 'busterminal']) {
+      const sp = SPOTS[key];
+      if (!sp) continue;
+      anchors.push(
+        { x: sp.wx - 8.5, z: sp.wz + 4.5, yaw: 0.6, walkRadius: 4.2, speed: 1.02, phase: 0.7, onPlatform: false, isOuter: true },
+        { x: sp.wx + 9.0, z: sp.wz + 3.0, yaw: -1.2, walkRadius: 0, speed: 0, phase: 1.5, onPlatform: false, isOuter: true }
+      );
+    }
+
+    const spawnAnchor = (a, idx) => {
       const tpl = npcTemplates[idx % npcTemplates.length];
       const obj = SkeletonUtils.clone(tpl.scene);
       obj.name = `npc-10b-${idx}`;
@@ -313,8 +330,37 @@ export async function initMobilityNpc({
         onPlatform: a.onPlatform,
         distCull: false,
       });
-    });
+    };
+
+    const coreAnchors = deferExtraNpcs ? anchors.filter((a) => !a.onPlatform && !a.isOuter) : anchors;
+    const outerAnchors = deferExtraNpcs ? anchors.filter((a) => a.onPlatform || a.isOuter) : [];
+    coreAnchors.slice(0, 20).forEach((a, idx) => spawnAnchor(a, idx));
     lighting?.register?.(root);
+
+    let extraNpcsLoaded = !deferExtraNpcs;
+    const loadExtraNpcs = () => {
+      if (extraNpcsLoaded) return;
+      extraNpcsLoaded = true;
+      Promise.all(
+        lazyNpcFiles.map((f) => loadGLBCached(loader, cleanBase + 'models/npc/' + f, { cache: false, retries: 2 }).catch(() => null))
+      ).then((extraGltfs) => {
+        for (const eg of extraGltfs) if (eg) npcTemplates.push(eg);
+        const startIdx = npcs.length;
+        outerAnchors.slice(0, Math.max(0, 20 - startIdx)).forEach((a, k) => spawnAnchor(a, startIdx + k));
+        stats.worldNpcs = npcs.length;
+        lighting?.register?.(root);
+      });
+    };
+    if (deferExtraNpcs && typeof setInterval !== 'undefined') {
+      const iv = setInterval(() => {
+        if (extraNpcsLoaded) { clearInterval(iv); return; }
+        const p = camera?.position;
+        if (p && Math.hypot(p.x, p.z) > 90) {
+          clearInterval(iv);
+          loadExtraNpcs();
+        }
+      }, 600);
+    }
   }
 
   const stats = {

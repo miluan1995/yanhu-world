@@ -25,7 +25,7 @@
 - `app/src/saltlake.js` — rd5 hooks
 
 ## 纹理
-- app/public/tex/asphalt_02_Diffuse.jpg / _arm / _nor_gl · slot asphalt (rd4 下停用) · 【待确认】 · 1068740 B · 许可 CC0 Poly Haven 【待确认】
+- app/public/tex/asphalt_02_Diffuse.webp / _arm / _nor_gl · slot asphalt (rd4 下停用) · 【待确认】 · 989116 B · 许可 CC0 Poly Haven 【待确认】
 - (运行时 CPU 生成 rd5 tile) · slot packed albedo/height/rough/cavity · 256² RGBA8 + mips · 349524 B · 许可 own-procedural (hex-tiling after Mikkelsen 2022 MIT)
 
 ## Lookdev

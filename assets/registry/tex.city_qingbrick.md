@@ -8,7 +8,7 @@
 | 最新版本 | **v1** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | main / 58c0301 |
+| 分支 / 提交 | main / 4dc39302 |
 | 开关 | ?yctex=1 (默认关) |
 | 面数 hi / lo | — |
 | draws | — |
@@ -22,10 +22,10 @@
 ## 源文件
 - `app/src/facades.js` 
 - `app/src/roads.js` 
-- `app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.png` 
+- `app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.webp` 
 
 ## 纹理
-- app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.png · slot facade row0 s5,s6 + 盬街 stone · 1024 · 1908982 B · 许可 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:197
+- app/public/tex/city/jinnan_qingbrick_graytile_1024_ai.webp · slot facade row0 s5,s6 + 盬街 stone · 1024 · 261070 B · 许可 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:197
 
 ## Lookdev
 - 镜头: —

@@ -8,7 +8,7 @@
 | 最新版本 | **v1** |
 | 状态 | main 已上线 (`live_main`) |
 | main 上版本 | v1 |
-| 分支 / 提交 | main / 9a6190b |
+| 分支 / 提交 | main / 4dc39302 |
 | 开关 | ?yctex=1 (默认关) |
 | 面数 hi / lo | — |
 | draws | — |
@@ -21,10 +21,10 @@
 
 ## 源文件
 - `app/src/facades.js` 
-- `app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png` 
+- `app/public/tex/city/yuncheng_old_residential_facade_1024_ai.webp` 
 
 ## 纹理
-- app/public/tex/city/yuncheng_old_residential_facade_1024_ai.png · slot facade row0 s0-s4 · 1024 · 2015349 B · 许可 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:201
+- app/public/tex/city/yuncheng_old_residential_facade_1024_ai.webp · slot facade row0 s0-s4 · 1024 · 328582 B · 许可 本项目自研 AI 生成（Gemini Imagen，2026-12-08，MIT / 无第三方限制） · CREDITS.md:201
 
 ## Lookdev
 - 镜头: —

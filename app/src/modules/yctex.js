@@ -50,7 +50,7 @@ function addInstanced(root, geo, mat, pts, { castShadow = false, receiveShadow =
   return im;
 }
 
-export async function init(scene, { roads, heightAt, placement, skipWetlandVeg = false, wetlandVeg = null } = {}) {   // veg-integrate: wetlandVeg(reedPts, suaedaPts) takes the points instead of the AI cards
+export async function init(scene, { roads, heightAt, placement, camera = null, skipWetlandVeg = false, wetlandVeg = null } = {}) {   // veg-integrate: wetlandVeg(reedPts, suaedaPts) takes the points instead of the AI cards
   const Q = new URLSearchParams(location.search);
   const B = (import.meta.env?.BASE_URL || './') + 'tex/city/';
   const root = new THREE.Group();
@@ -95,9 +95,6 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
     }
   }
   if (mhPts.length) {
-    const mhTex = loader.load(B + 'yuncheng_asphalt_road_markings_manhole_1024_ai.webp');
-    mhTex.colorSpace = THREE.SRGBColorSpace;
-    mhTex.anisotropy = 8;
     const cg = new THREE.CircleGeometry(0.38, 20);
     const uv = cg.attributes.uv;
     for (let i = 0; i < uv.count; i++) {
@@ -105,14 +102,40 @@ export async function init(scene, { roads, heightAt, placement, skipWetlandVeg =
     }
     cg.rotateX(-Math.PI * 0.5);
     const mhMat = new THREE.MeshStandardMaterial({
-      map: mhTex,
       roughness: 0.62,
       metalness: 0.52,
       polygonOffset: true,
       polygonOffsetFactor: -3,
       polygonOffsetUnits: -3,
     });
-    addInstanced(root, cg, mhMat, mhPts, { castShadow: false, receiveShadow: true });
+    const mhIm = addInstanced(root, cg, mhMat, mhPts, { castShadow: false, receiveShadow: true });
+    let mhLoaded = false;
+    const ensureManholeTex = () => {
+      if (mhLoaded) return;
+      mhLoaded = true;
+      const mhTex = loader.load(B + 'yuncheng_asphalt_road_markings_manhole_1024_ai.webp', () => {
+        mhMat.needsUpdate = true;
+        if (mhIm) mhIm.visible = true;
+      });
+      mhTex.colorSpace = THREE.SRGBColorSpace;
+      mhTex.anisotropy = 8;
+      mhMat.map = mhTex;
+      mhMat.needsUpdate = true;
+    };
+    const coldOpt = Q.get('coldopt') !== '0';
+    const initDist = camera?.position ? Math.hypot(camera.position.x, camera.position.z) : 999;
+    if (!coldOpt || initDist >= 85) {
+      ensureManholeTex();
+    } else {
+      if (mhIm) mhIm.visible = false;
+      const iv = setInterval(() => {
+        if (mhLoaded) { clearInterval(iv); return; }
+        if (camera?.position && Math.hypot(camera.position.x, camera.position.z) >= 85) {
+          clearInterval(iv);
+          ensureManholeTex();
+        }
+      }, 500);
+    }
     stats.manholes = mhPts.length;
   }
 
