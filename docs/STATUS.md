@@ -188,7 +188,10 @@
 - **PR #90（已合并 `main @ 2411a898`，Pages Run `51913412981`）**：
   - **零冗余动态光源 + 夜间光池替代**：`props.js`、`landmarks.js`（`towerNight`）、`main.js`（`playerBeam`）、`citylandmarks.js`、`wave1_hero_buildings.js`、`xiezhou.js` 在 `COLD_OPT` 下移除全部 14 盏日间强度为 0 的动态 `PointLight`/`SpotLight`，统一改用洗墙发光与 `addLampPool` 夜间光池。
   - **首帧精简与分帧水合**：`vegetation.js` `windSway` 改用 `appendShaderKey`；`landmarks.js` 收窄鼓楼懒加载至 `240 m`；`main.js` 新增首帧后 4 段分帧水合（`_progressiveBoot`）。线上 0 缓存 `19.95 MB (233r, totalErr=0, totalFail=0)`，钟楼白天 `65 FPS`。
-- **PR #91（当前分支 `feat/pr91-v13-stage1b-shader-collapse-nightfix` · v1.3 阶段 1b 收口）**：
-  - **着色器四合一合并与缓存键止血**：`aging.js` 在 `COLD_OPT` 下将 `ageMasonry`（`stone/brick/paving/kerb`）统一为单着色器 `ageM:u1`（由 `uAgeKind` uniform 分支）；`roofs.js` 改用 `appendShaderKey(mat, 'roof-r13')`；`clutter.js` `acMat` 增加 `clutter-ac-v1` 稳定键。
-  - **去除离屏预编译阻塞与延迟角色/载具**：`main.js` 保留环境贴图预校准（确保 `USE_ENVMAP` 对齐），移除全场景离屏 `compileAsync` 阻塞，并将 `veh`/`mobility_npc`/`strada_drive` 延至首帧后 `+60 ms` 水合；收窄 `props.js` 与 `landmarks.js` 钟楼夜光池高度。
-  - **本地严格无着色器缓存实测（RTX 2060 SUPER）**：首帧着色器 **`108 -> 38`（`-64.8%`）**、总着色器 **`172 -> 93`（`-45.9%`）**、`f1At` **`53.7 s -> 31.5 s`（`-41.4%`）**、`f6At` **`62.4 s -> 31.8 s`（`-49.1%`）**，钟楼夜 `75 FPS`、鼓楼夜 `67 FPS`，`totalErr=0, totalFail=0`。
+- **PR #91（已合并 `main @ 34cc6a35`，Pages Run `51916157283`）**：
+  - **着色器四合一合并与缓存键止血**：`aging.js` 将 `ageMasonry` 统一为单着色器 `ageM:u1`；`roofs.js` 改用 `appendShaderKey`；`clutter.js` `acMat` 增加稳定键；`main.js` 去除离屏 `compileAsync` 阻塞并将角色/载具延至首帧后 `+60 ms`。
+  - **实测结果**：首帧着色器 **`108 -> 38`（`-64.8%`）**、线上 `f1At` **`45.1 s -> 32.8 s`**（较 PR #89 `61.9 s` 提速近一倍）、`mb=19.95 MB`、钟楼夜 `75 FPS`、鼓楼夜 `67 FPS`、`totalErr=0, totalFail=0`。
+- **PR #92（当前分支 `feat/pr92-v13-stage2-signal-traffic-ambience` · v1.3 阶段 2）**：
+  - **信号灯协同写实车流**：新增 `core_traffic.js`（零新增二进制资产，复用既有 `veh_bus_dayun_b_grade` / `veh_taxi_qinev_b_grade` / `veh_sedan_family`），共 26 辆车（4 公交 + 8 出租 + 14 轿车），接入 `master_plan_pack.json` 交叉口红黄绿信号周期、跟车间距、礼让行人与刹车尾灯高亮。
+  - **纯 Web Audio 空间环境音效**：新增 `ambience.js`（零外部音频），按位置/天气/昼夜动态混合微风、盐湖浪声、城区底噪、昼间鸟鸣、雨声/雷声及古建传送铜钟余音，顶栏新增 `#audiobtn` 静音按钮。
+  - **遗留微瑕疵清零**：`lightpool.js` 柔化墙灯竖向投射片（`1.2h × 1.3h`、`0.34` 强度）收敛钟楼夜侧墙亮斑；`wave1_hero_buildings.js` 增加 `protoInflight` / `proto1Inflight` 并发去重消除 2 个重复 GLB 请求。

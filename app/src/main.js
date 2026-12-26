@@ -583,6 +583,19 @@ const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
 if (placement) window.__yhPlacement = placement;
 const _WANT_SIGNS = _QPLAY.get('signs') !== '0';
 let _BUSSTOP = null, _STOREFRONTS = null, _HERO_BLDGS = null, _busStopIdx = null, _masterPlanPack = null;
+let coreTraffic = null, ambience = null;
+const _initCoreTraffic = () => {
+  if (coreTraffic || _QPLAY.get('ctraffic') === '0') return;
+  import('./modules/core_traffic.js').then((m) => m.initCoreTraffic(scene, {
+    roads, masterPlanPack: _masterPlanPack, heightAt, groundAt: groundAtW, lighting, camera, baseUrl: import.meta.env.BASE_URL,
+  })).then((ct) => { if (ct) coreTraffic = ct; }).catch((e) => console.warn('core_traffic', e));
+};
+const _initAmbience = () => {
+  if (ambience || _QPLAY.get('audio') === '0') return;
+  import('./modules/ambience.js').then((m) => {
+    ambience = m.initAmbience({ buttonEl: document.getElementById('audiobtn') });
+  }).catch((e) => console.warn('ambience', e));
+};
 const _initSpotKey = _QPLAY.get('spot');
 const _initSpotObj = _initSpotKey ? SPOTS[_initSpotKey] : null;
 const _heroInitialFocus = (_initSpotObj && Number.isFinite(_initSpotObj.wx) && Number.isFinite(_initSpotObj.wz))
@@ -678,6 +691,7 @@ const _initSlice4 = async () => {
   }
   if (_WANT_M3ALL) (await import('./modules/walllamps.js')).wallLamps(scene, { colGrid, CG, heightAt, roads, lighting, mobile: isMobile });
   if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, camera, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
+  _initCoreTraffic();
   if (typeof window !== 'undefined') window.__yhHydrated = true;
 };
 if (!_progressiveBoot) {
@@ -1176,6 +1190,7 @@ const SPOT_PLACES = [];
     }
     if (id === 'gulou') window.__yhEnsureGulou?.();
     if (id === 'shundi') window.__yhEnsureShundi?.();
+    if (/^(zhonglou|gulou|guandi|temple|shundi)$/.test(id)) ambience?.triggerBell?.();
     if (id === 'guandi') {
       camera.position.set(wx, pos.y + 3, wz + 5);
       const xzP = window.__xzEnsure?.(true);
@@ -1508,7 +1523,7 @@ const _initInteractiveAgents = () => {
     }).catch(e => console.warn('mobility_npc init failed', e));
   }
 };
-if (!_progressiveBoot) _initInteractiveAgents();
+if (!_progressiveBoot) { _initInteractiveAgents(); _initAmbience(); _initCoreTraffic(); }
 let stradaDrive = null;
 let studio = null;
 if (_WANT_STUDIO) {
@@ -1577,7 +1592,7 @@ setTimeout(() => document.getElementById('loading')?.remove(), 400);
 prog(1, '');
 if (_progressiveBoot) {
   const _runHydrate = () => {
-    setTimeout(() => { _initInteractiveAgents(); _initStrada(); }, 60);
+    setTimeout(() => { _initInteractiveAgents(); _initStrada(); _initAmbience(); }, 60);
     setTimeout(() => { _initSlice1().catch(e => console.warn('hydrate s1', e)); }, 120);
     setTimeout(() => { _initSlice2().catch(e => console.warn('hydrate s2', e)); }, 320);
     setTimeout(() => { _initSlice3().catch(e => console.warn('hydrate s3', e)); }, 600);
@@ -1635,6 +1650,8 @@ renderer.setAnimationLoop(() => {
   if (s4highrises) s4highrises.update(dt, window.__yhNight || 0);
   if (v10estates) v10estates.update(dt, window.__yhNight || 0);
   if (_VIADUCTS) _VIADUCTS.update(camera, window.__yhNight || 0);
+  if (coreTraffic) coreTraffic.update(dt, { pos, night: window.__yhNight || 0 });
+  if (ambience) ambience.update(dt, { x: pos.x, z: pos.z, y: pos.y, rain: weather.state?.rain || 0, storm: !!weather.state?.storm, night: window.__yhNight || 0, speed: driveFrameSpeed !== null ? Math.abs(driveFrameSpeed) : 0 });
   if (mobilityNpc) mobilityNpc.update(dt, { speed: driveFrameSpeed !== null ? driveFrameSpeed : (((fwd || side) && !(veh && veh.busy) && !bgradeMounted) ? speed : 0), run, mode, pos });
   player.position.copy(pos); player.rotation.y = heading;
   if (veh) veh.post(dt);
