@@ -97,8 +97,8 @@ export const NANFENG_CIVIC_OVERRIDES = Object.freeze({
 
 // Mis-extruded Overture/GloBFP footprints inside Nanfeng Plaza's real circular plaza (way 295324745)
 export const NANFENG_PLAZA_PHANTOM_IDS = new Set(['B05532', 'B05533', 'B05534', 'B05540']);
-// Low-rise N0 boxes grazing Chishenmiao's east/west/rear terrace edges outside centroid box
-export const CHISHEN_N0_HIDE_IDS = new Set(['B02662', 'B07593', 'B07594', 'B07595', 'B07596', 'B07638']);
+// Low-rise N0 boxes grazing Chishenmiao's east/west/rear terrace edges outside centroid box & B03897 blocking Zhongjinmen
+export const CHISHEN_N0_HIDE_IDS = new Set(['B02662', 'B03897', 'B07593', 'B07594', 'B07595', 'B07596', 'B07638']);
 
 export function isLandmarkClearHidden(bid, enabled = CIVIC_FIX_ON) {
   return !!(enabled && bid && (NANFENG_PLAZA_PHANTOM_IDS.has(bid) || CHISHEN_N0_HIDE_IDS.has(bid)));

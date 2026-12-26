@@ -668,7 +668,19 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       const grp = gltf.scene;
       grp.name = 'lm_' + lm.id;
       const padY = syncLandmarkPad(lm);
-      const y = Number.isFinite(padY) ? padY : baseHeight(lm.x, lm.z, lm.fallbackY);
+      let y = Number.isFinite(padY) ? padY : baseHeight(lm.x, lm.z, lm.fallbackY);
+      if (lm.spot === 'nanfeng' && !Number.isFinite(padY)) {
+        const samples = [y];
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          samples.push(baseHeight(lm.x + Math.sin(a) * 62.0, lm.z + Math.cos(a) * 62.0, lm.fallbackY));
+        }
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2;
+          samples.push(baseHeight(lm.x + Math.sin(a) * 82.0, lm.z + Math.cos(a) * 82.0, lm.fallbackY));
+        }
+        y = Math.max(...samples) + 0.14;
+      }
       rec.y = y;
       if (lm.targetHeight) {
         const rawBox = new THREE.Box3().setFromObject(grp);
@@ -749,8 +761,22 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5436, roughness: 0.72 });
         const lanternMat = new THREE.MeshStandardMaterial({ name: 'NanfengBollardGlass', color: 0xffe8c2, roughness: 0.25, metalness: 0.0 });
         lanternMat.userData.nightMaxI = 1.45;
+        if (padY === null || !Number.isFinite(padY)) {
+          // Sample 12 perimeter points along the 124m plaza + 4 walk ends to lift above western grass hillock
+          const extra = [];
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * Math.PI * 2;
+            extra.push(baseHeight(lm.x + Math.sin(a) * 62.0, lm.z + Math.cos(a) * 62.0, lm.fallbackY));
+          }
+          for (let k = 0; k < 4; k++) {
+            const a = (k / 4) * Math.PI * 2;
+            extra.push(baseHeight(lm.x + Math.sin(a) * 82.0, lm.z + Math.cos(a) * 82.0, lm.fallbackY));
+          }
+          const peak = Math.max(y, ...extra);
+          if (peak > y) { y = peak + 0.14; rec.y = y; grp.position.y = y + (rec.yOffset || 0); }
+        }
         const topY = 0.14;
-        const skirtBottom = -0.65;
+        const skirtBottom = -1.35;
         const hAll = topY - skirtBottom;
         // Grand 124 m circular ceremonial plaza matching real OSM circular ring (way 295324745)
         const outerDisk = new THREE.Mesh(new THREE.CylinderGeometry(62.0, 62.6, hAll, 64), borderMat);

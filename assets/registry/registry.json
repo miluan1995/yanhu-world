@@ -18297,6 +18297,88 @@
       ],
       "next": "线上验收通过后合入 main",
       "dims_source": "app/src/saltlake.js 文献与【估】尺寸"
+    },
+    {
+      "id": "lm.shundi_zhonggulou",
+      "zh": "舜帝陵·东西钟鼓楼",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/zhongjinmen-zhonggulou-mobile-polish-pr102",
+      "commit": "e0b9768f",
+      "flag": "默认开 (?sdlglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/shundi_zhonggulou.glb",
+          "functions": [
+            "lm_shundi_zhonggulou"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_zhonggulou_blender.py",
+          "functions": [
+            "build_zhonggulou"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/district.js",
+          "functions": [
+            "mountShundiHeroHalls"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵东西钟鼓楼复用模型（地下裙边埋深-0.8m+青砖下层与朱红上层回廊柱+重檐四角攒尖帝黄绿边琉璃顶与金宝顶+红宫灯）",
+      "tris": {
+        "hi": 2096,
+        "lo": null,
+        "other": null
+      },
+      "draws": 8,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512",
+          "bytes": 337696,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 8.2,
+        "W": 9.52,
+        "H": 13.07
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "app/src/district.js 舜帝陵皇城东西钟鼓楼包络尺寸"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "e0b9768f",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵东西钟鼓楼"
+        }
+      ],
+      "next": "线上验收通过后合入 main",
+      "dims_source": "app/src/district.js 舜帝陵文献与【估】尺寸"
     }
   ],
   "withdrawn": [

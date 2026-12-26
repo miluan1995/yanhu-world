@@ -350,7 +350,9 @@ export async function init(scene, { camera, base }) {
         acc.box(x, yc + 11.9, zc - 14, 17, 11, 2.2, wall, { h: 4.6, c: glaze });                  // upper eave
       }
       acc.box(x, yc - 0.3, zc - 42, 13, 8, 6, wall, { h: 3, c: grey });                         // 寝宫 三楹 【估】
-      acc.box(x - 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey }); acc.box(x + 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey });   // 钟 / 鼓楼 【估】
+      if (!SDL_GLB) {
+        acc.box(x - 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey }); acc.box(x + 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey });   // 钟 / 鼓楼 【估】
+      }
       for (const sx of [-1, 1]) acc.box(x + sx * 19, yc - 0.3, zc - 2, 6, 60, 4.5, wall, { h: 2, c: grey });   // 东西廊房 【估】
       const zs = z0 + 1000; for (let zz = z0 + 85; zz < zs; zz += 40) acc.box(x, y(zz + 20) + 0.15, zz + 20, 10, 40.5, 0.4, pave);   // 神道 ~1000 m 【估 10 m wide】
       const sdlMat = MAP_FIX ? ageMasonry(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), { kind: 'stone' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
@@ -507,7 +509,7 @@ export async function init(scene, { camera, base }) {
 }
 
 function mountShundiHeroHalls(scene, base, x, z0, zc, yc, yFn, heroNightMats) {
-  if (typeof window !== 'undefined') window.__shundiHeroHalls = { shanmen: false, xiandian: false, zhengdian: false };
+  if (typeof window !== 'undefined') window.__shundiHeroHalls = { shanmen: false, xiandian: false, zhengdian: false, zhonggulou: false };
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const specs = [
     { key: 'shanmen', file: 'models/landmarks/shundi_shanmen.glb', px: x, py: yFn(z0 + 75), pz: z0 + 75 },
@@ -515,6 +517,41 @@ function mountShundiHeroHalls(scene, base, x, z0, zc, yc, yFn, heroNightMats) {
     { key: 'zhengdian', file: 'models/landmarks/shundi_zhengdian.glb', px: x, py: yc, pz: zc - 14 },
   ];
   const mBase = base ? base.replace(/data\/?$/, '') : (import.meta.env.BASE_URL || '/');
+  const wireShundiMat = (rootObj) => {
+    rootObj.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const m = o.material;
+      if (m.map) m.map.anisotropy = 8;
+      const mn = m.name || '';
+      if (/^sd_lattice/i.test(mn)) {
+        if (m.map) m.emissiveMap = m.map;
+        m.emissive = new THREE.Color(0xffbe6b);
+        m.emissiveIntensity = 0;
+        heroNightMats.push({ mat: m, maxI: 0.85 });
+      } else if (/^sd_plaque_/i.test(mn)) {
+        if (m.map) m.emissiveMap = m.map;
+        m.emissive = new THREE.Color(0xffdfa0);
+        m.emissiveIntensity = 0;
+        heroNightMats.push({ mat: m, maxI: 1.25 });
+      } else if (/^sd_lantern/i.test(mn)) {
+        m.emissive = new THREE.Color(0xe63b14);
+        m.emissiveIntensity = 0;
+        heroNightMats.push({ mat: m, maxI: 0.95 });
+      } else if (/^sd_dougong/i.test(mn)) {
+        if (m.map) m.emissiveMap = m.map;
+        m.emissive = new THREE.Color(0xffbe68);
+        m.emissiveIntensity = 0;
+        heroNightMats.push({ mat: m, maxI: 0.42 });
+      } else if (/^sd_vermilion/i.test(mn)) {
+        if (m.map) m.emissiveMap = m.map;
+        m.emissive = new THREE.Color(0xd95838);
+        m.emissiveIntensity = 0;
+        heroNightMats.push({ mat: m, maxI: 0.22 });
+      }
+    });
+  };
   for (const s of specs) {
     if (typeof window !== 'undefined') window.__yhPending = (window.__yhPending || 0) + 1;
     loadGLBCached(loader, mBase + s.file, { cache: true, retries: 2 })
@@ -523,39 +560,7 @@ function mountShundiHeroHalls(scene, base, x, z0, zc, yc, yFn, heroNightMats) {
         glbRoot.name = `shundi-${s.key}-glb`;
         glbRoot.position.set(s.px, s.py, s.pz);
         glbRoot.rotation.y = 0;
-        glbRoot.traverse((o) => {
-          if (!o.isMesh || !o.material) return;
-          o.castShadow = true;
-          o.receiveShadow = true;
-          const m = o.material;
-          if (m.map) m.map.anisotropy = 8;
-          const mn = m.name || '';
-          if (/^sd_lattice/i.test(mn)) {
-            if (m.map) m.emissiveMap = m.map;
-            m.emissive = new THREE.Color(0xffbe6b);
-            m.emissiveIntensity = 0;
-            heroNightMats.push({ mat: m, maxI: 0.85 });
-          } else if (/^sd_plaque_/i.test(mn)) {
-            if (m.map) m.emissiveMap = m.map;
-            m.emissive = new THREE.Color(0xffdfa0);
-            m.emissiveIntensity = 0;
-            heroNightMats.push({ mat: m, maxI: 1.25 });
-          } else if (/^sd_lantern/i.test(mn)) {
-            m.emissive = new THREE.Color(0xe63b14);
-            m.emissiveIntensity = 0;
-            heroNightMats.push({ mat: m, maxI: 0.95 });
-          } else if (/^sd_dougong/i.test(mn)) {
-            if (m.map) m.emissiveMap = m.map;
-            m.emissive = new THREE.Color(0xffbe68);
-            m.emissiveIntensity = 0;
-            heroNightMats.push({ mat: m, maxI: 0.42 });
-          } else if (/^sd_vermilion/i.test(mn)) {
-            if (m.map) m.emissiveMap = m.map;
-            m.emissive = new THREE.Color(0xd95838);
-            m.emissiveIntensity = 0;
-            heroNightMats.push({ mat: m, maxI: 0.22 });
-          }
-        });
+        wireShundiMat(glbRoot);
         scene.add(glbRoot);
         window.__yhRegister?.(glbRoot);
         if (typeof window !== 'undefined') window.__shundiHeroHalls[s.key] = true;
@@ -563,4 +568,21 @@ function mountShundiHeroHalls(scene, base, x, z0, zc, yc, yFn, heroNightMats) {
       .catch((e) => console.warn(`shundi ${s.key} GLB load failed:`, e?.message || e))
       .finally(() => { if (typeof window !== 'undefined') window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1); });
   }
+  if (typeof window !== 'undefined') window.__yhPending = (window.__yhPending || 0) + 1;
+  loadGLBCached(loader, mBase + 'models/landmarks/shundi_zhonggulou.glb', { cache: true, retries: 2 })
+    .then((g) => {
+      const proto = g.scene;
+      wireShundiMat(proto);
+      for (const [side, label] of [[-17, 'gulou'], [17, 'zhonglou']]) {
+        const inst = side < 0 ? proto : proto.clone(true);
+        inst.name = `shundi-${label}-glb`;
+        inst.position.set(x + side, yc, zc + 30);
+        inst.rotation.y = 0;
+        scene.add(inst);
+        window.__yhRegister?.(inst);
+      }
+      if (typeof window !== 'undefined') window.__shundiHeroHalls.zhonggulou = true;
+    })
+    .catch((e) => console.warn('shundi zhonggulou GLB load failed:', e?.message || e))
+    .finally(() => { if (typeof window !== 'undefined') window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1); });
 }

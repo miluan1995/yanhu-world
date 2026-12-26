@@ -415,3 +415,9 @@ Python 移植），均为本仓库自写代码。
 |---|---|---|
 | `app/public/models/landmarks/shundi_xiandian.glb` | 本项目自研 MIT（`tools/assets/build_shundi_xiandian_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵献殿高精 PBR 模型（20.6×15.6×11.7 m，含地下裙边埋深至 -0.8 m、14 根朱红回廊柱、单檐歇山帝黄绿边琉璃顶、红宫灯与「献殿」匾额，1,592 tris，311 KB） |
 | `app/public/models/landmarks/chishen_zhongjinmen.glb` | 本项目自研 MIT（`tools/assets/build_chishen_zhongjinmen_blender.py` + `tools/assets/build_chishen_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 池神庙中禁门高精 PBR 模型（16.6×10.6×14.77 m，含卧云岗护坡裙边埋深至 -2.0 m、青砖城台券洞与垛口、三间歇山门楼、筒板布瓦与黄绿蓝琉璃剪边、「中禁门」匾额与红宫灯，1,316 tris，310 KB） |
+
+## 舜帝陵钟鼓楼与全城收口（PR #102）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/landmarks/shundi_zhonggulou.glb` | 本项目自研 MIT（`tools/assets/build_shundi_zhonggulou_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵东西钟鼓楼复用高精 PBR 模型（8.2×9.52×13.07 m，含地下裙边埋深至 -0.8 m、青砖下层与朱红上层回廊柱、重檐四角攒尖帝黄绿边琉璃顶与金宝顶、红宫灯，2,096 tris，330 KB） |
