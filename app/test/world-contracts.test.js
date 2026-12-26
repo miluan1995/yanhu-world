@@ -103,9 +103,9 @@ test('TerrainOracle: priority order, excludeBounds, deck max, pad override, and 
   assert.equal(calls, 2);
 });
 
-test('SpotRegistry: all 16 Yuncheng spots have valid metadata, DEM elevations, and pad/hero invariants', () => {
+test('SpotRegistry: all 18 Yuncheng spots have valid metadata, DEM elevations, and pad/hero invariants', () => {
   const spotKeys = Object.keys(SPOTS);
-  assert.equal(spotKeys.length, 16, 'expected 16 canonical Yuncheng teleport spots');
+  assert.equal(spotKeys.length, 18, 'expected 18 canonical Yuncheng teleport spots');
 
   const world = readJson('world.json');
   const n0Buf = fs.readFileSync(path.join(DATA_DIR, world.terrain.file));

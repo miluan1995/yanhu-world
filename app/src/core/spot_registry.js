@@ -9,6 +9,12 @@ export const SPOTS = {
     spawn: true,
     needSl: false,
   },
+  gulou: {
+    name: '运城鼓楼',
+    desc: '老城东街古建地标 · 二层重檐歇山与夜间亮化',
+    wx: 320.0, wz: -38.0, yaw: 0.0,
+    needSl: false,
+  },
   platform: {
     name: '盐湖大道 · 圆形观景台',
     desc: '七彩盐池与天空之镜黄金观景点',
@@ -39,6 +45,12 @@ export const SPOTS = {
     wx: -13522.34, wz: 11388.51, yaw: 0,
     needSl: true,
     courtAxisD: -64,
+  },
+  shundi: {
+    name: '舜帝陵景区',
+    desc: '中华德孝文化祖庭 · 千米神道苍柏与皇城古建轴线',
+    wx: -6791.3, wz: -12058.0, yaw: 0.0,
+    needSl: true,
   },
   museum: {
     name: '运城博物馆',

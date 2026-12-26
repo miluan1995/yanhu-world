@@ -9,6 +9,8 @@ import { buildTower } from './tower.js';
 import { ageMasonry } from './aging.js';
 import { appendShaderKey } from './core/shader_key.js';
 import { loadGLBCached } from './core/json_cache.js';
+import { addLampPool } from './modules/lightpool.js';
+import { createClusteredTreeGroup } from './modules/vegetation.js';
 
 const MODELS = import.meta.env.BASE_URL + 'models/';
 const _QLM = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
@@ -170,7 +172,47 @@ export async function buildLandmarks(scene, list, renderer, camera = null) {
       const mountGulou = () => {
         if (gulouStarted) return;
         gulouStarted = true;
-        placeGLB(scene, L, 'landmarks/gulou.glb', (root) => { scene.remove(t.group); L.glb = true; L.setNight = gulouNight(root); });
+        placeGLB(scene, L, 'landmarks/gulou.glb', (root) => {
+          scene.remove(t.group);
+          L.glb = true;
+          L.setNight = gulouNight(root);
+          const baseNight = L.setNight;
+          let lanternMat = null;
+          if (_QLM.get('mapfix') !== '0') {
+            const sg = new THREE.Group();
+            sg.name = 'gulou_streetscape';
+            sg.position.set(L.x, L.y, L.z);
+            const postMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.48, metalness: 0.65 });
+            lanternMat = new THREE.MeshStandardMaterial({
+              color: 0xc82b24,
+              emissive: new THREE.Color(0xff5226),
+              emissiveIntensity: 0,
+              roughness: 0.35,
+            });
+            for (const [ox, oz] of [[-11.5, -10.5], [11.5, -10.5], [-11.5, 10.5], [11.5, 10.5]]) {
+              const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.6, 8), postMat);
+              post.position.set(ox, 1.8, oz);
+              post.castShadow = post.receiveShadow = true;
+              const arm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.08), postMat);
+              arm.position.set(ox + (ox < 0 ? 0.3 : -0.3), 3.48, oz);
+              const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.46, 10), lanternMat);
+              lantern.position.set(ox + (ox < 0 ? 0.56 : -0.56), 3.16, oz);
+              sg.add(post, arm, lantern);
+              addLampPool(L.x + ox, L.y, L.z + oz, 0, { reach: 0, h: 4.5, k: 1.5, warm: true });
+            }
+            const gTrees = createClusteredTreeGroup(
+              [[-14.5, 0, -13, 1.05], [14.5, 0, -13, 1.02], [-14.5, 0, 0, 0.98], [14.5, 0, 0, 1.04], [-14.5, 0, 13, 1.06], [14.5, 0, 13, 1.0]],
+              { name: 'gulou_trees', seed: 912, noAO: false, receiveShadow: true }
+            );
+            if (gTrees) sg.add(gTrees);
+            scene.add(sg);
+            if (window.__yhRegister) window.__yhRegister(sg);
+          }
+          L.setNight = (n, k = 1) => {
+            baseNight(n, k);
+            if (lanternMat) lanternMat.emissiveIntensity = 1.65 * n * k;
+          };
+        });
       };
       if (typeof window !== 'undefined') window.__yhEnsureGulou = mountGulou;
       const deferGulou = COLD_OPT && camera && !/^(gulou)$/i.test(_QLM.get('spot') || '') && !_QLM.get('cam') && !_QLM.get('shot') && !_QLM.get('lmcam');

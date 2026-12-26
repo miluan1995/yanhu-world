@@ -1906,11 +1906,27 @@ async function build(scene, ctx) {
       addLampPool(S.x, y0, S.z, 0, { reach: 0, h: 4.4, k: 1.45, warm: true });
     }
     const steleSideMat = new THREE.MeshStandardMaterial({ color: 0xcfc9bc, roughness: 0.72 });
+    const steleLift = MAP_FIX ? 0.42 : 0;
+    if (MAP_FIX) {
+      const plinthGrp = new THREE.Group();
+      plinthGrp.name = 'sl-stele-plinth';
+      const pMat = new THREE.MeshStandardMaterial({ color: 0xb5afa3, roughness: 0.82 });
+      const p1 = new THREE.Mesh(new THREE.BoxGeometry(S.w + 1.2, 0.24, S.d + 1.0), pMat);
+      p1.position.set(S.x, y + 0.35 + 0.12, S.z);
+      p1.rotation.y = Math.atan2(tx_, tz_);
+      p1.castShadow = p1.receiveShadow = true;
+      const p2 = new THREE.Mesh(new THREE.BoxGeometry(S.w + 0.6, 0.18, S.d + 0.5), steleSideMat);
+      p2.position.set(S.x, y + 0.35 + 0.33, S.z);
+      p2.rotation.y = Math.atan2(tx_, tz_);
+      p2.castShadow = p2.receiveShadow = true;
+      plinthGrp.add(p1, p2);
+      root.add(plinthGrp);
+    }
     const st = new THREE.Mesh(
       new THREE.BoxGeometry(S.w, S.h, S.d),
       MAP_FIX ? [steleSideMat, steleSideMat, steleSideMat, steleSideMat, steleMat, steleMat] : steleMat
     );
-    st.position.set(S.x, y + 0.35 + S.h / 2, S.z); st.rotation.y = Math.atan2(tx_, tz_); st.castShadow = true; root.add(st);
+    st.position.set(S.x, y + 0.35 + steleLift + S.h / 2, S.z); st.rotation.y = Math.atan2(tx_, tz_); st.castShadow = true; root.add(st);
     const Yz = feats.yizhan; const yz = new THREE.Group();
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xefeeea, roughness: 0.7 });
     if (Q.get('yzf') !== '0') {   // r11: shopfront — glazed bays between white piers, dark aluminium frames, blue sign fascia 【估 layout】
@@ -1921,17 +1937,8 @@ async function build(scene, ctx) {
       g.fillStyle = '#ecebe6'; g.fillRect(0, 0, 512, H);
       g.fillStyle = '#35629a'; g.fillRect(0, 0, 512, py(Yz.h - 0.62));                                   // fascia
       if (MAP_FIX) {
-        const fBot = py(Yz.h - 0.62), fMid = fBot * 0.56;
-        g.fillStyle = '#ffffff';
-        g.font = 'bold 28px "Songti SC","PingFang SC","Microsoft YaHei",sans-serif';
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText('运城盐湖驿站', 256, fMid);
-        if (eg) {
-          eg.fillStyle = '#e6f4ff';
-          eg.font = 'bold 28px "Songti SC","PingFang SC","Microsoft YaHei",sans-serif';
-          eg.textAlign = 'center'; eg.textBaseline = 'middle';
-          eg.fillText('运城盐湖驿站', 256, fMid);
-        }
+        g.fillStyle = 'rgba(255,255,255,0.65)';
+        g.fillRect(0, py(Yz.h - 0.62) - 4, 512, 4);
       } else {
         g.fillStyle = 'rgba(255,255,255,0.85)';
         if (eg) eg.fillStyle = '#dceeff';
@@ -1968,6 +1975,31 @@ async function build(scene, ctx) {
     const body = new THREE.Mesh(new THREE.BoxGeometry(Yz.w, Yz.h, Yz.d), bodyMat); body.position.y = Yz.h / 2;
     const roof = new THREE.Mesh(new THREE.BoxGeometry(Yz.w + 0.8, 0.35, Yz.d + 0.8), new THREE.MeshStandardMaterial({ color: 0x3f6e9e, roughness: 0.5 })); roof.position.y = Yz.h + 0.17;
     yz.add(body, roof);
+    if (MAP_FIX) {
+      const sCv = document.createElement('canvas'); sCv.width = 1024; sCv.height = 160;
+      const sg2 = sCv.getContext('2d');
+      sg2.fillStyle = '#1e4678'; sg2.fillRect(0, 0, 1024, 160);
+      sg2.strokeStyle = '#e4c98b'; sg2.lineWidth = 8; sg2.strokeRect(8, 8, 1008, 144);
+      sg2.fillStyle = '#ffffff'; sg2.font = 'bold 92px "Songti SC","PingFang SC","Microsoft YaHei",sans-serif';
+      sg2.textAlign = 'center'; sg2.textBaseline = 'middle';
+      sg2.fillText('运城盐湖驿站', 512, 82);
+      const sTex = new THREE.CanvasTexture(sCv); sTex.colorSpace = THREE.SRGBColorSpace; sTex.anisotropy = 8;
+      const signFace = new THREE.MeshStandardMaterial({ map: sTex, roughness: 0.32, metalness: 0.08 });
+      if (SL_NIGHT) {
+        signFace.emissiveMap = sTex;
+        signFace.emissive = new THREE.Color(0xeef6ff);
+        signFace.emissiveIntensity = 0;
+        platformNightMats.push({ mat: signFace, maxI: 1.45 });
+      }
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a313a, roughness: 0.42, metalness: 0.65 });
+      const signMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 1.02, 0.14),
+        [frameMat, frameMat, frameMat, frameMat, signFace, frameMat]
+      );
+      signMesh.name = 'sl-yizhan-sign';
+      signMesh.position.set(0, Yz.h - 0.54, Yz.d / 2 + 0.10);
+      yz.add(signMesh);
+    }
     if (SL_NIGHT) {
       const yzEaveMat = new THREE.MeshStandardMaterial({
         color: 0xffe4b5,

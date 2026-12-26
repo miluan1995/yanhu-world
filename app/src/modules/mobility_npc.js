@@ -284,13 +284,25 @@ export async function initMobilityNpc({
     ];
     for (const w of zhonglouWalkers) anchors.push({ ...w, y: sampleY(w.x, w.z), onPlatform: false });
 
-    // 人民公园、中心医院前广场、中心汽车站广场各 2 名动态行人（距离 <115 m 才显示/更新）
+    // 人民公园、中心医院前广场、中心汽车站广场、鼓楼与红旗街各 2 名动态行人（距离 <115 m 才显示/更新）
     for (const key of ['peoplespark', 'hospital', 'busterminal']) {
       const sp = SPOTS[key];
       if (!sp) continue;
       anchors.push(
         { x: sp.wx - 8.5, z: sp.wz + 4.5, yaw: 0.6, walkRadius: 4.2, speed: 1.02, phase: 0.7, onPlatform: false, isOuter: true },
         { x: sp.wx + 9.0, z: sp.wz + 3.0, yaw: -1.2, walkRadius: 0, speed: 0, phase: 1.5, onPlatform: false, isOuter: true }
+      );
+    }
+    if (SPOTS.gulou) {
+      anchors.push(
+        { x: SPOTS.gulou.wx - 7.5, z: SPOTS.gulou.wz + 4.0, yaw: 0.4, walkRadius: 4.2, speed: 1.06, phase: 0.5, onPlatform: false, isOuter: true },
+        { x: SPOTS.gulou.wx + 8.0, z: SPOTS.gulou.wz + 2.5, yaw: -1.3, walkRadius: 0, speed: 0, phase: 1.9, onPlatform: false, isOuter: true }
+      );
+    }
+    if (SPOTS.hongqi) {
+      anchors.push(
+        { x: SPOTS.hongqi.wx - 6.0, z: SPOTS.hongqi.wz + 5.0, yaw: 0.9, walkRadius: 4.4, speed: 1.08, phase: 1.1, onPlatform: false, isOuter: true },
+        { x: SPOTS.hongqi.wx + 7.5, z: SPOTS.hongqi.wz - 4.0, yaw: -0.9, walkRadius: 0, speed: 0, phase: 2.3, onPlatform: false, isOuter: true }
       );
     }
 
@@ -340,7 +352,7 @@ export async function initMobilityNpc({
 
     const coreAnchors = deferExtraNpcs ? anchors.filter((a) => !a.onPlatform && !a.isOuter) : anchors;
     const outerAnchors = deferExtraNpcs ? anchors.filter((a) => a.onPlatform || a.isOuter) : [];
-    coreAnchors.slice(0, 20).forEach((a, idx) => spawnAnchor(a, idx));
+    coreAnchors.slice(0, 24).forEach((a, idx) => spawnAnchor(a, idx));
     lighting?.register?.(root);
 
     let extraNpcsLoaded = !deferExtraNpcs;
@@ -352,7 +364,7 @@ export async function initMobilityNpc({
       ).then((extraGltfs) => {
         for (const eg of extraGltfs) if (eg) npcTemplates.push(eg);
         const startIdx = npcs.length;
-        outerAnchors.slice(0, Math.max(0, 20 - startIdx)).forEach((a, k) => spawnAnchor(a, startIdx + k));
+        outerAnchors.slice(0, Math.max(0, 24 - startIdx)).forEach((a, k) => spawnAnchor(a, startIdx + k));
         stats.worldNpcs = npcs.length;
         lighting?.register?.(root);
       });

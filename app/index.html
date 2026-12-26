@@ -25,15 +25,20 @@
   #tpmenu button small{font-size:11px;opacity:.75;font-weight:400}
   #toast{position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(15,22,32,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f8fafc;border:1px solid rgba(216,195,154,.45);border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.45;z-index:9;opacity:0;pointer-events:none;transition:opacity .3s;text-align:center;max-width:86vw}
   #toast.show{opacity:1}
-  #photoexit{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;background:rgba(15,22,32,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;z-index:12}
+  #photogrid{position:fixed;inset:0;display:none;pointer-events:none;z-index:11;background:linear-gradient(to right,transparent calc(33.333% - .5px),rgba(255,255,255,.32) 33.333%,transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),rgba(255,255,255,.32) 66.666%,transparent calc(66.666% + .5px)),linear-gradient(to bottom,transparent calc(33.333% - .5px),rgba(255,255,255,.32) 33.333%,transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),rgba(255,255,255,.32) 66.666%,transparent calc(66.666% + .5px))}
+  #photobar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;background:rgba(15,22,32,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 10px;z-index:12;max-width:calc(100vw - 24px)}
+  #photobar button{background:rgba(255,255,255,.10);color:#f8fafc;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;white-space:nowrap;transition:background .15s}
+  #photobar button.on{background:#d8c39af0;color:#1a1e24;font-weight:600;border-color:#d8c39a}
+  #photobar #photosave{background:#2563eb;border-color:#60a5fa;color:#fff;font-weight:600}
   body.photo #hud,body.photo #topbar,body.photo #panel,body.photo #tpmenu,body.photo #help,body.photo #credit,body.photo #joy,body.photo #jump,body.photo #toast,body.photo #yhMini,body.photo #yhMap,body.photo #stradaHud,body.photo #stradaTouch{display:none!important}
-  body.photo #photoexit{display:block}
+  body.photo #photobar{display:flex}
+  body.photo.photogrid #photogrid{display:block}
   #help{position:fixed;left:12px;bottom:12px;color:#f8fafc;background:rgba(15,22,32,.52);border-radius:8px;padding:4px 9px;font-size:12px;text-shadow:0 1px 2px #000a;z-index:5;pointer-events:none}
-  #credit{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:11px;color:#f1f5f9;background:rgba(15,22,32,.52);border-radius:6px;padding:2px 7px;text-shadow:0 1px 2px #000;z-index:5}
+  #credit{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:11px;color:#f1f5f9;background:rgba(15,22,32,.52);border-radius:6px;padding:2px 7px;text-shadow:0 1px 2px #000;z-index:5;max-width:calc(100vw - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #joy{position:fixed;left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(36px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border-radius:50%;background:#0003;border:1px solid #fff4;display:none;z-index:7}
   #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fff8}
   #jump{position:fixed;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(46px + env(safe-area-inset-bottom,0px));width:70px;height:70px;border-radius:50%;background:#0004;border:1px solid #fff5;color:#fff;display:none;z-index:7;font-size:14px}
-  @media (max-width:1080px){#help{bottom:30px;max-width:calc(100vw - 24px)}}
+  @media (max-width:1440px){#help{bottom:30px;max-width:calc(100vw - 24px)}}
   @media (pointer:coarse){#joy,#jump{display:block}#help{display:none}#hud{font-size:12px;padding:6px 9px}}
 </style>
 </head>
@@ -42,6 +47,7 @@
 <div id="hud"><b id="place">运城钟楼</b><br><span id="clock">北京 --:--</span> · <span id="wx">--</span><br><span id="mode">步行</span> · <span id="fps">-- fps</span></div>
 <div id="topbar">
   <button id="tpbtn" aria-label="运城地标快速传送">去哪儿</button>
+  <button id="tourbtn" aria-label="一键精选导览">导览</button>
   <button id="ctrlbtn" aria-label="展开或收起控制面板">控制</button>
   <button id="photobtn" aria-label="切换拍照模式">拍照</button>
 </div>
@@ -52,11 +58,13 @@
 </div>
 <div id="tpmenu">
   <button data-tp="zhonglou"><b>运城钟楼广场</b><small>老城原点 · 鼓楼与盬街步行圈</small></button>
+  <button data-tp="gulou"><b>运城鼓楼</b><small>老城东街古建地标 · 二层重檐歇山与夜间亮化</small></button>
   <button data-tp="platform"><b>盐湖大道 · 圆形观景台</b><small>七彩盐池与天空之镜黄金观景点</small></button>
   <button data-tp="rainbow"><b>盐湖彩虹门 · 七彩路</b><small>跨度 52.5 m 彩虹拱门与跨湖堤路</small></button>
   <button data-tp="temple"><b>池神庙（三大殿）</b><small>盐湖北岸全国重点文物保护单位</small></button>
   <button data-tp="hongqi"><b>红旗街商业核心</b><small>1:1 实景配色老城生活街区</small></button>
   <button data-tp="guandi"><b>解州关帝庙</b><small>武庙之祖 · 关帝庙中轴线南端</small></button>
+  <button data-tp="shundi" data-lm6="1"><b>舜帝陵景区</b><small>中华德孝文化祖庭 · 千米神道苍柏与皇城轴线</small></button>
   <button data-tp="museum" data-lm6="1"><b>运城博物馆</b><small>可步入序厅 · 西周圆鼎与《大河之东》</small></button>
   <button data-tp="wanda" data-lm6="1"><b>运城万达广场</b><small>可步入三层挑空中庭 · 扶梯与商铺</small></button>
   <button data-tp="station" data-lm6="1"><b>运城站（关公广场）</b><small>1987 经典站房 · 站前深古铜关公与候车室</small></button>
@@ -70,7 +78,16 @@
 </div>
 <script>/* keep all 16 landmark teleports by default (opt out via ?lm6=0) */(function(){if(new URLSearchParams(location.search).get('lm6')==='0')document.querySelectorAll('[data-lm6="1"]').forEach(function(b){b.remove();});})();</script>
 <div id="toast"></div>
-<button id="photoexit" aria-label="退出拍照模式">退出拍照 (P)</button>
+<div id="photogrid"></div>
+<div id="photobar">
+  <button data-pf="none" class="on">原图</button>
+  <button data-pf="warm">暖胶片</button>
+  <button data-pf="cool">盐湖青</button>
+  <button data-pf="bw">黑白</button>
+  <button id="photogridbtn" aria-label="切换构图辅助线">九宫格</button>
+  <button id="photosave" aria-label="保存当前照片">保存</button>
+  <button id="photoexit" aria-label="退出拍照模式">退出 (P)</button>
+</div>
 <div id="help">WASD/方向键 移动 · Shift 跑 · 空格 跳/手刹 · C 切视角 · M 地图 · P 拍照 · 1/2/3 步行/电动车/汽车</div>
 <div id="credit">数据 © OpenStreetMap 贡献者 (ODbL) · Overture Maps · 3D-GloBFP · ESA WorldCover · Copernicus GLO-30</div>
 <div id="joy"><i></i></div><button id="jump">跳</button>

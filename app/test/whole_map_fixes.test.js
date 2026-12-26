@@ -376,3 +376,39 @@ test('PR #88 fixes weather sky/fog, wetness coverage, 16-spot teleport menu, pla
   assert.match(mm, /#ffe599/);
   assert.match(mm, /打卡点/);
 });
+
+test('PR #89 fixes avatar leg clipping & bottom-bar overlap, upgrades Gulou/Shundi/Yizhan/northern trees, and adds Pro Photo Mode & tour', () => {
+  const main = read('app/src/main.js');
+  assert.match(main, /const hasNpc = !!avatar\.getObjectByName\('player-npc-10b'\)/);
+  assert.match(main, /legL\.visible = legR\.visible = !hasNpc && m !== 'car'/);
+  assert.match(main, /window\.__yhNextTourStop/);
+
+  const html = read('app/index.html');
+  assert.match(html, /max-width:1440px/);
+  assert.match(html, /data-tp="gulou"/);
+  assert.match(html, /data-tp="shundi"/);
+  assert.match(html, /id="tourbtn"/);
+  assert.match(html, /id="photobar"/);
+  assert.match(html, /id="photogrid"/);
+  assert.match(html, /id="photosave"/);
+
+  const spots = read('app/src/core/spot_registry.js');
+  assert.match(spots, /gulou:\s*\{/);
+  assert.match(spots, /shundi:\s*\{/);
+
+  const sl = read('app/src/saltlake.js');
+  assert.match(sl, /sl-yizhan-sign/);
+  assert.match(sl, /sl-stele-plinth/);
+
+  const dist = read('app/src/district.js');
+  assert.match(dist, /dist-sdl-detail/);
+  assert.match(dist, /舜帝陵/);
+  assert.match(dist, /德孝千秋/);
+  assert.match(dist, /dist-sdl-censer/);
+  assert.match(dist, /dist-bn-trees/);
+  assert.match(dist, /__yhEnsureShundi/);
+
+  const lm = read('app/src/landmarks.js');
+  assert.match(lm, /gulou_streetscape/);
+  assert.match(lm, /gulou_trees/);
+});

@@ -885,7 +885,8 @@ player.traverse(o => { if (o.isMesh) o.castShadow = true; });
 const MODES = { walk: { v: 1.6, run: 4.5, r: 0.35, label: '步行' }, ebike: { v: 7, run: 11, r: 0.6, label: '电动车' }, car: { v: 12, run: 22, r: 1.3, label: '汽车' } };
 let mode = 'walk';
 function setMode(m) { mode = m; avatar.visible = m !== 'car' && !(m === 'ebike' && ebike.getObjectByName('player-ebike-rider-10b')); ebike.visible = m === 'ebike'; car.visible = m === 'car';
-  avatar.position.y = m === 'ebike' ? 0.08 : 0; legL.visible = legR.visible = m !== 'car';
+  const hasNpc = !!avatar.getObjectByName('player-npc-10b');
+  avatar.position.y = m === 'ebike' ? 0.08 : 0; legL.visible = legR.visible = !hasNpc && m !== 'car';
   legL.rotation.x = legR.rotation.x = m === 'ebike' ? -0.35 : 0;
   document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   document.getElementById('mode').textContent = MODES[m].label; }
@@ -955,9 +956,17 @@ const weather = new Weather(scene, isMobile, { groundAt: baseGroundAtW, roofAt }
 const SPOT_PLACES = [];
 {
   const panelEl = document.getElementById('panel'), tpMenu = document.getElementById('tpmenu');
-  const ctrlBtn = document.getElementById('ctrlbtn'), tpBtn = document.getElementById('tpbtn');
+  const ctrlBtn = document.getElementById('ctrlbtn'), tpBtn = document.getElementById('tpbtn'), tourBtn = document.getElementById('tourbtn');
   const photoBtn = document.getElementById('photobtn'), photoExit = document.getElementById('photoexit');
+  const photoGridBtn = document.getElementById('photogridbtn'), photoSaveBtn = document.getElementById('photosave');
   const toastEl = document.getElementById('toast');
+  const PHOTO_FILTERS = {
+    none: '',
+    warm: 'sepia(0.18) saturate(1.18) contrast(1.06) brightness(1.02)',
+    cool: 'saturate(0.92) contrast(1.08) hue-rotate(-8deg) brightness(1.03)',
+    bw: 'grayscale(1) contrast(1.16)',
+  };
+  let activePhotoFilter = 'none';
   let toastTimer = null;
   const showToast = (title, desc) => {
     if (!toastEl) return;
@@ -966,12 +975,58 @@ const SPOT_PLACES = [];
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3800);
   };
+  const applyPhotoFilter = (fk) => {
+    activePhotoFilter = Object.prototype.hasOwnProperty.call(PHOTO_FILTERS, fk) ? fk : 'none';
+    if (renderer?.domElement) renderer.domElement.style.filter = PHOTO_FILTERS[activePhotoFilter];
+    document.querySelectorAll('#photobar [data-pf]').forEach((b) => b.classList.toggle('on', b.dataset.pf === activePhotoFilter));
+  };
   const togglePhoto = (force) => {
     const on = typeof force === 'boolean' ? force : !document.body.classList.contains('photo');
     document.body.classList.toggle('photo', on);
-    if (on) { panelEl?.classList.remove('open'); tpMenu?.classList.remove('open'); ctrlBtn?.classList.remove('on'); tpBtn?.classList.remove('on'); }
+    if (on) {
+      panelEl?.classList.remove('open'); tpMenu?.classList.remove('open');
+      ctrlBtn?.classList.remove('on'); tpBtn?.classList.remove('on');
+      applyPhotoFilter(activePhotoFilter);
+    } else {
+      document.body.classList.remove('photogrid');
+      photoGridBtn?.classList.remove('on');
+      if (renderer?.domElement) renderer.domElement.style.filter = '';
+    }
     if (MAPUI?.el) MAPUI.el.style.display = on ? 'none' : '';
   };
+  document.querySelectorAll('#photobar [data-pf]').forEach((b) => b.addEventListener('click', () => applyPhotoFilter(b.dataset.pf)));
+  photoGridBtn?.addEventListener('click', () => {
+    const on = document.body.classList.toggle('photogrid');
+    photoGridBtn.classList.toggle('on', on);
+  });
+  photoSaveBtn?.addEventListener('click', () => {
+    window.__yhCanvasData = null;
+    window.__yhGrabCanvas = true;
+    let tries = 0;
+    const poll = () => {
+      const dataUrl = window.__yhCanvasData;
+      if (!dataUrl) {
+        if (++tries < 40) setTimeout(poll, 80);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement('canvas');
+        cv.width = img.width; cv.height = img.height;
+        const ctx = cv.getContext('2d');
+        if (PHOTO_FILTERS[activePhotoFilter]) ctx.filter = PHOTO_FILTERS[activePhotoFilter];
+        ctx.drawImage(img, 0, 0);
+        const placeName = (document.getElementById('place')?.textContent || 'yanhu').replace(/[^\u4e00-\u9fa5a-zA-Z0-9_-]/g, '');
+        const a = document.createElement('a');
+        a.href = cv.toDataURL('image/png');
+        a.download = `yanhu-world-${placeName}-${Date.now()}.png`;
+        a.click();
+        showToast('已保存照片', placeName);
+      };
+      img.src = dataUrl;
+    };
+    setTimeout(poll, 60);
+  });
   ctrlBtn?.addEventListener('click', () => {
     const open = panelEl.classList.toggle('open'); ctrlBtn.classList.toggle('on', open);
     if (open) { tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on'); }
@@ -1066,6 +1121,8 @@ const SPOT_PLACES = [];
     if (_HERO_BLDGS?.ensureLoaded) {
       _HERO_BLDGS.ensureLoaded(wx, wz).then(() => terrainOracle.notifyRegionReady('hero:' + id));
     }
+    if (id === 'gulou') window.__yhEnsureGulou?.();
+    if (id === 'shundi') window.__yhEnsureShundi?.();
     if (id === 'guandi') {
       camera.position.set(wx, pos.y + 3, wz + 5);
       const xzP = window.__xzEnsure?.(true);
@@ -1075,6 +1132,7 @@ const SPOT_PLACES = [];
     }
     if (sp.needSl || id === 'temple' || wz >= SALTLAKE_LAZY_Z) {
       ensureSaltlake().then(() => {
+        if (id === 'shundi') window.__yhEnsureShundi?.();
         if (activeSpot && activeSpot.id === id) {
           const ny = groundAtW(activeSpot.wx, activeSpot.wz) + 0.1;
           pos.y = ny;
@@ -1116,6 +1174,18 @@ const SPOT_PLACES = [];
   const initSpot = new URLSearchParams(location.search).get('spot');
   if (initSpot && SPOTS[initSpot] && !shotCam) setTimeout(() => goSpot(initSpot), 300);
   window.__yhGoSpot = goSpot;
+  const TOUR_ROUTE = ['zhonglou', 'gulou', 'hongqi', 'nanfeng', 'platform', 'rainbow', 'guandi', 'shundi'];
+  let tourIdx = -1;
+  const nextTourStop = () => {
+    tourIdx = (tourIdx + 1) % TOUR_ROUTE.length;
+    const id = TOUR_ROUTE[tourIdx];
+    const sp = SPOTS[id];
+    goSpot(id);
+    if (sp) showToast(`精选导览 ${tourIdx + 1}/${TOUR_ROUTE.length} · ${sp.name}`, sp.desc);
+    return id;
+  };
+  tourBtn?.addEventListener('click', nextTourStop);
+  window.__yhNextTourStop = nextTourStop;
 }
 document.getElementById('panel').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
