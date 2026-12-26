@@ -155,7 +155,7 @@ export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, doubl
   }
   // wash on the wall: vertical quad 0.05 m out, centred 1 m under the head, 2.3 h wide × 2.0 h tall, "along" = up
   lastAdd = Date.now();
-  if (wall) pending.push([x + dx * 0.05, y + h - 1.0, z + dz * 0.05, 0, 1, 0, dx, 0, dz, 2.0 * h, 2.3 * h, r * 0.7, g * 0.7, b * 0.7, h]);
+  if (wall) pending.push([x + dx * 0.05, y + h - 0.85, z + dz * 0.05, 0, 1, 0, dx, 0, dz, 1.2 * h, 1.3 * h, r * 0.34, g * 0.34, b * 0.34, h]);
   schedule();
 }
 

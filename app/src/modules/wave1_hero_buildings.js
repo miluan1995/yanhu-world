@@ -672,6 +672,8 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
 
   const proto0Map = new Map();
   const proto1Map = new Map();
+  const protoInflight = new Map();
+  const proto1Inflight = new Map();
 
   function applyHeroNightToProto(proto, file) {
     if (!heroNightOn || !HERO_NIGHT_WINDOW_FILES.has(file)) return;
@@ -696,25 +698,33 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
     const files = [...new Set(list.map((p) => p.file))].filter((f) => !proto0Map.has(f));
     await Promise.all(files.map(async (file) => {
       const lod1File = file.replace(/_(hero|lod0)\.glb$/, '_lod1.glb');
-      const tasks = [
-        loadGLBCached(loader, modelBase + file, { cache: false, retries: 2 })
+      let p0 = protoInflight.get(file);
+      if (!p0) {
+        p0 = loadGLBCached(loader, modelBase + file, { cache: false, retries: 2 })
           .then((gltf) => {
             const pr = prepareProto(gltf.scene, { castShadow });
             applyHeroNightToProto(pr, file);
             proto0Map.set(file, pr);
           })
-          .catch((err) => console.warn('[wave1_hero] failed to load LOD0', file, err)),
-      ];
-      if (needLod1 && useLod1 && lod1File !== file) {
-        tasks.push(
-          loadGLBCached(loader, modelBase + lod1File, { cache: false, retries: 2 })
+          .catch((err) => console.warn('[wave1_hero] failed to load LOD0', file, err))
+          .finally(() => protoInflight.delete(file));
+        protoInflight.set(file, p0);
+      }
+      const tasks = [p0];
+      if (needLod1 && useLod1 && lod1File !== file && !proto1Map.has(file)) {
+        let p1 = proto1Inflight.get(lod1File);
+        if (!p1) {
+          p1 = loadGLBCached(loader, modelBase + lod1File, { cache: false, retries: 2 })
             .then((gltf) => {
               const pr1 = prepareProto(gltf.scene, { castShadow: false });
               applyHeroNightToProto(pr1, lod1File);
               proto1Map.set(file, pr1);
             })
             .catch(() => {})
-        );
+            .finally(() => proto1Inflight.delete(lod1File));
+          proto1Inflight.set(lod1File, p1);
+        }
+        tasks.push(p1);
       }
       await Promise.all(tasks);
     }));

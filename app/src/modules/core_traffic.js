@@ -1,0 +1,383 @@
+// modules/core_traffic.js — Realistic signalized core-city traffic (MIT, self-authored).
+// Reuses existing shipped GLBs (veh_sedan_family, veh_taxi_qinev_b_grade, veh_bus_dayun_b_grade)
+// with zero new binary assets. Vehicles accelerate, follow leading traffic, yield to the player,
+// and obey synchronized intersection signals from master_plan_pack.json.
+import { clusterSignalIntersections, evalSignalState } from './transit_sim.js';
+
+const PRIORITY_RE = /(红旗|解放|河东|禹都|槐东|圣惠|人民|条山|学苑|盬街)/;
+
+export function selectCoreTrafficTracks(roads, { maxTracks = 18 } = {}) {
+  if (!Array.isArray(roads) || !roads.length) return [];
+  const candidates = [];
+  for (const r of roads) {
+    if (!r || !Array.isArray(r.p) || r.p.length < 2) continue;
+    const w = Number(r.pw ?? r.w ?? 0);
+    if (w < 11) continue;
+    const segs = [];
+    let total = 0;
+    for (let i = 0; i + 1 < r.p.length; i++) {
+      const [ax, az] = r.p[i];
+      const [bx, bz] = r.p[i + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 1.5) continue;
+      segs.push({ ax, az, bx, bz, len, s0: total, ux: (bx - ax) / len, uz: (bz - az) / len });
+      total += len;
+    }
+    if (total < 180 || !segs.length) continue;
+    const isPriority = PRIORITY_RE.test(String(r.n || ''));
+    candidates.push({ id: r.id, name: r.n || '', w, total, segs, score: total + (isPriority ? 1200 : 0) });
+  }
+  candidates.sort((a, b) => b.score - a.score);
+
+  const tracks = [];
+  for (const c of candidates) {
+    if (tracks.length >= maxTracks) break;
+    const laneOff = Math.max(2.0, Math.min(4.8, c.w * 0.5 * 0.46));
+    for (const dir of [1, -1]) {
+      if (tracks.length >= maxTracks) break;
+      const dSegs = [];
+      let sAcc = 0;
+      const ordered = dir === 1 ? c.segs : [...c.segs].reverse();
+      for (const sg of ordered) {
+        const ax = dir === 1 ? sg.ax : sg.bx;
+        const az = dir === 1 ? sg.az : sg.bz;
+        const bx = dir === 1 ? sg.bx : sg.ax;
+        const bz = dir === 1 ? sg.bz : sg.az;
+        const ux = dir === 1 ? sg.ux : -sg.ux;
+        const uz = dir === 1 ? sg.uz : -sg.uz;
+        // Right-hand side offset relative to heading (ux, uz) in (X, Z) with +Y up: right = (-uz, ux)
+        const rx = -uz * laneOff;
+        const rz = ux * laneOff;
+        dSegs.push({
+          ax: ax + rx,
+          az: az + rz,
+          bx: bx + rx,
+          bz: bz + rz,
+          len: sg.len,
+          s0: sAcc,
+          ux,
+          uz,
+        });
+        sAcc += sg.len;
+      }
+      tracks.push({ id: `${c.id}:${dir}`, name: c.name, w: c.w, len: sAcc, segs: dSegs, dir });
+    }
+  }
+  return tracks;
+}
+
+export function extractSignalJunctions(masterPlanPack) {
+  if (!masterPlanPack?.cells) return [];
+  const sigs = [];
+  let idx = 0;
+  for (const cell of Object.values(masterPlanPack.cells)) {
+    const arr = cell?.s;
+    if (!Array.isArray(arr)) continue;
+    for (let i = 0; i + 2 < arr.length; i += 3) {
+      sigs.push({
+        key: `cs-${idx++}`,
+        x: arr[i] * 0.1,
+        z: arr[i + 1] * 0.1,
+        yaw: (arr[i + 2] || 0) * 0.01,
+      });
+    }
+  }
+  if (!sigs.length) return [];
+  const map = clusterSignalIntersections(sigs, 48);
+  const byId = new Map();
+  for (const info of map.values()) {
+    if (!byId.has(info.junctionId)) {
+      byId.set(info.junctionId, {
+        id: info.junctionId,
+        cx: info.cx,
+        cz: info.cz,
+        junctionOffset: info.junctionOffset,
+      });
+    }
+  }
+  return [...byId.values()];
+}
+
+export function sampleTrackAt(track, dist) {
+  const len = track?.len || 1;
+  let d = dist % len;
+  if (d < 0) d += len;
+  const segs = track.segs;
+  for (let i = 0; i < segs.length; i++) {
+    const sg = segs[i];
+    if (d <= sg.s0 + sg.len || i === segs.length - 1) {
+      const t = sg.len > 1e-6 ? Math.max(0, Math.min(1, (d - sg.s0) / sg.len)) : 0;
+      return {
+        x: sg.ax + (sg.bx - sg.ax) * t,
+        z: sg.az + (sg.bz - sg.az) * t,
+        dirX: sg.ux,
+        dirZ: sg.uz,
+        yaw: Math.atan2(sg.ux, sg.uz),
+      };
+    }
+  }
+  const s0 = segs[0];
+  return { x: s0.ax, z: s0.az, dirX: s0.ux, dirZ: s0.uz, yaw: Math.atan2(s0.ux, s0.uz) };
+}
+
+export function computeSignalBrakeFactor({ x, z, dirX, dirZ, elapsed = 0, junctions = [] } = {}) {
+  if (!junctions?.length) return 1;
+  const axis = Math.abs(dirX) >= Math.abs(dirZ) ? 0 : 1;
+  for (let i = 0; i < junctions.length; i++) {
+    const j = junctions[i];
+    const dx = j.cx - x;
+    const dz = j.cz - z;
+    const fwd = dx * dirX + dz * dirZ;
+    if (fwd < 4 || fwd > 18) continue;
+    const lat = Math.abs(-dx * dirZ + dz * dirX);
+    if (lat > 12) continue;
+    const st = evalSignalState(elapsed, j.junctionOffset, axis);
+    if (st.vehColor === 'red' || st.vehColor === 'yellow') return 0;
+  }
+  return 1;
+}
+
+export function stepTrafficAgent(agent, dt, { track, aheadGap = Infinity, signalFactor = 1, playerDist = Infinity } = {}) {
+  const stepDt = Math.max(0, Math.min(dt || 0.016, 0.05));
+  const minGap = agent.minGap ?? 9.5;
+  const mustStop = signalFactor <= 0.01 || aheadGap < minGap || playerDist < 7.5;
+  const targetSpeed = mustStop ? 0 : agent.maxSpeed;
+  if (agent.speed < targetSpeed) {
+    agent.speed = Math.min(targetSpeed, agent.speed + 3.2 * stepDt);
+    agent.braking = false;
+  } else if (agent.speed > targetSpeed) {
+    agent.speed = Math.max(targetSpeed, agent.speed - 6.5 * stepDt);
+    agent.braking = true;
+  } else {
+    agent.braking = mustStop && agent.speed <= 0.05;
+  }
+  const len = track?.len || 1;
+  agent.s = (agent.s + agent.speed * stepDt) % len;
+  if (agent.s < 0) agent.s += len;
+  return agent;
+}
+
+const SEDAN_TINTS = [0xf2f4f7, 0x26292e, 0x8f969e, 0x24426b, 0x8d2626];
+
+export async function initCoreTraffic(scene, {
+  roads = [],
+  masterPlanPack = null,
+  heightAt,
+  groundAt,
+  lighting,
+  camera,
+  baseUrl = './',
+} = {}) {
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('ctraffic') === '0') {
+    return null;
+  }
+  const tracks = selectCoreTrafficTracks(roads, { maxTracks: 18 });
+  if (!tracks.length) return null;
+
+  const THREE = await import('three');
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+  const { loadGLBCached } = await import('../core/json_cache.js');
+
+  const cleanBase = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [sedanGltf, taxiGltf, busGltf] = await Promise.all([
+    loadGLBCached(loader, cleanBase + 'models/veh/veh_sedan_family.glb', { cache: false, retries: 2 }).catch(() => null),
+    loadGLBCached(loader, cleanBase + 'models/vehicles/veh_taxi_qinev_b_grade.glb', { cache: false, retries: 2 }).catch(() => null),
+    loadGLBCached(loader, cleanBase + 'models/vehicles/veh_bus_dayun_b_grade.glb', { cache: false, retries: 2 }).catch(() => null),
+  ]);
+
+  const junctions = extractSignalJunctions(masterPlanPack);
+  const root = new THREE.Group();
+  root.name = 'CoreSignalTrafficRoot';
+  scene.add(root);
+
+  const normalizeProto = (gltf, flipY = false, targetLen = 4.6) => {
+    if (!gltf?.scene) return null;
+    const holder = new THREE.Group();
+    const inner = gltf.scene.clone(true);
+    if (flipY) inner.rotation.y = Math.PI;
+    inner.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(inner);
+    const size = box.getSize(new THREE.Vector3());
+    const curLen = Math.max(0.5, size.z);
+    const sc = targetLen / curLen;
+    inner.scale.setScalar(sc);
+    inner.updateMatrixWorld(true);
+    const fit = new THREE.Box3().setFromObject(inner);
+    const cx = (fit.min.x + fit.max.x) * 0.5;
+    const cz = (fit.min.z + fit.max.z) * 0.5;
+    inner.position.set(-cx, -fit.min.y, -cz);
+    inner.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = false;
+        o.receiveShadow = true;
+        if (o.material?.map) o.material.map.anisotropy = 4;
+      }
+    });
+    holder.add(inner);
+    return { proto: holder, size: fit.getSize(new THREE.Vector3()) };
+  };
+
+  const pSedan = normalizeProto(sedanGltf, false, 4.5);
+  const pTaxi = normalizeProto(taxiGltf, true, 4.7);
+  const pBus = normalizeProto(busGltf, true, 10.4);
+  if (!pSedan && !pTaxi && !pBus) return null;
+
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfff3cf });
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2218 });
+  const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff4028 });
+
+  const fleetSpecs = [
+    ...(pBus ? Array.from({ length: 4 }, () => ({ kind: 'bus', p: pBus, speed: 7.5, minGap: 16.0 })) : []),
+    ...(pTaxi ? Array.from({ length: 8 }, () => ({ kind: 'taxi', p: pTaxi, speed: 10.2, minGap: 10.0 })) : []),
+    ...(pSedan ? Array.from({ length: 14 }, (_, i) => ({ kind: 'sedan', p: pSedan, speed: 10.8 + (i % 3) * 0.7, minGap: 9.8, tint: SEDAN_TINTS[i % SEDAN_TINTS.length] })) : []),
+  ];
+
+  const agents = [];
+  const sampleY = (x, z) => {
+    const gy = typeof groundAt === 'function' ? groundAt(x, z) : (typeof heightAt === 'function' ? heightAt(x, z) : 0);
+    return Number.isFinite(gy) ? gy : 0;
+  };
+
+  fleetSpecs.forEach((spec, idx) => {
+    const trackIdx = idx % tracks.length;
+    const track = tracks[trackIdx];
+    const obj = spec.p.proto.clone(true);
+    obj.name = `ctraffic-${spec.kind}-${idx}`;
+    if (spec.tint !== undefined) {
+      let tinted = false;
+      obj.traverse((o) => {
+        if (!tinted && o.isMesh && o.material && /body|paint|car/i.test(o.material.name || '')) {
+          o.material = o.material.clone();
+          o.material.color.setHex(spec.tint);
+          tinted = true;
+        }
+      });
+    }
+    const hz = spec.p.size.z * 0.5 + 0.03;
+    const hx = spec.p.size.x * 0.34;
+    const hy = Math.min(0.88, spec.p.size.y * 0.42);
+    const hlGeo = new THREE.BoxGeometry(0.28, 0.12, 0.05);
+    const tlGeo = new THREE.BoxGeometry(0.32, 0.12, 0.05);
+    const hlL = new THREE.Mesh(hlGeo, headMat); hlL.position.set(-hx, hy, hz);
+    const hlR = new THREE.Mesh(hlGeo, headMat); hlR.position.set(hx, hy, hz);
+    const tlL = new THREE.Mesh(tlGeo, tailMat); tlL.position.set(-hx, hy, -hz);
+    const tlR = new THREE.Mesh(tlGeo, tailMat); tlR.position.set(hx, hy, -hz);
+    const lampGrp = new THREE.Group();
+    lampGrp.add(hlL, hlR, tlL, tlR);
+    obj.add(lampGrp);
+    root.add(obj);
+
+    const startS = ((idx * 53.7) % Math.max(20, track.len));
+    const st = sampleTrackAt(track, startS);
+    obj.position.set(st.x, sampleY(st.x, st.z) + 0.03, st.z);
+    obj.rotation.y = st.yaw;
+    agents.push({
+      kind: spec.kind,
+      obj,
+      lampGrp,
+      tlL,
+      tlR,
+      trackIdx,
+      s: startS,
+      speed: spec.speed * 0.7,
+      maxSpeed: spec.speed,
+      minGap: spec.minGap,
+      braking: false,
+      x: st.x,
+      z: st.z,
+      dirX: st.dirX,
+      dirZ: st.dirZ,
+    });
+  });
+
+  lighting?.register?.(root);
+
+  const byTrack = tracks.map(() => []);
+  agents.forEach((a) => byTrack[a.trackIdx].push(a));
+
+  const counts = {
+    buses: agents.filter((a) => a.kind === 'bus').length,
+    taxis: agents.filter((a) => a.kind === 'taxi').length,
+    sedans: agents.filter((a) => a.kind === 'sedan').length,
+  };
+  let elapsed = 0;
+  const stats = {
+    ready: true,
+    total: agents.length,
+    active: agents.length,
+    stopped: 0,
+    ...counts,
+    tracks: tracks.length,
+    junctions: junctions.length,
+  };
+  if (typeof window !== 'undefined') window.__coreTrafficStats = stats;
+
+  return {
+    stats,
+    update(dt, { pos = null, night = 0 } = {}) {
+      elapsed += Math.min(dt || 0.016, 0.05);
+      const ref = camera?.position || pos;
+      const isNight = night > 0.15;
+      let active = 0;
+      let stopped = 0;
+
+      for (let ti = 0; ti < byTrack.length; ti++) {
+        const list = byTrack[ti];
+        if (!list.length) continue;
+        const track = tracks[ti];
+        const sorted = list.length > 1 ? [...list].sort((a, b) => a.s - b.s) : list;
+        for (let i = 0; i < sorted.length; i++) {
+          const a = sorted[i];
+          const camD = ref ? Math.hypot(a.x - ref.x, a.z - ref.z) : 0;
+          if (camD > 340) {
+            a.obj.visible = false;
+            continue;
+          }
+          a.obj.visible = camD <= 260;
+          active++;
+
+          let aheadGap = Infinity;
+          if (sorted.length > 1) {
+            const next = sorted[(i + 1) % sorted.length];
+            aheadGap = next.s >= a.s ? (next.s - a.s) : (track.len - a.s + next.s);
+          }
+
+          let playerDist = Infinity;
+          if (pos) {
+            const pdx = pos.x - a.x;
+            const pdz = pos.z - a.z;
+            const fwd = pdx * a.dirX + pdz * a.dirZ;
+            const lat = Math.abs(-pdx * a.dirZ + pdz * a.dirX);
+            if (fwd > 0 && fwd < 14 && lat < 2.8) playerDist = fwd;
+          }
+
+          const signalFactor = computeSignalBrakeFactor({
+            x: a.x,
+            z: a.z,
+            dirX: a.dirX,
+            dirZ: a.dirZ,
+            elapsed,
+            junctions,
+          });
+          stepTrafficAgent(a, dt, { track, aheadGap, signalFactor, playerDist });
+          if (a.speed < 0.2) stopped++;
+
+          const st = sampleTrackAt(track, a.s);
+          a.x = st.x;
+          a.z = st.z;
+          a.dirX = st.dirX;
+          a.dirZ = st.dirZ;
+          a.obj.position.set(st.x, sampleY(st.x, st.z) + 0.03, st.z);
+          a.obj.rotation.y = st.yaw;
+          a.lampGrp.visible = isNight || a.braking;
+          a.tlL.material = a.braking ? brakeMat : tailMat;
+          a.tlR.material = a.braking ? brakeMat : tailMat;
+        }
+      }
+      stats.active = active;
+      stats.stopped = stopped;
+    },
+  };
+}
