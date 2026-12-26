@@ -141,6 +141,57 @@ ${BAGE3 ? `        #ifdef KIT_AG
 export function ageMasonry(mat, o = {}) {
   const kind = o.kind || 'stone', T = o.tower;
   const groundY = o.groundY ?? 0;
+  if (COLD_OPT) {
+    const kindCode = (kind === 'paving' || kind === 'kerb') ? 2.0 : (kind === 'brick' ? 1.0 : 0.0);
+    chain(mat, 'ageM', (sh) => {
+      worldVarying(sh);
+      sh.uniforms.uTw = { value: T ? new THREE.Vector4(T.x, T.z, T.rot, T.half) : new THREE.Vector4() };
+      sh.uniforms.uAgGroundY = { value: groundY };
+      sh.uniforms.uAgeKind = { value: kindCode };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAge; uniform vec4 uTw; uniform float uAgGroundY; uniform float uAgeKind;\n' + NOISE)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        float k = uAge; vec3 col = diffuseColor.rgb;
+        float h = vAgW.y - uAgGroundY;
+        vec2 hp = vAgW.xz;
+        float isPave = step(1.5, uAgeKind);
+        float isBrick = step(0.5, uAgeKind) * (1.0 - isPave);
+        #ifdef USE_AOMAP
+          float aoG = texture2D(aoMap, vAoMapUv).r;
+          col *= mix(vec3(1.0), vec3(0.62, 0.6, 0.56), (1.0 - smoothstep(0.35, 0.95, aoG)) * mix(0.6, 0.35, isPave) * k);
+        #endif
+        if (isPave > 0.5) {
+          #ifdef USE_MAP
+            vec3 avgC = texture2D(map, vMapUv, 7.0).rgb;
+            float lj = dot(diffuseColor.rgb, vec3(0.333)) / max(dot(avgC, vec3(0.333)), 1e-3);
+            col = mix(col, avgC * vec3(1.02, 0.99, 0.94) * 0.92, (1.0 - smoothstep(0.55, 0.9, lj)) * 0.6 * k);
+          #endif
+          float bl = agF(hp / 3.0) * 0.6 + agF(hp / 11.0) * 0.4;
+          col *= mix(1.0, mix(0.84, 1.04, bl), k);
+          col = mix(col, vec3(dot(col, vec3(0.33))), 0.25 * k);
+        } else {
+          float g = 1.0 - smoothstep(0.0, mix(0.9, 1.6, isBrick) + 0.9 * agF(hp * 0.9 + vec2(h * 0.2)), h);
+          col *= mix(vec3(1.0), vec3(0.7, 0.66, 0.6), g * mix(0.5, 0.75, isBrick) * k);
+          if (isBrick > 0.5) {
+            vec2 d = hp - uTw.xy; float c = cos(uTw.z), s = sin(uTw.z);
+            vec2 lp = vec2(d.x * c - d.y * s, d.x * s + d.y * c);
+            float half_ = uTw.w - 0.35 * h / 8.8;
+            float along = abs(abs(lp.x) - half_) < abs(abs(lp.y) - half_) ? lp.y : lp.x;
+            float topD = 8.8 - h;
+            float rs = agStreak(vec2(along * 1.6, h), 0.5) * step(0.0, topD) * (1.0 - smoothstep(0.0, 2.5 + 3.5 * agH(vec2(floor(along * 1.6), 2.0)), topD));
+            col *= 1.0 - 0.3 * rs * k;
+            float corner = max(abs(abs(lp.x) - half_), abs(abs(lp.y) - half_));
+            float wear = (1.0 - smoothstep(0.08, 0.35, corner)) * smoothstep(0.45, 0.7, agN(vec2(h * 3.0, corner * 9.0) + 4.0));
+            col = mix(col, col * vec3(1.22, 1.2, 1.16), wear * 0.8 * k);
+            col *= 1.0 - 0.14 * smoothstep(0.55, 0.8, agF(vec2(along / 3.5, h / 2.5) + 11.0)) * (1.0 - smoothstep(3.0, 8.0, h)) * k;
+          }
+        }
+        diffuseColor.rgb = col;
+      }`);
+    });
+    appendShaderKey(mat, 'ageM:u1', THREE.Material);
+    return mat;
+  }
   chain(mat, 'ageM' + kind, (sh) => {
     worldVarying(sh);
     sh.uniforms.uTw = { value: T ? new THREE.Vector4(T.x, T.z, T.rot, T.half) : new THREE.Vector4() };

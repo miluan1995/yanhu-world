@@ -102,10 +102,10 @@ function towerNight(scene, L, root) {
     for (const m of wallMats) { m.emissive = wash.clone(); if (m.map) m.emissiveMap = m.map; m.emissiveIntensity = 0; }
     for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
       const p = W(dx * 11.4, dz * 11.4);
-      addLampPool(p.x, L.y, p.z, 0, { reach: 0, h: 3.8, k: 1.05, warm: true });
+      addLampPool(p.x, L.y, p.z, 0, { reach: 0, h: 3.0, k: 0.85, warm: true });
     }
     const ap = W(0, 0);
-    addLampPool(ap.x, L.y, ap.z, 0, { reach: 0, h: 4.5, k: 1.5, warm: true });
+    addLampPool(ap.x, L.y, ap.z, 0, { reach: 0, h: 4.2, k: 1.35, warm: true });
     return (n, k = 1) => {
       for (const m of mats) m.emissiveIntensity = 0.32 * n * k;
       for (const m of wallMats) m.emissiveIntensity = 0.26 * n * k;

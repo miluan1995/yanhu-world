@@ -185,7 +185,10 @@
   - **实拍瑕疵清零**：修复 `main.js` `setMode` 中旧黑色胶囊腿穿模；上调 `#help` 堆叠媒体查询至 `1440 px`；盐湖石碑增加双层花岗岩台基（`sl-stele-plinth`），驿站改用独立 3D 边框发光中文牌匾（`sl-yizhan-sign`）；北郊 `loadN()` 剔除极小退化三角片并补种 M2 村缘乔木（`dist-bn-trees`）。
   - **鼓楼/核心商圈与舜帝陵升级**：新增「运城鼓楼」与「舜帝陵景区」直达传送点（总计 **18 处**）；清空舜帝陵全轴线白模遮挡并升级 `dist-sdl-detail`（汉白玉台阶御道、朱红立柱、「舜帝陵」/「德孝千秋」金字匾额、青铜香炉、6 对望柱）。
   - **专业拍照模式与一键导览**：新增 4 档实时滤镜、九宫格、带滤镜一键保存 PNG，以及 8 站「一键精选导览」。线上 0 缓存 `19.82 MB (234r, dupes=0, totalErr=0, totalFail=0)`。
-- **PR #90（当前分支 `feat/pr90-v13-fast-coldstart-compileasync` · v1.3 阶段 1 极速进图）**：
-  - **零冗余动态光源 + 夜间光池替代**：`props.js`、`landmarks.js`（`towerNight`）、`main.js`（`playerBeam`）、`citylandmarks.js`、`wave1_hero_buildings.js`、`xiezhou.js` 在 `COLD_OPT` 下移除全部 14 盏日间强度为 0 的动态 `PointLight`/`SpotLight`，统一改用洗墙发光与 `addLampPool` 夜间光池（消除全城 108 套 PBR 着色器的 18 路循环展开与传送时全场景重编）。
-  - **首帧精简与并行预编译**：`vegetation.js` `windSway` 改用 `appendShaderKey`；`landmarks.js` 收窄鼓楼懒加载至 `240 m` 并隐藏初始占位；`main.js` 新增首帧后 4 段分帧水合（`_progressiveBoot`、`window.__yhHydrated`）并先完成环境贴图校准再执行 `renderer.compileAsync(scene, camera)` 避免 `USE_ENVMAP` 二次重编。
-  - **本地严格无着色器缓存实测（RTX 2060 SUPER）**：首帧 `f1At` **`53.7 s -> 37.1 s`（`-30.9%`）**、首帧主阻塞 `f1Dur` **`44.7 s -> 17.2 s`（`-61.5%`）**、`f6At` **`62.4 s -> 41.3 s`（`-33.8%`）**、`f1Progs` `108 -> 81`、`SpotLight=0, PointLight=0`，钟楼白天 `60–77 FPS`，`totalErr=0, totalFail=0`。
+- **PR #90（已合并 `main @ 2411a898`，Pages Run `51913412981`）**：
+  - **零冗余动态光源 + 夜间光池替代**：`props.js`、`landmarks.js`（`towerNight`）、`main.js`（`playerBeam`）、`citylandmarks.js`、`wave1_hero_buildings.js`、`xiezhou.js` 在 `COLD_OPT` 下移除全部 14 盏日间强度为 0 的动态 `PointLight`/`SpotLight`，统一改用洗墙发光与 `addLampPool` 夜间光池。
+  - **首帧精简与分帧水合**：`vegetation.js` `windSway` 改用 `appendShaderKey`；`landmarks.js` 收窄鼓楼懒加载至 `240 m`；`main.js` 新增首帧后 4 段分帧水合（`_progressiveBoot`）。线上 0 缓存 `19.95 MB (233r, totalErr=0, totalFail=0)`，钟楼白天 `65 FPS`。
+- **PR #91（当前分支 `feat/pr91-v13-stage1b-shader-collapse-nightfix` · v1.3 阶段 1b 收口）**：
+  - **着色器四合一合并与缓存键止血**：`aging.js` 在 `COLD_OPT` 下将 `ageMasonry`（`stone/brick/paving/kerb`）统一为单着色器 `ageM:u1`（由 `uAgeKind` uniform 分支）；`roofs.js` 改用 `appendShaderKey(mat, 'roof-r13')`；`clutter.js` `acMat` 增加 `clutter-ac-v1` 稳定键。
+  - **去除离屏预编译阻塞与延迟角色/载具**：`main.js` 保留环境贴图预校准（确保 `USE_ENVMAP` 对齐），移除全场景离屏 `compileAsync` 阻塞，并将 `veh`/`mobility_npc`/`strada_drive` 延至首帧后 `+60 ms` 水合；收窄 `props.js` 与 `landmarks.js` 钟楼夜光池高度。
+  - **本地严格无着色器缓存实测（RTX 2060 SUPER）**：首帧着色器 **`108 -> 38`（`-64.8%`）**、总着色器 **`172 -> 93`（`-45.9%`）**、`f1At` **`53.7 s -> 31.5 s`（`-41.4%`）**、`f6At` **`62.4 s -> 31.8 s`（`-49.1%`）**，钟楼夜 `75 FPS`、鼓楼夜 `67 FPS`，`totalErr=0, totalFail=0`。
