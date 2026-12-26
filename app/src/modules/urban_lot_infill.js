@@ -26,6 +26,42 @@ export const HERO_CORNER_PLAZAS = [
     w: 30,
     d: 26,
   },
+  {
+    id: 'jiefang_hedong_corner',
+    label: '解放路河东街街角口袋广场',
+    x: 8.4,
+    z: -884.4,
+    yaw: -0.395,
+    w: 26,
+    d: 20,
+  },
+  {
+    id: 'renmin_hedong_corner',
+    label: '人民南路河东东街街角口袋广场',
+    x: 762.9,
+    z: -1248.1,
+    yaw: -0.395,
+    w: 26,
+    d: 20,
+  },
+  {
+    id: 'renmin_hongqi_corner',
+    label: '人民南路红旗东街街角口袋广场',
+    x: 962.8,
+    z: -780.1,
+    yaw: -0.395,
+    w: 26,
+    d: 20,
+  },
+  {
+    id: 'renmin_yudu_corner',
+    label: '人民南路禹都东街街角口袋广场',
+    x: 572.8,
+    z: -1721.2,
+    yaw: -0.395,
+    w: 26,
+    d: 20,
+  },
 ];
 
 const LOT_BOUNDS = { x0: -760, x1: 2150, z0: -1950, z1: 700 };
