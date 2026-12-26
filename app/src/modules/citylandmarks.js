@@ -271,7 +271,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
   const lmCam = q.get('lmcam') || '';
   const startSpot = q.get('spot') || '';
   const targetSpot = startSpot || (lmCam ? lmCam.split('_')[0] : '');
-  if (targetSpot === 'northstation' || targetSpot === 'airport' || targetSpot === 'college' || (wantAll && !targetSpot)) {
+  if (targetSpot === 'northstation' || targetSpot === 'airport' || targetSpot === 'college' || targetSpot === 'shundi' || (wantAll && !targetSpot)) {
     await loadDistDem();
   }
 
@@ -1180,7 +1180,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
     const cx = camera.position.x, cz = camera.position.z;
     const moved = Math.hypot(cx - spawnX, cz - spawnZ);
     const now = performance.now();
-    if ((cz < -6500 || forceSpotId === 'northstation' || forceSpotId === 'airport' || forceSpotId === 'college') && distDem === null) loadDistDem();
+    if ((cz < -6500 || forceSpotId === 'northstation' || forceSpotId === 'airport' || forceSpotId === 'college' || forceSpotId === 'shundi') && distDem === null) loadDistDem();
     const curLoads = window.__cityStats?.loads || 0;
     const distReady = !!(distDem && distDem.ix);
     for (const lm of CITY_LANDMARKS) {

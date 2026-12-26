@@ -174,10 +174,14 @@
   - **盐湖水线结晶精调**：`sl-salt-crystals` 扩容至 `420` 簇、压扁为多面体微反光卤盐壳紧贴堤路与泥岛水线。
   - **剩余传送地标统一质感与牌匾**：`suburb_materials.js` 透传 `polygonOffset`/`wetKind`；`citylandmarks.js` 升级博物馆/万达/北站/机场/运城站/南风广场统一花岗岩石板并补种外围乔木与万达对称花坛（保留 `wetKind = 'paving'`）；`wave1_hero_buildings.js` 为池神庙挂上金字牌匾；`district.js` 为舜帝陵神道补种 34 株苍柏并增设「舜帝陵景区」入口牌。
   - **多车型夜间亮灯动态车流**：新增 `suburb_traffic.js`（轿车/出租/SUV/公交厢货 3 车型 + 夜间暖白大灯/红色尾灯带），接入 `district.js`（`72` 辆）、`xiezhou.js`（`48` 辆）与 `ring.js` `far` 村镇块（每块 `10` 辆）。
-- **PR #88（当前分支 `feat/pr88-weather-ux-platform-lowq-v12` · v1.2 里程碑收口）**：
-  - **雨雾天气与湿润反光修复**：`lighting.js` 接入云量霾度 `ocHaze`（消除雨天晴蓝天空）与清晰度门控 `clearK`（消除浓雾中条山霓虹青色山脊，晴日零回归）；补齐 `landmarks.js`（钟楼广场）、`forecourt_pads.js`（4 处前广场）、`suburb_materials.js`（远郊道路与机场跑道）、`saltlake.js`（观景台石板）、`citylandmarks.js`（GLB 广场地面）全部 `wetKind` 标记。
-  - **全图低质点修复与 16 点传送菜单解锁**：修复 `app/index.html` 默认首页误删 10 处 `[data-lm6="1"]` 传送按钮的严重 UX 缺陷（改为 `get('lm6')==='0'` 才隐藏，并为 `#tpmenu` 增加 `max-height:70vh;overflow-y:auto` 滚动）；`saltlake.js` 在 `MAP_FIX` 下默认隐藏 46 个简陋圆柱假人（显式传 `?people=N` 仍保留）并将「盐湖」石碑改为 6 面独立材质避免顶面/侧面重复拉伸文字；`mobility_npc.js` 在盐湖加载完成后按 `__slHeightAt` 精准重采样观景台写实骨骼行人高度（修复膝盖沉入石板问题）；`district.js` 在 `farMat()` 新增 `sldist-mf1` 抗锯齿农田/土壤微纹理消除北郊平塑料地面。
-  - **观景台微细节与小地图体验升级**：`saltlake.js` 将驿站门头 4 个白块升级为「运城盐湖驿站」高清中英双语发光字牌，新增 8 张面向湖面的石腿木质观景长椅（`sl-plat-benches`）与 2 块打卡解说牌（`sl-scenic-signs`）；`minimap.js` 将 16 处可传送地标改为金边菱形徽标并增加 140 m 内最近景点名称与距离胶囊提示。
+- **PR #88（已合并 `main @ 804ce2dc`，Pages Run `51902129932`）**：
+  - **雨雾天气与湿润反光修复**：`lighting.js` 接入云量霾度 `ocHaze` 与偏青系数收起 `clearSkyK`（消除雨天晴蓝天空）以及清晰度门控 `clearK`（消除浓雾中条山霓虹青色山脊，晴日零回归）；补齐 `landmarks.js`（钟楼广场）、`forecourt_pads.js`（4 处前广场）、`suburb_materials.js`（远郊道路与机场跑道）、`saltlake.js`（观景台石板）、`citylandmarks.js`（GLB 广场地面）全部 `wetKind` 标记。
+  - **全图低质点修复与 16 点传送菜单解锁**：修复 `app/index.html` 默认首页误删 10 处 `[data-lm6="1"]` 传送按钮的严重 UX 缺陷（改为 `get('lm6')==='0'` 才隐藏，并为 `#tpmenu` 增加 `max-height:70vh;overflow-y:auto` 与 `flex-shrink:0` 滚动）；`saltlake.js` 在 `MAP_FIX` 下默认隐藏 46 个简陋圆柱假人并将「盐湖」石碑改为 6 面独立材质；`mobility_npc.js` 按 `__slHeightAt` 精准重采样观景台写实骨骼行人高度；`district.js` 在 `farMat()` 新增 `sldist-mf1` 抗锯齿有机土色/农田微纹理。
+  - **观景台微细节与小地图体验升级**：`saltlake.js` 升级驿站门头、8 张面湖长椅（`sl-plat-benches`）与 2 块打卡解说牌（`sl-scenic-signs`）；`minimap.js` 将可传送地标改为金边菱形徽标并增加 140 m 内最近景点胶囊提示（自动避让指南针 `N`）。
+  - **线上实测**：零缓存首屏 **`19.71 MB (234r, dupes=0, tpBtnCount=16, totalFail=0)`**。
 - **v1.2 里程碑收口（PR #84–#88）与 v1.3 路线图**：
-  - **v1.2 已闭环**：全量 GLB `503` 自动退避重试、零贴图远郊材质体系与街景套件（路灯/灰砖墙/商铺招牌/龙门入口牌）、18 张老 JPG 全量转 WebP、核心与公共地标统一花岗岩石板及中文门头牌匾、盐湖水线卤盐结晶与驿站/长椅/打卡牌微细节、北郊/解州/外环多车型夜间亮灯车流、雨雾天气物理色彩与湿润反光全覆盖、16 点位传送菜单解锁与圆形小地图金边徽标、以及线上零缓存首屏传输正式跨过 **`< 20 MB`** 门槛（PR #87 实测 `19.76 MB / 234r`）。
-  - **v1.3 规划方向**：① 深化鼓楼周边商业街区与城市核心商圈（红旗街/盬街/南风广场）人流/光影与室内细节；② 扩展更多地标近景与郊野村落/农田/舜帝陵精模替换；③ 进一步压低交互就绪时间（首屏 JS 分包、Worker 解析与移动端帧率调优）并完善拍照模式与导览路线。
+  - **v1.2 已闭环**：全量 GLB `503` 自动退避重试、零贴图远郊材质体系与街景套件、18 张老 JPG 全量转 WebP、核心与公共地标统一花岗岩石板及中文门头牌匾、盐湖水线卤盐结晶与驿站/长椅/打卡牌微细节、北郊/解州/外环多车型夜间亮灯车流、雨雾天气物理色彩与湿润反光全覆盖、16 点位传送菜单解锁与圆形小地图金边徽标、以及线上零缓存首屏传输稳定 `< 20 MB`。
+- **PR #89（当前分支 `feat/pr89-v13-avatar-gulou-shundi-photo-tour` · v1.3 Sprint 1）**：
+  - **实拍瑕疵清零**：修复 `main.js` `setMode` 中旧黑色胶囊腿在写实角色加载后仍被重新显示导致小腿穿模的缺陷；上调 `#help` 堆叠媒体查询至 `1440 px` 消除 `1280×720` 下底栏重叠；盐湖石碑增加双层花岗岩台基（`sl-stele-plinth`），驿站改用独立 3D 边框发光中文牌匾（`sl-yizhan-sign`）；北郊 `loadN()` 剔除极小退化三角片并自动补种 M2 村缘乔木（`dist-bn-trees`）。
+  - **鼓楼/核心商圈与舜帝陵升级**：新增「运城鼓楼」与「舜帝陵景区」直达传送点（总计 **18 处**）；为鼓楼挂装红灯笼街景与 6 株乔木（`gulou_streetscape` / `gulou_trees`），并在鼓楼/红旗街各增 2 名动态行人；为舜帝陵轴线新增汉白玉台阶御道、朱红立柱、暗铜大门、「舜帝陵」/「德孝千秋」金字发光匾额、青铜香炉（`dist-sdl-censer`）、6 对神道望柱与夜间暖光池（`dist-sdl-detail`）。
+  - **专业拍照模式与一键导览**：新增 4 档实时滤镜（原图/暖胶片/盐湖青/黑白）、九宫格构图辅助线、带滤镜一键 PNG 高清保存，以及 8 站「一键精选导览」按钮（`#tourbtn` / `window.__yhNextTourStop`）。

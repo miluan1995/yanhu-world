@@ -9,10 +9,11 @@
 import * as THREE from 'three';
 import { fetchJSONCached } from './core/json_cache.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
-import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
+import { createSuburbRoadMaterial, attachSuburbBuildingShader, uSuburbNight } from './core/suburb_materials.js';
 import { ageMasonry } from './aging.js';
 import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 import { buildSuburbTraffic } from './modules/suburb_traffic.js';
+import { addLampPool } from './modules/lightpool.js';
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
 const lin = (h) => new THREE.Color(h);
@@ -219,6 +220,7 @@ export async function init(scene, { camera, base }) {
       if (!near.b && c.z < ix.z0 + (nz - 1) * S + R && c.z > ix.z0 + (nz - 1) * S - 2000 - R && c.x > ix.x0 - R && c.x < ix.x0 + (nx - 1) * S + R) { near.b = 1; loadB(); }
       if (!near.s && Math.hypot(c.x - lm.sdl.x, c.z - lm.sdl.z) < R) { near.s = 1; sdl(lm.sdl); }
       if (!near.a) { const p = lm.airport.find(w => w.k === 'runway')?.p; if (p && Math.hypot(c.x - (p[0][0] + p[p.length - 1][0]) / 2, c.z - (p[0][2] + p[p.length - 1][2]) / 2) < R + 1600) { near.a = 1; airport(lm.airport); } } };
+    window.__yhEnsureShundi = () => { if (!near.s) { near.s = 1; sdl(lm.sdl); } };
     // city-11 (v0.23): 3D-GloBFP north of lat 35.13 (182 k footprints in 117 far-chunk files, 4.8 MB in all), near only: a chunk
     // loads when the camera is within lmR of its 3.2 km rect and is dropped beyond lmR + 2 km (one draw per loaded chunk,
     // walls + fan roofs, no shadows). The south strip (lat < 35.13) stays bld.json from the ring pack.
@@ -228,7 +230,18 @@ export async function init(scene, { camera, base }) {
       [-1219.0, -9369.0, 95],   // northstation
       [4148.0, -11333.0, 98],   // airport
     ] : [];
-    const inClearZone = (cx, cz) => clearZones.some(([zx, zz, zr]) => Math.hypot(cx - zx, cz - zz) < zr);
+    const inShundiAxis = (cx, cz) => MAP_FIX && lm?.sdl
+      && Math.abs(cx - lm.sdl.x) <= 78
+      && cz >= lm.sdl.z - 205
+      && cz <= lm.sdl.z + 240;
+    const inClearZone = (cx, cz) => inShundiAxis(cx, cz) || clearZones.some(([zx, zz, zr]) => Math.hypot(cx - zx, cz - zz) < zr);
+    if (MAP_FIX && lm?.sdl) {
+      window.__yhTerrain?.registerPad?.('shundi_axis', (px, pz) => {
+        if (Math.abs(px - lm.sdl.x) <= 8 && pz >= lm.sdl.z + 82 && pz <= lm.sdl.z + 1000) return hAt(px, pz) + 0.56;
+        return null;
+      });
+      window.__yhTerrain?.notifyRegionReady?.('shundi_axis');
+    }
     let distBldMat = null;
     if (MAP_FIX) {
       distBldMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide });
@@ -241,21 +254,31 @@ export async function init(scene, { camera, base }) {
       if (!resp.ok) return;
       const ab = await resp.arrayBuffer();
       if (!ab || ab.byteLength < 6 || (ab.byteLength % 2) !== 0) return;
-      const a = new Int16Array(ab), ox = ix.x0 + (j + 0.5) * CHB, oz = ix.z0 + (i + 0.5) * CHB, acc = new Acc(); let k = 0, nb = 0;
+      const a = new Int16Array(ab), ox = ix.x0 + (j + 0.5) * CHB, oz = ix.z0 + (i + 0.5) * CHB, acc = new Acc(), bnTreePts = []; let k = 0, nb = 0;
       while (k + 3 <= a.length) {
         const n = a[k];
         if (n < 3 || n > 500 || k + 3 + 2 * n > a.length) break;
         const h = a[k + 1] * 0.1, y = a[k + 2] * 0.1, pts = []; k += 3; for (let q = 0; q < n; q++, k += 2) pts.push([ox + a[k] * 0.1, oz + a[k + 1] * 0.1]);
-        if (clearZones.length) {
-          let sx = 0, sz = 0; for (let q = 0; q < n; q++) { sx += pts[q][0]; sz += pts[q][1]; }
-          if (inClearZone(sx / n, sz / n)) continue;
-        }
-        const y0 = y - 3, y1 = y + Math.max(h, 2.5), cl = pal[(nb++ * 7) % pal.length]; let A2 = 0;
+        let sx = 0, sz = 0; for (let q = 0; q < n; q++) { sx += pts[q][0]; sz += pts[q][1]; }
+        const bCx = sx / n, bCz = sz / n;
+        if (clearZones.length && inClearZone(bCx, bCz)) continue;
+        let A2 = 0;
         for (let q = 0; q < n; q++) { const p0 = pts[q], p1 = pts[(q + 1) % n]; A2 += p0[0] * p1[1] - p1[0] * p0[1]; }
+        if (MAP_FIX && n === 3 && Math.abs(A2) * 0.5 < 24) continue;
+        if (MAP_FIX && bnTreePts.length < 36 && nb % 24 === 0) {
+          const ang = (nb * 2.399) % (Math.PI * 2), dist = 9.0 + (nb % 4);
+          const tx = bCx + Math.cos(ang) * dist, tz = bCz + Math.sin(ang) * dist;
+          if (!inClearZone(tx, tz)) bnTreePts.push([tx, hAt(tx, tz) - 0.15, tz, 0.9 + (nb % 3) * 0.18]);
+        }
+        const y0 = y - 3, y1 = y + Math.max(h, 2.5), cl = pal[(nb++ * 7) % pal.length];
         for (let q = 0; q < n; q++) { const p0 = pts[q], p1 = pts[(q + 1) % n]; if (A2 > 0) acc.quad([p0[0], y0, p0[1]], [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], [p1[0], y0, p1[1]], cl); else acc.quad([p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y1, p1[1]], [p0[0], y1, p0[1]], cl); }
         const rc = h < 4.5 ? tileC : roofC; for (let q = 1; q + 1 < n; q++) acc.tri([pts[0][0], y1, pts[0][1]], [pts[q][0], y1, pts[q][1]], [pts[q + 1][0], y1, pts[q + 1][1]], rc); }
       const e = ent; if (e.gone || BN.get(key) !== e || !acc.p.length) return;
       const m = new THREE.Mesh(acc.geo(), distBldMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })); m.name = 'dist-bn'; m.castShadow = m.receiveShadow = false; if (MAP_FIX) m.userData.noAO = true; scene.add(m); window.__yhRegister?.(m); e.m = m;
+      if (MAP_FIX && bnTreePts.length) {
+        const bt = createClusteredTreeGroup(bnTreePts, { name: 'dist-bn-trees', seed: (j * 73 + i * 31) & 65535, noAO: true, receiveShadow: false });
+        if (bt) { scene.add(bt); window.__yhRegister?.(bt); e.trees = bt; }
+      }
       console.log('district: north footprints', key, nb); } catch (err) { console.warn('district bn', key, err); } finally { window.__cityBusy--; } }
     const tickN = () => {
       const c = camera.position;
@@ -268,7 +291,10 @@ export async function init(scene, { camera, base }) {
           started++;
           const ent = {}; BN.set(key, ent); loadN(j, i, key, ent);
         } else if (e && d > Rd) {
-          e.gone = 1; if (e.m) { scene.remove(e.m); e.m.geometry.dispose(); if (e.m.material && e.m.material !== distBldMat) e.m.material.dispose(); } BN.delete(key);
+          e.gone = 1;
+          if (e.m) { scene.remove(e.m); e.m.geometry.dispose(); if (e.m.material && e.m.material !== distBldMat) e.m.material.dispose(); }
+          if (e.trees) { scene.remove(e.trees); }
+          BN.delete(key);
         }
       }
       window.__districtStats && (window.__districtStats.bn = [...BN.values()].filter(e => e.m).length);
@@ -332,6 +358,126 @@ export async function init(scene, { camera, base }) {
         }
         const sdlTrees = createClusteredTreeGroup(sdlPts, { name: 'dist-sdl-trees', seed: 8733, noAO: true, receiveShadow: false });
         if (sdlTrees) { scene.add(sdlTrees); window.__yhRegister?.(sdlTrees); }
+
+        const detail = new THREE.Group();
+        detail.name = 'dist-sdl-detail';
+        const marbleMat = new THREE.MeshStandardMaterial({ color: 0xd8d3c8, roughness: 0.78 });
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0x8e241c, roughness: 0.56 });
+        const doorMat = new THREE.MeshStandardMaterial({ color: 0x2b1d18, roughness: 0.65 });
+        const sandMat = new THREE.MeshStandardMaterial({ color: 0xc2b8a3, roughness: 0.85 });
+        const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x4b5246, roughness: 0.55, metalness: 0.42 });
+        const emberMat = new THREE.MeshStandardMaterial({ color: 0x702814, emissive: new THREE.Color(0xff6b1e), emissiveIntensity: 0.85, roughness: 0.4 });
+
+        const addStair = (cz2, baseY, width, depth, h, imperial = false) => {
+          const steps = 6;
+          for (let s = 0; s < steps; s++) {
+            const sh = h * ((steps - s) / steps);
+            const sm = new THREE.Mesh(new THREE.BoxGeometry(width, sh, depth / steps + 0.04), marbleMat);
+            sm.position.set(x, baseY + sh * 0.5, cz2 + (s + 0.5) * (depth / steps));
+            sm.receiveShadow = true; detail.add(sm);
+          }
+          for (const sd of [-1, 1]) {
+            const bal = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.9, depth + 0.2), marbleMat);
+            bal.position.set(x + sd * (width * 0.5 + 0.16), baseY + h * 0.5 + 0.25, cz2 + depth * 0.5);
+            detail.add(bal);
+          }
+          if (imperial) {
+            const ramp = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.28, Math.hypot(depth, h)), marbleMat);
+            ramp.position.set(x, baseY + h * 0.5 + 0.06, cz2 + depth * 0.5);
+            ramp.rotation.x = Math.atan2(h, depth);
+            detail.add(ramp);
+          }
+        };
+        addStair(z0 + 75 + 5.5, y(z0 + 82) - 0.1, 8.2, 4.0, 0.95, false);
+        addStair(zc + 8 + 5.0, yc, 7.6, 3.6, 0.9, false);
+        addStair(zc - 14 + 8.9, yc + 1.0, 11.4, 5.2, 1.35, true);
+
+        const pilCoords = [];
+        for (const px of [-8.0, -4.8, -1.6, 1.6, 4.8, 8.0]) pilCoords.push([x + px, y(z0 + 75) - 0.2, z0 + 75 + 5.65, 9.6]);
+        for (const px of [-6.0, -2.0, 2.0, 6.0]) pilCoords.push([x + px, y(z0 + 45) - 0.2, z0 + 45 + 5.15, 7.3]);
+        for (const px of [-5.2, -1.8, 1.8, 5.2]) pilCoords.push([x + px, yc + 0.3, zc + 8 + 5.15, 6.4]);
+        for (const px of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) pilCoords.push([x + px, yc + 2.2, zc - 14 + 7.65, 7.5]);
+        for (const px of [-6.6, -2.2, 2.2, 6.6]) pilCoords.push([x + px, yc + 11.9, zc - 14 + 5.65, 2.2]);
+        const pilGeo = new THREE.CylinderGeometry(0.30, 0.34, 1, 10);
+        const pilIm = new THREE.InstancedMesh(pilGeo, pillarMat, pilCoords.length);
+        const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), Vp = new THREE.Vector3(), Vs = new THREE.Vector3();
+        pilCoords.forEach(([px, py, pz, ph], idx) => {
+          M4.compose(Vp.set(px, py + ph * 0.5, pz), Q0, Vs.set(1, ph, 1));
+          pilIm.setMatrixAt(idx, M4);
+        });
+        pilIm.castShadow = pilIm.receiveShadow = true;
+        detail.add(pilIm);
+
+        for (const [dz, dy0, dw, dh] of [
+          [z0 + 75 + 5.55, y(z0 + 75) + 0.1, 3.4, 4.4],
+          [zc + 8 + 5.05, yc + 0.4, 3.2, 3.8],
+          [zc - 14 + 7.55, yc + 2.3, 4.2, 4.8],
+        ]) {
+          const dm = new THREE.Mesh(new THREE.BoxGeometry(dw, dh, 0.18), doorMat);
+          dm.position.set(x, dy0 + dh * 0.5, dz);
+          detail.add(dm);
+        }
+
+        const plaqueMats = [];
+        const makePlaque = (title, pw, ph, px, py, pz) => {
+          const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192;
+          const g2 = cv.getContext('2d');
+          g2.fillStyle = '#0e1d33'; g2.fillRect(0, 0, 512, 192);
+          g2.strokeStyle = '#d4af37'; g2.lineWidth = 10; g2.strokeRect(10, 10, 492, 172);
+          g2.strokeStyle = '#f2d974'; g2.lineWidth = 3; g2.strokeRect(22, 22, 468, 148);
+          g2.fillStyle = '#f5d26a'; g2.font = 'bold 88px "Songti SC","SimSun","STSong",serif';
+          g2.textAlign = 'center'; g2.textBaseline = 'middle';
+          g2.fillText(title, 256, 98);
+          const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+          const fMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(0xffdfa0), emissiveIntensity: 0.1, roughness: 0.35, metalness: 0.25 });
+          plaqueMats.push(fMat);
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, 0.22), [bronzeMat, bronzeMat, bronzeMat, bronzeMat, fMat, bronzeMat]);
+          mesh.position.set(px, py, pz);
+          detail.add(mesh);
+        };
+        makePlaque('舜帝陵', 4.8, 1.6, x, y(z0 + 75) + 8.2, z0 + 75 + 5.75);
+        makePlaque('德孝千秋', 4.4, 1.45, x, yc + 9.6, zc - 14 + 7.8);
+        setInterval(() => {
+          const ni = uSuburbNight.value * 1.4;
+          for (const pm of plaqueMats) pm.emissiveIntensity = Math.max(0.08, ni);
+        }, 500);
+
+        const censerGrp = new THREE.Group();
+        censerGrp.name = 'dist-sdl-censer';
+        const cy = y(z0 + 11);
+        const altar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.55, 3.4), marbleMat);
+        altar.position.set(x, cy + 0.275, z0 + 11);
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.72, 1.15, 12), bronzeMat);
+        bowl.position.set(x, cy + 1.1, z0 + 11);
+        const ember = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.08, 12), emberMat);
+        ember.position.set(x, cy + 1.68, z0 + 11);
+        for (const [lx, lz] of [[-0.55, -0.55], [0.55, -0.55], [0, 0.65]]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.08, 0.55, 8), bronzeMat);
+          leg.position.set(x + lx, cy + 0.68, z0 + 11 + lz);
+          censerGrp.add(leg);
+        }
+        censerGrp.add(altar, bowl, ember);
+        detail.add(censerGrp);
+
+        for (let zz = z0 + 110; zz <= z0 + 360; zz += 50) {
+          for (const sd of [-1, 1]) {
+            const wy = y(zz);
+            const ped = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 1.1), sandMat);
+            ped.position.set(x + sd * 6.2, wy + 0.35, zz);
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 4.4, 10), sandMat);
+            col.position.set(x + sd * 6.2, wy + 2.9, zz);
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), sandMat);
+            cap.position.set(x + sd * 6.2, wy + 5.25, zz);
+            detail.add(ped, col, cap);
+          }
+        }
+
+        addLampPool(x, y(z0 + 82), z0 + 82, 0, { reach: 0, h: 6.0, k: 1.5, warm: true });
+        addLampPool(x, cy, z0 + 11, 0, { reach: 0, h: 4.5, k: 1.4, warm: true });
+        addLampPool(x, yc + 1.0, zc - 4, 0, { reach: 0, h: 6.0, k: 1.5, warm: true });
+
+        scene.add(detail);
+        window.__yhRegister?.(detail);
       }
       console.log('district: 舜帝陵 axis at', x.toFixed(0), z0.toFixed(0)); }
     window.__districtStats = { verts: nv };
