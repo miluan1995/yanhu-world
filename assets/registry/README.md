@@ -1,10 +1,10 @@
 # 网上运城 · 可复用资产档案 (yanhu-asset/1)
 
-更新: 2026-12-21 · 共 218 个资产 · main 83d2168
+更新: 2026-12-21 · 共 220 个资产 · main 83d2168
 
-按类别: 建筑模块 47 · 树木 30 · 小摆件 28 · 特色建筑 22 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
+按类别: 建筑模块 47 · 树木 30 · 小摆件 28 · 特色建筑 24 · 纹理图集 22 · 道路断面 12 · 公共载具 11 · 建筑 11 · 街具 8 · 地面 5 · 草 4 · 行人 4 · 生态 4 · 道路 3 · 天空 2 · 水 1 · 山 1 · 工具 1 · 贴图图集 1 · 材质贴图 1
 
-按状态: main 已上线 207 · 仅分支 9 · main 上 flag 后（默认关） 1 · 研究/未过 1
+按状态: main 已上线 209 · 仅分支 9 · main 上 flag 后（默认关） 1 · 研究/未过 1
 
 ## 更新规则（每轮必做）
 任何改动可复用资产的构建轮次，在汇报之前必须：
@@ -181,6 +181,8 @@
 | [解州关帝庙核心建筑套件 (W7-04)](lm.wave7_w7_04_sp_guandimiao.md) `lm.wave7_w7_04_sp_guandimiao` | 特色建筑 | v1 | main 已上线 | main / 默认 | 5000 / 1175 | 按 S4/S5 规划持续完善外立面与城区覆盖 |
 | [解州关帝庙建筑群](lm.xiezhou.md) `lm.xiezhou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
 | [钟楼 (程序生成楼阁)](lm.zhonglou.md) `lm.zhonglou` | 特色建筑 | v1 | main 已上线 | main / 默认 | — | — |
+| [运城盐湖彩虹门](sl.rainbow_arch.md) `sl.rainbow_arch` | 特色建筑 | v1 | main 已上线 | feat/saltlake-landmarks-pbr-pr95 / 默认开 (?slglb=0 回落程序化) | 3036 / ? | 用户审片前后对比图通过后合入 main |
+| [运城盐湖驿站](sl.yizhan.md) `sl.yizhan` | 特色建筑 | v1 | main 已上线 | feat/saltlake-landmarks-pbr-pr95 / 默认开 (?slglb=0 回落程序化) | 1452 / ? | 用户审片前后对比图通过后合入 main |
 | [运城盐湖岸线涉禽与鸥类（大白鹭/苍鹭/红嘴鸥等，MIT animaJS far 关节包）](bio.wildlife_riverside_far.md) `bio.wildlife_riverside_far` | 生态 | v1 | main 已上线 | main / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
 | [运城城市广场与街区鸟群（鸽群/喜鹊/楼燕/斑鸠，MIT animaJS far 关节包）](bio.wildlife_streets_far.md) `bio.wildlife_streets_far` | 生态 | v1 | main 已上线 | main / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
 | [运城夏夜公园萤火虫与暮色昆虫（lesser-glow-worm，MIT animaJS far 关节包）](bio.wildlife_twilight_far.md) `bio.wildlife_twilight_far` | 生态 | v1 | main 已上线 | main / 默认开 (?wildlife=0 关闭; 需 ?sl=1) | 2118 / 1092 | 用户审片同意后随 feat/weather-wildlife-phase1 并入 main |
