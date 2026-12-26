@@ -30,7 +30,22 @@
   #photobar button{background:rgba(255,255,255,.10);color:#f8fafc;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;white-space:nowrap;transition:background .15s}
   #photobar button.on{background:#d8c39af0;color:#1a1e24;font-weight:600;border-color:#d8c39a}
   #photobar #photosave{background:#2563eb;border-color:#60a5fa;color:#fff;font-weight:600}
-  body.photo #hud,body.photo #topbar,body.photo #panel,body.photo #tpmenu,body.photo #help,body.photo #credit,body.photo #joy,body.photo #jump,body.photo #toast,body.photo #yhMini,body.photo #yhMap,body.photo #stradaHud,body.photo #stradaTouch{display:none!important}
+  body.photo #hud,body.photo #topbar,body.photo #panel,body.photo #tpmenu,body.photo #passdrawer,body.photo #help,body.photo #credit,body.photo #joy,body.photo #jump,body.photo #toast,body.photo #yhMini,body.photo #yhMap,body.photo #stradaHud,body.photo #stradaTouch{display:none!important}
+  #passdrawer{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));top:calc(52px + env(safe-area-inset-top,0px));display:none;flex-direction:column;gap:8px;width:320px;max-width:calc(100vw - 20px);max-height:72vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(15,22,32,.90);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(216,195,154,.35);border-radius:12px;padding:12px;z-index:9;color:#f8fafc}
+  #passdrawer.open{display:flex}
+  .pp-head{display:flex;flex-direction:column;gap:5px}
+  .pp-head b{font-size:14px;color:#f5d58c}
+  .pp-head small{font-size:11px;opacity:.8;margin-left:8px}
+  .pp-bar{height:4px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}.pp-bar i{display:block;height:100%;background:linear-gradient(90deg,#b83424,#f2c86b);transition:width .3s}
+  .pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .pp-card{display:flex;align-items:flex-start;gap:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:7px;text-align:left;color:#e2e8f0;cursor:pointer;transition:border-color .15s,background .15s}
+  .pp-card:hover{background:rgba(255,255,255,.10)}
+  .pp-card.on{border-color:rgba(242,200,107,.55);background:rgba(184,52,36,.22)}
+  .pp-seal{flex:0 0 28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:"Songti SC","SimSun",serif;font-weight:700;font-size:15px;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.45);background:rgba(0,0,0,.25)}
+  .pp-card.on .pp-seal{background:#a6241b;border-color:#f2c86b;color:#fff0bd;box-shadow:0 0 8px rgba(242,200,107,.35)}
+  .pp-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .pp-meta strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pp-meta small{font-size:10px;line-height:1.3;opacity:.72;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   body.photo #photobar{display:flex}
   body.photo.photogrid #photogrid{display:block}
   #help{position:fixed;left:12px;bottom:12px;color:#f8fafc;background:rgba(15,22,32,.52);border-radius:8px;padding:4px 9px;font-size:12px;text-shadow:0 1px 2px #000a;z-index:5;pointer-events:none}
@@ -40,7 +55,7 @@
   #jump{position:fixed;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(46px + env(safe-area-inset-bottom,0px));width:70px;height:70px;border-radius:50%;background:#0004;border:1px solid #fff5;color:#fff;display:none;z-index:7;font-size:14px}
   @media (max-width:1440px){#help{bottom:30px;max-width:calc(100vw - 24px)}}
   @media (pointer:coarse){#joy,#jump{display:block}#help{display:none}#hud{font-size:12px;padding:6px 9px}}
-  @media (max-width:520px){#hud{max-width:46vw;font-size:11px;padding:5px 8px;top:calc(52px + env(safe-area-inset-top,0px))}#hud b{font-size:13px}#topbar{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));justify-content:space-between;gap:4px}#topbar button{padding:6px 8px;font-size:12px;min-height:36px;flex:1 1 auto}#tpmenu,#panel{top:calc(96px + env(safe-area-inset-top,0px))}#tpmenu button{min-height:44px;padding:9px 11px}#joy{width:118px;height:118px;bottom:calc(42px + env(safe-area-inset-bottom,0px))}#joy i{left:34px;top:34px}#jump{width:68px;height:68px;bottom:calc(52px + env(safe-area-inset-bottom,0px))}}
+  @media (max-width:520px){#hud{max-width:46vw;font-size:11px;padding:5px 8px;top:calc(52px + env(safe-area-inset-top,0px))}#hud b{font-size:13px}#topbar{left:calc(6px + env(safe-area-inset-left,0px));right:calc(6px + env(safe-area-inset-right,0px));justify-content:space-between;gap:3px}#topbar button{padding:5px 6px;font-size:11px;min-height:36px;flex:1 1 auto;white-space:nowrap}#tpmenu,#panel,#passdrawer{top:calc(96px + env(safe-area-inset-top,0px));width:calc(100vw - 16px);right:8px}#tpmenu button{min-height:44px;padding:9px 11px}#joy{width:118px;height:118px;bottom:calc(42px + env(safe-area-inset-bottom,0px))}#joy i{left:34px;top:34px}#jump{width:68px;height:68px;bottom:calc(52px + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body>
@@ -48,6 +63,7 @@
 <div id="hud"><b id="place">运城钟楼</b><br><span id="clock">北京 --:--</span> · <span id="wx">--</span><br><span id="mode">步行</span> · <span id="fps">-- fps</span></div>
 <div id="topbar">
   <button id="tpbtn" aria-label="运城地标快速传送">去哪儿</button>
+  <button id="passbtn" aria-label="河东印记打卡护照">印记</button>
   <button id="tourbtn" aria-label="一键精选导览">导览</button>
   <button id="ctrlbtn" aria-label="展开或收起控制面板">控制</button>
   <button id="photobtn" aria-label="切换拍照模式">拍照</button>
@@ -80,6 +96,7 @@
 </div>
 <script>/* keep all 16 landmark teleports by default (opt out via ?lm6=0) */(function(){if(new URLSearchParams(location.search).get('lm6')==='0')document.querySelectorAll('[data-lm6="1"]').forEach(function(b){b.remove();});})();</script>
 <div id="toast"></div>
+<div id="passdrawer"></div>
 <div id="photogrid"></div>
 <div id="photobar">
   <button data-pf="none" class="on">原图</button>

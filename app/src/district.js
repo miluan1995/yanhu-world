@@ -333,27 +333,33 @@ export async function init(scene, { camera, base }) {
       const x = L.x, z0 = L.z, y = (zz) => hAt(x, zz);
       acc.box(x, y(z0) - 0.5, z0, 13.3, 13.3, 3.4, brick);                                     // 陵冢 13.3 m square, 2.9 m above grade
       acc.box(x, y(z0) + 2.9, z0, 12.6, 12.6, 0.6, mound);                                     // planted top
-      acc.box(x, y(z0 - 20) - 0.3, z0 + 20, 12, 8, 6.5, wall, { h: 3.2, c: grey });            // 享厅 three bays 【估 12 × 8 m】 (south of the 陵)
-      acc.box(x, y(z0 + 45) - 0.3, z0 + 45, 20, 10, 7.5, wall, { h: 3.8, c: grey });           // 过殿 five bays 【估】
+      if (!SDL_GLB) {
+        acc.box(x, y(z0 - 20) - 0.3, z0 + 20, 12, 8, 6.5, wall, { h: 3.2, c: grey });            // 享厅 three bays 【估 12 × 8 m】 (south of the 陵)
+        acc.box(x, y(z0 + 45) - 0.3, z0 + 45, 20, 10, 7.5, wall, { h: 3.8, c: grey });           // 过殿 five bays 【估】
+      }
       if (!SDL_GLB) acc.box(x, y(z0 + 75) - 0.5, z0 + 75, 22, 11, 10, wall, { h: 4.5, c: glaze });           // 山门 two storeys 【估】
       acc.box(x - 28, y(z0) - 0.3, z0 + 2, 9, 7, 5.5, wall, { h: 2.8, c: grey }); acc.box(x + 28, y(z0) - 0.3, z0 + 2, 9, 7, 5.5, wall, { h: 2.8, c: grey });   // 关公祠 / 敤首祠 【估】
       const zc = z0 - 6.65 - 30 - 56, yc = y(zc);                                                // 皇城: south wall ~30 m north of the 陵, 112 m N–S
       acc.box(x, yc - 1, zc + 55.75, 49, 0.8, 7.9, wall); acc.box(x, yc - 1, zc - 55.75, 49, 0.8, 7.9, wall);   // walls 6.9 m (+1 m footing)
       acc.box(x - 24.1, yc - 1, zc, 0.8, 112, 7.9, wall); acc.box(x + 24.1, yc - 1, zc, 0.8, 112, 7.9, wall);
       acc.box(x, yc + 6.9, zc + 55.75, 14, 4, 2.5, grey);                                       // gate-tower cap over the three south arches 【估】
-      acc.box(x, yc - 0.3, zc + 38, 10, 8, 5, wall, { h: 3, c: grey });                         // 戏台 【估】
-      acc.box(x, yc - 0.3, zc + 22, 14, 8, 5.5, wall, { h: 2.5, c: grey });                     // 卷棚 【估】
+      if (!SDL_GLB) {
+        acc.box(x, yc - 0.3, zc + 38, 10, 8, 5, wall, { h: 3, c: grey });                         // 戏台 【估】
+        acc.box(x, yc - 0.3, zc + 22, 14, 8, 5.5, wall, { h: 2.5, c: grey });                     // 卷棚 【估】
+      }
       if (!SDL_GLB) acc.box(x, yc + 0.3, zc + 8, 16, 10, 6.5, wall, { h: 3.5, c: glaze });                    // 献殿 【估】
       if (!SDL_GLB) {
         acc.box(x, yc + 1.0, zc - 14, 26, 18, 1.2, stone);                                       // 正殿 platform 【估】
         acc.box(x, yc + 2.2, zc - 14, 21, 15, 7.5, wall, { h: 2.2, c: glaze, o: 2.4 });          // 正殿 lower eave (五间, 重檐歇山) 【估 21 × 15 m】
         acc.box(x, yc + 11.9, zc - 14, 17, 11, 2.2, wall, { h: 4.6, c: glaze });                  // upper eave
       }
-      acc.box(x, yc - 0.3, zc - 42, 13, 8, 6, wall, { h: 3, c: grey });                         // 寝宫 三楹 【估】
+      if (!SDL_GLB) acc.box(x, yc - 0.3, zc - 42, 13, 8, 6, wall, { h: 3, c: grey });                         // 寝宫 三楹 【估】
       if (!SDL_GLB) {
         acc.box(x - 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey }); acc.box(x + 17, yc - 0.3, zc + 30, 5.5, 5.5, 8, wall, { h: 2.6, c: grey });   // 钟 / 鼓楼 【估】
       }
-      for (const sx of [-1, 1]) acc.box(x + sx * 19, yc - 0.3, zc - 2, 6, 60, 4.5, wall, { h: 2, c: grey });   // 东西廊房 【估】
+      if (!SDL_GLB) {
+        for (const sx of [-1, 1]) acc.box(x + sx * 19, yc - 0.3, zc - 2, 6, 60, 4.5, wall, { h: 2, c: grey });   // 东西廊房 【估】
+      }
       const zs = z0 + 1000; for (let zz = z0 + 85; zz < zs; zz += 40) acc.box(x, y(zz + 20) + 0.15, zz + 20, 10, 40.5, 0.4, pave);   // 神道 ~1000 m 【估 10 m wide】
       const sdlMat = MAP_FIX ? ageMasonry(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), { kind: 'stone' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
       const m = new THREE.Mesh(acc.geo(), sdlMat); m.name = 'dist-sdl'; m.castShadow = true; m.receiveShadow = true; scene.add(m); window.__yhRegister?.(m);
@@ -401,7 +407,7 @@ export async function init(scene, { camera, base }) {
 
         const pilCoords = [];
         if (!SDL_GLB) for (const px of [-8.0, -4.8, -1.6, 1.6, 4.8, 8.0]) pilCoords.push([x + px, y(z0 + 75) - 0.2, z0 + 75 + 5.65, 9.6]);
-        for (const px of [-6.0, -2.0, 2.0, 6.0]) pilCoords.push([x + px, y(z0 + 45) - 0.2, z0 + 45 + 5.15, 7.3]);
+        if (!SDL_GLB) for (const px of [-6.0, -2.0, 2.0, 6.0]) pilCoords.push([x + px, y(z0 + 45) - 0.2, z0 + 45 + 5.15, 7.3]);
         if (!SDL_GLB) for (const px of [-5.2, -1.8, 1.8, 5.2]) pilCoords.push([x + px, yc + 0.3, zc + 8 + 5.15, 6.4]);
         if (!SDL_GLB) {
           for (const px of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) pilCoords.push([x + px, yc + 2.2, zc - 14 + 7.65, 7.5]);
@@ -509,7 +515,7 @@ export async function init(scene, { camera, base }) {
 }
 
 function mountShundiHeroHalls(scene, base, x, z0, zc, yc, yFn, heroNightMats) {
-  if (typeof window !== 'undefined') window.__shundiHeroHalls = { shanmen: false, xiandian: false, zhengdian: false, zhonggulou: false };
+  if (typeof window !== 'undefined') window.__shundiHeroHalls = { shanmen: false, xiandian: false, zhengdian: false, zhonggulou: false, courtyardFull: false };
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const specs = [
     { key: 'shanmen', file: 'models/landmarks/shundi_shanmen.glb', px: x, py: yFn(z0 + 75), pz: z0 + 75 },
@@ -584,5 +590,49 @@ function mountShundiHeroHalls(scene, base, x, z0, zc, yc, yFn, heroNightMats) {
       if (typeof window !== 'undefined') window.__shundiHeroHalls.zhonggulou = true;
     })
     .catch((e) => console.warn('shundi zhonggulou GLB load failed:', e?.message || e))
+    .finally(() => { if (typeof window !== 'undefined') window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1); });
+  let fullCount = 0;
+  const markFull = () => { if (++fullCount >= 2 && typeof window !== 'undefined') window.__shundiHeroHalls.courtyardFull = true; };
+  if (typeof window !== 'undefined') window.__yhPending = (window.__yhPending || 0) + 1;
+  loadGLBCached(loader, mBase + 'models/landmarks/shundi_sidehall.glb', { cache: true, retries: 2 })
+    .then((g) => {
+      const proto = g.scene;
+      wireShundiMat(proto);
+      const placements = [
+        ['guodian', x, yFn(z0 + 45), z0 + 45, 1.32, 1.05, 1.05, 0],
+        ['xiangting', x, yFn(z0 + 20), z0 + 20, 0.86, 0.90, 0.86, 0],
+        ['xitai', x, yc, zc + 38, 0.76, 0.84, 0.85, Math.PI],
+        ['juanpeng', x, yc, zc + 22, 0.98, 0.88, 0.86, 0],
+        ['qingong', x, yc, zc - 42, 0.92, 0.92, 0.86, 0],
+      ];
+      placements.forEach(([nm, px, py, pz, sx, sy, sz, rot], idx) => {
+        const inst = idx === 0 ? proto : proto.clone(true);
+        inst.name = `shundi-${nm}-glb`;
+        inst.position.set(px, py, pz);
+        inst.scale.set(sx, sy, sz);
+        inst.rotation.y = rot;
+        scene.add(inst);
+        window.__yhRegister?.(inst);
+      });
+      markFull();
+    })
+    .catch((e) => console.warn('shundi sidehall GLB load failed:', e?.message || e))
+    .finally(() => { if (typeof window !== 'undefined') window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1); });
+  if (typeof window !== 'undefined') window.__yhPending = (window.__yhPending || 0) + 1;
+  loadGLBCached(loader, mBase + 'models/landmarks/shundi_corridor.glb', { cache: true, retries: 2 })
+    .then((g) => {
+      const proto = g.scene;
+      wireShundiMat(proto);
+      for (const [nm, dx, rot] of [['corridor-west', -19, 0], ['corridor-east', 19, Math.PI]]) {
+        const inst = dx < 0 ? proto : proto.clone(true);
+        inst.name = `shundi-${nm}-glb`;
+        inst.position.set(x + dx, yc, zc - 2);
+        inst.rotation.y = rot;
+        scene.add(inst);
+        window.__yhRegister?.(inst);
+      }
+      markFull();
+    })
+    .catch((e) => console.warn('shundi corridor GLB load failed:', e?.message || e))
     .finally(() => { if (typeof window !== 'undefined') window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1); });
 }

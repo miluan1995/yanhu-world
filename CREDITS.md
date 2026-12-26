@@ -421,3 +421,10 @@ Python 移植），均为本仓库自写代码。
 | 资产文件 | 来源与许可 | 说明 |
 |---|---|---|
 | `app/public/models/landmarks/shundi_zhonggulou.glb` | 本项目自研 MIT（`tools/assets/build_shundi_zhonggulou_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵东西钟鼓楼复用高精 PBR 模型（8.2×9.52×13.07 m，含地下裙边埋深至 -0.8 m、青砖下层与朱红上层回廊柱、重檐四角攒尖帝黄绿边琉璃顶与金宝顶、红宫灯，2,096 tris，330 KB） |
+
+## 舜帝陵皇城配殿廊房统一与河东印记护照（PR #103）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/landmarks/shundi_sidehall.glb` | 本项目自研 MIT（`tools/assets/build_shundi_sidehall_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵通用配殿高精 PBR 模型，复用替换过殿、享厅、戏台、卷棚与寝宫（16.8×12.29×10.11 m，含地下裙边、12 根朱红回廊柱、单檐歇山帝黄绿边琉璃顶与红宫灯，958 tris，268 KB） |
+| `app/public/models/landmarks/shundi_corridor.glb` | 本项目自研 MIT（`tools/assets/build_shundi_corridor_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵东西廊房复用高精 PBR 模型（7.8×60.6×7.89 m，含地下裙边、13 根朱红廊柱、帝黄绿边连廊屋顶与 6 盏宫灯，1,328 tris，276 KB） |
