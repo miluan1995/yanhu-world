@@ -279,10 +279,11 @@ def build_all(out_dir=DEFAULT_OUT, size=512):
     r = np.clip(0.76 - 0.14 * relief + 0.10 * f_ds, 0.48, 0.96)
     save_pbr(out_dir, "sd_dragon_stone", col, relief, r, np.zeros_like(relief), strength=4.2)
 
-    # 9–11. Crisp imperial plaques
+    # 9–12. Crisp imperial plaques
     draw_imperial_plaque(os.path.join(out_dir, "sd_plaque_shundi_color.png"), "舜 帝 陵", bg=(18, 30, 56))
     draw_imperial_plaque(os.path.join(out_dir, "sd_plaque_zhengdian_color.png"), "舜 帝 正 殿", bg=(72, 18, 16))
     draw_imperial_plaque(os.path.join(out_dir, "sd_plaque_dexiao_color.png"), "德 孝 千 秋", bg=(18, 30, 56))
+    draw_imperial_plaque(os.path.join(out_dir, "sd_plaque_xiandian_color.png"), "献   殿", bg=(18, 30, 56))
     print(f"Generated Shundiling PBR textures in {out_dir}")
 
 

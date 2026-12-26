@@ -18133,6 +18133,170 @@
       ],
       "next": "线上验收通过后合入 main",
       "dims_source": "app/public/data/wave7_landmark_placements.json 南北双门锚点"
+    },
+    {
+      "id": "lm.shundi_xiandian",
+      "zh": "舜帝陵·献殿",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/heritage-xiandian-zhongjinmen-pr101",
+      "commit": "cc73d8c9",
+      "flag": "默认开 (?sdlglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/shundi_xiandian.glb",
+          "functions": [
+            "lm_shundi_xiandian"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_xiandian_blender.py",
+          "functions": [
+            "build_xiandian"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/district.js",
+          "functions": [
+            "mountShundiHeroHalls"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵献殿（地下裙边埋深-0.8m+14根朱红回廊柱+单檐歇山帝黄绿边琉璃顶+红宫灯+献殿匾额）",
+      "tris": {
+        "hi": 1592,
+        "lo": null,
+        "other": null
+      },
+      "draws": 9,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (plaque 1024x384)",
+          "bytes": 318832,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 20.6,
+        "W": 15.6,
+        "H": 11.7
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "app/src/district.js 舜帝陵皇城中轴包络尺寸"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "cc73d8c9",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵献殿"
+        }
+      ],
+      "next": "线上验收通过后合入 main",
+      "dims_source": "app/src/district.js 舜帝陵文献与【估】尺寸"
+    },
+    {
+      "id": "lm.chishen_zhongjinmen",
+      "zh": "池神庙·中禁门",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/heritage-xiandian-zhongjinmen-pr101",
+      "commit": "cc73d8c9",
+      "flag": "默认开 (?csglb=0 回落旧模)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/chishen_zhongjinmen.glb",
+          "functions": [
+            "lm_chishen_zhongjinmen"
+          ]
+        },
+        {
+          "path": "tools/assets/build_chishen_zhongjinmen_blender.py",
+          "functions": [
+            "build_zhongjinmen"
+          ]
+        },
+        {
+          "path": "tools/assets/build_chishen_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/saltlake.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 池神庙中禁门（卧云岗护坡裙边埋深-2.0m+青砖城台券洞垛口+三间歇山门楼+筒板布瓦与黄绿蓝琉璃剪边+中禁门匾额+红宫灯）",
+      "tris": {
+        "hi": 1316,
+        "lo": null,
+        "other": null
+      },
+      "draws": 10,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (plaque 1024x384)",
+          "bytes": 317732,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 16.6,
+        "W": 10.6,
+        "H": 14.77
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "app/src/saltlake.js 中禁门 110.99764E 35.00864N 包络尺寸"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "cc73d8c9",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 池神庙中禁门"
+        }
+      ],
+      "next": "线上验收通过后合入 main",
+      "dims_source": "app/src/saltlake.js 文献与【估】尺寸"
     }
   ],
   "withdrawn": [

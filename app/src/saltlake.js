@@ -2768,6 +2768,49 @@ async function build(scene, ctx) {
       temple.clear(); for (const [mat, gs] of by) { const mm = new THREE.Mesh(mergeGeometries(gs), mat); mm.castShadow = mm.receiveShadow = true; temple.add(mm); } }
     root.add(temple);
   }
+  // PR #101: Mount Blender 5.3 PBR 中禁门 (independent of ctx.hideChishenMiao which only hides the old 三大殿 block)
+  if (Q.get('slt') !== '0' && Q.get('csglb') !== '0' && MAP_FIX) {
+    const O2 = meta.origin, LAT2 = O2.lat, MX2 = Math.cos(LAT2 * Math.PI / 180) * 111320, MY2 = 110574 + (111694 - 110574) * Math.sin(LAT2 * Math.PI / 180) ** 2;
+    const zx = (110.99764 - O2.lon) * MX2, zz = -(35.00864 - LAT2) * MY2, zy = (ctx.heightAt || (() => 0))(zx, zz);
+    const zjmLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    window.__yhPending = (window.__yhPending || 0) + 1;
+    loadGLBCached(zjmLoader, import.meta.env.BASE_URL + 'models/landmarks/chishen_zhongjinmen.glb', { cache: true, retries: 2 })
+      .then((g) => {
+        const glbRoot = g.scene;
+        glbRoot.name = 'chishen-zhongjinmen-glb';
+        glbRoot.position.set(zx, zy, zz);
+        glbRoot.rotation.y = 0;
+        glbRoot.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          o.castShadow = true; o.receiveShadow = true;
+          const m = o.material;
+          if (m.map) m.map.anisotropy = 8;
+          const mn = m.name || '';
+          if (SL_NIGHT && /^cs_lattice/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffbe6b); m.emissiveIntensity = 0;
+            platformNightMats.push({ mat: m, maxI: 0.85 });
+          } else if (SL_NIGHT && /^cs_plaque_zhongjinmen/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffdfa0); m.emissiveIntensity = 0;
+            platformNightMats.push({ mat: m, maxI: 1.25 });
+          } else if (SL_NIGHT && /^cs_lantern/i.test(mn)) {
+            m.emissive = new THREE.Color(0xe63b14); m.emissiveIntensity = 0;
+            platformNightMats.push({ mat: m, maxI: 0.95 });
+          } else if (SL_NIGHT && /^cs_dougong/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffbe68); m.emissiveIntensity = 0;
+            platformNightMats.push({ mat: m, maxI: 0.40 });
+          } else if (SL_NIGHT && /^cs_vermilion/i.test(mn)) {
+            if (m.map) m.emissiveMap = m.map; m.emissive = new THREE.Color(0xd95838); m.emissiveIntensity = 0;
+            platformNightMats.push({ mat: m, maxI: 0.22 });
+          }
+        });
+        root.add(glbRoot);
+        lighting?.register?.(glbRoot);
+        if (typeof window !== 'undefined') window.__zhongjinmenLoaded = true;
+        lastSlNight = -1;
+      })
+      .catch((e) => console.warn('chishen_zhongjinmen.glb load failed:', e?.message || e))
+      .finally(() => { window.__yhPending = Math.max(0, (window.__yhPending || 1) - 1); });
+  }
 
   // ---------- cumulus deck (round-1 "worst gap" fix: the mirror had no clouds to reflect) ----------
   // A lit, alpha-mapped plane at ~1.8 km: shows in the sky AND in the planar reflection, so the brine gets the bright

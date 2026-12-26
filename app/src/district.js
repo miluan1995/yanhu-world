@@ -343,7 +343,7 @@ export async function init(scene, { camera, base }) {
       acc.box(x, yc + 6.9, zc + 55.75, 14, 4, 2.5, grey);                                       // gate-tower cap over the three south arches 【估】
       acc.box(x, yc - 0.3, zc + 38, 10, 8, 5, wall, { h: 3, c: grey });                         // 戏台 【估】
       acc.box(x, yc - 0.3, zc + 22, 14, 8, 5.5, wall, { h: 2.5, c: grey });                     // 卷棚 【估】
-      acc.box(x, yc + 0.3, zc + 8, 16, 10, 6.5, wall, { h: 3.5, c: glaze });                    // 献殿 【估】
+      if (!SDL_GLB) acc.box(x, yc + 0.3, zc + 8, 16, 10, 6.5, wall, { h: 3.5, c: glaze });                    // 献殿 【估】
       if (!SDL_GLB) {
         acc.box(x, yc + 1.0, zc - 14, 26, 18, 1.2, stone);                                       // 正殿 platform 【估】
         acc.box(x, yc + 2.2, zc - 14, 21, 15, 7.5, wall, { h: 2.2, c: glaze, o: 2.4 });          // 正殿 lower eave (五间, 重檐歇山) 【估 21 × 15 m】
@@ -394,13 +394,13 @@ export async function init(scene, { camera, base }) {
           }
         };
         if (!SDL_GLB) addStair(z0 + 75 + 5.5, y(z0 + 82) - 0.1, 8.2, 4.0, 0.95, false);
-        addStair(zc + 8 + 5.0, yc, 7.6, 3.6, 0.9, false);
+        if (!SDL_GLB) addStair(zc + 8 + 5.0, yc, 7.6, 3.6, 0.9, false);
         if (!SDL_GLB) addStair(zc - 14 + 8.9, yc + 1.0, 11.4, 5.2, 1.35, true);
 
         const pilCoords = [];
         if (!SDL_GLB) for (const px of [-8.0, -4.8, -1.6, 1.6, 4.8, 8.0]) pilCoords.push([x + px, y(z0 + 75) - 0.2, z0 + 75 + 5.65, 9.6]);
         for (const px of [-6.0, -2.0, 2.0, 6.0]) pilCoords.push([x + px, y(z0 + 45) - 0.2, z0 + 45 + 5.15, 7.3]);
-        for (const px of [-5.2, -1.8, 1.8, 5.2]) pilCoords.push([x + px, yc + 0.3, zc + 8 + 5.15, 6.4]);
+        if (!SDL_GLB) for (const px of [-5.2, -1.8, 1.8, 5.2]) pilCoords.push([x + px, yc + 0.3, zc + 8 + 5.15, 6.4]);
         if (!SDL_GLB) {
           for (const px of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) pilCoords.push([x + px, yc + 2.2, zc - 14 + 7.65, 7.5]);
           for (const px of [-6.6, -2.2, 2.2, 6.6]) pilCoords.push([x + px, yc + 11.9, zc - 14 + 5.65, 2.2]);
@@ -416,7 +416,7 @@ export async function init(scene, { camera, base }) {
         detail.add(pilIm);
 
         const doorSpecs = SDL_GLB
-          ? [[zc + 8 + 5.05, yc + 0.4, 3.2, 3.8]]
+          ? []
           : [
               [z0 + 75 + 5.55, y(z0 + 75) + 0.1, 3.4, 4.4],
               [zc + 8 + 5.05, yc + 0.4, 3.2, 3.8],
@@ -507,10 +507,11 @@ export async function init(scene, { camera, base }) {
 }
 
 function mountShundiHeroHalls(scene, base, x, z0, zc, yc, yFn, heroNightMats) {
-  if (typeof window !== 'undefined') window.__shundiHeroHalls = { shanmen: false, zhengdian: false };
+  if (typeof window !== 'undefined') window.__shundiHeroHalls = { shanmen: false, xiandian: false, zhengdian: false };
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const specs = [
     { key: 'shanmen', file: 'models/landmarks/shundi_shanmen.glb', px: x, py: yFn(z0 + 75), pz: z0 + 75 },
+    { key: 'xiandian', file: 'models/landmarks/shundi_xiandian.glb', px: x, py: yc, pz: zc + 8 },
     { key: 'zhengdian', file: 'models/landmarks/shundi_zhengdian.glb', px: x, py: yc, pz: zc - 14 },
   ];
   const mBase = base ? base.replace(/data\/?$/, '') : (import.meta.env.BASE_URL || '/');
