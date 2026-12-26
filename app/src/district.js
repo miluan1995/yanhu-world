@@ -38,8 +38,32 @@ export async function init(scene, { camera, base }) {
   const B = base + 'district/';
   window.__cityBusy = (window.__cityBusy || 0) + 1;
   let ix, H, nx, nz, S;
-  const farMat = () => { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), obc = window.__slFarOBC;
-    mat.onBeforeCompile = (sh, r) => { obc(sh, r); sh.uniforms.uRidge = { value: [new THREE.Vector4(), new THREE.Vector4()] }; }; mat.userData.hooks = ['sldist']; return mat; };
+  const farMat = () => {
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), obc = window.__slFarOBC;
+    mat.onBeforeCompile = (sh, r) => {
+      obc(sh, r);
+      sh.uniforms.uRidge = { value: [new THREE.Vector4(), new THREE.Vector4()] };
+      if (MAP_FIX) {
+        sh.fragmentShader = sh.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+{
+  vec2 dp = vHoleXZ;
+  float fw = max(fwidth(dp.x), fwidth(dp.y));
+  float fClose = 1.0 - smoothstep(0.6, 5.2, fw);
+  float nMac = 0.5 + 0.5 * sin(dp.x * 0.017 + sin(dp.y * 0.013) * 1.4) * cos(dp.y * 0.019 - dp.x * 0.008);
+  float nMed = 0.5 + 0.5 * sin(dp.x * 0.071 + dp.y * 0.053) * cos(dp.y * 0.067 - dp.x * 0.049);
+  float nFine = 0.5 + 0.5 * sin(dp.x * 0.43 + dp.y * 0.31) * cos(dp.x * 0.29 - dp.y * 0.51);
+  vec3 tint = mix(vec3(0.89, 0.91, 0.82), vec3(1.07, 1.03, 0.93), nMac * 0.65 + nMed * 0.35);
+  diffuseColor.rgb *= mix(vec3(1.0), tint * (0.93 + 0.14 * nFine), fClose * 0.78);
+}`
+        );
+      }
+    };
+    mat.userData.hooks = ['sldist'];
+    if (MAP_FIX) mat.customProgramCacheKey = () => 'sldist-mf1';
+    return mat;
+  };
   const hAt = (x, z) => { const fj = Math.min(Math.max((x - ix.x0) / S, 0), nx - 1.001), fi = Math.min(Math.max((z - ix.z0) / S, 0), nz - 1.001), j = fj | 0, i = fi | 0, a = fj - j, b = fi - i;
     return (H[i * nx + j] * (1 - a) + H[i * nx + j + 1] * a) * (1 - b) + (H[(i + 1) * nx + j] * (1 - a) + H[(i + 1) * nx + j + 1] * a) * b; };
   try {

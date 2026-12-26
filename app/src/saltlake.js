@@ -1795,6 +1795,7 @@ async function build(scene, ctx) {
       const pt = new THREE.CanvasTexture(cv); pt.wrapS = pt.wrapT = THREE.RepeatWrapping; pt.repeat.set(1 / 12, 1 / 12); pt.colorSpace = THREE.SRGBColorSpace; pt.anisotropy = 8;
       pave = new THREE.MeshStandardMaterial({ map: pt, color: 0xd4d2cc, roughness: 0.85 });
     } else pave = pbr('large_grey_tiles', 1.2, { color: 0xc9c5bd });
+    pave.userData.wetKind = 'paving';
     const m = new THREE.Mesh(top, pave); m.receiveShadow = true; root.add(m);
     const wlMat = SLV1
       ? new THREE.MeshStandardMaterial({ color: 0xa8a296, roughness: 0.92, side: THREE.DoubleSide })
@@ -1904,7 +1905,11 @@ async function build(scene, ctx) {
       }
       addLampPool(S.x, y0, S.z, 0, { reach: 0, h: 4.4, k: 1.45, warm: true });
     }
-    const st = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), steleMat);
+    const steleSideMat = new THREE.MeshStandardMaterial({ color: 0xcfc9bc, roughness: 0.72 });
+    const st = new THREE.Mesh(
+      new THREE.BoxGeometry(S.w, S.h, S.d),
+      MAP_FIX ? [steleSideMat, steleSideMat, steleSideMat, steleSideMat, steleMat, steleMat] : steleMat
+    );
     st.position.set(S.x, y + 0.35 + S.h / 2, S.z); st.rotation.y = Math.atan2(tx_, tz_); st.castShadow = true; root.add(st);
     const Yz = feats.yizhan; const yz = new THREE.Group();
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xefeeea, roughness: 0.7 });
@@ -1914,13 +1919,27 @@ async function build(scene, ctx) {
       const eg = emCv ? emCv.getContext('2d') : null;
       if (emCv) { emCv.width = 512; emCv.height = 256; eg.fillStyle = '#000000'; eg.fillRect(0, 0, 512, 256); }
       g.fillStyle = '#ecebe6'; g.fillRect(0, 0, 512, H);
-      g.fillStyle = '#35629a'; g.fillRect(0, 0, 512, py(Yz.h - 0.55));                                   // fascia
-      g.fillStyle = 'rgba(255,255,255,0.85)';
-      if (eg) eg.fillStyle = '#dceeff';
-      for (let k = 0; k < 4; k++) {
-        const fx = 170 + k * 46, fy = py(Yz.h - 0.15), fw = 30, fh = py(Yz.h - 0.45) - fy;
-        g.fillRect(fx, fy, fw, fh);
-        if (eg) eg.fillRect(fx, fy, fw, fh);
+      g.fillStyle = '#35629a'; g.fillRect(0, 0, 512, py(Yz.h - 0.62));                                   // fascia
+      if (MAP_FIX) {
+        const fBot = py(Yz.h - 0.62), fMid = fBot * 0.56;
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 28px "Songti SC","PingFang SC","Microsoft YaHei",sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('运城盐湖驿站', 256, fMid);
+        if (eg) {
+          eg.fillStyle = '#e6f4ff';
+          eg.font = 'bold 28px "Songti SC","PingFang SC","Microsoft YaHei",sans-serif';
+          eg.textAlign = 'center'; eg.textBaseline = 'middle';
+          eg.fillText('运城盐湖驿站', 256, fMid);
+        }
+      } else {
+        g.fillStyle = 'rgba(255,255,255,0.85)';
+        if (eg) eg.fillStyle = '#dceeff';
+        for (let k = 0; k < 4; k++) {
+          const fx = 170 + k * 46, fy = py(Yz.h - 0.15), fw = 30, fh = py(Yz.h - 0.45) - fy;
+          g.fillRect(fx, fy, fw, fh);
+          if (eg) eg.fillRect(fx, fy, fw, fh);
+        }
       }
       const nb = 4, bw = 512 / nb;
       for (let b = 0; b < nb; b++) { const x = b * bw + 14, w = bw - 28, y0 = py(Math.min(2.6, Yz.h - 0.75)), y1 = py(0.15);
@@ -1965,6 +1984,86 @@ async function build(scene, ctx) {
       }
     }
     yz.position.set(Yz.x, y + 0.35, Yz.z); yz.rotation.y = Math.atan2(tx_, tz_); yz.traverse(o => { o.castShadow = o.receiveShadow = true; }); root.add(yz);
+    if (MAP_FIX) {
+      // Viewing platform lakeside benches facing outward toward the salt lake
+      const benchAngles = [0.22, 0.58, 0.94, 1.30, 1.84, 2.20, 2.56, 2.92];
+      const legGeo = mergeGeometries([
+        new THREE.BoxGeometry(0.10, 0.42, 0.48).translate(-0.78, 0.21, 0),
+        new THREE.BoxGeometry(0.10, 0.42, 0.48).translate(0.78, 0.21, 0),
+        new THREE.BoxGeometry(0.06, 0.42, 0.06).translate(-0.78, 0.62, -0.22),
+        new THREE.BoxGeometry(0.06, 0.42, 0.06).translate(0.78, 0.62, -0.22),
+      ]);
+      const woodGeo = mergeGeometries([
+        new THREE.BoxGeometry(1.82, 0.06, 0.14).translate(0, 0.45, -0.14),
+        new THREE.BoxGeometry(1.82, 0.06, 0.14).translate(0, 0.45, 0.02),
+        new THREE.BoxGeometry(1.82, 0.06, 0.14).translate(0, 0.45, 0.18),
+        new THREE.BoxGeometry(1.82, 0.11, 0.05).translate(0, 0.62, -0.23),
+        new THREE.BoxGeometry(1.82, 0.11, 0.05).translate(0, 0.76, -0.23),
+      ]);
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x3b3e42, roughness: 0.65, metalness: 0.45 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4e2e, roughness: 0.78 });
+      const benchGrp = new THREE.Group();
+      benchGrp.name = 'sl-plat-benches';
+      const legIm = new THREE.InstancedMesh(legGeo, legMat, benchAngles.length);
+      const woodIm = new THREE.InstancedMesh(woodGeo, woodMat, benchAngles.length);
+      benchAngles.forEach((a, idx) => {
+        const [bx, bz] = at2(a, 0.86);
+        const outX = tx_ * Math.cos(a) + wx * Math.sin(a);
+        const outZ = tz_ * Math.cos(a) + wz * Math.sin(a);
+        const yaw = Math.atan2(outX, outZ);
+        M.compose(new THREE.Vector3(bx, y0, bz), qq.setFromAxisAngle(Yax, yaw), one);
+        legIm.setMatrixAt(idx, M);
+        woodIm.setMatrixAt(idx, M);
+      });
+      legIm.castShadow = legIm.receiveShadow = true;
+      woodIm.castShadow = woodIm.receiveShadow = true;
+      benchGrp.add(legIm, woodIm);
+      root.add(benchGrp);
+
+      // Scenic photo-spot interpretation signposts
+      const signsGrp = new THREE.Group();
+      signsGrp.name = 'sl-scenic-signs';
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x3a322b, roughness: 0.48, metalness: 0.62 });
+      const signConfigs = [
+        { a: 1.12, rr: 0.89, title: '七彩盐湖 · 最佳打卡点', sub: '盐湖观景台 · 望中条山与天空之镜' },
+        { a: 2.02, rr: 0.89, title: '彩虹门 · 跨湖大道 →', sub: '步行/骑行可达 · 盐池湿岸生态带' },
+      ];
+      for (const sc of signConfigs) {
+        const [sx, sz] = at2(sc.a, sc.rr);
+        const outX = tx_ * Math.cos(sc.a) + wx * Math.sin(sc.a);
+        const outZ = tz_ * Math.cos(sc.a) + wz * Math.sin(sc.a);
+        const sg = new THREE.Group();
+        sg.position.set(sx, y0, sz);
+        sg.rotation.y = Math.atan2(-outX, -outZ);
+        for (const ox of [-0.38, 0.38]) {
+          const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 1.15, 8), postMat);
+          pm.position.set(ox, 0.575, 0);
+          pm.castShadow = pm.receiveShadow = true;
+          sg.add(pm);
+        }
+        const cv2 = document.createElement('canvas'); cv2.width = 512; cv2.height = 256;
+        const g2 = cv2.getContext('2d');
+        g2.fillStyle = '#1b314b'; g2.fillRect(0, 0, 512, 256);
+        g2.strokeStyle = '#d8bc82'; g2.lineWidth = 10; g2.strokeRect(14, 14, 484, 228);
+        g2.fillStyle = '#fff8e6'; g2.font = 'bold 38px "Songti SC","PingFang SC","Microsoft YaHei",sans-serif';
+        g2.textAlign = 'center'; g2.textBaseline = 'middle';
+        g2.fillText(sc.title, 256, 102);
+        g2.fillStyle = '#d8e6f4'; g2.font = '600 22px "PingFang SC","Microsoft YaHei",sans-serif';
+        g2.fillText(sc.sub, 256, 174);
+        const tex2 = new THREE.CanvasTexture(cv2); tex2.colorSpace = THREE.SRGBColorSpace; tex2.anisotropy = 4;
+        const faceMat = new THREE.MeshStandardMaterial({ map: tex2, roughness: 0.42, metalness: 0.08 });
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(1.18, 0.62, 0.055),
+          [postMat, postMat, postMat, postMat, faceMat, postMat]
+        );
+        board.position.set(0, 1.16, 0.04);
+        board.rotation.x = -0.46;
+        board.castShadow = board.receiveShadow = true;
+        sg.add(board);
+        signsGrp.add(sg);
+      }
+      root.add(signsGrp);
+    }
   }
 
   // ---------- r4: platform trees + visitors ----------
@@ -1986,14 +2085,19 @@ async function build(scene, ctx) {
     for (const m of [ti, ci]) { m.castShadow = m.receiveShadow = true; root.add(m); ungate(m); }   // veg-kit-1: no-op unless ?slimp=1
   }
   // visitors on the 观景台: simple instanced figures (legs, torso, head), varied summer clothing 【估 count】 (?people=0 off)
+  // Under MAP_FIX without explicit ?people=N, suppress legacy cylinder figures so Rocketbox skeletal NPCs stand alone.
   if (platformInfo && Q.get('people') !== '0') {
     const { P, y0 } = platformInfo, [ex, ez] = P.edge, [tx_, tz_] = P.t, [wx, wz] = P.w;
     let rs = 77; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
     const pts = []; let guard = 0;
-    while (pts.length < (+Q.get('people') || 46) && guard++ < 2000) { const a = 0.08 + rnd() * (Math.PI - 0.16), rr = Math.sqrt(rnd()) * 0.92;
-      if ((rr > 0.62 && rr < 0.8 && ((a > 0.2 && a < 1.0) || (a > 2.15 && a < 2.95))) || (rr > 0.26 && rr < 0.42 && a > 1.2 && a < 1.95)) continue;   // beds
-      pts.push([ex + (tx_ * Math.cos(a) + wx * Math.sin(a)) * P.r * rr, ez + (tz_ * Math.cos(a) + wz * Math.sin(a)) * P.r * rr, y0]); }
-    pts.push(...walkPts);
+    const wantLegacyPlat = !MAP_FIX || Q.get('people') !== null;
+    if (wantLegacyPlat) {
+      while (pts.length < (+Q.get('people') || 46) && guard++ < 2000) { const a = 0.08 + rnd() * (Math.PI - 0.16), rr = Math.sqrt(rnd()) * 0.92;
+        if ((rr > 0.62 && rr < 0.8 && ((a > 0.2 && a < 1.0) || (a > 2.15 && a < 2.95))) || (rr > 0.26 && rr < 0.42 && a > 1.2 && a < 1.95)) continue;   // beds
+        pts.push([ex + (tx_ * Math.cos(a) + wx * Math.sin(a)) * P.r * rr, ez + (tz_ * Math.cos(a) + wz * Math.sin(a)) * P.r * rr, y0]); }
+    }
+    if (wantLegacyPlat) pts.push(...walkPts);
+    if (pts.length) {
     // r7 (?peoplev=1 → r4 figures): two legs, shoulders wider than the waist, arms hanging in the shirt colour, neck + head
     let legs, torso, head;
     if (Q.get('peoplev') !== '1') {
@@ -2024,6 +2128,7 @@ async function build(scene, ctx) {
     if (ims[0].instanceColor) ims[0].instanceColor.needsUpdate = true;
     if (ims[1].instanceColor) ims[1].instanceColor.needsUpdate = true;
     for (const m of ims) { m.castShadow = m.receiveShadow = true; m.name = 'sl-people'; root.add(m); }
+    }
   }
   } catch (e) { console.error('saltlake r4 platform props failed', e); }
 

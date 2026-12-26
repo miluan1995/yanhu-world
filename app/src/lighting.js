@@ -339,6 +339,7 @@ export class Lighting {
     // in the brine follows. Above the horizon band only 【估 strength】. r8: b3 (obody .5) preferred 1, final f1 (obody .3,
     // denser deck) preferred .6 (causeway FLIP .545 → .541) → .6
     u.skyCy = { value: +(QS.get('skycy') ?? (SL ? SL_SKY.cy : 0)) };
+    this._baseSkyCy = u.skyCy.value;
     u.skyNight = { value: 0 };
     sky.material.fragmentShader = sky.material.fragmentShader
       .replace('void main() {', 'uniform float skyCy;\nuniform float skyNight;\nuniform float skyScale;\nuniform float skyMax;\nuniform float skyHaze;\nuniform float skyHzn;\nuniform float skyHznG;\nuniform float skyZL;\nuniform float skyView;\nvoid main() {')
@@ -580,8 +581,11 @@ export class Lighting {
     if (wx.aod != null && isFinite(wx.aod)) { const a = Math.max(wx.aod, 0.02); T = THREE.MathUtils.clamp(P.T * Math.sqrt(a / 0.25), 4, 22);
       hzv = THREE.MathUtils.clamp(this.hz0 + 0.7 * (a - 0.25), 0, 1); }
     const nightK = THREE.MathUtils.smoothstep(-el, 0, 8);
-    this.su.skyHaze.value = hzv * (1 - nightK);
-    this.su.skyHzn.value = this._baseSkyHzn * (1 - nightK);
+    const ocHaze = THREE.MathUtils.smoothstep(oc, 0.42, 0.92);
+    const clearSkyK = 1 - THREE.MathUtils.smoothstep(oc, 0.35, 0.85);
+    this.su.skyHaze.value = THREE.MathUtils.clamp(hzv + ocHaze * 0.72, 0, 0.98) * (1 - nightK);
+    this.su.skyHzn.value = THREE.MathUtils.lerp(this._baseSkyHzn, 0.82, ocHaze) * (1 - nightK);
+    this.su.skyCy.value = this._baseSkyCy * clearSkyK;
     this.su.skyView.value = THREE.MathUtils.lerp(this._baseSkyView, 1.0, nightK);
     this.su.rayleigh.value = P.R + oc * 2; this.su.turbidity.value = T + oc * 8;
     if (this.su.cloudCoverage) this.su.cloudCoverage.value = (P.cc + oc * 0.7) * (1 - nightK);
@@ -641,11 +645,13 @@ export class Lighting {
       // look-1: afarmix 0.35 → 1 — the veil is the horizon's own colour (Frostbite/UE: fog coloured by the sky at the horizon, RESEARCH.md A3/A7)
       // backdrop veil: the r3 teal (#5f8f93, ≈.24 luminance in the far shader's units) pulled toward the horizon's own hue
       const hl = Math.max(lum([hz.r, hz.g, hz.b]), 1e-5), tl = 0.24;
-      ATMO.farTint.value.setRGB(0.1144, 0.2747, 0.2918).lerp(new THREE.Color(hz.r / hl * tl, hz.g / hl * tl, hz.b / hl * tl), ATMO.farMix);
+      const clearK = (1 - THREE.MathUtils.smoothstep(oc, 0.35, 0.78)) * THREE.MathUtils.smoothstep(vis, 500, 3000);
+      const effFarMix = THREE.MathUtils.lerp(1.0, ATMO.farMix, clearK);
+      ATMO.farTint.value.setRGB(0.1144, 0.2747, 0.2918).lerp(new THREE.Color(hz.r / hl * tl, hz.g / hl * tl, hz.b / hl * tl), effFarMix);
       // look-3 (user 12-16 「山的颜色不对」→ 深蓝绿): the veil over 中条山 takes 60 % of the photo's own far-range hue (v04_003 upper band
       // 13/98/120 sRGB, at the same luminance) — with the horizon's pale hue alone the haze put a red floor of ~60–70 sRGB under the
       // range (work/look-3/fit2.json: even a zero-red albedo rendered 60+), the photo's range sits at 13
-      ATMO.farTint.value.lerp(FARHUE, VHUE);
+      ATMO.farTint.value.lerp(FARHUE, VHUE * clearK);
     }
     // grade strength follows daylight: low sun is already warm and saturated, the full day push turned dusk mustard (r2)
     if (this.grade) { const w = THREE.MathUtils.smoothstep(el, 3, 20), g = this.grade.uniforms, B = this.gradeBase;

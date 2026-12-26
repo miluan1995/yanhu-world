@@ -56,7 +56,8 @@ export function createUnifiedPadMaterial(kind = 'granite', {
     polygonOffsetUnits,
   });
   if (wetKind) mat.userData.wetKind = wetKind;
-  const cacheKey = `unified-pad-${kind}-v1`;
+  const cacheKey = `unified-pad-${kind}${wetKind ? '-' + wetKind : ''}-v1`;
+  mat.userData.wetKind = 'asphalt';
   mat.userData.hookKey = cacheKey;
   mat.customProgramCacheKey = () => cacheKey;
   mat.onBeforeCompile = (sh) => {
@@ -119,6 +120,7 @@ export function createSuburbRoadMaterial({
     polygonOffsetFactor,
     polygonOffsetUnits,
   });
+  mat.userData.wetKind = 'asphalt';
   mat.userData.hookKey = cacheKey;
   mat.customProgramCacheKey = () => cacheKey;
   mat.onBeforeCompile = (sh) => {
