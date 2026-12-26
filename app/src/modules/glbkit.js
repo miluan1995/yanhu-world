@@ -139,7 +139,7 @@ export async function init(scene, { roads, heightAt, lighting, placement, busSto
 
   // 1b) 实景空调外机与安防泛光灯仅允许挂载到真实临街墙体锚点（window.__bldgDoor），绝不无墙悬空
   const doors = window.__bldgDoor;
-  const HERITAGE_CLEAR = [[782.2, 826.4, 140], [0, 0, 90], [0, 260, 90], [643.6, -1437.9, 80]];
+  const HERITAGE_CLEAR = [[782.2, 826.4, 140], [0, 0, 90], [0, 260, 90], [568.3, -1432.5, 115]];
   if (doors && doors.size) {
     let aIdx = 0;
     for (const d of doors.values()) {

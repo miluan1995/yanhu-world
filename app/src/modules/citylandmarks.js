@@ -154,19 +154,19 @@ export const CITY_LANDMARKS = [
     spot: 'nanfeng',
     name: '南风广场主雕塑',
     file: 'nanfeng_sculpture.glb',
-    x: 643.6,
-    z: -1437.9,
-    rot: 0.34,
+    x: 568.3,
+    z: -1432.5,
+    rot: 0.0,
     fallbackY: 0.26,
-    clearRect: [-24, 24, -24, 24],
+    clearRect: [-72, 72, -52, 72],
     walkY(lx, lz) {
       const r = Math.hypot(lx, lz);
       if (r <= 9.0) return 0.9;
       if (r <= 10.4) return 0.45;
-      if (r <= 28.0) return 0.14;
+      if (r <= 62.0) return 0.14;
       return null;
     },
-    tpLocal: [0, 26],
+    tpLocal: [0, 48],
     tpYaw: 0,
   },
   {
@@ -634,10 +634,10 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
             else if (k === 'box') boxPts.push(pt);
             else redPts.push(pt);
           });
-          const [gx, gz] = toW(side * 26.5, 43.0);
-          const [sx, sz] = toW(side * 32.5, 46.0);
-          treeSpecs.push([4, [[gx, rec.y + 0.06, gz, side * 1.0, 1.0]], 10.5]);
-          treeSpecs.push([6, [[sx, rec.y + 0.06, sz, side * 2.1, 1.0]], 11.5]);
+          const [gx, gz] = toW(side * 29.5, 43.5);
+          const [sx, sz] = toW(side * 35.5, 46.5);
+          treeSpecs.push([4, [[gx, rec.y + 0.06, gz, side * 1.0, 1.0]], 10.0]);
+          treeSpecs.push([6, [[sx, rec.y + 0.06, sz, side * 2.1, 1.0]], 10.8]);
         }
       }
       if (redPts.length) vg.add(await ballGroup('hongye_shinan', redPts, camera, { mul: lm.spot === 'museum' ? 1.05 : 1.1 }));
@@ -689,6 +689,13 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           o.castShadow = true;
           o.receiveShadow = true;
           if (o.material?.map) o.material.map.anisotropy = 8;
+          if (lm.spot === 'northstation' && /StationSignTex/i.test(o.material?.name || '')) {
+            o.position.y += 0.58;
+            o.userData.__signLifted = true;
+          }
+          if (lm.spot === 'station' && /^PlazaGranite$/i.test(o.material?.name || '') && MAP_FIX) {
+            o.material = createUnifiedPadMaterial('granite', { color: 0xc2bdb4, roughness: 0.86, wetKind: 'paving' });
+          }
           if (o.material && !/glass|metal|gold|sign|rail|alu|copper|bronze|wood/i.test(o.material.name || '')
             && /plaza|apron|pave|step|ground|floor|terrace/i.test((o.name || '') + ' ' + (o.material.name || ''))) {
             o.material.userData.wetKind = 'paving';
@@ -731,64 +738,90 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         const apron = new THREE.Group();
         apron.name = 'nanfeng_ceremonial_plaza';
         const innerMat = MAP_FIX
-          ? createUnifiedPadMaterial('granite', { color: 0xa49f96, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
-          : new THREE.MeshStandardMaterial({ color: 0xa49f96, roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+          ? createUnifiedPadMaterial('granite', { color: 0xa8a39a, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+          : new THREE.MeshStandardMaterial({ color: 0xa8a39a, roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
         innerMat.userData.wetKind = 'paving';
         const borderMat = MAP_FIX
           ? createUnifiedPadMaterial('granite', { color: 0x676560, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
           : new THREE.MeshStandardMaterial({ color: 0x676560, roughness: 0.86, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
         borderMat.userData.wetKind = 'paving';
         const postMat = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.45, metalness: 0.65 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5436, roughness: 0.72 });
         const lanternMat = new THREE.MeshStandardMaterial({ name: 'NanfengBollardGlass', color: 0xffe8c2, roughness: 0.25, metalness: 0.0 });
         lanternMat.userData.nightMaxI = 1.45;
         const topY = 0.14;
         const skirtBottom = -0.65;
         const hAll = topY - skirtBottom;
-        // Outer dark-grey stone border ring + skirt (r=28m)
-        const outerDisk = new THREE.Mesh(new THREE.CylinderGeometry(28.0, 28.4, hAll, 48), borderMat);
+        // Grand 124 m circular ceremonial plaza matching real OSM circular ring (way 295324745)
+        const outerDisk = new THREE.Mesh(new THREE.CylinderGeometry(62.0, 62.6, hAll, 64), borderMat);
         outerDisk.position.y = skirtBottom + hAll * 0.5;
         outerDisk.receiveShadow = true;
         apron.add(outerDisk);
-        // Inner warm-grey granite field (r=24m)
-        const innerDisk = new THREE.Mesh(new THREE.CylinderGeometry(24.0, 24.0, 0.04, 48), innerMat);
-        innerDisk.position.y = topY + 0.005 - 0.02;
-        innerDisk.receiveShadow = true;
-        apron.add(innerDisk);
-        // 4 radiating axial granite approach walks (r=24..38m)
+        const mainField = new THREE.Mesh(new THREE.CylinderGeometry(58.2, 58.2, 0.04, 64), innerMat);
+        mainField.position.y = topY + 0.004 - 0.02;
+        mainField.receiveShadow = true;
+        apron.add(mainField);
+        const accentRing = new THREE.Mesh(new THREE.RingGeometry(39.0, 41.2, 64), borderMat);
+        accentRing.rotation.x = -Math.PI * 0.5;
+        accentRing.position.y = topY + 0.012;
+        accentRing.receiveShadow = true;
+        apron.add(accentRing);
+        const innerRing = new THREE.Mesh(new THREE.RingGeometry(26.2, 28.0, 48), borderMat);
+        innerRing.rotation.x = -Math.PI * 0.5;
+        innerRing.position.y = topY + 0.012;
+        innerRing.receiveShadow = true;
+        apron.add(innerRing);
+        // 4 broad cardinal axial granite approach walks (r=62..86m, width 10m)
         for (let k = 0; k < 4; k++) {
           const ang = k * Math.PI * 0.5;
-          const walkMesh = new THREE.Mesh(new THREE.BoxGeometry(7.0, hAll - 0.02, 14.0), innerMat);
-          walkMesh.position.set(Math.sin(ang) * 31.0, skirtBottom + (hAll - 0.02) * 0.5, Math.cos(ang) * 31.0);
+          const walkMesh = new THREE.Mesh(new THREE.BoxGeometry(10.0, hAll - 0.02, 24.0), innerMat);
+          walkMesh.position.set(Math.sin(ang) * 73.5, skirtBottom + (hAll - 0.02) * 0.5, Math.cos(ang) * 73.5);
           walkMesh.rotation.y = ang;
           walkMesh.receiveShadow = true;
           apron.add(walkMesh);
         }
-        // 8 perimeter night bollards at r=25.5m (with warm lightpool registrations)
-        const postGeo = new THREE.CylinderGeometry(0.11, 0.14, 1.15, 8);
-        const headGeo = new THREE.CylinderGeometry(0.10, 0.10, 0.26, 8);
+        // 4 symmetrical diagonal plaza stone planter benches at r=46m
+        const benchCurbGeo = new THREE.BoxGeometry(5.6, 0.44, 1.8);
+        const benchSlatGeo = new THREE.BoxGeometry(5.2, 0.06, 0.9);
+        for (let k = 0; k < 4; k++) {
+          const ang = k * Math.PI * 0.5 + Math.PI * 0.25;
+          const bg = new THREE.Group();
+          bg.position.set(Math.sin(ang) * 46.0, topY, Math.cos(ang) * 46.0);
+          bg.rotation.y = ang;
+          const bc = new THREE.Mesh(benchCurbGeo, borderMat);
+          bc.position.y = 0.22;
+          bc.castShadow = true; bc.receiveShadow = true;
+          const bs = new THREE.Mesh(benchSlatGeo, woodMat);
+          bs.position.y = 0.47;
+          bs.castShadow = true; bs.receiveShadow = true;
+          bg.add(bc, bs);
+          apron.add(bg);
+        }
+        // 16 perimeter night bollards at r=56m (warm lightpools, 0 dynamic lights)
+        const postGeo = new THREE.CylinderGeometry(0.12, 0.15, 1.25, 8);
+        const headGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.28, 8);
         const cR = Math.cos(lm.rot || 0), sR = Math.sin(lm.rot || 0);
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
-          const lx = Math.sin(a) * 25.5;
-          const lz = Math.cos(a) * 25.5;
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2 + Math.PI / 16;
+          const lx = Math.sin(a) * 56.0;
+          const lz = Math.cos(a) * 56.0;
           const post = new THREE.Mesh(postGeo, postMat);
-          post.position.set(lx, topY + 0.575, lz);
+          post.position.set(lx, topY + 0.625, lz);
           post.castShadow = true;
           post.receiveShadow = true;
           const head = new THREE.Mesh(headGeo, lanternMat);
-          head.position.set(lx, topY + 1.25, lz);
+          head.position.set(lx, topY + 1.38, lz);
           apron.add(post, head);
           const wx = lm.x + lx * cR + lz * sR;
           const wz = lm.z - lx * sR + lz * cR;
-          addLampPool(wx, y + topY, wz, 0, { reach: 0, h: 5.2, k: 1.55, warm: true });
+          addLampPool(wx, y + topY, wz, 0, { reach: 0, h: 6.2, k: 1.45, warm: true });
         }
         if (MAP_FIX) {
           const nfPts = [];
-          for (let k = 0; k < 12; k++) {
-            const ang = (k / 12) * Math.PI * 2 + Math.PI / 12;
-            // Keep clear of the 4 cardinal axial granite walks
-            if (Math.min(Math.abs(Math.sin(ang)), Math.abs(Math.cos(ang))) < 0.24) continue;
-            nfPts.push([Math.sin(ang) * 34.0, 0.0, Math.cos(ang) * 34.0, 0.94 + (k % 3) * 0.1]);
+          for (let k = 0; k < 16; k++) {
+            const ang = (k / 16) * Math.PI * 2 + Math.PI / 16;
+            if (Math.min(Math.abs(Math.sin(ang)), Math.abs(Math.cos(ang))) < 0.20) continue;
+            nfPts.push([Math.sin(ang) * 71.0, 0.0, Math.cos(ang) * 71.0, 0.96 + (k % 3) * 0.1]);
           }
           const nfTrees = createClusteredTreeGroup(nfPts, { name: 'nanfeng_plaza_trees', seed: 8741, noAO: false, receiveShadow: true });
           if (nfTrees) apron.add(nfTrees);
@@ -907,6 +940,30 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           }
           furn.add(bg);
         }
+        const flagSteelMat = new THREE.MeshStandardMaterial({ color: 0xbac0c6, roughness: 0.30, metalness: 0.85 });
+        const flagBannerMat = new THREE.MeshStandardMaterial({ color: 0xa62018, roughness: 0.72, side: THREE.DoubleSide });
+        const stnBollardGlass = new THREE.MeshStandardMaterial({ name: 'StationBollardGlass', color: 0xffe8c2, roughness: 0.25, metalness: 0.0 });
+        stnBollardGlass.userData.nightMaxI = 1.45;
+        const cRS = Math.cos(lm.rot || 0), sRS = Math.sin(lm.rot || 0);
+        for (const side of [-1, 1]) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.10, 10.8, 10), flagSteelMat);
+          pole.position.set(side * 18.0, baseY + 5.4, 30.8);
+          pole.castShadow = true;
+          const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), flagBannerMat);
+          banner.position.set(side * 18.0 + 0.82, baseY + 9.9, 30.8);
+          const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.34, 10), curbMat);
+          pBase.position.set(side * 18.0, baseY + 0.17, 30.8);
+          furn.add(pole, banner, pBase);
+        }
+        for (const [bx, bz] of [[-7.2, 34.8], [-15.8, 34.8], [7.2, 34.8], [15.8, 34.8]]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 1.15, 8), ironMat);
+          post.position.set(bx, baseY + 0.575, bz);
+          post.castShadow = true;
+          const head = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.26, 8), stnBollardGlass);
+          head.position.set(bx, baseY + 1.25, bz);
+          furn.add(post, head);
+          addLampPool(lm.x + bx * cRS + bz * sRS, y + baseY, lm.z - bx * sRS + bz * cRS, 0, { reach: 0, h: 4.8, k: 1.45, warm: true });
+        }
         grp.add(furn);
       }
       if (lm.spot === 'museum' && PLAZA_GREEN_ON) {
@@ -1004,6 +1061,40 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           }
           furn.add(bg);
         }
+        const nsSteelMat = new THREE.MeshStandardMaterial({ color: 0xbec4ca, roughness: 0.28, metalness: 0.85 });
+        const nsBannerMat = new THREE.MeshStandardMaterial({ color: 0x9e1e18, roughness: 0.72, side: THREE.DoubleSide });
+        const nsBollardGlass = new THREE.MeshStandardMaterial({ name: 'NorthStnBollardGlass', color: 0xffe8c2, roughness: 0.25, metalness: 0.0 });
+        nsBollardGlass.userData.nightMaxI = 1.45;
+        const cRN = Math.cos(lm.rot || 0), sRN = Math.sin(lm.rot || 0);
+        for (const side of [-1, 1]) {
+          // Crisp granite tree-pit curbs around the 4 forecourt trees
+          for (const [tx, tz] of [[side * 24.5, 37.5], [side * 30.5, 39.5]]) {
+            const pit = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.38, 2.8), curbMat);
+            pit.position.set(tx, baseY + 0.19, tz);
+            pit.castShadow = true; pit.receiveShadow = true;
+            const pitSoil = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 2.3), soilMat);
+            pitSoil.position.set(tx, baseY + 0.35, tz);
+            furn.add(pit, pitSoil);
+          }
+          // Welcoming flagpoles
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.11, 11.2, 10), nsSteelMat);
+          pole.position.set(side * 21.0, baseY + 5.6, 36.2);
+          pole.castShadow = true;
+          const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.05), nsBannerMat);
+          banner.position.set(side * 21.0 + 0.90, baseY + 10.2, 36.2);
+          const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.36, 10), curbMat);
+          pBase.position.set(side * 21.0, baseY + 0.18, 36.2);
+          furn.add(pole, banner, pBase);
+        }
+        for (const [bx, bz] of [[-11.5, 36.5], [-19.5, 36.5], [11.5, 36.5], [19.5, 36.5]]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 1.15, 8), ironMat);
+          post.position.set(bx, baseY + 0.575, bz);
+          post.castShadow = true;
+          const head = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.26, 8), nsBollardGlass);
+          head.position.set(bx, baseY + 1.25, bz);
+          furn.add(post, head);
+          addLampPool(lm.x + bx * cRN + bz * sRN, y + baseY, lm.z - bx * sRN + bz * cRN, 0, { reach: 0, h: 4.8, k: 1.45, warm: true });
+        }
         grp.add(furn);
       }
       if (lm.spot === 'airport' && PLAZA_GREEN_ON) {
@@ -1078,6 +1169,30 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           const wx = lm.x + bx * cR + bz * sR;
           const wz = lm.z - bx * sR + bz * cR;
           addLampPool(wx, y + baseY, wz, 0, { reach: 0, h: 4.8, k: 1.5, warm: true });
+        }
+        const airSteelMat = new THREE.MeshStandardMaterial({ color: 0xc4cad0, roughness: 0.26, metalness: 0.88 });
+        const airBannerMat = new THREE.MeshStandardMaterial({ color: 0x164a8a, roughness: 0.68, side: THREE.DoubleSide });
+        for (const side of [-1, 1]) {
+          // Dark-granite & champagne-trim tree pit curbs around outward-shifted trees
+          for (const [tx, tz] of [[side * 29.5, 43.5], [side * 35.5, 46.5]]) {
+            const pit = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.38, 2.8), curbMat);
+            pit.position.set(tx, baseY + 0.19, tz);
+            pit.castShadow = true; pit.receiveShadow = true;
+            const pitTrim = new THREE.Mesh(new THREE.BoxGeometry(2.88, 0.05, 2.88), trimMat);
+            pitTrim.position.set(tx, baseY + 0.38, tz);
+            const pitSoil = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 2.3), soilMat);
+            pitSoil.position.set(tx, baseY + 0.34, tz);
+            furn.add(pit, pitTrim, pitSoil);
+          }
+          // Sleek airport welcoming flagpoles
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.11, 12.0, 10), airSteelMat);
+          pole.position.set(side * 25.0, baseY + 6.0, 42.2);
+          pole.castShadow = true;
+          const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.1), airBannerMat);
+          banner.position.set(side * 25.0 + 0.96, baseY + 11.0, 42.2);
+          const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.38, 10), curbMat);
+          pBase.position.set(side * 25.0, baseY + 0.19, 42.2);
+          furn.add(pole, banner, pBase);
         }
         grp.add(furn);
       }

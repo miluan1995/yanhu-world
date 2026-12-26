@@ -92,7 +92,17 @@ export const NANFENG_CIVIC_OVERRIDES = Object.freeze({
   B05534: Object.freeze({ s: 12, shop: 0, color: '#dfd8cb', bay: 3.9, floor: 3.6, rf: 'f' }),
   B05532: Object.freeze({ s: 12, shop: 0, color: '#e2dcd0', bay: 3.9, floor: 3.6, rf: 'f' }),
   B05540: Object.freeze({ s: 12, shop: 0, color: '#e2dcd0', bay: 3.9, floor: 3.6, rf: 'f' }),
+  B05549: Object.freeze({ s: 12, shop: 0, color: '#e4ded2', bay: 4.2, floor: 3.8, rf: 'f' }),
 });
+
+// Mis-extruded Overture/GloBFP footprints inside Nanfeng Plaza's real circular plaza (way 295324745)
+export const NANFENG_PLAZA_PHANTOM_IDS = new Set(['B05532', 'B05533', 'B05534', 'B05540']);
+// Low-rise N0 boxes grazing Chishenmiao's east/west/rear terrace edges outside centroid box
+export const CHISHEN_N0_HIDE_IDS = new Set(['B02662', 'B07593', 'B07594', 'B07595', 'B07596', 'B07638']);
+
+export function isLandmarkClearHidden(bid, enabled = CIVIC_FIX_ON) {
+  return !!(enabled && bid && (NANFENG_PLAZA_PHANTOM_IDS.has(bid) || CHISHEN_N0_HIDE_IDS.has(bid)));
+}
 
 /** True when a building is reclassified as a civic hall (no shop signs / awnings / AC / cages). */
 export function isCivicOverridden(bid, enabled = CIVIC_FIX_ON) {

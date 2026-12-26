@@ -834,10 +834,8 @@ export async function initParkBiome(scene, {
   const wantPlazaGreen = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('plazagreen') === '0');
   if (wantPlazaGreen) {
     const inNanfengExcl = (x, z) => (
-      (x >= 522 && x <= 635 && z >= -1496 && z <= -1428) ||   // B05534 暖石公建
-      (x >= 534 && x <= 572 && z >= -1427 && z <= -1397) ||   // B05532 西配楼
-      (x >= 590 && x <= 616 && z >= -1422 && z <= -1394) ||   // B05540 前配楼
-      Math.hypot(x - 643.6, z + 1437.9) < 35.0                 // 南风雕塑广场圆盘与放射步道
+      (x >= 462 && x <= 624 && z >= -1546 && z <= -1470) ||   // B05549 北侧主会堂
+      Math.hypot(x - 568.3, z + 1432.5) < 66.0                // 南风广场 124 m 圆形主广场与中轴步道
     );
     const inYuxiangExcl = (x, z) => (
       Math.abs(x - 1859.0) < 28.5 && Math.abs(z + 3341.0) < 20.5 // v10c03 Bldg_029

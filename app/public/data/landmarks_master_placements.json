@@ -32,9 +32,9 @@
       "file": "landmarks/nanfeng_sculpture.glb",
       "zone": "N0",
       "spot": "nanfeng",
-      "x": 643.6,
+      "x": 568.3,
       "y": 0.26,
-      "z": -1437.9,
+      "z": -1432.5,
       "rot": 0.0,
       "source": "existing_hero"
     },
