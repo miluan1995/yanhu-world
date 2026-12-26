@@ -280,11 +280,12 @@ def build_all(out_dir=DEFAULT_OUT, size=512):
     r_lt = np.clip(0.48 + 0.36 * is_paper, 0.35, 0.90)
     save_pbr(out_dir, "cs_lattice", col_lt, h_lt, r_lt, np.zeros_like(h_lt), strength=2.8)
 
-    # 9–12. Crisp plaques
+    # 9–13. Crisp plaques
     draw_imperial_plaque(os.path.join(out_dir, "cs_plaque_chishen_color.png"), "池 神 庙", bg=(18, 32, 58))
     draw_imperial_plaque(os.path.join(out_dir, "cs_plaque_lingqing_color.png"), "灵 庆 公 殿", bg=(68, 18, 16))
     draw_imperial_plaque(os.path.join(out_dir, "cs_plaque_taiyang_color.png"), "太 阳 殿", bg=(18, 32, 58))
     draw_imperial_plaque(os.path.join(out_dir, "cs_plaque_fengshen_color.png"), "风 神 殿", bg=(18, 32, 58))
+    draw_imperial_plaque(os.path.join(out_dir, "cs_plaque_zhongjinmen_color.png"), "中 禁 门", bg=(18, 32, 58))
     print(f"Generated Chishenmiao PBR textures in {out_dir}")
 
 

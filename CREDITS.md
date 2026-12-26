@@ -408,3 +408,10 @@ Python 移植），均为本仓库自写代码。
 |---|---|---|
 | `app/public/models/landmarks/nanfeng_sculpture.glb` | 本项目自研 MIT（`tools/assets/build_nanfeng_sculpture_blender.py` + `tools/assets/build_nanfeng_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 南风广场主雕塑《南风歌 / 凤凰腾飞》重制高精 PBR 模型（21.2×21.2×22.19 m，含花岗岩台阶与碧水环池、八角青石与中国红花岗岩基座、鎏金青铜双翼凤凰雕塑、暖金上照灯环与「南风歌」铭牌，3,870 tris，331 KB，零新增动态光源） |
 | `app/public/models/landmarks/gujie_paifang.glb` | 本项目自研 MIT（`tools/assets/build_gujie_paifang_blender.py` + `tools/assets/build_gujie_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 盬街四柱三楼青砖琉璃牌楼高精 PBR 模型（14.75×3.7×12.23 m，含地下裙边埋深至 -0.5 m、抱鼓石柱础、双面「盬街」楷书匾额、错高三楼歇山筒板布瓦与绿金琉璃剪边、红宫灯，2,254 tris，244 KB） |
+
+## 舜帝陵献殿与池神庙中禁门 PBR 补齐（PR #101）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/landmarks/shundi_xiandian.glb` | 本项目自研 MIT（`tools/assets/build_shundi_xiandian_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵献殿高精 PBR 模型（20.6×15.6×11.7 m，含地下裙边埋深至 -0.8 m、14 根朱红回廊柱、单檐歇山帝黄绿边琉璃顶、红宫灯与「献殿」匾额，1,592 tris，311 KB） |
+| `app/public/models/landmarks/chishen_zhongjinmen.glb` | 本项目自研 MIT（`tools/assets/build_chishen_zhongjinmen_blender.py` + `tools/assets/build_chishen_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 池神庙中禁门高精 PBR 模型（16.6×10.6×14.77 m，含卧云岗护坡裙边埋深至 -2.0 m、青砖城台券洞与垛口、三间歇山门楼、筒板布瓦与黄绿蓝琉璃剪边、「中禁门」匾额与红宫灯，1,316 tris，310 KB） |
