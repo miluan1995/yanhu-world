@@ -17623,6 +17623,170 @@
       ],
       "next": "用户审片前后对比图通过后合入 main",
       "dims_source": "data/saltlake/features.json"
+    },
+    {
+      "id": "lm.guandi_chongning",
+      "zh": "解州关帝庙·崇宁殿",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/guandi-halls-pbr-pr96",
+      "commit": "fadcc091",
+      "flag": "默认开 (?xzglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/guandi_chongning.glb",
+          "functions": [
+            "lm_guandi_chongning"
+          ]
+        },
+        {
+          "path": "tools/assets/build_guandi_chongning_blender.py",
+          "functions": [
+            "main"
+          ]
+        },
+        {
+          "path": "tools/assets/build_guandi_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/xiezhou.js",
+          "functions": [
+            "mountGuandiHeroHalls"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 崇宁殿（T型节理青石须弥座+三出陛丹陛御路+26根盘龙石柱+重檐歇山橄榄绿金边琉璃顶+彩画斗拱+崇宁殿/神勇匾额）",
+      "tris": {
+        "hi": 4562,
+        "lo": null,
+        "other": null
+      },
+      "draws": 10,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (plaque 1024x384)",
+          "bytes": 525952,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 36.54,
+        "W": 28.86,
+        "H": 20.32
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "app/src/xiezhou.js 头部文献尺寸"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "fadcc091",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 崇宁殿（T型节理青石须弥座+三出陛丹陛御路+26根盘龙石柱+重檐歇山橄榄绿金边琉璃顶+彩画斗拱+崇宁殿/神勇匾额）"
+        }
+      ],
+      "next": "用户审片前后对比图通过后合入 main",
+      "dims_source": "运城市解州关帝庙文物保护所官方数据 (guandimiao.com.cn)"
+    },
+    {
+      "id": "lm.guandi_chunqiu",
+      "zh": "解州关帝庙·春秋楼",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/guandi-halls-pbr-pr96",
+      "commit": "fadcc091",
+      "flag": "默认开 (?xzglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/guandi_chunqiu.glb",
+          "functions": [
+            "lm_guandi_chunqiu"
+          ]
+        },
+        {
+          "path": "tools/assets/build_guandi_chunqiu_blender.py",
+          "functions": [
+            "main"
+          ]
+        },
+        {
+          "path": "tools/assets/build_guandi_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/xiezhou.js",
+          "functions": [
+            "mountGuandiHeroHalls"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 春秋楼（青石台基+二层悬梁吊柱回廊+三檐歇山橄榄绿金边琉璃顶+彩画斗拱+春秋楼/大义参天匾额）",
+      "tris": {
+        "hi": 5498,
+        "lo": null,
+        "other": null
+      },
+      "draws": 9,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (plaque 1024x384)",
+          "bytes": 574092,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 35.74,
+        "W": 29.66,
+        "H": 23.41
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "app/src/xiezhou.js 头部文献尺寸"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "fadcc091",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 春秋楼（青石台基+二层悬梁吊柱回廊+三檐歇山橄榄绿金边琉璃顶+彩画斗拱+春秋楼/大义参天匾额）"
+        }
+      ],
+      "next": "用户审片前后对比图通过后合入 main",
+      "dims_source": "运城市解州关帝庙文物保护所官方数据 (guandimiao.com.cn)"
     }
   ],
   "withdrawn": [
