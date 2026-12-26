@@ -176,11 +176,7 @@ export async function init(scene, { roads, heightAt, placement, camera = null, s
   }
 
   // 3) 运城街区与主干道 2x2 原生 RGBA 地面贴花（回纹井盖 / 路面龟裂 / 秋季落叶 / 路缘排水箅子）
-  const gDecTex = loader.load(B + 'yuncheng_ground_decals_alpha_1024_ai.webp');
-  gDecTex.colorSpace = THREE.SRGBColorSpace;
-  gDecTex.anisotropy = 8;
   const gDecMat = new THREE.MeshStandardMaterial({
-    map: gDecTex,
     transparent: true,
     depthWrite: false,
     alphaTest: 0.03,
@@ -244,11 +240,40 @@ export async function init(scene, { roads, heightAt, placement, camera = null, s
     const lx = -668.9 + Math.cos(a) * d, lz = -309.0 + Math.sin(a) * d;
     if (!badSpot(lx, lz, 0.8, true)) leafPts.push([lx, sampleY(lx, lz) + 0.065, lz, (k * 1.4) % 6.28, 1.0 + (k % 3) * 0.18]);
   }
-  addInstanced(root, makeGroundQuadUV(0.02, 0.52, 0.48, 0.98, 0.95, 0.95), gDecMat, gManholePts, { receiveShadow: true, renderOrder: 3 });
-  addInstanced(root, makeGroundQuadUV(0.52, 0.52, 0.98, 0.98, 2.6, 2.6), gDecMat, crackPts, { receiveShadow: true, renderOrder: 3 });
-  addInstanced(root, makeGroundQuadUV(0.02, 0.02, 0.48, 0.48, 2.4, 2.4), gDecMat, leafPts, { receiveShadow: true, renderOrder: 4 });
-  addInstanced(root, makeGroundQuadUV(0.52, 0.02, 0.98, 0.48, 1.15, 0.78), gDecMat, gratePts, { receiveShadow: true, renderOrder: 3 });
+  const gDecMeshes = [
+    addInstanced(root, makeGroundQuadUV(0.02, 0.52, 0.48, 0.98, 0.95, 0.95), gDecMat, gManholePts, { receiveShadow: true, renderOrder: 3 }),
+    addInstanced(root, makeGroundQuadUV(0.52, 0.52, 0.98, 0.98, 2.6, 2.6), gDecMat, crackPts, { receiveShadow: true, renderOrder: 3 }),
+    addInstanced(root, makeGroundQuadUV(0.02, 0.02, 0.48, 0.48, 2.4, 2.4), gDecMat, leafPts, { receiveShadow: true, renderOrder: 4 }),
+    addInstanced(root, makeGroundQuadUV(0.52, 0.02, 0.98, 0.48, 1.15, 0.78), gDecMat, gratePts, { receiveShadow: true, renderOrder: 3 }),
+  ].filter(Boolean);
   stats.groundDecals = gManholePts.length + crackPts.length + leafPts.length + gratePts.length;
+  let gDecLoaded = false;
+  const ensureGroundDecals = () => {
+    if (gDecLoaded) return;
+    gDecLoaded = true;
+    const gDecTex = loader.load(B + 'yuncheng_ground_decals_alpha_1024_ai.webp', () => {
+      gDecMat.needsUpdate = true;
+      for (const im of gDecMeshes) im.visible = true;
+    });
+    gDecTex.colorSpace = THREE.SRGBColorSpace;
+    gDecTex.anisotropy = 8;
+    gDecMat.map = gDecTex;
+    gDecMat.needsUpdate = true;
+  };
+  const coldOptDec = Q.get('coldopt') !== '0';
+  const initDistDec = camera?.position ? Math.hypot(camera.position.x, camera.position.z) : 999;
+  if (!coldOptDec || initDistDec >= 65) {
+    ensureGroundDecals();
+  } else {
+    for (const im of gDecMeshes) im.visible = false;
+    const ivDec = setInterval(() => {
+      if (gDecLoaded) { clearInterval(ivDec); return; }
+      if (camera?.position && Math.hypot(camera.position.x, camera.position.z) >= 65) {
+        clearInterval(ivDec);
+        ensureGroundDecals();
+      }
+    }, 500);
+  }
 
   // 4) 夜间暖黄路灯光晕（仅夜间显现，白天零额外绘制；已剔除 2D 夜景窗户贴纸）
   const nightGroup = new THREE.Group();

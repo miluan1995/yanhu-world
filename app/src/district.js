@@ -12,6 +12,7 @@ import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
 import { ageMasonry } from './aging.js';
 import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
+import { buildSuburbTraffic } from './modules/suburb_traffic.js';
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
 const lin = (h) => new THREE.Color(h);
@@ -163,6 +164,7 @@ export async function init(scene, { camera, base }) {
           snapPortal(-6167.9, -12155.7, '运城学院 · 大学城', 'blue', 165, 900),
           snapPortal(-1219.0, -9369.0, '运城北站片区', 'blue', 120, 900),
           snapPortal(4148.0, -11333.0, '运城空港新区', 'blue', 140, 950),
+          snapPortal(lm.sdl.x, lm.sdl.z + 520, '舜帝陵景区', 'heritage', 80, 1200),
         ].filter(Boolean);
         const distSS = buildSuburbStreetscape({
           roads: normDistRoads,
@@ -178,46 +180,12 @@ export async function init(scene, { camera, base }) {
         });
         if (distSS) { scene.add(distSS); window.__yhRegister?.(distSS); }
         if (tracks.length) {
-          const cars = [];
-          for (let i = 0; i < 48; i++) {
-            const tr = tracks[i % tracks.length];
-            const dir = i % 2 === 0 ? 1 : -1;
-            cars.push({ tr, dir, s: drnd() * tr.len, v: 11 + drnd() * 8 });
+          const dt = buildSuburbTraffic({ tracks, count: 72, heightAt: hAt, lift: 0.82, name: 'dist-traffic', seed: 8711 });
+          if (dt) {
+            scene.add(dt.group);
+            window.__yhRegister?.(dt.group);
+            setInterval(() => { if (camera.position.z < -3000) dt.update(0.05); }, 50);
           }
-          const cGrp = new THREE.Group(); cGrp.name = 'dist-traffic';
-          const bodyG = new THREE.BoxGeometry(1.9, 0.85, 4.3); bodyG.translate(0, 0.65, 0);
-          const cabG = new THREE.BoxGeometry(1.65, 0.62, 2.1); cabG.translate(0, 1.32, -0.2);
-          const bodies = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.35 }), cars.length);
-          const cabs = new THREE.InstancedMesh(cabG, new THREE.MeshStandardMaterial({ color: 0x262e36, roughness: 0.25, metalness: 0.65 }), cars.length);
-          const carCols = [0xd8dad6, 0x2d3238, 0x8e9296, 0x6e2824, 0x2c4868, 0xc8c0ae];
-          const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(1, 1, 1), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
-          const updateCars = (dt) => {
-            for (let i = 0; i < cars.length; i++) {
-              const car = cars[i];
-              car.s = (car.s + car.dir * car.v * dt + car.tr.len) % car.tr.len;
-              const segs = car.tr.segs;
-              let sg = segs[segs.length - 1];
-              for (let j = 0; j < segs.length; j++) { if (car.s <= segs[j][5] + segs[j][4]) { sg = segs[j]; break; } }
-              const t = Math.max(0, Math.min(1, (car.s - sg[5]) / sg[4]));
-              const dx = sg[2] - sg[0], dz = sg[3] - sg[1], nx_ = -dz / sg[4], nz_ = dx / sg[4];
-              const laneOff = car.dir * Math.min(3.5, car.tr.w * 0.22);
-              const wx = sg[0] + dx * t + nx_ * laneOff, wz = sg[1] + dz * t + nz_ * laneOff;
-              const yaw = Math.atan2(dx * car.dir, dz * car.dir);
-              P3.set(wx, hAt(wx, wz) + 0.82, wz);
-              Q4.setFromAxisAngle(YAX, yaw);
-              M4.compose(P3, Q4, S3);
-              bodies.setMatrixAt(i, M4); cabs.setMatrixAt(i, M4);
-              if (dt === 0) bodies.setColorAt(i, C3.setHex(carCols[i % carCols.length]));
-            }
-            bodies.instanceMatrix.needsUpdate = true; cabs.instanceMatrix.needsUpdate = true;
-            if (dt === 0 && bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
-          };
-          updateCars(0);
-          bodies.frustumCulled = cabs.frustumCulled = false;
-          bodies.userData.noAO = cabs.userData.noAO = true;
-          bodies.castShadow = cabs.castShadow = false;
-          cGrp.add(bodies, cabs); scene.add(cGrp); window.__yhRegister?.(cGrp);
-          setInterval(() => { if (camera.position.z < -3000) updateCars(0.05); }, 50);
         }
       } }
     console.log('district: north block', nx + '×' + nz, 'verts', nv, 'tris', I.length / 3);
@@ -332,6 +300,15 @@ export async function init(scene, { camera, base }) {
       const zs = z0 + 1000; for (let zz = z0 + 85; zz < zs; zz += 40) acc.box(x, y(zz + 20) + 0.15, zz + 20, 10, 40.5, 0.4, pave);   // 神道 ~1000 m 【估 10 m wide】
       const sdlMat = MAP_FIX ? ageMasonry(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), { kind: 'stone' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
       const m = new THREE.Mesh(acc.geo(), sdlMat); m.name = 'dist-sdl'; m.castShadow = true; m.receiveShadow = true; scene.add(m); window.__yhRegister?.(m);
+      if (MAP_FIX) {
+        const sdlPts = [];
+        for (let zz = z0 + 95; zz <= z0 + 545; zz += 28) {
+          sdlPts.push([x - 8.5, y(zz) - 0.15, zz, 1.15]);
+          sdlPts.push([x + 8.5, y(zz) - 0.15, zz, 1.15]);
+        }
+        const sdlTrees = createClusteredTreeGroup(sdlPts, { name: 'dist-sdl-trees', seed: 8733, noAO: true, receiveShadow: false });
+        if (sdlTrees) { scene.add(sdlTrees); window.__yhRegister?.(sdlTrees); }
+      }
       console.log('district: 舜帝陵 axis at', x.toFixed(0), z0.toFixed(0)); }
     window.__districtStats = { verts: nv };
     return tm;

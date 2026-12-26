@@ -11,6 +11,7 @@ import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
 import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
+import { buildSuburbTraffic } from './modules/suburb_traffic.js';
 
 const Q = new URLSearchParams(location.search);
 const MAP_FIX = Q.get('mapfix') !== '0';
@@ -133,6 +134,40 @@ async function initOnce(scene, { camera, base }) {
         seed: Math.abs(Math.round(E.x0 + E.z0 * 3)) + 8533,
       }) : null;
       if (ringSS) root.add(ringSS);
+      if (p.kind === 'far' && hAt) {
+        const tracks = [];
+        for (const r of normRingRoads) {
+          const segs = [];
+          let len = 0;
+          for (let k = 0; k + 1 < r.p.length; k++) {
+            const [ax, az] = r.p[k], [bx, bz] = r.p[k + 1];
+            const L = Math.hypot(bx - ax, bz - az);
+            if (L < 2) continue;
+            segs.push([ax, az, bx, bz, L, len]);
+            len += L;
+          }
+          if (len > 380 && segs.length && tracks.length < 8) tracks.push({ segs, len, w: r.w || 8 });
+        }
+        if (tracks.length) {
+          const cxR = (E.x0 + E.x1) * 0.5, czR = (E.z0 + E.z1) * 0.5;
+          const rt = buildSuburbTraffic({
+            tracks,
+            count: 10,
+            heightAt: hAt,
+            lift: 0.44,
+            name: 'ring-traffic',
+            seed: Math.abs(Math.round(E.x0 + E.z0 * 5)) + 8733,
+          });
+          if (rt) {
+            root.add(rt.group);
+            if (typeof setInterval !== 'undefined') {
+              setInterval(() => {
+                if (camera?.position && Math.hypot(camera.position.x - cxR, camera.position.z - czR) < 3200) rt.update(0.05);
+              }, 50);
+            }
+          }
+        }
+      }
     }
     root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     scene.add(root); window.__yhRegister?.(root);

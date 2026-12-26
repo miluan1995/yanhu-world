@@ -709,7 +709,28 @@ window.__yhGroundAt = groundAtW;
 window.__groundAtW = groundAtW;
 let _VIADUCTS = null;
 if (_QPLAY.get('viaduct') !== '0') {
-  _VIADUCTS = await (await import('./modules/viaducts.js')).initViaducts(scene, { base: BASE, lighting, camera, terrainOracle }).catch(e => { console.warn('viaducts', e); return null; });
+  let _viaductStarted = false;
+  const _ensureViaducts = () => {
+    if (_viaductStarted) return null;
+    _viaductStarted = true;
+    return import('./modules/viaducts.js')
+      .then(m => m.initViaducts(scene, { base: BASE, lighting, camera, terrainOracle }))
+      .then(v => { _VIADUCTS = v; return v; })
+      .catch(e => { console.warn('viaducts', e); return null; });
+  };
+  const _deferViaducts = _COLD_OPT && !_initSpotKey && !_QPLAY.get('cam') && !_QPLAY.get('shot') && !_QPLAY.get('lmcam')
+    && Math.hypot(camera.position.x, camera.position.z) < 350 && camera.position.y < 45;
+  if (_deferViaducts) {
+    const _vIv = setInterval(() => {
+      if (_viaductStarted) { clearInterval(_vIv); return; }
+      if (Math.hypot(camera.position.x, camera.position.z) >= 350 || camera.position.y >= 45) {
+        clearInterval(_vIv);
+        _ensureViaducts();
+      }
+    }, 600);
+  } else {
+    _VIADUCTS = await _ensureViaducts();
+  }
 }
 if (STM) streetsInit(scene, { camera, base: BASE, mats: { wallMat: stWallMat, roofMat }, M: STM, heightAt, glass: !!FAC, roadsFallback: KITSKIP ? () => buildRoads(scene, roads.filter(r => KITSKIP.has(r.id)), heightAt, KITLAY) : null });   // streams after the first frame
 // city-7: 解州 patch (关帝庙 + 解州镇, xiezhou.js) with the salt-lake world; loads when the camera comes within ~7 km; ?xz=0 off
