@@ -32,6 +32,7 @@ import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
 import { pickS5Candidate, buildS5ForbiddenZones, initS5Modular } from './modules/s5modular.js';
 import { fetchJSONCached } from './core/json_cache.js';
+import { computeCommunityInnerHull } from './core/v10_hull.js';
 import { SALTLAKE_LAZY_Z, SALTLAKE_LAZY_Y, shouldDeferSaltlake, shouldLoadSaltlakeForPos } from './core/coldstart_policy.js';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
@@ -526,7 +527,7 @@ window.__bldgAt = (mesh, faceIndex) => { const B = mesh?.userData?.bldg; if (!B)
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (B.start[mid] <= v) lo = mid; else hi = mid - 1; } return B.ids[lo]; };
 prog(0.75, '地标（钟楼 / 鼓楼 占位）');
 const landmarks = await fetchJSON('landmarks.json');
-const lmCollide = await buildLandmarks(scene, landmarks, renderer, camera);
+const lmCollide = await buildLandmarks(scene, landmarks, renderer, camera, heightAt);
 for (const rec of lmCollide) {
   for (let gx = Math.floor(rec.minx / CG); gx <= Math.floor(rec.maxx / CG); gx++)
     for (let gz = Math.floor(rec.minz / CG); gz <= Math.floor(rec.maxz / CG); gz++) {
@@ -583,7 +584,22 @@ const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
 if (placement) window.__yhPlacement = placement;
 const _WANT_SIGNS = _QPLAY.get('signs') !== '0';
 let _BUSSTOP = null, _STOREFRONTS = null, _HERO_BLDGS = null, _busStopIdx = null, _masterPlanPack = null;
-let coreTraffic = null, ambience = null;
+let coreTraffic = null, ambience = null, lotInfillDone = false;
+const _initUrbanLotInfill = () => {
+  if (lotInfillDone || _QPLAY.get('lotinfill') === '0') return;
+  lotInfillDone = true;
+  const v10Hulls = [];
+  const srcEst = _v10PackN0?.communities || _v10PackN0?.estates || [];
+  if (Array.isArray(srcEst)) {
+    for (const e of srcEst) {
+      const ch = computeCommunityInnerHull(e, -10.0);
+      if (ch?.poly?.length >= 3) v10Hulls.push(ch.poly);
+    }
+  }
+  import('./modules/urban_lot_infill.js').then((m) => m.initUrbanLotInfill(scene, {
+    buildings: bdata.b, roads, heightAt, groundAt: groundAtW, v10Hulls, lighting,
+  })).catch((e) => console.warn('urban_lot_infill', e));
+};
 const _initCoreTraffic = () => {
   if (coreTraffic || _QPLAY.get('ctraffic') === '0') return;
   import('./modules/core_traffic.js').then((m) => m.initCoreTraffic(scene, {
@@ -692,6 +708,7 @@ const _initSlice4 = async () => {
   if (_WANT_M3ALL) (await import('./modules/walllamps.js')).wallLamps(scene, { colGrid, CG, heightAt, roads, lighting, mobile: isMobile });
   if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, camera, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
   _initCoreTraffic();
+  _initUrbanLotInfill();
   if (typeof window !== 'undefined') window.__yhHydrated = true;
 };
 if (!_progressiveBoot) {
@@ -1523,7 +1540,7 @@ const _initInteractiveAgents = () => {
     }).catch(e => console.warn('mobility_npc init failed', e));
   }
 };
-if (!_progressiveBoot) { _initInteractiveAgents(); _initAmbience(); _initCoreTraffic(); }
+if (!_progressiveBoot) { _initInteractiveAgents(); _initAmbience(); _initCoreTraffic(); _initUrbanLotInfill(); }
 let stradaDrive = null;
 let studio = null;
 if (_WANT_STUDIO) {

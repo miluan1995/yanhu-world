@@ -165,7 +165,7 @@ export async function initMobilityNpc({
 
   const [xiaolanGltf, sedanGltf, ...npcGltfs] = await Promise.all([
     loadGLBCached(loader, cleanBase + 'models/veh/veh_xiaolan_v2.glb', { cache: false, retries: 2 }).catch(() => null),
-    loadGLBCached(loader, cleanBase + 'models/veh/veh_sedan_family.glb', { cache: false, retries: 2 }).catch(() => null),
+    loadGLBCached(loader, cleanBase + 'models/veh/veh_sedan_family.glb', { cache: true, retries: 2 }).catch(() => null),
     ...eagerNpcFiles.map((f) => loadGLBCached(loader, cleanBase + 'models/npc/' + f, { cache: false, retries: 2 }).catch(() => null)),
   ]);
 

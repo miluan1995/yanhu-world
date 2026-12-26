@@ -340,7 +340,7 @@ export function initBGradeInteract({
   function loadProto(relPath) {
     if (protoCache.has(relPath)) return Promise.resolve(protoCache.get(relPath));
     if (protoPending.has(relPath)) return protoPending.get(relPath);
-    const p = loadGLBCached(loader, modelBase + relPath, { cache: false, retries: 2 })
+    const p = loadGLBCached(loader, modelBase + relPath, { cache: /models\/veh(icles)?\//.test(relPath), retries: 2 })
       .then((gltf) => {
         gltf.scene.updateMatrixWorld(true);
         const batchRes = batchFurnitureProto(relPath, gltf.scene, { enabled: _bgOptOn });

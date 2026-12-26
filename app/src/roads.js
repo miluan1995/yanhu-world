@@ -15,10 +15,11 @@ const LIFT = { gujie: 0.09, footway: 0.06, path: 0.06, steps: 0.06, pedestrian: 
 //  (b) N0 asphalt: neutral grey, linear albedo ≈ .12 (aged AC, ≤ .16), photo tile kept at 45 % contrast + desaturated,
 //      world-space macro variation (≈ 25–90 m, ±7 %) against the 4 m tile repeat. No new texture.
 // street-tex-3 ST3 (?st=3 = ST1 + GB 51038 markings as one vertex-coloured mesh, stmark.js; replaces the dash/double texture ribbons)
-const _RQ = new URLSearchParams(location.search);
+const _RQ = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const ST_Q = _RQ.get('st');
+const MAP_FIX = _RQ.get('mapfix') !== '0';
 export const ST1 = ST_Q !== '0';   // a1b-defaults: ST1 by default (user 12-08 15:40「合」); ?st=3 adds ST3, ?st=0 off
-export const ST3 = ST_Q === '3';
+export const ST3 = ST_Q === '3' || (ST_Q !== '0' && ST_Q !== '1' && MAP_FIX);
 const YCTEX = _RQ.get('yctex') !== '0';   // a1-one-view: main's player default
 const ST_ALB = 0.12;
 function stPairs(roads) {   // id → { side: ±1 (partner side), sep: m }
@@ -125,8 +126,77 @@ function kerb(pts, o, lift0, lift1, heightAt) {
 // vertex (= resample(p, 2) here) and side [+, −], carriageway edge e and paving edge p in dm, RLE; p > 0 = kerb + walk e … p,
 // p < 0 = kerbed half median e … |p|). main.js passes it with streets off too (?fc=0 = old symmetric hw + sw layout).
 const unrle = (v, n) => { const o = new Float32Array(n); let i = 0; for (const [x, c] of v) for (let k = 0; k < c && i < n; k++) o[i++] = x / 10; while (i > 0 && i < n) { o[i] = o[i - 1]; i++; } return o; };
+const JUNCTION_CLASSES = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified']);
+
+// Pure helper: mask out points where a road's median / outer sidewalk crosses another road's intersection box.
+// Exported for direct Node unit testing.
+export function buildJunctionMask(pts, road, allRoads, pairMap = null, opts = {}) {
+  const { lateralOffset = 0, extraPad = 3.2, minCrossSin = 0.42, classes = null, minIslandPts = 3 } = opts;
+  const n = pts.length;
+  const mask = new Uint8Array(n);
+  mask.fill(1);
+  if (!n || !allRoads || !allRoads.length) return mask;
+  const allowed = classes ? new Set(classes) : JUNCTION_CLASSES;
+  const cands = [];
+  for (const B of allRoads) {
+    if (!B || B.id === road.id || !B.p || B.p.length < 2) continue;
+    if (road.n && B.n && road.n === B.n) continue;
+    if (!allowed.has(B.c)) continue;
+    const PB = pairMap ? pairMap.get(B.id) : null;
+    const rawHw = (B.pw ?? B.w) / 2;
+    const hwB = PB ? Math.min(rawHw, PB.sep / 2 - 0.3) : rawHw;
+    const cutDist = (PB ? Math.max(hwB, PB.sep * 0.5) : hwB) + extraPad;
+    const pad = cutDist + 6;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let k = 0; k < B.p.length; k++) {
+      const [bx, bz] = B.p[k];
+      if (bx < minX) minX = bx; if (bx > maxX) maxX = bx;
+      if (bz < minZ) minZ = bz; if (bz > maxZ) maxZ = bz;
+    }
+    cands.push({ p: B.p, cutDist, cutDist2: cutDist * cutDist, minX: minX - pad, maxX: maxX + pad, minZ: minZ - pad, maxZ: maxZ + pad });
+  }
+  if (!cands.length) return mask;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let tx = b[0] - a[0], tz = b[1] - a[1];
+    const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+    const px = pts[i][0] - tz * lateralOffset;
+    const pz = pts[i][1] + tx * lateralOffset;
+    for (let j = 0; j < cands.length; j++) {
+      const C = cands[j];
+      if (px < C.minX || px > C.maxX || pz < C.minZ || pz > C.maxZ) continue;
+      const bp = C.p;
+      let hit = false;
+      for (let k = 1; k < bp.length; k++) {
+        const ax = bp[k - 1][0], az = bp[k - 1][1], dx = bp[k][0] - ax, dz = bp[k][1] - az;
+        const L2 = dx * dx + dz * dz;
+        if (L2 < 1e-6) continue;
+        const L = Math.sqrt(L2);
+        if (Math.abs(tx * dz - tz * dx) / L < minCrossSin) continue;
+        let t = ((px - ax) * dx + (pz - az) * dz) / L2;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        const ex = ax + t * dx - px, ez = az + t * dz - pz;
+        if (ex * ex + ez * ez < C.cutDist2) { hit = true; break; }
+      }
+      if (hit) { mask[i] = 0; break; }
+    }
+  }
+  // Remove tiny orphaned sliver islands (< minIslandPts consecutive vertices)
+  if (minIslandPts > 1) {
+    let i = 0;
+    while (i < n) {
+      if (!mask[i]) { i++; continue; }
+      let j = i;
+      while (j < n && mask[j]) j++;
+      if (j - i < minIslandPts) for (let k = i; k < j; k++) mask[k] = 0;
+      i = j;
+    }
+  }
+  return mask;
+}
+
 // ribbon with per-point offsets o0[i]..o1[i]; mask[i] false breaks the strip (no quad touches that point)
-function ribbonV(pts, o0, o1, lift, heightAt, mask, normUv = false) {
+function ribbonV(pts, o0, o1, lift, heightAt, mask, uvMode = false) {
   const n = pts.length, pos = [], uv = [], idx = []; let prev = -1, along = 0;
   for (let i = 0; i < n; i++) {
     if (i > 0) along += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
@@ -135,7 +205,11 @@ function ribbonV(pts, o0, o1, lift, heightAt, mask, normUv = false) {
     let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
     const k = pos.length / 3;
     const os = [o0[i], o1[i]];
-    for (let uIdx = 0; uIdx < 2; uIdx++) { const o = os[uIdx], x = pts[i][0] - tz * o, z = pts[i][1] + tx * o; pos.push(x, heightAt(x, z) + lift, z); uv.push(normUv ? uIdx : x, normUv ? along / 2.4 : z); }
+    for (let uIdx = 0; uIdx < 2; uIdx++) {
+      const o = os[uIdx], x = pts[i][0] - tz * o, z = pts[i][1] + tx * o;
+      pos.push(x, heightAt(x, z) + lift, z);
+      uv.push(uvMode === 'norm' || uvMode === true ? uIdx : x, uvMode === 'norm' || uvMode === true ? along / 2.4 : z);
+    }
     if (prev >= 0) idx.push(prev, prev + 1, k, prev + 1, k + 1, k);
     prev = k;
   }
@@ -158,11 +232,53 @@ function kerbV(pts, o, lift0, lift1, heightAt) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+function kerbVMasked(pts, oArrOrConst, lift0, lift1, heightAt, mask) {
+  const n = pts.length, pos = [], uv = [], idx = []; let prev = -1, along = 0;
+  const isNum = typeof oArrOrConst === 'number';
+  for (let i = 0; i < n; i++) {
+    if (i > 0) along += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (mask && !mask[i]) { prev = -1; continue; }
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+    const o = isNum ? oArrOrConst : oArrOrConst[i];
+    const x = pts[i][0] - tz * o, z = pts[i][1] + tx * o, h = heightAt(x, z);
+    const k = pos.length / 3;
+    pos.push(x, h + lift0, z, x, h + lift1, z); uv.push(along, 0, along, lift1 - lift0);
+    if (prev >= 0) idx.push(prev, prev + 1, k, prev + 1, k + 1, k);
+    prev = k;
+  }
+  if (!idx.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function kerbEndCaps(pts, lo, hi, lift0, lift1, heightAt, mask) {
+  const n = pts.length, pos = [], uv = [], idx = [];
+  const capW = Math.abs(hi - lo);
+  for (let i = 0; i < n; i++) {
+    if (!mask[i]) continue;
+    const isStart = i === 0 || !mask[i - 1];
+    const isEnd = i === n - 1 || !mask[i + 1];
+    if (!isStart && !isEnd) continue;
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+    const x0 = pts[i][0] - tz * lo, z0 = pts[i][1] + tx * lo, h0 = heightAt(x0, z0);
+    const x1 = pts[i][0] - tz * hi, z1 = pts[i][1] + tx * hi, h1 = heightAt(x1, z1);
+    const k = pos.length / 3;
+    pos.push(x0, h0 + lift0, z0, x0, h0 + lift1, z0, x1, h1 + lift0, z1, x1, h1 + lift1, z1);
+    uv.push(0, 0, 0, lift1 - lift0, capW, 0, capW, lift1 - lift0);
+    idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+  }
+  if (!idx.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 
 export function buildRoads(scene, roads, heightAt, lay = null) {
   const asphalt = [], walk = [], stone = [], kerbs = [], dash = [], dbl = [], median = [];
   const PAIR = ST1 ? stPairs(roads) : null;
-  if (ST1) window.__st1 = { pairs: PAIR.size, ids: [...PAIR.entries()].map(([k, v]) => k + ':' + v.side + ':' + v.sep.toFixed(1)) };
+  let medianMaskedPts = 0, totalMedianPts = 0;
   for (const r of roads) {
     // city-plan-m1 (?plan=1, main.js): r.pw / r.sw / r.ws = plan carriageway, walk width, walk side (2 both, ±1 one side, 0 none);
     // absent (default) = roads.json w + the SIDEWALK table below, exactly as before
@@ -171,10 +287,14 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
       const n = pts.length, lift = 0.04 + (r.w / 1000), eP = unrle(K.L.e[0], n), eM = unrle(K.L.e[1], n);
       const g = ribbonV(pts, eM.map(v => -v), eP, lift, heightAt); if (g) asphalt.push(g);
       for (const [sd, e, p] of [[1, eP, unrle(K.L.p[0], n)], [-1, eM, unrle(K.L.p[1], n)]]) {
-        kerbs.push(kerbV(pts, e.map(v => sd * v), lift, lift + 0.15, heightAt));
+        const jMask = MAP_FIX ? buildJunctionMask(pts, r, roads, PAIR, { lateralOffset: sd * e[0], extraPad: 3.0 }) : null;
+        const kGeo = jMask ? kerbVMasked(pts, e.map(v => sd * v), lift, lift + 0.15, heightAt, jMask) : kerbV(pts, e.map(v => sd * v), lift, lift + 0.15, heightAt);
+        if (kGeo) kerbs.push(kGeo);
         const a = e.map(v => sd * v), b = p.map(v => sd * Math.abs(v)), lo = a.map((v, i) => Math.min(v, b[i])), hi = a.map((v, i) => Math.max(v, b[i]));
-        const w = ribbonV(pts, lo, hi, lift + 0.15, heightAt, Array.from(p, v => v > 0), YCTEX); if (w) walk.push(w);
-        const m = ribbonV(pts, lo, hi, lift + 0.15, heightAt, Array.from(p, v => v < 0)); if (m) median.push(m);
+        const wMask = Array.from(p, (v, i) => v > 0 && (!jMask || jMask[i] === 1));
+        const mMask = Array.from(p, (v, i) => v < 0 && (!jMask || jMask[i] === 1));
+        const w = ribbonV(pts, lo, hi, lift + 0.15, heightAt, wMask, YCTEX); if (w) walk.push(w);
+        const m = ribbonV(pts, lo, hi, lift + 0.15, heightAt, mMask); if (m) median.push(m);
       }
       if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
         const g = r.oneway ? ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true) : ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true);
@@ -187,22 +307,50 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
     const lift = 0.04 + (r.w / 1000);
     const P = PAIR && PAIR.get(r.id), hwE = P ? Math.min(hw, P.sep / 2 - 0.3) : hw;
     asphalt.push(ribbon(pts, -hwE, hwE, lift, heightAt));
-    if (P) {   // ST1 (a): pair layout — carriageway clamped to the gap (解放路 S measured 10.0 m / direction), inner kerb + half median strip, no inner walk
-      kerbs.push(kerb(pts, P.side * hwE, lift, lift + 0.15, heightAt));
-      median.push(P.side > 0 ? ribbon(pts, hwE, P.sep / 2, lift + 0.15, heightAt) : ribbon(pts, -P.sep / 2, -hwE, lift + 0.15, heightAt));
+    if (P) {   // ST1 (a): pair layout — carriageway clamped to the gap, inner kerb + half median strip cut cleanly at intersections
+      const lo = P.side > 0 ? hwE : -P.sep / 2;
+      const hi = P.side > 0 ? P.sep / 2 : -hwE;
+      if (MAP_FIX) {
+        const medCenterOff = P.side * (hwE + P.sep * 0.5) * 0.5;
+        const medMask = buildJunctionMask(pts, r, roads, PAIR, { lateralOffset: medCenterOff, extraPad: 3.8 });
+        totalMedianPts += medMask.length;
+        for (let i = 0; i < medMask.length; i++) if (!medMask[i]) medianMaskedPts++;
+        const loArr = new Float32Array(pts.length).fill(lo);
+        const hiArr = new Float32Array(pts.length).fill(hi);
+        const mGeo = ribbonV(pts, loArr, hiArr, lift + 0.15, heightAt, medMask);
+        if (mGeo) median.push(mGeo);
+        const kGeo = kerbVMasked(pts, P.side * hwE, lift, lift + 0.15, heightAt, medMask);
+        if (kGeo) kerbs.push(kGeo);
+        const cGeo = kerbEndCaps(pts, lo, hi, lift, lift + 0.15, heightAt, medMask);
+        if (cGeo) kerbs.push(cGeo);
+      } else {
+        kerbs.push(kerb(pts, P.side * hwE, lift, lift + 0.15, heightAt));
+        median.push(ribbon(pts, lo, hi, lift + 0.15, heightAt));
+      }
     }
     const sw = r.sw ?? SIDEWALK[r.c];
     if (sw) for (const s of [1, -1]) {
       if (r.ws !== undefined && r.ws !== 2 && r.ws !== s) continue;
       if (P && s === P.side) continue;
-      walk.push(ribbon(pts, s > 0 ? hwE : -hwE - sw, s > 0 ? hwE + sw : -hwE, lift + 0.15, heightAt, YCTEX ? 'norm' : false));
-      kerbs.push(kerb(pts, s * hwE, lift, lift + 0.15, heightAt));
+      const o0 = s > 0 ? hwE : -hwE - sw;
+      const o1 = s > 0 ? hwE + sw : -hwE;
+      if (MAP_FIX && JUNCTION_CLASSES.has(r.c)) {
+        const walkMask = buildJunctionMask(pts, r, roads, PAIR, { lateralOffset: s * (hwE + sw * 0.5), extraPad: 1.2 });
+        const wGeo = ribbonV(pts, new Float32Array(pts.length).fill(o0), new Float32Array(pts.length).fill(o1), lift + 0.15, heightAt, walkMask, YCTEX ? 'norm' : false);
+        if (wGeo) walk.push(wGeo);
+        const kGeo = kerbVMasked(pts, s * hwE, lift, lift + 0.15, heightAt, walkMask);
+        if (kGeo) kerbs.push(kGeo);
+      } else {
+        walk.push(ribbon(pts, o0, o1, lift + 0.15, heightAt, YCTEX ? 'norm' : false));
+        kerbs.push(kerb(pts, s * hwE, lift, lift + 0.15, heightAt));
+      }
     }
     if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
       if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true));
       else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true));
     }
   }
+  if (ST1 && typeof window !== 'undefined') window.__st1 = { pairs: PAIR.size, medianMaskedPts, totalMedianPts, st3: ST3, ids: [...PAIR.entries()].map(([k, v]) => k + ':' + v.side + ':' + v.sep.toFixed(1)) };
   const add = (list, mat, order, isRoad = false) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeometries(list), mat); m.receiveShadow = true; m.renderOrder = order; if (isRoad) m.userData.isRoadSurface = true; scene.add(m); };
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
   const asphaltM = po(ST1 ? stAsphalt(pbr('asphalt_02', 4, { color: 0xd0d0d0 })) : pbr('asphalt_02', 4, { color: 0xd0d0d0 }), -1);

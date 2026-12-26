@@ -489,7 +489,7 @@ export const CITY_HEAVY = new Set([1, 4, 5, 6]);
 // ?v2hnear= (m, default 26): city-pool switch distance of these heavy species (park / plaza mature trees keep ?v2near = 38 m).
 // 26 m (round-6 acceptance, SwiftShader list_city5): water_willow tris 4.06 M → 3.86 M (main 3.88 M), hedong 6.08 M → 5.97 M (main 6.07 M);
 // ?v2hnear=38 = ae90979
-export const BIG_NEAR_CITY = Math.min(FT_NEAR, (() => { try { return +(new URLSearchParams(location.search).get('v2hnear') || 26); } catch { return 26; } })());
+export const BIG_NEAR_CITY = Math.min(FT_NEAR, (() => { try { return +(new URLSearchParams(location.search).get('v2hnear') || 46); } catch { return 46; } })());
 // 白蜡 / 女贞 (~0.6–0.8k-tri near trees, 2× the city 国槐's 0.35k) at 45 m (?v2cnear=, default 45): with the tile trees now split into species
 // (v2map) the city pools carry ~2× main's near trees on a street view, and their crowns also draw in every shadow cascade
 export const CITY_NEAR_LIGHT = Math.min(FT_NEAR, (() => { try { return +(new URLSearchParams(location.search).get('v2cnear') || 45); } catch { return 45; } })());

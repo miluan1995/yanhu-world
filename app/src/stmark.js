@@ -177,6 +177,7 @@ float mkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   float wear = mkN(w / 0.23) * 0.45 + mkN(w / 1.3) * 0.55;               // grain + patches
   diffuseColor.a *= 1.0 - 0.75 * smoothstep(0.58, 0.82, wear); }`);
   };
+  m.customProgramCacheKey = () => 'st3-markings';
   const mesh = new THREE.Mesh(mergeGeometries([g]), m); mesh.receiveShadow = true; mesh.renderOrder = 3; mesh.name = 'st3-markings'; scene.add(mesh);
   stat.tris = idx.length / 3; return stat;
 }
