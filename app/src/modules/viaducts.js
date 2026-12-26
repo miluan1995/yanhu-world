@@ -171,17 +171,29 @@ function makeMaterials() {
     }
   });
 
-  const texNet = mkCanvasTex(64, 64, (g, w, h) => {
+  // Modern frosted acoustic glass barrier (eliminates high-frequency diagonal moiré)
+  const texNet = mkCanvasTex(256, 256, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    g.strokeStyle = '#40584c';
-    g.lineWidth = 3;
-    for (let o = -w; o <= w * 2; o += 16) {
-      g.beginPath(); g.moveTo(o, 0); g.lineTo(o + h, h); g.stroke();
-      g.beginPath(); g.moveTo(o, h); g.lineTo(o + h, 0); g.stroke();
-    }
-    g.fillStyle = '#364a40';
-    g.fillRect(0, 0, w, 4);
-    g.fillRect(0, h - 4, w, 4);
+    g.fillStyle = 'rgba(168, 194, 212, 0.48)';
+    g.fillRect(0, 0, w, h);
+    // Subtle vertical frosted shading gradient
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0.0, 'rgba(210, 226, 238, 0.28)');
+    grad.addColorStop(0.5, 'rgba(148, 178, 200, 0.14)');
+    grad.addColorStop(1.0, 'rgba(116, 138, 156, 0.26)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+    // Thick extruded aluminum top/bottom capping rails & mid stiffener
+    g.fillStyle = '#8e98a2';
+    g.fillRect(0, 0, w, 18);
+    g.fillRect(0, h - 18, w, 18);
+    g.fillStyle = 'rgba(116, 128, 138, 0.72)';
+    g.fillRect(0, Math.floor(h * 0.52), w, 10);
+    // Soft vertical mullions every 128 px
+    g.fillStyle = 'rgba(104, 114, 124, 0.65)';
+    g.fillRect(0, 0, 6, h);
+    g.fillRect(124, 0, 8, h);
+    g.fillRect(w - 6, 0, 6, h);
   });
 
   const plaqueCache = new Map();
@@ -243,7 +255,7 @@ function makeMaterials() {
     steel: new THREE.MeshStandardMaterial({ color: 0x565d66, roughness: 0.42, metalness: 0.72 }),
     footDeck: new THREE.MeshStandardMaterial({ map: texFoot, roughness: 0.82, metalness: 0.06 }),
     footGlass: new THREE.MeshStandardMaterial({ color: 0x7c9cb6, transparent: true, opacity: 0.42, side: THREE.DoubleSide, roughness: 0.25, metalness: 0.15 }),
-    net: new THREE.MeshStandardMaterial({ map: texNet, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.65, metalness: 0.35 }),
+    net: new THREE.MeshStandardMaterial({ map: texNet, transparent: true, opacity: 0.86, depthWrite: false, side: THREE.DoubleSide, roughness: 0.32, metalness: 0.22 }),
     clearance: new THREE.MeshStandardMaterial({ map: texClr, roughness: 0.55, metalness: 0.08 }),
     getBridgePlaqueMat,
     lampPole: new THREE.MeshStandardMaterial({ color: 0x454b54, roughness: 0.55, metalness: 0.6 }),
@@ -648,7 +660,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
           const subP = [pts[i], pts[i + 1]], subY = [ys[i], ys[i + 1]], subR = [right[i], right[i + 1]];
           for (const sg of [-1, 1]) {
             const nx = sg * (half - 0.14);
-            extrudeRibbon(accNet, subP, subY, subR, nx, nx, 1.05, 2.55, 1.0, 0.5, false);
+            extrudeRibbon(accNet, subP, subY, subR, nx, nx, 1.05, 2.55, 0.25, 0.5, false);
             extrudeRibbon(accSteel, subP, subY, subR, nx - 0.03, nx + 0.03, 2.56, 2.56, 1.0, 0.5, false);
           }
           const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1];

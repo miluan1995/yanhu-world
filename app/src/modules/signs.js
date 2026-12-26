@@ -244,14 +244,13 @@ export function extractNamedIntersections(roads, { minCrossSin = 0.42, dedupeDis
       const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
       const ux = (p1[0] - p0[0]) / L, uz = (p1[1] - p0[1]) / L;
       const hw = Number((r.pw ?? r.w) || 10) * 0.5;
-      // Sample outgoing segments along both sides of the polyline to name left/right turns accurately
-      const candDirs = [[ux, uz], [-ux, -uz]];
+      // For one-way roads, ONLY accept legal incoming travel heading (+ux, +uz) so right kerb is always outer sidewalk
+      const candDirs = r.oneway ? [[-ux, -uz]] : [[ux, uz], [-ux, -uz]];
       for (const [ox, oz] of candDirs) {
         // Incoming direction toward junction is (-ox, -oz)
         const tx = -ox, tz = -oz;
         const ang = Math.atan2(tz, tx);
         if (seenDir.some(a => Math.abs(Math.atan2(Math.sin(ang - a), Math.cos(ang - a))) < 0.55)) continue;
-        // Skip outgoing-only oneway approaches? Keep if road is wide or two-way
         const ax = qx + ox * 32, az = qz + oz * 32;
         // Confirm road actually extends >= 28 m out along (ox, oz)
         const [dExt] = nearest([ax, az], [r]);
@@ -260,7 +259,7 @@ export function extractNamedIntersections(roads, { minCrossSin = 0.42, dedupeDis
         cl.approaches.push({ roadId: r.id, roadName: rName, roadW: hw * 2, hw, x: qx, z: qz, outX: ox, outZ: oz, tx, tz, oneway: !!r.oneway });
       }
     }
-    // Resolve left/right/straight road names for each incoming approach
+    // Resolve left/right/straight road names for each incoming approach (including cross-road names from cluster)
     for (const ap of cl.approaches) {
       const rx = -ap.tz, rz = ap.tx; // right-hand vector of incoming travel
       let straight = ap.roadName, left = '', right = '';
@@ -271,6 +270,22 @@ export function extractNamedIntersections(roads, { minCrossSin = 0.42, dedupeDis
         if (dotFwd > 0.72) straight = other.roadName;
         else if (dotRgt < -0.55) left = other.roadName;
         else if (dotRgt > 0.55) right = other.roadName;
+      }
+      // Also inspect raw cross-road segments at the cluster when one-way filtering pruned an outgoing branch
+      for (const r of art) {
+        const rn = cleanRoadName(r.n);
+        if (!rn || rn === ap.roadName) continue;
+        const [d, qx, qz] = nearest([cl.cx, cl.cz], [r]);
+        if (d > 26) continue;
+        for (const endP of [r.p[0], r.p[r.p.length - 1]]) {
+          const ex = endP[0] - qx, ez = endP[1] - qz, el = Math.hypot(ex, ez);
+          if (el < 20) continue;
+          const dotFwd = (ex / el) * ap.tx + (ez / el) * ap.tz;
+          const dotRgt = (ex / el) * rx + (ez / el) * rz;
+          if (!straight && dotFwd > 0.72) straight = rn;
+          else if (!left && dotRgt < -0.55) left = rn;
+          else if (!right && dotRgt > 0.55) right = rn;
+        }
       }
       if (!left && !right) {
         const alt = [...cl.names].find(n => n !== ap.roadName) || '';
@@ -603,9 +618,20 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
       }
     }
 
-    // 2) Real-name F-type Chinese guide signs (facing incoming traffic) + live emissive cantilever signals
+    // 2) Real-name F-type Chinese guide signs (strictly outer sidewalk, facing incoming traffic) + live emissive cantilever signals
     const intersections = extractNamedIntersections(roads, { minCrossSin: 0.42, dedupeDist: 52 });
     realIntersections = intersections.length;
+    const isInsideMedianOrRoad = (x, z, skipRoadId, roadName) => {
+      for (const r of roads) {
+        if (!r || r.id === skipRoadId || !r.p || r.p.length < 2) continue;
+        if (!['trunk', 'primary', 'secondary'].includes(r.c)) continue;
+        if (roadName && cleanRoadName(r.n) !== roadName) continue;
+        const partnerHw = Number((r.pw ?? r.w) || 10) * 0.5;
+        const [d] = nearest([x, z], [r]);
+        if (d < partnerHw + 3.2) return true;
+      }
+      return false;
+    };
     const sigItem = lampKit.item('signal', { h: 6.8, arm: 7.5 });
     const sigMatAxes = [0, 1].map(() => ({
       red: new THREE.MeshStandardMaterial({ color: 0x3b0f0f, emissive: 0xff2820, emissiveIntensity: 0.08, roughness: 0.35 }),
@@ -620,13 +646,16 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
       for (const ap of inter.approaches) {
         const rx = -ap.tz, rz = ap.tx;
         const rotY = Math.atan2(-rz, rx);
-        const kerbO = ap.hw + 0.65;
+        const pairInfo = PAIR.get(ap.roadId);
+        // Clamp kerb offset to true outer kerb on paired one-way carriageways
+        const effHw = pairInfo ? Math.min(ap.hw, pairInfo.sep * 0.5 - 0.3) : ap.hw;
+        const kerbO = effHw + 0.65;
 
         // Live cantilever signal pole at 17 m back from junction center (max 48)
         if (liveSignals < 48 && (!ap.oneway || ap.roadW >= 8)) {
           const sx = ap.x + ap.outX * 17 + rx * kerbO;
           const sz = ap.z + ap.outZ * 17 + rz * kerbO;
-          if (!inArtExcl(sx, sz) && !(placement && placement.inBuilding(sx, sz, 1.0))) {
+          if (!inArtExcl(sx, sz) && !isInsideMedianOrRoad(sx, sz, ap.roadId, ap.roadName) && !(placement && placement.inBuilding(sx, sz, 1.0))) {
             const sy = heightAt(sx, sz) + 0.19;
             lampKit.add(sigItem, sx, sy, sz, rotY);
             const axis = Math.abs(ap.tx) >= Math.abs(ap.tz) ? 0 : 1;
@@ -642,16 +671,17 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
 
         // Dynamic real-name F-type Chinese guide sign at 32 m back from junction center (max 32)
         if (guideSigns < 32) {
-          const gx = ap.x + ap.outX * 32 + rx * (ap.hw + 0.85);
-          const gz = ap.z + ap.outZ * 32 + rz * (ap.hw + 0.85);
+          const gx = ap.x + ap.outX * 32 + rx * (effHw + 0.95);
+          const gz = ap.z + ap.outZ * 32 + rz * (effHw + 0.95);
           if (!inArtExcl(gx, gz)
+            && !isInsideMedianOrRoad(gx, gz, ap.roadId, ap.roadName)
             && !signCoords.some(([ox, oz]) => Math.hypot(gx - ox, gz - oz) < 55)
             && !(placement && (placement.inBuilding(gx, gz, 1.2) || placement.inKeepout(gx, gz, 1.5)))) {
             const kind = `dyn_guide_${guideSigns}`;
             const tex = createDynamicGuideTex({ straight: ap.straightName, left: ap.leftName, right: ap.rightName });
             if (tex) {
               lampKit.mats['sign_' + kind] = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.35, metalness: 0.0, side: THREE.FrontSide });
-              const armLen = Math.min(7.2, Math.max(5.2, ap.hw * 0.72 + 2.2));
+              const armLen = Math.min(7.2, Math.max(5.2, effHw * 0.72 + 2.2));
               const item = signF(kind, { arm: armLen, clr: 5.5, faceTraffic: true });
               const gy = heightAt(gx, gz) + 0.19;
               lampKit.geo.set(kind, item);
