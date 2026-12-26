@@ -1744,17 +1744,27 @@ async function build(scene, ctx) {
         body = new THREE.BoxGeometry(4.5, 0.72, 1.82); body.translate(0, 0.32 + 0.36, 0);
         cab = new THREE.BoxGeometry(2.4, 0.58, 1.62); cab.translate(-0.25, 1.04 + 0.29, 0);
         under = new THREE.BoxGeometry(4.1, 0.34, 1.7); under.translate(0, 0.17 + 0.03, 0); }
-      const PAL = [[0xf1f1ee, 0.36], [0xb9bcbf, 0.2], [0x1b1c1f, 0.14], [0x6a6d71, 0.12], [0xa3241f, 0.08], [0x2c4d86, 0.06], [0x7a6a55, 0.04]];
+      const PAL = [[0xd6d4cc, 0.20], [0x4a4f56, 0.18], [0x22252a, 0.16], [0x9aa0a6, 0.14], [0x8c2824, 0.12], [0x28436e, 0.10], [0x7a6e5e, 0.10]];
       const pick = () => { let r = rnd(); for (const [c, w] of PAL) { if ((r -= w) <= 0) return c; } return PAL[0][0]; };
       const P0 = feats.platform.edge; let sJ = 0, dJ = 1e9; for (let s = 0; s < cw.length; s += 5) { const [x, , z] = at(s), d = Math.hypot(x - P0[0], z - P0[1]); if (d < dJ) { dJ = d; sJ = s; } }
       const cars = [];
-      for (const o of [1.9, 5.6, 9.4, -1.9, -5.6, -9.4]) for (let s = rnd() * 30; s < cw.length; s += (30 + rnd() * 60) / CARS * (Math.abs(s - sJ) < 400 ? 0.55 : 1))
-        cars.push({ o: o + (rnd() - 0.5) * 0.4, s, v: (o > 0 ? 1 : -1) * (Math.abs(o) > 8 ? 9 + rnd() * 3 : 12 + rnd() * 5), c: pick() });
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.4 });
+      for (const o of [1.9, 5.6, 9.4, -1.9, -5.6, -9.4]) {
+        const laneSpd = (o > 0 ? 1 : -1) * (Math.abs(o) > 8 ? 9.5 : Math.abs(o) > 4 ? 12.5 : 15.5);
+        for (let s = rnd() * 30; s < cw.length - 42; ) {
+          const nearJ = Math.abs(s - sJ) < 400;
+          const minGap = nearJ ? 55 : 42;
+          if (!(Math.abs(o) > 8 && Math.abs(s - sJ) < 36)) {
+            cars.push({ o, s, v: laneSpd, c: pick() });
+          }
+          s += minGap + (rnd() * 38) / Math.max(0.25, CARS);
+        }
+      }
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.30, metalness: 0.52 });
       const glassMat = new THREE.MeshStandardMaterial({ color: 0x1d2328, roughness: 0.1, metalness: 0.6 });
       const darkMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 });
       const ims = [new THREE.InstancedMesh(body, bodyMat, cars.length), new THREE.InstancedMesh(cab, glassMat, cars.length), new THREE.InstancedMesh(under, darkMat, cars.length)];
       const cc2 = new THREE.Color(); cars.forEach((c, i) => ims[0].setColorAt(i, cc2.set(c.c)));
+      if (ims[0].instanceColor) ims[0].instanceColor.needsUpdate = true;
       const Yv = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3();
       const place = () => { cars.forEach((c, i) => { const [x, y, z, tx_, tz_] = at(c.s), rx = -tz_, rz = tx_;
         q.setFromAxisAngle(Yv, Math.atan2(-tz_, tx_) + (c.v < 0 ? Math.PI : 0)); M.compose(pos.set(x + rx * c.o, y, z + rz * c.o), q, sc); for (const m of ims) m.setMatrixAt(i, M); });

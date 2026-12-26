@@ -10,10 +10,10 @@
   "placements": [
     {
       "arch": "W7_01",
-      "file": "wave7/W7_01_sp_chishenmiao_hero.glb",
-      "label": "池神庙核心大殿(V5晋南古建)",
+      "file": "landmarks/chishen_sandadian.glb",
+      "label": "池神庙三大殿(Blender PBR 勾心斗角)",
       "slot_id": "W7_01_CHISHENMIAO",
-      "name": "池神庙核心大殿",
+      "name": "池神庙三大殿(Blender PBR 勾心斗角)",
       "zone": "N0",
       "spot": "temple",
       "x": 782.2,

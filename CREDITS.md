@@ -395,3 +395,9 @@ Python 移植），均为本仓库自写代码。
 |---|---|---|
 | `app/public/models/landmarks/shundi_shanmen.glb` | 本项目自研 MIT（`tools/assets/build_shundi_shanmen_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵山门高精 PBR 模型（26.1×18.3×16.34 m，含地下裙边埋深至 -0.8 m、三券青砖门洞、6 根朱红廊柱、二层五间楼阁、重檐歇山帝黄琉璃孔雀绿剪边屋顶、宫灯及「舜帝陵」匾额，4,092 tris，445 KB） |
 | `app/public/models/landmarks/shundi_zhengdian.glb` | 本项目自研 MIT（`tools/assets/build_shundi_zhengdian_blender.py` + `tools/assets/build_shundi_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 舜帝陵正殿高精 PBR 模型（28.72×23.81×20.0 m，含地下裙边埋深至 -1.2 m、2.2 m T 型节理青石须弥座+三出陛丹陛御路、22 根朱红回廊柱、重檐歇山帝黄琉璃孔雀绿剪边屋顶、宫灯及「舜帝正殿 / 德孝千秋」匾额，4,862 tris，518 KB） |
+
+## 池神庙三大殿 Blender 5.3 物理过程 PBR 精模（PR #98）
+
+| 资产文件 | 来源与许可 | 说明 |
+|---|---|---|
+| `app/public/models/landmarks/chishen_sandadian.glb` | 本项目自研 MIT（`tools/assets/build_chishen_sandadian_blender.py` + `tools/assets/build_chishen_textures.py`，Blender 5.3.0 headless 导出，内嵌 WebP PBR，零第三方照片像素与外部代码） | 池神庙三大殿（中殿灵庆公殿、东殿太阳殿、西殿风神殿）高精 PBR 模型（64.6×29.59×21.14 m，含卧云岗护坡地下裙边埋深至 -2.8 m、共享月台石栏杆与三出石阶、勾心斗角错高重檐歇山、晋南筒板布瓦与黄绿蓝琉璃剪边、四块楷书匾额与红宫灯，7,446 tris，689 KB） |
