@@ -168,6 +168,10 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
     return mat;
   };
   const addPoint = (x, y, z, colorHex, maxI, distance, decay = 1.4) => {
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('coldopt') !== '0') {
+      addPoolLocal(x, z, { h: Math.min(9.5, Math.max(4.5, (distance || 24) * 0.25)), k: 1.45, warm: true });
+      return null;
+    }
     const l = new THREE.PointLight(colorHex, 0, distance, decay);
     l.position.set(x, y, z);
     l.visible = false;

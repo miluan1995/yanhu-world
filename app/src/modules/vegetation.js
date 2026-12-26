@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WIND, TREESWAY } from '../wind.js';   // cloud-1: shared live wind (windSway at the end)
+import { appendShaderKey } from '../core/shader_key.js';
 
 // Defaults = detail-2 r2 盐湖大道 street tree (young deciduous, 2.75 m clear stem) 【估 sizes】; tuft colour from the 屿境
 // target veg stats (h .30–.35, s .27–.30, v .20–.34 over 6 stills). HSL ranges are three.js linear-space setHSL values.
@@ -147,7 +148,7 @@ export function cardFade(mat, near, far, upN = true, thin = false) {
 // kind: 'tree' (trunk/branches), 'crown' (bend + flutter), 'card' (hedge leaf cards / tufts: flutter + a little bend), 'city' (low-poly tree)
 export function windSway(mat, kind = 'tree') {
   if (!TREESWAY || !mat || mat.userData.windSway) return mat; mat.userData.windSway = kind;
-  const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat);
+  const prev = mat.onBeforeCompile;
   const BEND = kind === 'card' ? 0.25 : 1, FL = kind === 'crown' ? 1 : kind === 'card' ? 0.6 : 0, HREF = kind === 'card' ? '0.7' : '6.0';
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uWind = WIND.uWind;
     sh.vertexShader = 'uniform vec4 uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -164,7 +165,7 @@ export function windSway(mat, kind = 'tree') {
         vec3 yhDisp = ( vec3( yhD.x, 0.0, yhD.y ) * ( 0.55 + 0.45 * sin( 2.4 * yhT + yhPh ) ) + vec3( - yhD.y, 0.0, yhD.x ) * 0.25 * sin( 1.9 * yhT + yhPh * 1.7 ) ) * yhA * yhH;
         ${FL ? `yhDisp += vec3( sin( yhT * 7.3 + dot( transformed, vec3( 3.1, 2.7, 1.9 ) ) + yhPh ), 0.6 * sin( yhT * 8.9 + dot( transformed, vec3( 2.3, 3.7, 1.3 ) ) ), cos( yhT * 6.1 + dot( transformed, vec3( 1.7, 2.9, 3.3 ) ) ) ) * ( 0.005 * yhV * yhG * ${FL.toFixed(2)} * clamp( transformed.y / 2.0, 0.3, 1.0 ) );` : ''}
         transformed += transpose( yhM ) * yhDisp / max( dot( yhM[ 0 ], yhM[ 0 ] ), 1e-6 ); }`); };
-  mat.customProgramCacheKey = () => pk() + ':sw' + kind; mat.needsUpdate = true; return mat;
+  appendShaderKey(mat, 'sw:' + kind, THREE.Material); mat.needsUpdate = true; return mat;
 }
 
 // Reusable realistic M2 clustered-leaf tree group (2 InstancedMesh draws total, shared cached assets)

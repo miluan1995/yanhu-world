@@ -27,6 +27,13 @@ const LM_OPT = (() => {
     return true;
   }
 })();
+const COLD_OPT = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('coldopt') !== '0' : true;
+  } catch {
+    return true;
+  }
+})();
 const LM_FIX_ON = (() => {
   try {
     return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lmfix') !== '0' : true;
@@ -1094,10 +1101,16 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
                     { x: 6.5, y: 9.8, z: 7.5, color: 0xffe4a8, intensity: 28, distance: 42, decay: 1.6 },
                   ]
                 : []));
+      if (COLD_OPT && lmUplights.length) {
+        const cR = Math.cos(lm.rot || 0), sR = Math.sin(lm.rot || 0);
+        for (const u of lmUplights) {
+          addLampPool(lm.x + u.x * cR + u.z * sR, y, lm.z - u.x * sR + u.z * cR, lm.rot || 0, { reach: 0, h: 7.5, k: 1.45, warm: true });
+        }
+      }
       rec.nightFacade = attachNightFacade(grp, {
         isShot: false,
-        PointLightCtor: THREE.PointLight,
-        uplights: lmUplights,
+        PointLightCtor: COLD_OPT ? null : THREE.PointLight,
+        uplights: COLD_OPT ? [] : lmUplights,
       });
       rootGroup.add(grp);
       lighting?.register?.(grp);

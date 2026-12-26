@@ -48,6 +48,8 @@ const _WANT_STRADA = _Q0.get('strada') !== '0';
 const _WANT_S5MOD = _Q0.get('s5mod') !== '0';
 const _COLD_OPT = _Q0.get('coldopt') !== '0';
 const _SL_LAZY = _COLD_OPT && _Q0.get('sllazy') !== '0';
+const _progressiveBoot = _COLD_OPT && !_Q0.get('spot');
+if (typeof window !== 'undefined') window.__yhHydrated = !_progressiveBoot;
 const _WANT_STUDIO = _Q0.get('studio') === '1' || _Q0.get('shot') === 'studio';
 
 // ---------- renderer / quality tier (3-tier graceful fallback) ----------
@@ -567,7 +569,7 @@ const _WANT_PVEG = _QPLAY.get('pveg') !== '0';
 const _WANT_S3 = _QPLAY.get('s3') !== '0';
 const _WANT_S4HR = _QPLAY.get('s4hr') !== '0' && _WANT_SL;
 const _WANT_V10 = _QPLAY.get('v10') !== '0' && _WANT_SL;
-let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0;
+let _parkVegMod = null, _parkVegProto = null, _pvegTime = 0, _veg2 = null;
 // veg-integrate (?veg2, default on): our procedural kit replaces every pv2 slot but 国槐 (glb kept as the near tree + our impostor) → those glbs are not fetched
 const _V2SKIP = VEG2 ? new Set([...(new URLSearchParams(location.search).get('v2pvgh') === '1' ? [] : ['ve.guohuai']), 've.baila', 've.fatong', 've.nvzhen_tree', 've.chuiliu', 've.yinxing', 've.xuesong', 've.hongye_shinan', 've.jinsen_nvzhen', 've.maidong', 've.luwei', 've.jianpeng']) : null;
 const _veg2Promise = VEG2 ? import('./modules/veg2.js').catch(e => { console.warn('veg2 load failed:', e); return null; }) : null;
@@ -579,26 +581,31 @@ const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
   ? (await import('./modules/placement.js')).createPlacement({ roads, colGrid, atlas: _CITY_ATLAS, landmarks })
   : null;
 if (placement) window.__yhPlacement = placement;
-if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
-const _BUSSTOP = _WANT_BUS ? await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement }) : null;   // M4 busstop: 运城现代公交候车亭（先于 glbkit 占位）
-initForecourtPads(scene, { heightAt, lighting });
 const _WANT_SIGNS = _QPLAY.get('signs') !== '0';
-const _STOREFRONTS = _WANT_SIGNS ? await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting }) : null;
+let _BUSSTOP = null, _STOREFRONTS = null, _HERO_BLDGS = null, _busStopIdx = null, _masterPlanPack = null;
+const _initSpotKey = _QPLAY.get('spot');
+const _initSpotObj = _initSpotKey ? SPOTS[_initSpotKey] : null;
+const _heroInitialFocus = (_initSpotObj && Number.isFinite(_initSpotObj.wx) && Number.isFinite(_initSpotObj.wz))
+  ? { x: _initSpotObj.wx, z: _initSpotObj.wz }
+  : null;
 const _allHeroPlacements = [
   ...(_w1HeroData?.placements || []), ...(_w2HeroData?.placements || []), ...(_w3HeroData?.placements || []),
   ...(_w4HeroData?.placements || []), ...(_w5HeroData?.placements || []), ...(_w6KitData?.placements || []),
   ...(_w7LmData?.placements || []), ...(_w8KitData?.placements || []),
   ...(_lm10aData?.placements || []),
 ];
-const _initSpotKey = _QPLAY.get('spot');
-const _initSpotObj = _initSpotKey ? SPOTS[_initSpotKey] : null;
-const _heroInitialFocus = (_initSpotObj && Number.isFinite(_initSpotObj.wx) && Number.isFinite(_initSpotObj.wz))
-  ? { x: _initSpotObj.wx, z: _initSpotObj.wz }
-  : null;
-const _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus, coldOpt: _COLD_OPT }) : null;
-let _busStopIdx = null;
-let _masterPlanPack = null;
-if (_WANT_M3ALL) {
+const _initCityAndLandmarks = async () => {
+  const q = new URLSearchParams(location.search);
+  const wantCity = (q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1';
+  const wantLm6 = _QPLAY.get('lm6') !== '0';
+  const tasks = [];
+  tasks.push((_WANT_SL && !_deferSl) ? ensureSaltlake() : Promise.resolve());
+  tasks.push(wantCity ? import('./city.js').then(m => m.init(scene, { camera, base: BASE, mats: { wallMat, roofMat }, renderer })).then(res => { CITY = res; if (CITY) terrainOracle.registerSource('city', { priority: 50, excludeBounds: n0Bounds, heightAt: (x, z) => CITY.heightAt(x, z) }); }) : Promise.resolve());
+  tasks.push(wantLm6 ? import('./modules/citylandmarks.js').then(m => m.init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads })) : Promise.resolve());
+  await Promise.all(tasks);
+};
+const _loadMasterPlanPack = async () => {
+  if (!_WANT_M3ALL || _masterPlanPack) return _masterPlanPack;
   try {
     const mp = await fetchJSON('master_plan_pack.json');
     _masterPlanPack = mp;
@@ -628,18 +635,70 @@ if (_WANT_M3ALL) {
       };
     }
   } catch {}
+  return _masterPlanPack;
+};
+const _initSlice1 = async () => {
+  await _initCityAndLandmarks();
+  initForecourtPads(scene, { heightAt, lighting });
+  if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile, HIDDEN_BLDG_IDS);
+  buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });
+  lighting.register(scene);
+  if (_WANT_SIGNS) _STOREFRONTS = await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting });
+  if (_WANT_BUS) _BUSSTOP = await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });
+};
+const _initSlice2 = async () => {
+  await _loadMasterPlanPack();
+  if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);
+  if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx, (await import('./modules/kitv.js')).kitMedianLampOwners(STM, _QPLAY.get('kit') !== '0'));
+  if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/streetpits.js')).expect(BASE + 'master_plan_pack.json', _masterPlanPack);
+  _veg2 = _veg2Promise ? await _veg2Promise : null;
+  if (_veg2?.preloadPttSpecies) await _veg2.preloadPttSpecies(import.meta.env.BASE_URL).catch(e => console.warn('veg2 ptt preload failed:', e));
+  if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, camera, skipWetlandVeg: _WANT_PVEG,
+    wetlandVeg: _veg2 ? (reeds, suaeda) => { reeds.forEach(([x, y, z, , s], i) => _veg2.queueReed(x, y, z, s, 9001 + i)); suaeda.forEach(([x, y, z, , s], i) => _veg2.queueSuaeda(x, y, z, s, 9501 + i)); } : null });
+  if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement, busStops: _busStopIdx });
+  if (_allHeroPlacements.length) _HERO_BLDGS = (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus, coldOpt: _COLD_OPT });
+};
+const _initSlice3 = async () => {
+  if (!_veg2 && _veg2Promise) _veg2 = await _veg2Promise;
+  _parkVegProto = await _parkVegPromise;
+  if (_parkVegProto && _parkVegMod) {
+    await _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL && !_deferSl, roads, base: BASE,
+      slotBuilders: _veg2 ? _veg2.parkSlotBuilders({ camera, renderer, prototypes: _parkVegProto }) : null });
+  }
+  if (_veg2 && !_deferSl) { _slWetlandFlushed = true; await _veg2.flushSaltmarsh(scene, camera, renderer).catch(e => console.warn('veg2 saltmarsh failed:', e)); }
+  if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: n0Bounds, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...HIDDEN_BLDG_IDS, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto, veg2: _veg2, renderer });
+  if (_WANT_V10) import('./modules/v10estates.js').then(m => { v10estates = m.initV10Estates({ scene, camera, renderer, pos, heightAt, groundAt: groundAtW, lighting, base: BASE, prefetchedPack: _v10PackN0, coldOpt: _COLD_OPT }); }).catch(e => console.warn('v10estates', e));
+  if (_WANT_S5MOD && _WANT_SL && _s5Placements.length) {
+    initS5Modular({ scene, camera, lighting, base: import.meta.env.BASE_URL, placements: _s5Placements, groundAt: baseGroundAtW }).catch(e => console.warn('s5modular', e));
+  }
+};
+const _initSlice4 = async () => {
+  if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
+    (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: n0Bounds, busStops: _busStopIdx });
+  }
+  if (_WANT_M3ALL) (await import('./modules/walllamps.js')).wallLamps(scene, { colGrid, CG, heightAt, roads, lighting, mobile: isMobile });
+  if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, camera, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
+  if (typeof window !== 'undefined') window.__yhHydrated = true;
+};
+if (!_progressiveBoot) {
+  if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
+  _BUSSTOP = _WANT_BUS ? await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement }) : null;   // M4 busstop: 运城现代公交候车亭（先于 glbkit 占位）
+  initForecourtPads(scene, { heightAt, lighting });
+  _STOREFRONTS = _WANT_SIGNS ? await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting }) : null;
+  _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus, coldOpt: _COLD_OPT }) : null;
+  await _loadMasterPlanPack();
+  if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx, (await import('./modules/kitv.js')).kitMedianLampOwners(STM, _QPLAY.get('kit') !== '0'));   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
+  if (_WANT_M3ALL) (await import('./modules/walllamps.js')).wallLamps(scene, { colGrid, CG, heightAt, roads, lighting, mobile: isMobile });   // look-2: 墙灯 on lane / courtyard walls + their ground pools
+  _veg2 = _veg2Promise ? await _veg2Promise : null;
+  if (_veg2?.preloadPttSpecies) await _veg2.preloadPttSpecies(import.meta.env.BASE_URL).catch(e => console.warn('veg2 ptt preload failed:', e));
+  if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, camera, skipWetlandVeg: _WANT_PVEG,
+    wetlandVeg: _veg2 ? (reeds, suaeda) => { reeds.forEach(([x, y, z, , s], i) => _veg2.queueReed(x, y, z, s, 9001 + i)); suaeda.forEach(([x, y, z, , s], i) => _veg2.queueSuaeda(x, y, z, s, 9501 + i)); } : null });   // veg-integrate: AI reed / 碱蓬 cards → saltmarsh.js   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
+  if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement, busStops: _busStopIdx });   // M4 glbkit: CC0 真实低模车流与市政街具
 }
-if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx, (await import('./modules/kitv.js')).kitMedianLampOwners(STM, _QPLAY.get('kit') !== '0'));   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
-if (_WANT_M3ALL) (await import('./modules/walllamps.js')).wallLamps(scene, { colGrid, CG, heightAt, roads, lighting, mobile: isMobile });   // look-2: 墙灯 on lane / courtyard walls + their ground pools
-const _veg2 = _veg2Promise ? await _veg2Promise : null;
-if (_veg2?.preloadPttSpecies) await _veg2.preloadPttSpecies(import.meta.env.BASE_URL).catch(e => console.warn('veg2 ptt preload failed:', e));
-if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, camera, skipWetlandVeg: _WANT_PVEG,
-  wetlandVeg: _veg2 ? (reeds, suaeda) => { reeds.forEach(([x, y, z, , s], i) => _veg2.queueReed(x, y, z, s, 9001 + i)); suaeda.forEach(([x, y, z, , s], i) => _veg2.queueSuaeda(x, y, z, s, 9501 + i)); } : null });   // veg-integrate: AI reed / 碱蓬 cards → saltmarsh.js   // M3/M4 yctex: 运城正交贴花、原生透明植被与墙面细节
-if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement, busStops: _busStopIdx });   // M4 glbkit: CC0 真实低模车流与市政街具
 if (placement) window.__yhPlacementStats = placement.stats();
 prog(0.92, '行道树 / 路灯 / 车辆');
 const props = buildProps(scene, landmarks.find(l => l.kind === 'zhonglou'), isMobile, { pveg: _WANT_PVEG });
-if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/streetpits.js')).expect(BASE + 'master_plan_pack.json', _masterPlanPack);   // veg-integrate: city tiles wait for cityassembler's pit list (one street tree per spot; ?v2pits=1 off)
+if (!_progressiveBoot && _WANT_M3ALL && _WANT_ASM) (await import('./modules/streetpits.js')).expect(BASE + 'master_plan_pack.json', _masterPlanPack);   // veg-integrate: city tiles wait for cityassembler's pit list (one street tree per spot; ?v2pits=1 off)
 let CITY = null;   // city-4: the city tiles' ground height + building collision (walk / ride / drive beyond the north world)
 const _initZParam = _QPLAY.get('z');
 const _deferSl = _WANT_SL && shouldDeferSaltlake({
@@ -691,17 +750,9 @@ const ensureSaltlake = () => {
   return _slPromise;
 };
 if (typeof window !== 'undefined') window.__yhEnsureSaltlake = ensureSaltlake;
-{
-  const q = new URLSearchParams(location.search);
-  const wantCity = (q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1';
-  const wantLm6 = _QPLAY.get('lm6') !== '0';
-  const initTasks = [];
-  initTasks.push((_WANT_SL && !_deferSl) ? ensureSaltlake() : Promise.resolve());
-  initTasks.push(wantCity ? import('./city.js').then(m => m.init(scene, { camera, base: BASE, mats: { wallMat, roofMat }, renderer })).then(res => { CITY = res; }) : Promise.resolve());
-  initTasks.push(wantLm6 ? import('./modules/citylandmarks.js').then(m => m.init(scene, { camera, lighting, heightAt, base: BASE, colGrid, roads })) : Promise.resolve());
-  await Promise.all(initTasks);
+if (!_progressiveBoot) {
+  await _initCityAndLandmarks();
 }
-if (CITY) terrainOracle.registerSource('city', { priority: 50, excludeBounds: n0Bounds, heightAt: (x, z) => CITY.heightAt(x, z) });
 const baseGroundAtW = (x, z) => terrainOracle.sampleBase(x, z);
 const groundAtW = (x, z, refY = null) => terrainOracle.sample(x, z, refY);
 window.__yhBaseGroundAt = baseGroundAtW;
@@ -746,31 +797,32 @@ if (_WANT_SL && !_deferSl) _scheduleDeferred(() => import('./ridge.js').then(m =
 // city-10: 盐湖区 north of the far grid (district.js: GLO-30 band terrain + OSM roads; 舜帝陵 / 机场 / footprints near only); ?district=0 off
 if (_WANT_SL && !_deferSl) _scheduleDeferred(() => import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e)), 1800);
 // det-veh-1 I1 (?veh=1): parked 小蓝 you get on / off (src/veh/, loaded below only when on); off = every hook below is a no-op
-if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
-  (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: n0Bounds, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
+let bgrade = null, s3campus = null, s4highrises = null, v10estates = null;
+if (!_progressiveBoot) {
+  if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
+    (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: n0Bounds, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
+  }
+  _parkVegProto = await _parkVegPromise;
+  if (_parkVegProto && _parkVegMod) {
+    await _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL && !_deferSl, roads, base: BASE,
+      slotBuilders: _veg2 ? _veg2.parkSlotBuilders({ camera, renderer, prototypes: _parkVegProto }) : null });
+  }
+  if (_veg2 && !_deferSl) { _slWetlandFlushed = true; await _veg2.flushSaltmarsh(scene, camera, renderer).catch(e => console.warn('veg2 saltmarsh failed:', e)); }
+  if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: n0Bounds, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...HIDDEN_BLDG_IDS, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto, veg2: _veg2, renderer });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
+  if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, camera, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
+  if (_WANT_V10) import('./modules/v10estates.js').then(m => { v10estates = m.initV10Estates({ scene, camera, renderer, pos, heightAt, groundAt: groundAtW, lighting, base: BASE, prefetchedPack: _v10PackN0, coldOpt: _COLD_OPT }); }).catch(e => console.warn('v10estates', e));
+  if (_WANT_S5MOD && _WANT_SL && _s5Placements.length) {
+    initS5Modular({ scene, camera, lighting, base: import.meta.env.BASE_URL, placements: _s5Placements, groundAt: baseGroundAtW }).catch(e => console.warn('s5modular', e));
+  }
 }
-_parkVegProto = await _parkVegPromise;
-if (_parkVegProto && _parkVegMod) {
-  await _parkVegMod.initParkBiome(scene, { prototypes: _parkVegProto, groundAt: groundAtW, heightAt, lighting, pvegAnchors: props.pvegAnchors, slEnabled: _WANT_SL && !_deferSl, roads, base: BASE,
-    slotBuilders: _veg2 ? _veg2.parkSlotBuilders({ camera, renderer, prototypes: _parkVegProto }) : null });
-}
-if (_veg2 && !_deferSl) { _slWetlandFlushed = true; await _veg2.flushSaltmarsh(scene, camera, renderer).catch(e => console.warn('veg2 saltmarsh failed:', e)); }
-if (_WANT_M3ALL && _WANT_ASM) (await import('./modules/cityassembler.js')).init(scene, { bdata, heightAt, groundAt: groundAtW, camera, lighting, base: BASE, worldExtent: n0Bounds, bgradeOn: _WANT_BGRADE, skipBGradeOverlap: _WANT_BGRADE, hiddenBldgs: new Set([...HIDDEN_BLDG_IDS, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), parkVeg: _parkVegProto, veg2: _veg2, renderer });   // 全城按语义标签与总规划流式装配（开启 bgrade 时自动跳过站亭/信号灯/垃圾桶防重影）
-let bgrade = null;
-if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, camera, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
-let s3campus = null;
 if (_WANT_S3) _scheduleDeferred(() => import('./modules/s3campus.js').then(m => { s3campus = m.initS3Campus({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('s3campus', e)), 1500);
-let s4highrises = null;
 if (_WANT_S4HR) _scheduleDeferred(() => import('./modules/s4highrises.js').then(m => { s4highrises = m.initS4Highrises({ scene, pos, heightAt, groundAt: groundAtW, lighting, base: BASE }); }).catch(e => console.warn('s4highrises', e)), 1500);
-let v10estates = null;
-if (_WANT_V10) import('./modules/v10estates.js').then(m => { v10estates = m.initV10Estates({ scene, camera, renderer, pos, heightAt, groundAt: groundAtW, lighting, base: BASE, prefetchedPack: _v10PackN0, coldOpt: _COLD_OPT }); }).catch(e => console.warn('v10estates', e));
-if (_WANT_S5MOD && _WANT_SL && _s5Placements.length) {
-  initS5Modular({ scene, camera, lighting, base: import.meta.env.BASE_URL, placements: _s5Placements, groundAt: baseGroundAtW }).catch(e => console.warn('s5modular', e));
-}
 let wildlife = null;
 if (_WANT_WILDLIFE) _scheduleDeferred(() => import('./modules/wildlife.js').then(m => { wildlife = m.initWildlife({ scene, groundAt: baseGroundAtW, surfaceAt: groundAtW, base: BASE, mobile: isMobile }); }).catch(e => console.warn('wildlife', e)), 1600);
-if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile, HIDDEN_BLDG_IDS);
-buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
+if (!_progressiveBoot) {
+  if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile, HIDDEN_BLDG_IDS);
+  buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });   // pass 2: CC0 decals (?decals=0 off)
+}
 lighting.register(scene);
 
 
@@ -879,7 +931,8 @@ const car = new THREE.Group();
   }
   car.add(lo, hi); }
 const playerBeam = new THREE.PointLight(0xfff1d4, 0, 28, 1.5); playerBeam.position.set(0, 1.0, 3.6);
-player.add(avatar, ebike, car, playerBeam);
+if (_COLD_OPT) player.add(avatar, ebike, car);
+else player.add(avatar, ebike, car, playerBeam);
 player.traverse(o => { if (o.isMesh) o.castShadow = true; });
 
 const MODES = { walk: { v: 1.6, run: 4.5, r: 0.35, label: '步行' }, ebike: { v: 7, run: 11, r: 0.6, label: '电动车' }, car: { v: 12, run: 22, r: 1.3, label: '汽车' } };
@@ -1501,9 +1554,32 @@ if (_WANT_STRADA) {
 const timer = new THREE.Timer(); timer.connect(document);   // r183+: Timer replaces Clock (pass 2)
 const sunDir = new THREE.Vector3();
 let fpsAcc = 0, fpsN = 0, placeT = 0, clockT = 0;
+if (_COLD_OPT && typeof renderer.compileAsync === 'function') {
+  prog(0.96, '并行编译渲染管线');
+  try {
+    // Prime scene.environment via lighting.update BEFORE compileAsync so USE_ENVMAP matches Frame 1 (avoids full double-compile!)
+    const _d0 = simDate();
+    const _s0 = sunPosition(_d0, world.origin.lat, world.origin.lon);
+    sunDir.set(Math.cos(_s0.alt) * Math.sin(_s0.az), Math.sin(_s0.alt), -Math.cos(_s0.alt) * Math.cos(_s0.az));
+    const _wx0 = weather.state;
+    lighting.update(sunDir, _s0.alt, _wx0, _wx0.vis || 15000, pos);
+    for (let _ci = 0; _ci < 60 && window.__yhCalBusy; _ci++) await new Promise(r => setTimeout(r, 15));
+    await renderer.compileAsync(scene, camera);
+  } catch (e) { console.warn('compileAsync skipped', e); }
+}
 document.getElementById('loading').style.opacity = 0;
-setTimeout(() => document.getElementById('loading').remove(), 700);
+setTimeout(() => document.getElementById('loading')?.remove(), 400);
 prog(1, '');
+if (_progressiveBoot) {
+  const _runHydrate = () => {
+    setTimeout(() => { _initSlice1().catch(e => console.warn('hydrate s1', e)); }, 80);
+    setTimeout(() => { _initSlice2().catch(e => console.warn('hydrate s2', e)); }, 280);
+    setTimeout(() => { _initSlice3().catch(e => console.warn('hydrate s3', e)); }, 550);
+    setTimeout(() => { _initSlice4().catch(e => console.warn('hydrate s4', e)); }, 950);
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(_runHydrate));
+  else _runHydrate();
+}
 
 renderer.setAnimationLoop(() => {
   timer.update(); const dt = Math.min(timer.getDelta(), 0.05);
@@ -1620,6 +1696,7 @@ renderer.setAnimationLoop(() => {
   window.__yhCull && window.__yhCull.apply(camera);
   renderer.info.reset(); window.__yhPass = [];
   lighting.render(); window.__frames++;
+  if (!window.__yhFirstFrameAt) window.__yhFirstFrameAt = performance.now() / 1000;
   // offline capture: hand the just-drawn frame to the tool as a PNG (the compositor screenshot
   // times out on the heavy views). Opt-in flag, one property check per frame.
   if (window.__yhGrabCanvas) { window.__yhCanvasData = renderer.domElement.toDataURL('image/png'); window.__yhGrabCanvas = false; }
