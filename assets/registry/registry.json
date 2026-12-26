@@ -17459,6 +17459,170 @@
         }
       ],
       "next": "已随 PR #58/#62 上线 main，持续按街区巡检"
+    },
+    {
+      "id": "sl.yizhan",
+      "zh": "运城盐湖驿站",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/saltlake-landmarks-pbr-pr95",
+      "commit": "b130a589",
+      "flag": "默认开 (?slglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/sl_yizhan.glb",
+          "functions": [
+            "sl_yizhan"
+          ]
+        },
+        {
+          "path": "tools/assets/build_sl_yizhan_blender.py",
+          "functions": [
+            "main"
+          ]
+        },
+        {
+          "path": "tools/assets/build_sl_landmarks_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/saltlake.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 运城盐湖驿站高精 PBR 模型（两级花岗岩台基+雪松亲水木栈道+白钢H型门架+钛蓝金属屋面+天窗+夜景发光铭牌）",
+      "tris": {
+        "hi": 1452,
+        "lo": null,
+        "other": null
+      },
+      "draws": 11,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (sign 1024x256)",
+          "bytes": 202996,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 28.15,
+        "W": 11.4,
+        "H": 5.44
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "data/saltlake/features.json"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "b130a589",
+          "what": "自研 MIT Blender 5.3 运城盐湖驿站高精 PBR 模型（两级花岗岩台基+雪松亲水木栈道+白钢H型门架+钛蓝金属屋面+天窗+夜景发光铭牌）"
+        }
+      ],
+      "next": "用户审片前后对比图通过后合入 main",
+      "dims_source": "data/saltlake/features.json"
+    },
+    {
+      "id": "sl.rainbow_arch",
+      "zh": "运城盐湖彩虹门",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/saltlake-landmarks-pbr-pr95",
+      "commit": "b130a589",
+      "flag": "默认开 (?slglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/sl_rainbow_arch.glb",
+          "functions": [
+            "sl_rainbow_arch"
+          ]
+        },
+        {
+          "path": "tools/assets/build_sl_rainbow_arch_blender.py",
+          "functions": [
+            "main"
+          ]
+        },
+        {
+          "path": "tools/assets/build_sl_landmarks_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/saltlake.js",
+          "functions": [
+            "init"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 运城盐湖彩虹门高精 PBR 模型（52.5m倒角双肋白钢拱+内槽七彩LED光谱带+12道圆管桁架斜撑+双层红砂岩花岗岩桥墩+双面拱顶牌）",
+      "tris": {
+        "hi": 3036,
+        "lo": null,
+        "other": null
+      },
+      "draws": 6,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (sign 1024x256)",
+          "bytes": 220380,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 58.4,
+        "W": 8.2,
+        "H": 17.35
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "data/saltlake/features.json"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "b130a589",
+          "what": "自研 MIT Blender 5.3 运城盐湖彩虹门高精 PBR 模型（52.5m倒角双肋白钢拱+内槽七彩LED光谱带+12道圆管桁架斜撑+双层红砂岩花岗岩桥墩+双面拱顶牌）"
+        }
+      ],
+      "next": "用户审片前后对比图通过后合入 main",
+      "dims_source": "data/saltlake/features.json"
     }
   ],
   "withdrawn": [

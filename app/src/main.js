@@ -709,7 +709,23 @@ const _initSlice1 = async () => {
   if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile, HIDDEN_BLDG_IDS);
   buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });
   lighting.register(scene);
-  if (_WANT_SIGNS) _STOREFRONTS = await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting });
+  if (_WANT_SIGNS) {
+    const _deferSf = _COLD_OPT && !_initSpotKey && Math.hypot(camera.position.x, camera.position.z) < 280;
+    const _mountSf = async () => {
+      if (_STOREFRONTS) return;
+      _STOREFRONTS = await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting });
+    };
+    if (!_deferSf) await _mountSf();
+    else {
+      const _sfIv = setInterval(() => {
+        if (_STOREFRONTS) { clearInterval(_sfIv); return; }
+        if (Math.hypot(camera.position.x, camera.position.z) >= 280) {
+          clearInterval(_sfIv);
+          _mountSf().catch(e => console.warn('storefronts lazy', e));
+        }
+      }, 600);
+    }
+  }
   if (_WANT_BUS) _BUSSTOP = await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement });
 };
 const _initSlice2 = async () => {

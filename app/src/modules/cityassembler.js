@@ -777,9 +777,11 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
           if (wantClutter && len >= 6.0) {
             const bays = Math.min(5, Math.floor(len / 5.2));
             const maxF = Math.min(floors, 6);
+            const inCoreShop = cx >= -180 && cx <= 620 && cz >= -580 && cz <= 140;
+            const flStart = (isShopBldg || inCoreShop) ? 2 : 1;
             for (let bi = 0; bi < bays; bi++) {
               const u = (bi + 0.62) * (len / bays);
-              for (let fl = 1; fl < maxF; fl++) {
+              for (let fl = flStart; fl < maxF; fl++) {
                 if (srnd() > (clutterCode === 3 ? 0.42 : 0.26)) continue;
                 const wx = p0[0] + tx * u + nx * 0.04, wz = p0[1] + tz * u + nz * 0.04;
                 const wy = baseY + fl * fh + 0.45;
