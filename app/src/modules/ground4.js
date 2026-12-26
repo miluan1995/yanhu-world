@@ -98,13 +98,19 @@ const MAIN_MF1 = `
   if (g4rg > g4room) { float k = g4room / g4rg; gw.r *= k; gw.g *= k; }
   float gl = clamp(1.0 - gw.r - gw.g - gw.b, 0.0, 1.0);
   float fw = max(fwidth(P.x), fwidth(P.y));
-  vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.03, 0.12, fw));
+  vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.04, 0.18, fw));
   if (gl < 0.999) {
     float nB = g4n(P / 3.1), nC = g4n(P / 0.31);
     float nM1 = g4n(P / 28.0 + 3.1), nM2 = g4n(P / 85.0 + 11.7), nM3 = g4n(P / 210.0 + 23.5);
     float fB = clamp(1.0 - fw * 1.2, 0.0, 1.0), fC = clamp(1.0 - fw * 4.0, 0.0, 1.0);
+    float fMidTile = 1.0 - smoothstep(0.08, 0.36, fw);
+    vec2 midCell = P / 6.0;
+    vec2 midF = abs(fract(midCell) - 0.5);
+    float midJoint = smoothstep(0.47, 0.50, max(midF.x, midF.y)) * fMidTile;
+    float midVar = (g4r(ivec2(floor(midCell))) - 0.5) * 0.08 * fMidTile;
     float g4Dapple = mix(0.76, 1.18, nM1 * 0.55 + nM2 * 0.30 + nM3 * 0.15);
     vec3 cP = pav * g4PavTint * (0.94 + 0.18 * (nM2 - 0.5) + 0.14 * (g4n(P / 23.0) - 0.5) + 0.08 * (nB - 0.5) * fB);
+    cP = cP * (1.0 + midVar) * (1.0 - midJoint * 0.14);
     vec3 cT = mix(g4TurfA, g4TurfB, nM1 * 0.5 + nM2 * 0.5) * g4Dapple * (1.0 + 0.16 * (nB - 0.5) * fB + 0.20 * (nC - 0.5) * fC);
     // Soft organic urban parcel variation (replaces uniform flat beige without sharp artificial grid cuts)
     float uPatch = g4n(P / 26.0 + 7.3) * 0.6 + g4n(P / 58.0 + 19.1) * 0.4;
@@ -120,7 +126,7 @@ const MAIN_MF1 = `
       * smoothstep(0.22, 0.44, diffuseColor.r)
       * smoothstep(0.18, 0.36, diffuseColor.g);
     vec3 urbanFill = mix(
-      pav * g4PavTint * (0.86 + 0.14 * nM2),
+      pav * g4PavTint * (0.86 + 0.14 * nM2) * (1.0 + midVar) * (1.0 - midJoint * 0.14),
       mix(g4TurfA, g4TurfB, nM1 * 0.6 + nM2 * 0.4) * g4Dapple,
       smoothstep(0.46, 0.72, g4n(P / 24.0 + 13.7) * 0.65 + nM1 * 0.35)
     );

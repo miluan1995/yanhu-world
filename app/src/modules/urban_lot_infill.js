@@ -29,11 +29,11 @@ export const HERO_CORNER_PLAZAS = [
   {
     id: 'jiefang_hedong_corner',
     label: '解放路河东街街角口袋广场',
-    x: 8.4,
-    z: -884.4,
+    x: 18.0,
+    z: -882.0,
     yaw: -0.395,
-    w: 26,
-    d: 20,
+    w: 36,
+    d: 26,
   },
   {
     id: 'renmin_hedong_corner',
@@ -61,6 +61,19 @@ export const HERO_CORNER_PLAZAS = [
     yaw: -0.395,
     w: 26,
     d: 20,
+  },
+];
+
+export const HERO_POCKET_PARKS = [
+  {
+    id: 'jiefang_hedong_park',
+    label: '河东街心绿地公园',
+    kind: 'park',
+    x: 26.0,
+    z: -854.0,
+    yaw: -0.395,
+    w: 30,
+    d: 22,
   },
 ];
 
@@ -253,6 +266,7 @@ export function selectUrbanLots({
 
       if (hitExclude(excludeZones, cx, cz)) continue;
       if (HERO_CORNER_PLAZAS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
+      if (HERO_POCKET_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (hitHull(hulls, cx, cz)) continue;
 
       const bDist = nearestBuildingDist(bGrid, cx, cz);
@@ -468,7 +482,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   // Build curated hero corner pocket plazas (replaces bare dusty intersection corners)
   const glowG = [];
   let heroPlazas = 0;
-  for (const hp of HERO_CORNER_PLAZAS) {
+  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS]) {
     // Sample max ground elevation across plaza corners so terrain never clips the granite slab rim
     const cY = Math.cos(hp.yaw), sY = Math.sin(hp.yaw);
     let maxH = sampleH(hp.x, hp.z);
@@ -482,21 +496,34 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
     const pl = { x: hp.x, z: hp.z, y: py, yaw: hp.yaw };
     // Double-tier granite plaza slab (0.98 m buried skirt against terrain slope)
     addBox(stoneG, hp.w, 0.98, hp.d, 0, -0.43, 0, pl);
-    // Darker accent perimeter paving band (slightly raised 15 mm for crisp border)
-    addBox(asphaltG, hp.w - 2.2, 0.04, 0.55, 0, 0.075, -hp.d * 0.5 + 1.4, pl);
-    addBox(asphaltG, hp.w - 2.2, 0.04, 0.55, 0, 0.075, hp.d * 0.5 - 1.4, pl);
-    addBox(asphaltG, 0.55, 0.04, hp.d - 2.2, -hp.w * 0.5 + 1.4, 0.075, 0, pl);
-    addBox(asphaltG, 0.55, 0.04, hp.d - 2.2, hp.w * 0.5 - 1.4, 0.075, 0, pl);
-    // Central raised granite planter with seating ledge, lush turf, clipped hedges & 3 shade trees
-    addBox(stoneG, 10.6, 0.48, 8.6, 0, 0.24, 0, pl);
-    addBox(turfG, 9.6, 0.44, 7.6, 0, 0.24, 0, pl);
-    addBox(turfG, 8.4, 0.62, 0.72, 0, 0.64, -2.9, pl);
-    addBox(turfG, 8.4, 0.62, 0.72, 0, 0.64, 2.9, pl);
-    addBox(turfG, 0.72, 0.62, 5.1, -3.85, 0.64, 0, pl);
-    addBox(turfG, 0.72, 0.62, 5.1, 3.85, 0.64, 0, pl);
-    for (const [tx, tz, sc] of [[-2.4, -0.4, 1.15], [2.4, 0.5, 1.05], [0.0, -1.2, 0.92]]) {
-      const [wx, wy, wz] = worldPt(pl, tx, tz);
-      treePts.push([wx, wy + 0.42, wz, sc]);
+    if (hp.kind === 'park') {
+      // Lush urban pocket park: full turf bed, cross-axis granite walkways, clipped perimeter hedges, 6 shade trees
+      addBox(turfG, hp.w - 1.8, 0.18, hp.d - 1.8, 0, 0.08, 0, pl);
+      addBox(stoneG, hp.w - 1.2, 0.22, 3.2, 0, 0.09, 0, pl);
+      addBox(stoneG, 3.2, 0.22, hp.d - 1.2, 0, 0.09, 0, pl);
+      addBox(turfG, hp.w - 3.0, 0.56, 0.72, 0, 0.44, -hp.d * 0.5 + 1.5, pl);
+      addBox(turfG, hp.w - 3.0, 0.56, 0.72, 0, 0.44, hp.d * 0.5 - 1.5, pl);
+      for (const [tx, tz, sc] of [[-11, -7, 1.18], [11, -7, 1.10], [-11, 7, 1.08], [11, 7, 1.22], [-4.8, -5.5, 0.96], [4.8, 5.5, 1.02]]) {
+        const [wx, wy, wz] = worldPt(pl, tx, tz);
+        treePts.push([wx, wy + 0.18, wz, sc]);
+      }
+    } else {
+      // Darker accent perimeter paving band (slightly raised 15 mm for crisp border)
+      addBox(asphaltG, hp.w - 2.2, 0.04, 0.55, 0, 0.075, -hp.d * 0.5 + 1.4, pl);
+      addBox(asphaltG, hp.w - 2.2, 0.04, 0.55, 0, 0.075, hp.d * 0.5 - 1.4, pl);
+      addBox(asphaltG, 0.55, 0.04, hp.d - 2.2, -hp.w * 0.5 + 1.4, 0.075, 0, pl);
+      addBox(asphaltG, 0.55, 0.04, hp.d - 2.2, hp.w * 0.5 - 1.4, 0.075, 0, pl);
+      // Central raised granite planter with seating ledge, lush turf, clipped hedges & 3 shade trees
+      addBox(stoneG, 10.6, 0.48, 8.6, 0, 0.24, 0, pl);
+      addBox(turfG, 9.6, 0.44, 7.6, 0, 0.24, 0, pl);
+      addBox(turfG, 8.4, 0.62, 0.72, 0, 0.64, -2.9, pl);
+      addBox(turfG, 8.4, 0.62, 0.72, 0, 0.64, 2.9, pl);
+      addBox(turfG, 0.72, 0.62, 5.1, -3.85, 0.64, 0, pl);
+      addBox(turfG, 0.72, 0.62, 5.1, 3.85, 0.64, 0, pl);
+      for (const [tx, tz, sc] of [[-2.4, -0.4, 1.15], [2.4, 0.5, 1.05], [0.0, -1.2, 0.92]]) {
+        const [wx, wy, wz] = worldPt(pl, tx, tz);
+        treePts.push([wx, wy + 0.42, wz, sc]);
+      }
     }
     // Four wood-and-granite benches facing the planter
     for (const [bx, bz] of [[-6.8, -1.8], [6.8, 1.8], [-2.5, 6.2], [2.5, -6.2]]) {

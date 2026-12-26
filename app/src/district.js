@@ -395,6 +395,16 @@ export async function init(scene, { camera, base }) {
         for (const sx of [-1, 1]) acc.box(x + sx * 19, yc - 0.3, zc - 2, 6, 60, 4.5, wall, { h: 2, c: grey });   // 东西廊房 【估】
       }
       const zs = z0 + 1000; for (let zz = z0 + 85; zz < zs; zz += 40) acc.box(x, y(zz + 20) + 0.15, zz + 20, 10, 40.5, 0.4, pave);   // 神道 ~1000 m 【估 10 m wide】
+      if (MAP_FIX) {
+        // Ceremonial stone plaza between imperial south gate and burial mound + symmetric green beds
+        const pMidZ = (z0 - 10 + (zc + 56)) * 0.5;
+        const pLen = Math.max(12, Math.abs(z0 - 10 - (zc + 56)) + 16);
+        acc.box(x, y(pMidZ) - 0.35, pMidZ, 38, pLen, 0.65, pave);
+        for (const sd of [-1, 1]) {
+          acc.box(x + sd * 14.5, y(pMidZ) + 0.25, pMidZ, 5.2, Math.max(10, pLen - 8), 0.35, brick);
+          acc.box(x + sd * 14.5, y(pMidZ) + 0.52, pMidZ, 4.4, Math.max(9, pLen - 9), 0.20, mound);
+        }
+      }
       const sdlMat = MAP_FIX ? ageMasonry(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), { kind: 'stone' }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
       const m = new THREE.Mesh(acc.geo(), sdlMat); m.name = 'dist-sdl'; m.castShadow = true; m.receiveShadow = true; scene.add(m); window.__yhRegister?.(m);
       if (MAP_FIX) {
@@ -403,6 +413,35 @@ export async function init(scene, { camera, base }) {
           sdlPts.push([x - 8.5, y(zz) - 0.15, zz, 1.15]);
           sdlPts.push([x + 8.5, y(zz) - 0.15, zz, 1.15]);
         }
+        // Millennium cypress & pine groves surrounding east, west, and north sides of imperial courtyard
+        let ts = 3109;
+        const trnd = () => ((ts = (ts * 16807) % 2147483647) / 2147483647);
+        for (const sd of [-1, 1]) {
+          for (let row = 0; row < 3; row++) {
+            const tx0 = x + sd * (34 + row * 16);
+            for (let zz = zc - 62; zz <= z0 + 48; zz += 18) {
+              const jx = tx0 + (trnd() - 0.5) * 6.5;
+              const jz = zz + (trnd() - 0.5) * 6.5;
+              sdlPts.push([jx, hAt(jx, jz) - 0.15, jz, 1.05 + trnd() * 0.45]);
+            }
+          }
+        }
+        // North backing shelterbelt behind imperial courtyard
+        for (let row = 0; row < 2; row++) {
+          const rz = zc - 68 - row * 18;
+          for (let tx = x - 62; tx <= x + 62; tx += 17) {
+            const jx = tx + (trnd() - 0.5) * 5.5;
+            const jz = rz + (trnd() - 0.5) * 5.5;
+            sdlPts.push([jx, hAt(jx, jz) - 0.15, jz, 1.15 + trnd() * 0.42]);
+          }
+        }
+        // Farmland windbreak belt east of arterial corridor
+        for (let zz = zc - 40; zz <= z0 + 360; zz += 32) {
+          const wx = x + 132 + (trnd() - 0.5) * 8.0;
+          const wz = zz + (trnd() - 0.5) * 8.0;
+          sdlPts.push([wx, hAt(wx, wz) - 0.15, wz, 1.0 + trnd() * 0.38]);
+        }
+        window.__shundiGardenTrees = sdlPts.length;
         const sdlTrees = createClusteredTreeGroup(sdlPts, { name: 'dist-sdl-trees', seed: 8733, noAO: true, receiveShadow: false });
         if (sdlTrees) { scene.add(sdlTrees); window.__yhRegister?.(sdlTrees); }
 
