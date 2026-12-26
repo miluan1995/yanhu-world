@@ -319,6 +319,12 @@ export async function initCoreTraffic(scene, {
     update(dt, { pos = null, night = 0 } = {}) {
       elapsed += Math.min(dt || 0.016, 0.05);
       const ref = camera?.position || pos;
+      if (ref && ref.y > 105) {
+        root.visible = false;
+        stats.active = 0;
+        return;
+      }
+      if (!root.visible) root.visible = true;
       const isNight = night > 0.15;
       let active = 0;
       let stopped = 0;
