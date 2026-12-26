@@ -157,7 +157,7 @@ export function buildProps(scene, L, mobile, { pveg = false } = {}) {
   const _isShotP = typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('shot');
   const POOL = (mobile || COLD_OPT) ? 0 : 8, pool = [];
   if (COLD_OPT && !mobile) {
-    for (const h of heads) addLampPool(h.x, h.y - 8.7, h.z, 0, { reach: 0, h: 8.7, k: 1.55, warm: true });
+    for (const h of heads) addLampPool(h.x, h.y - 8.7, h.z, 0, { reach: 0, h: 4.0, k: 0.95, warm: true });
   }
   for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffc58a, 0, _isShotP ? 16 : 28, _isShotP ? 2 : 1.6); scene.add(l); pool.push(l); }   // ≈2700 K 【估】 (盬街 2026-11 night frame: warm white heads)
   let poolT = 0;

@@ -1494,18 +1494,21 @@ window.__walkTest = (kind = 'walk', dist = 200) => {
 
 // det-veh-1 I1: the vehicle module (dynamic import → its own chunk, never fetched with veh off). &vehmount=1 = start on bike 0, &vehshot=prompt = stand beside it
 let mobilityNpc = null;
-if (VEH) import('./veh/interact.js').then(m => { veh = m.initVeh({ scene, pos, camera, player, avatar, riderBike: ebike, ground: groundAtW, setMode, getMode: () => mode, getHeading: () => heading, setHeading: (h) => { heading = h; }, ctl, isMobile });
-  if (mobilityNpc?.hasBikeModel) veh.useRealisticKit?.(mobilityNpc);
-  const q = new URLSearchParams(location.search); if (q.get('vehmount') === '1') veh.mountNow(0); else if (q.get('vehshot') === 'prompt') veh.standBy(0); }).catch(e => console.warn('veh init failed', e));
-if (_QPLAY.get('npc10b') !== '0') {
-  import('./modules/mobility_npc.js').then(m => m.initMobilityNpc({
-    scene, avatar, ebike, car, groundAt: groundAtW, lighting, camera, baseUrl: import.meta.env.BASE_URL,
-  })).then(u => {
-    mobilityNpc = u;
-    if (veh && u?.hasBikeModel) veh.useRealisticKit?.(u);
-    setMode(mode);
-  }).catch(e => console.warn('mobility_npc init failed', e));
-}
+const _initInteractiveAgents = () => {
+  if (VEH) import('./veh/interact.js').then(m => { veh = m.initVeh({ scene, pos, camera, player, avatar, riderBike: ebike, ground: groundAtW, setMode, getMode: () => mode, getHeading: () => heading, setHeading: (h) => { heading = h; }, ctl, isMobile });
+    if (mobilityNpc?.hasBikeModel) veh.useRealisticKit?.(mobilityNpc);
+    const q = new URLSearchParams(location.search); if (q.get('vehmount') === '1') veh.mountNow(0); else if (q.get('vehshot') === 'prompt') veh.standBy(0); }).catch(e => console.warn('veh init failed', e));
+  if (_QPLAY.get('npc10b') !== '0') {
+    import('./modules/mobility_npc.js').then(m => m.initMobilityNpc({
+      scene, avatar, ebike, car, groundAt: groundAtW, lighting, camera, baseUrl: import.meta.env.BASE_URL,
+    })).then(u => {
+      mobilityNpc = u;
+      if (veh && u?.hasBikeModel) veh.useRealisticKit?.(u);
+      setMode(mode);
+    }).catch(e => console.warn('mobility_npc init failed', e));
+  }
+};
+if (!_progressiveBoot) _initInteractiveAgents();
 let stradaDrive = null;
 let studio = null;
 if (_WANT_STUDIO) {
@@ -1525,57 +1528,60 @@ if (_WANT_STUDIO) {
     if (_Q0.get('shot') === 'studio') document.body.classList.add('shot');
   }).catch((e) => console.warn('studio init failed', e));
 }
-if (_WANT_STRADA) {
-  import('./modules/strada_drive.js').then((m) => {
-    stradaDrive = m.initStradaDrive({
-      pos,
-      player,
-      avatar,
-      car,
-      ebike,
-      groundAt: groundAtW,
-      baseGroundAt: baseGroundAtW,
-      pushOut,
-      CITY,
-      world,
-      camera,
-      ctl,
-      isMobile,
-      getMode: () => mode,
-      setMode: (m) => (veh ? veh.modeKey(m) : setMode(m)),
-      getHeading: () => heading,
-      setHeading: (h) => { heading = h; },
-      getTiltCarrier: () => (veh?.customRider?.visible ? veh.customRider : null),
-    });
-  }).catch((e) => console.warn('strada_drive init failed', e));
-}
+const _initStrada = () => {
+  if (_WANT_STRADA) {
+    import('./modules/strada_drive.js').then((m) => {
+      stradaDrive = m.initStradaDrive({
+        pos,
+        player,
+        avatar,
+        car,
+        ebike,
+        groundAt: groundAtW,
+        baseGroundAt: baseGroundAtW,
+        pushOut,
+        CITY,
+        world,
+        camera,
+        ctl,
+        isMobile,
+        getMode: () => mode,
+        setMode: (m) => (veh ? veh.modeKey(m) : setMode(m)),
+        getHeading: () => heading,
+        setHeading: (h) => { heading = h; },
+        getTiltCarrier: () => (veh?.customRider?.visible ? veh.customRider : null),
+      });
+    }).catch((e) => console.warn('strada_drive init failed', e));
+  }
+};
+if (!_progressiveBoot) _initStrada();
 
 // ---------- loop ----------
 const timer = new THREE.Timer(); timer.connect(document);   // r183+: Timer replaces Clock (pass 2)
 const sunDir = new THREE.Vector3();
 let fpsAcc = 0, fpsN = 0, placeT = 0, clockT = 0;
-if (_COLD_OPT && typeof renderer.compileAsync === 'function') {
-  prog(0.96, '并行编译渲染管线');
+if (_COLD_OPT) {
+  prog(0.96, '校准环境光照');
   try {
-    // Prime scene.environment via lighting.update BEFORE compileAsync so USE_ENVMAP matches Frame 1 (avoids full double-compile!)
+    // Prime scene.environment BEFORE Frame 1 so USE_ENVMAP matches Frame 1 without offscreen compileAsync bloat.
     const _d0 = simDate();
     const _s0 = sunPosition(_d0, world.origin.lat, world.origin.lon);
     sunDir.set(Math.cos(_s0.alt) * Math.sin(_s0.az), Math.sin(_s0.alt), -Math.cos(_s0.alt) * Math.cos(_s0.az));
     const _wx0 = weather.state;
     lighting.update(sunDir, _s0.alt, _wx0, _wx0.vis || 15000, pos);
     for (let _ci = 0; _ci < 60 && window.__yhCalBusy; _ci++) await new Promise(r => setTimeout(r, 15));
-    await renderer.compileAsync(scene, camera);
-  } catch (e) { console.warn('compileAsync skipped', e); }
+  } catch (e) { console.warn('env prime skipped', e); }
 }
 document.getElementById('loading').style.opacity = 0;
 setTimeout(() => document.getElementById('loading')?.remove(), 400);
 prog(1, '');
 if (_progressiveBoot) {
   const _runHydrate = () => {
-    setTimeout(() => { _initSlice1().catch(e => console.warn('hydrate s1', e)); }, 80);
-    setTimeout(() => { _initSlice2().catch(e => console.warn('hydrate s2', e)); }, 280);
-    setTimeout(() => { _initSlice3().catch(e => console.warn('hydrate s3', e)); }, 550);
-    setTimeout(() => { _initSlice4().catch(e => console.warn('hydrate s4', e)); }, 950);
+    setTimeout(() => { _initInteractiveAgents(); _initStrada(); }, 60);
+    setTimeout(() => { _initSlice1().catch(e => console.warn('hydrate s1', e)); }, 120);
+    setTimeout(() => { _initSlice2().catch(e => console.warn('hydrate s2', e)); }, 320);
+    setTimeout(() => { _initSlice3().catch(e => console.warn('hydrate s3', e)); }, 600);
+    setTimeout(() => { _initSlice4().catch(e => console.warn('hydrate s4', e)); }, 1000);
   };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(_runHydrate));
   else _runHydrate();

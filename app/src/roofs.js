@@ -12,6 +12,7 @@
 //   lv: {index: levels} OSM building:levels (wins over height / style), se: {index: [edge, ...]} shop edges (road side)
 // ?roof=0 → v0.13 flat roofs; ?roofkit=<m> radius of the rooftop kit around 钟楼 (default 1300 m; parapets/gables everywhere).
 import * as THREE from 'three';
+import { appendShaderKey } from './core/shader_key.js';
 
 const Q = new URLSearchParams(location.search);
 export const ROOF_ON = Q.get('roof') !== '0';
@@ -259,7 +260,6 @@ export function patchRoofMat(mat) {
         }
       }`);
   };
-  const key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-  mat.customProgramCacheKey = () => key() + '|roof-r13';
+  appendShaderKey(mat, 'roof-r13', THREE.Material);
   mat.side = THREE.DoubleSide; mat.needsUpdate = true; return mat;
 }

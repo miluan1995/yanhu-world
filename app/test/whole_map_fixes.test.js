@@ -423,11 +423,20 @@ test('PR #90 accelerates cold-start via zero-light night wash, compileAsync, app
   assert.match(lm, /<=\s*240/);
 
   const main = read('app/src/main.js');
-  assert.match(main, /renderer\.compileAsync\(scene,\s*camera\)/);
+  assert.match(main, /lighting\.update\(sunDir,\s*_s0\.alt/);
+  assert.match(main, /window\.__yhCalBusy/);
   assert.match(main, /const _progressiveBoot = _COLD_OPT && !_Q0\.get\('spot'\)/);
   assert.match(main, /window\.__yhHydrated/);
   assert.match(main, /if \(_COLD_OPT\) player\.add\(avatar, ebike, car\)/);
 
   const veg = read('app/src/modules/vegetation.js');
   assert.match(veg, /appendShaderKey\(mat, 'sw:' \+ kind/);
+});
+
+test('PR #91 unifies ageMasonry shader, fixes roof/clutter cacheKeys, removes offscreen compileAsync stall, and tightens night wall pools', () => {
+  assert.match(read('app/src/aging.js'), /ageM:u1/);
+  assert.match(read('app/src/roofs.js'), /appendShaderKey\(mat, 'roof-r13'/);
+  assert.match(read('app/src/clutter.js'), /clutter-ac-v1/);
+  assert.match(read('app/src/props.js'), /h:\s*4\.0,\s*k:\s*0\.95/);
+  assert.match(read('app/src/landmarks.js'), /h:\s*3\.0,\s*k:\s*0\.85/);
 });

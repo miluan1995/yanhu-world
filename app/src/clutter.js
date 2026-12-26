@@ -52,6 +52,8 @@ export function buildClutter(scene, walls, center, R = 260, mobile = false, hidd
   // AC outdoor unit 0.8 × 0.55 × 0.28 m, off-white casing, dark fan face toward the street, small bracket
   const acG = new THREE.BoxGeometry(0.8, 0.55, 0.28); acG.translate(0, 0.275, 0);
   const acMat = new THREE.MeshStandardMaterial({ color: 0xd8d6cf, roughness: 0.7 });
+  acMat.userData.hookKey = 'clutter-ac-v1';
+  acMat.customProgramCacheKey = () => 'clutter-ac-v1';
   acMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAcP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAcP = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAcP;').replace('#include <map_fragment>', `#include <map_fragment>
       { float face = step(0.135, vAcP.z); float fan = 1.0 - smoothstep(0.17, 0.19, length(vAcP.xy - vec2(-0.12, 0.28)));
