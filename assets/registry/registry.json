@@ -17951,6 +17951,88 @@
       ],
       "next": "线上验收通过后合入 main",
       "dims_source": "app/src/district.js 舜帝陵文献与【估】尺寸"
+    },
+    {
+      "id": "lm.chishen_sandadian",
+      "zh": "池神庙·三大殿",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/chishen-temple-slcars-pr98",
+      "commit": "cfba1f8a",
+      "flag": "默认开 (?csglb=0 回落旧模)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/chishen_sandadian.glb",
+          "functions": [
+            "lm_chishen_sandadian"
+          ]
+        },
+        {
+          "path": "tools/assets/build_chishen_sandadian_blender.py",
+          "functions": [
+            "build_sandadian"
+          ]
+        },
+        {
+          "path": "tools/assets/build_chishen_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/modules/wave1_hero_buildings.js",
+          "functions": [
+            "mountWave1HeroBuildings"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 池神庙三大殿（卧云岗地下裙边埋深-2.8m+共享月台石栏杆三出石阶+勾心斗角错高重檐歇山+筒板布瓦与黄绿蓝琉璃剪边+灵庆公殿/池神庙/太阳殿/风神殿四块匾额+红宫灯）",
+      "tris": {
+        "hi": 7446,
+        "lo": null,
+        "other": null
+      },
+      "draws": 13,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (plaque 1024x384)",
+          "bytes": 705524,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 64.6,
+        "W": 29.59,
+        "H": 18.34
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "盐湖区文物保护中心：中殿21.43×21.20m，东西殿18.26×17.74m，重檐歇山勾心斗角，筒板布瓦与黄绿蓝琉璃剪边"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "cfba1f8a",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 池神庙三大殿"
+        }
+      ],
+      "next": "线上验收通过后合入 main",
+      "dims_source": "盐湖区文物保护中心公开文字描述（零图片引用）"
     }
   ],
   "withdrawn": [
