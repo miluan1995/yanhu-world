@@ -112,8 +112,20 @@ const MAIN_MF1 = `
     float uMoss = smoothstep(0.64, 0.80, g4n(P / 31.0 + 41.7) * 0.65 + nM1 * 0.35);
     cP = mix(cP, cP * vec3(0.74, 0.76, 0.79), uSlate * 0.68);
     cP = mix(cP, cT * 0.88, uMoss * (1.0 - uSlate * 0.7) * 0.48);
-    vec3 cS = mix(g4SoilA, g4SoilB, nM1 * 0.45 + nM3 * 0.55) * (0.92 + 0.22 * nM2 + 0.16 * (nB - 0.5) * fB + 0.20 * (nC - 0.5) * fC);
-    diffuseColor.rgb = diffuseColor.rgb * gl + cP * gw.r + cT * gw.g + cS * gw.b;
+    // Replace stark bare yellow soil inside urban areas with permeable grey pavers + natural turf patches
+    float soilLawn = smoothstep(0.42, 0.68, g4n(P / 18.0 + 9.3));
+    vec3 cS = mix(cP * vec3(0.86, 0.88, 0.86), cT * 0.94, soilLawn) * (0.94 + 0.14 * nM2 + 0.10 * (nB - 0.5) * fB + 0.12 * (nC - 0.5) * fC);
+    // Neutralize bright sandy-yellow demolition/vacant lots in the fallback satellite raster
+    float warmSoil = smoothstep(0.025, 0.11, diffuseColor.r - diffuseColor.b)
+      * smoothstep(0.22, 0.44, diffuseColor.r)
+      * smoothstep(0.18, 0.36, diffuseColor.g);
+    vec3 urbanFill = mix(
+      pav * g4PavTint * (0.86 + 0.14 * nM2),
+      mix(g4TurfA, g4TurfB, nM1 * 0.6 + nM2 * 0.4) * g4Dapple,
+      smoothstep(0.46, 0.72, g4n(P / 24.0 + 13.7) * 0.65 + nM1 * 0.35)
+    );
+    vec3 baseCol = mix(diffuseColor.rgb, urbanFill, warmSoil * 0.82);
+    diffuseColor.rgb = baseCol * gl + cP * gw.r + cT * gw.g + cS * gw.b;
   } }
 `;
 

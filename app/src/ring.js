@@ -11,6 +11,7 @@ import { fetchJSON, fetchArrayBuffer, fetchText } from './data-loader.js';
 import { createClusteredTreeGroup } from './modules/vegetation.js';
 import { createSuburbRoadMaterial, attachSuburbBuildingShader } from './core/suburb_materials.js';
 import { buildSuburbRoadGeometry } from './core/suburb_roads.js';
+import { evaluateSuburbBuilding } from './core/bldg_sanitise.js';
 import { buildSuburbStreetscape } from './modules/suburb_streetscape.js';
 import { buildSuburbTraffic } from './modules/suburb_traffic.js';
 
@@ -113,7 +114,14 @@ async function initOnce(scene, { camera, base }) {
     // buildings: extruded 3D-GloBFP footprints, plaster / brick palette + grey or tile roofs 【估 colours】
     { const acc = new Acc(), pal = ['#cfc8bb', '#d9d3c7', '#bdb6aa', '#c7bfb0', '#d4cdbd', '#b9a993'].map(lin), roofC = lin('#8f8a84'), tileC = lin('#5d6163'), skirt = p.kind === 'far' ? 2 : 4;
       d.b.forEach(([h, y, f], k) => { const pts = []; for (let i = 0; i < f.length; i += 2) pts.push([f[i] + E.x0, f[i + 1] + E.z0]);
-        const y0 = y - skirt, y1 = y + h, col = pal[(k * 7) % pal.length];
+        let effH = h;
+        if (MAP_FIX) {
+          const san = evaluateSuburbBuilding(pts, h);
+          const sSt = window.__suburbSanitiseStats || (window.__suburbSanitiseStats = { hidden: 0, capped: 0 });
+          if (san.action === 'hide') { sSt.hidden++; return; }
+          if (san.action === 'cap') { sSt.capped++; effH = san.h; }
+        }
+        const y0 = y - skirt, y1 = y + effH, col = pal[(k * 7) % pal.length];
         let A2 = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; A2 += a[0] * c[1] - c[0] * a[1]; }
         for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length];
           if (A2 > 0) acc.quad([a[0], y0, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [c[0], y0, c[1]], col); else acc.quad([a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]], col); }

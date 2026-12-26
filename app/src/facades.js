@@ -20,10 +20,13 @@ function tileCtx() {
   const wall = (x, y, w, h, base = '#ededeb') => rect(x, y, w, h, base, '#00ff00');
   const noise = (x, y, w, h, n, a) => { for (let k = 0; k < n; k++) { c.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${rnd() * a})`; c.fillRect(x + rnd() * w, y + rnd() * h, 2, 2); } };
   const tiles = (x, y, w, h, tw, th, a = 0.10) => { c.fillStyle = `rgba(0,0,0,${a})`; for (let yy = y; yy < y + h; yy += th) c.fillRect(x, yy, w, 1); for (let xx = x; xx < x + w; xx += tw) c.fillRect(xx, y, 1, h); };
-  const glass = (x, y, w, h, top = '#62727e', bot = '#2b333a') => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, top); g.addColorStop(0.5, '#3b4650'); g.addColorStop(1, bot); c.fillStyle = g; c.fillRect(x, y, w, h);
-    c.fillStyle = 'rgba(255,255,255,0.10)'; c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + w * .35, y); c.lineTo(x + w * .55, y); c.lineTo(x + w * .2, y + h); c.fill(); m.fillStyle = '#ff0000'; m.fillRect(x, y, w, h); };
+  const glass = (x, y, w, h, top = '#5a768d', bot = '#212b35') => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, top); g.addColorStop(0.45, '#3b5163'); g.addColorStop(1, bot); c.fillStyle = g; c.fillRect(x, y, w, h);
+    c.fillStyle = 'rgba(200,225,248,0.16)'; c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + w * .34, y); c.lineTo(x + w * .54, y); c.lineTo(x + w * .2, y + h); c.fill();
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(x, y, w, Math.max(4, Math.floor(h * 0.12))); m.fillStyle = '#ff0000'; m.fillRect(x, y, w, h); };
   const win = (x, y, w, h, frame = '#c8cacb', fw = 6, mull = 2) => { rect(x - fw, y - fw, w + 2 * fw, h + 2 * fw, frame); glass(x, y, w, h);
-    c.fillStyle = frame; for (let k = 1; k < mull; k++) c.fillRect(x + k * w / mull - 2, y, 4, h); c.fillRect(x, y + h * 0.32, w, 4); };
+    c.fillStyle = frame; for (let k = 1; k < mull; k++) c.fillRect(x + k * w / mull - 2, y, 4, h); c.fillRect(x, y + h * 0.32, w, 4);
+    c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x - fw, y - fw - 5, w + 2 * fw, 5);
+    c.fillStyle = 'rgba(245,242,235,0.65)'; c.fillRect(x - fw - 2, y + h + fw, w + 2 * fw + 4, 4); };
   const shutter = (x, y, w, h, col = '#a9adb0') => { rect(x, y, w, h, col); c.fillStyle = 'rgba(0,0,0,0.18)'; for (let yy = y; yy < y + h; yy += 5) c.fillRect(x, yy, w, 1); noise(x, y, w, h, w * h / 90, .08); };
   const sign = (x, y, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(x, y, w, h); m.fillStyle = '#0000ff'; m.fillRect(x, y, w, h); };
   const shopGlass = (x, y, w, h, frame = '#9aa0a2', n = 3) => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#4a4640'); g.addColorStop(1, '#22201d'); c.fillStyle = g; c.fillRect(x, y, w, h);
