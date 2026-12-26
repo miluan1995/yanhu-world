@@ -22,8 +22,8 @@ export function buildClutter(scene, walls, center, R = 260, mobile = false, hidd
     const bays = Math.max(1, Math.round(len / 3.4)), bw = len / bays, floors = Math.max(1, Math.floor(w.h / 3));
     const at = (u, y, out) => new THREE.Vector3(w.ax + tx * u + w.nx * out, y, w.az + tz * u + w.nz * out);
     for (let i = 0; i < bays; i++) {
-      // AC units: right of the window, on ~30 % of (bay, floor) — fewer on 钟楼小区 (already painted in its texture)
-      for (let f = 1; f < floors; f++) if (r() < (w.zl ? 0.12 : 0.3)) ac.push({ p: at((i + 0.88) * bw, w.g + f * 3 + 0.35 + r() * 0.3, 0.16), yaw });
+      // AC units: right of the window, on ~30 % of (bay, floor) — fewer on 钟楼小区; skip floor 1 on shopfront buildings so signs stay clean
+      for (let f = (w.shop ? 2 : 1); f < floors; f++) if (r() < (w.zl ? 0.12 : 0.3)) ac.push({ p: at((i + 0.88) * bw, w.g + f * 3 + 0.35 + r() * 0.3, 0.16), yaw });
       if (len > 5) {
         if (r() < 0.75) signs.push({ p: at((i + 0.5) * bw, w.g + 3.35, 0.07), yaw, sx: bw * (0.82 + r() * 0.14), c: SIGNS[Math.floor(r() * SIGNS.length)] });
         if (r() < 0.22) awn.push({ p: at((i + 0.5) * bw, w.g + 2.7, 0.45), yaw, sx: bw * 0.9, c: [0x3a6aa0, 0x9a3a34, 0x6a7a3a, 0xcfcac0][Math.floor(r() * 4)] });

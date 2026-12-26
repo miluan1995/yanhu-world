@@ -178,8 +178,92 @@ export async function buildLandmarks(scene, list, renderer, camera = null, heigh
       col.push(colRec(pts, L.y + t.baseH * sy));
     }
     if (L.kind === 'zhonglou' && useGLB) {
-      placeGLB(scene, L, 'zhonglou.glb', (root) => { scene.remove(t.group); L.glb = true; L.setNight = towerNight(scene, L, root); });
-      placeGLB(scene, L, 'zhonglou_plaza.glb');
+      L._drumNightU = { value: 0 };
+      const syncZlNight = () => {
+        if (!L._zlBaseNight) return;
+        const baseFn = L._zlBaseNight;
+        L.setNight = (n, k = 1) => {
+          baseFn(n, k);
+          if (L._drumNightU) L._drumNightU.value = n * k;
+        };
+      };
+      placeGLB(scene, L, 'zhonglou.glb', (root) => { scene.remove(t.group); L.glb = true; L.setNight = towerNight(scene, L, root); L._zlBaseNight = L.setNight; syncZlNight(); });
+      placeGLB(scene, L, 'zhonglou_plaza.glb', (pRoot) => {
+        if (_QLM.get('mapfix') === '0') return;
+        const patched = new Set();
+        pRoot.traverse((o) => {
+          if (!o.isMesh || !o.material || !/pz_grey_render/i.test(o.material.name || '')) return;
+          const m = o.material;
+          if (patched.has(m)) return;
+          patched.add(m);
+          const prev = m.onBeforeCompile;
+          m.onBeforeCompile = (sh, r) => {
+            prev && prev.call(m, sh, r);
+            sh.uniforms.uDrumNight = L._drumNightU;
+            sh.uniforms.uDrumGY = { value: L.y };
+            sh.vertexShader = sh.vertexShader
+              .replace('#include <common>', '#include <common>\nvarying vec3 vDrW;\nvarying vec3 vDrN;')
+              .replace('#include <project_vertex>', '#include <project_vertex>\nvDrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDrN = normalize(mat3(modelMatrix) * objectNormal);');
+            sh.fragmentShader = sh.fragmentShader
+              .replace('#include <common>', `#include <common>
+varying vec3 vDrW;
+varying vec3 vDrN;
+uniform float uDrumNight;
+uniform float uDrumGY;
+float drH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+              .replace('#include <map_fragment>', `#include <map_fragment>
+float drWinEmit = 0.0;
+{
+  float isWall = step(abs(vDrN.y), 0.45);
+  float hy = vDrW.y - uDrumGY;
+  if (isWall > 0.5 && hy >= 0.0) {
+    float uCoord = abs(vDrN.x) > abs(vDrN.z) ? vDrW.z : vDrW.x;
+    float fw = max(fwidth(uCoord), 0.01);
+    float fade = 1.0 - smoothstep(0.35, 1.1, fw);
+    vec3 stone = vec3(0.56, 0.53, 0.48) * (0.94 + 0.08 * sin(hy * 6.0));
+    if (hy < 4.2) {
+      if (hy < 0.45) {
+        diffuseColor.rgb = vec3(0.20, 0.19, 0.18);
+      } else if (hy < 3.25) {
+        float gx = fract(uCoord / 2.6);
+        float mull = 1.0 - smoothstep(0.03, 0.06, min(gx, 1.0 - gx));
+        vec3 glCol = mix(vec3(0.07, 0.09, 0.11), vec3(0.16, 0.19, 0.22), clamp((hy - 0.45) / 2.8, 0.0, 1.0));
+        diffuseColor.rgb = mix(glCol, vec3(0.24, 0.23, 0.21), mull * fade);
+        drWinEmit = (1.0 - mull * 0.85) * 0.85;
+      } else if (hy < 4.10) {
+        float trim = step(hy, 3.38) + step(4.02, hy);
+        diffuseColor.rgb = trim > 0.5 ? vec3(0.58, 0.46, 0.22) : vec3(0.14, 0.12, 0.11);
+      } else {
+        diffuseColor.rgb = stone * 1.05;
+      }
+    } else if (hy < 10.2) {
+      float fh = (hy - 4.2) / 3.0;
+      float fl = floor(fh);
+      float fy = fract(fh);
+      float bay = uCoord / 2.8;
+      float bi = floor(bay);
+      float fx = fract(bay);
+      float isPier = step(mod(bi, 3.0), 0.5) * (step(fx, 0.14) + step(0.86, fx));
+      float inGlass = smoothstep(0.24, 0.27, fy) * (1.0 - smoothstep(0.84, 0.87, fy)) * (1.0 - clamp(isPier, 0.0, 1.0));
+      float mull = (1.0 - smoothstep(0.03, 0.06, min(fx, 1.0 - fx))) * fade;
+      vec3 glCol = mix(vec3(0.09, 0.12, 0.15), vec3(0.22, 0.27, 0.32), clamp((fy - 0.25) / 0.6, 0.0, 1.0));
+      float h = drH(vec2(bi + 13.7, fl + 5.1));
+      glCol = mix(glCol, vec3(0.32, 0.28, 0.22), step(h, 0.26) * 0.40);
+      vec3 spand = stone * (fy < 0.26 ? 0.90 : 1.04);
+      diffuseColor.rgb = mix(spand, mix(glCol, vec3(0.26, 0.25, 0.24), mull), inGlass);
+      drWinEmit = inGlass * (1.0 - mull) * step(0.44, h) * (0.45 + 0.55 * fract(h * 7.1));
+    } else {
+      diffuseColor.rgb = stone * (hy > 10.6 ? 1.08 : 0.94);
+    }
+  }
+}`)
+              .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance += vec3(0.95, 0.72, 0.42) * drWinEmit * uDrumNight * 0.46;`);
+          };
+          appendShaderKey(m, 'zl-drum-fac-v1', THREE.Material);
+          m.needsUpdate = true;
+        });
+      });
       try { // collision for the plaza massing (tower-local footprints exported by the Blender script)
         const pz = await (await fetch(MODELS + 'zhonglou_plaza.json')).json();
         for (const b of pz.blocks) col.push(colRec(b.p.map(([x, z]) => toWorld(L, x, z)), L.y + b.h));

@@ -126,7 +126,7 @@ export function registerSigns(kit) {
 //   • signs — no GB 5768 sign is identifiable in the 解放路 photos → none placed (【待素材】).
 // ?m3jf=0 = off (before / after shots). Instance ids jf-m3:<item>:<n> (deterministic, data order).
 const JF = { a: 'way/483337320', b: ['way/804016834', 'way/376240225', 'way/483337316'], from: [-38, -903], to: [279, -80],
-  gaps: [[164, -399]], gap: 22, lampSp: 35, lampO: 11.0, lampGap: 15, sig: [-38, -903], sigBack: 18, lift: 0.06, walk: 0.15 };
+  gaps: [[164, -399]], gap: 28, lampSp: 35, lampO: 11.0, lampGap: 15, sig: [-38, -903], sigBack: 18, lift: 0.06, walk: 0.15 };
 function nearest(p, ways) {   // nearest point on a set of OSM ways → [d, qx, qz]
   let best = [1e9, 0, 0];
   for (const r of ways) for (let k = 0; k + 1 < r.p.length; k++) {
@@ -210,7 +210,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
     if (!placement) return true;
     const lu = placement.zoneAt?.(mx, mz);
     if (lu && DENY_Z.has(lu)) return false;
-    return !placement.nearJunction(mx, mz, 22) && !placement.inKeepout(mx, mz, 1.5) && !placement.inBuilding(mx, mz, 0.7);
+    return !placement.nearJunction(mx, mz, 26) && !placement.inKeepout(mx, mz, 1.5) && !placement.inBuilding(mx, mz, 0.7);
   };
 
   for (const r of roads) {
