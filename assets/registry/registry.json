@@ -17787,6 +17787,170 @@
       ],
       "next": "用户审片前后对比图通过后合入 main",
       "dims_source": "运城市解州关帝庙文物保护所官方数据 (guandimiao.com.cn)"
+    },
+    {
+      "id": "lm.shundi_shanmen",
+      "zh": "舜帝陵·山门",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/shundi-halls-pbr-pr97",
+      "commit": "97752974",
+      "flag": "默认开 (?sdlglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/shundi_shanmen.glb",
+          "functions": [
+            "lm_shundi_shanmen"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_shanmen_blender.py",
+          "functions": [
+            "build_shanmen"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/district.js",
+          "functions": [
+            "mountShundiHeroHalls"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵山门（含地下裙边埋深-0.8m+三券青砖门洞+6根朱红廊柱+二层五间楼阁+重檐歇山帝黄绿边琉璃顶+宫灯+舜帝陵匾额）",
+      "tris": {
+        "hi": 4092,
+        "lo": null,
+        "other": null
+      },
+      "draws": 9,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (plaque 1024x384)",
+          "bytes": 455680,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 26.1,
+        "W": 18.3,
+        "H": 15.54
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "app/src/district.js 舜帝陵轴线包络尺寸"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "97752974",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵山门"
+        }
+      ],
+      "next": "线上验收通过后合入 main",
+      "dims_source": "app/src/district.js 舜帝陵文献与【估】尺寸"
+    },
+    {
+      "id": "lm.shundi_zhengdian",
+      "zh": "舜帝陵·正殿",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/shundi-halls-pbr-pr97",
+      "commit": "97752974",
+      "flag": "默认开 (?sdlglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/shundi_zhengdian.glb",
+          "functions": [
+            "lm_shundi_zhengdian"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_zhengdian_blender.py",
+          "functions": [
+            "build_zhengdian"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/district.js",
+          "functions": [
+            "mountShundiHeroHalls"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵正殿（含地下裙边埋深-1.2m+2.2m T型节理青石须弥座+三出陛丹陛御路+22根朱红回廊柱+重檐歇山帝黄绿边琉璃顶+宫灯+舜帝正殿/德孝千秋匾额）",
+      "tris": {
+        "hi": 4862,
+        "lo": null,
+        "other": null
+      },
+      "draws": 11,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512 (plaque 1024x384)",
+          "bytes": 530692,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 28.72,
+        "W": 23.81,
+        "H": 18.8
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "app/src/district.js 舜帝陵轴线包络尺寸"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "97752974",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵正殿"
+        }
+      ],
+      "next": "线上验收通过后合入 main",
+      "dims_source": "app/src/district.js 舜帝陵文献与【估】尺寸"
     }
   ],
   "withdrawn": [
