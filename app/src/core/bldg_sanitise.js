@@ -99,6 +99,27 @@ export function isCivicOverridden(bid, enabled = CIVIC_FIX_ON) {
   return !!(enabled && bid && NANFENG_CIVIC_OVERRIDES[bid]);
 }
 
+// Upgrade blank concrete towers at core intersections into crisp curtain-wall / limestone commercial CBD towers
+export const CORE_COMMERCIAL_TOWERS = Object.freeze({
+  B03535: Object.freeze({ s: 7, shop: 1, color: '#d6dbe0', bay: 3.6, floor: 3.4, rf: 'f' }),
+  B03469: Object.freeze({ s: 12, shop: 1, color: '#dfd9ce', bay: 3.9, floor: 3.6, rf: 'f' }),
+  B03467: Object.freeze({ s: 7, shop: 1, color: '#d9d5ce', bay: 3.6, floor: 3.4, rf: 'f' }),
+  B03483: Object.freeze({ s: 12, shop: 1, color: '#e2ddd4', bay: 3.9, floor: 3.6, rf: 'f' }),
+  B03546: Object.freeze({ s: 7, shop: 1, color: '#d8dbe0', bay: 3.6, floor: 3.4, rf: 'f' }),
+  B04908: Object.freeze({ s: 12, shop: 1, color: '#e0dbd2', bay: 3.9, floor: 3.6, rf: 'f' }),
+});
+
+/** Pure evaluator promoting downtown core landmark towers & street-facing buildings to active shopfronts. */
+export function applyCoreCommercialUpgrade(fac, { bid = '', cx = 0, cz = 0, height = 0, nearCoreRoad = false, enabled = CIVIC_FIX_ON } = {}) {
+  if (!enabled || !fac) return fac;
+  const towerOv = bid && CORE_COMMERCIAL_TOWERS[bid];
+  if (towerOv) return { ...fac, ...towerOv };
+  if (nearCoreRoad && height >= 5.0 && fac.s <= 7 && cx >= -180 && cx <= 620 && cz >= -600 && cz <= 140) {
+    if (!fac.shop) return { ...fac, shop: 1 };
+  }
+  return fac;
+}
+
 /** Apply civic backdrop override when enabled (?civicfix=0 rolls back cleanly). */
 export function applyCivicOverride(bid, fac, rf, enabled = CIVIC_FIX_ON) {
   if (!enabled || !bid) return { fac, rf };

@@ -26,7 +26,7 @@ import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from '.
 import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
 import { createTerrainOracle } from './core/terrain_oracle.js';
 import { buildSurfaceTriIndex } from './core/surface_index.js';
-import { SLIVER_FIX_ON, CIVIC_FIX_ON, evaluateBuildingSliver, applyCivicOverride } from './core/bldg_sanitise.js';
+import { SLIVER_FIX_ON, CIVIC_FIX_ON, evaluateBuildingSliver, applyCivicOverride, applyCoreCommercialUpgrade } from './core/bldg_sanitise.js';
 import { SPOTS } from './core/spot_registry.js';
 import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
@@ -358,6 +358,29 @@ if (KIT_MODE === 'slice') { const segs = [];
 // (mesh.userData.bldg = {ids, start}; window.__bldgAt(mesh, faceIndex) → footprint id) and BLDG_DOOR keeps an entrance anchor per
 // building where the facade data has one (facades.json se = road-facing shop edges: midpoint at ground, outward normal)
 const BLDG_DOOR = new Map(); window.__bldgDoor = BLDG_DOOR; let kitSliceN = 0;
+const _roadsRaw = await fetchJSON('roads.json');
+const _coreRoadSegs = [];
+for (const r of _roadsRaw) {
+  if (!r?.p || r.p.length < 2) continue;
+  if (!/解放|红旗|盬街|鼓楼/.test(r.n || '') && !['primary', 'secondary', 'gujie'].includes(r.c)) continue;
+  for (let i = 1; i < r.p.length; i++) {
+    const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i];
+    if (Math.max(ax, bx) < -220 || Math.min(ax, bx) > 660 || Math.max(az, bz) < -640 || Math.min(az, bz) > 180) continue;
+    _coreRoadSegs.push([ax, az, bx, bz]);
+  }
+}
+const _isNearCoreRoad = (cx, cz, maxD = 32) => {
+  const m2 = maxD * maxD;
+  for (let i = 0; i < _coreRoadSegs.length; i++) {
+    const [ax, az, bx, bz] = _coreRoadSegs[i];
+    const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    let t = ((cx - ax) * dx + (cz - az) * dz) / L2;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const ex = ax + t * dx - cx, ez = az + t * dz - cz;
+    if (ex * ex + ez * ez <= m2) return true;
+  }
+  return false;
+};
 const _sliverStats = { enabled: SLIVER_FIX_ON, civicEnabled: CIVIC_FIX_ON, hidden: 0, capped: 0, civicOverridden: 0 };
 if (typeof window !== 'undefined') window.__yhSliverStats = _sliverStats;
 for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
@@ -385,6 +408,13 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   if (CIVIC_FIX_ON && b0.f !== 'zl13') {
     const ov = applyCivicOverride(BID, fac, rfOv, true);
     if (ov.fac !== fac) { fac = ov.fac; rfOv = ov.rf; _sliverStats.civicOverridden++; civicOverridden = true; }
+    else if (fac && b0.p?.length >= 3 && _spMain.get('mapfix') !== '0') {
+      let bcx = 0, bcz = 0;
+      for (const [qx, qz] of b0.p) { bcx += qx; bcz += qz; }
+      bcx /= b0.p.length; bcz /= b0.p.length;
+      const up = applyCoreCommercialUpgrade(fac, { bid: BID, cx: bcx, cz: bcz, height: b0.h, nearCoreRoad: _isNearCoreRoad(bcx, bcz, 32), enabled: true });
+      if (up !== fac) { fac = up; if (up.rf) rfOv = up.rf; }
+    }
   }
   const fBay = fac ? fac.bay : 3.4; let fFl = fac ? (fac.floor || Math.max(2.5, b0.h)) : 3;
   const shopB = R13 && fac && fac.shop && fac.s !== 6; let gH = shopB ? (GH[fac.s] || 4.2) : fFl;
@@ -456,7 +486,7 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
     if (!STH.has(b0.id)) {
       if (kitOn) kitWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, y0: b.y, h: b.h, bays, fl: fFl, gH: shopB && b.h > gH + 0.5 ? gH : 0,
         nF: Math.max(b.h / fFl - (fac.shop ? Math.max(4.3 - Math.max(fFl, 2.5), 0) / Math.max(fFl, 2.5) : 0), 1), seed: 0, st: fac.s, shop: fac.shop });
-      clutterWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13' });
+      clutterWalls.push({ id: BID, ax, az, bx, bz, nx: nxv, nz: nzv, g: b.y, h: b.h, zl: b.f === 'zl13', shop: !!shopB });
     }
   }
   const mk = (v, nn, uu) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); return g; };
@@ -535,7 +565,7 @@ for (const rec of lmCollide) {
     }
 }
 prog(0.85, '路面（OSM 路网）');
-const roads = await fetchJSON('roads.json');
+const roads = _roadsRaw;
 // city-plan-m1: ?plan=1 → the N0 ribbons take carriageway / walk width / walk side from the plan (plan_n0.json, compiled from
 // data/plan/ by tools/city/plan_freeze.py); r.w itself is kept (lift, furniture). Default off: no fetch, roads.json as before.
 if (new URLSearchParams(location.search).get('plan') !== '0') {   // a1b-defaults: plan on by default (user 12-08 11:28「合」); ?plan=0 off
@@ -584,7 +614,14 @@ const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
 if (placement) window.__yhPlacement = placement;
 const _WANT_SIGNS = _QPLAY.get('signs') !== '0';
 let _BUSSTOP = null, _STOREFRONTS = null, _HERO_BLDGS = null, _busStopIdx = null, _masterPlanPack = null;
-let coreTraffic = null, ambience = null, lotInfillDone = false;
+let coreTraffic = null, ambience = null, lotInfillDone = false, coreStreetscape = null, coreStreetStarted = false;
+const _initCoreStreetscape = () => {
+  if (coreStreetStarted || _QPLAY.get('cstreet') === '0') return;
+  coreStreetStarted = true;
+  import('./modules/core_streetscape.js').then((m) => m.initCoreStreetscape(scene, {
+    buildings: bdata.b, roads, hiddenIds: HIDDEN_BLDG_IDS, heightAt, groundAt: groundAtW, base: BASE, lighting,
+  })).then((cs) => { if (cs) coreStreetscape = cs; }).catch((e) => console.warn('core_streetscape', e));
+};
 const _initUrbanLotInfill = () => {
   if (lotInfillDone || _QPLAY.get('lotinfill') === '0') return;
   lotInfillDone = true;
@@ -709,6 +746,7 @@ const _initSlice4 = async () => {
   if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, camera, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
   _initCoreTraffic();
   _initUrbanLotInfill();
+  _initCoreStreetscape();
   if (typeof window !== 'undefined') window.__yhHydrated = true;
 };
 if (!_progressiveBoot) {
@@ -1540,7 +1578,7 @@ const _initInteractiveAgents = () => {
     }).catch(e => console.warn('mobility_npc init failed', e));
   }
 };
-if (!_progressiveBoot) { _initInteractiveAgents(); _initAmbience(); _initCoreTraffic(); _initUrbanLotInfill(); }
+if (!_progressiveBoot) { _initInteractiveAgents(); _initAmbience(); _initCoreTraffic(); _initUrbanLotInfill(); _initCoreStreetscape(); }
 let stradaDrive = null;
 let studio = null;
 if (_WANT_STUDIO) {
@@ -1668,6 +1706,7 @@ renderer.setAnimationLoop(() => {
   if (v10estates) v10estates.update(dt, window.__yhNight || 0);
   if (_VIADUCTS) _VIADUCTS.update(camera, window.__yhNight || 0);
   if (coreTraffic) coreTraffic.update(dt, { pos, night: window.__yhNight || 0 });
+  if (coreStreetscape) coreStreetscape.update(window.__yhNight || 0);
   if (ambience) ambience.update(dt, { x: pos.x, z: pos.z, y: pos.y, rain: weather.state?.rain || 0, storm: !!weather.state?.storm, night: window.__yhNight || 0, speed: driveFrameSpeed !== null ? Math.abs(driveFrameSpeed) : 0 });
   if (mobilityNpc) mobilityNpc.update(dt, { speed: driveFrameSpeed !== null ? driveFrameSpeed : (((fwd || side) && !(veh && veh.busy) && !bgradeMounted) ? speed : 0), run, mode, pos });
   player.position.copy(pos); player.rotation.y = heading;

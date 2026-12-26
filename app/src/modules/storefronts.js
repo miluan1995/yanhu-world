@@ -1,5 +1,6 @@
 // Amap real Yuncheng N0 storefront 3D signboards & junction posts + 9D Yuncheng 200 local shop sign styles
 import * as THREE from 'three';
+import { fetchJSONCached } from '../core/json_cache.js';
 
 const PALETTES = {
   food: { bg: '#9e1c20', border: '#e8c26a', fg: '#fff8e7' },
@@ -153,9 +154,8 @@ export async function init(scene, { base = './data/', heightAt, camera, lighting
 
   const byCorridor = {};
   try {
-    const rs = await fetch(`${base}yanhu_shop_signs_200.json`);
-    if (rs.ok) {
-      const sj = await rs.json();
+    const sj = await fetchJSONCached(`${base}yanhu_shop_signs_200.json`, { allowNull: true });
+    if (sj) {
       for (const s of sj.signs || []) {
         if (!byCorridor[s.street_type]) byCorridor[s.street_type] = [];
         byCorridor[s.street_type].push(s);
