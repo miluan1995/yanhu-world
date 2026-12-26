@@ -18379,6 +18379,170 @@
       ],
       "next": "线上验收通过后合入 main",
       "dims_source": "app/src/district.js 舜帝陵文献与【估】尺寸"
+    },
+    {
+      "id": "lm.shundi_sidehall",
+      "zh": "舜帝陵·皇城配殿复用模型",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/nanfeng-grade-shundi-full-passport-pr103",
+      "commit": "e35caead",
+      "flag": "默认开 (?sdlglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/shundi_sidehall.glb",
+          "functions": [
+            "lm_shundi_sidehall"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_sidehall_blender.py",
+          "functions": [
+            "build_sidehall"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/district.js",
+          "functions": [
+            "mountShundiHeroHalls"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵皇城配殿复用模型（用于过殿、享厅、戏台、卷棚、寝宫，统一帝黄绿边琉璃顶与朱红廊柱）",
+      "tris": {
+        "hi": 958,
+        "lo": null,
+        "other": null
+      },
+      "draws": 8,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512",
+          "bytes": 274244,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 16.8,
+        "W": 12.29,
+        "H": 10.11
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "app/src/district.js 舜帝陵皇城配殿包络尺寸"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "e35caead",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵皇城复用配殿"
+        }
+      ],
+      "next": "线上验收通过后合入 main",
+      "dims_source": "app/src/district.js 舜帝陵文献与【估】尺寸"
+    },
+    {
+      "id": "lm.shundi_corridor",
+      "zh": "舜帝陵·皇城东西廊房复用模型",
+      "category": "特色建筑",
+      "version": "v1",
+      "status": "live_main",
+      "branch": "feat/nanfeng-grade-shundi-full-passport-pr103",
+      "commit": "e35caead",
+      "flag": "默认开 (?sdlglb=0 回落程序化)",
+      "live_version": "v1",
+      "sources": [
+        {
+          "path": "app/public/models/landmarks/shundi_corridor.glb",
+          "functions": [
+            "lm_shundi_corridor"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_corridor_blender.py",
+          "functions": [
+            "build_corridor"
+          ]
+        },
+        {
+          "path": "tools/assets/build_shundi_textures.py",
+          "functions": [
+            "build_all"
+          ]
+        },
+        {
+          "path": "app/src/district.js",
+          "functions": [
+            "mountShundiHeroHalls"
+          ]
+        }
+      ],
+      "impl_note": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵皇城东西廊房复用模型（青砖台基+朱红回廊柱+帝黄绿边硬山琉璃长顶+宫灯）",
+      "tris": {
+        "hi": 1328,
+        "lo": null,
+        "other": null
+      },
+      "draws": 8,
+      "textures": [
+        {
+          "file": "embedded WebP PBR",
+          "slot": "baseColor/ORM/normal",
+          "size": "512x512",
+          "bytes": 282560,
+          "licence": "MIT own-generated"
+        }
+      ],
+      "lod_m": null,
+      "dims": {
+        "L": 7.8,
+        "W": 60.6,
+        "H": 7.89
+      },
+      "variants": null,
+      "lookdev": {
+        "shots": [],
+        "latest_run": null,
+        "image": null
+      },
+      "research": "—",
+      "report": "—",
+      "spec": [
+        "app/src/district.js 舜帝陵皇城东西廊房包络尺寸"
+      ],
+      "gaps": [],
+      "kit_status": "live_main",
+      "history": [
+        {
+          "v": "v1",
+          "date": "2026-12-26",
+          "commit": "e35caead",
+          "what": "自研 MIT Blender 5.3 物理过程 PBR 舜帝陵皇城东西廊房"
+        }
+      ],
+      "next": "线上验收通过后合入 main",
+      "dims_source": "app/src/district.js 舜帝陵文献与【估】尺寸"
     }
   ],
   "withdrawn": [

@@ -27,6 +27,7 @@ import { manifest as streetsManifest, hiddenIds as streetsHidden, init as street
 import { createTerrainOracle } from './core/terrain_oracle.js';
 import { buildSurfaceTriIndex } from './core/surface_index.js';
 import { SLIVER_FIX_ON, CIVIC_FIX_ON, evaluateBuildingSliver, applyCivicOverride, applyCoreCommercialUpgrade, isLandmarkClearHidden } from './core/bldg_sanitise.js';
+import { initPassport } from './modules/passport.js';
 import { SPOTS } from './core/spot_registry.js';
 import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
@@ -167,6 +168,27 @@ const _n0G4P = (_spEarly.get('g4n0') === '1' || _spEarly.get('g4') !== '0')
   ? import('./modules/ground4.js').then(async (mod) => ({ mod, tex: await mod.g4Tile(BASE, 'n0_g4.png').catch(() => null) })).catch(() => null)
   : Promise.resolve(null);
 const Hgrid = new Float32Array(await _terrainBufP);
+if (_spEarly.get('mapfix') !== '0') {
+  // Grade Nanfeng Plaza 124 m circular basin to flat 0.35 m so western 1.75 m DSM bump never clips plaza paving
+  const ncx = 568.3, ncz = -1432.5, targetY = 0.35;
+  for (let i = 0; i < T.nz; i++) {
+    const z = T.z0 + i * T.step;
+    if (Math.abs(z - ncz) > 96) continue;
+    for (let j = 0; j < T.nx; j++) {
+      const x = T.x0 + j * T.step;
+      const d = Math.hypot(x - ncx, z - ncz);
+      if (d >= 96) continue;
+      const k = i * T.nx + j;
+      if (d <= 68) {
+        Hgrid[k] = targetY;
+      } else {
+        const t = (d - 68) / 28;
+        const s = t * t * (3 - 2 * t);
+        Hgrid[k] = targetY * (1 - s) + Hgrid[k] * s;
+      }
+    }
+  }
+}
 // exact height of the rendered terrain triangles (cells split along b–c, same as the mesh index)
 const heightAt = (x, z) => {
   const fj = (x - T.x0) / T.step, fi = (z - T.z0) / T.step;
@@ -1060,7 +1082,7 @@ let shotCam = (() => { const sp = new URLSearchParams(location.search), q = sp.g
   const v = q.split(',').map(Number), L = landmarks.find(l => l.kind === 'zhonglou'), c = Math.cos(L.rot), s = Math.sin(L.rot);
   const w = (x, y, z) => new THREE.Vector3(L.x + x * c + z * s, L.y + y, L.z - x * s + z * c);
   document.body.classList.add('shot'); return { p: w(v[0], v[1], v[2]), t: w(v[3], v[4], v[5]), fov: v[6] || 60 }; })();
-if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #topbar,body.shot #panel,body.shot #tpmenu,body.shot #toast,body.shot #photoexit,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump,body.shot #yhMini,body.shot #yhMap,body.shot #stradaHud,body.shot #stradaTouch{display:none!important}'; document.head.appendChild(st); }
+if (shotCam) { const st = document.createElement('style'); st.textContent = 'body.shot #hud,body.shot #topbar,body.shot #panel,body.shot #tpmenu,body.shot #passdrawer,body.shot #toast,body.shot #photoexit,body.shot #help,body.shot #credit,body.shot #joy,body.shot #jump,body.shot #yhMini,body.shot #yhMap,body.shot #stradaHud,body.shot #stradaTouch{display:none!important}'; document.head.appendChild(st); }
 window.__frames = 0;
 // pass 2: probe-grid sky occlusion, baked once after the GLBs are in (?gi=0 off; ?gi=plaza → that grid only)
 // r8: off by default on the salt-lake strip (?sl=1): the probe grids cover only 钟楼广场 / 盬街 in the city, yet the bake
@@ -1169,13 +1191,31 @@ const SPOT_PLACES = [];
     };
     setTimeout(poll, 60);
   });
+  const passBtn = document.getElementById('passbtn'), passDrawer = document.getElementById('passdrawer');
+  let _passport = null;
+  if (_QPLAY.get('passport') !== '0' && passBtn && passDrawer) {
+    _passport = initPassport({
+      buttonEl: passBtn,
+      drawerEl: passDrawer,
+      onTeleport: (spotId) => goSpot(spotId),
+      showToast,
+    });
+    window.__yhPassportCheck = () => _passport?.checkPosition(pos.x, pos.z);
+    passBtn.addEventListener('click', () => {
+      const wasOpen = passDrawer.classList.contains('open');
+      panelEl?.classList.remove('open'); ctrlBtn?.classList.remove('on');
+      tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on');
+      if (wasOpen) _passport.close(); else _passport.open();
+    });
+    setTimeout(() => _passport?.checkPosition(pos.x, pos.z), 400);
+  }
   ctrlBtn?.addEventListener('click', () => {
     const open = panelEl.classList.toggle('open'); ctrlBtn.classList.toggle('on', open);
-    if (open) { tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on'); }
+    if (open) { tpMenu?.classList.remove('open'); tpBtn?.classList.remove('on'); _passport?.close(); }
   });
   tpBtn?.addEventListener('click', () => {
     const open = tpMenu.classList.toggle('open'); tpBtn.classList.toggle('on', open);
-    if (open) { panelEl?.classList.remove('open'); ctrlBtn?.classList.remove('on'); }
+    if (open) { panelEl?.classList.remove('open'); ctrlBtn?.classList.remove('on'); _passport?.close(); }
   });
   photoBtn?.addEventListener('click', () => togglePhoto(true));
   photoExit?.addEventListener('click', () => togglePhoto(false));
@@ -1805,7 +1845,7 @@ renderer.setAnimationLoop(() => {
   // HUD
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 0.5) { document.getElementById('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps'; fpsAcc = 0; fpsN = 0; }
-  placeT -= dt; if (placeT < 0) { placeT = 0.7; document.getElementById('place').textContent = nearPlace(pos) || nearestRoad(pos.x, pos.z) || '运城 · 盐湖区'; }
+  placeT -= dt; if (placeT < 0) { placeT = 0.7; document.getElementById('place').textContent = nearPlace(pos) || nearestRoad(pos.x, pos.z) || '运城 · 盐湖区'; window.__yhPassportCheck?.(); }
   clockT -= dt; if (clockT < 0) { clockT = 1; const h = d.getUTCHours(), mi = d.getUTCMinutes();
     document.getElementById('clock').textContent = '北京 ' + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
     document.getElementById('wx').textContent = weather.label(); }
