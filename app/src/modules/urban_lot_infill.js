@@ -16,6 +16,18 @@ export const DEFAULT_EXCLUDE_ZONES = [
   { id: 'temple', x: 782, z: 848, r: 130 },
 ];
 
+export const HERO_CORNER_PLAZAS = [
+  {
+    id: 'jiefang_hongqi_corner',
+    label: '解放路红旗街街角口袋广场',
+    x: 146.5,
+    z: -352.5,
+    yaw: -0.395,
+    w: 30,
+    d: 26,
+  },
+];
+
 const LOT_BOUNDS = { x0: -760, x1: 2150, z0: -1950, z1: 700 };
 const GRID_STEP = 22;
 const CELL_SIZE = 32;
@@ -204,6 +216,7 @@ export function selectUrbanLots({
       const cz = gz + (h2 - 0.5) * 10;
 
       if (hitExclude(excludeZones, cx, cz)) continue;
+      if (HERO_CORNER_PLAZAS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (hitHull(hulls, cx, cz)) continue;
 
       const bDist = nearestBuildingDist(bGrid, cx, cz);
@@ -416,12 +429,65 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   const turfMat = new THREE.MeshStandardMaterial({ color: 0x4f643a, roughness: 0.96, metalness: 0 });
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x7b5638, roughness: 0.85, metalness: 0 });
 
+  // Build curated hero corner pocket plazas (replaces bare dusty intersection corners)
+  const glowG = [];
+  let heroPlazas = 0;
+  for (const hp of HERO_CORNER_PLAZAS) {
+    // Sample max ground elevation across plaza corners so terrain never clips the granite slab rim
+    const cY = Math.cos(hp.yaw), sY = Math.sin(hp.yaw);
+    let maxH = sampleH(hp.x, hp.z);
+    for (const lx of [-hp.w * 0.5, 0, hp.w * 0.5]) {
+      for (const lz of [-hp.d * 0.5, 0, hp.d * 0.5]) {
+        const hy = sampleH(hp.x + lx * cY + lz * sY, hp.z - lx * sY + lz * cY);
+        if (Number.isFinite(hy) && hy > maxH) maxH = hy;
+      }
+    }
+    const py = maxH + 0.14;
+    const pl = { x: hp.x, z: hp.z, y: py, yaw: hp.yaw };
+    // Double-tier granite plaza slab (0.98 m buried skirt against terrain slope)
+    addBox(stoneG, hp.w, 0.98, hp.d, 0, -0.43, 0, pl);
+    // Darker accent perimeter paving band (slightly raised 15 mm for crisp border)
+    addBox(asphaltG, hp.w - 2.2, 0.04, 0.55, 0, 0.075, -hp.d * 0.5 + 1.4, pl);
+    addBox(asphaltG, hp.w - 2.2, 0.04, 0.55, 0, 0.075, hp.d * 0.5 - 1.4, pl);
+    addBox(asphaltG, 0.55, 0.04, hp.d - 2.2, -hp.w * 0.5 + 1.4, 0.075, 0, pl);
+    addBox(asphaltG, 0.55, 0.04, hp.d - 2.2, hp.w * 0.5 - 1.4, 0.075, 0, pl);
+    // Central raised granite planter with seating ledge, lush turf, clipped hedges & 3 shade trees
+    addBox(stoneG, 10.6, 0.48, 8.6, 0, 0.24, 0, pl);
+    addBox(turfG, 9.6, 0.44, 7.6, 0, 0.24, 0, pl);
+    addBox(turfG, 8.4, 0.62, 0.72, 0, 0.64, -2.9, pl);
+    addBox(turfG, 8.4, 0.62, 0.72, 0, 0.64, 2.9, pl);
+    addBox(turfG, 0.72, 0.62, 5.1, -3.85, 0.64, 0, pl);
+    addBox(turfG, 0.72, 0.62, 5.1, 3.85, 0.64, 0, pl);
+    for (const [tx, tz, sc] of [[-2.4, -0.4, 1.15], [2.4, 0.5, 1.05], [0.0, -1.2, 0.92]]) {
+      const [wx, wy, wz] = worldPt(pl, tx, tz);
+      treePts.push([wx, wy + 0.42, wz, sc]);
+    }
+    // Four wood-and-granite benches facing the planter
+    for (const [bx, bz] of [[-6.8, -1.8], [6.8, 1.8], [-2.5, 6.2], [2.5, -6.2]]) {
+      addBox(woodG, 2.2, 0.08, 0.55, bx, 0.50, bz, pl);
+      addBox(stoneG, 0.18, 0.46, 0.50, bx - 0.8, 0.23, bz, pl);
+      addBox(stoneG, 0.18, 0.46, 0.50, bx + 0.8, 0.23, bz, pl);
+    }
+    // Four stone lawn lamp bollards at plaza corners (emissive caps, 0 dynamic lights)
+    for (const lx of [-hp.w * 0.5 + 2.2, hp.w * 0.5 - 2.2]) {
+      for (const lz of [-hp.d * 0.5 + 2.2, hp.d * 0.5 - 2.2]) {
+        addBox(stoneG, 0.36, 0.85, 0.36, lx, 0.46, lz, pl);
+        addBox(glowG, 0.28, 0.24, 0.28, lx, 1.00, lz, pl);
+        addBox(stoneG, 0.40, 0.08, 0.40, lx, 1.16, lz, pl);
+      }
+    }
+    heroPlazas++;
+  }
+
   addMerged(asphaltG, asphaltMat, false, 1, 'urban_lots_asphalt');
   addMerged(stoneG, stoneMat, true, 1, 'urban_lots_stone');
   addMerged(wallG, wallMat, true, 1, 'urban_lots_walls');
   addMerged(paintG, paintMat, false, 2, 'urban_lots_paint');
   addMerged(turfG, turfMat, false, 1, 'urban_lots_turf');
   addMerged(woodG, woodMat, true, 1, 'urban_lots_wood');
+  if (glowG.length) {
+    addMerged(glowG, new THREE.MeshStandardMaterial({ color: 0xffefd2, emissive: 0xffc878, emissiveIntensity: 0.45, roughness: 0.3 }), false, 2, 'urban_lots_bollard_glow');
+  }
   if (carBodyG.length) {
     addMerged(carBodyG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.42 }), true, 2, 'urban_lots_cars_body');
     addMerged(carTrimG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.18 }), false, 2, 'urban_lots_cars_trim');
@@ -434,7 +500,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
 
   scene.add(root);
   lighting?.register?.(root);
-  const stats = { count: lots.length, byType, trees: treePts.length, parkedCars };
+  const stats = { count: lots.length, byType, trees: treePts.length, parkedCars, heroPlazas };
   if (typeof window !== 'undefined') window.__urbanLotInfill = stats;
   return stats;
 }
