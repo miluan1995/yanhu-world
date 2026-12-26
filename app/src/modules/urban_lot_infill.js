@@ -17,7 +17,7 @@ export const DEFAULT_EXCLUDE_ZONES = [
 ];
 
 const LOT_BOUNDS = { x0: -760, x1: 2150, z0: -1950, z1: 700 };
-const GRID_STEP = 28;
+const GRID_STEP = 22;
 const CELL_SIZE = 32;
 const CLEAR_PAD = 4.5;
 
@@ -183,9 +183,9 @@ export function selectUrbanLots({
   excludeZones = DEFAULT_EXCLUDE_ZONES,
   v10Hulls = [],
   bounds = LOT_BOUNDS,
-  maxLots = 220,
+  maxLots = 340,
   minBldgDist = 5.5,
-  maxBldgDist = 52,
+  maxBldgDist = 72,
   gridStep = GRID_STEP,
 } = {}) {
   const { bGrid, rGrid } = buildSpatialIndex(buildings, roads);
@@ -233,10 +233,12 @@ export function selectUrbanLots({
       }
       if (blocked || (yMax - yMin) > 0.85) continue;
 
-      // Prioritize lots closer to the central urban spine (Zhonglou / Gulou / Hongqi / Nanfeng)
+      // Prioritize lots closer to the central urban spine & core intersections
       const prio = Math.min(
         Math.hypot(cx - 0, cz - 0),
         Math.hypot(cx - 320, cz + 68),
+        Math.hypot(cx - 162, cz + 391),
+        Math.hypot(cx + 47, cz + 909),
         Math.hypot(cx - 545, cz + 556),
         Math.hypot(cx - 650, cz + 1425)
       );
@@ -278,8 +280,40 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   if (!lots.length) return null;
 
   const asphaltG = [], stoneG = [], wallG = [], paintG = [], turfG = [], woodG = [];
+  const carBodyG = [], carTrimG = [];
+  const CAR_PAL = [0xebedf0, 0x9aa2ab, 0x25282c, 0x264166, 0x872824, 0xb8ad9a];
   const treePts = [];
   const byType = { A: 0, B: 0, C: 0 };
+  let parkedCars = 0;
+
+  const addCar = (lx, lz, lot, colHex) => {
+    const pushColBox = (bucket, w, h, d, ox, oy, oz, hex) => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      const m = new THREE.Matrix4().compose(
+        new THREE.Vector3(
+          lot.x + (lx + ox) * Math.cos(lot.yaw) + (lz + oz) * Math.sin(lot.yaw),
+          lot.y + oy,
+          lot.z - (lx + ox) * Math.sin(lot.yaw) + (lz + oz) * Math.cos(lot.yaw)
+        ),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), lot.yaw),
+        new THREE.Vector3(1, 1, 1)
+      );
+      g.applyMatrix4(m);
+      const col = new THREE.Color(hex);
+      const n = g.attributes.position.count;
+      const arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+      bucket.push(g);
+    };
+    pushColBox(carBodyG, 1.76, 0.56, 4.15, 0, 0.56, 0, colHex);
+    pushColBox(carBodyG, 1.52, 0.44, 2.05, 0, 1.04, -0.25, colHex);
+    pushColBox(carTrimG, 1.55, 0.34, 1.92, 0, 1.02, -0.25, 0x262f38);
+    for (const wx of [-0.82, 0.82]) for (const wz of [-1.25, 1.25]) {
+      pushColBox(carTrimG, 0.24, 0.52, 0.52, wx, 0.28, wz, 0x1b1d20);
+    }
+    parkedCars++;
+  };
 
   for (const lot of lots) {
     byType[lot.type]++;
@@ -294,6 +328,13 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
       }
       for (let bx = -3.75; bx <= 3.75; bx += 2.5) {
         addBox(stoneG, 1.5, 0.12, 0.16, bx, 0.10, -4.5, lot);
+      }
+      // Deterministically park 2–3 compact sedans inside the bays
+      const carSlots = [-3.75, -1.25, 1.25, 3.75];
+      for (let ci = 0; ci < carSlots.length; ci++) {
+        if (((lot.seed + ci * 13) % 5) < 3) {
+          addCar(carSlots[ci], -2.35, lot, CAR_PAL[(lot.seed + ci * 7) % CAR_PAL.length]);
+        }
       }
       addBox(wallG, 15.2, 2.25, 0.28, 0, 0.625, -5.5, lot);
       addBox(stoneG, 15.4, 0.14, 0.42, 0, 1.82, -5.5, lot);
@@ -381,6 +422,10 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   addMerged(paintG, paintMat, false, 2, 'urban_lots_paint');
   addMerged(turfG, turfMat, false, 1, 'urban_lots_turf');
   addMerged(woodG, woodMat, true, 1, 'urban_lots_wood');
+  if (carBodyG.length) {
+    addMerged(carBodyG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.42 }), true, 2, 'urban_lots_cars_body');
+    addMerged(carTrimG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.18 }), false, 2, 'urban_lots_cars_trim');
+  }
 
   if (treePts.length) {
     const tGrp = createClusteredTreeGroup(treePts, { name: 'urban_lot_trees', seed: 733, noAO: false, receiveShadow: true });
@@ -389,7 +434,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
 
   scene.add(root);
   lighting?.register?.(root);
-  const stats = { count: lots.length, byType, trees: treePts.length };
+  const stats = { count: lots.length, byType, trees: treePts.length, parkedCars };
   if (typeof window !== 'undefined') window.__urbanLotInfill = stats;
   return stats;
 }
