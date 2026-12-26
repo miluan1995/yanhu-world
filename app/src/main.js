@@ -26,7 +26,7 @@ import { mergeStatic, diag, distanceRules, gtaoDistance, shadowProxies } from '.
 import { manifest as streetsManifest, hiddenIds as streetsHidden, init as streetsInit } from './streets.js';   // street pipeline blocks (?streets=1)
 import { createTerrainOracle } from './core/terrain_oracle.js';
 import { buildSurfaceTriIndex } from './core/surface_index.js';
-import { SLIVER_FIX_ON, CIVIC_FIX_ON, evaluateBuildingSliver, applyCivicOverride, applyCoreCommercialUpgrade } from './core/bldg_sanitise.js';
+import { SLIVER_FIX_ON, CIVIC_FIX_ON, evaluateBuildingSliver, applyCivicOverride, applyCoreCommercialUpgrade, isLandmarkClearHidden } from './core/bldg_sanitise.js';
 import { SPOTS } from './core/spot_registry.js';
 import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
@@ -402,6 +402,10 @@ for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
     bIdx++; continue;
   }
   const BID = b0.id || ('N' + String(bI).padStart(5, '0'));   // stable building id (22 hand-placed boxes have no footprint id → index id)
+  if (isLandmarkClearHidden(BID, CIVIC_FIX_ON && _spMain.get('mapfix') !== '0')) {
+    HIDDEN_BLDG_IDS.add(BID);
+    bIdx++; continue;
+  }
   let fac = b0.fac || (FAC && b0.f !== 'zl13' ? facadeFor(FAC, 'city', bI, bdata.b.length) : null);
   let rfOv = FB.rf[bI];
   let civicOverridden = false;

@@ -107,10 +107,10 @@ export const SPOTS = {
   },
   nanfeng: {
     name: '南风广场主雕塑',
-    desc: '城市中心地标 · 凤凰主题广场',
-    wx: 652.3, wz: -1413.4, yaw: 0.34,
+    desc: '城市中心地标 · 凤凰主题大广场',
+    wx: 568.3, wz: -1384.5, yaw: 0.0,
     needSl: false,
-    heroTarget: { x: 643.6, z: -1437.9, maxDist: 35 },
+    heroTarget: { x: 568.3, z: -1432.5, maxDist: 55 },
   },
   northstation: {
     name: '运城北站（大西高铁）',

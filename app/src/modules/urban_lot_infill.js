@@ -10,7 +10,7 @@ import { pointInPoly2D } from '../core/v10_hull.js';
 export const DEFAULT_EXCLUDE_ZONES = [
   { id: 'zhonglou', x: 0, z: 0, r: 105 },
   { id: 'gulou', x: 320, z: -68, r: 62 },
-  { id: 'nanfeng', x: 650, z: -1425, r: 155 },
+  { id: 'nanfeng', x: 568, z: -1432, r: 155 },
   { id: 'station', x: -545, z: -1260, r: 125 },
   { id: 'peoplespark', x: -669, z: -302, r: 85 },
   { id: 'temple', x: 782, z: 848, r: 130 },
