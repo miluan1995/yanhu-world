@@ -294,7 +294,7 @@ export class FurnKit {
             const im = new THREE.InstancedMesh(geo, this.mats[mk], ts.length);
             ts.forEach(([x, y, z, yaw, sz], i) => { q.setFromAxisAngle(Yax, yaw); M.compose(p.set(x - cx, y - cy, z - cz), q, s.set(1, 1, sz)); im.setMatrixAt(i, M); });
             im.userData.ids = ts.map(t => t[5]); im.computeBoundingSphere(); im.castShadow = this.shadows; im.receiveShadow = true;
-            if (id.startsWith('acUnit3D') || id.startsWith('burglarCage')) im.userData.noAO = true;
+            if (/^(acUnit3D|burglarCage|cobra|rail|fence|bollard|sign|signal|utilityPole|wallLamp|treeGrate|binPair)/.test(id)) im.userData.noAO = true;
             g.add(im);
             this.stats.draws++; this.stats.tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * ts.length; }
           return g; };

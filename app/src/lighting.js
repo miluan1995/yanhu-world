@@ -405,8 +405,15 @@ export class Lighting {
       if (quality !== 'low') {
         const ao = this.gtao = new GTAOPass(scene, camera, size.x, size.y);
         const gtaoFix = QS.get('gtaofix') !== '0';
-        ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 12 });
-        ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
+        const aoScale = gtaoFix ? Math.max(0.25, Math.min(1, +(QS.get('aoscale') ?? 0.5))) : 1;
+        if (aoScale < 0.999) {
+          const origSetSize = ao.setSize.bind(ao);
+          ao.setSize = (w, h) => origSetSize(Math.max(1, Math.round(w * aoScale)), Math.max(1, Math.round(h * aoScale)));
+          ao.setSize(size.x, size.y);
+        }
+        const halfAo = aoScale < 0.75;
+        ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: halfAo ? 8 : 12 });
+        ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: halfAo ? 4 : 6, rings: 2, samples: halfAo ? 6 : 8 });
         if (gtaoFix) {
           const origRenderOverride = ao._renderOverride.bind(ao);
           ao._renderOverride = function (rnd, overrideMat, renderTarget, clearColor, clearAlpha) {

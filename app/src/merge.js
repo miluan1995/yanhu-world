@@ -151,6 +151,7 @@ export function gtaoDistance(ao, camera) {
   const D = aoDistParam(Q); if (!ao || !(D > 0) || Q.get('perfd') === '0') return;
   const useCache = Q.get('aocache') !== '0';
   const gtaoFix = Q.get('gtaofix') !== '0';
+  const effD = (gtaoFix && Q.get('aodist') === null && Q.get('aod') === null) ? Math.min(D, 200) : D;
   const prev = ao._overrideVisibility.bind(ao), sp = new THREE.Sphere(), cp = new THREE.Vector3();
   let cacheTick = 0, lastChildCount = -1, aoGeoMeshes = [], cullMeshes = [];
   const rebuildLists = (sc) => {
@@ -175,7 +176,7 @@ export function gtaoDistance(ao, camera) {
       this.scene.traverse(o => { if (o.visible && o.isMesh && o.userData.aoGeo && (keepFar || !o.userData.aoKeep)) { sw.push([o, o.geometry]); o.geometry = o.userData.aoGeo; } });
       this.scene.traverse(o => { if (!o.visible || !(o.isMesh) || (keepFar && o.userData.aoKeep)) return; const g = o.geometry;
         if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere); }
-        sp.applyMatrix4(o.matrixWorld); if (cp.distanceTo(sp.center) - sp.radius > D) { o.visible = false; cache.push(o); } });
+        sp.applyMatrix4(o.matrixWorld); if (cp.distanceTo(sp.center) - sp.radius > effD) { o.visible = false; cache.push(o); } });
       return;
     }
     if (this.scene.children.length !== lastChildCount || (cacheTick++ % 30) === 0) rebuildLists(this.scene);
@@ -191,7 +192,7 @@ export function gtaoDistance(ao, camera) {
       if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); }
       else { if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere); }
       sp.applyMatrix4(o.matrixWorld);
-      if (cp.distanceTo(sp.center) - sp.radius > D) { o.visible = false; cache.push(o); }
+      if (cp.distanceTo(sp.center) - sp.radius > effD) { o.visible = false; cache.push(o); }
     }
   };
   const rest = ao._restoreVisibility.bind(ao);
