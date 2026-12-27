@@ -110,6 +110,10 @@ export const COMMUNITY_GREENBELT_PARKS = [
   { id: 'east_midrise_park', label: '城东住宅区街心绿地', kind: 'park', x: 1200, z: -458, yaw: -0.395, w: 40, d: 28 },
 ];
 
+export const SEAM_POCKET_PARKS = [
+  { id: 'ne_foreground_pocket_park', label: '城东北街角口袋绿地', kind: 'park', x: 1518, z: -2296, yaw: -0.395, w: 38, d: 26 },
+];
+
 const LOT_BOUNDS = { x0: -810, x1: 2450, z0: -2280, z1: 1680 };
 const GRID_STEP = 22;
 const CELL_SIZE = 32;
@@ -304,6 +308,7 @@ export function selectUrbanLots({
       if (LANDMARK_GREEN_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (HERITAGE_FORECOURTS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (COMMUNITY_GREENBELT_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
+      if (SEAM_POCKET_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (hitHull(hulls, cx, cz)) continue;
 
       const bDist = nearestBuildingDist(bGrid, cx, cz);
@@ -546,7 +551,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   // Build curated hero corner pocket plazas (replaces bare dusty intersection corners)
   const glowG = [];
   let heroPlazas = 0;
-  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS, ...LANDMARK_GREEN_PARKS, ...HERITAGE_FORECOURTS, ...COMMUNITY_GREENBELT_PARKS]) {
+  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS, ...LANDMARK_GREEN_PARKS, ...HERITAGE_FORECOURTS, ...COMMUNITY_GREENBELT_PARKS, ...SEAM_POCKET_PARKS]) {
     // Sample min/max ground elevation across plaza corners so terrain never clips or leaves gaps under the retaining plinth
     let minH, maxH, py, slabH;
     if (Number.isFinite(hp.fixedY)) {
@@ -699,7 +704,8 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
       NANFENG_POCKET_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
       LANDMARK_GREEN_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
       HERITAGE_FORECOURTS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
-      COMMUNITY_GREENBELT_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65);
+      COMMUNITY_GREENBELT_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
+      SEAM_POCKET_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65);
 
     for (let step = 0; step < totalB && courtyardAdded < totalCap; step++) {
       const bi = (step * stride) % totalB;
@@ -761,7 +767,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   }
 
   if (treePts.length) {
-    const tGrp = createClusteredTreeGroup(treePts, { name: 'urban_lot_trees', seed: 733, noAO: false, receiveShadow: true });
+    const tGrp = createClusteredTreeGroup(treePts, { name: 'urban_lot_trees', seed: 733, noAO: true, receiveShadow: true });
     if (tGrp) root.add(tGrp);
   }
 

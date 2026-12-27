@@ -137,12 +137,17 @@ async function build(scene, { camera, base, mats, renderer = null }) {
   if (Q.get('cseam') !== '0') { const dt = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'tex/plastered_wall_02_Diffuse.webp');
     dt.wrapS = dt.wrapT = THREE.RepeatWrapping; dt.colorSpace = THREE.SRGBColorSpace; dt.anisotropy = 8;
     const swPlainFrag = MAP_FIX
-      ? ' float swP = smoothstep(-3200.0, -4500.0, vGdW.x) * smoothstep(1100.0, 2400.0, vGdW.z); if (swP > 0.001) { float l0 = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); float isW = smoothstep(0.025, 0.075, diffuseColor.b - max(diffuseColor.r, diffuseColor.g)); float isR = 1.0 - smoothstep(0.085, 0.155, l0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.112, 0.120, 0.100) * (0.85 + 0.30 * d.r), swP * (1.0 - isW) * (1.0 - isR) * 0.94); }'
+      ? ' float swP = smoothstep(-3200.0, -4500.0, vGdW.x) * smoothstep(1100.0, 2400.0, vGdW.z); if (swP > 0.001) { float l0 = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); float isW = smoothstep(0.025, 0.075, diffuseColor.b - max(diffuseColor.r, diffuseColor.g)); float isR = 1.0 - smoothstep(0.085, 0.155, l0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.104, 0.106, 0.086) * (0.85 + 0.30 * d.r), swP * (1.0 - isW) * (1.0 - isR) * 0.94); }'
       : '';
     gDetail = (sh) => { sh.uniforms.gDetailMap = { value: dt };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGdW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW; uniform sampler2D gDetailMap;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 d = texture2D(gDetailMap, vGdW.xz / 3.0).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75);' + swPlainFrag + ' }'); }; }
+      let fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGdW; uniform sampler2D gDetailMap;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 d = texture2D(gDetailMap, vGdW.xz / 3.0).rgb; diffuseColor.rgb *= mix(vec3(1.0), d / 0.62, 0.75);' + swPlainFrag + ' }');
+      if (MAP_FIX) {
+        fs = fs.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0, smoothstep(-3200.0, -4500.0, vGdW.x) * smoothstep(1100.0, 2400.0, vGdW.z));')
+          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float swS = smoothstep(-3200.0, -4500.0, vGdW.x) * smoothstep(1100.0, 2400.0, vGdW.z); if (swS > 0.001) { float sk = mix(1.0, 0.25, swS); reflectedLight.directSpecular *= sk; reflectedLight.indirectSpecular *= sk; } }');
+      }
+      sh.fragmentShader = fs; }; }
   const D0 = +(Q.get('citylod0') || (MAP_FIX ? 1150 : 900)), D1 = +(Q.get('citylod1') || 3000);
   // city-5: LOD1 ring 2.4 km for a camera near the ground (< 120 m up; beyond that the haze + the north world hide it), 3 km
   // from the air (first-load street 4.9 → ≤ 4.5 MB); far-tile rules: a LOD0 tile's walls / roofs / trees stop casting beyond
