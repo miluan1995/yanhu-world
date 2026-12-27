@@ -2,6 +2,8 @@
 // Uses exact roads.json polyline pairing so medians, guardrails, lamps & bus bays sit dead-center on actual carriageways.
 //   S01 (PR #121 / #122): 人民南路全段 — 香槟金中央护栏 / 立体绿篱中央隔离带 / 深炭灰上扬 Y 字双臂 LED 灯 / 4 处砖红公交港湾 / 法桐林荫道 / 南风广场绿篱阻车桩
 //   S02 (PR #122):       解放路全段 — 鼓楼南金护栏 / 红旗—河东东侧补种大树 / 河东以北与解放北路立体绿篱 / 银白金顶上扬 Y 字双臂路灯 / 全段高大行道树
+//   S03 (PR #123):       河东东街全段 — 核心段香槟金护栏+红灯笼灯杆+花岗岩矮绿篱+砖红非机动带+石球阻车桩 / 东段立体绿篱+银白 Y 字灯+法桐拱形林荫
+//   S04 (PR #123):       红旗东街全段 — 香槟金护栏(黄底座)+绿框白护栏与方正绿篱+高家垣风红拱蓝梁过街天桥+高大法桐/国槐林荫
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createClusteredTreeGroup } from './vegetation.js';
@@ -27,7 +29,7 @@ export const RENMIN_CORRIDOR_SPEC = {
     { x: 615, z: -1716, r: 28 },   // 禹都东街口
   ],
   busBays: [
-    { wayId: 'way/1179993477', targetX: 1126, targetZ: -480, lat: 12.6, side: 1 },
+    { wayId: 'way/1179993477', targetX: 1126, targetZ: -480, lat: 12.6, side: -1 },
     { wayId: 'way/483894509', targetX: 922, targetZ: -965, lat: 3.1, side: 1 },
     { wayId: 'way/483894509', targetX: 762, targetZ: -1355, lat: 3.1, side: 1 },
     { wayId: 'way/483894483', targetX: 525, targetZ: -1940, lat: 5.5, side: -1 },
@@ -62,6 +64,56 @@ export const JIEFANG_CORRIDOR_SPEC = {
     { x: -335, z: -1633, r: 28 },  // 北段路口
   ],
 };
+
+export const HEDONG_CORRIDOR_SPEC = {
+  id: 'S03_hedong_east_st',
+  name: '河东东街',
+  wayA: 'way/483894486',
+  wayB: 'way/483897908',
+  junctionCuts: [
+    { x: -33, z: -905, r: 30 },    // 解放路口
+    { x: 817, z: -1201, r: 34 },   // 人民南路/南风广场口
+    { x: 1360, z: -1440, r: 32 },  // 中银南路口
+    { x: 2022, z: -1690, r: 30 },  // 槐东路口
+  ],
+  redLaneZones: [
+    { x: 745, z: -1202 },
+    { x: 882, z: -1255 },
+    { x: 1298, z: -1412 },
+  ],
+};
+
+export const HONGQI_CORRIDOR_SPEC = {
+  id: 'S04_hongqi_east_st',
+  name: '红旗东街',
+  westWayId: 'way/376237286',
+  dualWayA: 'way/376240224',
+  dualWayB: 'way/357208501',
+  junctionCuts: [
+    { x: 162, z: -395, r: 30 },    // 解放路口
+    { x: 445, z: -510, r: 22 },    // 辅街口
+    { x: 1011, z: -748, r: 32 },   // 人民南路口
+    { x: 1598, z: -985, r: 32 },   // 中银南路口
+    { x: 2193, z: -1241, r: 30 },  // 槐东路口
+  ],
+  overpassTarget: { x: 1265, z: -852 },
+};
+
+/** 3-point weighted smoothing keeping run endpoints anchored (eliminates paired-polyline kink steps). */
+export function smoothRun(pts, iters = 2) {
+  if (!Array.isArray(pts) || pts.length < 3) return pts || [];
+  let cur = pts.map((p) => p.slice());
+  for (let it = 0; it < iters; it++) {
+    const nxt = cur.map((p) => p.slice());
+    for (let i = 1; i < cur.length - 1; i++) {
+      nxt[i][0] = cur[i - 1][0] * 0.25 + cur[i][0] * 0.5 + cur[i + 1][0] * 0.25;
+      nxt[i][1] = cur[i - 1][1] * 0.25 + cur[i][1] * 0.5 + cur[i + 1][1] * 0.25;
+      if (cur[i].length > 2) nxt[i][2] = cur[i - 1][2] * 0.25 + cur[i][2] * 0.5 + cur[i + 1][2] * 0.25;
+    }
+    cur = nxt;
+  }
+  return cur;
+}
 
 export function resamplePolyline(pts, step = 2) {
   if (!Array.isArray(pts) || pts.length < 2) return [];
@@ -223,6 +275,59 @@ function addYDoubleLamp(poleBucket, glowBucket, capBucket, px, py, pz, ux, uz, y
   }
 }
 
+function addRedLanternPole(poleBucket, lanternBucket, px, py, pz, ux, uz, yaw) {
+  const rx = -uz, rz = ux;
+  addSegmentCyl(poleBucket, px, py, pz, px, py + 7.2, pz, 0.085, 0.135, 8);
+  addSegmentCyl(poleBucket, px, py, pz, px, py + 0.35, pz, 0.18, 0.21, 8);
+  for (const s of [-1, 1]) {
+    const lx = px + rx * s * 0.72, lz = pz + rz * s * 0.72;
+    addSegmentCyl(poleBucket, px, py + 5.85, pz, lx, py + 5.85, lz, 0.035, 0.04, 6);
+    // Chinese festive red lantern hanging on arterial pole (matches Hedong East St photos)
+    const lg = new THREE.SphereGeometry(0.28, 8, 6);
+    lg.scale(1.0, 1.32, 1.0);
+    lg.translate(lx, py + 5.38, lz);
+    lanternBucket.push(lg);
+    addOrientedBox(poleBucket, 0.16, 0.06, 0.16, lx, py + 5.74, lz, yaw);
+    addOrientedBox(poleBucket, 0.12, 0.05, 0.12, lx, py + 5.01, lz, yaw);
+  }
+}
+
+function addPedOverpass(beamBucket, archBucket, glassBucket, cx, cy, cz, ux, uz, yaw) {
+  const rx = -uz, rz = ux;
+  const span = 27.0, deckY = cy + 5.85;
+  // Blue-grey box-girder main deck + vertical side piers clear of carriageway
+  addOrientedBox(beamBucket, span, 0.72, 3.6, cx, deckY, cz, yaw);
+  addOrientedBox(beamBucket, span + 0.6, 0.18, 4.0, cx, deckY + 0.38, cz, yaw);
+  for (const s of [-1, 1]) {
+    const px = cx + rx * s * 12.6, pz = cz + rz * s * 12.6;
+    addOrientedBox(beamBucket, 1.1, 5.9, 2.4, px, cy + 2.95, pz, yaw);
+    // Side glass/parapet deck rails along bridge
+    addOrientedBox(glassBucket, span, 1.15, 0.12, cx + ux * s * 1.65, deckY + 0.96, cz + uz * s * 1.65, yaw);
+    // Side stairs descending outward parallel to street
+    const stStartX = px + rx * s * 1.25, stStartZ = pz + rz * s * 1.25;
+    for (let k = 0; k < 6; k++) {
+      const f = k / 5;
+      const sx = stStartX + ux * (k * 1.65);
+      const sz = stStartZ + uz * (k * 1.65);
+      const sy = deckY * (1 - f) + cy * f;
+      addOrientedBox(beamBucket, 2.1, 0.32, 1.75, sx, sy, sz, yaw);
+    }
+    // Red steel twin arch ribs spanning across the street (Gaojiayuan bridge style)
+    const archSegs = 12;
+    for (let k = 0; k < archSegs; k++) {
+      const t0 = k / archSegs, t1 = (k + 1) / archSegs;
+      const l0 = (t0 - 0.5) * span, l1 = (t1 - 0.5) * span;
+      const h0 = deckY + 0.3 + Math.sin(t0 * Math.PI) * 3.85;
+      const h1 = deckY + 0.3 + Math.sin(t1 * Math.PI) * 3.85;
+      const ox = ux * s * 1.68, oz = uz * s * 1.68;
+      addSegmentCyl(archBucket, cx + rx * l0 + ox, h0, cz + rz * l0 + oz, cx + rx * l1 + ox, h1, cz + rz * l1 + oz, 0.18, 0.18, 8);
+      if (k > 0 && k < archSegs && k % 2 === 0) {
+        addSegmentCyl(archBucket, cx + rx * l0 + ox, deckY + 0.35, cz + rz * l0 + oz, cx + rx * l0 + ox, h0, cz + rz * l0 + oz, 0.055, 0.055, 6);
+      }
+    }
+  }
+}
+
 export function initStreetCorridors(scene, { buildings = [], roads = [], heightAt, groundAt, lighting } = {}) {
   if (typeof location !== 'undefined') {
     const qp = new URLSearchParams(location.search);
@@ -247,7 +352,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       if (qx < x0) x0 = qx; if (qx > x1) x1 = qx;
       if (qz < z0) z0 = qz; if (qz > z1) z1 = qz;
     }
-    if (x1 < -580 || x0 > 1340 || z1 < -2260 || z0 > 340) continue;
+    if (x1 < -580 || x0 > 2280 || z1 < -2260 || z0 > 340) continue;
     localBldgs.push({ p, x0: x0 - 4, x1: x1 + 4, z0: z0 - 4, z1: z1 + 4 });
   }
   const hitsBldg = (x, z) => {
@@ -259,13 +364,15 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     return false;
   };
 
-  const goldG = [], curbG = [], hedgeG = [], hedgeTopG = [], bollardG = [];
+  const goldG = [], curbG = [], hedgeG = [], hedgeTopG = [], bollardG = [], yelBaseG = [];
   const rmPoleG = [], rmGlowG = [], jfPoleG = [], jfGlowG = [], jfCapG = [];
+  const hdLanternPoleG = [], hdLanternG = [], stoneBallG = [];
+  const hqRailWhiteG = [], hqRailGreenG = [], ovBeamG = [], ovArchG = [], ovGlassG = [];
   const busRedG = [], busWhiteG = [], busYelG = [];
-  const rmTreePts = [], jfTreePts = [];
-  let rmYLamps = 0, jfYLamps = 0;
+  const rmTreePts = [], jfTreePts = [], hdTreePts = [], hqTreePts = [];
+  let rmYLamps = 0, jfYLamps = 0, hdLanterns = 0, hqOverpasses = 0;
 
-  const addGoldAlongRun = (pts, spacing = 2.8, lift = 0.24) => {
+  const addGoldAlongRun = (pts, spacing = 2.8, lift = 0.24, yellowBase = false) => {
     const L = runLength(pts);
     if (L < 3) return;
     const n = Math.max(1, Math.floor(L / spacing));
@@ -276,6 +383,9 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       addOrientedBox(goldG, 0.08, 0.07, sp * 0.96, st.x, cy + 0.92, st.z, st.yaw);
       addOrientedBox(goldG, 0.09, 0.06, sp * 0.96, st.x, cy + 0.30, st.z, st.yaw);
       addOrientedBox(goldG, 0.11, 0.94, 0.11, st.x - st.ux * sp * 0.48, cy + 0.47, st.z - st.uz * sp * 0.48, st.yaw);
+      if (yellowBase && i % 2 === 0) {
+        addOrientedBox(yelBaseG, 0.28, 0.16, 0.40, st.x - st.ux * sp * 0.48, cy + 0.08, st.z - st.uz * sp * 0.48, st.yaw);
+      }
       for (const frac of [-0.24, 0, 0.24]) {
         addOrientedBox(goldG, 0.035, 0.62, 0.035, st.x + st.ux * sp * frac, cy + 0.61, st.z + st.uz * sp * frac, st.yaw);
       }
@@ -283,33 +393,39 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   };
 
   const addMedianAlongRun = (pts, { poleG, glowG, capG = null, lampStep = 34, lampStart = 24, lift = 0.24 } = {}) => {
-    const L = runLength(pts);
+    const smooth = smoothRun(pts, 2);
+    const L = runLength(smooth);
     if (L < 12) return 0;
-    const segStep = 10.0;
-    const nSeg = Math.max(1, Math.round(L / segStep));
-    const sl = L / nSeg;
-    for (let i = 0; i < nSeg; i++) {
-      const st = sampleRunAt(pts, (i + 0.5) * sl);
-      const rx = -st.uz, rz = st.ux;
-      const cy = sampleY(st.x, st.z) + lift;
-      const medW = Math.min(1.60, Math.max(0.95, (st.gap - 10.2) * 0.55));
-      const kerbOff = medW * 0.5 + 0.16;
-      addOrientedBox(curbG, 0.20, 0.34, sl * 1.02, st.x + rx * kerbOff, cy + 0.06, st.z + rz * kerbOff, st.yaw);
-      addOrientedBox(curbG, 0.20, 0.34, sl * 1.02, st.x - rx * kerbOff, cy + 0.06, st.z - rz * kerbOff, st.yaw);
-      addOrientedBox(hedgeG, medW, 0.68, sl * 0.98, st.x, cy + 0.42, st.z, st.yaw);
-      addOrientedBox(hedgeTopG, Math.max(0.6, medW - 0.06), 0.08, sl * 0.96, st.x, cy + 0.78, st.z, st.yaw);
+    const leadGap = L > 48 ? 10 : 0;
+    const hedgeL = Math.max(0, L - leadGap * 2);
+    if (hedgeL > 4) {
+      const segStep = 10.0;
+      const nSeg = Math.max(1, Math.round(hedgeL / segStep));
+      const sl = hedgeL / nSeg;
+      for (let i = 0; i < nSeg; i++) {
+        const st = sampleRunAt(smooth, leadGap + (i + 0.5) * sl);
+        const rx = -st.uz, rz = st.ux;
+        const cy = sampleY(st.x, st.z) + lift;
+        const medW = Math.min(1.60, Math.max(0.95, (st.gap - 10.2) * 0.55));
+        const kerbOff = medW * 0.5 + 0.16;
+        addOrientedBox(curbG, 0.20, 0.34, sl * 1.03, st.x + rx * kerbOff, cy + 0.06, st.z + rz * kerbOff, st.yaw);
+        addOrientedBox(curbG, 0.20, 0.34, sl * 1.03, st.x - rx * kerbOff, cy + 0.06, st.z - rz * kerbOff, st.yaw);
+        addOrientedBox(hedgeG, medW, 0.68, sl * 1.01, st.x, cy + 0.42, st.z, st.yaw);
+        addOrientedBox(hedgeTopG, Math.max(0.6, medW - 0.06), 0.08, sl * 0.99, st.x, cy + 0.78, st.z, st.yaw);
+      }
     }
-    const gLen = Math.min(22, L * 0.14);
-    if (gLen > 4) {
-      addGoldAlongRun([sampleRunAt(pts, 0), sampleRunAt(pts, gLen)].map((s) => [s.x, s.z, s.gap]), 2.8, lift);
-      addGoldAlongRun([sampleRunAt(pts, L - gLen), sampleRunAt(pts, L)].map((s) => [s.x, s.z, s.gap]), 2.8, lift);
+    if (leadGap >= 6) {
+      addGoldAlongRun([sampleRunAt(smooth, 0), sampleRunAt(smooth, leadGap - 0.8)].map((s) => [s.x, s.z, s.gap]), 2.8, lift);
+      addGoldAlongRun([sampleRunAt(smooth, L - leadGap + 0.8), sampleRunAt(smooth, L)].map((s) => [s.x, s.z, s.gap]), 2.8, lift);
     }
     let lamps = 0;
-    for (let d = lampStart; d < L - 16; d += lampStep) {
-      const st = sampleRunAt(pts, d);
-      const py = sampleY(st.x, st.z) + lift;
-      addYDoubleLamp(poleG, glowG, capG, st.x, py, st.z, st.ux, st.uz, st.yaw);
-      lamps++;
+    if (poleG && glowG) {
+      for (let d = lampStart; d < L - 16; d += lampStep) {
+        const st = sampleRunAt(smooth, d);
+        const py = sampleY(st.x, st.z) + lift;
+        addYDoubleLamp(poleG, glowG, capG, st.x, py, st.z, st.ux, st.uz, st.yaw);
+        lamps++;
+      }
     }
     return lamps;
   };
@@ -454,8 +570,144 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     }
   }
 
+  // ==================== S03: 河东东街全段（对照真实街景图） ====================
+  const hdSpec = HEDONG_CORRIDOR_SPEC;
+  const hdA = roadById.get(hdSpec.wayA), hdB = roadById.get(hdSpec.wayB);
+  if (hdA?.p?.length >= 2 && hdB?.p?.length >= 2) {
+    const runs = pairCenterline(hdA.p, [hdB.p], { step: 2, minZ: -1750, maxZ: -890, maxPairDist: 28 });
+    for (const run of runs) {
+      for (const segRaw of splitRunByCuts(run, hdSpec.junctionCuts, 0)) {
+        const seg = smoothRun(segRaw, 2);
+        const L = runLength(seg);
+        if (L < 14) continue;
+        const midPt = sampleRunAt(seg, L * 0.5);
+        if (midPt.x < 1360) {
+          // Core Hedong East St: champagne-gold median guardrail + roadside red-lantern poles + granite low hedges
+          addGoldAlongRun(seg, 2.8, 0.24, true);
+          for (let d = 20; d < L - 16; d += 36) {
+            const st = sampleRunAt(seg, d);
+            const rx = -st.uz, rz = st.ux;
+            for (const s of [-1, 1]) {
+              const px = st.x + rx * s * 13.8, pz = st.z + rz * s * 13.8;
+              if (hitJunction(px, pz, hdSpec.junctionCuts, 4) || hitsBldg(px, pz)) continue;
+              addRedLanternPole(hdLanternPoleG, hdLanternG, px, sampleY(px, pz) + 0.24, pz, st.ux, st.uz, st.yaw);
+              hdLanterns++;
+            }
+          }
+          // Stone sphere bollards near Nanfeng Plaza stretch (x 730..890)
+          if (midPt.x > 640 && midPt.x < 1020) {
+            for (let d = 6; d < L - 6; d += 5.5) {
+              const st = sampleRunAt(seg, d);
+              const rx = -st.uz, rz = st.ux;
+              for (const s of [-1, 1]) {
+                const bx = st.x + rx * s * 13.4, bz = st.z + rz * s * 13.4;
+                if (hitJunction(bx, bz, hdSpec.junctionCuts, 6) || hitsBldg(bx, bz)) continue;
+                const sg = new THREE.SphereGeometry(0.24, 8, 6);
+                sg.translate(bx, sampleY(bx, bz) + 0.44, bz);
+                stoneBallG.push(sg);
+              }
+            }
+          }
+        } else {
+          // East Hedong St (east of Zhongyin South Rd): lush median hedge + silver Y-shaped twin-arm lamps
+          jfYLamps += addMedianAlongRun(seg, { poleG: jfPoleG, glowG: jfGlowG, capG: null, lampStep: 36, lampStart: 22, lift: 0.24 });
+        }
+        // Roadside granite hedges flanking the plane-tree strips on both sides
+        const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
+        for (let i = 0; i < nH; i++) {
+          const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
+          const rx = -st.uz, rz = st.ux;
+          const sl = (L / nH) * 0.88;
+          for (const s of [-1, 1]) {
+            const hx = st.x + rx * s * 15.2, hz = st.z + rz * s * 15.2;
+            if (hitJunction(hx, hz, hdSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
+            const hy = sampleY(hx, hz) + 0.18;
+            addOrientedBox(curbG, 1.35, 0.30, sl, hx, hy + 0.06, hz, st.yaw);
+            addOrientedBox(hedgeG, 1.08, 0.56, sl * 0.94, hx, hy + 0.38, hz, st.yaw);
+            addOrientedBox(hedgeTopG, 1.02, 0.07, sl * 0.92, hx, hy + 0.68, hz, st.yaw);
+          }
+        }
+        addTreesAlongRun(seg, hdTreePts, hdSpec.junctionCuts, { step: 17, sideOff: 15.6, scMin: 1.50, scMax: 1.86 });
+      }
+    }
+    // Brick-red non-motorized lane strips near core intersections (matches step_34 / step_79)
+    for (const rzPt of hdSpec.redLaneZones) {
+      const res = resamplePolyline(hdA.p, 2);
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < res.length; i++) {
+        const d = Math.hypot(res[i][0] - rzPt.x, res[i][1] - rzPt.z);
+        if (d < bd) { bd = d; bi = i; }
+      }
+      const p0 = res[Math.max(0, bi - 1)], p1 = res[Math.min(res.length - 1, bi + 1)];
+      const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+      const ux = (p1[0] - p0[0]) / L, uz = (p1[1] - p0[1]) / L, rx = -uz, rz = ux, yaw = Math.atan2(ux, uz);
+      for (const s of [-1, 1]) {
+        const bx = res[bi][0] + rx * s * 10.6, bz = res[bi][1] + rz * s * 10.6;
+        addOrientedBox(busRedG, 2.2, 0.05, 22.0, bx, sampleY(bx, bz) + 0.27, bz, yaw);
+      }
+    }
+  }
+
+  // ==================== S04: 红旗东街全段（对照真实街景图） ====================
+  const hqSpec = HONGQI_CORRIDOR_SPEC;
+  const hqRuns = [];
+  const hqWest = roadById.get(hqSpec.westWayId);
+  if (hqWest?.p?.length >= 2) hqRuns.push(resamplePolyline(hqWest.p, 2));
+  const hqDA = roadById.get(hqSpec.dualWayA), hqDB = roadById.get(hqSpec.dualWayB);
+  if (hqDA?.p?.length >= 2 && hqDB?.p?.length >= 2) {
+    hqRuns.push(...pairCenterline(hqDA.p, [hqDB.p], { step: 2, minZ: -1300, maxZ: -380, maxPairDist: 28 }));
+  }
+  let overpassDone = false;
+  for (const run of hqRuns) {
+    for (const segRaw of splitRunByCuts(run, hqSpec.junctionCuts, 0)) {
+      const seg = smoothRun(segRaw, 2);
+      const L = runLength(seg);
+      if (L < 14) continue;
+      // Continuous champagne-gold central guardrail with yellow square bases (matches step_14)
+      addGoldAlongRun(seg, 2.8, 0.24, true);
+      // Continuous roadside clipped hedges + green-frame white U-arch low rails (matches step_35)
+      const hStep = 12.0, nH = Math.max(1, Math.floor(L / hStep));
+      for (let i = 0; i < nH; i++) {
+        const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
+        const rx = -st.uz, rz = st.ux;
+        const sl = (L / nH) * 0.90;
+        for (const s of [-1, 1]) {
+          const hx = st.x + rx * s * 14.8, hz = st.z + rz * s * 14.8;
+          if (hitJunction(hx, hz, hqSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
+          const hy = sampleY(hx, hz) + 0.18;
+          addOrientedBox(curbG, 1.45, 0.30, sl, hx, hy + 0.06, hz, st.yaw);
+          addOrientedBox(hedgeG, 1.20, 0.62, sl * 0.94, hx, hy + 0.41, hz, st.yaw);
+          addOrientedBox(hedgeTopG, 1.14, 0.07, sl * 0.92, hx, hy + 0.74, hz, st.yaw);
+          // Green frame + white U-arch fence facing carriageway
+          const fx = hx - rx * s * 0.80, fz = hz - rz * s * 0.80;
+          addOrientedBox(hqRailGreenG, 0.05, 0.05, sl, fx, hy + 0.62, fz, st.yaw);
+          addOrientedBox(hqRailGreenG, 0.05, 0.05, sl, fx, hy + 0.22, fz, st.yaw);
+          for (const fr of [-0.36, -0.12, 0.12, 0.36]) {
+            addOrientedBox(hqRailWhiteG, 0.04, 0.44, 0.04, fx + st.ux * sl * fr, hy + 0.42, fz + st.uz * sl * fr, st.yaw);
+          }
+        }
+      }
+      addTreesAlongRun(seg, hqTreePts, hqSpec.junctionCuts, { step: 17, sideOff: 15.2, scMin: 1.50, scMax: 1.88 });
+      // Signature Gaojiayuan-style red-arch blue-beam pedestrian overpass east of Renmin South Rd
+      if (!overpassDone && hqSpec.overpassTarget) {
+        const res = seg;
+        let bi = -1, bd = 32;
+        for (let i = 0; i < res.length; i++) {
+          const d = Math.hypot(res[i][0] - hqSpec.overpassTarget.x, res[i][1] - hqSpec.overpassTarget.z);
+          if (d < bd) { bd = d; bi = i; }
+        }
+        if (bi > 0) {
+          const st = sampleRunAt(res, bi * 2);
+          addPedOverpass(ovBeamG, ovArchG, ovGlassG, res[bi][0], sampleY(res[bi][0], res[bi][1]), res[bi][1], st.ux, st.uz, st.yaw);
+          overpassDone = true;
+          hqOverpasses++;
+        }
+      }
+    }
+  }
+
   const root = new THREE.Group();
-  root.name = 'street_corridors_s01_s02';
+  root.name = 'street_corridors_s01_s04';
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
   const addM = (list, mat, cast, order, name) => {
     if (!list.length) return;
@@ -467,6 +719,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   };
 
   addM(goldG, new THREE.MeshStandardMaterial({ color: 0xc9a66b, roughness: 0.42, metalness: 0.68 }), false, 2, 'renmin_gold_guardrails');
+  addM(yelBaseG, new THREE.MeshStandardMaterial({ color: 0xdca828, roughness: 0.65, metalness: 0.1 }), false, 2, 'corridor_yellow_bases');
   addM(curbG, new THREE.MeshStandardMaterial({ color: 0xb4afa4, roughness: 0.88, metalness: 0.0 }), false, 1, 'renmin_median_kerbs');
   addM(hedgeG, new THREE.MeshStandardMaterial({ color: 0x455b32, roughness: 0.96, metalness: 0.0 }), false, 2, 'renmin_median_hedges');
   addM(hedgeTopG, new THREE.MeshStandardMaterial({ color: 0x576f3d, roughness: 0.94, metalness: 0.0 }), false, 2, 'renmin_median_hedges_top');
@@ -475,42 +728,50 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   addM(jfPoleG, new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.38, metalness: 0.55 }), false, 2, 'jiefang_y_lamps_silver');
   addM(jfGlowG, new THREE.MeshStandardMaterial({ color: 0xfff6e2, emissive: 0xffe09a, emissiveIntensity: 0.55, roughness: 0.3 }), false, 2, 'jiefang_y_lamps_glow');
   addM(jfCapG, new THREE.MeshStandardMaterial({ color: 0xd4a23a, roughness: 0.42, metalness: 0.65 }), false, 2, 'jiefang_y_lamps_goldcap');
+  addM(hdLanternPoleG, new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: 0.48, metalness: 0.60 }), false, 2, 'hedong_lantern_poles');
+  addM(hdLanternG, new THREE.MeshStandardMaterial({ color: 0xc22a24, emissive: 0xb8241e, emissiveIntensity: 0.45, roughness: 0.55 }), false, 2, 'hedong_red_lanterns');
+  addM(stoneBallG, new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.86, metalness: 0.0 }), false, 2, 'hedong_stone_balls');
+  addM(hqRailGreenG, new THREE.MeshStandardMaterial({ color: 0x265c3a, roughness: 0.52, metalness: 0.35 }), false, 2, 'hongqi_green_rails');
+  addM(hqRailWhiteG, new THREE.MeshStandardMaterial({ color: 0xe8eae6, roughness: 0.50, metalness: 0.25 }), false, 2, 'hongqi_white_arches');
+  addM(ovBeamG, new THREE.MeshStandardMaterial({ color: 0x3c648e, roughness: 0.48, metalness: 0.42 }), false, 3, 'hongqi_overpass_beam');
+  addM(ovArchG, new THREE.MeshStandardMaterial({ color: 0xc22f2c, roughness: 0.42, metalness: 0.48 }), false, 3, 'hongqi_overpass_arch');
+  addM(ovGlassG, new THREE.MeshStandardMaterial({ color: 0x9cb8cc, roughness: 0.25, metalness: 0.15, transparent: true, opacity: 0.58 }), false, 4, 'hongqi_overpass_glass');
   addM(bollardG, new THREE.MeshStandardMaterial({ color: 0xaab0b6, roughness: 0.34, metalness: 0.78 }), false, 2, 'renmin_bollards');
   addM(busRedG, po(new THREE.MeshStandardMaterial({ color: 0x8c2d30, roughness: 0.86, metalness: 0.0 }), -3), false, 3, 'renmin_bus_bay_red');
   addM(busWhiteG, po(new THREE.MeshStandardMaterial({ color: 0xe6e6e2, roughness: 0.65, metalness: 0.0 }), -4), false, 4, 'renmin_bus_bay_white');
   addM(busYelG, po(new THREE.MeshStandardMaterial({ color: 0xdca428, roughness: 0.68, metalness: 0.0 }), -4), false, 4, 'renmin_bus_bay_yellow');
 
   if (rmTreePts.length) {
-    const tGrp = createClusteredTreeGroup(rmTreePts, {
-      name: 'renmin_plane_trees',
-      seed: 1217,
-      tones: [0x4c6838, 0x5c7742, 0x435d33, 0x67804a],
-      noAO: true,
-      receiveShadow: true,
-    });
+    const tGrp = createClusteredTreeGroup(rmTreePts, { name: 'renmin_plane_trees', seed: 1217, tones: [0x4c6838, 0x5c7742, 0x435d33, 0x67804a], noAO: true, receiveShadow: true });
     if (tGrp) root.add(tGrp);
   }
   if (jfTreePts.length) {
-    const tGrp2 = createClusteredTreeGroup(jfTreePts, {
-      name: 'jiefang_avenue_trees',
-      seed: 1223,
-      tones: [0x4a6636, 0x5a7540, 0x405a30, 0x647d48],
-      noAO: true,
-      receiveShadow: true,
-    });
+    const tGrp2 = createClusteredTreeGroup(jfTreePts, { name: 'jiefang_avenue_trees', seed: 1223, tones: [0x4a6636, 0x5a7540, 0x405a30, 0x647d48], noAO: true, receiveShadow: true });
     if (tGrp2) root.add(tGrp2);
+  }
+  if (hdTreePts.length) {
+    const tGrp3 = createClusteredTreeGroup(hdTreePts, { name: 'hedong_plane_trees', seed: 1231, tones: [0x4e6a3a, 0x5e7844, 0x445e34, 0x69824c], noAO: true, receiveShadow: true });
+    if (tGrp3) root.add(tGrp3);
+  }
+  if (hqTreePts.length) {
+    const tGrp4 = createClusteredTreeGroup(hqTreePts, { name: 'hongqi_avenue_trees', seed: 1237, tones: [0x4b6938, 0x5b7642, 0x425b32, 0x667f4a], noAO: true, receiveShadow: true });
+    if (tGrp4) root.add(tGrp4);
   }
 
   scene.add(root);
   lighting?.register?.(root);
   const stats = {
-    id: 'S01_S02_corridors',
+    id: 'S01_S04_corridors',
     yLamps: rmYLamps + jfYLamps,
     rmYLamps,
     jfYLamps,
+    hdLanterns,
+    hqOverpasses,
     busBays: rmSpec.busBays.length,
     planeTrees: rmTreePts.length,
     jiefangTrees: jfTreePts.length,
+    hedongTrees: hdTreePts.length,
+    hongqiTrees: hqTreePts.length,
   };
   if (typeof window !== 'undefined') window.__streetCorridors = stats;
   return stats;

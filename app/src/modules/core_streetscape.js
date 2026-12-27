@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fetchJSONCached } from '../core/json_cache.js';
 
-export const CORE_BOUNDS = { x0: -560, x1: 1280, z0: -2220, z1: 180 };
+export const CORE_BOUNDS = { x0: -560, x1: 2150, z0: -2220, z1: 180 };
 export const CORE_EXCLUDE = [
   { id: 'zhonglou', x: 0, z: 0, r: 52 },
   { id: 'gulou', x: 320, z: -68, r: 36 },
@@ -42,7 +42,7 @@ export function selectCoreShopFrontages({
   hiddenIds = null,
   excludeZones = CORE_EXCLUDE,
   bounds = CORE_BOUNDS,
-  maxBays = 720,
+  maxBays = 840,
 } = {}) {
   const segs = [];
   for (const r of roads || []) {
@@ -116,6 +116,8 @@ export function selectCoreShopFrontages({
         Math.hypot(mx - 615, mz + 1716),
         Math.hypot(mx + 238, mz + 1392),
         Math.hypot(mx + 340, mz + 1635),
+        Math.hypot(mx - 1360, mz + 1440),
+        Math.hypot(mx - 1598, mz + 985),
         Math.hypot(mx - 420, mz + 500)
       );
       for (let j = 0; j < nBays; j++) {
