@@ -273,12 +273,12 @@ export function buildSurfaces(K, H) {
 
       // xs.median_green (CJJ 75 §4.2): green turf + Yuncheng 红叶石楠/金森女贞 hedge on medians >= 0.6 m
       if (xs.useGreenMedian) {
-        const greenMed = med.map((m, i) => m && medianGreenVariant(2 * (Math.abs(p[i]) - e[i] - 0.3)) !== 'none');
+        const greenMed = med.map((m, i) => m && (Math.abs(p[i]) - e[i]) >= 0.72 && (Math.abs(p[i]) - 0.12 > e[i] + 0.48) && medianGreenVariant(2 * (Math.abs(p[i]) - e[i] - 0.3)) !== 'none');
         const concMed = med.map((m, i) => m && !greenMed[i]);
         ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'conc', 0, 0, Infinity, 0, concMed, kp);
         ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'conc', 0, 0, Infinity, 0, greenMed, kp, XSEC_SPEC.median_green.turfCol);
-        const hmIn = e.map((v, i) => sd * Math.min(Math.abs(p[i]) - 0.1, v + 0.3 + 0.25));
-        const hmOut = out0.map((v, i) => sd * Math.max(e[i] + 0.3 + 0.35, Math.abs(v) - 0.08));
+        const hmIn = e.map((v) => sd * (v + 0.38));
+        const hmOut = p.map((v, i) => sd * Math.max(e[i] + 0.50, Math.abs(v) - 0.12));
         hedgeBand(A, pts, F, lo(hmIn, hmOut), hi(hmIn, hmOut), top + 0.008, H, greenMed, kp);
       } else {
         ribbon(A, pts, F, lo(in0, out0), hi(in0, out0), top + 0.006, H, 'conc', 0, 0, Infinity, 0, med, kp);   // median top 【估】

@@ -66,10 +66,11 @@ float kB(vec2 f, vec4 r, vec2 w) { return kL(f.x, r.x, r.z, w.x) * kL(f.y, r.y, 
 float kT(float x, float lo, float hi, float w) { return kL(x, lo, hi, w) * (1.0 - smoothstep(hi - lo, 2.5 * (hi - lo), w)); }
 vec3 kGlass(vec2 f, float y0, float y1, float h) {   // reflective glass: sky gradient + per-window tone + soft diagonal sheen
   float t = clamp((f.y - y0) / max(y1 - y0, 1e-3), 0.0, 1.0);
-  vec3 g = mix(vec3(0.055, 0.062, 0.07), vec3(0.17, 0.20, 0.235), t);
-  g = mix(g, vec3(0.30, 0.27, 0.22), step(h, 0.28) * 0.45);            // curtains / blinds behind ~28 % of windows
-  g *= mix(0.8, 1.2, fract(h * 7.31));
-  float sh = 1.0 - smoothstep(0.0, 0.08, abs(f.x - 0.25 - (f.y - y0) * 0.6)); return g + sh * 0.035; }   // r2: edge0 < edge1 (reversed smoothstep is undefined)
+  vec3 g = mix(vec3(0.075, 0.095, 0.12), vec3(0.25, 0.33, 0.42), t);
+  vec3 drape = mix(vec3(0.38, 0.34, 0.28), vec3(0.32, 0.34, 0.36), step(0.55, fract(h * 13.7)));
+  g = mix(g, drape, step(h, 0.38) * 0.48);                            // curtains / blinds behind ~38 % of windows
+  g *= mix(0.84, 1.18, fract(h * 7.31));
+  float sh = 1.0 - smoothstep(0.0, 0.08, abs(f.x - 0.25 - (f.y - y0) * 0.6)); return g + sh * 0.045; }   // r2: edge0 < edge1 (reversed smoothstep is undefined)
 // returns albedo (linear) in rgb, glass mask in a. fu = (bays, floors) facade uv, body = wall colour (linear),
 // A = aAge (metres per v, v at the roof line, seed), st = style, shop = 1 for 底商
 vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   // sp: street palette 1–3 (KIT_STREETS), ≤ 0 = global
@@ -150,8 +151,11 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
     bool bal = P > 0.0 && mod(ci + off, P) < 0.5 && cj > 0.5 && fu.y < nF - 0.3;
     vec3 fr = b3 < 0.65 ? vec3(0.70, 0.71, 0.70) : vec3(0.16, 0.17, 0.18);
     float tile = (st > 0.5 && st < 1.5) || (st > 2.5 && st < 3.5) || b5 < 0.4 ? 1.0 : 0.0;
-    vec3 wall = body * 0.86;
+    vec3 wall = min(body * 0.86, vec3(0.76, 0.74, 0.70));
+    float wt = kR(0.0, 0.0, seed, 29.0);
+    wall *= mix(vec3(1.04, 0.99, 0.93), vec3(0.94, 0.97, 1.02), wt) * (0.91 + 0.18 * kR(0.0, 0.0, seed, 30.0));
     if (b6 < 0.25 && fu.y > nF - 2.0) wall = acc * 0.86;                                // two-tone top floors
+    if (nF >= 4.5 && cj < 1.5) wall = mix(wall * 0.74, vec3(0.28, 0.27, 0.25), 0.38);   // 1-2F granite podium base
     float tw = dfu.x * 3.4 / 0.2 + 1e-4;
     tw = max(tw, dfu.y * hm / 0.1);
     wall *= 1.0 - 0.07 * tile * (1.0 - smoothstep(0.2, 0.6, tw)) * max(kL(fract(fu.x * 3.4 / 0.2), 0.0, 0.08, tw * 0.5), kL(fract(fu.y * hm / 0.1), 0.0, 0.08, tw * 0.5));
@@ -179,6 +183,8 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
       avg = mix(wall, vec3(0.12), 0.30) * 0.97 + vec3(0.7) * 0.02 * step(h, 0.45);
     }
     c = mix(c, mix(wall, acc * 0.86, 0.6), kT(f.y, 0.0, 0.035, w.y) * step(0.5, cj) * (bal ? 0.0 : 1.0));   // floor-slab band
+    if (nF >= 4.5 && cj >= 0.5 && cj < 1.5) c = mix(c, acc * 0.94, kT(f.y, 0.92, 1.0, w.y));                 // podium cornice
+    c *= 1.0 + 0.07 * kT(f.y, 0.95, 1.0, w.y) - 0.16 * kT(f.y, 0.87, 0.95, w.y);                             // drip shadow & cornice highlight
     float pil = step(b4, 0.4) * step(mod(ci, b4 < 0.2 ? 2.0 : 4.0), 0.5) * kT(f.x, 0.0, 0.07, w.x);       // pilaster accent
     c = mix(c, acc * 0.86, pil); avg = mix(avg, acc * 0.86, step(b4, 0.4) * 0.07 / (b4 < 0.2 ? 2.0 : 4.0));
     float topF = nF - fu.y; c = mix(c, acc * 0.9, kL(topF, 0.0, 0.25, w.y)); col = c;

@@ -102,6 +102,37 @@ export function initV10Estates({ scene, camera = null, renderer = null, pos, hei
       emissive: new THREE.Color(0xffffff),
       emissiveIntensity: 0.0,
     });
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vV10W; varying vec3 vV10N;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvV10W = (modelMatrix * vec4(transformed, 1.0)).xyz; vV10N = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vV10W; varying vec3 vV10N;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          if (abs(vV10N.y) > 0.65) {
+            vec2 rq = vV10W.xz / 5.0;
+            vec2 rf = abs(fract(rq) - 0.5);
+            float rw = max(fwidth(rq.x), fwidth(rq.y)) + 1e-4;
+            float rfade = 1.0 - smoothstep(0.08, 0.35, rw);
+            float rSeam = smoothstep(0.46, 0.50, max(rf.x, rf.y)) * rfade;
+            float rGravel = (fract(sin(dot(floor(vV10W.xz * 0.8), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.12 * rfade;
+            float rHash = fract(sin(dot(floor(vV10W.xz / 24.0), vec2(41.7, 289.3))) * 43758.5453);
+            vec3 rTint = mix(vec3(0.86, 0.85, 0.83), vec3(1.06, 1.02, 0.96), rHash);
+            diffuseColor.rgb *= rTint * (1.0 + rGravel) * (1.0 - 0.18 * rSeam);
+          } else {
+            float bHash = fract(sin(dot(floor(vV10W.xz / 26.0), vec2(12.9898, 78.233))) * 43758.5453);
+            vec3 bTint = mix(vec3(0.91, 0.93, 0.96), vec3(1.09, 1.03, 0.95), bHash);
+            float fy = fract(vV10W.y / 3.0);
+            float fwY = fwidth(vV10W.y / 3.0) + 1e-4;
+            float lFade = 1.0 - smoothstep(0.10, 0.38, fwY);
+            float slabLine = smoothstep(0.92, 0.99, fy) * lFade;
+            diffuseColor.rgb *= bTint * (1.0 - 0.14 * slabLine);
+          }
+        }`);
+    };
+    mat.userData.hookKey = 'v10-polish-v1';
+    mat.customProgramCacheKey = () => 'v10-polish-v1';
     kitMats.set(kit, mat);
     kitReady.set(kit, false);
 
