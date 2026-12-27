@@ -54,6 +54,26 @@ const LM_SHADOW_DIST = 550;
  * Evaluate each building footprint vertex range [start[i], start[i+1]) by its 2D world centroid.
  * Sinks either ALL vertices of a matched building or NONE — prevents slicing single wall triangles diagonally.
  */
+export function collapseMeshTriangle(idx, posAttr, t, i0, i1, i2) {
+  if (idx) {
+    idx.setX(t + 1, i0);
+    idx.setX(t + 2, i0);
+    return 'idx';
+  }
+  const raw = posAttr.data?.array || posAttr.array;
+  const isFloat = raw instanceof Float32Array || raw instanceof Float64Array;
+  if (!isFloat && typeof posAttr.setXYZ === 'function') {
+    const x0 = posAttr.getX(i0), y0 = posAttr.getY(i0), z0 = posAttr.getZ(i0);
+    posAttr.setXYZ(i1, x0, y0, z0);
+    posAttr.setXYZ(i2, x0, y0, z0);
+    return 'pos';
+  }
+  posAttr.setY(i0, -250);
+  posAttr.setY(i1, -250);
+  posAttr.setY(i2, -250);
+  return 'pos';
+}
+
 export function clearBuildingsByCentroid(posAttr, start, e, hitsPredicate, ids = null, hiddenSet = null) {
   if (!posAttr || !start?.length) return 0;
   let cleared = 0;
@@ -537,10 +557,11 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
         return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
       };
-      let changed = false;
+      let posChanged = false;
+      let idxChanged = false;
       if (o.userData?.bldg?.start) {
         const nC = clearBuildingsByCentroid(posAttr, o.userData.bldg.start, e, hitLocal, o.userData.bldg.ids, window.__hiddenBldgIds);
-        if (nC > 0) { changed = true; window.__rebuildKitAC?.(); }
+        if (nC > 0) { posChanged = true; window.__rebuildKitAC?.(); }
       } else {
         const cnt = idx ? idx.count : posAttr.count;
         for (let t = 0; t + 2 < cnt; t += 3) {
@@ -559,15 +580,14 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           }
           if (cx < wMinX || cx > wMaxX || cz < wMinZ || cz > wMaxZ) continue;
           if (hitLocal(cx, cz)) {
-            posAttr.setY(i0, -250);
-            posAttr.setY(i1, -250);
-            posAttr.setY(i2, -250);
-            changed = true;
+            if (collapseMeshTriangle(idx, posAttr, t, i0, i1, i2) === 'idx') idxChanged = true;
+            else posChanged = true;
           }
         }
       }
-      if (changed) {
-        posAttr.needsUpdate = true;
+      if (idxChanged) idx.needsUpdate = true;
+      if (posChanged) posAttr.needsUpdate = true;
+      if (idxChanged || posChanged) {
         g.computeBoundingSphere();
       }
     });
@@ -1504,11 +1524,12 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
         const x = posAttr.getX(vi), y = posAttr.getY(vi), z = posAttr.getZ(vi);
         return [e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14]];
       };
-      let changed = false;
+      let posChanged = false;
+      let idxChanged = false;
       if (o.userData?.bldg?.start) {
         const nC = clearBuildingsByCentroid(posAttr, o.userData.bldg.start, e, hitsRoad, o.userData.bldg.ids, window.__hiddenBldgIds);
         if (nC > 0) {
-          changed = true;
+          posChanged = true;
           clearedTris += nC;
           window.__rebuildKitAC?.();
         }
@@ -1518,14 +1539,15 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
           const p0 = toW(i0), p1 = toW(i1), p2 = toW(i2);
           if (hitsRoad(p0[0], p0[1]) && hitsRoad(p1[0], p1[1]) && hitsRoad(p2[0], p2[1])) {
-            posAttr.setY(i0, -250); posAttr.setY(i1, -250); posAttr.setY(i2, -250);
-            changed = true;
+            if (collapseMeshTriangle(idx, posAttr, t, i0, i1, i2) === 'idx') idxChanged = true;
+            else posChanged = true;
             clearedTris++;
           }
         }
       }
-      if (changed) {
-        posAttr.needsUpdate = true;
+      if (idxChanged) idx.needsUpdate = true;
+      if (posChanged) posAttr.needsUpdate = true;
+      if (idxChanged || posChanged) {
         g.computeBoundingSphere();
       }
     });

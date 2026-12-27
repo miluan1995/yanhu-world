@@ -72,7 +72,7 @@ export const SPOTS = {
       ],
     },
     clearZones: [
-      { id: 'museum_plaza', cx: 3228.0, cz: -2649.0, r: 78, kind: 'city' },
+      { id: 'museum_plaza', cx: 3228.0, cz: -2649.0, r: 122, kind: 'city', wholeBuilding: true },
     ],
   },
   wanda: {
@@ -95,7 +95,7 @@ export const SPOTS = {
       ],
     },
     clearZones: [
-      { id: 'wanda_plaza', cx: 2955.0, cz: -3134.0, r: 105, kind: 'city' },
+      { id: 'wanda_plaza', cx: 2955.0, cz: -3134.0, r: 118, kind: 'city', wholeBuilding: true },
     ],
   },
   station: {
@@ -132,7 +132,8 @@ export const SPOTS = {
       ],
     },
     clearZones: [
-      { id: 'northstation_plaza', cx: -1219.0, cz: -9369.0, r: 95, kind: 'dist' },
+      { id: 'northstation_plaza', cx: -1219.0, cz: -9369.0, r: 112, kind: 'dist' },
+      { id: 'northstation_plaza_city', cx: -1219.0, cz: -9369.0, r: 112, kind: 'city', wholeBuilding: true },
     ],
   },
   airport: {
@@ -412,10 +413,8 @@ export function clearGenericBoxes(scene, zones = getAllClearZones(), Matrix4Ctor
       const g = o.geometry;
       const posAttr = g.attributes.position;
       const idx = g.index;
-      const isUnsignedPos =
-        posAttr.array instanceof Uint16Array ||
-        posAttr.array instanceof Uint8Array ||
-        posAttr.array instanceof Uint32Array;
+      const rawPosArr = posAttr.data?.array || posAttr.array;
+      const isUnsignedPos = !(rawPosArr instanceof Float32Array || rawPosArr instanceof Float64Array);
       o.updateMatrixWorld(true);
       const e = M4 ? M4.copy(o.matrixWorld).elements : o.matrixWorld.elements;
 

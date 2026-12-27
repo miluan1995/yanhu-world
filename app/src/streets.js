@@ -36,7 +36,9 @@ function convert(mesh, kind) {
   const d = new THREE.BufferGeometry();
   d.setAttribute('position', new THREE.BufferAttribute(rd(A.position, 3), 3)); d.attributes.position.applyMatrix4(mw);
   d.setAttribute('normal', new THREE.BufferAttribute(rd(A.normal, 3), 3)); d.attributes.normal.applyNormalMatrix(nm);   // applyNormalMatrix re-normalises
-  d.setAttribute('color', new THREE.BufferAttribute(A.color ? rd(A.color, 3) : new Float32Array(n * 3).fill(0.6), 3));
+  const cols = A.color ? rd(A.color, 3) : new Float32Array(n * 3).fill(0.6);
+  if (kind === 'lod1') for (let i = 0; i < cols.length; i++) if (cols[i] < 0.48) cols[i] = 0.48;
+  d.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   const ag = new Float32Array(n * 3);
   if (kind === 'lod1') {   // flat kit colour on the roof material: uv = plan metres, aRoof = (3, 0, 0)
     const p = d.attributes.position.array, uv = new Float32Array(n * 2), ar = new Float32Array(n * 3);
@@ -92,7 +94,7 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
   vcwPatch(mats.wallMat); vcwPatch(mats.roofMat);
   const B = base + 'streets/blocks/', loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group(); root.name = 'streets'; scene.add(root);
-  const D = +(Q.get('streetd') || 300), st = window.__streetsStats = { vcw: VCW, bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
+  const D = +(Q.get('streetd') || 560), st = window.__streetsStats = { vcw: VCW, bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
   window.__streetsBusy = (window.__streetsBusy || 0) + 1;   // held until the first pass (LOD1 + LOD0 in range) is resident
   const segs = M.blocks.map(s => ({ ...s, l1: null, l0: null, want0: false, busy: false }));
   const load = async (f) => { window.__streetsBusy++;

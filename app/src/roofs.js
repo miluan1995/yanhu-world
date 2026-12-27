@@ -235,9 +235,10 @@ export function patchRoofMat(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRoof; varying vec3 vRoof;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoof = aRoof;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoof;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRoof; varying vec3 vRoof; varying vec3 vRoofW;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoof = aRoof;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRoofW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoof; varying vec3 vRoofW;')
       .replace('#include <map_fragment>', `#include <map_fragment>
       if (vRoof.x > 0.5) {
         vec2 q = vRoof.yz; float w = fwidth(q.x) + 1e-4;
@@ -258,6 +259,15 @@ export function patchRoofMat(mat) {
           float fade = clamp(1.0 - w / 0.05, 0.0, 1.0);
           diffuseColor.rgb = vec3(mix(1.15, mix(1.9, 1.0, g), fade));
         }
+      } else {
+        vec2 rq = vRoofW.xz / 4.5;
+        vec2 rf = abs(fract(rq) - 0.5);
+        float rw = max(fwidth(rq.x), fwidth(rq.y)) + 1e-4;
+        float rfade = 1.0 - smoothstep(0.08, 0.35, rw);
+        float rSeam = smoothstep(0.46, 0.50, max(rf.x, rf.y)) * rfade;
+        float rGravel = (fract(sin(dot(floor(vRoofW.xz * 1.8), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.10 * rfade;
+        float rTone = (fract(sin(dot(floor(vRoofW.xz / 9.0), vec2(41.7, 289.3))) * 43758.5453) - 0.5) * 0.12;
+        diffuseColor.rgb *= (1.0 + rTone + rGravel) * (1.0 - 0.16 * rSeam);
       }`);
   };
   appendShaderKey(mat, 'roof-r13', THREE.Material);

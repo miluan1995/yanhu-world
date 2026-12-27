@@ -65,7 +65,11 @@ async function build(scene, { camera, base, mats, renderer = null }) {
           vec2 rId = floor(vCwP.xz / 16.0);
           float rh = fract(sin(dot(rId, vec2(41.7, 289.3))) * 43758.5453);
           float rNoise = fract(sin(dot(floor(vCwP.xz / 3.5), vec2(127.1, 311.7))) * 43758.5453);
-          vec3 roofCol = mix(vec3(0.86, 0.84, 0.80), vec3(1.06, 1.02, 0.96), rNoise * 0.5 + rh * 0.5);
+          vec2 rmCell = vCwP.xz / 5.5;
+          vec2 rmF = abs(fract(rmCell) - 0.5);
+          float rmW = max(fwidth(rmCell.x), fwidth(rmCell.y)) + 1e-4;
+          float rmSeam = smoothstep(0.46, 0.50, max(rmF.x, rmF.y)) * (1.0 - smoothstep(0.08, 0.35, rmW));
+          vec3 roofCol = mix(vec3(0.84, 0.82, 0.78), vec3(1.06, 1.02, 0.96), rNoise * 0.5 + rh * 0.5) * (1.0 - 0.16 * rmSeam);
           if (rh > 0.86) roofCol = mix(roofCol, vec3(0.68, 0.84, 1.02), 0.35);
           diffuseColor.rgb *= roofCol;
         } else {
@@ -76,11 +80,12 @@ async function build(scene, { camera, base, mats, renderer = null }) {
           float sill = step(0.20, f.x) * step(f.x, 0.80) * step(0.24, f.y) * step(f.y, 0.30);
           float lintel = step(0.20, f.x) * step(f.x, 0.80) * step(0.80, f.y) * step(f.y, 0.86);
           float band = step(0.95, f.y);
+          float podium = smoothstep(7.5, 4.5, vCwP.y);
           vec3 glassCol = mix(vec3(0.26, 0.34, 0.44), vec3(0.48, 0.62, 0.76), smoothstep(0.30, 0.80, f.y));
-          vec3 wallBase = diffuseColor.rgb * bTint * mix(1.0, 1.12, fade);
+          vec3 wallBase = diffuseColor.rgb * bTint * mix(1.0, 1.10, fade) * mix(1.0, 0.78, podium);
           vec3 facCol = mix(wallBase, glassCol, (win - mullion * 0.65) * fade * 0.88);
           facCol = mix(facCol, vec3(0.76, 0.74, 0.70), sill * fade * 0.45);
-          facCol *= 1.0 - lintel * fade * 0.24 - band * fade * 0.14;
+          facCol *= 1.0 - lintel * fade * 0.24 - band * fade * 0.22;
           yhCwG = floor(g); yhCwWin = win; yhCwFade = fade;
           diffuseColor.rgb = facCol;
         } }`);
