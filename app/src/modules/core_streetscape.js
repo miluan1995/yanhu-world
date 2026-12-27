@@ -6,12 +6,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fetchJSONCached } from '../core/json_cache.js';
 
-export const CORE_BOUNDS = { x0: -560, x1: 2150, z0: -2220, z1: 180 };
+export const CORE_BOUNDS = { x0: -920, x1: 2150, z0: -2740, z1: 220 };
 export const CORE_EXCLUDE = [
   { id: 'zhonglou', x: 0, z: 0, r: 52 },
   { id: 'gulou', x: 320, z: -68, r: 36 },
 ];
-const CORE_ROAD_RE = /解放|红旗|盬街|鼓楼|河东|人民/;
+const CORE_ROAD_RE = /解放|红旗|盬街|鼓楼|河东|人民|禹都|中银/;
 const CORE_ROAD_CLS = new Set(['primary', 'secondary', 'gujie', 'tertiary']);
 const CORRIDOR_KEYS = ['gujie_antique', 'jiefang_commercial', 'hongqi_oldtown', 'community_ground'];
 const AWNING_PALETTE = [0x2d333b, 0x7c2b26, 0x2a4f3f, 0x3b4859, 0x6e472b];
@@ -25,7 +25,7 @@ function hashInt(n) {
 function classifyCoreCorridor(x, z, roadName = '') {
   if (/盬街/.test(roadName) || (Math.hypot(x, z) < 120 && z > -20) || Math.hypot(x - 320, z + 68) < 110) return 'gujie_antique';
   if (/红旗/.test(roadName) || Math.abs(z + 405) < 85) return 'hongqi_oldtown';
-  if (/解放|河东|人民/.test(roadName) || Math.abs(x - 95) < 120) return 'jiefang_commercial';
+  if (/解放|河东|人民|禹都|中银/.test(roadName) || Math.abs(x - 95) < 120) return 'jiefang_commercial';
   return 'community_ground';
 }
 
@@ -42,7 +42,7 @@ export function selectCoreShopFrontages({
   hiddenIds = null,
   excludeZones = CORE_EXCLUDE,
   bounds = CORE_BOUNDS,
-  maxBays = 840,
+  maxBays = 1450,
 } = {}) {
   const segs = [];
   for (const r of roads || []) {
@@ -118,7 +118,15 @@ export function selectCoreShopFrontages({
         Math.hypot(mx + 340, mz + 1635),
         Math.hypot(mx - 1360, mz + 1440),
         Math.hypot(mx - 1598, mz + 985),
-        Math.hypot(mx - 420, mz + 500)
+        Math.hypot(mx - 420, mz + 500),
+        Math.hypot(mx - 260, mz + 1350),
+        Math.hypot(mx - 860, mz + 1950),
+        Math.hypot(mx - 1510, mz + 1200),
+        Math.hypot(mx - 1260, mz + 1820),
+        Math.hypot(mx + 120, mz + 280),
+        Math.hypot(mx + 420, mz + 155),
+        Math.hypot(mx + 180, mz + 850),
+        Math.hypot(mx + 480, mz + 755)
       );
       for (let j = 0; j < nBays; j++) {
         const sOff = -((nBays - 1) * 0.5) * bayW + j * bayW;
