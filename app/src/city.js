@@ -267,7 +267,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
   };
   l2Mat.customProgramCacheKey = () => (L2WIN ? 'city-l2-win' : 'city-l2');
   l2Mat.userData.hookKey = L2WIN ? 'city-l2-win' : 'city-l2';
-  const l2Mesh = new THREE.Mesh(g2, l2Mat); l2Mesh.name = 'city-l2'; l2Mesh.receiveShadow = false; l2Mesh.castShadow = false; root.add(l2Mesh);
+  const l2Mesh = new THREE.Mesh(g2, l2Mat); l2Mesh.name = 'city-l2'; l2Mesh.receiveShadow = false; l2Mesh.castShadow = false; if (MAP_FIX) l2Mesh.userData.noAO = true; root.add(l2Mesh);
   window.__yhRegister?.(l2Mesh);
   // LOD0/LOD1 live on layer 5 only: the main camera (and its shadow pass) sees them, the planar mirror (layer 0) reflects LOD2
   const LAYER = 5; camera.layers.enable(LAYER);
@@ -345,7 +345,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
       const db = atSpawn ? Math.min(DBG, 2400) : (p.y > 110 ? Math.min(DBA, 3400) : (CP && p.y < 120 ? DBG : DBA)), bw = e.want === 2 && v && e.d < db;
       if (e.band) { e.band.visible = bw && e.cur === 2; if (e.d > db + T) { root.remove(e.band); e.band.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); e.band = null; } continue; }
       if (bw && !e.bandLoading && inflight < MAXQ && settled) { e.bandLoading = true; inflight++; window.__cityBusy++;
-        fetchGLB(f).then(g => { const s = g.scene; s.traverse(o => { o.layers.set(LAYER); if (o.isMesh) { o.material.dispose?.(); o.material = bandMat; o.castShadow = o.receiveShadow = false; o.name = 'city-band'; } });
+        fetchGLB(f).then(g => { const s = g.scene; s.traverse(o => { o.layers.set(LAYER); if (o.isMesh) { o.material.dispose?.(); o.material = bandMat; o.castShadow = o.receiveShadow = false; o.name = 'city-band'; if (MAP_FIX) o.userData.noAO = true; } });
           s.visible = false; root.add(s); e.band = s; clearGenericBoxes(s, undefined, THREE.Matrix4); window.__yhRegister?.(s); })
           .catch(err => console.warn('city band', f, err)).finally(() => { e.bandLoading = false; inflight--; window.__cityBusy--; }); } }
     const st = window.__cityStats.lod = [0, 0, 0]; for (const e of tiles.values()) st[e.cur]++;
