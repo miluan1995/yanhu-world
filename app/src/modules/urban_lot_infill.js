@@ -101,6 +101,15 @@ export const HERITAGE_FORECOURTS = [
   { id: 'temple_north_plaza', label: '池神庙卧云岗青石前广场', kind: 'plaza', x: 746, z: 746, yaw: 0, w: 44, d: 34 },
 ];
 
+export const COMMUNITY_GREENBELT_PARKS = [
+  { id: 'ne_community_park', label: '城东北社区林荫公园', kind: 'park', x: 1572, z: -2320, yaw: -0.395, w: 58, d: 40, fixedY: 4.63, ringR: [27, 46], ringTrees: 18 },
+  { id: 'nw_seam_park_east', label: '城西北街心花园东园', kind: 'park', x: -976, z: -1736, yaw: 0, w: 40, d: 28, fixedY: -0.15, ringR: [20, 29], ringTrees: 12 },
+  { id: 'nw_seam_park_north', label: '城西北街心花园北园', kind: 'park', x: -1024, z: -1856, yaw: 0, w: 40, d: 28, fixedY: -1.49, ringR: [20, 29], ringTrees: 12 },
+  { id: 'far_east_community_park', label: '城东新区中心绿地公园', kind: 'park', x: 2284, z: -1508, yaw: -0.395, w: 46, d: 32 },
+  { id: 'far_east_border_park', label: '城东外环社区林荫园', kind: 'park', x: 2490, z: -1624, yaw: -0.395, w: 40, d: 28, fixedY: 15.87, ringR: [22, 30], ringTrees: 12 },
+  { id: 'east_midrise_park', label: '城东住宅区街心绿地', kind: 'park', x: 1200, z: -458, yaw: -0.395, w: 40, d: 28 },
+];
+
 const LOT_BOUNDS = { x0: -810, x1: 2450, z0: -2280, z1: 1680 };
 const GRID_STEP = 22;
 const CELL_SIZE = 32;
@@ -294,6 +303,7 @@ export function selectUrbanLots({
       if (NANFENG_POCKET_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (LANDMARK_GREEN_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (HERITAGE_FORECOURTS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
+      if (COMMUNITY_GREENBELT_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (hitHull(hulls, cx, cz)) continue;
 
       const bDist = nearestBuildingDist(bGrid, cx, cz);
@@ -536,22 +546,30 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   // Build curated hero corner pocket plazas (replaces bare dusty intersection corners)
   const glowG = [];
   let heroPlazas = 0;
-  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS, ...LANDMARK_GREEN_PARKS, ...HERITAGE_FORECOURTS]) {
+  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS, ...LANDMARK_GREEN_PARKS, ...HERITAGE_FORECOURTS, ...COMMUNITY_GREENBELT_PARKS]) {
     // Sample min/max ground elevation across plaza corners so terrain never clips or leaves gaps under the retaining plinth
-    const cY = Math.cos(hp.yaw), sY = Math.sin(hp.yaw);
-    const h0 = sampleH(hp.x, hp.z);
-    let minH = h0, maxH = h0;
-    for (const lx of [-hp.w * 0.5, 0, hp.w * 0.5]) {
-      for (const lz of [-hp.d * 0.5, 0, hp.d * 0.5]) {
-        const hy = sampleH(hp.x + lx * cY + lz * sY, hp.z - lx * sY + lz * cY);
-        if (Number.isFinite(hy)) {
-          if (hy < minH) minH = hy;
-          if (hy > maxH) maxH = hy;
+    let minH, maxH, py, slabH;
+    if (Number.isFinite(hp.fixedY)) {
+      minH = hp.fixedY - 0.18;
+      maxH = hp.fixedY;
+      py = hp.fixedY + 0.14;
+      slabH = 1.35;
+    } else {
+      const cY = Math.cos(hp.yaw), sY = Math.sin(hp.yaw);
+      const h0 = sampleH(hp.x, hp.z);
+      minH = h0; maxH = h0;
+      for (const lx of [-hp.w * 0.5, 0, hp.w * 0.5]) {
+        for (const lz of [-hp.d * 0.5, 0, hp.d * 0.5]) {
+          const hy = sampleH(hp.x + lx * cY + lz * sY, hp.z - lx * sY + lz * cY);
+          if (Number.isFinite(hy)) {
+            if (hy < minH) minH = hy;
+            if (hy > maxH) maxH = hy;
+          }
         }
       }
+      py = maxH + 0.14;
+      slabH = Math.max(0.98, (maxH - minH) + 0.72);
     }
-    const py = maxH + 0.14;
-    const slabH = Math.max(0.98, (maxH - minH) + 0.72);
     const pl = { x: hp.x, z: hp.z, y: py, yaw: hp.yaw };
     // Adaptive granite retaining slab (extends below lowest corner against terrain slope)
     addBox(stoneG, hp.w, slabH, hp.d, 0, 0.06 - slabH * 0.5, 0, pl);
@@ -642,6 +660,20 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
     plantRing(-545.0, -1260.0, 54, 112, 36, 1.15, 1.45, (wx, wz) => Math.abs(wx + 545.0) < 28 && wz > -1265);
     // 鼓楼东街外围行道树补密
     plantRing(320.0, -68.0, 44, 96, 26, 1.10, 1.40);
+    // 社区绿地外环林荫补密（PR #116）
+    for (const hp of COMMUNITY_GREENBELT_PARKS) {
+      if (!hp.ringR || !hp.ringTrees) continue;
+      for (let i = 0; i < hp.ringTrees; i++) {
+        const ang = (i / hp.ringTrees) * Math.PI * 2 + (lrnd() - 0.5) * 0.22;
+        const rad = hp.ringR[0] + lrnd() * (hp.ringR[1] - hp.ringR[0]);
+        const wx = hp.x + Math.cos(ang) * rad;
+        const wz = hp.z + Math.sin(ang) * rad;
+        if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz)) continue;
+        const gy = Number.isFinite(hp.fixedY) ? hp.fixedY : sampleH(wx, wz);
+        if (!Number.isFinite(gy)) continue;
+        treePts.push([wx, gy - 0.08, wz, 1.12 + lrnd() * 0.40]);
+      }
+    }
 
     // Whole-city residential courtyard auto-planting across ALL 4 quadrants via coprime stride 2657
     const COURTYARD_BOUNDS = { x0: -960, x1: 2580, z0: -2350, z1: 1720 };
@@ -666,7 +698,8 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
       HERO_POCKET_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
       NANFENG_POCKET_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
       LANDMARK_GREEN_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
-      HERITAGE_FORECOURTS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65);
+      HERITAGE_FORECOURTS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
+      COMMUNITY_GREENBELT_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65);
 
     for (let step = 0; step < totalB && courtyardAdded < totalCap; step++) {
       const bi = (step * stride) % totalB;
