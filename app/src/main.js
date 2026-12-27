@@ -645,7 +645,7 @@ const _initCoreStreetscape = () => {
   if (coreStreetStarted || _QPLAY.get('cstreet') === '0') return;
   coreStreetStarted = true;
   import('./modules/core_streetscape.js').then((m) => m.initCoreStreetscape(scene, {
-    buildings: bdata.b, roads, hiddenIds: HIDDEN_BLDG_IDS, heightAt, groundAt: groundAtW, base: BASE, lighting,
+    buildings: bdata.b, roads, hiddenIds: new Set([...HIDDEN_BLDG_IDS, ...HIDE, ...ROAD_HIDE, ...W1_HIDE]), heightAt, groundAt: groundAtW, base: BASE, lighting,
   })).then((cs) => { if (cs) coreStreetscape = cs; }).catch((e) => console.warn('core_streetscape', e));
   if (!streetLifeStarted && _QPLAY.get('streetlife') !== '0') {
     streetLifeStarted = true;
@@ -668,6 +668,11 @@ const _initUrbanLotInfill = () => {
   import('./modules/urban_lot_infill.js').then((m) => m.initUrbanLotInfill(scene, {
     buildings: bdata.b, roads, heightAt, groundAt: groundAtW, v10Hulls, lighting,
   })).catch((e) => console.warn('urban_lot_infill', e));
+  if (_QPLAY.get('scorridor') !== '0' && _QPLAY.get('mapfix') !== '0') {
+    import('./modules/street_corridors.js').then((m) => m.initStreetCorridors(scene, {
+      buildings: bdata.b, roads, heightAt, groundAt: groundAtW, lighting,
+    })).catch((e) => console.warn('street_corridors', e));
+  }
 };
 const _initCoreTraffic = () => {
   if (coreTraffic || _QPLAY.get('ctraffic') === '0') return;

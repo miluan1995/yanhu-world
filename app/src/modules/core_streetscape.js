@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fetchJSONCached } from '../core/json_cache.js';
 
-export const CORE_BOUNDS = { x0: -320, x1: 1220, z0: -1420, z1: 180 };
+export const CORE_BOUNDS = { x0: -320, x1: 1280, z0: -2220, z1: 180 };
 export const CORE_EXCLUDE = [
   { id: 'zhonglou', x: 0, z: 0, r: 52 },
   { id: 'gulou', x: 320, z: -68, r: 36 },
@@ -42,7 +42,7 @@ export function selectCoreShopFrontages({
   hiddenIds = null,
   excludeZones = CORE_EXCLUDE,
   bounds = CORE_BOUNDS,
-  maxBays = 520,
+  maxBays = 640,
 } = {}) {
   const segs = [];
   for (const r of roads || []) {
@@ -63,7 +63,7 @@ export function selectCoreShopFrontages({
   for (let bi = 0; bi < (buildings || []).length; bi++) {
     const b = buildings[bi];
     if (!b?.p || b.p.length < 3 || b.f === 'zl13' || (b.h || 0) < 4.5) continue;
-    if (hiddenIds && b.id && hiddenIds.has(b.id)) continue;
+    if (hiddenIds && ((b.id && hiddenIds.has(b.id)) || hiddenIds.has(bi))) continue;
 
     let cx = 0, cz = 0;
     for (const [x, z] of b.p) { cx += x; cz += z; }
@@ -112,6 +112,8 @@ export function selectCoreShopFrontages({
         Math.hypot(mx + 47, mz + 909),
         Math.hypot(mx - 1008, mz + 755),
         Math.hypot(mx - 808, mz + 1223),
+        Math.hypot(mx - 715, mz + 1468),
+        Math.hypot(mx - 615, mz + 1716),
         Math.hypot(mx - 420, mz + 500)
       );
       for (let j = 0; j < nBays; j++) {

@@ -28,7 +28,7 @@ const KL = Q.get('kit'), KQ = (Q.get('bkit') ?? (KL === 'slice' || KL === 'all' 
 export const KIT_MODE = KQ === '1' || KQ === 'all' ? 'all' : KQ === 'slice' ? 'slice' : 'off';
 export const KIT = KIT_MODE !== 'off';
 // slice streets: roads.json n regex (?bslice=红旗 overrides, for rolling the slice street by street), centroid distance m
-export const KIT_SLICE = { roads: new RegExp(Q.get('bslice') || '红旗|解放|河东'), dist: 40 };   // module-m4c: + 解放路 (F3), + 河东街 (F2 + G13) — both stayed inside their real-vs-real bands
+export const KIT_SLICE = { roads: new RegExp(Q.get('bslice') || '红旗|解放|河东|人民'), dist: 40 };   // module-m4c/PR #121: + 人民南路
 const KIT_R = +(Q.get('kitr') || 220), AC3D = Q.get('kitac') !== '0';
 
 // sRGB hex sampled from the crop board (pal.py → palette.json), ×1.2 shading compensation 【估】 where marked *
@@ -42,7 +42,7 @@ export const KIT_PAL = {
 // [grey brick, red brick, tan/yellow, render, white] like KIT_PAL.low. Red brick desaturated to half chroma (#9a6450 C 28 → #886b61
 // C 14; photo red-brown lows read C 7–10, hdeye2's right block was the saturated #9a6450), yellow brick → the photos' tan.
 export const KIT_SPAL = Q.get('bspal') !== '0';
-export const KIT_STREETS = ['红旗', '解放', '河东'];
+export const KIT_STREETS = ['红旗', '解放', '河东', '人民'];
 const LOW_DESAT = ['#8f8d86', '#886b61', '#b19269', '#c7c0b2', '#dcdcd6'];   // non-slice / unknown street: only the red brick changes
 const STREET_PAL = {
   红旗: { body: ['#a89585', '#a89585', '#a89585', '#c3b8a7', '#c3b8a7', '#79716d', '#79716d', '#e6e2dc'],   // F1 01/02/05: tan, cream, warm grey, white
@@ -51,10 +51,12 @@ const STREET_PAL = {
           low: ['#8d857f', '#886b61', '#b3ab9f', '#c3bdbd', '#e6e4e0'] },                                    // F3 03/05: grey, red-brown, greige, render, white
   河东: { body: ['#b7b2a5', '#b7b2a5', '#9c938b', '#9c938b', '#83736f', '#83736f', '#83736f', '#e5e9e9'],   // F2 01/02 + G13 G9-02: stone, greige, red-brown tile
           low: ['#85837f', '#886b61', '#c9a68a', '#c7c0b2', '#dcdcd6'] },                                    // F2 02 low row: grey, red-brown, warm tan
+  人民: { body: ['#d4cbb9', '#cbc1ae', '#b8b9ba', '#b8b9ba', '#c5c3be', '#aeb6be', '#dad4c6', '#e2dfd8'],   // PR #121 人民南路实景：米黄/暖米白/浅灰石材/冷灰蓝玻璃
+          low: ['#9b9891', '#a89d8e', '#c7baa4', '#cfcac0', '#e0ded8'] },
 };
 
 const KIT_GLSL1 = /* glsl */`
-uniform vec3 uKitAcc[8]; uniform vec3 uKitSign[8]; uniform vec3 uKitLow[20]; uniform vec3 uKitBody[24];   // m4e: low ×4 groups (0 global, 1–3 streets), body ×3 streets
+uniform vec3 uKitAcc[8]; uniform vec3 uKitSign[8]; uniform vec3 uKitLow[25]; uniform vec3 uKitBody[32];   // m4e/PR121: low ×5 groups (0 global, 1–4 streets), body ×4 streets
 uint kH(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
 int kI(float x) { return int(floor(x + 0.5)); }   // r2: round — the per-building seed is an interpolated varying (523.9999 → 523 flipped the hash per pixel)
 float kR(float i, float j, float s, float k) {
@@ -73,8 +75,8 @@ vec3 kGlass(vec2 f, float y0, float y1, float h) {   // reflective glass: sky gr
   float sh = 1.0 - smoothstep(0.0, 0.08, abs(f.x - 0.25 - (f.y - y0) * 0.6)); return g + sh * 0.045; }   // r2: edge0 < edge1 (reversed smoothstep is undefined)
 // returns albedo (linear) in rgb, glass mask in a. fu = (bays, floors) facade uv, body = wall colour (linear),
 // A = aAge (metres per v, v at the roof line, seed), st = style, shop = 1 for 底商
-vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   // sp: street palette 1–3 (KIT_STREETS), ≤ 0 = global
-  int sg = sp > 0.5 && sp < 3.5 ? int(sp + 0.5) : 0;
+vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   // sp: street palette 1–4 (KIT_STREETS), ≤ 0 = global
+  int sg = sp > 0.5 && sp < 4.5 ? int(sp + 0.5) : 0;
   vec2 cell = floor(fu), f = fract(fu), dfu = fwidth(fu), w = max(dfu * 0.75, vec2(1e-4));   // r2: derivatives only here (uniform flow)
   float seed = A.z, hm = max(A.x, 2.5), ci = cell.x, cj = cell.y;
   float nF = max(A.y - shop * max(4.3 - hm, 0.0) / hm, 1.0);         // aAge.y = h / floor height; a shop row is ~4.3 m tall
@@ -626,7 +628,7 @@ export const KIT_PX_GLSL = `{ vec3 kq = -vViewPosition, kp1 = dFdx(kq), kp2 = dF
 
 export function kitUniforms() {
   const L = (a) => a.map(h => new THREE.Color(h));
-  const low = KIT_SPAL ? [...LOW_DESAT, ...KIT_STREETS.flatMap(k => STREET_PAL[k].low)] : Array(4).fill(KIT_PAL.low).flat();
+  const low = KIT_SPAL ? [...LOW_DESAT, ...KIT_STREETS.flatMap(k => STREET_PAL[k].low)] : Array(5).fill(KIT_PAL.low).flat();
   const body = KIT_STREETS.flatMap(k => STREET_PAL[k].body);
   return { uKitAcc: { value: L(KIT_PAL.acc) }, uKitSign: { value: L(KIT_PAL.sign) }, uKitLow: { value: L(low) }, uKitBody: { value: L(body) } };
 }
