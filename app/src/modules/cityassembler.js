@@ -478,10 +478,13 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     // 1) 电线杆与 3 相悬垂架空线（避让运城盐湖国际机场与运城北站雨棚净空区，防止空中黑线穿模）
     const inHubAirClear = (x, z) => Math.hypot(x - 4145.9, z + 11347.4) < 220 || Math.hypot(x + 1222.9, z + 9386.6) < 160;
     const inUndergroundPowerCorridor = (x, z) => {
-      const ax = 1282, az = -126, bx = 425, bz = -2201;
-      const dx = bx - ax, dz = bz - az;
-      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-      return Math.hypot(ax + t * dx - x, az + t * dz - z) < 34;
+      const segs = [[1282, -126, 425, -2201], [420, 290, -508, -2038]];
+      for (const [ax, az, bx, bz] of segs) {
+        const dx = bx - ax, dz = bz - az;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+        if (Math.hypot(ax + t * dx - x, az + t * dz - z) < 34) return true;
+      }
+      return false;
     };
     const runGroups = new Map();
     if (cellData?.p?.length) {

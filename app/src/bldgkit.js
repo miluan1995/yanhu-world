@@ -47,8 +47,8 @@ const LOW_DESAT = ['#8f8d86', '#886b61', '#b19269', '#c7c0b2', '#dcdcd6'];   // 
 const STREET_PAL = {
   红旗: { body: ['#a89585', '#a89585', '#a89585', '#c3b8a7', '#c3b8a7', '#79716d', '#79716d', '#e6e2dc'],   // F1 01/02/05: tan, cream, warm grey, white
           low: ['#807971', '#886b61', '#bba58c', '#c7c0b2', '#dcdcd6'] },                                    // F1 04 low block: grey, red-brown, tan
-  解放: { body: ['#95918e', '#95918e', '#95918e', '#787677', '#787677', '#b3b1ae', '#b3b1ae', '#e0ddd8'],   // F3 01/03/04/05: neutral greys (C ≤ 3)
-          low: ['#8d857f', '#886b61', '#b3ab9f', '#c3bdbd', '#e6e4e0'] },                                    // F3 03/05: grey, red-brown, greige, render, white
+  解放: { body: ['#c99872', '#d6cbb6', '#c6c2b8', '#b8b6b0', '#d1c2ac', '#9fa2a6', '#ddd7cb', '#e4e0d8'],   // PR #122 解放路 2021 改造实景：暖橘陶土/暖米黄/浅石材/浅灰白
+          low: ['#8f8a83', '#a67b63', '#c8aa8a', '#cfc8bc', '#e6e3dd'] },
   河东: { body: ['#b7b2a5', '#b7b2a5', '#9c938b', '#9c938b', '#83736f', '#83736f', '#83736f', '#e5e9e9'],   // F2 01/02 + G13 G9-02: stone, greige, red-brown tile
           low: ['#85837f', '#886b61', '#c9a68a', '#c7c0b2', '#dcdcd6'] },                                    // F2 02 low row: grey, red-brown, warm tan
   人民: { body: ['#d4cbb9', '#cbc1ae', '#b8b9ba', '#b8b9ba', '#c5c3be', '#aeb6be', '#dad4c6', '#e2dfd8'],   // PR #121 人民南路实景：米黄/暖米白/浅灰石材/冷灰蓝玻璃
