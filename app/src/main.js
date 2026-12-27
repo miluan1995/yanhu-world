@@ -659,7 +659,8 @@ if (_gujie?.lots.length) {
   _gujieStreet = _GJ.buildGujie(scene, { layout: _gujie, names, heightAt, base: import.meta.env.BASE_URL });
   const _GS = await import('./modules/gujie_statues.js');   // 关公像 + 街心群雕 (inside the street group: same merge / sweep exclusions)
   _gujieStatues = _GS.buildStatues(_gujieStreet.group, { spots: _GS.statueSpots(_gujie, roads), heightAt });
-  for (const rec of [..._gujieStreet.colliders, ..._gujieStatues.colliders])
+  const _arches = _spMain.get('gjglb') === '0' ? [] : (_w7LmData?.placements || []).filter((p) => (p.slot_id || '').startsWith('W7_02_GUJIE_'));
+  for (const rec of [..._gujieStreet.colliders, ..._gujieStatues.colliders, ..._arches.flatMap((p) => _GJ.paifangColliders(p, heightAt(p.x, p.z)))])
     for (let gx = Math.floor(rec.minx / CG); gx <= Math.floor(rec.maxx / CG); gx++)
       for (let gz = Math.floor(rec.minz / CG); gz <= Math.floor(rec.maxz / CG); gz++) {
         const k = gx + ',' + gz; (colGrid.get(k) || colGrid.set(k, []).get(k)).push(rec);

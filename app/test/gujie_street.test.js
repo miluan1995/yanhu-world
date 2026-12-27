@@ -71,3 +71,21 @@ test('no traffic route runs on 盬街 (pedestrian street), even with the planned
   ]);
   assert.deepEqual([...new Set(tracks.map((t) => t.name))], ['红旗西街']);
 });
+
+test('the north archway straddles 盬街 and only its pillars collide', async () => {
+  const fs = await import('node:fs');
+  const { paifangColliders } = await import('../src/modules/gujie.js');
+  const root = new URL('../public/data/', import.meta.url);
+  const J = (f) => JSON.parse(fs.readFileSync(new URL(f, root)));
+  const pl = J('wave7_landmark_placements.json').placements.find((p) => p.slot_id === 'W7_02_GUJIE_NORTH');
+  const line = J('roads.json').find((r) => r.c === 'gujie').p;
+  const off = (x, z) => Math.min(...line.slice(1).map((b, i) => {
+    const a = line[i], dx = b[0] - a[0], dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
+  }));
+  assert.ok(off(pl.x, pl.z) < 0.5, 'archway centre is not on the street centre line');
+  const recs = paifangColliders(pl, 0);
+  assert.equal(recs.length, 4);
+  for (const r of recs) for (const [x, z] of r.p) assert.ok(off(x, z) > 2 && off(x, z) < 8, `pillar corner ${off(x, z).toFixed(1)} m from the centre line`);
+});

@@ -111,6 +111,18 @@ const distToLine = (x, z, line) => Math.min(...line.slice(1).map((b, i) => {
   return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
 }));
 
+// The 盬街 archway model has no collision of its own: four pillars and the two brick wing bases
+// (positions from tools/assets/build_gujie_paifang_blender.py). The middle bay stays clear.
+// `statue: true` = stands in the road on purpose, so the road clean-up passes keep it.
+export function paifangColliders(pl, y) {
+  const c = Math.cos(pl.rot || 0), s = Math.sin(pl.rot || 0);
+  return [[-6, 1.08], [-3.1, 0.69], [3.1, 0.69], [6, 1.08]].map(([cx, hw]) => {
+    const p = [[cx - hw, 1.5], [cx + hw, 1.5], [cx + hw, -1.5], [cx - hw, -1.5]].map(([lx, lz]) => [pl.x + lx * c + lz * s, pl.z - lx * s + lz * c]);
+    const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
+    return { statue: true, p, top: y + 6.4, minx: Math.min(...xs), maxx: Math.max(...xs), minz: Math.min(...zs), maxz: Math.max(...zs) };
+  });
+}
+
 /** (x, z) => true where other layers must not put trees / poles: the frontage and the street between the two rows. */
 export function gujieKeepout(layout) {
   const rects = [...layout.lots, layout.stage].filter(Boolean).map((l) => lotRect(l, 0, 3.6));
