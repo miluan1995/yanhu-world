@@ -167,7 +167,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
   // edge); non-国槐 trees go to veg2's shared merged species pools (1 far draw per species city-wide + its near pool)
   const v2m = V2MAP && FT2 && renderer ? Promise.all([loadMap(base), import('./modules/veg2.js')]).then(([d, m]) => (d && m.cityPool7 ? { m, renderer, camera, scene } : null)).catch(() => null) : null;
   let V2M = null; if (v2m) v2m.then(x => { V2M = x; });
-  const street = streetKit(Q, () => V2M);
+  const street = streetKit(Q, () => V2M, MAP_FIX);
   // material swap: glTF material names come from the pipeline (city_ground / city_wall / city_roof / city_vc)
   const prep = (obj, lod, e) => {
     obj.updateMatrixWorld(true);
@@ -445,7 +445,7 @@ function collisionOf(obj, e, lod) {
 // city-4 street kit: shared materials for the LOD0 street layers + instanced trees from the tile's point primitive
 // v2map: tile tree target heights per species (m, × the point's own scale); street pits use pv2 height × the street scale instead
 const TILE_H7 = [null, 8.5, 7.0, 6.0, 8.0, 8.0, 8.5];
-function streetKit(Q, v2mOf = () => null) {
+function streetKit(Q, v2mOf = () => null, mapFix = true) {
   const off = Q.get('street') === '0', RDD = Q.get('cperf') === '0' ? 1e5 : +(Q.get('rdd') || 300), WDD = Q.get('cperf') === '0' ? 1e5 : 140;
   const worldPos = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vStW;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvStW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -541,7 +541,14 @@ float rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1
         for (const k of ['uv', 'uv1', 'uv2']) if (g.attributes[k]) g.deleteAttribute(k);
         o.material.dispose?.(); o.material = road; o.receiveShadow = true; o.castShadow = false; return true; }
       if (nm === 'city_walk') { o.material.dispose?.(); o.material = walk; o.receiveShadow = true; o.castShadow = false; if (g.attributes.uv) g.deleteAttribute('uv'); return true; }
-      if (nm === 'city_water') { o.material.dispose?.(); o.material = water; o.receiveShadow = true; o.castShadow = false; return true; }
+      if (nm === 'city_water') {
+        if (mapFix) {
+          if (!g.boundingBox) g.computeBoundingBox();
+          const wbb = g.boundingBox ? g.boundingBox.clone().applyMatrix4(o.matrixWorld) : null;
+          if (wbb && wbb.max.y < -32) { o.visible = false; return true; }
+        }
+        o.material.dispose?.(); o.material = water; o.receiveShadow = true; o.castShadow = false; return true;
+      }
       return false; },
     trees(pts, lod, pitId = null) { if (off || Q.get('ctrees') === '0') return null;
       const P = pts.geometry.attributes.position, C = pts.geometry.attributes.color, n = P.count; if (!n) return null;

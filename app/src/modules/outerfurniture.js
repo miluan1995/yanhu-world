@@ -276,7 +276,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
     if (!list?.length) return null;
 
     const x0 = gx * CELL, x1 = x0 + CELL, z0 = gz * CELL, z1 = z0 + CELL;
-    const lampKit = registerSigns(new FurnKit({ name: 'outer-m3-' + key, chunk: CELL, shadows: true }));
+    const lampKit = registerSigns(new FurnKit({ name: 'outer-m3-' + key, chunk: CELL, shadows: false }));
     const railKit = new FurnKit({ name: 'outer-m3r-' + key, chunk: CELL, shadows: false });
     const lamp10 = lampKit.item('cobra', { h: 10 });
     const bol = lampKit.item('bollard');
