@@ -399,12 +399,13 @@ export class Lighting {
     // post (desktop) — wrapped in try/catch so weak/headless WebGL environments degrade cleanly to direct rendering
     if (!mobile && quality !== 'off' && VIEW !== 'nopost' && VIEW !== 'albedo') try {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 });
+      const gtaoFix = QS.get('gtaofix') !== '0';
+      const msaaSamples = quality === 'low' ? 0 : Math.max(0, Math.min(4, +(QS.get('msaa') ?? (gtaoFix ? 2 : 4))));
+      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: msaaSamples });
       const comp = this.composer = new EffectComposer(renderer, rt);
       comp.addPass(new RenderPass(scene, camera));
       if (quality !== 'low') {
         const ao = this.gtao = new GTAOPass(scene, camera, size.x, size.y);
-        const gtaoFix = QS.get('gtaofix') !== '0';
         const aoScale = gtaoFix ? Math.max(0.25, Math.min(1, +(QS.get('aoscale') ?? 0.5))) : 1;
         if (aoScale < 0.999) {
           const origSetSize = ao.setSize.bind(ao);
@@ -679,6 +680,9 @@ export class Lighting {
     if (this.ex2) { const q = QS.get('ex2amt');   // exposure-1: same zone × daylight weight as AtmoGrade (independent of ?agrade/?agamt)
       this.ex2.uniforms.amt.value = q !== null ? +q : THREE.MathUtils.smoothstep(this.camera.position.z, 1300, 2000) * THREE.MathUtils.smoothstep(el, 3, 20);
       this.ex2.enabled = this.ex2.uniforms.amt.value > 0; }   // city / dusk: pass skipped (the amt 0 branch is an identity anyway)
+    if (this.bloom && QS.get('gtaofix') !== '0' && QS.get('abloom') === null) {
+      this.bloom.enabled = nightK > 0.05 || (typeof window !== 'undefined' && !!window.__yhAgradeOn);
+    }
     if (this.gtao && QS.get('gtaofix') !== '0' && VIEW !== 'ao') {
       const aerialNoAo = this.camera.position.y > 105 && !(typeof window !== 'undefined' && window.__yhAgradeOn);
       this.gtao.enabled = !aerialNoAo;

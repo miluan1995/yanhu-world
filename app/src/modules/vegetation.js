@@ -222,33 +222,103 @@ export function createClusteredTreeGroup(pts, {
   noAO = true,
   castShadow = false,
   receiveShadow = true,
+  chunkSize = 600,
 } = {}) {
   if (!pts?.length) return null;
   const { trunkGeo, crownGeo, trunkMat, crownMat } = getClusterTreeAssets();
   const grp = new THREE.Group();
   grp.name = name;
-  const trk = new THREE.InstancedMesh(trunkGeo, trunkMat, pts.length);
-  const crw = new THREE.InstancedMesh(crownGeo, crownMat, pts.length);
   let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const M = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), C3 = new THREE.Color(), YAX = new THREE.Vector3(0, 1, 0);
+
+  if (pts.length <= 250) {
+    const trk = new THREE.InstancedMesh(trunkGeo, trunkMat, pts.length);
+    const crw = new THREE.InstancedMesh(crownGeo, crownMat, pts.length);
+    pts.forEach((pt, i) => {
+      const [x, y, z, sc = 1.0, yawArg] = pt;
+      const yaw = Number.isFinite(yawArg) ? yawArg : rnd() * Math.PI * 2;
+      const bs = sc * scaleMul;
+      Q4.setFromAxisAngle(YAX, yaw);
+      S3.set(bs, bs * (0.88 + rnd() * 0.30), bs);
+      P3.set(x, y, z);
+      M.compose(P3, Q4, S3);
+      trk.setMatrixAt(i, M);
+      crw.setMatrixAt(i, M);
+      crw.setColorAt(i, C3.setHex(tones[i % tones.length]));
+    });
+    trk.instanceMatrix.needsUpdate = true;
+    crw.instanceMatrix.needsUpdate = true;
+    if (crw.instanceColor) crw.instanceColor.needsUpdate = true;
+    trk.castShadow = crw.castShadow = castShadow;
+    trk.receiveShadow = crw.receiveShadow = receiveShadow;
+    trk.userData.noAO = crw.userData.noAO = noAO;
+    grp.add(trk, crw);
+    return grp;
+  }
+
+  // Large tree sets (> 250): spatial chunking + 3-level LOD so frustum culling & far trunk drop work per 600 m cell
+  const cells = new Map();
   pts.forEach((pt, i) => {
     const [x, y, z, sc = 1.0, yawArg] = pt;
     const yaw = Number.isFinite(yawArg) ? yawArg : rnd() * Math.PI * 2;
     const bs = sc * scaleMul;
-    Q4.setFromAxisAngle(YAX, yaw);
-    S3.set(bs, bs * (0.88 + rnd() * 0.30), bs);
-    P3.set(x, y, z);
-    M.compose(P3, Q4, S3);
-    trk.setMatrixAt(i, M);
-    crw.setMatrixAt(i, M);
-    crw.setColorAt(i, C3.setHex(tones[i % tones.length]));
+    const sy = bs * (0.88 + rnd() * 0.30);
+    const key = Math.floor(x / chunkSize) + ',' + Math.floor(z / chunkSize);
+    let list = cells.get(key);
+    if (!list) { list = []; cells.set(key, list); }
+    list.push([x, y, z, bs, sy, yaw, tones[i % tones.length]]);
   });
-  trk.instanceMatrix.needsUpdate = true;
-  crw.instanceMatrix.needsUpdate = true;
-  if (crw.instanceColor) crw.instanceColor.needsUpdate = true;
-  trk.castShadow = crw.castShadow = castShadow;
-  trk.receiveShadow = crw.receiveShadow = receiveShadow;
-  trk.userData.noAO = crw.userData.noAO = noAO;
-  grp.add(trk, crw);
+
+  for (const list of cells.values()) {
+    const n = list.length;
+    let sx = 0, sy = 0, sz = 0;
+    for (let i = 0; i < n; i++) { sx += list[i][0]; sy += list[i][1]; sz += list[i][2]; }
+    const cx = sx / n, cy = sy / n, cz = sz / n;
+    let rad = 0;
+    for (let i = 0; i < n; i++) {
+      const d = Math.hypot(list[i][0] - cx, list[i][2] - cz);
+      if (d > rad) rad = d;
+    }
+    rad += 8;
+
+    const lod = new THREE.LOD();
+    lod.position.set(cx, cy, cz);
+    lod.name = name + '-cell';
+
+    const trk = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
+    const crw = new THREE.InstancedMesh(crownGeo, crownMat, n);
+    const crwFar = new THREE.InstancedMesh(crownGeo, crownMat, n);
+    for (let i = 0; i < n; i++) {
+      const [x, y, z, bs, scaleY, yaw, hex] = list[i];
+      Q4.setFromAxisAngle(YAX, yaw);
+      S3.set(bs, scaleY, bs);
+      P3.set(x - cx, y - cy, z - cz);
+      M.compose(P3, Q4, S3);
+      trk.setMatrixAt(i, M);
+      crw.setMatrixAt(i, M);
+      crwFar.setMatrixAt(i, M);
+      C3.setHex(hex);
+      crw.setColorAt(i, C3);
+      crwFar.setColorAt(i, C3);
+    }
+    trk.instanceMatrix.needsUpdate = true;
+    crw.instanceMatrix.needsUpdate = true;
+    crwFar.instanceMatrix.needsUpdate = true;
+    if (crw.instanceColor) crw.instanceColor.needsUpdate = true;
+    if (crwFar.instanceColor) crwFar.instanceColor.needsUpdate = true;
+    trk.castShadow = crw.castShadow = crwFar.castShadow = castShadow;
+    trk.receiveShadow = crw.receiveShadow = crwFar.receiveShadow = receiveShadow;
+    trk.userData.noAO = crw.userData.noAO = crwFar.userData.noAO = noAO;
+    trk.computeBoundingSphere();
+    crw.computeBoundingSphere();
+    crwFar.computeBoundingSphere();
+
+    const lvl0 = new THREE.Group();
+    lvl0.add(trk, crw);
+    lod.addLevel(lvl0, 0);
+    lod.addLevel(crwFar, 420 + rad);
+    lod.addLevel(new THREE.Object3D(), 1150 + rad);
+    grp.add(lod);
+  }
   return grp;
 }
