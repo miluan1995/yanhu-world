@@ -73,7 +73,7 @@ ${BAGE ? `        #ifdef KIT_AG
         float coping = (1.0 - smoothstep(0.0, 0.55, topM)) * step(0.0, topM);
         col *= 1.0 - 0.14 * coping * k;
         float rs = agStreak(vec2(m.x * 2.2 + seed * 31.0, m.y), 0.45) * (1.0 - smoothstep(0.0, 4.0 + 3.0 * agH(vec2(floor(m.x * 2.2), seed)), topM)) * step(0.0, topM);
-        col *= 1.0 - 0.32 * rs * k;
+        col *= 1.0 - 0.14 * rs * k;
         // 5 drips under window sills (and AC units, right of the window on ~45 % of 钟楼小区 bays)
         vec2 cg = uv * vec2(${grid[0].toFixed(1)}, ${grid[1].toFixed(1)}), cell = floor(cg), f = fract(cg);
         float hw = agH(cell + seed * 5.0);
@@ -84,7 +84,7 @@ ${BAGE ? `        #ifdef KIT_AG
 ${BAGE ? `        #ifdef KIT_AG
         dr *= 1.0 - gKitAg;  // R3: grid [1,1] sill line 0.22 ≠ kit sill (0.27–0.31 / low 0.27) → kit draws sill-end streaks itself
         #endif
-` : ''}        col *= 1.0 - 0.28 * dr * k * step(1.2, hM);
+` : ''}        col *= 1.0 - 0.12 * dr * k * step(1.2, hM);
 ${BAGE3 ? `        #ifdef KIT_AG
         {   // det-bldg-1 R5 (&bage=3): old non-kit facades (atlas styles on the kit material, e.g. the white-tile school with the
             // terracotta band in streetk) — grime film, soft base band, run-off; R5c adds proportionate tile ageing from the atlas
@@ -131,7 +131,7 @@ ${BAGE3 ? `        #ifdef KIT_AG
                 * (0.6 + 0.4 * agN(vec2(xm * 25.0, dy * 2.0)));
               st = mix(st, 0.05 * step(0.0, dy) * (1.0 - smoothstep(0.3, 3.0, dy)) * inW, smoothstep(0.6, 1.6, pxm / sw));   // R5d mean: 55 % columns, 1–3 m
               col *= fract(hs * 11.7) < 0.3 ? mix(vec3(1.0), vec3(0.86, 0.70, 0.52), st * 0.70 * wl * aA)
-                                            : vec3(1.0 - 0.40 * st * wl * aA);   // R5d −30 → −40 %, rust .55 → .70
+                                            : vec3(1.0 - 0.18 * st * wl * aA);   // R5d softened sill drips
             }
           }
         }

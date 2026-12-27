@@ -76,11 +76,15 @@ export function evaluateBuildingSliver(poly, h) {
     return { action: 'keep', h, area: 0, minW: 0 };
   }
   const { area, minW } = polyAreaAndMinWidth(poly);
-  if ((minW < 2.6 && h >= 10) || (area < 24 && minW < 3.1 && h >= 11)) {
+  if ((minW < 2.6 && h >= 10) || (area < 24 && minW < 3.1 && h >= 11) || (area < 26 && h >= 13.5)) {
     return { action: 'hide', h: 0, area, minW };
   }
   if (minW < 3.4 && area < 45 && h > 10) {
     const capped = Math.min(h, Math.max(6.5, +(minW * 3.0).toFixed(2)));
+    if (capped < h) return { action: 'cap', h: capped, area, minW };
+  }
+  if (minW < 5.8 && area < 62 && h > 11.5) {
+    const capped = Math.min(h, Math.max(7.2, +(minW * 1.9).toFixed(2)));
     if (capped < h) return { action: 'cap', h: capped, area, minW };
   }
   return { action: 'keep', h, area, minW };

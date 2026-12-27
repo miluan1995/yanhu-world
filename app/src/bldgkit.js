@@ -123,6 +123,7 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {   /
   } else if (low) {                                                   // ---- low / older 1–4 F ----
     float m = kR(0.0, 0.0, seed, 11.0);
     int lb = sg * 5; vec3 wall = (m < 0.3 ? uKitLow[lb] : (m < 0.42 ? uKitLow[lb + 1] : (m < 0.5 ? uKitLow[lb + 2] : (m < 0.64 ? uKitLow[lb + 4] : body)))) * 0.86;   // m4c: + lime-wash white
+    wall = max(wall, vec3(0.24, 0.23, 0.21));
     float brick = step(m, 0.5);
     float rowv = 0.065 / hm, row = floor(fu.y / rowv), off = mod(row, 2.0) * 0.5;
     float jw = max(dfu.y / rowv, dfu.x * 3.4 / 0.24) + 1e-4;              // r2: both axes (grazing walls aliased)
@@ -377,9 +378,9 @@ vec4 kitFacade(vec2 fu, vec3 body, vec3 A, float st, float shop, float sp) {`).r
 // added at the same cells in kitProps). Every element is exact box-filtered in metres (kSg), so sub-pixel parts average out
 // instead of aliasing (no moiré at 80 m / night). 0 texture bytes, 0 draws; extra 3D AC instances = the same 12-tri InstancedMesh.
 const KIT_GLSL4 = KIT_GLSL3.replace(`float gAgAC = 0.0, gAgT = 0.0, gAgB = 0.0;`, `float gAgAC = 0.0, gAgT = 0.0, gAgB = 0.0, gAgP = 0.0, gAgBal = 0.0;   // R4: + podium / balcony cell`)
-  .replace(`float ys = gAgS.z * hm, I = 0.30 * age`, `float ys = gAgS.z * hm, I = 0.62 * age`)
-  .replace(`Ls = mix(1.6, 0.45, tl)`, `Ls = mix(2.8, 0.8, tl)`)
-  .replace(`Ir = 0.55 * age`, `Ir = 0.80 * age`)
+  .replace(`float ys = gAgS.z * hm, I = 0.30 * age`, `float ys = gAgS.z * hm, I = 0.22 * age`)
+  .replace(`Ls = mix(1.6, 0.45, tl)`, `Ls = mix(1.0, 0.35, tl)`)
+  .replace(`Ir = 0.55 * age`, `Ir = 0.36 * age`)
   .replace(`Is = 0.16 * age`, `Is = 0.30 * age`)
   .replace(`float gwm = 1.0 + 0.10 * age * (gw - 0.5);`, `float gwm = 1.0 + 0.30 * age * (gw - 0.5);`)
   .replace(`  c /= clamp(comp, 0.5, 1.5);
@@ -402,7 +403,7 @@ vec3 kitAge2(vec3 col, vec2 fu, vec2 dfu, vec3 A, float st, float nF, bool low, 
   float age = kAgeOf(seed, st, low), ren = step(age, 0.11), wall = 1.0 - gl, pod = gAgP;
   // 1 per-building colour family (linear of sRGB #d4c39e 米黄 / #dcdad3 白面砖 / #a8a6a0 灰面砖 / #d4b3a6 浅粉 / #96928a 旧水泥) + fade
   float fh = kR(0.0, 0.0, seed, 61.0);
-  vec3 fam = fh < 0.30 ? vec3(0.66, 0.54, 0.34) : (fh < 0.50 ? vec3(0.72, 0.70, 0.65) : (fh < 0.66 ? vec3(0.39, 0.38, 0.35) : (fh < 0.80 ? vec3(0.66, 0.45, 0.38) : vec3(0.30, 0.29, 0.25))));
+  vec3 fam = fh < 0.30 ? vec3(0.66, 0.54, 0.34) : (fh < 0.50 ? vec3(0.72, 0.70, 0.65) : (fh < 0.66 ? vec3(0.50, 0.49, 0.46) : (fh < 0.80 ? vec3(0.66, 0.45, 0.38) : vec3(0.47, 0.45, 0.41))));
   vec3 lw = vec3(0.2126, 0.7152, 0.0722); float lc = dot(col, lw), lf = dot(fam, lw);
   vec3 rc = fam * (mix(lc, lc * lf / 0.45, 0.45) / lf);                              // family hue, luminance pulled 45 % toward the family
   float kf = 0.70 * wall * (1.0 - pod);
@@ -417,7 +418,7 @@ vec3 kitAge2(vec3 col, vec2 fu, vec2 dfu, vec3 A, float st, float nF, bool low, 
     float Lb = mix(1.0, 3.0, kVN(vec2(wh * 0.35, seed))) * mix(0.6, 1.25, kVN(vec2(wh * 2.4, 7.0)));
     float sk = mix(mix(0.45, 1.0, kVN(vec2(wh * 4.0, tM * 0.35))), 0.72, smoothstep(0.04, 0.12, pw.x));
     float ev = step(-0.05, tM) * (1.0 - smoothstep(0.25 * Lb, Lb, tM)) * sk;
-    c *= 1.0 - 0.50 * age * ev * vec3(1.0, 1.02, 1.06);
+    c *= 1.0 - 0.22 * age * ev * vec3(1.0, 1.02, 1.06);
     // 2b base: yellow tide 0–~1 m (泛黄) + pale salt crust (泛碱) along its noisy top
     float top = 0.75 + 0.45 * kVN(vec2(wh / 1.7, seed + 3.0));
     float tide = 1.0 - smoothstep(top - 0.15, top + 0.03, hM);
