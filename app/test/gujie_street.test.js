@@ -62,3 +62,12 @@ test('盬街: every texture the module asks for is in the repo', () => {
   assert.ok(files.length >= 4);
   for (const f of files) assert.ok(fs.existsSync(fileURLToPath(new URL('../public/' + f, import.meta.url))), f);
 });
+
+test('no traffic route runs on 盬街 (pedestrian street), even with the planned road width applied', async () => {
+  const { selectCoreTrafficTracks } = await import('../src/modules/core_traffic.js');
+  const tracks = selectCoreTrafficTracks([
+    { id: 'g', n: '盬街', c: 'gujie', w: 14, pw: 14, p: [[0, 0], [0, 800]] },
+    { id: 'a', n: '红旗西街', c: 'primary', w: 20, p: [[0, 0], [800, 0]] },
+  ]);
+  assert.deepEqual([...new Set(tracks.map((t) => t.name))], ['红旗西街']);
+});
