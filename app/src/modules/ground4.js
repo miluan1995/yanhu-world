@@ -92,17 +92,20 @@ const MAIN_MF1 = `
   vec2 g4Jit = (vec2(g4n(P / 12.5), g4n(P / 12.5 + 37.3)) - 0.5) * (g4Warp * 2.4);
   vec3 gw = texture2D(g4Map, wuv + g4Jit).rgb;
   gw.b = texture2D(g4Map, wuv + g4Jit * 0.45).b;
-  vec3 ge = clamp(fwidth(gw) + 0.14, 0.14, 0.45);
-  gw = smoothstep(0.5 - ge, 0.5 + ge, gw);
-  float g4room = max(1.0 - gw.b, 0.0), g4rg = gw.r + gw.g;
-  if (g4rg > g4room) { float k = g4room / g4rg; gw.r *= k; gw.g *= k; }
-  float gl = clamp(1.0 - gw.r - gw.g - gw.b, 0.0, 1.0);
-  float fw = max(fwidth(P.x), fwidth(P.y));
-  vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.06, 0.24, fw));
   float nB = g4n(P / 3.1);
   float nM1 = g4n(P / 28.0 + 3.1), nM2 = g4n(P / 85.0 + 11.7);
   float nC = fract(nB * 1.73 + nM1 * 0.61);
   float nM3 = nM2 * 0.7 + nM1 * 0.3;
+  float edgeJit = (nB - 0.5) * 0.16 + (nM1 - 0.5) * 0.08;
+  gw.g = clamp(gw.g + edgeJit, 0.0, 1.0);
+  vec3 ge = clamp(fwidth(gw) + 0.025, 0.025, 0.16);
+  gw = smoothstep(0.5 - ge, 0.5 + ge, gw);
+  float g4room = max(1.0 - gw.b, 0.0), g4rg = gw.r + gw.g;
+  if (g4rg > g4room) { float k = g4room / g4rg; gw.r *= k; gw.g *= k; }
+  float g4Curb = 4.0 * gw.g * (1.0 - gw.g);
+  float gl = clamp(1.0 - gw.r - gw.g - gw.b, 0.0, 1.0);
+  float fw = max(fwidth(P.x), fwidth(P.y));
+  vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.06, 0.24, fw));
   float fB = clamp(1.0 - fw * 1.2, 0.0, 1.0), fC = clamp(1.0 - fw * 4.0, 0.0, 1.0);
   float fMidTile = 1.0 - smoothstep(0.14, 0.52, fw);
   vec2 midCell = P / 6.0;
@@ -123,6 +126,9 @@ const MAIN_MF1 = `
   // Replace stark bare yellow soil inside urban areas with permeable grey pavers + natural turf patches
   float soilLawn = smoothstep(0.42, 0.68, nM1 * 0.6 + nB * 0.4);
   vec3 cS = mix(cP * vec3(0.86, 0.88, 0.86), cT * 0.94, soilLawn) * (0.94 + 0.14 * nM2 + 0.10 * (nB - 0.5) * fB + 0.10 * (nC - 0.5) * fC);
+  float uEdgeX = 1.0 - smoothstep(1750.0, 2250.0, abs(P.x - 820.0));
+  float uEdgeZ = 1.0 - smoothstep(1950.0, 2450.0, abs(P.y + 300.0));
+  float inUrbanCore = uEdgeX * uEdgeZ;
   vec3 baseCol = diffuseColor.rgb;
   if (gl > 0.001) {
     float lum0 = dot(baseCol, vec3(0.299, 0.587, 0.114));
@@ -130,12 +136,11 @@ const MAIN_MF1 = `
     float isDarkRoad = 1.0 - smoothstep(0.095, 0.165, lum0);
     float isGrassBg = smoothstep(0.018, 0.065, baseCol.g - max(baseCol.r, baseCol.b));
     float flatUrban = (1.0 - isWater) * (1.0 - isDarkRoad) * (1.0 - isGrassBg);
-    float uEdgeX = 1.0 - smoothstep(1750.0, 2250.0, abs(P.x - 820.0));
-    float uEdgeZ = 1.0 - smoothstep(1950.0, 2450.0, abs(P.y + 300.0));
-    float inUrbanCore = uEdgeX * uEdgeZ;
+    float sharpGrass = smoothstep(0.42, 0.58, isGrassBg + (nB - 0.5) * 0.18);
+    float bgCurb = 4.0 * sharpGrass * (1.0 - sharpGrass);
+    vec3 crispUrban = mix(cP, cT, sharpGrass) * (1.0 - 0.14 * bgCurb);
     baseCol = mix(baseCol, cP, flatUrban * inUrbanCore * 0.72);
-    float grassGrain = mix(0.84, 1.16, nM1 * 0.55 + nM2 * 0.45) * (1.0 + 0.12 * (nB - 0.5) * fB + 0.12 * (nC - 0.5) * fC);
-    baseCol = mix(baseCol, baseCol * grassGrain, isGrassBg);
+    baseCol = mix(baseCol, crispUrban, isGrassBg * inUrbanCore * 0.78);
     // Neutralize bright sandy-yellow demolition/vacant lots in the fallback satellite raster
     float warmSoil = smoothstep(0.025, 0.11, diffuseColor.r - diffuseColor.b)
       * smoothstep(0.22, 0.44, diffuseColor.r)
@@ -145,9 +150,12 @@ const MAIN_MF1 = `
       mix(g4TurfA, g4TurfB, nM1 * 0.6 + nM2 * 0.4) * g4Dapple,
       smoothstep(0.46, 0.72, uPatch * 0.65 + nM1 * 0.35)
     );
-    baseCol = mix(baseCol, urbanFill, warmSoil * 0.82 * (1.0 - isWater) * (1.0 - isDarkRoad));
+    baseCol = mix(baseCol, urbanFill, warmSoil * inUrbanCore * 0.82 * (1.0 - isWater) * (1.0 - isDarkRoad));
+    // Harmonize outer rural city tiles with sl-far olive-field palette (eliminates R12 harsh seam)
+    vec3 ruralCol = mix(vec3(0.24, 0.25, 0.20), vec3(0.32, 0.30, 0.23), nM1 * 0.6 + nM2 * 0.4) * (0.94 + 0.12 * nB);
+    baseCol = mix(baseCol, ruralCol, (1.0 - inUrbanCore) * (1.0 - isWater) * (1.0 - isDarkRoad) * 0.72);
   }
-  diffuseColor.rgb = baseCol * gl + cP * gw.r + cT * gw.g + cS * gw.b;
+  diffuseColor.rgb = (baseCol * gl + cP * gw.r + cT * gw.g + cS * gw.b) * (1.0 - 0.16 * g4Curb * inUrbanCore);
 }
 `;
 

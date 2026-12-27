@@ -613,22 +613,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
     heroPlazas++;
   }
 
-  addMerged(asphaltG, asphaltMat, false, 1, 'urban_lots_asphalt');
-  addMerged(stoneG, stoneMat, true, 1, 'urban_lots_stone');
-  addMerged(wallG, wallMat, true, 1, 'urban_lots_walls');
-  addMerged(paintG, paintMat, false, 2, 'urban_lots_paint');
-  addMerged(turfG, turfMat, false, 2, 'urban_lots_turf');
-  addMerged(walkG, walkMat, false, 3, 'urban_lots_walk');
-  addMerged(woodG, woodMat, true, 1, 'urban_lots_wood');
-  if (glowG.length) {
-    addMerged(glowG, new THREE.MeshStandardMaterial({ color: 0xffefd2, emissive: 0xffc878, emissiveIntensity: 0.45, roughness: 0.3 }), false, 2, 'urban_lots_bollard_glow');
-  }
-  if (carBodyG.length) {
-    addMerged(carBodyG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.42 }), true, 2, 'urban_lots_cars_body');
-    addMerged(carTrimG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.18 }), false, 2, 'urban_lots_cars_trim');
-  }
-
-  // Perimeter landmark groves merged into the single urban_lot_trees InstancedMesh (0 extra draw calls)
+  // Perimeter landmark groves + whole-city courtyard trees & hedges (BEFORE addMerged → 0 extra draw calls)
   {
     const { bGrid, rGrid } = buildSpatialIndex(buildings, roads);
     let ls = 9187;
@@ -658,14 +643,33 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
     // 鼓楼东街外围行道树补密
     plantRing(320.0, -68.0, 44, 96, 26, 1.10, 1.40);
 
-    // Whole-city residential courtyard auto-planting across ALL 4 quadrants (single batched InstancedMesh, 0 extra draws)
+    // Whole-city residential courtyard auto-planting across ALL 4 quadrants via coprime stride 2657
+    const COURTYARD_BOUNDS = { x0: -960, x1: 2580, z0: -2350, z1: 1720 };
     const hulls = prepHulls(v10Hulls);
     const treeCell = new Set();
-    const cellOf = (x, z) => Math.floor(x / 15) + ',' + Math.floor(z / 15);
+    const cellOf = (x, z) => Math.floor(x / 13) + ',' + Math.floor(z / 13);
     for (const [tx, , tz] of treePts) treeCell.add(cellOf(tx, tz));
     let courtyardAdded = 0;
     const maxCourtyardTrees = 2400;
-    for (let bi = 0; bi < (buildings || []).length && courtyardAdded < maxCourtyardTrees; bi++) {
+    const extraCourtyardCap = 1200;
+    const totalCap = maxCourtyardTrees + extraCourtyardCap;
+    const totalB = (buildings || []).length;
+    const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+    const stride = totalB > 1 && gcd(totalB, 2657) === 1 ? 2657 : 1;
+    const safeH = (wx, wz) => {
+      const y = sampleH(wx, wz);
+      if (Number.isFinite(y)) return y;
+      return typeof window !== 'undefined' && typeof window.__city?.heightAt === 'function' ? window.__city.heightAt(wx, wz) : NaN;
+    };
+    const isNearCurated = (wx, wz) =>
+      HERO_CORNER_PLAZAS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
+      HERO_POCKET_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
+      NANFENG_POCKET_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
+      LANDMARK_GREEN_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
+      HERITAGE_FORECOURTS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65);
+
+    for (let step = 0; step < totalB && courtyardAdded < totalCap; step++) {
+      const bi = (step * stride) % totalB;
       const b = buildings[bi];
       const poly = b?.p;
       if (!poly || poly.length < 3) continue;
@@ -677,11 +681,11 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
         if (pz < minZ) minZ = pz; if (pz > maxZ) maxZ = pz;
       }
       const cx = sx / poly.length, cz = sz / poly.length;
-      if (cx < LOT_BOUNDS.x0 || cx > LOT_BOUNDS.x1 || cz < LOT_BOUNDS.z0 || cz > LOT_BOUNDS.z1) continue;
+      if (cx < COURTYARD_BOUNDS.x0 || cx > COURTYARD_BOUNDS.x1 || cz < COURTYARD_BOUNDS.z0 || cz > COURTYARD_BOUNDS.z1) continue;
       const rad = Math.min(26, Math.max(8, Math.hypot(maxX - minX, maxZ - minZ) * 0.5));
       const hVal = detHash(bi * 17 + 5, bi * 31 + 13);
-      const count = hVal > 0.62 ? 2 : 1;
-      for (let ti = 0; ti < count && courtyardAdded < maxCourtyardTrees; ti++) {
+      const count = hVal > 0.55 ? 2 : 1;
+      for (let ti = 0; ti < count && courtyardAdded < totalCap; ti++) {
         const hAng = detHash(bi * 41 + ti * 7, 19);
         const hDist = detHash(bi * 29 + ti * 11, 53);
         const ang = hAng * Math.PI * 2;
@@ -690,15 +694,37 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
         const wz = cz + Math.sin(ang) * dist;
         const ck = cellOf(wx, wz);
         if (treeCell.has(ck)) continue;
-        if (hitExclude(DEFAULT_EXCLUDE_ZONES, wx, wz) || hitHull(hulls, wx, wz)) continue;
+        if (hitExclude(DEFAULT_EXCLUDE_ZONES, wx, wz) || hitHull(hulls, wx, wz) || isNearCurated(wx, wz)) continue;
         if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz)) continue;
-        const gy = sampleH(wx, wz);
+        const gy = safeH(wx, wz);
         if (!Number.isFinite(gy)) continue;
         treeCell.add(ck);
         treePts.push([wx, gy - 0.08, wz, 0.96 + hVal * 0.48]);
+        // Every 3rd courtyard tree gets a low clipped hedge planter strip (0 extra draw calls)
+        if (courtyardAdded % 3 === 0) {
+          const hyaw = nearestRoadYaw(rGrid, wx, wz);
+          const hl = { x: wx, y: gy, z: wz, yaw: hyaw };
+          addBox(stoneG, 5.2, 0.36, 1.4, 0, 0.04, 0, hl);
+          addBox(turfG, 4.8, 0.72, 1.1, 0, 0.46, 0, hl);
+        }
         courtyardAdded++;
       }
     }
+  }
+
+  addMerged(asphaltG, asphaltMat, false, 1, 'urban_lots_asphalt');
+  addMerged(stoneG, stoneMat, true, 1, 'urban_lots_stone');
+  addMerged(wallG, wallMat, true, 1, 'urban_lots_walls');
+  addMerged(paintG, paintMat, false, 2, 'urban_lots_paint');
+  addMerged(turfG, turfMat, false, 2, 'urban_lots_turf');
+  addMerged(walkG, walkMat, false, 3, 'urban_lots_walk');
+  addMerged(woodG, woodMat, true, 1, 'urban_lots_wood');
+  if (glowG.length) {
+    addMerged(glowG, new THREE.MeshStandardMaterial({ color: 0xffefd2, emissive: 0xffc878, emissiveIntensity: 0.45, roughness: 0.3 }), false, 2, 'urban_lots_bollard_glow');
+  }
+  if (carBodyG.length) {
+    addMerged(carBodyG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.42 }), true, 2, 'urban_lots_cars_body');
+    addMerged(carTrimG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.18 }), false, 2, 'urban_lots_cars_trim');
   }
 
   if (treePts.length) {
