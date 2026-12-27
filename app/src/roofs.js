@@ -235,11 +235,14 @@ export function patchRoofMat(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRoof; varying vec3 vRoof; varying vec3 vRoofW;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRoof; varying vec3 vRoof; varying vec3 vRoofW; varying vec3 vRoofN;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoof = aRoof;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRoofW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoof; varying vec3 vRoofW;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRoofW = (modelMatrix * vec4(transformed, 1.0)).xyz; vRoofN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoof; varying vec3 vRoofW; varying vec3 vRoofN;')
       .replace('#include <map_fragment>', `#include <map_fragment>
+      vec2 rwT = normalize(vec2(-vRoofN.z, vRoofN.x) + 1e-5);
+      vec2 rwG = vec2(dot(vRoofW.xz, rwT) / 3.4, vRoofW.y / 3.0);
+      vec2 rwFw = fwidth(rwG);
       if (vRoof.x > 0.5) {
         vec2 q = vRoof.yz; float w = fwidth(q.x) + 1e-4;
         if (vRoof.x < 1.5) {   // 筒瓦 / 板瓦 rows: 0.22 m pitch across the slope, course lines every 0.3 m down it
@@ -253,7 +256,19 @@ export function patchRoofMat(mat) {
           diffuseColor.rgb = mix(vec3(1.0), vec3(mix(0.88, 1.12, rib)), fade) * mix(1.0, clamp(dot(diffuseColor.rgb, vec3(0.3333)) / 0.48, 0.6, 1.4), 0.3);
         } else if (vRoof.x > 2.5) {
           float lum = dot(diffuseColor.rgb, vec3(0.3333)) / 0.48;
-          diffuseColor.rgb = vec3(mix(1.0, clamp(lum, 0.6, 1.4), 0.3));
+          vec3 rc = vec3(mix(1.0, clamp(lum, 0.6, 1.4), 0.3));
+          if (abs(vRoofN.y) < 0.45 && vRoofW.y > 4.0) {
+            vec2 rf = fract(rwG);
+            float rwFade = clamp(1.6 - max(rwFw.x, rwFw.y) * 2.5, 0.0, 1.0);
+            float win = step(0.22, rf.x) * step(rf.x, 0.78) * step(0.30, rf.y) * step(rf.y, 0.80);
+            float band = step(0.94, rf.y);
+            float bh = fract(sin(dot(floor(vRoofW.xz / 18.0), vec2(12.9898, 78.233))) * 43758.5453);
+            vec3 wallTint = mix(vec3(0.92, 0.91, 0.89), vec3(1.07, 1.03, 0.97), bh);
+            vec3 glassCol = mix(vec3(0.26, 0.34, 0.44), vec3(0.48, 0.62, 0.76), smoothstep(0.30, 0.80, rf.y));
+            rc = mix(rc * wallTint, glassCol, win * rwFade * 0.82);
+            rc *= 1.0 - band * rwFade * 0.20;
+          }
+          diffuseColor.rgb = rc;
         } else {               // evacuated tubes: dark glass cylinders 0.06 m, light frame gaps
           float f = fract(q.x / 0.075), g = smoothstep(0.0, 0.18, f) * smoothstep(1.0, 0.82, f);
           float fade = clamp(1.0 - w / 0.05, 0.0, 1.0);

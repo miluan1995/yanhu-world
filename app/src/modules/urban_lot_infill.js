@@ -97,6 +97,10 @@ export const LANDMARK_GREEN_PARKS = [
   { id: 'peoplespark_south_lawn', label: '人民公园南园草坪林带', kind: 'park', x: -666, z: -202, yaw: 0, w: 56, d: 36 },
 ];
 
+export const HERITAGE_FORECOURTS = [
+  { id: 'temple_north_plaza', label: '池神庙卧云岗青石前广场', kind: 'plaza', x: 746, z: 746, yaw: 0, w: 44, d: 34 },
+];
+
 const LOT_BOUNDS = { x0: -760, x1: 2150, z0: -2240, z1: 700 };
 const GRID_STEP = 22;
 const CELL_SIZE = 32;
@@ -289,6 +293,7 @@ export function selectUrbanLots({
       if (HERO_POCKET_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (NANFENG_POCKET_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (LANDMARK_GREEN_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
+      if (HERITAGE_FORECOURTS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (hitHull(hulls, cx, cz)) continue;
 
       const bDist = nearestBuildingDist(bGrid, cx, cz);
@@ -508,7 +513,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   // Build curated hero corner pocket plazas (replaces bare dusty intersection corners)
   const glowG = [];
   let heroPlazas = 0;
-  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS, ...LANDMARK_GREEN_PARKS]) {
+  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS, ...LANDMARK_GREEN_PARKS, ...HERITAGE_FORECOURTS]) {
     // Sample min/max ground elevation across plaza corners so terrain never clips or leaves gaps under the retaining plinth
     const cY = Math.cos(hp.yaw), sY = Math.sin(hp.yaw);
     const h0 = sampleH(hp.x, hp.z);
@@ -618,7 +623,8 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
         treePts.push([wx, gy - 0.08, wz, scMin + lrnd() * (scMax - scMin)]);
       }
     };
-    // 池神庙卧云岗环庙松柏林
+    // 池神庙卧云岗环庙松柏林（含近庙内圈补密）
+    plantRing(782.2, 826.4, 32, 62, 36, 1.25, 1.65, (wx, wz) => (Math.abs(wx - 782.2) < 25 && Math.abs(wz - 826.4) < 20) || (Math.abs(wx - 782.2) < 15 && wz > 826));
     plantRing(782.2, 826.4, 44, 118, 72, 1.30, 1.75, (wx, wz) => Math.abs(wx - 782.2) < 16 && wz > 830);
     // 人民公园外环大林荫带
     plantRing(-669.0, -302.0, 52, 132, 76, 1.25, 1.70);
