@@ -2094,7 +2094,7 @@ async function build(scene, ctx) {
           });
           root.remove(yz);
           root.add(glbRoot);
-          lighting?.register?.(glbRoot);
+          ctx.lighting?.register?.(glbRoot);
           if (typeof window !== 'undefined') window.__slLandmarksGLB.yizhan = true;
           lastSlNight = -1;
         })
@@ -2687,7 +2687,7 @@ async function build(scene, ctx) {
           });
           root.remove(archFallback);
           root.add(glbRoot);
-          lighting?.register?.(glbRoot);
+          ctx.lighting?.register?.(glbRoot);
           if (typeof window !== 'undefined') window.__slLandmarksGLB.arch = true;
           lastSlNight = -1;
         })
@@ -2832,7 +2832,7 @@ async function build(scene, ctx) {
           }
         });
         root.add(glbRoot);
-        lighting?.register?.(glbRoot);
+        ctx.lighting?.register?.(glbRoot);
         if (typeof window !== 'undefined') window.__zhongjinmenLoaded = true;
         lastSlNight = -1;
       })
