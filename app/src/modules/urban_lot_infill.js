@@ -114,6 +114,11 @@ export const SEAM_POCKET_PARKS = [
   { id: 'ne_foreground_pocket_park', label: '城东北街角口袋绿地', kind: 'park', x: 1518, z: -2296, yaw: -0.395, w: 38, d: 26 },
 ];
 
+export const CAMPUS_COURTYARD_PARKS = [
+  { id: 'ne_campus_front_quad', label: '东北校区中心草坪广场', kind: 'park', x: 2934, z: -2696, yaw: -0.395, w: 50, d: 34, fixedY: 7.13, ringR: [25, 38], ringTrees: 16 },
+  { id: 'ne_campus_north_lawn', label: '东北校区北园林荫绿地', kind: 'park', x: 2982, z: -2808, yaw: -0.395, w: 56, d: 38, fixedY: 6.78, ringR: [27, 46], ringTrees: 18 },
+];
+
 const LOT_BOUNDS = { x0: -810, x1: 2450, z0: -2280, z1: 1680 };
 const GRID_STEP = 22;
 const CELL_SIZE = 32;
@@ -309,6 +314,7 @@ export function selectUrbanLots({
       if (HERITAGE_FORECOURTS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (COMMUNITY_GREENBELT_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (SEAM_POCKET_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
+      if (CAMPUS_COURTYARD_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (hitHull(hulls, cx, cz)) continue;
 
       const bDist = nearestBuildingDist(bGrid, cx, cz);
@@ -551,7 +557,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   // Build curated hero corner pocket plazas (replaces bare dusty intersection corners)
   const glowG = [];
   let heroPlazas = 0;
-  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS, ...LANDMARK_GREEN_PARKS, ...HERITAGE_FORECOURTS, ...COMMUNITY_GREENBELT_PARKS, ...SEAM_POCKET_PARKS]) {
+  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS, ...LANDMARK_GREEN_PARKS, ...HERITAGE_FORECOURTS, ...COMMUNITY_GREENBELT_PARKS, ...SEAM_POCKET_PARKS, ...CAMPUS_COURTYARD_PARKS]) {
     // Sample min/max ground elevation across plaza corners so terrain never clips or leaves gaps under the retaining plinth
     let minH, maxH, py, slabH;
     if (Number.isFinite(hp.fixedY)) {
@@ -665,8 +671,8 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
     plantRing(-545.0, -1260.0, 54, 112, 36, 1.15, 1.45, (wx, wz) => Math.abs(wx + 545.0) < 28 && wz > -1265);
     // 鼓楼东街外围行道树补密
     plantRing(320.0, -68.0, 44, 96, 26, 1.10, 1.40);
-    // 社区绿地外环林荫补密（PR #116）
-    for (const hp of COMMUNITY_GREENBELT_PARKS) {
+    // 社区绿地与校区草坪外环林荫补密（PR #116 / #118）
+    for (const hp of [...COMMUNITY_GREENBELT_PARKS, ...CAMPUS_COURTYARD_PARKS]) {
       if (!hp.ringR || !hp.ringTrees) continue;
       for (let i = 0; i < hp.ringTrees; i++) {
         const ang = (i / hp.ringTrees) * Math.PI * 2 + (lrnd() - 0.5) * 0.22;
@@ -705,7 +711,8 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
       LANDMARK_GREEN_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
       HERITAGE_FORECOURTS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
       COMMUNITY_GREENBELT_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
-      SEAM_POCKET_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65);
+      SEAM_POCKET_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65) ||
+      CAMPUS_COURTYARD_PARKS.some(hp => Math.hypot(wx - hp.x, wz - hp.z) < Math.max(hp.w, hp.d) * 0.65);
 
     for (let step = 0; step < totalB && courtyardAdded < totalCap; step++) {
       const bi = (step * stride) % totalB;

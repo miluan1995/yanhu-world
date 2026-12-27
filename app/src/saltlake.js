@@ -908,7 +908,35 @@ async function build(scene, ctx) {
         const V0 = await fetchFloat32(B + 'villages.bin');
         const keepV = [];
         if (V0) {
-          for (let i = 0; i < V0.length / 7; i++) if (!inCityXZ(V0[i * 7], V0[i * 7 + 2])) keepV.push(i);   // city-2: real footprints there
+          const wPolys = [];
+          if (MAP_FIX) {
+            for (const src of [water?.ponds || [], far?.water || []]) {
+              for (const w of src) {
+                const p = w?.p;
+                if (!p || p.length < 3) continue;
+                let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+                for (const [qx, qz] of p) {
+                  if (qx < x0) x0 = qx; if (qx > x1) x1 = qx;
+                  if (qz < z0) z0 = qz; if (qz > z1) z1 = qz;
+                }
+                wPolys.push({ p, x0, x1, z0, z1 });
+              }
+            }
+          }
+          const inWaterPoly = (px, pz) => {
+            for (let k = 0; k < wPolys.length; k++) {
+              const wp = wPolys[k];
+              if (px < wp.x0 || px > wp.x1 || pz < wp.z0 || pz > wp.z1) continue;
+              if (inPoly(px, pz, wp.p)) return true;
+            }
+            return false;
+          };
+          for (let i = 0; i < V0.length / 7; i++) {
+            const vx = V0[i * 7], vy = V0[i * 7 + 1], vz = V0[i * 7 + 2];
+            if (inCityXZ(vx, vz)) continue;   // city-2: real footprints there
+            if (MAP_FIX && (vy < WL + 1.0 || inWaterPoly(vx, vz) || (vy < WL + 2.8 && vx > -1000 && vx < 4200 && vz > 1050 && vz < 3200))) continue;
+            keepV.push(i);
+          }
         }
         const V = new Float32Array(keepV.length * 7); keepV.forEach((k, i) => V.set(V0.subarray(k * 7, k * 7 + 7), i * 7)); const n = keepV.length;
         if (n) {
@@ -2976,16 +3004,26 @@ async function build(scene, ctx) {
     appendShaderKey(m, 'slfix', THREE.Material); m.needsUpdate = true; });
   const COLD_OPT_SL = Q.get('coldopt') !== '0';
   const nearStripChildren = [];
-  for (const ch of root.children) {
-    if (!/far|face|cloud|cumulus|chip/i.test(ch.name || '')) {
-      ch.userData._origVisSl = ch.visible;
-      nearStripChildren.push(ch);
+  const trackedStrip = new WeakSet();
+  let lastRootCount = -1;
+  const trackStripChildren = () => {
+    for (const ch of root.children) {
+      if (trackedStrip.has(ch)) continue;
+      trackedStrip.add(ch);
+      if (!/far|face|cloud|cumulus|chip/i.test(ch.name || '')) {
+        ch.userData._origVisSl = ch.visible;
+        nearStripChildren.push(ch);
+      }
     }
-  }
+    lastRootCount = root.children.length;
+  };
+  trackStripChildren();
   let lastHideNear = null;
   const syncNearSaltlakeVis = () => {
     const hide = shouldHideNearSaltlake(camera?.position, COLD_OPT_SL);
-    if (hide === lastHideNear) return;
+    const added = root.children.length !== lastRootCount;
+    if (added) trackStripChildren();
+    if (hide === lastHideNear && !added) return;
     lastHideNear = hide;
     for (let i = 0; i < nearStripChildren.length; i++) {
       const ch = nearStripChildren[i];
