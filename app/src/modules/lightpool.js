@@ -69,13 +69,15 @@ const heads = new Set();
 const mat = new THREE.ShaderMaterial({
   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uI: { value: 0 } }]),
   vertexShader: `
-    varying vec2 vP, vR; varying vec3 vK;
+    varying vec2 vP, vR; varying vec3 vK; varying float vIsWall;
     #include <fog_pars_vertex>
     void main() {
       vP = uv * 2.0 - 1.0;
+      float col1Len = max( length( instanceMatrix[ 1 ].xyz ), 1e-4 );
+      vIsWall = step( abs( instanceMatrix[ 1 ].y ), 0.1 * col1Len );
       // look-4: ρ = distance / mount height from the instance's own axes: |col0| = across size, |col2| = along size, |col1| = h
       // (the quad is flat, so the normal column's length moves nothing); the cut-off luminaire throws ÷0.9 across, ÷1.25 along
-      vR = vP * 0.5 * vec2( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 2 ].xyz ) ) / ( length( instanceMatrix[ 1 ].xyz ) * vec2( 0.9, 1.25 ) );
+      vR = vP * 0.5 * vec2( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 2 ].xyz ) ) / ( col1Len * vec2( 0.9, 1.25 ) );
       #ifdef USE_INSTANCING_COLOR
         vK = instanceColor;
       #else
@@ -89,13 +91,17 @@ const mat = new THREE.ShaderMaterial({
       #include <fog_vertex>
     }`,
   fragmentShader: `
-    uniform float uI; varying vec2 vP, vR; varying vec3 vK;
+    uniform float uI; varying vec2 vP, vR; varying vec3 vK; varying float vIsWall;
     #include <fog_pars_fragment>
     void main() {
       float r2 = dot( vP, vP );
       if ( r2 >= 1.0 ) discard;
       vec2 rho = vR;
       float w = 1.0 - r2 * r2, f = pow( 1.0 + dot( rho, rho ), -1.5 ) * w * w;
+      if ( vIsWall > 0.5 ) {
+        float ew = max( 1.0 - r2, 0.0 );
+        f = 0.42 * pow( 1.0 + dot( rho * vec2( 1.4, 2.2 ), rho * vec2( 1.4, 2.2 ) ), -1.2 ) * ew * ew;
+      }
       float T = 1.0;
       #ifdef USE_FOG
         #ifdef YH_HFOG
@@ -153,7 +159,7 @@ export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, doubl
     else { const tw = lampPoolThrow(h); pending.push([px + s * dx * tw, y + 0.03, pz + s * dz * tw, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / lampPoolBeam(h)]); }
     lamps.push([px, y + h, pz, h, r, g, b]);
   }
-  // wash on the wall: vertical quad 0.05 m out, centred 1 m under the head, 2.3 h wide × 2.0 h tall, "along" = up
+  // wash on the wall: vertical quad 0.05 m out, centred 1 m under the head, 1.2 h wide × 1.3 h tall (softened in fragment via vIsWall)
   lastAdd = Date.now();
   if (wall) pending.push([x + dx * 0.05, y + h - 0.85, z + dz * 0.05, 0, 1, 0, dx, 0, dz, 1.2 * h, 1.3 * h, r * 0.34, g * 0.34, b * 0.34, h]);
   schedule();

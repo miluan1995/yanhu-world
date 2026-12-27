@@ -91,35 +91,38 @@ const MAIN_MF1 = `
 { vec2 P = vG4W.xz, wuv = vec2(vG4Uv.x, 1.0 - vG4Uv.y);
   vec2 g4Jit = (vec2(g4n(P / 12.5), g4n(P / 12.5 + 37.3)) - 0.5) * (g4Warp * 2.4);
   vec3 gw = texture2D(g4Map, wuv + g4Jit).rgb;
-  gw.b = texture2D(g4Map, wuv + (vec2(g4n(P / 6.1), g4n(P / 6.1 + 41.0)) - 0.5) * g4Warp).b;
+  gw.b = texture2D(g4Map, wuv + g4Jit * 0.45).b;
   vec3 ge = clamp(fwidth(gw) + 0.14, 0.14, 0.45);
   gw = smoothstep(0.5 - ge, 0.5 + ge, gw);
   float g4room = max(1.0 - gw.b, 0.0), g4rg = gw.r + gw.g;
   if (g4rg > g4room) { float k = g4room / g4rg; gw.r *= k; gw.g *= k; }
   float gl = clamp(1.0 - gw.r - gw.g - gw.b, 0.0, 1.0);
   float fw = max(fwidth(P.x), fwidth(P.y));
-  vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.04, 0.18, fw));
-  float nB = g4n(P / 3.1), nC = g4n(P / 0.31);
-  float nM1 = g4n(P / 28.0 + 3.1), nM2 = g4n(P / 85.0 + 11.7), nM3 = g4n(P / 210.0 + 23.5);
+  vec3 pav = mix(texture2D(g4Pav, P / 2.0).rgb, textureLod(g4Pav, vec2(0.5), 10.0).rgb, smoothstep(0.06, 0.24, fw));
+  float nB = g4n(P / 3.1);
+  float nM1 = g4n(P / 28.0 + 3.1), nM2 = g4n(P / 85.0 + 11.7);
+  float nC = fract(nB * 1.73 + nM1 * 0.61);
+  float nM3 = nM2 * 0.7 + nM1 * 0.3;
   float fB = clamp(1.0 - fw * 1.2, 0.0, 1.0), fC = clamp(1.0 - fw * 4.0, 0.0, 1.0);
-  float fMidTile = 1.0 - smoothstep(0.08, 0.36, fw);
+  float fMidTile = 1.0 - smoothstep(0.14, 0.52, fw);
   vec2 midCell = P / 6.0;
   vec2 midF = abs(fract(midCell) - 0.5);
-  float midJoint = smoothstep(0.47, 0.50, max(midF.x, midF.y)) * fMidTile;
-  float midVar = (g4r(ivec2(floor(midCell))) - 0.5) * 0.08 * fMidTile;
+  float midJoint = smoothstep(0.46, 0.50, max(midF.x, midF.y)) * fMidTile;
+  float midVar = (g4r(ivec2(floor(midCell))) - 0.5) * 0.09 * fMidTile;
+  float blkVar = (g4r(ivec2(floor(P / 18.0))) - 0.5) * 0.09;
   float g4Dapple = mix(0.76, 1.18, nM1 * 0.55 + nM2 * 0.30 + nM3 * 0.15);
-  vec3 cP = pav * g4PavTint * (0.94 + 0.18 * (nM2 - 0.5) + 0.14 * (g4n(P / 23.0) - 0.5) + 0.08 * (nB - 0.5) * fB);
-  cP = cP * (1.0 + midVar) * (1.0 - midJoint * 0.14);
-  vec3 cT = mix(g4TurfA, g4TurfB, nM1 * 0.5 + nM2 * 0.5) * g4Dapple * (1.0 + 0.16 * (nB - 0.5) * fB + 0.20 * (nC - 0.5) * fC);
+  vec3 cP = pav * g4PavTint * (0.94 + 0.18 * (nM2 - 0.5) + 0.12 * (nM1 - 0.5) + 0.08 * (nB - 0.5) * fB + blkVar);
+  cP = cP * (1.0 + midVar) * (1.0 - midJoint * 0.16);
+  vec3 cT = mix(g4TurfA, g4TurfB, nM1 * 0.5 + nM2 * 0.5) * g4Dapple * (1.0 + 0.16 * (nB - 0.5) * fB + 0.18 * (nC - 0.5) * fC);
   // Soft organic urban parcel variation (replaces uniform flat beige without sharp artificial grid cuts)
-  float uPatch = g4n(P / 26.0 + 7.3) * 0.6 + g4n(P / 58.0 + 19.1) * 0.4;
+  float uPatch = g4n(P / 26.0 + 7.3) * 0.6 + nM2 * 0.4;
   float uSlate = smoothstep(0.62, 0.78, uPatch);
-  float uMoss = smoothstep(0.64, 0.80, g4n(P / 31.0 + 41.7) * 0.65 + nM1 * 0.35);
+  float uMoss = smoothstep(0.64, 0.80, nM1 * 0.65 + nB * 0.35);
   cP = mix(cP, cP * vec3(0.74, 0.76, 0.79), uSlate * 0.68);
   cP = mix(cP, cT * 0.88, uMoss * (1.0 - uSlate * 0.7) * 0.48);
   // Replace stark bare yellow soil inside urban areas with permeable grey pavers + natural turf patches
-  float soilLawn = smoothstep(0.42, 0.68, g4n(P / 18.0 + 9.3));
-  vec3 cS = mix(cP * vec3(0.86, 0.88, 0.86), cT * 0.94, soilLawn) * (0.94 + 0.14 * nM2 + 0.10 * (nB - 0.5) * fB + 0.12 * (nC - 0.5) * fC);
+  float soilLawn = smoothstep(0.42, 0.68, nM1 * 0.6 + nB * 0.4);
+  vec3 cS = mix(cP * vec3(0.86, 0.88, 0.86), cT * 0.94, soilLawn) * (0.94 + 0.14 * nM2 + 0.10 * (nB - 0.5) * fB + 0.10 * (nC - 0.5) * fC);
   vec3 baseCol = diffuseColor.rgb;
   if (gl > 0.001) {
     float lum0 = dot(baseCol, vec3(0.299, 0.587, 0.114));
@@ -127,17 +130,17 @@ const MAIN_MF1 = `
     float isDarkRoad = 1.0 - smoothstep(0.095, 0.165, lum0);
     float isGrassBg = smoothstep(0.018, 0.065, baseCol.g - max(baseCol.r, baseCol.b));
     float flatUrban = (1.0 - isWater) * (1.0 - isDarkRoad) * (1.0 - isGrassBg);
-    baseCol = mix(baseCol, cP, flatUrban * 0.76);
-    float grassGrain = mix(0.84, 1.16, nM1 * 0.55 + nM2 * 0.45) * (1.0 + 0.12 * (nB - 0.5) * fB + 0.14 * (nC - 0.5) * fC);
+    baseCol = mix(baseCol, cP, flatUrban * 0.78);
+    float grassGrain = mix(0.84, 1.16, nM1 * 0.55 + nM2 * 0.45) * (1.0 + 0.12 * (nB - 0.5) * fB + 0.12 * (nC - 0.5) * fC);
     baseCol = mix(baseCol, baseCol * grassGrain, isGrassBg);
     // Neutralize bright sandy-yellow demolition/vacant lots in the fallback satellite raster
     float warmSoil = smoothstep(0.025, 0.11, diffuseColor.r - diffuseColor.b)
       * smoothstep(0.22, 0.44, diffuseColor.r)
       * smoothstep(0.18, 0.36, diffuseColor.g);
     vec3 urbanFill = mix(
-      pav * g4PavTint * (0.86 + 0.14 * nM2) * (1.0 + midVar) * (1.0 - midJoint * 0.14),
+      pav * g4PavTint * (0.86 + 0.14 * nM2 + blkVar) * (1.0 + midVar) * (1.0 - midJoint * 0.16),
       mix(g4TurfA, g4TurfB, nM1 * 0.6 + nM2 * 0.4) * g4Dapple,
-      smoothstep(0.46, 0.72, g4n(P / 24.0 + 13.7) * 0.65 + nM1 * 0.35)
+      smoothstep(0.46, 0.72, uPatch * 0.65 + nM1 * 0.35)
     );
     baseCol = mix(baseCol, urbanFill, warmSoil * 0.82 * (1.0 - isWater) * (1.0 - isDarkRoad));
   }
