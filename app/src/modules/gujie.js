@@ -362,8 +362,8 @@ export function buildGujie(scene, { layout, names, heightAt, base = './' }) {
   const plq = new THREE.CanvasTexture(plaqueCanvas(names)); plq.colorSpace = THREE.SRGBColorSpace; plq.anisotropy = 4;
   const mats = {
     brick: std({ map: tex('tex/s5/jinnan_weathered_blue_brick_albedo.webp', 1.6, true), normalMap: tex('tex/s5/jinnan_weathered_blue_brick_normal.webp', 1.6), color: new THREE.Color(1.35, 1.35, 1.35) }),
-    stone: std({ map: tex('tex/large_grey_tiles_Diffuse.jpg', 2.4, true), color: 0xc9c5bb }),
-    roof: std({ map: tex('tex/roof_tiles_Diffuse.jpg', 2.0, true), color: 0x6c7276, side: THREE.DoubleSide }),
+    stone: std({ map: tex('tex/large_grey_tiles_Diffuse.webp', 2.4, true), color: 0xc9c5bb }),
+    roof: std({ map: tex('tex/roof_tiles_Diffuse.webp', 2.0, true), color: 0x6c7276, side: THREE.DoubleSide }),
     roofdark: std({ color: 0x3a2a20 }),
     rib: std({ color: 0x4a5055, roughness: 0.7 }),
     wood: std({ color: 0x8e3f28, roughness: 0.65 }),

@@ -55,3 +55,10 @@ test('盬街: the sweep removes instanced props standing inside a shopfront and 
   sweep();
   assert.deepEqual([0, 1, 2].map(scaleOf), [0, 1, 1]);
 });
+
+test('盬街: every texture the module asks for is in the repo', () => {
+  const src = fs.readFileSync(fileURLToPath(new URL('../src/modules/gujie.js', import.meta.url)), 'utf8');
+  const files = src.match(/'tex\/[^']+'/g).map((s) => s.slice(1, -1));
+  assert.ok(files.length >= 4);
+  for (const f of files) assert.ok(fs.existsSync(fileURLToPath(new URL('../public/' + f, import.meta.url))), f);
+});
