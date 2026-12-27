@@ -85,6 +85,18 @@ export const NANFENG_POCKET_PARKS = [
   { id: 'yudu_east_mid_park', label: '禹都东街中段林荫绿地', kind: 'park', x: 712, z: -2016, yaw: -0.395, w: 36, d: 26 },
 ];
 
+export const LANDMARK_GREEN_PARKS = [
+  { id: 'gulou_west_garden', label: '鼓楼西侧街心林荫园', kind: 'park', x: 244, z: -42, yaw: -0.395, w: 30, d: 22 },
+  { id: 'gulou_east_garden', label: '鼓楼东侧街心林荫园', kind: 'park', x: 371, z: -36, yaw: -0.395, w: 30, d: 22 },
+  { id: 'station_south_east_park', label: '运城站东侧绿化接驳园', kind: 'park', x: -517, z: -1190, yaw: 0.25, w: 36, d: 24 },
+  { id: 'station_west_park', label: '运城站西侧林荫园', kind: 'park', x: -594, z: -1308, yaw: 0.25, w: 32, d: 24 },
+  { id: 'temple_west_grove', label: '池神庙西侧卧云岗松柏园', kind: 'park', x: 710, z: 840, yaw: 0, w: 44, d: 32 },
+  { id: 'temple_east_grove', label: '池神庙东侧卧云岗松柏园', kind: 'park', x: 884, z: 880, yaw: 0, w: 44, d: 32 },
+  { id: 'peoplespark_north_lawn', label: '人民公园北园草坪林带', kind: 'park', x: -740, z: -396, yaw: 0, w: 56, d: 36 },
+  { id: 'peoplespark_east_lawn', label: '人民公园东园草坪林带', kind: 'park', x: -615, z: -390, yaw: 0, w: 48, d: 40 },
+  { id: 'peoplespark_south_lawn', label: '人民公园南园草坪林带', kind: 'park', x: -666, z: -202, yaw: 0, w: 56, d: 36 },
+];
+
 const LOT_BOUNDS = { x0: -760, x1: 2150, z0: -2240, z1: 700 };
 const GRID_STEP = 22;
 const CELL_SIZE = 32;
@@ -276,6 +288,7 @@ export function selectUrbanLots({
       if (HERO_CORNER_PLAZAS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (HERO_POCKET_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (NANFENG_POCKET_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
+      if (LANDMARK_GREEN_PARKS.some(hp => Math.hypot(cx - hp.x, cz - hp.z) < Math.max(hp.w, hp.d) * 0.65)) continue;
       if (hitHull(hulls, cx, cz)) continue;
 
       const bDist = nearestBuildingDist(bGrid, cx, cz);
@@ -495,7 +508,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   // Build curated hero corner pocket plazas (replaces bare dusty intersection corners)
   const glowG = [];
   let heroPlazas = 0;
-  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS]) {
+  for (const hp of [...HERO_CORNER_PLAZAS, ...HERO_POCKET_PARKS, ...NANFENG_POCKET_PARKS, ...LANDMARK_GREEN_PARKS]) {
     // Sample min/max ground elevation across plaza corners so terrain never clips or leaves gaps under the retaining plinth
     const cY = Math.cos(hp.yaw), sY = Math.sin(hp.yaw);
     const h0 = sampleH(hp.x, hp.z);
@@ -585,6 +598,36 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   if (carBodyG.length) {
     addMerged(carBodyG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.42 }), true, 2, 'urban_lots_cars_body');
     addMerged(carTrimG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.18 }), false, 2, 'urban_lots_cars_trim');
+  }
+
+  // Perimeter landmark groves merged into the single urban_lot_trees InstancedMesh (0 extra draw calls)
+  {
+    const { bGrid, rGrid } = buildSpatialIndex(buildings, roads);
+    let ls = 9187;
+    const lrnd = () => ((ls = (ls * 16807) % 2147483647) / 2147483647);
+    const plantRing = (cx, cz, rMin, rMax, count, scMin, scMax, skipFn = null) => {
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + (lrnd() - 0.5) * 0.16;
+        const rad = rMin + lrnd() * (rMax - rMin);
+        const wx = cx + Math.cos(ang) * rad;
+        const wz = cz + Math.sin(ang) * rad;
+        if (skipFn && skipFn(wx, wz)) continue;
+        if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz)) continue;
+        const gy = sampleH(wx, wz);
+        if (!Number.isFinite(gy)) continue;
+        treePts.push([wx, gy - 0.08, wz, scMin + lrnd() * (scMax - scMin)]);
+      }
+    };
+    // 池神庙卧云岗环庙松柏林
+    plantRing(782.2, 826.4, 44, 118, 72, 1.30, 1.75, (wx, wz) => Math.abs(wx - 782.2) < 16 && wz > 830);
+    // 人民公园外环大林荫带
+    plantRing(-669.0, -302.0, 52, 132, 76, 1.25, 1.70);
+    // 南风广场外环林荫双环
+    plantRing(568.3, -1432.5, 74, 108, 68, 1.20, 1.60, (wx, wz) => Math.abs(wx - 568.3) < 14 || Math.abs(wz + 1432.5) < 14);
+    // 运城站站前外围绿化树
+    plantRing(-545.0, -1260.0, 54, 112, 36, 1.15, 1.45, (wx, wz) => Math.abs(wx + 545.0) < 28 && wz > -1265);
+    // 鼓楼东街外围行道树补密
+    plantRing(320.0, -68.0, 44, 96, 26, 1.10, 1.40);
   }
 
   if (treePts.length) {

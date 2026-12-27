@@ -94,7 +94,7 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
   vcwPatch(mats.wallMat); vcwPatch(mats.roofMat);
   const B = base + 'streets/blocks/', loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const root = new THREE.Group(); root.name = 'streets'; scene.add(root);
-  const D = +(Q.get('streetd') || 560), st = window.__streetsStats = { vcw: VCW, bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
+  const D = +(Q.get('streetd') || 340), st = window.__streetsStats = { vcw: VCW, bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
   window.__streetsBusy = (window.__streetsBusy || 0) + 1;   // held until the first pass (LOD1 + LOD0 in range) is resident
   const segs = M.blocks.map(s => ({ ...s, l1: null, l0: null, want0: false, busy: false }));
   const load = async (f) => { window.__streetsBusy++;
