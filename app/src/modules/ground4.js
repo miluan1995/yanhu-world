@@ -119,7 +119,7 @@ const MAIN_MF1 = `
   float uSlate = smoothstep(0.62, 0.78, uPatch);
   float uMoss = smoothstep(0.64, 0.80, nM1 * 0.65 + nB * 0.35);
   cP = mix(cP, cP * vec3(0.74, 0.76, 0.79), uSlate * 0.68);
-  cP = mix(cP, cT * 0.88, uMoss * (1.0 - uSlate * 0.7) * 0.48);
+  cP = mix(cP, cT * 0.88, uMoss * (1.0 - uSlate * 0.7) * 0.08);
   // Replace stark bare yellow soil inside urban areas with permeable grey pavers + natural turf patches
   float soilLawn = smoothstep(0.42, 0.68, nM1 * 0.6 + nB * 0.4);
   vec3 cS = mix(cP * vec3(0.86, 0.88, 0.86), cT * 0.94, soilLawn) * (0.94 + 0.14 * nM2 + 0.10 * (nB - 0.5) * fB + 0.10 * (nC - 0.5) * fC);
@@ -130,7 +130,10 @@ const MAIN_MF1 = `
     float isDarkRoad = 1.0 - smoothstep(0.095, 0.165, lum0);
     float isGrassBg = smoothstep(0.018, 0.065, baseCol.g - max(baseCol.r, baseCol.b));
     float flatUrban = (1.0 - isWater) * (1.0 - isDarkRoad) * (1.0 - isGrassBg);
-    baseCol = mix(baseCol, cP, flatUrban * 0.78);
+    float uEdgeX = 1.0 - smoothstep(1750.0, 2250.0, abs(P.x - 820.0));
+    float uEdgeZ = 1.0 - smoothstep(1950.0, 2450.0, abs(P.y + 300.0));
+    float inUrbanCore = uEdgeX * uEdgeZ;
+    baseCol = mix(baseCol, cP, flatUrban * inUrbanCore * 0.72);
     float grassGrain = mix(0.84, 1.16, nM1 * 0.55 + nM2 * 0.45) * (1.0 + 0.12 * (nB - 0.5) * fB + 0.12 * (nC - 0.5) * fC);
     baseCol = mix(baseCol, baseCol * grassGrain, isGrassBg);
     // Neutralize bright sandy-yellow demolition/vacant lots in the fallback satellite raster

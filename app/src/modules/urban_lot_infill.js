@@ -101,7 +101,7 @@ export const HERITAGE_FORECOURTS = [
   { id: 'temple_north_plaza', label: '池神庙卧云岗青石前广场', kind: 'plaza', x: 746, z: 746, yaw: 0, w: 44, d: 34 },
 ];
 
-const LOT_BOUNDS = { x0: -760, x1: 2150, z0: -2240, z1: 700 };
+const LOT_BOUNDS = { x0: -810, x1: 2450, z0: -2280, z1: 1680 };
 const GRID_STEP = 22;
 const CELL_SIZE = 32;
 const CLEAR_PAD = 4.5;
@@ -340,7 +340,30 @@ export function selectUrbanLots({
   }
 
   candidates.sort((a, b) => a.prio - b.prio);
-  return candidates.slice(0, maxLots);
+  // 320 m geographic round-robin bucketing so infill lots cover all 4 city quadrants evenly
+  const buckets = new Map();
+  for (const cand of candidates) {
+    const bk = Math.floor(cand.x / 320) + ',' + Math.floor(cand.z / 320);
+    let arr = buckets.get(bk);
+    if (!arr) { arr = []; buckets.set(bk, arr); }
+    arr.push(cand);
+  }
+  const bucketLists = [...buckets.values()];
+  const picked = [];
+  let round = 0;
+  while (picked.length < maxLots) {
+    let added = false;
+    for (let i = 0; i < bucketLists.length && picked.length < maxLots; i++) {
+      const list = bucketLists[i];
+      if (round < list.length) {
+        picked.push(list[round]);
+        added = true;
+      }
+    }
+    if (!added) break;
+    round++;
+  }
+  return picked;
 }
 
 function addBox(bucket, w, h, d, lx, ly, lz, lot) {
@@ -368,7 +391,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
     return null;
   }
   const sampleH = typeof groundAt === 'function' ? groundAt : (heightAt || (() => 0));
-  const lots = selectUrbanLots({ buildings, roads, heightAt: sampleH, v10Hulls, maxLots: 380 });
+  const lots = selectUrbanLots({ buildings, roads, heightAt: sampleH, v10Hulls, maxLots: 520 });
   if (!lots.length) return null;
 
   const asphaltG = [], stoneG = [], wallG = [], paintG = [], turfG = [], woodG = [], walkG = [];
@@ -634,6 +657,48 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
     plantRing(-545.0, -1260.0, 54, 112, 36, 1.15, 1.45, (wx, wz) => Math.abs(wx + 545.0) < 28 && wz > -1265);
     // 鼓楼东街外围行道树补密
     plantRing(320.0, -68.0, 44, 96, 26, 1.10, 1.40);
+
+    // Whole-city residential courtyard auto-planting across ALL 4 quadrants (single batched InstancedMesh, 0 extra draws)
+    const hulls = prepHulls(v10Hulls);
+    const treeCell = new Set();
+    const cellOf = (x, z) => Math.floor(x / 15) + ',' + Math.floor(z / 15);
+    for (const [tx, , tz] of treePts) treeCell.add(cellOf(tx, tz));
+    let courtyardAdded = 0;
+    const maxCourtyardTrees = 2400;
+    for (let bi = 0; bi < (buildings || []).length && courtyardAdded < maxCourtyardTrees; bi++) {
+      const b = buildings[bi];
+      const poly = b?.p;
+      if (!poly || poly.length < 3) continue;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, sx = 0, sz = 0;
+      for (let i = 0; i < poly.length; i++) {
+        const px = poly[i][0], pz = poly[i][1];
+        sx += px; sz += pz;
+        if (px < minX) minX = px; if (px > maxX) maxX = px;
+        if (pz < minZ) minZ = pz; if (pz > maxZ) maxZ = pz;
+      }
+      const cx = sx / poly.length, cz = sz / poly.length;
+      if (cx < LOT_BOUNDS.x0 || cx > LOT_BOUNDS.x1 || cz < LOT_BOUNDS.z0 || cz > LOT_BOUNDS.z1) continue;
+      const rad = Math.min(26, Math.max(8, Math.hypot(maxX - minX, maxZ - minZ) * 0.5));
+      const hVal = detHash(bi * 17 + 5, bi * 31 + 13);
+      const count = hVal > 0.62 ? 2 : 1;
+      for (let ti = 0; ti < count && courtyardAdded < maxCourtyardTrees; ti++) {
+        const hAng = detHash(bi * 41 + ti * 7, 19);
+        const hDist = detHash(bi * 29 + ti * 11, 53);
+        const ang = hAng * Math.PI * 2;
+        const dist = rad + 4.5 + hDist * 4.0;
+        const wx = cx + Math.cos(ang) * dist;
+        const wz = cz + Math.sin(ang) * dist;
+        const ck = cellOf(wx, wz);
+        if (treeCell.has(ck)) continue;
+        if (hitExclude(DEFAULT_EXCLUDE_ZONES, wx, wz) || hitHull(hulls, wx, wz)) continue;
+        if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz)) continue;
+        const gy = sampleH(wx, wz);
+        if (!Number.isFinite(gy)) continue;
+        treeCell.add(ck);
+        treePts.push([wx, gy - 0.08, wz, 0.96 + hVal * 0.48]);
+        courtyardAdded++;
+      }
+    }
   }
 
   if (treePts.length) {
