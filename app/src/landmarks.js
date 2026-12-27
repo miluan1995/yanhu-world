@@ -476,7 +476,7 @@ totalEmissiveRadiance += vec3(0.95, 0.72, 0.42) * drWinEmit * uDrumNight * 0.46;
               sg.add(post, arm, lantern);
               addLampPool(L.x + ox, L.y + gy + 0.03, L.z + oz, 0, { reach: 0, h: 4.5, k: 1.5, warm: true });
             }
-            const gTrees = createClusteredTreeGroup(treePts, { name: 'gulou_trees', seed: 912, noAO: false, receiveShadow: true });
+            const gTrees = createClusteredTreeGroup(treePts, { name: 'gulou_trees', seed: 912, noAO: true, receiveShadow: true });
             if (gTrees) sg.add(gTrees);
             scene.add(sg);
             if (window.__yhRegister) window.__yhRegister(sg);

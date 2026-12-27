@@ -154,7 +154,7 @@ const MAIN_MF1 = `
     // Harmonize outer rural city tiles with sl-far / sl-face olive-field palette (eliminates R12 harsh seam)
     float swPlain = smoothstep(-3200.0, -4500.0, P.x) * smoothstep(1100.0, 2400.0, P.y);
     vec3 ruralCol = mix(vec3(0.18, 0.19, 0.15), vec3(0.24, 0.23, 0.18), nM1 * 0.6 + nM2 * 0.4) * (0.94 + 0.12 * nB);
-    vec3 slPlainCol = mix(vec3(0.100, 0.110, 0.092), vec3(0.126, 0.132, 0.108), nM1 * 0.55 + nM2 * 0.45) * (0.95 + 0.10 * nB);
+    vec3 slPlainCol = mix(vec3(0.094, 0.096, 0.078), vec3(0.116, 0.118, 0.096), nM1 * 0.55 + nM2 * 0.45) * (0.95 + 0.10 * nB);
     ruralCol = mix(ruralCol, slPlainCol, swPlain);
     float ruralW = mix(0.72, 0.96, swPlain);
     baseCol = mix(baseCol, ruralCol, (1.0 - inUrbanCore) * (1.0 - isWater) * (1.0 - isDarkRoad) * ruralW);
@@ -166,7 +166,7 @@ const MAIN_MF1 = `
       float lum1 = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
       float isRoad1 = 1.0 - smoothstep(0.085, 0.155, lum1);
       float isWat1 = smoothstep(0.025, 0.075, diffuseColor.b - max(diffuseColor.r, diffuseColor.g));
-      vec3 slPlain2 = mix(vec3(0.100, 0.110, 0.092), vec3(0.126, 0.132, 0.108), nM1 * 0.55 + nM2 * 0.45) * (0.95 + 0.10 * nB);
+      vec3 slPlain2 = mix(vec3(0.094, 0.096, 0.078), vec3(0.116, 0.118, 0.096), nM1 * 0.55 + nM2 * 0.45) * (0.95 + 0.10 * nB);
       diffuseColor.rgb = mix(diffuseColor.rgb, slPlain2, swPlain2 * (1.0 - isRoad1) * (1.0 - isWat1) * (1.0 - gl) * 0.92);
     }
   }
