@@ -320,8 +320,10 @@ function makeWarmHaloTex() {
       }
     };
     const haloPts = [];
+    // PR #128: detached 3.2 m mid-air halo orbs floated over roads without poles; gate behind ?ychalo=1
+    const allowYctexHalo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ychalo') === '1';
     let hIdx = 0;
-    for (const r of roads) {
+    if (allowYctexHalo) for (const r of roads) {
       if (!r.p || r.p.length < 2 || !['primary', 'secondary'].includes(r.c)) continue;
       const off = ((r.pw ?? r.w) || 12) * 0.5 + 0.8;
       let acc = 0, nextS = 32;
