@@ -11,6 +11,16 @@ export const CORE_EXCLUDE = [
   { id: 'zhonglou', x: 0, z: 0, r: 52 },
   { id: 'gulou', x: 320, z: -68, r: 36 },
 ];
+export const COMMERCIAL_HUBS = [
+  { id: 'zhonglou_gujie', x: 0, z: 0, r: 120 },
+  { id: 'gulou', x: 320, z: -68, r: 110 },
+  { id: 'jiefang_hongqi', x: 165, z: -398, r: 95 },
+  { id: 'jiefang_hedong', x: -45, z: -905, r: 95 },
+  { id: 'nanfeng_renmin', x: 817, z: -1201, r: 110 },
+  { id: 'renmin_hongqi', x: 1011, z: -748, r: 95 },
+  { id: 'zhongyin_hongqi', x: 1598, z: -985, r: 95 },
+  { id: 'yudu_renmin', x: 615, z: -1705, r: 95 },
+];
 const CORE_ROAD_RE = /解放|红旗|盬街|鼓楼|河东|人民|禹都|中银|槐东|凤凰|潞村|工农/;
 const CORE_ROAD_CLS = new Set(['primary', 'secondary', 'gujie', 'tertiary']);
 const CORRIDOR_KEYS = ['gujie_antique', 'jiefang_commercial', 'hongqi_oldtown', 'community_ground'];
@@ -42,7 +52,7 @@ export function selectCoreShopFrontages({
   hiddenIds = null,
   excludeZones = CORE_EXCLUDE,
   bounds = CORE_BOUNDS,
-  maxBays = 1850,
+  maxBays = 2400,
 } = {}) {
   const segs = [];
   for (const r of roads || []) {
@@ -141,13 +151,15 @@ export function selectCoreShopFrontages({
         const bx = mx + tx * sOff;
         const bz = mz + tz * sOff;
         const h = hashInt(bi * 31 + k * 13 + j * 7);
+        const nearHub = COMMERCIAL_HUBS.some((hb) => Math.hypot(bx - hb.x, bz - hb.z) <= hb.r);
         bays.push({
           x: bx, z: bz, y0: b.y ?? 0, bldgH: b.h,
           nx, nz, tx, tz, yaw,
           bayW, corridor, prio,
           signIdx: h % 16,
           awningColor: AWNING_PALETTE[h % AWNING_PALETTE.length],
-          hasBlade: (b.h >= 8.5) && ((corridor === 'jiefang_commercial' || corridor === 'hongqi_oldtown') && ((bi + j) % 3 === 0)),
+          hasBlade: (b.h >= 7.5 && nearHub && ((bi + j) % 2 === 0))
+            || ((b.h >= 8.5) && ((corridor === 'jiefang_commercial' || corridor === 'hongqi_oldtown') && ((bi + j) % 3 === 0))),
         });
       }
     }
@@ -396,8 +408,8 @@ export async function initCoreStreetscape(scene, {
     stats,
     update(night = 0) {
       const n = Math.max(0, Math.min(1, night));
-      signMat.emissiveIntensity = 0.08 + n * 1.05;
-      glassMat.emissiveIntensity = n * 0.78;
+      signMat.emissiveIntensity = 0.08 + n * 1.25;
+      glassMat.emissiveIntensity = n * 0.92;
     },
   };
 }

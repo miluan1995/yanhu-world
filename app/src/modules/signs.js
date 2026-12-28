@@ -667,8 +667,8 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
         const effHw = pairInfo ? Math.min(ap.hw, pairInfo.sep * 0.5 - 0.3) : ap.hw;
         const kerbO = effHw + 0.65;
 
-        // Live cantilever signal pole at 17 m back from junction center (max 48)
-        if (liveSignals < 48 && (!ap.oneway || ap.roadW >= 8)) {
+        // Live cantilever signal pole at 17 m back from junction center (max 64)
+        if (liveSignals < 64 && (!ap.oneway || ap.roadW >= 8)) {
           const sx = ap.x + ap.outX * 17 + rx * kerbO;
           const sz = ap.z + ap.outZ * 17 + rz * kerbO;
           if (!inArtExcl(sx, sz) && !isInsideMedianOrRoad(sx, sz, ap.roadId, ap.roadName) && !(placement && placement.inBuilding(sx, sz, 1.0))) {
@@ -685,8 +685,8 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
           }
         }
 
-        // Dynamic real-name F-type Chinese guide sign at 32 m back from junction center (max 32)
-        if (guideSigns < 32) {
+        // Dynamic real-name F-type Chinese guide sign at 32 m back from junction center (max 44)
+        if (guideSigns < 44) {
           const gx = ap.x + ap.outX * 32 + rx * (effHw + 0.95);
           const gz = ap.z + ap.outZ * 32 + rz * (effHw + 0.95);
           if (!inArtExcl(gx, gz)
@@ -736,6 +736,14 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
 
     if (liveSignals > 0 && typeof setInterval !== 'undefined') {
       const t0 = Date.now();
+      if (typeof window !== 'undefined') {
+        window.__yhSignalClock = {
+          t0,
+          junctions: intersections
+            .filter((j) => !inArtExcl(j.cx, j.cz))
+            .map((j, idx) => ({ id: `sig-${idx}`, cx: j.cx, cz: j.cz, junctionOffset: 0 })),
+        };
+      }
       const syncSig = () => {
         const elapsed = (Date.now() - t0) * 0.001;
         for (const axis of [0, 1]) {
