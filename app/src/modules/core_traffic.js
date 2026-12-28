@@ -139,6 +139,39 @@ export function computeSignalBrakeFactor({ x, z, dirX, dirZ, elapsed = 0, juncti
   return 1;
 }
 
+export function findRecycleSlot(tracks, agents, camX, camZ, {
+  minDist = 75,
+  maxDist = 240,
+  minClear = 18,
+  junctions = [],
+  seed = 0,
+} = {}) {
+  if (!Array.isArray(tracks) || !tracks.length) return null;
+  const nTracks = tracks.length;
+  for (let tOff = 0; tOff < nTracks; tOff++) {
+    const ti = (Math.abs(seed) + tOff) % nTracks;
+    const track = tracks[ti];
+    if (!track || track.len < 20) continue;
+    const startS = ((Math.abs(seed) * 13 + tOff * 7) % 18);
+    for (let s = startS; s < track.len; s += 18) {
+      const st = sampleTrackAt(track, s);
+      const d = Math.hypot(st.x - camX, st.z - camZ);
+      if (d < minDist || d > maxDist) continue;
+      if (junctions?.length && junctions.some((j) => Math.hypot(st.x - j.cx, st.z - j.cz) < 22)) continue;
+      let blocked = false;
+      for (let i = 0; i < (agents?.length || 0); i++) {
+        const other = agents[i];
+        if (!other || other.trackIdx !== ti) continue;
+        if (Math.hypot(other.x - st.x, other.z - st.z) < minClear) { blocked = true; break; }
+      }
+      if (!blocked) {
+        return { trackIdx: ti, s, x: st.x, z: st.z, dirX: st.dirX, dirZ: st.dirZ, yaw: st.yaw };
+      }
+    }
+  }
+  return null;
+}
+
 export function stepTrafficAgent(agent, dt, { track, aheadGap = Infinity, signalFactor = 1, playerDist = Infinity } = {}) {
   const stepDt = Math.max(0, Math.min(dt || 0.016, 0.05));
   const minGap = agent.minGap ?? 9.5;
@@ -305,11 +338,17 @@ export async function initCoreTraffic(scene, {
     sedans: agents.filter((a) => a.kind === 'sedan').length,
   };
   let elapsed = 0;
+  let recycleTimer = 0;
+  let recycleSeed = 0;
+  let lastCamX = NaN;
+  let lastCamZ = NaN;
+  let recycled = 0;
   const stats = {
     ready: true,
     total: agents.length,
     active: agents.length,
     stopped: 0,
+    recycled: 0,
     ...counts,
     tracks: tracks.length,
     junctions: junctions.length,
@@ -337,6 +376,45 @@ export async function initCoreTraffic(scene, {
         ]
         : junctions;
       stats.junctions = mergedJunctions.length;
+      if (ref) {
+        const jumped = !Number.isFinite(lastCamX) || Math.hypot(ref.x - lastCamX, ref.z - lastCamZ) > 160;
+        if (jumped || recycleTimer <= 0) {
+          recycleTimer = 0.40;
+          if (jumped) { lastCamX = ref.x; lastCamZ = ref.z; }
+          let budget = jumped ? 14 : 4;
+          const minDist = jumped ? 32 : 85;
+          for (let i = 0; i < agents.length && budget > 0; i++) {
+            const a = agents[i];
+            if (Math.hypot(a.x - ref.x, a.z - ref.z) <= 310) continue;
+            const slot = findRecycleSlot(tracks, agents, ref.x, ref.z, {
+              minDist,
+              maxDist: 245,
+              minClear: 18,
+              junctions: mergedJunctions,
+              seed: recycleSeed++,
+            });
+            if (!slot) continue;
+            const oldList = byTrack[a.trackIdx];
+            const oi = oldList.indexOf(a);
+            if (oi >= 0) oldList.splice(oi, 1);
+            a.trackIdx = slot.trackIdx;
+            a.s = slot.s;
+            a.x = slot.x;
+            a.z = slot.z;
+            a.dirX = slot.dirX;
+            a.dirZ = slot.dirZ;
+            a.speed = a.maxSpeed * 0.75;
+            a.braking = false;
+            byTrack[slot.trackIdx].push(a);
+            a.obj.position.set(slot.x, sampleY(slot.x, slot.z) + 0.03, slot.z);
+            a.obj.rotation.y = slot.yaw;
+            recycled++;
+            budget--;
+          }
+          stats.recycled = recycled;
+        }
+        recycleTimer -= Math.min(dt || 0.016, 0.05);
+      }
       let active = 0;
       let stopped = 0;
 
