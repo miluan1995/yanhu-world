@@ -372,6 +372,17 @@ import { computeOnewayPairs } from './road_pairs.js';
 // a1b-defaults: kitMedianIds = ids of the kit carriageways whose median double lamps kitv.js kitStreetLife already places
 // (?kitv=2 with the street kit on, see kitMedianLampOwners). Those medians are skipped here so one system owns them (no doubled
 // poles 30 m / 31 m apart on 红旗街); outer-walk lamps, railings and bollards are unchanged. null → as before.
+// PR #125: S05–S10 ways whose streetlamps are owned by street_corridors.js (avoid doubled grey cobra poles).
+const CORRIDOR_LAMP_OWNED = new Set([
+  'way/376406467', 'way/1178243960',
+  'way/141301317', 'way/376240222',
+  'way/295324741', 'way/1180001725',
+  'way/392016319', 'way/483338291',
+  'way/483897907', 'way/848211001',
+  'way/483894468', 'way/483894511', 'way/483894523',
+]);
+const _corridorLampsOn = () => !(typeof location !== 'undefined' && (new URLSearchParams(location.search).get('scorridor') === '0' || new URLSearchParams(location.search).get('mapfix') === '0'));
+
 export function cityStreetFurniture(root, roads, heightAt, lighting, placement = null, kitLay = null, busStops = null, kitMedianIds = null) {
   if (!Array.isArray(roads) || !roads.length) return null;
   const jfSkip = new Set([JF.a, ...JF.b]);
@@ -422,6 +433,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
     const lift = 0.04 + ((r.w || 10) / 1000) + 0.15;
     const W = polyFrame(pts, pts.map(([x, z]) => heightAt(x, z) + lift));
     if (W.len < 40) continue;
+    const skipCorridorLamp = _corridorLampsOn() && CORRIDOR_LAMP_OWNED.has(r.id);
 
     const K = kitLay && kitLay.get(r.id);
     if (K && K.L) {
@@ -435,7 +447,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
       };
       // 外侧人行道（p > 0）单挑灯 + 18m/12m 节奏 110mm 人行护栏 + 开口阻车桩
       for (const [sd, eArr, pArr] of [[1, eP, pP], [-1, eM, pM]]) {
-        for (let s = 16; s <= W.len - 16 && lamps < MAX_LAMPS; s += 28) {
+        if (!skipCorridorLamp) for (let s = 16; s <= W.len - 16 && lamps < MAX_LAMPS; s += 28) {
           const i = atIdx(s), ev = eArr[i], pv = pArr[i];
           if (!(pv > 0)) continue;
           const off = ev + 0.48;
@@ -477,7 +489,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
         }
       }
       // 中央分隔带（p < 0，单对双幅仅放一次）双挑路灯
-      if ((!K.pair || String(r.id) < String(K.pair)) && !(kitMedianIds && (kitMedianIds.has(r.id) || (K.pair && kitMedianIds.has(K.pair))))) {
+      if (!skipCorridorLamp && (!K.pair || String(r.id) < String(K.pair)) && !(kitMedianIds && (kitMedianIds.has(r.id) || (K.pair && kitMedianIds.has(K.pair))))) {
         for (let s = 18; s <= W.len - 18 && lamps < MAX_LAMPS; s += 30) {
           for (const [sd, pArr] of [[1, pP], [-1, pM]]) {
             const i = atIdx(s), pv = pArr[i];
@@ -507,7 +519,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
 
     for (const sd of sides) {
       const ph = (isSec && sides.length === 2 && sd < 0) ? lampSp * 0.5 : 0;
-      for (let s = 16 + ph; s <= W.len - 16 && lamps < MAX_LAMPS; s += lampSp) {
+      if (!skipCorridorLamp) for (let s = 16 + ph; s <= W.len - 16 && lamps < MAX_LAMPS; s += lampSp) {
         const [x, y, z, tx, tz] = W.at(s), rx = -tz * sd, rz = tx * sd;
         const lx = x + rx * (hw + 0.48), lz = z + rz * (hw + 0.48);
         if (canPlacePoint(lx, lz, 0.75, 16, 7)) {

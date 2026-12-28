@@ -5,8 +5,10 @@
 //   S03 (PR #123):       河东东街全段 — 核心段香槟金护栏+红灯笼灯杆+花岗岩矮绿篱+砖红非机动带+石球阻车桩 / 东段立体绿篱+银白 Y 字灯+法桐拱形林荫
 //   S04 (PR #123):       红旗东街全段 — 香槟金护栏(黄底座)+绿框白护栏与方正绿篱+高家垣风红拱蓝梁过街天桥+高大法桐/国槐林荫
 //   S05 (PR #124):       禹都东街全段 — 加宽花岗岩立体绿篱+月季花带+圆锥桧柏+深炭灰 Y 字双臂灯+砖红非机动带+成熟法桐林荫
-//   S06 (PR #124):       红旗西街全段 — 中央花岗岩绿篱+圆锥桧柏+标志性白杆绿翼双臂灯+两侧绿篱+浓密阔叶/垂柳行道树
+//   S06 (PR #124):       红旗西街全段 — 中央花岗岩绿篱+圆锥桧柏+白杆绿翼双臂灯+两侧绿篱+浓密阔叶/垂柳行道树
 //   S07 (PR #124):       河东西街全段 — 浅灰缘石中央绿篱+圆锥桧柏+窄幅侧分带+银白 T 形双臂灯+蓝灰人行护栏+跨街蓝色指路龙门架
+//   S08 (PR #125):       滨湖大道全段 — 香槟金中央护栏+临湖彩虹慢行绿道+深色观湖护栏+仿古宫灯双臂灯杆+木栈观景台+湖城双侧林荫
+//   S09 (PR #125):       槐东路全段 — 宽段立体绿篱桧柏/窄段香槟金护栏+银白 Y 字双臂灯+两侧绿篱与成熟行道树
 //   S10 (PR #124):       中银南路全段 — 红旗以北香槟金护栏/以南保留双黄线+主辅双向立体绿篱隔离带+银白 Y 字双臂灯+外侧行道树
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -159,6 +161,47 @@ export const HEDONG_WEST_CORRIDOR_SPEC = {
     { x: -856, z: -661, r: 28 },    // 西端节点
   ],
   gantryTarget: { x: -455, z: -762 },
+};
+
+export const CORRIDOR_LAMP_OWNED_WAYS = new Set([
+  'way/376406467', 'way/1178243960', // S05 禹都东街
+  'way/141301317', 'way/376240222',  // S06 红旗西街
+  'way/295324741', 'way/1180001725', // S07 河东西街
+  'way/392016319', 'way/483338291',  // S08 滨湖大道
+  'way/483897907', 'way/848211001',  // S09 槐东路
+  'way/483894468', 'way/483894511', 'way/483894523', // S10 中银南路
+]);
+
+export const BINHU_CORRIDOR_SPEC = {
+  id: 'S08_binhu_ave',
+  name: '滨湖大道',
+  eastWayId: 'way/392016319',
+  westWayId: 'way/483338291',
+  minX: -680,
+  maxX: 2920,
+  junctionCuts: [
+    { x: 2436, z: -283, r: 30 },  // 槐东路南延接点
+    { x: 1127, z: 897, r: 36 },   // 盐湖观景/中段分叉东端
+    { x: 995, z: 978, r: 36 },    // 盐湖观景/中段分叉西端
+    { x: 151, z: 1722, r: 28 },   // 解放南延/西段路口
+  ],
+  viewingDecks: [
+    { wayId: 'way/392016319', targetX: 2040, targetZ: 95 },   // 006号灯杆风东段观景平台
+    { wayId: 'way/392016319', targetX: 1410, targetZ: 656 },  // 中段临湖木栈观景台
+  ],
+};
+
+export const HUAIDONG_CORRIDOR_SPEC = {
+  id: 'S09_huaidong_rd',
+  name: '槐东路',
+  wayA: 'way/483897907',
+  wayB: 'way/848211001',
+  junctionCuts: [
+    { x: 2476, z: -783, r: 28 },   // 南端路口
+    { x: 2198, z: -1244, r: 34 },  // 红旗东街口
+    { x: 2006, z: -1684, r: 34 },  // 河东东街口
+    { x: 1568, z: -2698, r: 36 },  // 禹都东街口
+  ],
 };
 
 /** 3-point weighted smoothing keeping run endpoints anchored (eliminates paired-polyline kink steps). */
@@ -492,6 +535,64 @@ function addOverheadGantry(steelBucket, boardBucket, stripeBucket, cx, cy, cz, u
   }
 }
 
+function addPalaceLanternMast(mastBucket, lanternBucket, px, py, pz, rx, rz, yaw, inwardSign) {
+  // Antique bronze/charcoal square mast + stone plinth (006号灯杆 style)
+  addOrientedBox(mastBucket, 0.48, 0.45, 0.48, px, py + 0.225, pz, yaw);
+  addOrientedBox(mastBucket, 0.22, 8.4, 0.22, px, py + 4.2, pz, yaw);
+  addOrientedBox(mastBucket, 0.34, 0.14, 0.34, px, py + 8.42, pz, yaw);
+  // Upper arm toward carriageway + hanging palace drum lantern
+  const uLen = 1.75;
+  const uax = px + rx * inwardSign * (uLen * 0.5), uaz = pz + rz * inwardSign * (uLen * 0.5);
+  addOrientedBox(mastBucket, uLen, 0.10, 0.10, uax, py + 7.65, uaz, yaw);
+  addSegmentCyl(mastBucket, px, py + 7.10, pz, px + rx * inwardSign * 0.72, py + 7.62, pz + rz * inwardSign * 0.72, 0.035, 0.04, 6);
+  const ulx = px + rx * inwardSign * (uLen - 0.15), ulz = pz + rz * inwardSign * (uLen - 0.15);
+  addOrientedBox(mastBucket, 0.56, 0.08, 0.56, ulx, py + 7.50, ulz, yaw);
+  addOrientedBox(lanternBucket, 0.42, 0.66, 0.42, ulx, py + 7.12, ulz, yaw);
+  addOrientedBox(mastBucket, 0.48, 0.07, 0.48, ulx, py + 6.76, ulz, yaw);
+  addOrientedBox(mastBucket, 0.10, 0.16, 0.10, ulx, py + 6.66, ulz, yaw);
+  // Lower arm outward over greenway/walkway + smaller hanging palace lantern
+  const lLen = 1.15;
+  const lax = px - rx * inwardSign * (lLen * 0.5), laz = pz - rz * inwardSign * (lLen * 0.5);
+  addOrientedBox(mastBucket, lLen, 0.08, 0.08, lax, py + 5.75, laz, yaw);
+  const llx = px - rx * inwardSign * (lLen - 0.12), llz = pz - rz * inwardSign * (lLen - 0.12);
+  addOrientedBox(mastBucket, 0.44, 0.07, 0.44, llx, py + 5.62, llz, yaw);
+  addOrientedBox(lanternBucket, 0.34, 0.52, 0.34, llx, py + 5.32, llz, yaw);
+  addOrientedBox(mastBucket, 0.38, 0.06, 0.38, llx, py + 5.03, llz, yaw);
+}
+
+function addLakesideViewingDeck(deckBucket, railBucket, cx, cy, cz, ux, uz, rx, rz, yaw, lakeSide) {
+  const deckLen = 16.0, deckW = 4.4;
+  const dx = cx + rx * lakeSide * (deckW * 0.5), dz = cz + rz * lakeSide * (deckW * 0.5);
+  // Timber deck slab + dark stone support piers
+  addOrientedBox(deckBucket, deckW, 0.24, deckLen, dx, cy + 0.14, dz, yaw);
+  for (const sOff of [-6.4, -2.1, 2.1, 6.4]) {
+    for (const wOff of [0.8, 3.6]) {
+      const px = cx + ux * sOff + rx * lakeSide * wOff;
+      const pz = cz + uz * sOff + rz * lakeSide * wOff;
+      addOrientedBox(railBucket, 0.36, 1.42, 0.36, px, cy - 0.49, pz, yaw);
+    }
+  }
+  // Lakeward viewing railing (1.08 m tall) + end return rails
+  const ex = cx + rx * lakeSide * (deckW - 0.08), ez = cz + rz * lakeSide * (deckW - 0.08);
+  addOrientedBox(railBucket, 0.10, 0.08, deckLen, ex, cy + 1.30, ez, yaw);
+  addOrientedBox(railBucket, 0.08, 0.06, deckLen, ex, cy + 0.74, ez, yaw);
+  for (let k = -4; k <= 4; k++) {
+    addOrientedBox(railBucket, 0.09, 1.08, 0.09, ex + ux * (k * 1.95), cy + 0.78, ez + uz * (k * 1.95), yaw);
+  }
+  for (const endS of [-1, 1]) {
+    const rxE = cx + ux * endS * (deckLen * 0.5 - 0.05) + rx * lakeSide * (deckW * 0.5);
+    const rzE = cz + uz * endS * (deckLen * 0.5 - 0.05) + rz * lakeSide * (deckW * 0.5);
+    addOrientedBox(railBucket, deckW, 0.08, 0.10, rxE, cy + 1.30, rzE, yaw);
+    addOrientedBox(railBucket, deckW, 0.06, 0.08, rxE, cy + 0.74, rzE, yaw);
+  }
+  // Two lakeside timber benches
+  for (const bOff of [-4.2, 4.2]) {
+    const bx = cx + ux * bOff + rx * lakeSide * 3.1, bz = cz + uz * bOff + rz * lakeSide * 3.1;
+    addOrientedBox(deckBucket, 0.52, 0.46, 2.2, bx, cy + 0.48, bz, yaw);
+    addOrientedBox(railBucket, 0.08, 0.42, 2.2, bx + rx * lakeSide * 0.24, cy + 0.78, bz + rz * lakeSide * 0.24, yaw);
+  }
+}
+
 export function initStreetCorridors(scene, { buildings = [], roads = [], heightAt, groundAt, lighting } = {}) {
   if (typeof location !== 'undefined') {
     const qp = new URLSearchParams(location.search);
@@ -516,7 +617,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       if (qx < x0) x0 = qx; if (qx > x1) x1 = qx;
       if (qz < z0) z0 = qz; if (qz > z1) z1 = qz;
     }
-    if (x1 < -1600 || x0 > 2280 || z1 < -2800 || z0 > 400) continue;
+    if (x1 < -1600 || x0 > 3100 || z1 < -2850 || z0 > 2000) continue;
     localBldgs.push({ p, x0: x0 - 4, x1: x1 + 4, z0: z0 - 4, z1: z1 + 4 });
   }
   const hitsBldg = (x, z) => {
@@ -536,10 +637,14 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   const cypressTrunkG = [], cypressFoliageG = [], ydRoseG = [];
   const hqwWhitePoleG = [], hqwGreenWingG = [], hdwRailG = [];
   const hdwGantrySteelG = [], hdwGantryBlueG = [], hdwGantryWhiteG = [];
+  const bhRainbowRedG = [], bhRainbowYelG = [], bhRainbowBlueG = [];
+  const bhLakeRailG = [], bhDeckTimberG = [], bhMastG = [], bhLanternG = [];
   const rmTreePts = [], jfTreePts = [], hdTreePts = [], hqTreePts = [];
   const ydTreePts = [], zyTreePts = [], hqwTreePts = [], hdwTreePts = [];
+  const bhTreePts = [], hdgTreePts = [];
   let rmYLamps = 0, jfYLamps = 0, hdLanterns = 0, hqOverpasses = 0;
   let ydLamps = 0, zyLamps = 0, hqwLamps = 0, hdwLamps = 0, hdwGantries = 0, cypressCount = 0;
+  let bhLanternMasts = 0, bhDecks = 0, hdgLamps = 0;
 
   const addGoldAlongRun = (pts, spacing = 2.8, lift = 0.24, yellowBase = false) => {
     const L = runLength(pts);
@@ -921,9 +1026,10 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
           const rx = -st.uz, rz = st.ux;
           const sl = (L / nH) * 0.90;
           for (const s of [-1, 1]) {
-            const lx = st.x + rx * s * 11.2, lz = st.z + rz * s * 11.2;
+            const laneOff = Math.min(13.2, Math.max(9.8, st.gap * 0.5 + 4.4));
+            const lx = st.x + rx * s * laneOff, lz = st.z + rz * s * laneOff;
             if (!hitJunction(lx, lz, ydSpec.junctionCuts, 8) && !hitsBldg(lx, lz)) {
-              addOrientedBox(busRedG, 1.8, 0.035, (L / nH) * 1.04, lx, sampleY(lx, lz) + 0.255, lz, st.yaw);
+              addOrientedBox(busRedG, 1.65, 0.035, (L / nH) * 1.04, lx, sampleY(lx, lz) + 0.255, lz, st.yaw);
             }
             const hx = st.x + rx * s * 14.8, hz = st.z + rz * s * 14.8;
             if (hitJunction(hx, hz, ydSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
@@ -1003,7 +1109,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
           if (L < 14) continue;
           hqwLamps += addMedianAlongRun(seg, {
             lampStep: 32, lampStart: 20, lift: 0.24,
-            medWMin: 1.15, medWMax: 1.45, gapOffset: 8.6, cypressStep: 16,
+            fixedMedW: 1.28, cypressStep: 16,
             lampFn: (px, py, pz, ux, uz, yaw) => addGreenWingYLamp(hqwWhitePoleG, hqwGreenWingG, jfGlowG, px, py, pz, ux, uz, yaw),
           });
           const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
@@ -1101,6 +1207,148 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     }
   }
 
+  // ==================== S08: 滨湖大道全段（彩虹绿道+临湖护栏+仿古宫灯+观景台） ====================
+  const bhSpec = BINHU_CORRIDOR_SPEC;
+  const lakeSide = -1; // Ways run SW (u ≈ [-0.78, +0.63]), so -rx/-rz faces SE toward Salt Lake
+  const builtDecks = new Set();
+  for (const wId of [bhSpec.eastWayId, bhSpec.westWayId]) {
+    const w = roadById.get(wId);
+    if (!w?.p?.length || w.p.length < 2) continue;
+    const rawRes = resamplePolyline(w.p, 2);
+    const clipped = [];
+    let cur = [];
+    for (const pt of rawRes) {
+      if (pt[0] >= bhSpec.minX && pt[0] <= bhSpec.maxX) cur.push(pt);
+      else { if (cur.length >= 2) clipped.push(cur); cur = []; }
+    }
+    if (cur.length >= 2) clipped.push(cur);
+    for (const run of clipped) {
+      for (const segRaw of splitRunByCuts(run, bhSpec.junctionCuts, 0)) {
+        const seg = smoothRun(segRaw, 2);
+        const L = runLength(seg);
+        if (L < 16) continue;
+        // Center champagne-gold guardrail with yellow bases
+        addGoldAlongRun(seg, 2.8, 0.26, true);
+        // Lakeward brick-red slow lane + 3-stripe rainbow greenway + dark lakeside viewing rail
+        const gStep = 10.0, nG = Math.max(1, Math.floor(L / gStep));
+        const sl = L / nG;
+        for (let i = 0; i < nG; i++) {
+          const st = sampleRunAt(seg, (i + 0.5) * sl);
+          const rx = -st.uz, rz = st.ux;
+          // Brick-red cycleway / slow lane
+          const bx = st.x + rx * lakeSide * 10.6, bz = st.z + rz * lakeSide * 10.6;
+          addOrientedBox(busRedG, 2.1, 0.04, sl * 1.04, bx, sampleY(bx, bz) + 0.25, bz, st.yaw);
+          // Rainbow 3-stripe greenway ribbons (red / yellow / sky-blue)
+          for (const [off, bucket] of [[9.25, bhRainbowRedG], [9.48, bhRainbowYelG], [9.71, bhRainbowBlueG]]) {
+            const gx = st.x + rx * lakeSide * off, gz = st.z + rz * lakeSide * off;
+            addOrientedBox(bucket, 0.22, 0.045, sl * 1.04, gx, sampleY(gx, gz) + 0.262, gz, st.yaw);
+          }
+          // Dark bronze lakeside viewing railing with stone kerb base
+          const rlx = st.x + rx * lakeSide * 12.1, rlz = st.z + rz * lakeSide * 12.1;
+          const ry = sampleY(rlx, rlz) + 0.22;
+          addOrientedBox(curbG, 0.34, 0.26, sl * 1.03, rlx, ry + 0.04, rlz, st.yaw);
+          addOrientedBox(bhLakeRailG, 0.08, 0.07, sl * 1.03, rlx, ry + 1.04, rlz, st.yaw);
+          addOrientedBox(bhLakeRailG, 0.06, 0.05, sl * 1.03, rlx, ry + 0.56, rlz, st.yaw);
+          // Cityward raised granite-kerb evergreen hedge
+          const hx = st.x - rx * lakeSide * 11.6, hz = st.z - rz * lakeSide * 11.6;
+          if (!hitJunction(hx, hz, bhSpec.junctionCuts, 8) && !hitsBldg(hx, hz)) {
+            const hy = sampleY(hx, hz) + 0.18;
+            addOrientedBox(curbG, 1.35, 0.30, sl * 0.94, hx, hy + 0.06, hz, st.yaw);
+            addOrientedBox(hedgeG, 1.08, 0.60, sl * 0.90, hx, hy + 0.40, hz, st.yaw);
+            addOrientedBox(hedgeTopG, 1.02, 0.07, sl * 0.88, hx, hy + 0.72, hz, st.yaw);
+          }
+        }
+        // Lakeside railing posts every 2.4 m
+        for (let d = 1.2; d < L - 1.0; d += 2.4) {
+          const st = sampleRunAt(seg, d);
+          const rx = -st.uz, rz = st.ux;
+          const px = st.x + rx * lakeSide * 12.1, pz = st.z + rz * lakeSide * 12.1;
+          addOrientedBox(bhLakeRailG, 0.09, 0.96, 0.09, px, sampleY(px, pz) + 0.78, pz, st.yaw);
+        }
+        // Antique dual-arm palace-lantern masts on both sides every 36 m
+        for (let d = 18; d < L - 16; d += 36) {
+          const st = sampleRunAt(seg, d);
+          const rx = -st.uz, rz = st.ux;
+          for (const s of [-1, 1]) {
+            const lx = st.x + rx * s * 8.8, lz = st.z + rz * s * 8.8;
+            if (hitJunction(lx, lz, bhSpec.junctionCuts, 6) || hitsBldg(lx, lz)) continue;
+            addPalaceLanternMast(bhMastG, bhLanternG, lx, sampleY(lx, lz) + 0.24, lz, rx, rz, st.yaw, -s);
+            bhLanternMasts++;
+          }
+        }
+        // Lush cityward avenue trees + sparse lakeward framing trees (preserve open lake vista)
+        addTreesAlongRun(seg, bhTreePts, bhSpec.junctionCuts, { step: 16, sideOff: 13.0, sides: [1], scMin: 1.48, scMax: 1.85 });
+        addTreesAlongRun(seg, bhTreePts, bhSpec.junctionCuts, { step: 42, sideOff: 14.2, sides: [-1], scMin: 1.15, scMax: 1.45 });
+        // Timber lakeside viewing decks at designated scenic stations
+        for (let di = 0; di < bhSpec.viewingDecks.length; di++) {
+          const dk = bhSpec.viewingDecks[di];
+          if (dk.wayId !== wId || builtDecks.has(di)) continue;
+          let bi = -1, bd = 48;
+          for (let i = 0; i < seg.length; i++) {
+            const d = Math.hypot(seg[i][0] - dk.targetX, seg[i][1] - dk.targetZ);
+            if (d < bd) { bd = d; bi = i; }
+          }
+          if (bi > 0) {
+            const st = sampleRunAt(seg, bi * 2);
+            const rx = -st.uz, rz = st.ux;
+            const dcx = seg[bi][0] + rx * lakeSide * 12.2, dcz = seg[bi][1] + rz * lakeSide * 12.2;
+            addLakesideViewingDeck(bhDeckTimberG, bhLakeRailG, dcx, sampleY(dcx, dcz), dcz, st.ux, st.uz, rx, rz, st.yaw, lakeSide);
+            builtDecks.add(di);
+            bhDecks++;
+          }
+        }
+      }
+    }
+  }
+
+  // ==================== S09: 槐东路全段（宽段绿篱桧柏 / 窄段香槟金护栏+银白 Y 灯+双侧绿荫） ====================
+  const hdgSpec = HUAIDONG_CORRIDOR_SPEC;
+  const hdgA = roadById.get(hdgSpec.wayA), hdgB = roadById.get(hdgSpec.wayB);
+  if (hdgA?.p?.length >= 2 && hdgB?.p?.length >= 2) {
+    const runs = pairCenterline(hdgA.p, [hdgB.p], { step: 2, minZ: -2730, maxZ: -770, maxPairDist: 28 });
+    for (const run of runs) {
+      for (const segRaw of splitRunByCuts(run, hdgSpec.junctionCuts, 0)) {
+        const seg = smoothRun(segRaw, 2);
+        const L = runLength(seg);
+        if (L < 14) continue;
+        let gSum = 0;
+        for (let i = 0; i < seg.length; i++) gSum += seg[i][2] ?? 7;
+        const avgGap = gSum / seg.length;
+        if (avgGap >= 8.2) {
+          hdgLamps += addMedianAlongRun(seg, {
+            poleG: jfPoleG, glowG: jfGlowG, lampStep: 36, lampStart: 22, lift: 0.24,
+            medWMin: 1.15, medWMax: 2.05, gapOffset: 5.8, cypressStep: 20,
+          });
+        } else {
+          addGoldAlongRun(seg, 2.8, 0.24, true);
+          for (let d = 22; d < L - 16; d += 36) {
+            const st = sampleRunAt(seg, d);
+            addYDoubleLamp(jfPoleG, jfGlowG, null, st.x, sampleY(st.x, st.z) + 0.24, st.z, st.ux, st.uz, st.yaw);
+            hdgLamps++;
+          }
+        }
+        // Both sides: continuous granite curbed low hedges + mature broadleaf avenue trees (fills bare HDG03 west side)
+        const hedgeOff = Math.max(13.2, avgGap * 0.5 + 8.6);
+        const treeOff = Math.max(14.2, avgGap * 0.5 + 9.6);
+        const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
+        for (let i = 0; i < nH; i++) {
+          const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
+          const rx = -st.uz, rz = st.ux;
+          const sl = (L / nH) * 0.90;
+          for (const s of [-1, 1]) {
+            const hx = st.x + rx * s * hedgeOff, hz = st.z + rz * s * hedgeOff;
+            if (hitJunction(hx, hz, hdgSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
+            const hy = sampleY(hx, hz) + 0.18;
+            addOrientedBox(curbG, 1.32, 0.30, sl, hx, hy + 0.06, hz, st.yaw);
+            addOrientedBox(hedgeG, 1.06, 0.58, sl * 0.94, hx, hy + 0.39, hz, st.yaw);
+            addOrientedBox(hedgeTopG, 1.00, 0.07, sl * 0.92, hx, hy + 0.70, hz, st.yaw);
+          }
+        }
+        addTreesAlongRun(seg, hdgTreePts, hdgSpec.junctionCuts, { step: 17, sideOff: treeOff, scMin: 1.48, scMax: 1.85 });
+      }
+    }
+  }
+
   const root = new THREE.Group();
   root.name = 'street_corridors_s01_s10';
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
@@ -1144,6 +1392,13 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   addM(hdwGantrySteelG, new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.46, metalness: 0.65 }), false, 3, 'hedong_west_gantry_steel');
   addM(hdwGantryBlueG, new THREE.MeshStandardMaterial({ color: 0x16529a, roughness: 0.44, metalness: 0.15 }), false, 3, 'hedong_west_gantry_blue');
   addM(hdwGantryWhiteG, new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.55, metalness: 0.05 }), false, 4, 'hedong_west_gantry_white');
+  addM(bhRainbowRedG, po(new THREE.MeshStandardMaterial({ color: 0xd9383a, roughness: 0.72, metalness: 0.0 }), -4), false, 4, 'binhu_rainbow_red');
+  addM(bhRainbowYelG, po(new THREE.MeshStandardMaterial({ color: 0xe8b923, roughness: 0.72, metalness: 0.0 }), -4), false, 4, 'binhu_rainbow_yellow');
+  addM(bhRainbowBlueG, po(new THREE.MeshStandardMaterial({ color: 0x228be6, roughness: 0.72, metalness: 0.0 }), -4), false, 4, 'binhu_rainbow_blue');
+  addM(bhLakeRailG, new THREE.MeshStandardMaterial({ color: 0x383430, roughness: 0.52, metalness: 0.55 }), false, 2, 'binhu_lake_rails');
+  addM(bhDeckTimberG, new THREE.MeshStandardMaterial({ color: 0x8b6543, roughness: 0.86, metalness: 0.0 }), false, 2, 'binhu_deck_timber');
+  addM(bhMastG, new THREE.MeshStandardMaterial({ color: 0x34312e, roughness: 0.50, metalness: 0.58 }), false, 2, 'binhu_palace_masts');
+  addM(bhLanternG, new THREE.MeshStandardMaterial({ color: 0xffdf9a, emissive: 0xffc86b, emissiveIntensity: 0.65, roughness: 0.40 }), false, 2, 'binhu_palace_lanterns');
 
   if (rmTreePts.length) {
     const tGrp = createClusteredTreeGroup(rmTreePts, { name: 'renmin_plane_trees', seed: 1217, tones: [0x4c6838, 0x5c7742, 0x435d33, 0x67804a], noAO: true, receiveShadow: true });
@@ -1177,12 +1432,20 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     const tGrp8 = createClusteredTreeGroup(hdwTreePts, { name: 'hedong_west_trees', seed: 1283, tones: [0x486435, 0x587240, 0x3f5930, 0x627b47], noAO: true, receiveShadow: true });
     if (tGrp8) root.add(tGrp8);
   }
+  if (bhTreePts.length) {
+    const tGrp9 = createClusteredTreeGroup(bhTreePts, { name: 'binhu_avenue_trees', seed: 1291, tones: [0x4a6938, 0x5b7a42, 0x425e32, 0x67834b], noAO: true, receiveShadow: true });
+    if (tGrp9) root.add(tGrp9);
+  }
+  if (hdgTreePts.length) {
+    const tGrp10 = createClusteredTreeGroup(hdgTreePts, { name: 'huaidong_avenue_trees', seed: 1297, tones: [0x496535, 0x5a7541, 0x405930, 0x647d48], noAO: true, receiveShadow: true });
+    if (tGrp10) root.add(tGrp10);
+  }
 
   scene.add(root);
   lighting?.register?.(root);
   const stats = {
     id: 'S01_S10_corridors',
-    yLamps: rmYLamps + jfYLamps + ydLamps + zyLamps + hqwLamps + hdwLamps,
+    yLamps: rmYLamps + jfYLamps + ydLamps + zyLamps + hqwLamps + hdwLamps + hdgLamps,
     rmYLamps,
     jfYLamps,
     hdLanterns,
@@ -1193,6 +1456,9 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     hdwLamps,
     hdwGantries,
     cypressCount,
+    bhLanternMasts,
+    bhDecks,
+    hdgLamps,
     busBays: rmSpec.busBays.length,
     planeTrees: rmTreePts.length,
     jiefangTrees: jfTreePts.length,
@@ -1202,6 +1468,8 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     zhongyinTrees: zyTreePts.length,
     hongqiWestTrees: hqwTreePts.length,
     hedongWestTrees: hdwTreePts.length,
+    binhuTrees: bhTreePts.length,
+    huaidongTrees: hdgTreePts.length,
   };
   if (typeof window !== 'undefined') window.__streetCorridors = stats;
   return stats;
