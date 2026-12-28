@@ -380,6 +380,8 @@ const CORRIDOR_LAMP_OWNED = new Set([
   'way/392016319', 'way/483338291',
   'way/483897907', 'way/848211001',
   'way/483894468', 'way/483894511', 'way/483894523',
+  'way/296015828', 'way/483894466', 'way/483894517',
+  'way/804016833', 'way/804016832', 'way/1037888507',
 ]);
 const _corridorLampsOn = () => !(typeof location !== 'undefined' && (new URLSearchParams(location.search).get('scorridor') === '0' || new URLSearchParams(location.search).get('mapfix') === '0'));
 
@@ -568,8 +570,10 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
   const lampG = lampKit.item('cobra', { h: 4, arm: 0.35 });
   const MINOR = { residential: 1, unclassified: 1, service: 1, living_street: 1, pedestrian: 2, footway: 2, path: 2 };
   let minorLamps = 0; const MAX_MINOR = 3500;
+  const dedupMinor = _corridorLampsOn();
   for (const r of roads) {
     const kind = MINOR[r.c]; if (!kind || !r.p || r.p.length < 2 || jfSkip.has(r.id)) continue;
+    if (dedupMinor && CORRIDOR_LAMP_OWNED.has(r.id)) continue;
     const pts = rs(r.p, 2); if (pts.length < 2) continue;
     const W = polyFrame(pts, pts.map(([x, z]) => heightAt(x, z) + 0.04 + ((r.w || 7) / 1000) + 0.15));
     const sp = kind === 1 ? 24 : 15, hw = ((r.pw ?? r.w) || (kind === 1 ? 7 : 3)) * 0.5, off = hw + (kind === 1 ? 0.48 : 0.4);

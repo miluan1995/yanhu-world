@@ -88,7 +88,7 @@ function resample(p, step) {
   return out;
 }
 // ribbon between lateral offsets o0..o1 (metres from centreline, + = left), at height lift (+ optional curb)
-function ribbon(pts, o0, o1, lift, heightAt, uvAcross) {
+function ribbon(pts, o0, o1, lift, heightAt, uvAcross, clampCenter = false) {
   const n = pts.length, pos = [], uv = [], idx = [];
   let along = 0;
   for (let i = 0; i < n; i++) {
@@ -96,9 +96,10 @@ function ribbon(pts, o0, o1, lift, heightAt, uvAcross) {
     let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
     const nx = -tz, nz = tx; // lateral normal (x,z frame)
     if (i > 0) along += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    const hc = clampCenter ? heightAt(pts[i][0], pts[i][1]) : -Infinity;
     for (const o of [o0, o1]) {
       const x = pts[i][0] + nx * o, z = pts[i][1] + nz * o;
-      pos.push(x, heightAt(x, z) + lift, z);
+      pos.push(x, (clampCenter ? Math.max(heightAt(x, z), hc) : heightAt(x, z)) + lift, z);
       uv.push(uvAcross === 'norm' ? (o === o0 ? 0 : 1) : (uvAcross ? (o - o0) : x), uvAcross === 'norm' ? along / 2.4 : (uvAcross ? along : z));
     }
     if (i < n - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
@@ -478,9 +479,10 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
     }
     if (r.c === 'gujie') { stone.push(ribbon(pts, -hw, hw, YCTEX ? 0.21 : LIFT.gujie, heightAt)); continue; }
     if (['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track'].includes(r.c)) { (YCTEX ? stone : walk).push(ribbon(pts, -hw, hw, LIFT[r.c] ?? 0.06, heightAt)); continue; }
-    const lift = 0.04 + (r.w / 1000);
+    const isBinhuWestCrest = r.id === 'way/483338291';
+    const lift = 0.04 + (r.w / 1000) + (isBinhuWestCrest ? 0.14 : 0);
     const P = PAIR && PAIR.get(r.id), hwE = P ? Math.min(hw, P.sep / 2 - 0.3) : hw;
-    asphalt.push(ribbon(pts, -hwE, hwE, lift, heightAt));
+    asphalt.push(ribbon(pts, -hwE, hwE, lift, heightAt, false, isBinhuWestCrest));
     if (P) {   // ST1 (a): pair layout — carriageway clamped to the gap, inner kerb + half median strip cut cleanly at intersections
       const lo = P.side > 0 ? hwE : -P.sep / 2;
       const hi = P.side > 0 ? P.sep / 2 : -hwE;
@@ -520,8 +522,8 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
       }
     }
     if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
-      if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true));
-      else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true));
+      if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true, isBinhuWestCrest));
+      else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true, isBinhuWestCrest));
     }
   }
   let cornerArcs = 0;
