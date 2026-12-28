@@ -13,6 +13,19 @@ const NPC_FILES = [
   'npc_student.glb',
 ];
 
+export const DOWNTOWN_HUB_NPC_ANCHORS = [
+  { hub: 'jiefang_hongqi', x: 148.0, z: -354.0, yaw: 0.5, walkRadius: 4.0, speed: 1.06, phase: 0.4, onPlatform: false, isOuter: true },
+  { hub: 'jiefang_hongqi', x: 154.0, z: -360.0, yaw: -1.1, walkRadius: 0, speed: 0, phase: 1.3, onPlatform: false, isOuter: true },
+  { hub: 'nanfeng_renmin', x: 764.0, z: -1246.0, yaw: 0.8, walkRadius: 4.2, speed: 1.08, phase: 0.9, onPlatform: false, isOuter: true },
+  { hub: 'nanfeng_renmin', x: 804.0, z: -1210.0, yaw: -0.7, walkRadius: 3.8, speed: 1.04, phase: 2.1, onPlatform: false, isOuter: true },
+  { hub: 'renmin_hongqi', x: 964.0, z: -778.0, yaw: 1.2, walkRadius: 3.8, speed: 1.05, phase: 0.6, onPlatform: false, isOuter: true },
+  { hub: 'renmin_hongqi', x: 970.0, z: -784.0, yaw: -1.4, walkRadius: 0, speed: 0, phase: 1.8, onPlatform: false, isOuter: true },
+  { hub: 'zhongyin_hongqi', x: 1572.0, z: -1012.0, yaw: 0.3, walkRadius: 3.6, speed: 1.04, phase: 1.2, onPlatform: false, isOuter: true },
+  { hub: 'zhongyin_hongqi', x: 1578.0, z: -1026.0, yaw: 2.2, walkRadius: 0, speed: 0, phase: 2.5, onPlatform: false, isOuter: true },
+  { hub: 'renmin_yudu', x: 574.0, z: -1720.0, yaw: -0.4, walkRadius: 3.8, speed: 1.07, phase: 0.7, onPlatform: false, isOuter: true },
+  { hub: 'renmin_yudu', x: 580.0, z: -1714.0, yaw: 1.5, walkRadius: 0, speed: 0, phase: 1.6, onPlatform: false, isOuter: true },
+];
+
 function ik2(a, c, l1, l2, pole) {
   const d = new THREE.Vector3().subVectors(c, a);
   let L = d.length();
@@ -305,6 +318,9 @@ export async function initMobilityNpc({
         { x: SPOTS.hongqi.wx + 7.5, z: SPOTS.hongqi.wz - 4.0, yaw: -0.9, walkRadius: 0, speed: 0, phase: 2.3, onPlatform: false, isOuter: true }
       );
     }
+    for (const ha of DOWNTOWN_HUB_NPC_ANCHORS) {
+      anchors.push({ ...ha, y: sampleY(ha.x, ha.z) });
+    }
 
     const spawnAnchor = (a, idx) => {
       const tpl = npcTemplates[idx % npcTemplates.length];
@@ -352,7 +368,7 @@ export async function initMobilityNpc({
 
     const coreAnchors = deferExtraNpcs ? anchors.filter((a) => !a.onPlatform && !a.isOuter) : anchors;
     const outerAnchors = deferExtraNpcs ? anchors.filter((a) => a.onPlatform || a.isOuter) : [];
-    coreAnchors.slice(0, 24).forEach((a, idx) => spawnAnchor(a, idx));
+    coreAnchors.slice(0, 36).forEach((a, idx) => spawnAnchor(a, idx));
     lighting?.register?.(root);
 
     let extraNpcsLoaded = !deferExtraNpcs;
@@ -364,7 +380,7 @@ export async function initMobilityNpc({
       ).then((extraGltfs) => {
         for (const eg of extraGltfs) if (eg) npcTemplates.push(eg);
         const startIdx = npcs.length;
-        outerAnchors.slice(0, Math.max(0, 24 - startIdx)).forEach((a, k) => spawnAnchor(a, startIdx + k));
+        outerAnchors.slice(0, Math.max(0, 36 - startIdx)).forEach((a, k) => spawnAnchor(a, startIdx + k));
         stats.worldNpcs = npcs.length;
         lighting?.register?.(root);
       });

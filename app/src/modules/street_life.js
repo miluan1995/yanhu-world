@@ -31,22 +31,33 @@ function inExcl(x, z) {
 }
 
 /** Pure slot selector exported for Node unit tests. */
+const CORE_LIFE_RE = /(解放|红旗|河东|人民|禹都|中银|槐东|凤凰|潞村|盬街)/;
+
 export function selectStreetLifeSlots({
   roads = [],
   placement = null,
   heightAt = () => 0,
-  maxCars = 110,
-  maxBikeRacks = 36,
-  maxBins = 90,
+  maxCars = 220,
+  maxBikeRacks = 72,
+  maxBins = 160,
+  maxBenches = 120,
+  maxPlanters = 96,
 } = {}) {
   const cars = [];
   const bikeRacks = [];
   const bins = [];
+  const benches = [];
+  const planters = [];
   const VALID = new Set(['primary', 'secondary', 'tertiary']);
   const PAIR = computeOnewayPairs(roads);
+  const orderedRoads = [...(roads || [])].sort((a, b) => {
+    const ap = CORE_LIFE_RE.test(String(a?.n || '')) ? 0 : 1;
+    const bp = CORE_LIFE_RE.test(String(b?.n || '')) ? 0 : 1;
+    return ap - bp;
+  });
 
   let seed = 105;
-  for (const r of roads || []) {
+  for (const r of orderedRoads) {
     if (!r || !VALID.has(r.c) || !Array.isArray(r.p) || r.p.length < 2) continue;
     const rawW = Number((r.pw ?? r.w) || 0);
     if (rawW < 9) continue;
@@ -61,6 +72,8 @@ export function selectStreetLifeSlots({
     let nextCarS = 32;
     let nextBikeS = 44;
     let nextBinS = 26;
+    let nextBenchS = 38;
+    let nextPlanterS = 74;
 
     for (let i = 1; i < r.p.length; i++) {
       const [ax, az] = r.p[i - 1];
@@ -130,10 +143,41 @@ export function selectStreetLifeSlots({
         nextBinS += 55;
       }
 
+      // Sidewalk resting benches facing carriageway
+      while (nextBenchS <= acc + L - 14 && benches.length < maxBenches) {
+        const u = nextBenchS - acc;
+        const side = allowedSide !== 0 ? allowedSide : ((benches.length % 2 === 0) ? 1 : -1);
+        const bx = ax + tx * u + rx * side * (hw + 1.35);
+        const bz = az + tz * u + rz * side * (hw + 1.35);
+        if (!inExcl(bx, bz) && !(placement && (placement.nearJunction(bx, bz, 24) || placement.inBuilding(bx, bz, 1.2) || placement.inKeepout(bx, bz, 1.2)))) {
+          const by = heightAt(bx, bz) + walkLift;
+          if (Number.isFinite(by)) benches.push({ x: bx, y: by, z: bz, yaw: side > 0 ? yaw + Math.PI : yaw, side });
+        }
+        nextBenchS += 62;
+      }
+
+      // Seasonal floral planters staggered from benches along outer sidewalks
+      while (nextPlanterS <= acc + L - 12 && planters.length < maxPlanters) {
+        const u = nextPlanterS - acc;
+        const side = allowedSide !== 0 ? allowedSide : ((planters.length % 2 === 0) ? -1 : 1);
+        const fx = ax + tx * u + rx * side * (hw + 1.15);
+        const fz = az + tz * u + rz * side * (hw + 1.15);
+        if (!inExcl(fx, fz) && !(placement && (placement.nearJunction(fx, fz, 24) || placement.inBuilding(fx, fz, 1.2) || placement.inKeepout(fx, fz, 1.2)))) {
+          const fy = heightAt(fx, fz) + walkLift;
+          if (Number.isFinite(fy)) {
+            planters.push({
+              x: fx, y: fy, z: fz, yaw,
+              floralTone: (planters.length % 2 === 0) ? 0xd9587a : 0xe5a93c,
+            });
+          }
+        }
+        nextPlanterS += 74;
+      }
+
       acc += L;
     }
   }
-  return { cars, bikeRacks, bins };
+  return { cars, bikeRacks, bins, benches, planters };
 }
 
 function prepNonIdx(g, hex = null) {
@@ -202,13 +246,40 @@ function makeBinGeo() {
   return out;
 }
 
+function makeBenchGeo() {
+  const seat = new THREE.BoxGeometry(1.65, 0.07, 0.48); seat.translate(0, 0.46, 0);
+  const back = new THREE.BoxGeometry(1.65, 0.36, 0.06); back.rotateX(-0.18); back.translate(0, 0.72, -0.22);
+  const legL = new THREE.BoxGeometry(0.08, 0.46, 0.46); legL.translate(-0.66, 0.23, 0);
+  const legR = new THREE.BoxGeometry(0.08, 0.46, 0.46); legR.translate(0.66, 0.23, 0);
+  const out = mergeGeometries([prepNonIdx(seat, 0x8b5e3c), prepNonIdx(back, 0x8b5e3c), prepNonIdx(legL, 0x31363c), prepNonIdx(legR, 0x31363c)]);
+  [seat, back, legL, legR].forEach((g) => g.dispose());
+  return out;
+}
+
+function makePlanterGeo() {
+  const box = new THREE.BoxGeometry(1.45, 0.48, 0.68); box.translate(0, 0.24, 0);
+  const shrub = new THREE.BoxGeometry(1.26, 0.34, 0.52); shrub.translate(0, 0.56, 0);
+  const f1 = new THREE.DodecahedronGeometry(0.11, 0); f1.translate(-0.36, 0.75, 0.06);
+  const f2 = new THREE.DodecahedronGeometry(0.12, 0); f2.translate(0.02, 0.76, -0.05);
+  const f3 = new THREE.DodecahedronGeometry(0.10, 0); f3.translate(0.38, 0.74, 0.04);
+  const out = mergeGeometries([
+    prepNonIdx(box, 0xb4afa5),
+    prepNonIdx(shrub, 0x456032),
+    prepNonIdx(f1, 0xd45c7a),
+    prepNonIdx(f2, 0xe6ae3e),
+    prepNonIdx(f3, 0xd45c7a),
+  ]);
+  [box, shrub, f1, f2, f3].forEach((g) => g.dispose());
+  return out;
+}
+
 export function initStreetLife(scene, { roads = [], heightAt = () => 0, groundAt = null, placement = null, lighting = null } = {}) {
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('streetlife') === '0') {
     return null;
   }
   const hFn = typeof groundAt === 'function' ? (x, z) => (window.__city?.heightAt?.(x, z) ?? groundAt(x, z)) : heightAt;
-  const { cars, bikeRacks, bins } = selectStreetLifeSlots({ roads, placement, heightAt: hFn });
-  if (!cars.length && !bikeRacks.length && !bins.length) return null;
+  const { cars, bikeRacks, bins, benches, planters } = selectStreetLifeSlots({ roads, placement, heightAt: hFn });
+  if (!cars.length && !bikeRacks.length && !bins.length && !benches.length && !planters.length) return null;
 
   const root = new THREE.Group();
   root.name = 'street-life-pr105';
@@ -306,9 +377,41 @@ export function initStreetLife(scene, { roads = [], heightAt = () => 0, groundAt
     root.add(binIm);
   }
 
+  // 4) Sidewalk resting benches (1 draw call)
+  if (benches.length) {
+    const benchGeo = makeBenchGeo();
+    const benchMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.14 });
+    const benchIm = new THREE.InstancedMesh(benchGeo, benchMat, benches.length);
+    benchIm.name = 'streetlife-benches';
+    benchIm.castShadow = false; benchIm.receiveShadow = true; benchIm.userData.noAO = true;
+    benches.forEach((b, i) => {
+      Q.setFromAxisAngle(Y_AX, b.yaw);
+      M4.compose(P.set(b.x, b.y, b.z), Q, S);
+      benchIm.setMatrixAt(i, M4);
+    });
+    benchIm.instanceMatrix.needsUpdate = true;
+    root.add(benchIm);
+  }
+
+  // 5) Seasonal floral planters (1 draw call)
+  if (planters.length) {
+    const planterGeo = makePlanterGeo();
+    const planterMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.0 });
+    const planterIm = new THREE.InstancedMesh(planterGeo, planterMat, planters.length);
+    planterIm.name = 'streetlife-planters';
+    planterIm.castShadow = false; planterIm.receiveShadow = true; planterIm.userData.noAO = true;
+    planters.forEach((p, i) => {
+      Q.setFromAxisAngle(Y_AX, p.yaw);
+      M4.compose(P.set(p.x, p.y, p.z), Q, S);
+      planterIm.setMatrixAt(i, M4);
+    });
+    planterIm.instanceMatrix.needsUpdate = true;
+    root.add(planterIm);
+  }
+
   scene.add(root);
   lighting?.register?.(root);
-  const stats = { parkedCars: cars.length, bikeRacks: bikeRacks.length, bikes: totalBikes, bins: bins.length };
+  const stats = { parkedCars: cars.length, bikeRacks: bikeRacks.length, bikes: totalBikes, bins: bins.length, benches: benches.length, planters: planters.length };
   if (typeof window !== 'undefined') window.__streetLife = stats;
   return stats;
 }
