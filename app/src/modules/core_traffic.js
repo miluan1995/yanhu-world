@@ -4,9 +4,9 @@
 // and obey synchronized intersection signals from master_plan_pack.json.
 import { clusterSignalIntersections, evalSignalState } from './transit_sim.js';
 
-const PRIORITY_RE = /(红旗|解放|河东|禹都|槐东|圣惠|人民|条山|学苑|盬街)/;
+const PRIORITY_RE = /(红旗|解放|河东|禹都|槐东|中银|滨湖|凤凰|潞村|工农|圣惠|人民|条山|学苑|盬街)/;
 
-export function selectCoreTrafficTracks(roads, { maxTracks = 18 } = {}) {
+export function selectCoreTrafficTracks(roads, { maxTracks = 36 } = {}) {
   if (!Array.isArray(roads) || !roads.length) return [];
   const candidates = [];
   for (const r of roads) {
@@ -25,15 +25,17 @@ export function selectCoreTrafficTracks(roads, { maxTracks = 18 } = {}) {
     }
     if (total < 180 || !segs.length) continue;
     const isPriority = PRIORITY_RE.test(String(r.n || ''));
-    candidates.push({ id: r.id, name: r.n || '', w, total, segs, score: total + (isPriority ? 1200 : 0) });
+    candidates.push({ id: r.id, name: r.n || '', w, total, segs, oneway: !!r.oneway, score: total + (isPriority ? 1200 : 0) });
   }
   candidates.sort((a, b) => b.score - a.score);
 
   const tracks = [];
   for (const c of candidates) {
     if (tracks.length >= maxTracks) break;
-    const laneOff = Math.max(2.0, Math.min(4.8, c.w * 0.5 * 0.46));
-    for (const dir of [1, -1]) {
+    const laneOff = c.oneway
+      ? Math.max(1.4, Math.min(3.2, c.w * 0.22))
+      : Math.max(2.0, Math.min(4.8, c.w * 0.5 * 0.46));
+    for (const dir of (c.oneway ? [1] : [1, -1])) {
       if (tracks.length >= maxTracks) break;
       const dSegs = [];
       let sAcc = 0;
@@ -171,7 +173,7 @@ export async function initCoreTraffic(scene, {
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('ctraffic') === '0') {
     return null;
   }
-  const tracks = selectCoreTrafficTracks(roads, { maxTracks: 18 });
+  const tracks = selectCoreTrafficTracks(roads, { maxTracks: 36 });
   if (!tracks.length) return null;
 
   const THREE = await import('three');
@@ -229,9 +231,9 @@ export async function initCoreTraffic(scene, {
   const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff4028 });
 
   const fleetSpecs = [
-    ...(pBus ? Array.from({ length: 4 }, () => ({ kind: 'bus', p: pBus, speed: 7.5, minGap: 16.0 })) : []),
-    ...(pTaxi ? Array.from({ length: 8 }, () => ({ kind: 'taxi', p: pTaxi, speed: 10.2, minGap: 10.0 })) : []),
-    ...(pSedan ? Array.from({ length: 14 }, (_, i) => ({ kind: 'sedan', p: pSedan, speed: 10.8 + (i % 3) * 0.7, minGap: 9.8, tint: SEDAN_TINTS[i % SEDAN_TINTS.length] })) : []),
+    ...(pBus ? Array.from({ length: 8 }, () => ({ kind: 'bus', p: pBus, speed: 7.5, minGap: 16.0 })) : []),
+    ...(pTaxi ? Array.from({ length: 14 }, () => ({ kind: 'taxi', p: pTaxi, speed: 10.2, minGap: 10.0 })) : []),
+    ...(pSedan ? Array.from({ length: 26 }, (_, i) => ({ kind: 'sedan', p: pSedan, speed: 10.8 + (i % 3) * 0.7, minGap: 9.8, tint: SEDAN_TINTS[i % SEDAN_TINTS.length] })) : []),
   ];
 
   const agents = [];
@@ -326,6 +328,15 @@ export async function initCoreTraffic(scene, {
       }
       if (!root.visible) root.visible = true;
       const isNight = night > 0.15;
+      const liveClk = typeof window !== 'undefined' ? window.__yhSignalClock : null;
+      const simElapsed = liveClk?.t0 ? (Date.now() - liveClk.t0) * 0.001 : elapsed;
+      const mergedJunctions = liveClk?.junctions?.length
+        ? [
+          ...liveClk.junctions,
+          ...junctions.filter((mj) => !liveClk.junctions.some((lj) => Math.hypot(mj.cx - lj.cx, mj.cz - lj.cz) < 32)),
+        ]
+        : junctions;
+      stats.junctions = mergedJunctions.length;
       let active = 0;
       let stopped = 0;
 
@@ -364,8 +375,8 @@ export async function initCoreTraffic(scene, {
             z: a.z,
             dirX: a.dirX,
             dirZ: a.dirZ,
-            elapsed,
-            junctions,
+            elapsed: simElapsed,
+            junctions: mergedJunctions,
           });
           stepTrafficAgent(a, dt, { track, aheadGap, signalFactor, playerDist });
           if (a.speed < 0.2) stopped++;

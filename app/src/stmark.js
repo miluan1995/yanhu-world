@@ -85,21 +85,23 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
     }
     return false;
   };
-  let lift = 0;
-  const vtx = (x, z, k) => { pos.push(x, heightAt(x, z) + lift, z); col.push(...k); };
-  const quad = (P, k) => { const b = pos.length / 3; for (const [x, z] of P) vtx(x, z, k); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  let lift = 0, clampCenter = false;
+  const vtx = (x, z, k, refY = -Infinity) => { const h = heightAt(x, z); pos.push(x, (clampCenter && Number.isFinite(refY) ? Math.max(h, refY) : h) + lift, z); col.push(...k); };
+  const quad = (P, k, refY = -Infinity) => { const b = pos.length / 3; for (const [x, z] of P) vtx(x, z, k, refY); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   // longitudinal line between arclengths s0..s1 at lateral offset o (+ = right of p order), width w; vertices every ≤ 2 m
   const line = (R1, s0, s1, o, w, k) => {
     if (s1 - s0 < 0.05) return; const n = Math.max(1, Math.ceil((s1 - s0) / 2)), b = pos.length / 3;
-    for (let i = 0; i <= n; i++) { const [x, z, tx, tz] = at(R1.p, R1.c, s0 + (s1 - s0) * i / n); for (const oo of [o - w / 2, o + w / 2]) vtx(x - tz * oo, z + tx * oo, k); }
+    for (let i = 0; i <= n; i++) { const [x, z, tx, tz] = at(R1.p, R1.c, s0 + (s1 - s0) * i / n); const refY = clampCenter ? heightAt(x, z) : -Infinity; for (const oo of [o - w / 2, o + w / 2]) vtx(x - tz * oo, z + tx * oo, k, refY); }
     for (let i = 0; i < n; i++) { const q = b + i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
   };
   // rectangle in the local frame at arclength s: along a0..a1 (+ = p order), lateral l0..l1
-  const rect = (R1, s, a0, a1, l0, l1, k) => { const [x, z, tx, tz] = at(R1.p, R1.c, s); const P = (a, l) => [x + tx * a - tz * l, z + tz * a + tx * l]; quad([P(a0, l0), P(a1, l0), P(a1, l1), P(a0, l1)], k); };
+  const rect = (R1, s, a0, a1, l0, l1, k) => { const [x, z, tx, tz] = at(R1.p, R1.c, s); const refY = clampCenter ? heightAt(x, z) : -Infinity; const P = (a, l) => [x + tx * a - tz * l, z + tz * a + tx * l]; quad([P(a0, l0), P(a1, l0), P(a1, l1), P(a0, l1)], k, refY); };
   const stat = { roads: R.length, junctions: 0, zebra: 0, stop: 0, arrow: 0, turnArrow: 0, diamond: 0, edgeLine: 0 };
   for (let q = 0; q < R.length; q++) {
     const R1 = R[q], r = R1.r, hw = R1.hw, fast = (ST3_SPEED[r.c] ?? 40) >= 60, lw = fast ? 0.15 : 0.10, dl = fast ? 6 : 2, dg = fast ? 9 : 4;
-    lift = 0.04 + r.w / 1000 + 0.014;
+    const isBinhuWestCrest = r.id === 'way/483338291';
+    clampCenter = isBinhuWestCrest;
+    lift = 0.04 + r.w / 1000 + 0.014 + (isBinhuWestCrest ? 0.148 : 0);
     if (stub[q]) { stat.stubs = (stat.stubs || 0) + 1; continue; }
     const OCC = R.filter((Y, k) => k !== q && !(cont(R1, Y) && !stub[k]));   // surfaces a crossing band may not lie on (continuations of the same road excluded, flare stubs kept)
     const occ = (s, l0, l1) => { const [x, z, tx, tz] = at(R1.p, R1.c, s); for (let l = l0; l <= l1 + 1e-6; l += Math.max(0.5, (l1 - l0) / 8)) { const px = x - tz * l, pz = z + tx * l; if (OCC.some(Y => inside(Y, px, pz, 0.3, Y.stub ? 0 : tx, Y.stub ? 0 : tz))) return true; } return false; };
@@ -126,20 +128,21 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
       const n = Math.max(1, Math.round((l1 - l0) / 3.5)), lane = (l1 - l0) / n, sa = sp(d0 + 6.4 + 3);   // arrow tip, 3 m behind the stop line
       for (let i = 0; i < n; i++) {   // GB 5768.3 4.5 m导向箭头：多车道外侧增加直左/直右复合箭头
         const lc = l0 + lane * (i + 0.5), [x, z, tx0, tz0] = at(R1.p, R1.c, sa), tx = tx0 * toJ, tz = tz0 * toJ;   // tip points toward the junction
+        const refY = clampCenter ? heightAt(x, z) : -Infinity;
         const P = (a, l) => [x + tx * a - tz * l * toJ, z + tz * a + tx * l * toJ];
         const L0 = lc - 0.085, L1 = lc + 0.085;
-        quad([P(-4.5, L0), P(-1.5, L0), P(-1.5, L1), P(-4.5, L1)], WHITE);
-        const b = pos.length / 3; for (const [a, l] of [[-1.5, lc - 0.28], [0, lc], [-1.5, lc + 0.28]]) { const [px, pz] = P(a, l); vtx(px, pz, WHITE); } idx.push(b, b + 1, b + 2);
+        quad([P(-4.5, L0), P(-1.5, L0), P(-1.5, L1), P(-4.5, L1)], WHITE, refY);
+        const b = pos.length / 3; for (const [a, l] of [[-1.5, lc - 0.28], [0, lc], [-1.5, lc + 0.28]]) { const [px, pz] = P(a, l); vtx(px, pz, WHITE, refY); } idx.push(b, b + 1, b + 2);
         // Compound left/right turn branch (lateral dir: -1 = left of travel, +1 = right of travel)
         const leftTurn = n >= 2 && (toJ > 0 ? i === 0 : i === n - 1);
         const rightTurn = n >= 2 && (toJ > 0 ? i === n - 1 : i === 0);
         if (leftTurn || rightTurn) {
           const td = leftTurn ? -1 : 1;
           const bL0 = lc + td * 0.08, bL1 = lc + td * 0.85;
-          quad([P(-3.1, bL0), P(-2.78, bL0), P(-2.78, bL1), P(-3.1, bL1)], WHITE);
+          quad([P(-3.1, bL0), P(-2.78, bL0), P(-2.78, bL1), P(-3.1, bL1)], WHITE, refY);
           const tb = pos.length / 3;
           for (const [a, l] of [[-3.38, bL1], [-2.50, bL1], [-2.94, lc + td * 1.48]]) {
-            const [px, pz] = P(a, l); vtx(px, pz, WHITE);
+            const [px, pz] = P(a, l); vtx(px, pz, WHITE, refY);
           }
           idx.push(tb, tb + 1, tb + 2);
           stat.turnArrow++;
@@ -150,6 +153,7 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
       if (room >= d0 + 6.4 + 26) {
         const sdia = sp(d0 + 6.4 + 22);
         const [dx, dz, dtx0, dtz0] = at(R1.p, R1.c, sdia), dtx = dtx0 * toJ, dtz = dtz0 * toJ;
+        const dRefY = clampCenter ? heightAt(dx, dz) : -Infinity;
         const PD = (a, l) => [dx + dtx * a - dtz * l * toJ, dz + dtz * a + dtx * l * toJ];
         for (let i = 0; i < n; i++) {
           const lc = l0 + lane * (i + 0.5);
@@ -159,7 +163,7 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
             [PD(-1.5, lc), PD(0, lc + 0.75), PD(0, lc + 0.54), PD(-1.12, lc)],
             [PD(-1.5, lc), PD(-1.12, lc), PD(0, lc - 0.54), PD(0, lc - 0.75)],
           ];
-          for (const qPts of edges) quad(qPts, WHITE);
+          for (const qPts of edges) quad(qPts, WHITE, dRefY);
           stat.diamond++;
         }
       }
