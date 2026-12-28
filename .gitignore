@@ -9,3 +9,7 @@ app/public/data/xiezhou/
 app/public/data/ring/
 app/public/data/ridge/
 app/public/data/district/
+
+# Generated experimental world slices / street build products
+app/public/data/rebuild/
+app/public/data/streets/

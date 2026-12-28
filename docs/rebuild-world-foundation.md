@@ -50,3 +50,42 @@ Compile one actual F1 slice with unique building ownership and per-field
 provenance, retaining the existing model output as a comparison. Require
 field-level evidence before any verified identity/height/facade override.
 Expand to F1, salt lake, and Gujie only after measured A/B results.
+
+## Stage 2: experimental world-slice compiler and preview
+The first adapter is intentionally small: existing F1 inputs and the output
+of the established street pipeline become a deterministic, separate world
+manifest. It uses the world origin and plan scales to compute WGS84 coordinates,
+validates unique per-segment ownership, LOD0 glTF node IDs, LOD1 segment metadata,
+byte sizes and sha256. It records a collision polygon candidate from the same
+source footprint. It does NOT validate actual collision or photo fidelity.
+Raw source values, Muse candidate values, legacy rendered values and verified
+values remain distinct. Even a source URL is only a lead, not proof.
+
+On the pinned baseline:
+- 47 buildings in F1_d (the 378 m centreline station span), 47 estimates,
+  5 source URL hints, zero verified identities.
+- Full F1: 130 IDs, seven segments, 129 estimates and 1 unresolved conflict,
+  6 URL hints, zero verified identities. 22 other N0 source rows have no ID;
+  they are quarantined by source index instead of silently inventing IDs.
+- Six contract tests, including real assets, duplicate ownership and corrupt
+  GLB rejection, passed locally.
+- All six source packs downloaded and SHA-256 matched; both city tile
+  pipelines, ring/district/ridge/Xiezhou and F1 generated locally. Current
+  generated-data validation: 290 passed checks; full Vite build passed.
+
+```sh
+# after generating F1
+python3 -m unittest discover -s tools/rebuild -p 'test_*.py' -v
+python3 tools/rebuild/compile_f1.py --segment F1_d --out app/public/data/rebuild/F1_d
+python3 tools/rebuild/compile_f1.py --out /tmp/f1-world-slice
+# local Vite dev, open /test/fixtures/world-slice-preview.html
+```
+
+The preview imports the manifest and SHA-256 checks the actual GLB, verifies
+the expected node IDs, and links selection to the building's evidence record.
+It is an inspection fixture, not a photorealistic scene or production UI.
+The CI workflow uploads the manifest and evidence collection CSV for both the
+pilot and full F1 (no generated GLBs or reference imagery committed).
+Browser inspection fixture was exercised with real F1_d assets: SHA-256
+matched, all 47 IDs loaded, and selecting B03398 displayed source/estimate
+information without claiming a verified identity. No uncaught JS error.

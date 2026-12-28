@@ -1,0 +1,41 @@
+name: F1 world slice contract
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/rebuild/**'
+      - 'tools/streets/**'
+      - 'app/test/fixtures/world-slice-preview.*'
+      - 'app/public/data/buildings.json'
+      - 'app/public/data/facades.json'
+      - 'app/public/data/roads.json'
+      - 'app/public/data/world.json'
+      - 'data/plan/**'
+      - '.github/workflows/rebuild-f1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rebuild-f1-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: ./.github/actions/streets
+      - name: Real F1 contract tests
+        run: python3 -m unittest discover -s tools/rebuild -p 'test_*.py' -v
+      - name: Compile F1 pilot and full ownership ledger
+        run: |
+          python3 tools/rebuild/compile_f1.py --segment F1_d --out rebuild-artifacts/F1_d
+          python3 tools/rebuild/compile_f1.py --out rebuild-artifacts/F1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: f1-world-slice-evidence-ledger
+          path: rebuild-artifacts/
