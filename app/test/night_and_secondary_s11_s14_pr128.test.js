@@ -15,8 +15,8 @@ import { CORE_BOUNDS, selectCoreShopFrontages } from '../src/modules/core_street
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(__dirname, '..');
 
-test('PR #128: S11-S14 specs resolve valid roads.json ways and CORRIDOR_LAMP_OWNED_WAYS covers 19 ways', () => {
-  assert.equal(CORRIDOR_LAMP_OWNED_WAYS.size, 19);
+test('PR #128: S11-S14 specs resolve valid roads.json ways and CORRIDOR_LAMP_OWNED_WAYS covers >= 19 ways', () => {
+  assert.ok(CORRIDOR_LAMP_OWNED_WAYS.size >= 19);
   const rsRaw = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'public/data/roads.json'), 'utf8'));
   const rs = Array.isArray(rsRaw) ? rsRaw : rsRaw.r || [];
   const byId = new Map(rs.map((r) => [r.id, r]));

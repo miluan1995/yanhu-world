@@ -11,6 +11,7 @@
 //   S09 (PR #125):       槐东路全段 — 宽段立体绿篱桧柏/窄段香槟金护栏+银白 Y 字双臂灯+两侧绿篱与成熟行道树
 //   S10 (PR #124):       中银南路全段 — 红旗以北香槟金护栏/以南保留双黄线+主辅双向立体绿篱隔离带+银白 Y 字双臂灯+外侧行道树
 //   S11–S14 (PR #128):   凤凰路/潞村街/禹都西街/工农西街 + 全走廊夜间地面光池 addLampPool 与昼夜自发光联动
+//   PR #131:             3 条主干道延伸段 + 8 条无名次干/支路（主城 N0 主次路网 100%） + 老城盬街/八一市场/北阜巷/阜巷灯笼市集与暖灯
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createClusteredTreeGroup } from './vegetation.js';
@@ -176,7 +177,64 @@ export const CORRIDOR_LAMP_OWNED_WAYS = new Set([
   'way/483894466', 'way/483894517',  // S12 潞村街
   'way/804016833', 'way/804016832',  // S13 禹都西街
   'way/1037888507',                  // S14 工农西街
+  'way/141301345', 'way/484226005',  // EXT 解放路南延
+  'way/357208506', 'way/1178733946', // EXT 红旗东街东延
+  'way/215305019',                   // EXT 中银南路北延
+  'way/296015846', 'way/296015824', 'way/296015825', 'way/296015826',
+  'way/376237682', 'way/483337318', 'way/1037863390',
+  'way/1183483329', 'way/1183483330', 'way/473467137', // 无名次干/支路
 ]);
+
+export const ARTERIAL_EXT_SPECS = {
+  jiefangSouth: {
+    id: 'EXT_jiefang_south',
+    wayA: 'way/141301345',
+    wayB: 'way/484226005',
+    junctionCuts: [{ x: 419, z: 288, r: 30 }, { x: 1214, z: 1241, r: 32 }],
+  },
+  hongqiEastExt: {
+    id: 'EXT_hongqi_east',
+    wayA: 'way/357208506',
+    wayB: 'way/1178733946',
+    junctionCuts: [{ x: 2195, z: -1240, r: 34 }, { x: 2775, z: -1555, r: 30 }],
+  },
+  zhongyinNorthExt: {
+    id: 'EXT_zhongyin_north',
+    wayId: 'way/215305019',
+    junctionCuts: [{ x: 1087, z: -2249, r: 34 }, { x: 781, z: -3000, r: 28 }],
+  },
+};
+
+export const CONNECTOR_BRANCH_SPECS = {
+  westSecondary: { id: 'BR_west_secondary', wayId: 'way/296015846', w: 16, goldMedian: true, junctionCuts: [{ x: -1207, z: 190, r: 30 }, { x: -273, z: -782, r: 32 }] },
+  singleBranches: [
+    { id: 'BR_sw_ns', wayId: 'way/296015824', w: 12, junctionCuts: [{ x: -617, z: -72, r: 28 }, { x: 30, z: 1191, r: 28 }] },
+    { id: 'BR_south_mid', wayId: 'way/296015825', w: 12, junctionCuts: [{ x: -299, z: 663, r: 24 }, { x: 424, z: 286, r: 28 }] },
+    { id: 'BR_east_ns_s', wayId: 'way/296015826', w: 12, junctionCuts: [{ x: 962, z: 30, r: 24 }, { x: 677, z: -612, r: 24 }] },
+    { id: 'BR_east_ns_n', wayId: 'way/376237682', w: 12, junctionCuts: [{ x: 677, z: -612, r: 24 }, { x: 448, z: -1096, r: 26 }] },
+    { id: 'BR_south_ew', wayId: 'way/483337318', w: 12, junctionCuts: [{ x: 424, z: 286, r: 28 }, { x: 1282, z: -126, r: 30 }] },
+    { id: 'BR_west_loop', wayId: 'way/1037863390', w: 12, junctionCuts: [{ x: -768, z: -690, r: 26 }] },
+  ],
+  swDualBranch: { id: 'BR_sw_dual', wayA: 'way/1183483329', wayB: 'way/1183483330', junctionCuts: [{ x: -626, z: 1669, r: 26 }, { x: -1350, z: 2214, r: 26 }] },
+};
+
+export const OLD_TOWN_PED_SPECS = {
+  gujie: {
+    id: 'OLD_gujie_promenade',
+    wayId: 'way/296015829',
+    // Strictly exclude Zhonglou core (95 m) so props.js & Render Gate street_noon stay 100% untouched!
+    excludeZones: [{ x: 0, z: 0, r: 95 }, { x: -99, z: -281, r: 26 }, { x: 168, z: 432, r: 24 }],
+  },
+  bayiMarket: {
+    id: 'OLD_bayi_market',
+    wayIds: ['way/473467136', 'way/1179993419', 'way/1179993420'],
+    excludeZones: [{ x: -153, z: -1014, r: 16 }, { x: -390, z: -1019, r: 16 }],
+  },
+  alleys: [
+    { id: 'OLD_beifu_alley', wayId: 'way/376237282', excludeZones: [{ x: 230, z: -1014, r: 18 }, { x: 442, z: -515, r: 16 }] },
+    { id: 'OLD_fu_alley', wayId: 'way/376237287', excludeZones: [{ x: 442, z: -515, r: 16 }, { x: 586, z: -152, r: 18 }] },
+  ],
+};
 
 export const FENGHUANG_CORRIDOR_SPEC = {
   id: 'S11_fenghuang_rd',
@@ -657,6 +715,59 @@ function addLakesideViewingDeck(deckBucket, railBucket, cx, cy, cz, ux, uz, rx, 
   }
 }
 
+function addOverheadLanternString(postBucket, wireBucket, lanternBucket, cx, cy, cz, rx, rz, yaw, halfSpan, h = 5.4, count = 5) {
+  for (const s of [-1, 1]) {
+    const px = cx + rx * s * halfSpan, pz = cz + rz * s * halfSpan;
+    addSegmentCyl(postBucket, px, cy, pz, px, cy + h, pz, 0.075, 0.105, 6);
+    addOrientedBox(postBucket, 0.26, 0.14, 0.26, px, cy + 0.07, pz, yaw);
+  }
+  const nSeg = Math.max(2, count + 1);
+  for (let i = 0; i < nSeg; i++) {
+    const t0 = i / nSeg, t1 = (i + 1) / nSeg;
+    const o0 = (t0 - 0.5) * halfSpan * 2, o1 = (t1 - 0.5) * halfSpan * 2;
+    const y0 = cy + h - 0.15 - Math.sin(t0 * Math.PI) * 0.28;
+    const y1 = cy + h - 0.15 - Math.sin(t1 * Math.PI) * 0.28;
+    addSegmentCyl(wireBucket, cx + rx * o0, y0, cz + rz * o0, cx + rx * o1, y1, cz + rz * o1, 0.018, 0.018, 4);
+  }
+  for (let k = 1; k <= count; k++) {
+    const t = k / (count + 1);
+    const o = (t - 0.5) * halfSpan * 2;
+    const ly = cy + h - 0.15 - Math.sin(t * Math.PI) * 0.28 - 0.26;
+    const lx = cx + rx * o, lz = cz + rz * o;
+    const lg = new THREE.SphereGeometry(0.22, 8, 6);
+    lg.scale(1.0, 1.28, 1.0);
+    lg.translate(lx, ly, lz);
+    lanternBucket.push(lg);
+    addOrientedBox(postBucket, 0.13, 0.05, 0.13, lx, ly + 0.27, lz, yaw);
+    addOrientedBox(postBucket, 0.10, 0.05, 0.10, lx, ly - 0.27, lz, yaw);
+  }
+  addLampPool(cx, cy, cz, Math.atan2(rz, -rx), { reach: 0, h: h + 0.6, k: 0.95, double: false, warm: true });
+}
+
+function addMarketStall(woodBucket, canopyBucket, counterBucket, px, py, pz, yaw, w = 2.6, d = 1.6) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const wx = (lx, lz) => px + lx * c + lz * s;
+  const wz = (lx, lz) => pz - lx * s + lz * c;
+  for (const lx of [-w * 0.44, w * 0.44]) {
+    for (const lz of [-d * 0.42, d * 0.42]) {
+      addOrientedBox(woodBucket, 0.09, 2.35, 0.09, wx(lx, lz), py + 1.175, wz(lx, lz), yaw);
+    }
+  }
+  addOrientedBox(counterBucket, w * 0.92, 0.85, 0.72, wx(0, d * 0.12), py + 0.425, wz(0, d * 0.12), yaw);
+  addOrientedBox(canopyBucket, w + 0.25, 0.12, d + 0.25, px, py + 2.38, pz, yaw, 0.18);
+}
+
+function addAlleyWallLampPost(postBucket, glowBucket, px, py, pz, rx, rz, yaw, inwardSign) {
+  addSegmentCyl(postBucket, px, py, pz, px, py + 4.8, pz, 0.065, 0.09, 6);
+  addOrientedBox(postBucket, 0.24, 0.14, 0.24, px, py + 0.07, pz, yaw);
+  const lx = px + rx * inwardSign * 0.85, lz = pz + rz * inwardSign * 0.85;
+  addSegmentCyl(postBucket, px, py + 4.55, pz, lx, py + 4.72, lz, 0.032, 0.04, 5);
+  addOrientedBox(postBucket, 0.30, 0.06, 0.30, lx, py + 4.66, lz, yaw);
+  addOrientedBox(glowBucket, 0.26, 0.34, 0.26, lx, py + 4.46, lz, yaw);
+  addOrientedBox(postBucket, 0.28, 0.05, 0.28, lx, py + 4.27, lz, yaw);
+  addLampPool(px, py, pz, Math.atan2(rz * inwardSign, -rx * inwardSign), { reach: 0.85, h: 5.0, k: 0.85, double: false, warm: true });
+}
+
 export function initStreetCorridors(scene, { buildings = [], roads = [], heightAt, groundAt, lighting } = {}) {
   if (typeof location !== 'undefined') {
     const qp = new URLSearchParams(location.search);
@@ -681,7 +792,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       if (qx < x0) x0 = qx; if (qx > x1) x1 = qx;
       if (qz < z0) z0 = qz; if (qz > z1) z1 = qz;
     }
-    if (x1 < -1600 || x0 > 3100 || z1 < -2850 || z0 > 2000) continue;
+    if (x1 < -1600 || x0 > 3100 || z1 < -3100 || z0 > 2400) continue;
     localBldgs.push({ p, x0: x0 - 4, x1: x1 + 4, z0: z0 - 4, z1: z1 + 4 });
   }
   const hitsBldg = (x, z) => {
@@ -707,9 +818,12 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   const ydTreePts = [], zyTreePts = [], hqwTreePts = [], hdwTreePts = [];
   const bhTreePts = [], hdgTreePts = [];
   const fhTreePts = [], lcTreePts = [], ydwTreePts = [], gnwTreePts = [];
+  const extBranchTreePts = [];
+  const stallWoodG = [], stallCounterG = [], stallRedG = [], stallIndigoG = [], stallOchreG = [], otWireG = [];
   let rmYLamps = 0, jfYLamps = 0, hdLanterns = 0, hqOverpasses = 0;
   let ydLamps = 0, zyLamps = 0, hqwLamps = 0, hdwLamps = 0, hdwGantries = 0, cypressCount = 0;
   let bhLanternMasts = 0, bhDecks = 0, hdgLamps = 0, secLamps = 0;
+  let extBranchLamps = 0, oldTownLanternStrings = 0, oldTownStalls = 0, alleyLamps = 0;
 
   const addGoldAlongRun = (pts, spacing = 2.8, lift = 0.24, yellowBase = false) => {
     const L = runLength(pts);
@@ -1558,6 +1672,242 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     }
   }
 
+  // ==================== PR #131 A: 3 条主干道外围延伸段（解放南延 / 红旗东延 / 中银北延） ====================
+  const jfS = ARTERIAL_EXT_SPECS.jiefangSouth;
+  const jfSA2 = roadById.get(jfS.wayA), jfSB2 = roadById.get(jfS.wayB);
+  if (jfSA2?.p?.length >= 2 && jfSB2?.p?.length >= 2) {
+    for (const run of pairCenterline(jfSA2.p, [jfSB2.p], { step: 2, minZ: 270, maxZ: 1260, maxPairDist: 32 })) {
+      for (const segRaw of splitRunByCuts(run, jfS.junctionCuts, 0)) {
+        const seg = smoothRun(segRaw, 2);
+        if (runLength(seg) < 16) continue;
+        extBranchLamps += addMedianAlongRun(seg, {
+          poleG: jfPoleG, glowG: jfGlowG, capG: jfCapG, lampStep: 36, lampStart: 22, lift: 0.24, cypressStep: 22,
+        });
+        addTreesAlongRun(seg, extBranchTreePts, jfS.junctionCuts, { step: 17, sideOff: 18.5, scMin: 1.45, scMax: 1.82 });
+      }
+    }
+  }
+
+  const hqE = ARTERIAL_EXT_SPECS.hongqiEastExt;
+  const hqEA = roadById.get(hqE.wayA), hqEB = roadById.get(hqE.wayB);
+  if (hqEA?.p?.length >= 2 && hqEB?.p?.length >= 2) {
+    for (const run of pairCenterline(hqEA.p, [hqEB.p], { step: 2, minZ: -1620, maxZ: -1220, maxPairDist: 28 })) {
+      for (const segRaw of splitRunByCuts(run, hqE.junctionCuts, 0)) {
+        const seg = smoothRun(segRaw, 2);
+        const L = runLength(seg);
+        if (L < 16) continue;
+        addGoldAlongRun(seg, 2.8, 0.24, true);
+        for (let d = 20; d < L - 16; d += 36) {
+          const st = sampleRunAt(seg, d);
+          addYDoubleLamp(jfPoleG, jfGlowG, null, st.x, sampleY(st.x, st.z) + 0.24, st.z, st.ux, st.uz, st.yaw);
+          extBranchLamps++;
+        }
+        const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
+        for (let i = 0; i < nH; i++) {
+          const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
+          const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.90;
+          for (const s of [-1, 1]) {
+            const hx = st.x + rx * s * 14.6, hz = st.z + rz * s * 14.6;
+            if (hitJunction(hx, hz, hqE.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
+            const hy = sampleY(hx, hz) + 0.18;
+            addOrientedBox(curbG, 1.35, 0.30, sl, hx, hy + 0.06, hz, st.yaw);
+            addOrientedBox(hedgeG, 1.10, 0.60, sl * 0.94, hx, hy + 0.40, hz, st.yaw);
+            addOrientedBox(hedgeTopG, 1.04, 0.07, sl * 0.92, hx, hy + 0.72, hz, st.yaw);
+            const fx = hx - rx * s * 0.78, fz = hz - rz * s * 0.78;
+            addOrientedBox(hqRailGreenG, 0.05, 0.05, sl, fx, hy + 0.62, fz, st.yaw);
+            addOrientedBox(hqRailGreenG, 0.05, 0.05, sl, fx, hy + 0.22, fz, st.yaw);
+            for (const fr of [-0.36, -0.12, 0.12, 0.36]) {
+              addOrientedBox(hqRailWhiteG, 0.04, 0.44, 0.04, fx + st.ux * sl * fr, hy + 0.42, fz + st.uz * sl * fr, st.yaw);
+            }
+          }
+        }
+        addTreesAlongRun(seg, extBranchTreePts, hqE.junctionCuts, { step: 17, sideOff: 15.2, scMin: 1.48, scMax: 1.84 });
+      }
+    }
+  }
+
+  const zyN = ARTERIAL_EXT_SPECS.zhongyinNorthExt;
+  const zyNW = roadById.get(zyN.wayId);
+  if (zyNW?.p?.length >= 2) {
+    for (const segRaw of splitRunByCuts(resamplePolyline(zyNW.p, 2), zyN.junctionCuts, 0)) {
+      const seg = smoothRun(segRaw, 2);
+      const L = runLength(seg);
+      if (L < 16) continue;
+      addGoldAlongRun(seg, 2.8, 0.24, true);
+      for (let d = 18; d < L - 14; d += 34) {
+        const st = sampleRunAt(seg, d);
+        const rx = -st.uz, rz = st.ux;
+        for (const s of [-1, 1]) {
+          const lx = st.x + rx * s * 9.2, lz = st.z + rz * s * 9.2;
+          if (hitJunction(lx, lz, zyN.junctionCuts, 6) || hitsBldg(lx, lz)) continue;
+          addSingleUrbanLamp(jfPoleG, jfGlowG, lx, sampleY(lx, lz) + 0.24, lz, rx, rz, st.yaw, -s);
+          extBranchLamps++;
+        }
+      }
+      const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
+      for (let i = 0; i < nH; i++) {
+        const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
+        const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.90;
+        for (const s of [-1, 1]) {
+          const hx = st.x + rx * s * 10.6, hz = st.z + rz * s * 10.6;
+          if (hitJunction(hx, hz, zyN.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
+          const hy = sampleY(hx, hz) + 0.18;
+          addOrientedBox(curbG, 1.15, 0.28, sl, hx, hy + 0.06, hz, st.yaw);
+          addOrientedBox(hedgeG, 0.92, 0.56, sl * 0.94, hx, hy + 0.38, hz, st.yaw);
+          addOrientedBox(hedgeTopG, 0.86, 0.06, sl * 0.92, hx, hy + 0.68, hz, st.yaw);
+        }
+      }
+      addTreesAlongRun(seg, extBranchTreePts, zyN.junctionCuts, { step: 17, sideOff: 11.6, scMin: 1.44, scMax: 1.80 });
+    }
+  }
+
+  // ==================== PR #131 B: 主城内 8 条无名次干/支路（主次路网 100% 收口） ====================
+  const buildSingleConnector = (spec) => {
+    const w = roadById.get(spec.wayId);
+    if (!w?.p?.length || w.p.length < 2) return;
+    const isWide = spec.w >= 15;
+    const lampOff = isWide ? 9.2 : 7.4;
+    const hedgeOff = isWide ? 10.6 : 8.6;
+    const treeOff = isWide ? 11.4 : 9.4;
+    for (const segRaw of splitRunByCuts(resamplePolyline(w.p, 2), spec.junctionCuts, 0)) {
+      const seg = smoothRun(segRaw, 2);
+      const L = runLength(seg);
+      if (L < 16) continue;
+      if (spec.goldMedian) addGoldAlongRun(seg, 2.8, 0.24, true);
+      for (let d = 18; d < L - 14; d += 36) {
+        const st = sampleRunAt(seg, d);
+        const rx = -st.uz, rz = st.ux;
+        for (const s of [-1, 1]) {
+          const lx = st.x + rx * s * lampOff, lz = st.z + rz * s * lampOff;
+          if (hitJunction(lx, lz, spec.junctionCuts, 6) || hitsBldg(lx, lz)) continue;
+          addSingleUrbanLamp(jfPoleG, jfGlowG, lx, sampleY(lx, lz) + 0.24, lz, rx, rz, st.yaw, -s);
+          extBranchLamps++;
+        }
+      }
+      const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
+      for (let i = 0; i < nH; i++) {
+        const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
+        const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.90;
+        for (const s of [-1, 1]) {
+          const hx = st.x + rx * s * hedgeOff, hz = st.z + rz * s * hedgeOff;
+          if (hitJunction(hx, hz, spec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
+          const hy = sampleY(hx, hz) + 0.18;
+          addOrientedBox(curbG, 1.05, 0.26, sl, hx, hy + 0.06, hz, st.yaw);
+          addOrientedBox(hedgeG, 0.82, 0.52, sl * 0.94, hx, hy + 0.36, hz, st.yaw);
+          addOrientedBox(hedgeTopG, 0.78, 0.06, sl * 0.92, hx, hy + 0.64, hz, st.yaw);
+        }
+      }
+      addTreesAlongRun(seg, extBranchTreePts, spec.junctionCuts, { step: 18, sideOff: treeOff, scMin: 1.40, scMax: 1.76 });
+    }
+  };
+  buildSingleConnector(CONNECTOR_BRANCH_SPECS.westSecondary);
+  for (const brSpec of CONNECTOR_BRANCH_SPECS.singleBranches) buildSingleConnector(brSpec);
+
+  const swDual = CONNECTOR_BRANCH_SPECS.swDualBranch;
+  const swDA = roadById.get(swDual.wayA), swDB = roadById.get(swDual.wayB);
+  if (swDA?.p?.length >= 2 && swDB?.p?.length >= 2) {
+    for (const run of pairCenterline(swDA.p, [swDB.p], { step: 2, minZ: 1650, maxZ: 2230, maxPairDist: 28 })) {
+      for (const segRaw of splitRunByCuts(run, swDual.junctionCuts, 0)) {
+        const seg = smoothRun(segRaw, 2);
+        const L = runLength(seg);
+        if (L < 16) continue;
+        addGoldAlongRun(seg, 2.8, 0.24, true);
+        for (let d = 20; d < L - 16; d += 38) {
+          const st = sampleRunAt(seg, d);
+          addYDoubleLamp(jfPoleG, jfGlowG, null, st.x, sampleY(st.x, st.z) + 0.24, st.z, st.ux, st.uz, st.yaw);
+          extBranchLamps++;
+        }
+        addTreesAlongRun(seg, extBranchTreePts, swDual.junctionCuts, { step: 18, sideOff: 14.5, scMin: 1.42, scMax: 1.78 });
+      }
+    }
+  }
+
+  // ==================== PR #131 C: 老城盬街 / 八一市场 / 北阜巷 / 阜巷 烟火气精修 ====================
+  const canopyBuckets = [stallRedG, stallIndigoG, stallOchreG];
+  const gjSpec = OLD_TOWN_PED_SPECS.gujie;
+  const gjWay = roadById.get(gjSpec.wayId);
+  if (gjWay?.p?.length >= 2) {
+    for (const segRaw of splitRunByCuts(resamplePolyline(gjWay.p, 2), gjSpec.excludeZones, 0)) {
+      const seg = smoothRun(segRaw, 2);
+      const L = runLength(seg);
+      if (L < 18) continue;
+      for (let d = 14; d < L - 10; d += 26) {
+        const st = sampleRunAt(seg, d);
+        const rx = -st.uz, rz = st.ux;
+        addOverheadLanternString(hdLanternPoleG, otWireG, hdLanternG, st.x, sampleY(st.x, st.z) + 0.21, st.z, rx, rz, st.yaw, 6.6, 5.5, 5);
+        oldTownLanternStrings++;
+      }
+      for (let d = 12; d < L - 12; d += 22) {
+        const st = sampleRunAt(seg, d);
+        const rx = -st.uz, rz = st.ux;
+        for (const s of [-1, 1]) {
+          const sx = st.x + rx * s * 5.5, sz = st.z + rz * s * 5.5;
+          if (hitJunction(sx, sz, gjSpec.excludeZones, 4) || hitsBldg(sx, sz)) continue;
+          const sy = sampleY(sx, sz) + 0.21;
+          const faceYaw = st.yaw + (s > 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
+          addMarketStall(stallWoodG, canopyBuckets[(oldTownStalls) % 3], stallCounterG, sx, sy, sz, faceYaw, 2.6, 1.6);
+          oldTownStalls++;
+        }
+      }
+    }
+  }
+
+  const bySpec = OLD_TOWN_PED_SPECS.bayiMarket;
+  for (const wId of bySpec.wayIds) {
+    const w = roadById.get(wId);
+    if (!w?.p?.length || w.p.length < 2) continue;
+    for (const segRaw of splitRunByCuts(resamplePolyline(w.p, 2), bySpec.excludeZones, 0)) {
+      const seg = smoothRun(segRaw, 2);
+      const L = runLength(seg);
+      if (L < 14) continue;
+      for (let d = 10; d < L - 8; d += 20) {
+        const st = sampleRunAt(seg, d);
+        const rx = -st.uz, rz = st.ux;
+        addOverheadLanternString(hdLanternPoleG, otWireG, hdLanternG, st.x, sampleY(st.x, st.z) + 0.16, st.z, rx, rz, st.yaw, 4.8, 4.8, 4);
+        oldTownLanternStrings++;
+      }
+      for (let d = 8; d < L - 8; d += 12) {
+        const st = sampleRunAt(seg, d);
+        const rx = -st.uz, rz = st.ux;
+        for (const s of [-1, 1]) {
+          const sx = st.x + rx * s * 3.8, sz = st.z + rz * s * 3.8;
+          if (hitJunction(sx, sz, bySpec.excludeZones, 2) || hitsBldg(sx, sz)) continue;
+          const sy = sampleY(sx, sz) + 0.16;
+          const faceYaw = st.yaw + (s > 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
+          addMarketStall(stallWoodG, canopyBuckets[(oldTownStalls) % 3], stallCounterG, sx, sy, sz, faceYaw, 2.4, 1.5);
+          oldTownStalls++;
+        }
+      }
+    }
+  }
+
+  for (const alSpec of OLD_TOWN_PED_SPECS.alleys) {
+    const w = roadById.get(alSpec.wayId);
+    if (!w?.p?.length || w.p.length < 2) continue;
+    for (const segRaw of splitRunByCuts(resamplePolyline(w.p, 2), alSpec.excludeZones, 0)) {
+      const seg = smoothRun(segRaw, 2);
+      const L = runLength(seg);
+      if (L < 16) continue;
+      let alt = 0;
+      for (let d = 14; d < L - 12; d += 28) {
+        const st = sampleRunAt(seg, d);
+        const rx = -st.uz, rz = st.ux;
+        const s = (alt++ % 2 === 0) ? 1 : -1;
+        const px = st.x + rx * s * 3.9, pz = st.z + rz * s * 3.9;
+        if (!hitJunction(px, pz, alSpec.excludeZones, 2) && !hitsBldg(px, pz)) {
+          addAlleyWallLampPost(hdLanternPoleG, bhLanternG, px, sampleY(px, pz) + 0.18, pz, rx, rz, st.yaw, -s);
+          alleyLamps++;
+        }
+        const hx = st.x - rx * s * 4.1, hz = st.z - rz * s * 4.1;
+        if (!hitJunction(hx, hz, alSpec.excludeZones, 2) && !hitsBldg(hx, hz)) {
+          const hy = sampleY(hx, hz) + 0.16;
+          addOrientedBox(curbG, 0.72, 0.42, 1.35, hx, hy + 0.21, hz, st.yaw);
+          addOrientedBox(hedgeG, 0.56, 0.34, 1.18, hx, hy + 0.52, hz, st.yaw);
+        }
+      }
+    }
+  }
+
   const root = new THREE.Group();
   root.name = 'street_corridors_s01_s14';
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
@@ -1614,6 +1964,12 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   addM(bhDeckTimberG, new THREE.MeshStandardMaterial({ color: 0x8b6543, roughness: 0.86, metalness: 0.0 }), false, 2, 'binhu_deck_timber');
   addM(bhMastG, new THREE.MeshStandardMaterial({ color: 0x34312e, roughness: 0.50, metalness: 0.58 }), false, 2, 'binhu_palace_masts');
   addM(bhLanternG, bhLanternMat, false, 2, 'binhu_palace_lanterns');
+  addM(stallWoodG, new THREE.MeshStandardMaterial({ color: 0x6b472c, roughness: 0.86, metalness: 0.0 }), false, 2, 'oldtown_stall_wood');
+  addM(stallCounterG, new THREE.MeshStandardMaterial({ color: 0x8f6644, roughness: 0.84, metalness: 0.0 }), false, 2, 'oldtown_stall_counters');
+  addM(stallRedG, new THREE.MeshStandardMaterial({ color: 0xa6312a, roughness: 0.86, metalness: 0.0 }), false, 2, 'oldtown_stall_canopy_red');
+  addM(stallIndigoG, new THREE.MeshStandardMaterial({ color: 0x264b75, roughness: 0.86, metalness: 0.0 }), false, 2, 'oldtown_stall_canopy_indigo');
+  addM(stallOchreG, new THREE.MeshStandardMaterial({ color: 0xb9822c, roughness: 0.86, metalness: 0.0 }), false, 2, 'oldtown_stall_canopy_ochre');
+  addM(otWireG, new THREE.MeshStandardMaterial({ color: 0x282a2e, roughness: 0.72, metalness: 0.35 }), false, 2, 'oldtown_lantern_wires');
 
   if (rmTreePts.length) {
     const tGrp = createClusteredTreeGroup(rmTreePts, { name: 'renmin_plane_trees', seed: 1217, tones: [0x4c6838, 0x5c7742, 0x435d33, 0x67804a], noAO: true, receiveShadow: true });
@@ -1671,6 +2027,10 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     const tGrp14 = createClusteredTreeGroup(gnwTreePts, { name: 'gongnong_west_trees', seed: 1327, tones: [0x486435, 0x587240, 0x3f5930, 0x627b47], noAO: true, receiveShadow: true });
     if (tGrp14) root.add(tGrp14);
   }
+  if (extBranchTreePts.length) {
+    const tGrp15 = createClusteredTreeGroup(extBranchTreePts, { name: 'ext_connector_trees', seed: 1361, tones: [0x4a6837, 0x5b7742, 0x415b31, 0x66804b], noAO: true, receiveShadow: true });
+    if (tGrp15) root.add(tGrp15);
+  }
 
   scene.add(root);
   lighting?.register?.(root);
@@ -1694,9 +2054,9 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     requestAnimationFrame(tickNight);
   }
 
-  const lampPools = rmYLamps + jfYLamps + hdLanterns + ydLamps + zyLamps + hqwLamps + hdwLamps + bhLanternMasts + hdgLamps + secLamps;
+  const lampPools = rmYLamps + jfYLamps + hdLanterns + ydLamps + zyLamps + hqwLamps + hdwLamps + bhLanternMasts + hdgLamps + secLamps + extBranchLamps + oldTownLanternStrings + alleyLamps;
   const stats = {
-    id: 'S01_S14_corridors',
+    id: 'S01_S14_plus_oldtown',
     yLamps: rmYLamps + jfYLamps + ydLamps + zyLamps + hqwLamps + hdwLamps + hdgLamps,
     rmYLamps,
     jfYLamps,
@@ -1712,6 +2072,10 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     bhDecks,
     hdgLamps,
     secLamps,
+    extBranchLamps,
+    oldTownLanternStrings,
+    oldTownStalls,
+    alleyLamps,
     lampPools,
     busBays: rmSpec.busBays.length,
     planeTrees: rmTreePts.length,
@@ -1728,6 +2092,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     lucunTrees: lcTreePts.length,
     yuduWestTrees: ydwTreePts.length,
     gongnongWestTrees: gnwTreePts.length,
+    extBranchTrees: extBranchTreePts.length,
   };
   if (typeof window !== 'undefined') window.__streetCorridors = stats;
   return stats;
