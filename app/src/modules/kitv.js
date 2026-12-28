@@ -152,16 +152,30 @@ export function kitTrees(list, V, cov = null) {
 }
 // lamps + trees for every kit carriageway (built once; independent of the per-segment prop budget). H = heightAt.
 // FurnKit / ITEMS come from furniture.js, V = vegetation.js exports, G = streetkit { resample, frames, layout } (no import cycles).
+// PR #125: S05–S10 ways whose streetlamps are owned by street_corridors.js (avoid doubled grey cobra poles).
+const CORRIDOR_LAMP_OWNED = new Set([
+  'way/376406467', 'way/1178243960',
+  'way/141301317', 'way/376240222',
+  'way/295324741', 'way/1180001725',
+  'way/392016319', 'way/483338291',
+  'way/483897907', 'way/848211001',
+  'way/483894468', 'way/483894511', 'way/483894523',
+]);
+const _corridorLampsOn = () => !(typeof location !== 'undefined' && (new URLSearchParams(location.search).get('scorridor') === '0' || new URLSearchParams(location.search).get('mapfix') === '0'));
+
 export function kitStreetLife(root, K, H, { FurnKit, V, G, cov = null }) {
   if (!KIT2) return null;
   const P = { ...PLACE_FALLBACK, ...(manifest?.placement || {}) }, fk = new FurnKit({ name: 'kit2-lamps' }), trees = [], per = {};
+  const dedupCorridor = _corridorLampsOn();
   for (const r of K) {
     const pts = G.resample(r.p, 2), F = G.frames(pts), Ly = G.layout(r, pts.length), top = 0.04 + r.w / 1000 + 0.15 + 0.008, pl = kitPlan(r, pts, F, Ly);
     const A = { ...ARCH_FALLBACK, ...(manifest?.archetypes?.[pl.arch] || {}) };
     const id = { cobra: fk.item('cobra', { h: A.lamp_h }), double: fk.item('cobra', { h: A.lamp_h, double: true }), garden: fk.item('cobra', { h: A.lamp_h, arm: P.garden_arm }) };
-    for (const [k, x, z, yaw] of pl.lamps) fk.add(id[k], x, H(x, z) + top, z, yaw);
+    if (!(dedupCorridor && CORRIDOR_LAMP_OWNED.has(r.id))) {
+      for (const [k, x, z, yaw] of pl.lamps) fk.add(id[k], x, H(x, z) + top, z, yaw);
+    }
     for (const [x, z, yaw] of pl.trees) trees.push([x, H(x, z) + top, z, yaw]);
-    per[r.id] = { arch: pl.arch, lamps: pl.lamps.length, trees: pl.trees.length };
+    per[r.id] = { arch: pl.arch, lamps: (dedupCorridor && CORRIDOR_LAMP_OWNED.has(r.id)) ? 0 : pl.lamps.length, trees: pl.trees.length };
   }
   const lg = new THREE.Group(); lg.name = 'kit2-lamps'; const ls = fk.build(lg); root.add(lg);
   if (PROPD) { const L = window.__yhLighting; if (L) { const tk = () => { fk.night(L.su?.sunPosition?.value); requestAnimationFrame(tk); }; tk(); } }   // det-prop-1 R2: kit lamps glow at night
