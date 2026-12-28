@@ -1,0 +1,9 @@
+building_id,evidence_id,evidence_type,source_or_record,source_date,claim_supported,claim_not_supported,spatial_relation,confidence,review_status,next_required_evidence
+B02293,B02293-E01,OSM feature,node/13476366218 四厂,当前OSM快照日期未记录,名称“四厂”作为场地背景线索且距目标footprint约8.5m,不能证明目标建筑就是四厂主体或具体车间/仓库/站台/脱硫塔,nearest_distance_8.5m_no_intersection,low,context_only,获取带时间戳的OSM原始快照并核对宗地图/建筑轮廓
+B02293,B02293-E02,property_asset_record,房产证11216556及2019资产资料,2019,元明粉分公司四厂登记面积13714.84平方米,不能把该证范围直接分配给B02293单体,parcel_geometry_not_available,medium,site_level_only,取得四厂北区/南区宗地图和界址点并叠合footprint
+B02293,B02293-E03,government_asset_notice,2026政府资产接收方案（盐化四厂/盐化铁路）,2026,盐化四厂与盐化铁路作为资产对象被列入接收范围,不能确认目标单体功能及其与铁路站台的对应关系,no_building_level_geometry,medium,site_level_only,取得资产清单附件及逐栋编号/坐标
+B05534,B05534-E01,OSM_polygon,way/255803272 南风广场,当前OSM快照日期未记录,有效OSM Polygon与目标footprint相交5227.44平方米且覆盖footprint约100%,不能证明建筑身份是广场或应改为公园/广场,full_footprint_overlap,high,geometry_conflict_only,核验OSM原始边界版本并取得地籍/竣工总平面图
+B05534,B05534-E02,remote_imagery,2019/2021/2024历史航拍影像线索,2019;2021;2024,可用于形态变化与边界配准研究,未经授权/控制点校准不能作为单体身份或精确坐标证据,imagery_controls_and_license_unverified,low,visual_context_only,确认影像授权/拍摄日期并获取地面控制点
+B06475,B06475-E01,OSM_polygon,way/376498939 电脑城,当前OSM快照日期未记录,交叠393.58平方米约占目标footprint 10.6843%,不能证明目标建筑属于电脑城或为商业建筑,partial_overlap,low,weak_geometry_clue,核验宗地边界和建筑实际出入口/门牌
+B06475,B06475-E02,OSM_polygon,way/473467133 公园道壹号,当前OSM快照日期未记录,交叠1775.21平方米约占目标footprint 48.1914%,不能证明建筑产权或用途属于该住宅小区,partial_overlap,low,weak_geometry_clue,核验住宅宗地图及目标楼栋编号
+B06475,B06475-E03,wayback_imagery,Wayback发布版本2024-08-15且源影像拍摄于2024-04-09,2024-04-09,可辅助观察轮廓和邻接关系,不能单独确认法定名称/用途且不可将发布时间当拍摄日期,imagery_date_known_controls_unverified,low,visual_context_only,获取可定位的街景/航拍控制点和授权信息
