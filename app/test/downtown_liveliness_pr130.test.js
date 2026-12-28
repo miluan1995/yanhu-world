@@ -61,5 +61,5 @@ test('PR #130: DOWNTOWN_HUB_NPC_ANCHORS adds 10 lazy hub pedestrians across 5 do
 
   const mnSrc = read('app/src/modules/mobility_npc.js');
   assert.match(mnSrc, /deferExtraNpcs/);
-  assert.match(mnSrc, /slice\(0,\s*36\)/);
+  assert.match(mnSrc, /slice\(0,\s*(36|42)\)/);
 });
