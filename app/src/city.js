@@ -25,6 +25,8 @@ import { GR5, lawnSource } from './modules/grass.js';   // veg-kit-4 (?gr5=1, ne
 import { PITS_ON, whenReady as pitsReady, snapTile, setTileActive } from './modules/streetpits.js';   // veg-integrate: one street tree per spot (?v2pits=1 off)
 import { V2MAP, loadMap, tileSpeciesAt, V2MAP_STATS } from './modules/v2map.js';   // veg-integrate v2map: species per tile tree (?v2map=0 off)
 import { clearGenericBoxes } from './core/spot_registry.js';
+import { fetchArrayBuffer, createRetryGate } from './data-loader.js';
+import { fetchJSONCached } from './core/json_cache.js';
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
@@ -35,7 +37,7 @@ async function build(scene, { camera, base, mats, renderer = null }) {
   // city-plan-m1: ?plan=1 → tiles built with CITY_PLAN=1 (road class / width / cross-section, zoning, keep-outs from data/plan/,
   // data/city_p/); default off = main tiles
   const B = base + (Q.get('plan') !== '0' ? 'city_p/' : 'city/');
-  const man = await (await fetch(B + 'manifest.json')).json();
+  const man = await fetchJSONCached(B + 'manifest.json');
   const G4 = g4On(Q, man);   // city-ground-g4 (M2 R0): on when the tiles carry manifest.g4 (both sets do now); ?g4=0 off
   const root = new THREE.Group(); root.name = 'city'; scene.add(root);
   camera.far = Math.max(camera.far, 24000); camera.updateProjectionMatrix();
@@ -159,8 +161,9 @@ async function build(scene, { camera, base, mats, renderer = null }) {
   // checked with work/city-6/sim.py): LOD1 ring from the air 3 → 2.2 km (?citylod1a=), LOD1 for tiles outside the view wedge
   // only within 1 km (was 1.5; ?citylod1b=) — behind the camera they stay on LOD2 until you turn   // city-3: resident LOD0 byte budget
   window.__cityBusy = 0; window.__cityStats = { bytes: 0, loads: 0, lod: [0, 0, 0] };
+  const retryGate = createRetryGate();
   const fetchGLB = async (f) => { window.__cityBusy++;
-    try { const buf = await (await fetch(B + f)).arrayBuffer(); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
+    try { const buf = await fetchArrayBuffer(B + f); window.__cityStats.bytes += buf.byteLength; window.__cityStats.loads++;
       return await new Promise((res, rej) => loader.parse(buf, B, res, rej)); } finally { window.__cityBusy--; } };
   // city-4 street detail (LOD0): roads with shader lane markings, kerbs / sidewalks / plazas (paving), water, instanced trees
   // v2map (?veg2 on, FT2): tile trees take the species of the pit they snapped into, or of their raster class (park / civic / 小区 / water
@@ -330,24 +333,24 @@ async function build(scene, { camera, base, mats, renderer = null }) {
       if (e.obj[e.want]) { if (e.cur !== e.want) { e.cur = e.want; show(e); } continue; }
       // wanted LOD not resident: show the best resident finer/coarser level meanwhile, queue the load
       const alt = e.obj[e.want === 0 ? 1 : 0]; if (alt && e.cur !== (e.want === 0 ? 1 : 0)) { e.cur = e.want === 0 ? 1 : 0; show(e); }
-      if (!e.loading && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want; window.__cityBusy++;   // round 7: busy until the tile is planted (was: only while the GLB fetch/parse ran → shots taken mid-load)
+      if (!e.loading && retryGate.ready(e.t.files[e.want]) && inflight < MAXQ && settled) { e.loading = true; inflight++; const lod = e.want; window.__cityBusy++;   // round 7: busy until the tile is planted (was: only while the GLB fetch/parse ran → shots taken mid-load)
         const g4p = (G4 && lod < 2 && e.t.g4 && !e.g4tex) ? g4Tile(B, e.t.g4, window.__cityStats).catch(() => null) : null;
         fetchGLB(e.t.files[lod]).then(async g => {
           if (g4p && !e.g4tex) e.g4tex = await g4p;
           if (PITS_ON && lod === 0 && pitsReady()) await pitsReady();   // veg-integrate: cityassembler's pit list first (snap trees into pits)
           if (v2m && lod === 0) await v2m;   // v2map: species map + veg2 before the trees are planted
-          const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s;
+          const s = prep(g.scene, lod, e); s.traverse(o => o.layers.set(LAYER)); s.visible = false; root.add(s); e.obj[lod] = s; retryGate.success(e.t.files[lod]);
           if (lod < 2) window.__yhTerrain?.notifyRegionReady?.(`city:${e.t.r}_${e.t.c}:l${lod}`, new Set(['hero_buildings', 'active_player', 's4_highrises', 'v10_estates'])); })
-          .catch(err => console.warn('city tile', e.t.files[lod], err)).finally(() => { e.loading = false; inflight--; window.__cityBusy--; }); }
+          .catch(err => { retryGate.fail(e.t.files[lod]); console.warn('city tile', e.t.files[lod], err); }).finally(() => { e.loading = false; inflight--; window.__cityBusy--; }); }
     }
     // city-7 band files (after the LOD loads, so they never delay a LOD0/LOD1 tile)
     if (DBA > 0) for (const [, e, v] of order) { const f = e.t.files[2]; if (!f) continue;
       const db = atSpawn ? Math.min(DBG, 2400) : (p.y > 110 ? Math.min(DBA, 3400) : (CP && p.y < 120 ? DBG : DBA)), bw = e.want === 2 && v && e.d < db;
       if (e.band) { e.band.visible = bw && e.cur === 2; if (e.d > db + T) { root.remove(e.band); e.band.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); e.band = null; } continue; }
-      if (bw && !e.bandLoading && inflight < MAXQ && settled) { e.bandLoading = true; inflight++; window.__cityBusy++;
+      if (bw && !e.bandLoading && retryGate.ready(f) && inflight < MAXQ && settled) { e.bandLoading = true; inflight++; window.__cityBusy++;
         fetchGLB(f).then(g => { const s = g.scene; s.traverse(o => { o.layers.set(LAYER); if (o.isMesh) { o.material.dispose?.(); o.material = bandMat; o.castShadow = o.receiveShadow = false; o.name = 'city-band'; if (MAP_FIX) o.userData.noAO = true; } });
-          s.visible = false; root.add(s); e.band = s; clearGenericBoxes(s, undefined, THREE.Matrix4); window.__yhRegister?.(s); })
-          .catch(err => console.warn('city band', f, err)).finally(() => { e.bandLoading = false; inflight--; window.__cityBusy--; }); } }
+          s.visible = false; root.add(s); e.band = s; retryGate.success(f); clearGenericBoxes(s, undefined, THREE.Matrix4); window.__yhRegister?.(s); })
+          .catch(err => { retryGate.fail(f); console.warn('city band', f, err); }).finally(() => { e.bandLoading = false; inflight--; window.__cityBusy--; }); } }
     const st = window.__cityStats.lod = [0, 0, 0]; for (const e of tiles.values()) st[e.cur]++;
     window.__cityStats.band = [...tiles.values()].filter(e => e.band && e.band.visible).length;
     if (CP) for (const e of tiles.values()) { const o = e.obj[0]; if (!o || !o.userData.cast) continue;

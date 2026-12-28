@@ -1,0 +1,21 @@
+<!doctype html><html><body><p>Yanhu F1 recovery fixture (test only)</p>
+<script type="module">
+import * as THREE from 'three';
+import { init, manifest } from '../../src/streets.js';
+const base = '/data/';
+const M = await manifest(base);
+if (!M?.blocks?.length) throw new Error('Generate F1 street assets before running this fixture');
+const segment = M.blocks.find(s => s.id === 'F1_d') || M.blocks[0];
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera();
+const [x0,z0,x1,z1] = segment.bbox;
+camera.position.set(x0-10000, 10, z0-10000);
+const mats = { wallMat: new THREE.MeshStandardMaterial(), roofMat: new THREE.MeshStandardMaterial() };
+window.__frames = 1;
+const root = init(scene, {camera, base, M: {v: M.v, blocks: [segment]}, mats});
+window.fixture = {
+  files: {lod0:segment.file, lod1:segment.lod1},
+  near() { camera.position.set((x0+x1)/2, 10, (z0+z1)/2); },
+  status() { return {meshCount:root.children.length, tris:window.__streetsStats.tris, lod0:window.__streetsStats.lod0, busy:window.__streetsBusy}; }
+};
+</script></body></html>

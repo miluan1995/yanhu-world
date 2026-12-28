@@ -33,6 +33,7 @@ import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
 import { pickS5Candidate, buildS5ForbiddenZones, initS5Modular } from './modules/s5modular.js';
 import { fetchJSONCached } from './core/json_cache.js';
+import { fetchArrayBuffer } from './data-loader.js';
 import { computeCommunityInnerHull } from './core/v10_hull.js';
 import { SALTLAKE_LAZY_Z, SALTLAKE_LAZY_Y, shouldDeferSaltlake, shouldLoadSaltlakeForPos } from './core/coldstart_policy.js';
 
@@ -162,7 +163,10 @@ if (_COLD_OPT) {
   for (const f of _prefetchList) fetchJSON(f).catch(() => null);
 }
 prog(0.15, '地形 (Terrain Tiles / SRTM)');
-const _terrainBufP = fetch(BASE + T.file).then(r => r.arrayBuffer());
+const _terrainBufP = fetchArrayBuffer(BASE + T.file).then(buf => {
+  if (buf.byteLength !== T.nx * T.nz * Float32Array.BYTES_PER_ELEMENT) throw new Error('Invalid terrain byte length: ' + T.file);
+  return buf;
+});
 const _groundTexP = new THREE.TextureLoader().loadAsync(BASE + world.ground.file);
 const _n0G4P = (_spEarly.get('g4n0') === '1' || _spEarly.get('g4') !== '0')
   ? import('./modules/ground4.js').then(async (mod) => ({ mod, tex: await mod.g4Tile(BASE, 'n0_g4.png').catch(() => null) })).catch(() => null)

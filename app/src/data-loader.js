@@ -113,3 +113,18 @@ export function singleFlight(fn) {
     return pending;
   };
 }
+
+// A stream tick must not start a fresh retry batch every frame. Each resource
+// has its own cooldown so a missing near LOD cannot block its coarser fallback.
+export function createRetryGate({ now = () => performance.now(), baseMs = 1000, maxMs = 30000 } = {}) {
+  const failures = new Map();
+  return {
+    ready(key) { return now() >= (failures.get(key)?.nextAt ?? 0); },
+    fail(key) {
+      const count = (failures.get(key)?.count ?? 0) + 1;
+      const delayMs = Math.min(maxMs, baseMs * 2 ** (count - 1));
+      failures.set(key, { count, nextAt: now() + delayMs });
+    },
+    success(key) { failures.delete(key); },
+  };
+}
