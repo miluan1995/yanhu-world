@@ -65,7 +65,7 @@ function select(id){
   if(outline){world.remove(outline);outline.geometry.dispose();outline.material.dispose();}
   outline=line(b.collision.polygon_xz_m,0x64f3ff,true,b.fields.base_y_m.source_value+0.2);world.add(outline);
   selected=id;choose.value=id;details.replaceChildren();
-  const lines=[['建筑ID',id],['身份候选',b.fields.identity.candidate||'未知'],['核验状态','未核实 / 估算'],['数据高度',b.fields.height_m.source_value+' m（未实测）'],['模型层数',b.legacy_render.floors+'（估算）'],['模型高度',b.legacy_render.height_m+' m（估算）'],['来源线索',b.fields.identity.source_url_hint||'缺失'],['地理中心',b.center_wgs84.join(', ')]];
+  const lines=[['建筑ID',id],['身份候选',b.fields.identity.candidate||'未知'],['核验状态','未核实 / 估算'],['数据高度',b.fields.height_m.source_value+' m（未实测）'],['模型层数',b.legacy_render.floors+'（估算）'],['模型高度',b.legacy_render.height_m+' m（估算）'],['来源线索',b.fields.identity.source_url_hint||'缺失'],['地理中心',b.center_wgs84.join(', ')],['独立证据线索',b.independent_observations?.map(o=>o.detail).join('；')||'待补']];
   for(const [k,v] of lines){const r=document.createElement('div');r.className='row';r.textContent=k+'：'+v;details.append(r);}
 }
 choose.addEventListener('change',()=>select(choose.value));select(manifest.buildings[0].id);

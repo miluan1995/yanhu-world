@@ -142,6 +142,15 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None, road=None
     if len(p) > 2 and math.hypot(p[0][0] - p[-1][0], p[0][1] - p[-1][1]) < 0.05: p = p[:-1]
     if area2(p) < 0: p = p[::-1]          # CCW in (x, z) → outward normal of a→c = (dz, -dx)
     s, shop, colhex = fac
+    # An unresolved identity/coordinate conflict invalidates every Muse override,
+    # not just floors. Preserve the original evidence note, but use the base
+    # footprint and source height instead of a candidate facade, shop or roof.
+    conflict = bool(muse and '【待确认】' in (muse.get('flags') or []))
+    if muse:
+        flags.append('Muse %s %s' % (' '.join(muse.get('flags') or []), muse.get('name', '')))
+    if conflict:
+        flags.append('Muse conflict: all overrides quarantined; source height retained')
+        muse = None
     sg = ((muse or {}).get('facade') or {}).get('shop_ground')
     if isinstance(sg, bool) and s != 6:   # Muse任务4 一层底商 (shop_ground) wins over the facades.json shop row
         if int(sg) != shop: flags.append('Muse shop_ground %s (facades.json %d)' % (sg, shop))
@@ -149,9 +158,6 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None, road=None
     st = styles[str(s)]; fBay = st['bay']; fFl = st['floor'] or max(2.5, b['h'])
     h0 = b['h']; mf = (muse or {}).get('facade') or {}
     colhex = mf.get('colour_hex') or (muse or {}).get('colour_hex') or colhex
-    if muse:   # Muse任务4 (2026-12-04): its own flags travel with the node (【估】 / 【待确认】 + source)
-        flags.append('Muse %s %s' % (' '.join(muse.get('flags') or []), muse.get('name', '')))
-        if '【待确认】' in (muse.get('flags') or []): muse = dict(muse, floors=None)   # conflicting floors: keep the DSM height, storeys from the style
     wall = hexc(colhex); wl = lin(wall)
     shopB = bool(shop) and s != 6
     gH = GH.get(s, 4.2) if shopB else fFl
@@ -164,6 +170,7 @@ def build_building(b, bi, fac, styles, se_edges, muse=None, lod1=None, road=None
         floors = (1 + max(0, round((h0 - gH) / fFl))) if shopB else max(1, round(h0 / fFl)); h = (gH + (floors - 1) * fFl) if shopB else floors * fFl
         flags.append('【估】 floors = round(GloBFP h %.1f m / style storey %.1f m)' % (h0, fFl))
     if muse and muse.get('height_m'): h = float(muse['height_m'])
+    if conflict: h = float(h0)
     # facade detail (CC0 tile / render / 彩钢 normal + luminance, streets.js): Muse material, else the style 【估】
     mat_ = mf.get('material') or ''
     det = DET['tile_l'] if mat_ == '面砖' else DET['stucco'] if mat_ == '涂料' else 0 if mat_ in ('红砖', '玻璃幕墙') else None

@@ -1,0 +1,47 @@
+{
+  "schema": "yanhu-f1-public-observations/v1",
+  "checked_date": "2026-12-28",
+  "note": "Public-source observations only; a site or POI is not a surveyed building identity. No field is promoted to verified by this file.",
+  "records": [
+    {
+      "id": "B03367",
+      "status": "strong_spatial_candidate_not_verified",
+      "source_url": "https://api.openstreetmap.org/api/0.6/node/6114389539.json",
+      "attribution": "OpenStreetMap contributors, ODbL 1.0",
+      "detail": "Node 6114389539 v5 names 运城北大青鸟（恩驰校区）, address 红旗东街157号. OSM level tag lists 5、6、7、8; this is not a total floor count. Node is 4.54 m outside nearest footprint B03367; next nearest B03366 is 22.61 m away. Existing rendered 5 floors must remain an estimate pending independent facade and entrance evidence.",
+      "point_wgs84": [110.9978504, 35.0202090],
+      "distance_to_footprint_m": 4.54,
+      "comparison": { "next_id": "B03366", "next_distance_m": 22.61 }
+    },
+    {
+      "id": "B03398",
+      "status": "site_address_confirmed_footprint_unverified",
+      "source_url": "https://www.yuncheng.gov.cn/doc/2020/07/21/70909.shtml",
+      "detail": "运城市政府确认运城宾馆位于红旗东街84号。该报道确认宾馆院区，不确认B03398为主楼，也不证明5层或15.2米。公开仓库中校准后的运城宾馆停车场POI B0FFGNGTH1距该轮廓顶点均值58.2m，仅作位置线索。"
+    },
+    {
+      "id": "B03391",
+      "status": "site_address_confirmed_footprint_unverified",
+      "source_url": "https://www.yuncheng.gov.cn/doc/2020/07/21/70909.shtml",
+      "detail": "宾馆院区地址已确定；不证明该足迹为附属楼。"
+    },
+    {
+      "id": "B03392",
+      "status": "site_address_confirmed_footprint_unverified",
+      "source_url": "https://www.yuncheng.gov.cn/doc/2020/07/21/70909.shtml",
+      "detail": "宾馆院区地址已确定；不证明该足迹为附属楼。"
+    },
+    {
+      "id": "B03395",
+      "status": "site_address_confirmed_footprint_unverified",
+      "source_url": "https://www.yuncheng.gov.cn/doc/2020/07/21/70909.shtml",
+      "detail": "宾馆院区地址已确定；不证明该足迹为附属楼。"
+    },
+    {
+      "id": "B03535",
+      "status": "identity_coordinate_conflict_unresolved",
+      "source_url": "https://www.bthhotels.com/list/yuncheng/tYC0005",
+      "detail": "首旅旗下酒店页面载红旗西街53号；仓库中校准后的运城建国饭店停车场 POI B0HKOUMBWL 距B03535轮廓顶点均值278.9m。停车场点不能证明酒店主楼位置；保持冲突，禁止全部Muse覆盖。"
+    }
+  ]
+}

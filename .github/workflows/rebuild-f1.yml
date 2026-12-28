@@ -5,7 +5,7 @@ on:
     paths:
       - 'tools/rebuild/**'
       - 'tools/streets/**'
-      - 'app/test/fixtures/world-slice-preview.*'
+      - 'app/rebuild-preview/world-slice-preview.*'
       - 'app/public/data/buildings.json'
       - 'app/public/data/facades.json'
       - 'app/public/data/roads.json'

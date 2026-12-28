@@ -78,7 +78,7 @@ On the pinned baseline:
 python3 -m unittest discover -s tools/rebuild -p 'test_*.py' -v
 python3 tools/rebuild/compile_f1.py --segment F1_d --out app/public/data/rebuild/F1_d
 python3 tools/rebuild/compile_f1.py --out /tmp/f1-world-slice
-# local Vite dev, open /test/fixtures/world-slice-preview.html
+# local Vite dev, open /rebuild-preview/world-slice-preview.html
 ```
 
 The preview imports the manifest and SHA-256 checks the actual GLB, verifies
@@ -89,3 +89,23 @@ pilot and full F1 (no generated GLBs or reference imagery committed).
 Browser inspection fixture was exercised with real F1_d assets: SHA-256
 matched, all 47 IDs loaded, and selecting B03398 displayed source/estimate
 information without claiming a verified identity. No uncaught JS error.
+
+### Follow-up: source conflicts and full-game startup
+- The full local production build loaded the normal browser entry in a software
+  WebGL environment. Injected one HTTP 503 for terrain and one for city_p
+  manifest; both recovered, first rendered frame reached in ~9.9 s, hydration
+  true, 37 frames recorded, no uncaught JS error and only the two injected
+  HTTP errors. City detailed tiles had not settled by the 90 s wait
+  (cityBusy=8), so full-scene/performance acceptance is still open.
+- CI found that the browser preview JS was accidentally auto-discovered by
+  Node 22 as a unit test under app/test. Moved the two preview files outside
+  the test-discovery directory; open /rebuild-preview/world-slice-preview.html
+  in Vite dev instead.
+- Added six independent public-source observations, including exact OSM node
+  6114389539 (4.54 m from B03367 footprint, ODbL) and the official 运城宾馆
+  site address. These remain evidence candidates, not verified identities.
+- Unresolved B03535 identity/coordinate claim now quarantines ALL Muse
+  overrides (not only floors). Source footprint and height are retained;
+  test injects conflicting 999 m height, facade, shop and roof. Rebuilt all
+  F1 GLBs and seven Python tests pass. Subject to actual visual regression
+  review, no production merge requested.

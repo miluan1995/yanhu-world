@@ -93,6 +93,14 @@ def compile_world(root, streets, only=None):
     require(facades['city']['n'] == len(raw_buildings['b']), 'facade/building count mismatch')
     claim = unique(muse['buildings'], 'footprint_id', 'Muse')
     ids = spec['ids']
+    evidence_path = root/'tools/rebuild/f1_public_evidence.json'
+    observations = {}
+    if evidence_path.exists():
+        public = read_json(evidence_path)
+        require(public.get('schema') == 'yanhu-f1-public-observations/v1', 'bad public observation schema')
+        observations = unique(public['records'], 'id', 'public observations')
+        require(set(observations) <= set(ids), 'public observation outside F1 scope')
+        source[str(evidence_path.relative_to(root))] = digest(evidence_path)
     require(len(set(ids)) == len(ids), 'duplicate F1 target IDs')
     require(set(ids) <= b.keys(), 'unknown F1 footprint')
     require(set(ids) == claim.keys(), 'F1/Muse ID mismatch')
@@ -159,6 +167,7 @@ def compile_world(root, streets, only=None):
                     'identity':unknown(m.get('name')), 'floors':unknown(m.get('floors')),
                     'facade':unknown(m.get('facade')), 'roof':unknown(m.get('roof')),
                 },
+                independent_observations=[observations[fid]] if fid in observations else [],
                 collision={'polygon_xz_m':p, 'source':'footprint', 'status':'candidate'},
                 legacy_render={'floors':display['floors'],'height_m':display['height_m'],
                                'style':display['style'],'shop':display['shop'],'roof':display['roof'],
@@ -185,6 +194,7 @@ def compile_world(root, streets, only=None):
         'summary':{'buildings':len(buildings),'segments':len(compiled),
                    'verified_identity':0,'unverified_estimates':sum('【估】' in x['legacy_render']['source_flags'] for x in buildings),
                    'unresolved_conflicts':sum('【待确认】' in x['legacy_render']['source_flags'] for x in buildings),
+                   'independent_observation_ids':sum(bool(x['independent_observations']) for x in buildings),
                    'source_url_hints':sum(bool(x['fields']['identity']['source_url_hint']) for x in buildings)},
         'segments':compiled, 'roads':paths_road, 'buildings':buildings,
     }
