@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isWin10dEnabled, window10dConfig } from '../src/windows.js';
-import { classifyCorridor, pickCorridorSign } from '../src/modules/storefronts.js';
+import { classifyCorridor, pickCorridorSign, GUJIE_LINE } from '../src/modules/storefronts.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PUB = path.join(ROOT, 'app', 'public');
@@ -36,9 +36,13 @@ test('Track 2: 9D yanhu_shop_signs_200.json has 200 sanitized signs and 10E gate
   for (const s of j.signs) {
     (byCorridor[s.street_type] = byCorridor[s.street_type] || []).push(s);
   }
-  assert.equal(classifyCorridor(900, -1350), 'gujie_antique');
+  // 盬街 itself (mid-street, south of 钟楼) is antique; the old box 1 km north of it is not
+  assert.equal(classifyCorridor(60, 158), 'gujie_antique');
+  assert.notEqual(classifyCorridor(900, -1350), 'gujie_antique');
+  const roads = JSON.parse(fs.readFileSync(path.join(PUB, 'data', 'roads.json'), 'utf8'));
+  assert.deepEqual(GUJIE_LINE, roads.find((r) => r.id === 'way/296015829').p);
   assert.equal(classifyCorridor(100, -420), 'hongqi_oldtown');
-  const picked = pickCorridorSign(900, -1350, '新瑞达(兄弟', byCorridor, 42);
+  const picked = pickCorridorSign(60, 158, '新瑞达(兄弟', byCorridor, 42);
   assert.equal(picked.corridor, 'gujie_antique');
   assert.equal(/[(（]$/.test(picked.name), false);
   assert.ok(picked.subText.length > 0);

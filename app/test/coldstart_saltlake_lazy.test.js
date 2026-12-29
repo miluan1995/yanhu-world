@@ -24,7 +24,7 @@ test('shouldDeferSaltlake defers on default downtown spawn and loads eagerly for
   assert.equal(shouldLoadSaltlakeForPos({ x: 0, y: 3, z: 0 }, { x: 0, y: 0, z: 420 }), true);
 });
 
-test('fetchJSONCached caches null on SPA HTML fallback when allowNull=true, and loadGLBCached dedupes GLB requests', async () => {
+test('fetchJSONCached coalesces optional SPA HTML fallback when allowNull=true, and loadGLBCached dedupes GLB requests', async () => {
   clearJSONCache();
   const origFetch = globalThis.fetch;
   let jsonCalls = 0;

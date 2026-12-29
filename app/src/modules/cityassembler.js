@@ -520,6 +520,7 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (let i = 0; i + 3 < P.length; i += 4) {
         const x = P[i] * 0.1, z = P[i + 1] * 0.1, yaw = P[i + 2] * 0.01, run = P[i + 3];
         if (inHubAirClear(x, z) || inUndergroundPowerCorridor(x, z)) continue;
+        if (globalThis.__yhStreetClear?.(x, z)) { runGroups.get(run)?.push(null); continue; }   // no poles / wires along 盬街
         const y = sampleY(x, z);
         if (y === null) continue;
         sawValidY = true;
@@ -533,6 +534,7 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       const wirePos = [];
       for (const rg of runGroups.values()) {
         for (let i = 0; i + 1 < rg.length; i++) {
+          if (!rg[i] || !rg[i + 1]) continue;
           const [ax, ay, az] = rg[i], [bx, by, bz] = rg[i + 1];
           const L = Math.hypot(bx - ax, bz - az);
           if (L < 8 || L > 48) continue;

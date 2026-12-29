@@ -239,8 +239,8 @@ export const OLD_TOWN_PED_SPECS = {
   gujie: {
     id: 'OLD_gujie_promenade',
     wayId: 'way/296015829',
-    // Strictly exclude Zhonglou core (95 m) so props.js & Render Gate street_noon stay 100% untouched!
-    excludeZones: [{ x: 0, z: 0, r: 95 }, { x: -99, z: -281, r: 26 }, { x: 168, z: 432, r: 24 }],
+    // Strictly exclude Zhonglou core (95 m) and both Gujie archways so props.js, Render Gate street_noon & paifang stay clear
+    excludeZones: [{ x: 0, z: 0, r: 95 }, { x: -99, z: -281, r: 26 }, { x: 151.9, z: 392.0, r: 18 }, { x: 152.0, z: 468.0, r: 18 }, { x: 168, z: 432, r: 24 }],
   },
   bayiMarket: {
     id: 'OLD_bayi_market',
@@ -1849,23 +1849,27 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       const seg = smoothRun(segRaw, 2);
       const L = runLength(seg);
       if (L < 18) continue;
+      const gjStage = globalThis.__yhGujieStage || null;
       for (let d = 14; d < L - 10; d += 26) {
         const st = sampleRunAt(seg, d);
+        if (gjStage && Math.hypot(st.x - gjStage.x, st.z - gjStage.z) < 12) continue;
         const rx = -st.uz, rz = st.ux;
-        addOverheadLanternString(hdLanternPoleG, otWireG, hdLanternG, st.x, sampleY(st.x, st.z) + 0.21, st.z, rx, rz, st.yaw, 6.6, 5.5, 5);
+        // halfSpan 5.85 m stays strictly inside gujie.js's 6.3 m eave drip line (no clipping with shop eaves/balconies)
+        addOverheadLanternString(hdLanternPoleG, otWireG, hdLanternG, st.x, sampleY(st.x, st.z) + 0.21, st.z, rx, rz, st.yaw, 5.85, 5.1, 5);
         oldTownLanternStrings++;
       }
-      for (let d = 12; d < L - 12; d += 22) {
+      let gjStallSide = 0;
+      for (let d = 14; d < L - 14; d += 28) {
         const st = sampleRunAt(seg, d);
         const rx = -st.uz, rz = st.ux;
-        for (const s of [-1, 1]) {
-          const sx = st.x + rx * s * 5.5, sz = st.z + rz * s * 5.5;
-          if (hitJunction(sx, sz, gjSpec.excludeZones, 4) || hitsBldg(sx, sz)) continue;
-          const sy = sampleY(sx, sz) + 0.21;
-          const faceYaw = st.yaw + (s > 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
-          addMarketStall(stallWoodG, canopyBuckets[(oldTownStalls) % 3], stallCounterG, sx, sy, sz, faceYaw, 2.6, 1.6);
-          oldTownStalls++;
-        }
+        const s = (gjStallSide++ % 2 === 0) ? 1 : -1;
+        const sx = st.x + rx * s * 5.0, sz = st.z + rz * s * 5.0;
+        if (hitJunction(sx, sz, gjSpec.excludeZones, 4) || hitsBldg(sx, sz)) continue;
+        if (gjStage && Math.hypot(sx - gjStage.x, sz - gjStage.z) < 11) continue;
+        const sy = sampleY(sx, sz) + 0.21;
+        const faceYaw = st.yaw + (s > 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
+        addMarketStall(stallWoodG, canopyBuckets[(oldTownStalls) % 3], stallCounterG, sx, sy, sz, faceYaw, 2.2, 1.2);
+        oldTownStalls++;
       }
     }
   }
