@@ -678,6 +678,7 @@ const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
 if (placement) window.__yhPlacement = placement;
 const _WANT_SIGNS = _QPLAY.get('signs') !== '0';
 let _BUSSTOP = null, _STOREFRONTS = null, _HERO_BLDGS = null, _busStopIdx = null, _masterPlanPack = null;
+let _forecourtPads = null, _pendingHeroLoad = null;
 let coreTraffic = null, ambience = null, lotInfillDone = false, coreStreetscape = null, coreStreetStarted = false, streetLifeStarted = false;
 const _initCoreStreetscape = () => {
   if (coreStreetStarted || _QPLAY.get('cstreet') === '0') return;
@@ -780,7 +781,7 @@ const _loadMasterPlanPack = async () => {
 };
 const _initSlice1 = async () => {
   await _initCityAndLandmarks();
-  initForecourtPads(scene, { heightAt, lighting });
+  _forecourtPads = initForecourtPads(scene, { heightAt, lighting });
   if (new URLSearchParams(location.search).get('clutter') !== '0') buildClutter(scene, clutterWalls, landmarks.find(l => l.kind === 'zhonglou'), 260, isMobile, HIDDEN_BLDG_IDS);
   buildDecals(scene, landmarks.find(l => l.kind === 'zhonglou'), heightAt, { base: import.meta.env.BASE_URL, mobile: isMobile });
   lighting.register(scene);
@@ -813,7 +814,13 @@ const _initSlice2 = async () => {
   if (_WANT_YCTEX) await (await import('./modules/yctex.js')).init(scene, { roads, heightAt, placement, camera, skipWetlandVeg: _WANT_PVEG,
     wetlandVeg: _veg2 ? (reeds, suaeda) => { reeds.forEach(([x, y, z, , s], i) => _veg2.queueReed(x, y, z, s, 9001 + i)); suaeda.forEach(([x, y, z, , s], i) => _veg2.queueSuaeda(x, y, z, s, 9501 + i)); } : null });
   if (_WANT_GLBKIT) await (await import('./modules/glbkit.js')).init(scene, { roads, heightAt, lighting, placement, busStops: _busStopIdx });
-  if (_allHeroPlacements.length) _HERO_BLDGS = (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus, coldOpt: _COLD_OPT });
+  if (_allHeroPlacements.length) {
+    _HERO_BLDGS = (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus, coldOpt: _COLD_OPT });
+    if (_pendingHeroLoad && _HERO_BLDGS?.ensureLoaded) {
+      const _ph = _pendingHeroLoad; _pendingHeroLoad = null;
+      _HERO_BLDGS.ensureLoaded(_ph.x, _ph.z).then(() => terrainOracle.notifyRegionReady('hero:' + _ph.id));
+    }
+  }
 };
 const _initSlice3 = async () => {
   if (!_veg2 && _veg2Promise) _veg2 = await _veg2Promise;
@@ -843,7 +850,7 @@ const _initSlice4 = async () => {
 if (!_progressiveBoot) {
   if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
   _BUSSTOP = _WANT_BUS ? await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement }) : null;   // M4 busstop: 运城现代公交候车亭（先于 glbkit 占位）
-  initForecourtPads(scene, { heightAt, lighting });
+  _forecourtPads = initForecourtPads(scene, { heightAt, lighting });
   _STOREFRONTS = _WANT_SIGNS ? await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting, skip: (it) => _inGujie(it.x, it.z) }) : null;
   _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus, coldOpt: _COLD_OPT }) : null;
   await _loadMasterPlanPack();
@@ -1351,6 +1358,8 @@ const SPOT_PLACES = [];
     player.position.copy(pos); window.__snapCam = true;
     if (_HERO_BLDGS?.ensureLoaded) {
       _HERO_BLDGS.ensureLoaded(wx, wz).then(() => terrainOracle.notifyRegionReady('hero:' + id));
+    } else {
+      _pendingHeroLoad = { x: wx, z: wz, id };
     }
     if (id === 'gulou') window.__yhEnsureGulou?.();
     if (id === 'shundi') window.__yhEnsureShundi?.();
@@ -1903,6 +1912,7 @@ renderer.setAnimationLoop(() => {
   if (_STOREFRONTS) _STOREFRONTS.update(pos.x, pos.z);
   if (_BUSSTOP) _BUSSTOP.update(pos.x, pos.z, window.__yhNight || 0);
   if (_HERO_BLDGS) _HERO_BLDGS.update(pos.x, pos.z, window.__yhNight || 0);
+  if (_forecourtPads?.update) _forecourtPads.update(window.__yhNight || 0);
 });
 
 function nearPlace(p) {

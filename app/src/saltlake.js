@@ -1743,7 +1743,8 @@ async function build(scene, ctx) {
       for (const m of [tim, him]) { m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.userData.noAO = true; m.name = 'sl-vcards'; root.add(m); mirror.hide.push(m); }
     }
     // r4 · utility poles: grey concrete poles with two cross-arms in the east belt, ≈50 m apart 【估 spacing】
-    { const pg = new THREE.CylinderGeometry(0.13, 0.2, 12, 8); pg.translate(0, 6, 0);
+    // Hidden by default under MAP_FIX so the scenic Salt Lake boulevard keeps its palace lanterns clean (?slpoles=1 restores)
+    if (!MAP_FIX || Q.get('slpoles') === '1') { const pg = new THREE.CylinderGeometry(0.13, 0.2, 12, 8); pg.translate(0, 6, 0);
       const a1 = new THREE.BoxGeometry(0.12, 0.12, 2.6); a1.translate(0, 11.4, 0); const a2 = a1.clone(); a2.translate(0, -1.3, 0);
       const insG = new THREE.CylinderGeometry(0.06, 0.06, 0.25, 6); const ins = []; for (const dz of [-1.1, -0.4, 0.4, 1.1]) { const g = insG.clone(); g.translate(0, 11.6, dz); ins.push(g); }
       const poleGeo = mergeGeometries([pg, a1, a2, ...ins]);
