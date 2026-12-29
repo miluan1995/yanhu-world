@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { registerClearZones, clearGenericBoxes } from '../core/spot_registry.js';
 import { addLampPool } from './lightpool.js';
 import { mergeGroupByMaterial } from '../core/mesh_batch.js';
@@ -813,6 +814,171 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
         for (const lx of [-20, 0, 20]) {
           addLampPool(p.x + lx, gy, p.z + 15, p.rot || 0, { reach: 0, h: 7.0, k: 0.9, warm: true });
         }
+        // 池神庙三大殿前庭礼仪广场（逐点采样真实地面高程，避免大殿台基与前庭 4.12 m 高差导致浮空）
+        const csYard = new THREE.Group();
+        csYard.name = 'chishen_courtyard_detail';
+        const csGroundAt = (lx, lz) => {
+          const hy = typeof heightAt === 'function' ? heightAt(p.x + lx, p.z + lz) : gy;
+          return Number.isFinite(hy) ? (hy - gy) : -4.12;
+        };
+        const csGraniteLight = new THREE.MeshStandardMaterial({ color: 0xc8c0b2, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const csGraniteDark = new THREE.MeshStandardMaterial({ color: 0x6f6c66, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const csMarble = new THREE.MeshStandardMaterial({ color: 0xe6e1d7, roughness: 0.72 });
+        const csBronze = new THREE.MeshStandardMaterial({ color: 0x4f4432, roughness: 0.38, metalness: 0.76 });
+        const csVermilion = new THREE.MeshStandardMaterial({ color: 0x7a261e, roughness: 0.62 });
+        const csBlueTile = new THREE.MeshStandardMaterial({ color: 0x1e4a7a, roughness: 0.48, metalness: 0.14 });
+        const csStoneLanGlow = new THREE.MeshStandardMaterial({ color: 0xffe4b0, emissive: 0xffc05e, emissiveIntensity: 0.1, roughness: 0.32 });
+        const csEmberMat = new THREE.MeshStandardMaterial({ color: 0xff9436, emissive: 0xff6a14, emissiveIntensity: 0.25, roughness: 0.5 });
+        nightEmissives.push({ mat: csStoneLanGlow, maxI: 1.85 }, { mat: csEmberMat, maxI: 1.35 });
+        const pb = (arr, w, h, d, x, y0, z, ry = 0) => {
+          const g = new THREE.BoxGeometry(w, h, d);
+          if (ry) g.rotateY(ry);
+          g.translate(x, y0, z);
+          arr.push(g.index ? g.toNonIndexed() : g);
+        };
+        const pc = (arr, r0, r1, h, seg, x, y0, z) => {
+          const g = new THREE.CylinderGeometry(r0, r1, h, seg);
+          g.translate(x, y0, z);
+          arr.push(g.index ? g.toNonIndexed() : g);
+        };
+
+        // 1) 中轴御道（local z = +16..+44，宽 6.4 m，连续平滑斜坡彻底消除阶梯锯齿穿模）
+        const ydLight = [], ydDark = [];
+        const yS = csGroundAt(0, 16), yE = csGroundAt(0, 44);
+        const yLen = Math.hypot(28, yE - yS), yPitch = Math.atan2(yS - yE, 28), yMid = (yS + yE) * 0.5 + 0.08;
+        const addSlopeBox = (arr, w, h, d, x, y0, z) => {
+          const g = new THREE.BoxGeometry(w, h, d);
+          g.rotateX(yPitch);
+          g.translate(x, y0, z);
+          arr.push(g.index ? g.toNonIndexed() : g);
+        };
+        addSlopeBox(ydLight, 5.4, 0.24, yLen, 0, yMid - 0.06, 30);
+        for (const sx of [-3.0, 3.0]) addSlopeBox(ydDark, 0.65, 0.28, yLen, sx, yMid - 0.04, 30);
+        for (const dz of [19.5, 32.5, 39.0]) {
+          const t = (dz - 16) / 28;
+          const g = new THREE.BoxGeometry(2.1, 0.08, 2.1);
+          g.rotateY(Math.PI * 0.25);
+          g.rotateX(yPitch);
+          g.translate(0, yS + (yE - yS) * t + 0.145, dz);
+          ydDark.push(g.index ? g.toNonIndexed() : g);
+        }
+        csYard.add(new THREE.Mesh(mergeGeometries(ydLight), csGraniteLight), new THREE.Mesh(mergeGeometries(ydDark), csGraniteDark));
+        ydLight.forEach((g) => g.dispose()); ydDark.forEach((g) => g.dispose());
+
+        // 2) 三足青铜大香炉（local x=0, z=+25.5，台基向下埋入 0.9 m 防悬空）
+        const cnY = csGroundAt(0, 25.5);
+        const cnStone = [], cnBronze = [];
+        pc(cnStone, 2.6, 2.8, 1.35, 8, 0, cnY - 0.25, 25.5);
+        pc(cnStone, 2.05, 2.15, 0.38, 8, 0, cnY + 0.56, 25.5);
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI * 2;
+          pc(cnBronze, 0.18, 0.24, 1.15, 8, Math.sin(a) * 0.85, cnY + 1.28, 25.5 + Math.cos(a) * 0.85);
+        }
+        pc(cnBronze, 1.15, 0.96, 0.95, 12, 0, cnY + 2.14, 25.5);
+        pc(cnBronze, 1.32, 1.22, 0.22, 12, 0, cnY + 2.64, 25.5);
+        for (const sx of [-1.25, 1.25]) pb(cnBronze, 0.22, 0.85, 0.18, sx, cnY + 2.71, 25.5);
+        pc(cnBronze, 0.95, 1.55, 0.65, 8, 0, cnY + 3.51, 25.5);
+        pc(cnBronze, 0.15, 0.55, 0.52, 8, 0, cnY + 4.08, 25.5);
+        const ember = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.12, 12), csEmberMat);
+        ember.position.set(0, cnY + 2.72, 25.5);
+        csYard.add(new THREE.Mesh(mergeGeometries(cnStone), csGraniteDark), new THREE.Mesh(mergeGeometries(cnBronze), csBronze), ember);
+        cnStone.forEach((g) => g.dispose()); cnBronze.forEach((g) => g.dispose());
+
+        // 3) 东西双御碑亭（local x=±14.5, z=+25，孔雀蓝琉璃顶呼应三大殿）
+        const stTitles = ['盐池灵庆公神祠碑', '河东池神庙重修碑'];
+        const spBase = [], spWood = [], spRoof = [], spTab = [];
+        for (let idx = 0; idx < 2; idx++) {
+          const sx = idx === 0 ? -14.5 : 14.5, sz = 25.0;
+          const sy = csGroundAt(sx, sz);
+          pb(spBase, 5.2, 1.65, 5.2, sx, sy - 0.42, sz);
+          pb(spBase, 4.6, 0.28, 4.6, sx, sy + 0.52, sz);
+          for (const dx of [-1.75, 1.75]) for (const dz of [-1.75, 1.75]) {
+            pc(spWood, 0.18, 0.20, 4.2, 8, sx + dx, sy + 2.75, sz + dz);
+          }
+          pb(spWood, 4.2, 0.36, 4.2, sx, sy + 4.92, sz);
+          pc(spRoof, 2.4, 3.9, 1.35, 4, sx, sy + 5.65, sz);
+          pc(spRoof, 0.12, 1.4, 0.95, 4, sx, sy + 6.65, sz);
+          pb(spTab, 1.5, 2.95, 0.42, sx, sy + 2.15, sz);
+          pb(spTab, 1.7, 0.42, 0.56, sx, sy + 3.72, sz);
+          if (typeof document !== 'undefined') {
+            const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
+            const g2 = cv.getContext('2d');
+            g2.fillStyle = '#252629'; g2.fillRect(0, 0, 256, 512);
+            g2.strokeStyle = '#d4b260'; g2.lineWidth = 6; g2.strokeRect(14, 14, 228, 484);
+            g2.fillStyle = '#f2d380'; g2.font = 'bold 42px "Songti SC","SimSun","Microsoft YaHei",serif';
+            g2.textAlign = 'center'; g2.textBaseline = 'middle';
+            const chars = [...stTitles[idx]];
+            chars.forEach((ch, ci) => g2.fillText(ch, 128, 66 + ci * 52));
+            const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+            const tm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.45 });
+            const face = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 2.65), tm);
+            face.position.set(sx, sy + 2.15, sz + 0.22);
+            csYard.add(face);
+          }
+        }
+        csYard.add(
+          new THREE.Mesh(mergeGeometries(spBase), csGraniteDark),
+          new THREE.Mesh(mergeGeometries(spWood), csVermilion),
+          new THREE.Mesh(mergeGeometries(spRoof), csBlueTile),
+          new THREE.Mesh(mergeGeometries(spTab), csGraniteDark),
+        );
+        [spBase, spWood, spRoof, spTab].forEach((a) => a.forEach((g) => g.dispose()));
+
+        // 4) 8 盏御道石宫灯（addLampPool 暖色地面光池）
+        const slPost = [], slHead = [];
+        for (const sx of [-5.6, 5.6]) for (const sz of [17, 24, 31, 38]) {
+          const ly = csGroundAt(sx, sz);
+          pc(slPost, 0.42, 0.56, 1.32, 6, sx, ly - 0.14, sz);
+          pc(slPost, 0.16, 0.22, 1.45, 6, sx, ly + 1.22, sz);
+          pb(slPost, 0.72, 0.14, 0.72, sx, ly + 2.02, sz);
+          pb(slHead, 0.46, 0.56, 0.46, sx, ly + 2.38, sz);
+          pc(slPost, 0.08, 0.62, 0.42, 6, sx, ly + 2.86, sz);
+          addLampPool(p.x + sx, gy + ly, p.z + sz, p.rot || 0, { reach: 0, h: 5.5, k: 1.55, warm: true });
+        }
+        csYard.add(new THREE.Mesh(mergeGeometries(slPost), csGraniteLight), new THREE.Mesh(mergeGeometries(slHead), csStoneLanGlow));
+        slPost.forEach((g) => g.dispose()); slHead.forEach((g) => g.dispose());
+
+        // 5) 10 株东西翼古柏（遮挡左侧现代灰楼，保持三大殿 40 m 中轴全开）
+        const cyTrunk = [], cyLeaf = [];
+        const cyPts = [
+          [-23, 18, 1.15], [-25, 25, 1.25], [-24, 33, 1.10], [-27, 40, 1.20], [-22, 42, 1.05],
+          [23, 18, 1.15], [25, 25, 1.25], [24, 33, 1.10], [27, 40, 1.20], [22, 42, 1.05],
+        ];
+        for (const [cx, cz, sc] of cyPts) {
+          const cy0 = csGroundAt(cx, cz);
+          pc(cyTrunk, 0.22 * sc, 0.36 * sc, 4.0 * sc, 7, cx, cy0 + 0.8 * sc, cz);
+          for (let ti = 0; ti < 4; ti++) {
+            const cg = new THREE.ConeGeometry((2.1 - ti * 0.42) * sc, 3.2 * sc, 7);
+            cg.translate(cx, cy0 + (3.4 + ti * 1.9) * sc, cz);
+            cyLeaf.push(cg.index ? cg.toNonIndexed() : cg);
+          }
+        }
+        const cyLeafMesh = new THREE.Mesh(mergeGeometries(cyLeaf), new THREE.MeshStandardMaterial({ color: 0x264428, roughness: 0.92 }));
+        cyLeafMesh.userData.noAO = true;
+        csYard.add(new THREE.Mesh(mergeGeometries(cyTrunk), new THREE.MeshStandardMaterial({ color: 0x4a3829, roughness: 0.92 })), cyLeafMesh);
+        cyTrunk.forEach((g) => g.dispose()); cyLeaf.forEach((g) => g.dispose());
+
+        // 6) 南侧汉白玉护栏（留出 9 m 中轴出入口）
+        const blG = [];
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 6; i++) {
+            const bx = side * (4.8 + i * 3.8);
+            const by = csGroundAt(bx, 44.5);
+            pb(blG, 0.34, 1.95, 0.34, bx, by + 0.18, 44.5);
+            const fin = new THREE.SphereGeometry(0.18, 6, 5);
+            fin.translate(bx, by + 1.24, 44.5);
+            blG.push(fin.index ? fin.toNonIndexed() : fin);
+            if (i < 5) {
+              const by2 = csGroundAt(bx + side * 1.9, 44.5);
+              pb(blG, 3.8, 0.16, 0.18, bx + side * 1.9, by2 + 0.96, 44.5);
+              pb(blG, 3.8, 0.45, 0.14, bx + side * 1.9, by2 + 0.48, 44.5);
+            }
+          }
+        }
+        csYard.add(new THREE.Mesh(mergeGeometries(blG), csMarble));
+        blG.forEach((g) => g.dispose());
+        csYard.traverse((o) => { if (o.isMesh && !o.userData.noAO) { o.castShadow = true; o.receiveShadow = true; } });
+        node.add(csYard);
         if (typeof window !== 'undefined') window.__chishenHeroLoaded = true;
         lastNightApplied = -1;
       } else if (isGujieHero) {
