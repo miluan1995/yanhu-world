@@ -316,6 +316,8 @@ export function ftKit(renderer = null) {
 }
 
 const _M = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
+// streets that own their frontage (gujie.js) veto trees at the source — the near pools refill themselves, so hiding afterwards cannot work
+const clearPts = (pts) => { const f = globalThis.__yhStreetClear; return f ? pts.filter(([x, , z]) => !f(x, z)) : pts; };
 function matsOf(K, pts, mul) {
   const n = pts.length, allM = new Float32Array(n * 16), allC = new Float32Array(n * 3), allCn = K.vcNear ? new Float32Array(n * 3) : allC;
   pts.forEach(([x, y, z, yaw, sc], i) => { const f = sc * mul, v = (i * 0.618034) % 1; _q.setFromAxisAngle(_Y, yaw); _M.compose(_p.set(x, y, z), _q, _s.set(f, f, f)); _M.toArray(allM, i * 16);
@@ -325,6 +327,7 @@ function matsOf(K, pts, mul) {
 }
 /** one site's trees: far impostors for all (1 draw) + near trunk / crown pool (2 draws) refilled around the camera. */
 export function treeGroup(K, pts, camera, { mul = 1, name = 'veg2-trees' } = {}) {
+  pts = clearPts(pts);
   const n = pts.length, g = new THREE.Group(); g.name = name; if (!n) return g;
   const { allM, allC, allCn } = matsOf(K, pts, mul);
   const far = new THREE.InstancedMesh(K.I.geo, K.farMat, n); far.instanceMatrix.array.set(allM); far.instanceColor = new THREE.InstancedBufferAttribute(allC.slice(), 3);
@@ -495,6 +498,7 @@ export class CityPool {
     V2_STATS.city[this.K.sp + (this.K.age || '')] = { ...(V2_STATS.city[this.K.sp + (this.K.age || '')] || {}), far: k, farAll: n };
   }
   cell(id, list, mul) {
+    list = clearPts(list);
     if (this.merged) { const { allM, allC, allCn } = matsOf(this.K, list, mul);
       this.sets.set(id, { m: allM, c: allC, cn: allCn, n: list.length }); this.dirty = this.farDirty = true;
       const ref = new THREE.Object3D(); ref.name = 'veg2-city-farref';

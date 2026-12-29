@@ -2,6 +2,8 @@
 // Normalizes relative paths (e.g. data/saltlake/../facades.json === data/facades.json)
 // so concurrent or repeated requests share a single HTTP transfer. Opt-out via ?coldopt=0.
 
+import { fetchJSON, fetchArrayBuffer } from '../data-loader.js';
+
 export const COLD_OPT = (() => {
   try {
     return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('coldopt') !== '0' : true;
@@ -23,20 +25,9 @@ function normalizeKey(url) {
 }
 
 export function fetchJSONCached(url, { coldOpt = COLD_OPT, allowNull = false } = {}) {
-  const runFetch = () => fetch(url).then(async (r) => {
-    if (!r.ok) {
-      if (allowNull) return null;
-      throw new Error(`HTTP ${r.status} for ${url}`);
-    }
-    const ct = r.headers?.get?.('content-type') || '';
-    if (allowNull && ct && /text\/html/i.test(ct)) return null;
-    try {
-      return await r.json();
-    } catch (err) {
-      if (allowNull && err instanceof SyntaxError) return null;
-      throw err;
-    }
-  });
+  // Only successful JSON is cached. Optional callers may tolerate failure,
+  // but must never poison a later required caller with a cached null.
+  const runFetch = () => fetchJSON(url);
 
   if (!coldOpt) {
     return allowNull ? runFetch().catch(() => null) : runFetch();
@@ -54,33 +45,8 @@ export function fetchJSONCached(url, { coldOpt = COLD_OPT, allowNull = false } =
   return allowNull ? p.catch(() => null) : p;
 }
 
-const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
-
-async function fetchArrayBufferWithRetry(url, retries = 2) {
-  let lastErr = null;
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      const r = await fetch(url);
-      if (!r.ok) {
-        const err = new Error(`HTTP ${r.status} for ${url}`);
-        err.status = r.status;
-        if (!RETRY_STATUS.has(r.status) || attempt >= retries) throw err;
-        lastErr = err;
-      } else {
-        return await r.arrayBuffer();
-      }
-    } catch (err) {
-      if (err?.status && !RETRY_STATUS.has(err.status)) throw err;
-      lastErr = err;
-      if (attempt >= retries) throw err;
-    }
-    await new Promise((res) => setTimeout(res, 350 * (attempt + 1)));
-  }
-  throw lastErr || new Error(`Fetch failed for ${url}`);
-}
-
 export function fetchArrayBufferCached(url, { coldOpt = COLD_OPT, cache = true, retries = 2 } = {}) {
-  const runFetch = () => fetchArrayBufferWithRetry(url, retries);
+  const runFetch = () => fetchArrayBuffer(url, { attempts: retries + 1 });
   if (!coldOpt || !cache) return runFetch();
   const key = normalizeKey(url);
   let p = _bufCache.get(key);

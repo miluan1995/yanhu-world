@@ -1503,7 +1503,7 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
       for (const list of colGrid.values()) {
         for (let i = list.length - 1; i >= 0; i--) {
           const rec = list[i];
-          if (hitsRoad((rec.minx + rec.maxx) * 0.5, (rec.minz + rec.maxz) * 0.5)) list.splice(i, 1);
+          if (!rec.statue && hitsRoad((rec.minx + rec.maxx) * 0.5, (rec.minz + rec.maxz) * 0.5)) list.splice(i, 1);   // keep 盬街 archway pillar colliders
         }
       }
     }

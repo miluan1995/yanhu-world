@@ -12,8 +12,23 @@ const PALETTES = {
 
 const texCache = new Map();
 
+// 盬街 centreline = OSM way/296015829 as baked in data/roads.json (a test keeps the two in step).
+export const GUJIE_LINE = [[-98.9, -280.8], [0.7, 3.8], [10.0, 30.3], [167.8, 432.4]];
+const GUJIE_HALF_WIDTH = 40;   // shop POIs within this distance of the centreline front the street 【估】
+
+function distToLine(x, z, line) {
+  let best = Infinity;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1];
+    const dx = bx - ax, dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
+  }
+  return best;
+}
+
 export function classifyCorridor(x, z) {
-  if (z <= -1000 && x >= 350 && x <= 1450) return 'gujie_antique';
+  if (distToLine(x, z, GUJIE_LINE) <= GUJIE_HALF_WIDTH) return 'gujie_antique';
   if (Math.hypot(x - 1050, z - 450) < 420 || Math.hypot(x - 1500, z + 1600) < 420 || z > 350) return 'school_street';
   if (Math.abs(z + 420) < 260) return 'hongqi_oldtown';
   if (Math.abs(x + 60) < 220) return 'jiefang_commercial';
@@ -138,13 +153,13 @@ export function dedupeJunctions(rawJunctions, minDist = 60) {
   return kept;
 }
 
-export async function init(scene, { base = './data/', heightAt, camera, lighting } = {}) {
+export async function init(scene, { base = './data/', heightAt, camera, lighting, skip } = {}) {
   let items = [];
   try {
     const resp = await fetch(`${base}amap_storefronts.json`);
     if (resp.ok) {
       const json = await resp.json();
-      items = (json.items || []).filter((it) => it.bldg_id);
+      items = (json.items || []).filter((it) => it.bldg_id && !skip?.(it));
     }
   } catch (e) {
     console.warn('storefronts: amap_storefronts.json load failed', e);

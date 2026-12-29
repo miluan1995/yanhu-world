@@ -39,7 +39,7 @@ export function wallLamps(root, { colGrid, CG = 50, heightAt, roads, lighting, m
   const cand = [];
   for (const rec of recs) {
     const p = rec.p; let cx = 0, cz = 0; for (const [x, z] of p) { cx += x; cz += z; } cx /= p.length; cz /= p.length;
-    if (!(rec.top - heightAt(cx, cz) >= MIN_H)) continue;
+    if (rec.statue || !(rec.top - heightAt(cx, cz) >= MIN_H)) continue;   // no wall lamps on archway pillars
     for (let i = 0; i < p.length; i++) {
       const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], L = Math.hypot(bx - ax, bz - az); if (L < MINLEN) continue;
       const tx = (bx - ax) / L, tz = (bz - az) / L; let nx = tz, nz = -tx;

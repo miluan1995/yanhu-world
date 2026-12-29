@@ -19,6 +19,7 @@ import { loadKit, kitMaterial, streetDetail, buildSurfaces, buildProps, geom as 
 import { KIT2, loadKitManifest, unifyStreetTemplates, kitStreetLife } from './modules/kitv.js';   // kit-2: ?kitv=2 one canonical 石墩 / 人行护栏 (default off)
 import { ITEMS as FURN_ITEMS, FurnKit } from './modules/furniture.js';   // streets-2: CC0 street kit + facade detail (?kit=0 off)
 import { fetchJSONCached } from './core/json_cache.js';
+import { fetchArrayBuffer, createRetryGate } from './data-loader.js';
 
 const Q = new URLSearchParams(location.search);
 export const STREETS = Q.get('streets') !== '0';
@@ -97,8 +98,9 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
   const D = +(Q.get('streetd') || 340), st = window.__streetsStats = { vcw: VCW, bytes: 0, loads: 0, lod0: [], tris: 0, segs: M.blocks.length };
   window.__streetsBusy = (window.__streetsBusy || 0) + 1;   // held until the first pass (LOD1 + LOD0 in range) is resident
   const segs = M.blocks.map(s => ({ ...s, l1: null, l0: null, want0: false, busy: false }));
+  const retryGate = createRetryGate();
   const load = async (f) => { window.__streetsBusy++;
-    try { const buf = await (await fetch(B + f)).arrayBuffer(); st.bytes += buf.byteLength; st.loads++;
+    try { const buf = await fetchArrayBuffer(B + f); st.bytes += buf.byteLength; st.loads++;
       const gl = await new Promise((res, rej) => loader.parse(buf, B, res, rej)); gl.scene.updateMatrixWorld(true); return gl.scene; }
     finally { window.__streetsBusy--; } };
   const parts = (sceneObj, lod1) => { const w = [], r = [];
@@ -122,16 +124,30 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
     st.lod0 = segs.filter(s => s.l0).map(s => s.id);
   };
   const dist = (s, p) => { const [x0, z0, x1, z1] = s.bbox; return Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1)); };
+  let ticking = false;
+  const recoverLOD1 = async s => {
+    if (s.l1 || s.l0 || !retryGate.ready(s.lod1)) return false;
+    try { s.l1 = parts(await load(s.lod1), true); retryGate.success(s.lod1); return true; }
+    catch (e) { retryGate.fail(s.lod1); console.warn('streets lod1', s.id, e); return false; }
+  };
   const tick = async () => {
-    const p = camera.getWorldPosition(new THREE.Vector3());
-    const want = segs.filter(s => dist(s, p) < D).sort((a, b) => dist(a, p) - dist(b, p));
-    let changed = false;
-    for (const s of segs) if (s.l0 && !want.includes(s) && dist(s, p) > D * 1.5) { s.l0.w.concat(s.l0.r).forEach(g => g.dispose()); s.l0 = null; if (s.kp) { s.kp.dispose(); s.kp = null; } changed = true; }
-    for (const s of want) if (!s.l0 && !s.busy) { s.busy = true;
-      try { s.l0 = parts(await load(s.file), false); changed = true;
-        if (kit && heightAt) { s.kp = buildProps(M.kit || [], s, kit.tpl, heightAt); st.kitProps[s.id] = s.kp.userData; } }
-      catch (e) { console.warn('streets lod0', s.id, e); } finally { s.busy = false; } }
-    if (changed) rebuild();
+    if (ticking) return;
+    ticking = true;
+    try {
+      const p = camera.getWorldPosition(new THREE.Vector3());
+      const want = segs.filter(s => dist(s, p) < D).sort((a, b) => dist(a, p) - dist(b, p));
+      let changed = false;
+      for (const s of segs) if (s.l0 && !want.includes(s) && dist(s, p) > D * 1.5) { s.l0.w.concat(s.l0.r).forEach(g => g.dispose()); s.l0 = null; if (s.kp) { s.kp.dispose(); s.kp = null; } changed = true; }
+      for (const s of want) if (!s.l0 && !s.busy && retryGate.ready(s.file)) { s.busy = true;
+        try { s.l0 = parts(await load(s.file), false); retryGate.success(s.file); changed = true;
+          if (kit && heightAt) { s.kp = buildProps(M.kit || [], s, kit.tpl, heightAt); st.kitProps[s.id] = s.kp.userData; } }
+        catch (e) { retryGate.fail(s.file); console.warn('streets lod0', s.id, e); } finally { s.busy = false; } }
+      // Retry only one failed far LOD per tick after near geometry is handled.
+      // LOD1 also recovers after a near LOD has been evicted.
+      const missing = segs.find(s => !s.l0 && !s.l1 && retryGate.ready(s.lod1));
+      if (missing && await recoverLOD1(missing)) changed = true;
+      if (changed) rebuild();
+    } finally { ticking = false; }
   };
   (async () => {
     while ((window.__frames || 0) < 1) await new Promise(r => setTimeout(r, 100));   // stream after the first frame
@@ -146,7 +162,7 @@ export function init(scene, { camera, base, mats, M, heightAt, glass = true, roa
         catch (e) { console.warn('streets kit', e); kit = null; kitMat = null; }
       }
       if (!kitSurf && roadsFallback) { roadsFallback(); roadsFallback = null; }   // streets-4: kit off / failed → roads.js ribbons back
-      await Promise.all(segs.map(async s => { try { s.l1 = parts(await load(s.lod1), true); } catch (e) { console.warn('streets lod1', s.id, e); } }));
+      await Promise.all(segs.map(recoverLOD1));
       rebuild(); await tick();
     } finally { window.__streetsBusy--; }
     setInterval(() => { tick().catch(e => console.warn('streets tick', e)); }, 1000);

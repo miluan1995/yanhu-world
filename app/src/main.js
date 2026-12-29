@@ -33,6 +33,7 @@ import { initForecourtPads } from './core/forecourt_pads.js';
 import { VEG2 } from './modules/vegflags.js';   // veg-integrate: ?veg2 master switch (default on; ?veg2=0 = backup pv2 behaviour)
 import { pickS5Candidate, buildS5ForbiddenZones, initS5Modular } from './modules/s5modular.js';
 import { fetchJSONCached } from './core/json_cache.js';
+import { fetchArrayBuffer } from './data-loader.js';
 import { computeCommunityInnerHull } from './core/v10_hull.js';
 import { SALTLAKE_LAZY_Z, SALTLAKE_LAZY_Y, shouldDeferSaltlake, shouldLoadSaltlakeForPos } from './core/coldstart_policy.js';
 
@@ -162,7 +163,10 @@ if (_COLD_OPT) {
   for (const f of _prefetchList) fetchJSON(f).catch(() => null);
 }
 prog(0.15, '地形 (Terrain Tiles / SRTM)');
-const _terrainBufP = fetch(BASE + T.file).then(r => r.arrayBuffer());
+const _terrainBufP = fetchArrayBuffer(BASE + T.file).then(buf => {
+  if (buf.byteLength !== T.nx * T.nz * Float32Array.BYTES_PER_ELEMENT) throw new Error('Invalid terrain byte length: ' + T.file);
+  return buf;
+});
 const _groundTexP = new THREE.TextureLoader().loadAsync(BASE + world.ground.file);
 const _n0G4P = (_spEarly.get('g4n0') === '1' || _spEarly.get('g4') !== '0')
   ? import('./modules/ground4.js').then(async (mod) => ({ mod, tex: await mod.g4Tile(BASE, 'n0_g4.png').catch(() => null) })).catch(() => null)
@@ -405,8 +409,20 @@ const _isNearCoreRoad = (cx, cz, maxD = 32) => {
 };
 const _sliverStats = { enabled: SLIVER_FIX_ON, civicEnabled: CIVIC_FIX_ON, hidden: 0, capped: 0, civicOverridden: 0 };
 if (typeof window !== 'undefined') window.__yhSliverStats = _sliverStats;
+// 盬街街面 (modules/gujie.js, ?gujie=0 off): generated Jinnan shopfronts & stage replace overlapping footprints and props
+const _GJ = _spMain.get('gujie') !== '0' ? await import('./modules/gujie.js') : null;
+const _gujie = _GJ ? _GJ.gujieLayout(_roadsRaw, [
+  ...(_lm10aData?.placements || []).map((p) => ({ x: p.x, z: p.z, r: 12 })),
+  ...(_w7LmData?.placements || []).map((p) => ({ x: p.x, z: p.z, r: 8 })),
+]) : null;
+if (_gujie?.lots.length) {
+  window.__yhStreetClear = _GJ.gujieKeepout(_gujie);   // read by veg2 tree pools and cityassembler poles
+  window.__yhGujieStage = _gujie.stage || null;
+}
+const _gujieRects = _gujie ? [..._gujie.lots, _gujie.stage].filter(Boolean).map((l) => _GJ.lotRect(l, -0.4)) : [];
 for (const b0 of LDB.length ? [...bdata.b, ...LDB] : bdata.b) {
   bI++; if (HIDE.has(bI)) continue;
+  if (_gujieRects.some((r) => _GJ.polysOverlap(b0.p, r))) { HIDDEN_BLDG_IDS.add(b0.id || ('N' + String(bI).padStart(5, '0'))); bIdx++; continue; }
   if (ROAD_HIDE.has(bI)) { bIdx++; continue; }
   const _v10Skip = _hitV10N0(b0.p);
   if (W1_HIDE.has(bI) || _v10Skip) {
@@ -634,6 +650,28 @@ const _parkVegPromise = _WANT_PVEG
   ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL, { skip: _V2SKIP }); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
   : Promise.resolve(null);
 const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT) ? await fetchJSONCached(BASE + 'city_atlas.json', { coldOpt: _COLD_OPT, allowNull: true }) : null;
+let _gujieStreet = null, _gujieSweep = null;
+if (_gujie?.lots.length) {
+  const [_pois, _pool] = await Promise.all([fetchJSON('amap_storefronts.json').catch(() => null), fetchJSON('yanhu_shop_signs_200.json').catch(() => null)]);
+  const generic = (_pool?.signs || []).filter((s) => s.street_type === 'gujie_antique').map((s) => s.main_text);
+  const names = _gujie.lots.map((_, i) => generic[(i * 7) % (generic.length || 1)] || '盬街');
+  const taken = new Set();
+  for (const it of _pois?.items || []) {
+    let best = -1, bd = 30;
+    _gujie.lots.forEach((l, i) => { const d = Math.hypot(it.x - l.x, it.z - l.z); if (d < bd && !taken.has(i)) { bd = d; best = i; } });
+    if (best >= 0 && it.name && !/[（(]/.test(it.name) && it.name.length <= 8) { names[best] = it.name; taken.add(best); }
+  }
+  names.push('河东古戏台');
+  _gujieStreet = _GJ.buildGujie(scene, { layout: _gujie, names, heightAt, base: import.meta.env.BASE_URL });
+  const _arches = _spMain.get('gjglb') === '0' ? [] : (_w7LmData?.placements || []).filter((p) => (p.slot_id || '').startsWith('W7_02_GUJIE_'));
+  for (const rec of [..._gujieStreet.colliders, ..._arches.flatMap((p) => _GJ.paifangColliders(p, heightAt(p.x, p.z)))])
+    for (let gx = Math.floor(rec.minx / CG); gx <= Math.floor(rec.maxx / CG); gx++)
+      for (let gz = Math.floor(rec.minz / CG); gz <= Math.floor(rec.maxz / CG); gz++) {
+        const k = gx + ',' + gz; (colGrid.get(k) || colGrid.set(k, []).get(k)).push(rec);
+      }
+  _gujieSweep = _GJ.makeFrontageSweep(scene, _gujie, _gujieStreet.group);
+}
+const _inGujie = (x, z, grow = 1.5) => !!_gujie && [..._gujie.lots, _gujie.stage].filter(Boolean).some((l) => _GJ.polysOverlap(_GJ.lotRect(l, grow), [[x - 0.5, z - 0.5], [x + 0.5, z - 0.5], [x + 0.5, z + 0.5], [x - 0.5, z + 0.5]]));
 const placement = (_WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT || _WANT_M3ALL)
   ? (await import('./modules/placement.js')).createPlacement({ roads, colGrid, atlas: _CITY_ATLAS, landmarks })
   : null;
@@ -696,7 +734,7 @@ const _allHeroPlacements = [
   ...(_w4HeroData?.placements || []), ...(_w5HeroData?.placements || []), ...(_w6KitData?.placements || []),
   ...(_w7LmData?.placements || []), ...(_w8KitData?.placements || []),
   ...(_lm10aData?.placements || []),
-];
+].filter((p) => /^(W7|LM)/.test(p.arch || '') || !_inGujie(p.x, p.z, 3));   // gujie.js owns that frontage
 const _initCityAndLandmarks = async () => {
   const q = new URLSearchParams(location.search);
   const wantCity = (q.get('city') ?? (_WANT_SL ? '1' : '0')) === '1';
@@ -750,7 +788,7 @@ const _initSlice1 = async () => {
     const _deferSf = _COLD_OPT && !_initSpotKey && Math.hypot(camera.position.x, camera.position.z) < 280;
     const _mountSf = async () => {
       if (_STOREFRONTS) return;
-      _STOREFRONTS = await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting });
+      _STOREFRONTS = await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting, skip: (it) => _inGujie(it.x, it.z) });
     };
     if (!_deferSf) await _mountSf();
     else {
@@ -806,7 +844,7 @@ if (!_progressiveBoot) {
   if (new URLSearchParams(location.search).get('m3jf') !== '0') (await import('./modules/signs.js')).cityFurniture(scene, roads, heightAt, lighting);   // module-m3c: 解放路 furniture slice (median railing, lamps, 河东街 signals; evidence in signs.js), ?m3jf=0 off
   _BUSSTOP = _WANT_BUS ? await (await import('./modules/busstop.js')).init(scene, { heightAt, lighting, roads, base: BASE, placement }) : null;   // M4 busstop: 运城现代公交候车亭（先于 glbkit 占位）
   initForecourtPads(scene, { heightAt, lighting });
-  _STOREFRONTS = _WANT_SIGNS ? await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting }) : null;
+  _STOREFRONTS = _WANT_SIGNS ? await (await import('./modules/storefronts.js')).init(scene, { base: BASE, heightAt, camera, lighting, skip: (it) => _inGujie(it.x, it.z) }) : null;
   _HERO_BLDGS = _allHeroPlacements.length ? (await import('./modules/wave1_hero_buildings.js')).mountWave1HeroBuildings(scene, { base: import.meta.env.BASE_URL, heightAt: (x, z) => { try { return groundAtW(x, z); } catch { return heightAt(x, z); } }, placements: _allHeroPlacements, initialFocus: _heroInitialFocus, coldOpt: _COLD_OPT }) : null;
   await _loadMasterPlanPack();
   if (_WANT_M3ALL) (await import('./modules/signs.js')).cityStreetFurniture(scene, roads, heightAt, lighting, placement, KITLAY, _busStopIdx, (await import('./modules/kitv.js')).kitMedianLampOwners(STM, _QPLAY.get('kit') !== '0'));   // 全城 N0 主次干道/支路国标路灯、110mm 人行护栏与阻车桩（?m3all=0 off）
@@ -1457,7 +1495,7 @@ function buildFarLOD() {
   const slRoot = scene.getObjectByName('saltlake'), skip = new Set(); player.traverse(o => skip.add(o)); if (slRoot) slRoot.traverse(o => skip.add(o));
   const cityRoot = scene.getObjectByName('city'); if (cityRoot) cityRoot.traverse(o => skip.add(o));   // city-1 tiles carry their own LODs
   const shp = scene.getObjectByName('shproxy'); if (shp) shp.traverse(o => skip.add(o));   // city-5: depth-only shadow proxies (were copied in as white speckles)
-  for (const name of ['Wave1_AAA_Hero_Buildings', 'bus-stops', 'amap_storefronts', 'S4HighrisesRoot', 'V10EstatesRoot', 'ViaductsRoot', 'MobilityNpcRoot', 'veh-parked-v2', 'WildlifeRoot', 'AllWeatherJS precipitation', 'AllWeatherJS lightning']) { const r = scene.getObjectByName(name); if (r) r.traverse(o => skip.add(o)); }
+  for (const name of ['Wave1_AAA_Hero_Buildings', 'bus-stops', 'amap_storefronts', 'gujie_street', 'S4HighrisesRoot', 'V10EstatesRoot', 'ViaductsRoot', 'MobilityNpcRoot', 'veh-parked-v2', 'WildlifeRoot', 'AllWeatherJS precipitation', 'AllWeatherJS lightning']) { const r = scene.getObjectByName(name); if (r) r.traverse(o => skip.add(o)); }
   window.__yhCull?.reset(); scene.updateMatrixWorld(true);
   const texMean = new Map(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const g2 = cv.getContext('2d', { willReadFrequently: true });
   const meanOf = (t) => { if (!t) return null; if (texMean.has(t)) return texMean.get(t); let c = null;
@@ -1831,7 +1869,7 @@ renderer.setAnimationLoop(() => {
   // the far-city LOD copies them; ?nmerge=0 off
   if (!nMerged && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) { nMerged = true;
     const NM = +(new URLSearchParams(location.search).get('nmerge') ?? 160);
-    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('S4HighrisesRoot'), scene.getObjectByName('V10EstatesRoot'), scene.getObjectByName('S5ModularRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2'), scene.getObjectByName('WildlifeRoot'), scene.getObjectByName('AllWeatherJS precipitation'), scene.getObjectByName('AllWeatherJS lightning')];
+    const dynRoots = [scene.getObjectByName('Wave1_AAA_Hero_Buildings'), scene.getObjectByName('bus-stops'), scene.getObjectByName('amap_storefronts'), scene.getObjectByName('gujie_street'), scene.getObjectByName('BGradeInteractRoot'), scene.getObjectByName('S3CampusRoot'), scene.getObjectByName('S4HighrisesRoot'), scene.getObjectByName('V10EstatesRoot'), scene.getObjectByName('S5ModularRoot'), scene.getObjectByName('city-assembler-m4'), scene.getObjectByName('ViaductsRoot'), scene.getObjectByName('MobilityNpcRoot'), scene.getObjectByName('veh-parked-v2'), scene.getObjectByName('WildlifeRoot'), scene.getObjectByName('AllWeatherJS precipitation'), scene.getObjectByName('AllWeatherJS lightning')];
     if (NM > 0) { const r = mergeStatic(scene, { skipRoots: [scene.getObjectByName('saltlake'), scene.getObjectByName('city'), scene.getObjectByName('farlod'), player, ...dynRoots], cell: NM });
       window.__yhCull?.exclude?.(r.removed); }
     // city-5: depth-only shadow proxies per 200 m cell for the static casters (merge.js shadowProxies), before the distance
@@ -1844,6 +1882,7 @@ renderer.setAnimationLoop(() => {
   if (!farLOD && FARD > 0 && _WANT_SL && (window.__yhPending || 0) <= 0 && window.__frames > 1) farLOD = buildFarLOD();
   if (farLOD && giDone) farLOD.update(camera);                       // (the GI bake's cube renders keep the full-detail parts)
   window.__yhCull && window.__yhCull.apply(camera);
+  if (_gujieSweep) { _gujieSweep(); _gujieStreet.update(window.__yhNight || 0, camera.position); }
   renderer.info.reset(); window.__yhPass = [];
   lighting.render(); window.__frames++;
   if (!window.__yhFirstFrameAt) window.__yhFirstFrameAt = performance.now() / 1000;
