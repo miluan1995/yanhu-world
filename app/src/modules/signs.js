@@ -584,6 +584,8 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
     const sp = kind === 1 ? 24 : 15, hw = ((r.pw ?? r.w) || (kind === 1 ? 7 : 3)) * 0.5, off = hw + (kind === 1 ? 0.48 : 0.4);
     for (let s = sp * 0.5; s <= W.len - 4 && minorLamps < MAX_MINOR; s += sp) {
       const [x, y, z, tx, tz] = W.at(s), lx = x - tz * off, lz = z + tx * off;
+      // Keep bespoke garden lanterns / ceremonial plaza lamps inside People's Park & Nanfeng Plaza
+      if (Math.hypot(lx + 668.9, lz + 302.0) < 76 || Math.hypot(lx - 568.3, lz + 1432.5) < 88) continue;
       if (placement && !placement.inBuilding(lx, lz, 40)) continue;
       if (canPlacePoint(lx, lz, kind === 1 ? 0.6 : 0.4, kind === 1 ? 10 : 6, 7)) { lampKit.add(kind === 1 ? lamp8 : lampG, lx, y, lz, Math.atan2(-tx, -tz)); minorLamps++; }
     }

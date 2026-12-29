@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attachNightFacade, syncNightFacade } from '../core/night_facade.js';
 import { SPOTS, pointInPad } from '../core/spot_registry.js';
 import { addLampPool } from './lightpool.js';
@@ -826,31 +827,216 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           walkMesh.receiveShadow = true;
           apron.add(walkMesh);
         }
-        // 4 symmetrical diagonal plaza stone planter benches at r=46m
-        const benchCurbGeo = new THREE.BoxGeometry(5.6, 0.44, 1.8);
-        const benchSlatGeo = new THREE.BoxGeometry(5.2, 0.06, 0.9);
-        for (let k = 0; k < 4; k++) {
-          const ang = k * Math.PI * 0.5 + Math.PI * 0.25;
-          const bg = new THREE.Group();
-          bg.position.set(Math.sin(ang) * 46.0, topY, Math.cos(ang) * 46.0);
-          bg.rotation.y = ang;
-          const bc = new THREE.Mesh(benchCurbGeo, borderMat);
-          bc.position.y = 0.22;
-          bc.castShadow = true; bc.receiveShadow = true;
-          const bs = new THREE.Mesh(benchSlatGeo, woodMat);
-          bs.position.y = 0.47;
-          bs.castShadow = true; bs.receiveShadow = true;
-          bg.add(bc, bs);
-          apron.add(bg);
+        // 同心喷泉水景环（r = 10.5..15.6 m，避让主雕塑 r <= 10.4 m 台阶，无动态光源）
+        const fountainRing = new THREE.Group();
+        fountainRing.name = 'nanfeng_fountain_ring';
+        const curbOuter = new THREE.Mesh(
+          new THREE.RingGeometry(15.5, 16.3, 64),
+          borderMat
+        );
+        curbOuter.rotation.x = -Math.PI * 0.5;
+        curbOuter.position.y = topY + 0.42;
+        curbOuter.receiveShadow = true;
+        const curbWall = new THREE.Mesh(
+          new THREE.CylinderGeometry(16.3, 16.45, 0.48, 64, 1, true),
+          borderMat
+        );
+        curbWall.position.y = topY + 0.18;
+        curbWall.castShadow = true; curbWall.receiveShadow = true;
+        const curbInner = new THREE.Mesh(
+          new THREE.CylinderGeometry(15.5, 15.5, 0.42, 64, 1, true),
+          borderMat
+        );
+        curbInner.material = borderMat;
+        curbInner.position.y = topY + 0.21;
+        const waterMat = new THREE.MeshStandardMaterial({ color: 0x1e607a, roughness: 0.12, metalness: 0.22 });
+        waterMat.userData.wetKind = 'paving';
+        const waterRing = new THREE.Mesh(
+          new THREE.RingGeometry(10.55, 15.55, 64),
+          waterMat
+        );
+        waterRing.rotation.x = -Math.PI * 0.5;
+        waterRing.position.y = topY + 0.30;
+        waterRing.receiveShadow = true;
+        const fntGlowMat = new THREE.MeshStandardMaterial({
+          name: 'NanfengFountainGlow',
+          color: 0xbde8ff,
+          emissive: 0x7fd4ff,
+          emissiveIntensity: 0.06,
+          roughness: 0.25,
+        });
+        fntGlowMat.userData.nightMaxI = 1.6;
+        const glowRing = new THREE.Mesh(
+          new THREE.RingGeometry(11.1, 11.45, 64),
+          fntGlowMat
+        );
+        glowRing.rotation.x = -Math.PI * 0.5;
+        glowRing.position.y = topY + 0.315;
+        const nzG = [], jetG = [];
+        for (let k = 0; k < 24; k++) {
+          const a = (k / 24) * Math.PI * 2;
+          const nx = Math.sin(a) * 14.3, nz = Math.cos(a) * 14.3;
+          const ng = new THREE.CylinderGeometry(0.08, 0.12, 0.24, 6);
+          ng.translate(nx, topY + 0.36, nz);
+          nzG.push(ng.index ? ng.toNonIndexed() : ng);
+          const jh = k % 2 === 0 ? 2.8 : 1.9;
+          const jg = new THREE.CylinderGeometry(0.04, 0.16, jh, 6, 1, true);
+          jg.rotateX(Math.sin(a) * 0.22);
+          jg.rotateZ(-Math.cos(a) * 0.22);
+          jg.translate(Math.sin(a) * 14.0, topY + 0.45 + jh * 0.48, Math.cos(a) * 14.0);
+          jetG.push(jg.index ? jg.toNonIndexed() : jg);
         }
-        // 16 perimeter night bollards at r=56m (warm lightpools, 0 dynamic lights)
+        const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x5c4a32, roughness: 0.42, metalness: 0.72 });
+        const jetMat = new THREE.MeshStandardMaterial({ color: 0xe6f4ff, transparent: true, opacity: 0.52, roughness: 0.2, depthWrite: false, side: THREE.DoubleSide });
+        jetMat.userData.nightMaxI = 0.55;
+        fountainRing.add(
+          curbOuter, curbWall, curbInner, waterRing, glowRing,
+          new THREE.Mesh(mergeGeometries(nzG), bronzeMat),
+          new THREE.Mesh(mergeGeometries(jetG), jetMat),
+        );
+        nzG.forEach((g) => g.dispose()); jetG.forEach((g) => g.dispose());
+        apron.add(fountainRing);
+
+        // 8 组弧段花岗岩花坛与 12 张广场木面长椅（严格避开四向中轴 |sin|<0.20 || |cos|<0.20）
+        const fbCurb = [], fbSoil = [], fbRed = [], fbGold = [], bnCurb = [], bnWood = [];
+        const addOB = (arr, w, h, d, x, y0, z, ry) => {
+          const g = new THREE.BoxGeometry(w, h, d);
+          g.rotateY(ry);
+          g.translate(x, y0, z);
+          arr.push(g.index ? g.toNonIndexed() : g);
+        };
+        for (const [rad, cnt] of [[29.5, 4], [45.0, 4]]) {
+          for (let k = 0; k < cnt; k++) {
+            const ang = k * Math.PI * 0.5 + Math.PI * 0.25;
+            const fx = Math.sin(ang) * rad, fz = Math.cos(ang) * rad;
+            addOB(fbCurb, 7.6, 0.46, 2.8, fx, topY + 0.16, fz, ang);
+            addOB(fbSoil, 6.8, 0.34, 2.1, fx, topY + 0.30, fz, ang);
+            for (let j = -2; j <= 2; j++) {
+              const sg = new THREE.SphereGeometry(0.55 + (Math.abs(j) % 2) * 0.12, 7, 5);
+              sg.scale(1.15, 0.65, 1.0);
+              sg.translate(fx + Math.cos(ang) * (j * 1.25), topY + 0.58, fz - Math.sin(ang) * (j * 1.25));
+              ((j + k) % 2 === 0 ? fbRed : fbGold).push(sg.index ? sg.toNonIndexed() : sg);
+            }
+          }
+        }
+        for (let k = 0; k < 12; k++) {
+          const ang = (k / 12) * Math.PI * 2 + Math.PI / 12;
+          if (Math.min(Math.abs(Math.sin(ang)), Math.abs(Math.cos(ang))) < 0.20) continue;
+          const bx = Math.sin(ang) * 35.5, bz = Math.cos(ang) * 35.5;
+          addOB(bnCurb, 4.2, 0.42, 0.9, bx, topY + 0.16, bz, ang);
+          addOB(bnWood, 4.0, 0.08, 0.82, bx, topY + 0.41, bz, ang);
+        }
+        apron.add(
+          new THREE.Mesh(mergeGeometries(fbCurb), borderMat),
+          new THREE.Mesh(mergeGeometries(fbSoil), new THREE.MeshStandardMaterial({ color: 0x3b582d, roughness: 0.94 })),
+          new THREE.Mesh(mergeGeometries(fbRed), new THREE.MeshStandardMaterial({ color: 0xb93c46, roughness: 0.85 })),
+          new THREE.Mesh(mergeGeometries(fbGold), new THREE.MeshStandardMaterial({ color: 0xd49a34, roughness: 0.85 })),
+          new THREE.Mesh(mergeGeometries(bnCurb), borderMat),
+          new THREE.Mesh(mergeGeometries(bnWood), woodMat),
+        );
+        [fbCurb, fbSoil, fbRed, fbGold, bnCurb, bnWood].forEach((a) => a.forEach((g) => g.dispose()));
+
+        // 8 盏古典多球广场高灯（h = 9.2 m，r = 49.5 m，配 addLampPool 零动态光源）
+        const tallLamps = new THREE.Group();
+        tallLamps.name = 'nanfeng_tall_lamps';
+        const tallPoleG = [], tallGlobeG = [];
+        const tallGlassMat = new THREE.MeshStandardMaterial({
+          name: 'NanfengTallLampGlass',
+          color: 0xfff0cc,
+          emissive: 0xffcf7a,
+          emissiveIntensity: 0.06,
+          roughness: 0.25,
+        });
+        tallGlassMat.userData.nightMaxI = 2.1;
+        const cR = Math.cos(lm.rot || 0), sR = Math.sin(lm.rot || 0);
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+          const lx = Math.sin(a) * 49.5, lz = Math.cos(a) * 49.5;
+          addOB(tallPoleG, 0.95, 0.65, 0.95, lx, topY + 0.25, lz, a);
+          const col = new THREE.CylinderGeometry(0.11, 0.22, 8.6, 8);
+          col.translate(lx, topY + 4.5, lz);
+          tallPoleG.push(col.index ? col.toNonIndexed() : col);
+          for (let j = 0; j < 4; j++) {
+            const ba = a + j * Math.PI * 0.5;
+            const gx = lx + Math.sin(ba) * 0.85, gz = lz + Math.cos(ba) * 0.85;
+            addOB(tallPoleG, 0.08, 0.08, 0.9, lx + Math.sin(ba) * 0.42, topY + 8.35, lz + Math.cos(ba) * 0.42, ba);
+            const gg = new THREE.SphereGeometry(0.26, 8, 6);
+            gg.translate(gx, topY + 8.62, gz);
+            tallGlobeG.push(gg.index ? gg.toNonIndexed() : gg);
+          }
+          const wx = lm.x + lx * cR + lz * sR;
+          const wz = lm.z - lx * sR + lz * cR;
+          addLampPool(wx, y + topY, wz, 0, { reach: 0, h: 11.5, k: 1.85, warm: true });
+        }
+        tallLamps.add(
+          new THREE.Mesh(mergeGeometries(tallPoleG), postMat),
+          new THREE.Mesh(mergeGeometries(tallGlobeG), tallGlassMat),
+        );
+        tallPoleG.forEach((g) => g.dispose()); tallGlobeG.forEach((g) => g.dispose());
+        apron.add(tallLamps);
+
+        // 南入口「南风广场」绛红花岗岩景石碑（local x=+11.5, z=+63.5，双面高清金字 + 夜间微亮）
+        const steleGrp = new THREE.Group();
+        steleGrp.name = 'nanfeng_stele';
+        const redGraniteMat = new THREE.MeshStandardMaterial({ color: 0x6e2c2a, roughness: 0.36, metalness: 0.14 });
+        const plinth1 = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.48, 2.0), borderMat);
+        plinth1.position.y = 0.09;
+        const plinth2 = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.32, 1.45), innerMat);
+        plinth2.position.y = 0.49;
+        const monolith = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.8, 0.85), redGraniteMat);
+        monolith.position.y = 2.02;
+        monolith.castShadow = true; monolith.receiveShadow = true;
+        steleGrp.add(plinth1, plinth2, monolith);
+        if (typeof document !== 'undefined') {
+          const sc = document.createElement('canvas');
+          sc.width = 768; sc.height = 384;
+          const sg = sc.getContext('2d');
+          sg.fillStyle = '#5e2321'; sg.fillRect(0, 0, 768, 384);
+          sg.strokeStyle = '#d9b563'; sg.lineWidth = 8; sg.strokeRect(20, 20, 728, 344);
+          sg.fillStyle = '#f5d787'; sg.font = 'bold 124px "Microsoft YaHei", "SimHei", serif';
+          sg.textAlign = 'center'; sg.textBaseline = 'middle';
+          sg.fillText('南风广场', 384, 155);
+          sg.fillStyle = '#ead092'; sg.font = '38px "Microsoft YaHei", "SimHei", sans-serif';
+          sg.fillText('凤鸣河东 · 运城客厅', 384, 265);
+          const sTex = new THREE.CanvasTexture(sc);
+          sTex.colorSpace = THREE.SRGBColorSpace;
+          const sMat = new THREE.MeshStandardMaterial({ map: sTex, emissiveMap: sTex, emissive: 0xffffff, emissiveIntensity: 0.06, roughness: 0.35 });
+          sMat.userData.nightMaxI = 0.9;
+          const fPlane = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 2.55), sMat);
+          fPlane.position.set(0, 2.02, 0.44);
+          const bPlane = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 2.55), sMat);
+          bPlane.rotation.y = Math.PI;
+          bPlane.position.set(0, 2.02, -0.44);
+          steleGrp.add(fPlane, bPlane);
+        }
+        steleGrp.position.set(11.5, topY, 63.5);
+        steleGrp.rotation.y = -0.22;
+        apron.add(steleGrp);
+
+        // 北轴线 5 根礼仪旗杆（local z=-54，破开北侧横墙单调轮廓）
+        const fpPoleG = [], fpFlagG = [];
+        for (let i = -2; i <= 2; i++) {
+          const fx = i === 0 ? 0 : i * 6.5 + (i < 0 ? -5.5 : 5.5);
+          const fh = i === 0 ? 14.0 : 12.2;
+          addOB(fpPoleG, 0.72, 0.55, 0.72, fx, topY + 0.16, -54, 0);
+          const pg = new THREE.CylinderGeometry(0.06, 0.11, fh, 8);
+          pg.translate(fx, topY + fh * 0.5 + 0.15, -54);
+          fpPoleG.push(pg.index ? pg.toNonIndexed() : pg);
+          addOB(fpFlagG, 2.4, 1.55, 0.05, fx + 1.25, topY + fh - 0.85, -54, 0);
+        }
+        apron.add(
+          new THREE.Mesh(mergeGeometries(fpPoleG), new THREE.MeshStandardMaterial({ color: 0xc9cdd1, roughness: 0.28, metalness: 0.85 })),
+          new THREE.Mesh(mergeGeometries(fpFlagG), new THREE.MeshStandardMaterial({ color: 0xc4251c, roughness: 0.72, side: THREE.DoubleSide })),
+        );
+        fpPoleG.forEach((g) => g.dispose()); fpFlagG.forEach((g) => g.dispose());
+
+        // 16 perimeter night bollards at r=56.5m (warm lightpools, 0 dynamic lights)
         const postGeo = new THREE.CylinderGeometry(0.12, 0.15, 1.25, 8);
         const headGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.28, 8);
-        const cR = Math.cos(lm.rot || 0), sR = Math.sin(lm.rot || 0);
         for (let k = 0; k < 16; k++) {
           const a = (k / 16) * Math.PI * 2 + Math.PI / 16;
-          const lx = Math.sin(a) * 56.0;
-          const lz = Math.cos(a) * 56.0;
+          const lx = Math.sin(a) * 56.5;
+          const lz = Math.cos(a) * 56.5;
           const post = new THREE.Mesh(postGeo, postMat);
           post.position.set(lx, topY + 0.625, lz);
           post.castShadow = true;

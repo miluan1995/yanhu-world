@@ -35,6 +35,13 @@ export const OLD_TOWN_PED_NPC_ANCHORS = [
   { hub: 'bayi_market', x: -210.0, z: -1011.0, yaw: 3.0, walkRadius: 3.4, speed: 1.0, phase: 1.9, onPlatform: false, isOuter: true },
 ];
 
+export const NANFENG_PLAZA_NPC_ANCHORS = [
+  { hub: 'nanfeng_plaza', x: 548.0, z: -1410.0, yaw: 0.6, walkRadius: 4.0, speed: 0.98, phase: 0.3, onPlatform: false, isOuter: true },
+  { hub: 'nanfeng_plaza', x: 590.0, z: -1412.0, yaw: -1.1, walkRadius: 3.6, speed: 0.96, phase: 1.4, onPlatform: false, isOuter: true },
+  { hub: 'nanfeng_plaza', x: 544.0, z: -1452.0, yaw: 1.2, walkRadius: 3.8, speed: 0.95, phase: 2.3, onPlatform: false, isOuter: true },
+  { hub: 'nanfeng_plaza', x: 592.0, z: -1450.0, yaw: -0.5, walkRadius: 4.2, speed: 0.97, phase: 3.1, onPlatform: false, isOuter: true },
+];
+
 function ik2(a, c, l1, l2, pole) {
   const d = new THREE.Vector3().subVectors(c, a);
   let L = d.length();
@@ -332,6 +339,9 @@ export async function initMobilityNpc({
     }
     for (const oa of OLD_TOWN_PED_NPC_ANCHORS) {
       anchors.push({ ...oa, y: sampleY(oa.x, oa.z) });
+    }
+    for (const na of NANFENG_PLAZA_NPC_ANCHORS) {
+      anchors.push({ ...na, y: sampleY(na.x, na.z) });
     }
 
     const spawnAnchor = (a, idx) => {
