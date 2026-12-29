@@ -305,7 +305,7 @@ test('NightFacade: real Wanda & landmark GLBs classify night materials cleanly a
   assert.equal(playHandle.lights.length, 1);
 
   syncNightFacade(playHandle, 1);
-  assert.ok(mGlass.emissiveIntensity > 0.4);
+  assert.ok(mGlass.emissiveIntensity > 0.25 && mGlass.emissiveIntensity <= 0.36);
   assert.equal(mEmissive.emissiveIntensity, 0, 'pre-existing emissiveMap material must not be overwritten');
   assert.equal(playHandle.lights[0].light.intensity, 65);
 

@@ -586,6 +586,44 @@ export async function init(scene, { camera, base }) {
           }
         }
 
+        // 8 carved stone palace lanterns flanking the Shundi sacred avenue (神道)
+        const aveLanterns = new THREE.Group();
+        aveLanterns.name = 'shundi-avenue-lanterns';
+        const lanternChamberMat = new THREE.MeshStandardMaterial({
+          color: 0xffd99c,
+          emissive: new THREE.Color(0xffb347),
+          emissiveIntensity: 0,
+          roughness: 0.32,
+        });
+        heroNightMats.push({ mat: lanternChamberMat, maxI: 1.85 });
+        const stoneDarkMat = new THREE.MeshStandardMaterial({ color: 0x6f695f, roughness: 0.88 });
+        const lPlinthGeo = new THREE.BoxGeometry(0.92, 0.62, 0.92);
+        const lShaftGeo = new THREE.CylinderGeometry(0.18, 0.24, 1.55, 8);
+        const lCollarGeo = new THREE.CylinderGeometry(0.46, 0.30, 0.26, 8);
+        const lCoreGeo = new THREE.BoxGeometry(0.48, 0.56, 0.48);
+        const lRoofGeo = new THREE.ConeGeometry(0.68, 0.44, 4);
+        const lFinialGeo = new THREE.SphereGeometry(0.12, 8, 6);
+        for (const pz of [z0 + 96, z0 + 116, z0 + 136, z0 + 156]) {
+          for (const sd of [-1, 1]) {
+            const sx = sd * 6.8;
+            const px = x + sx;
+            const wy = y(pz);
+            const gL = new THREE.Group();
+            const pl = new THREE.Mesh(lPlinthGeo, sandMat); pl.position.set(px, wy + 0.21, pz);
+            const sh = new THREE.Mesh(lShaftGeo, sandMat); sh.position.set(px, wy + 1.28, pz);
+            const cl = new THREE.Mesh(lCollarGeo, stoneDarkMat); cl.position.set(px, wy + 2.18, pz);
+            const cr = new THREE.Mesh(lCoreGeo, lanternChamberMat); cr.position.set(px, wy + 2.58, pz);
+            const rf = new THREE.Mesh(lRoofGeo, stoneDarkMat); rf.position.set(px, wy + 3.08, pz); rf.rotation.y = Math.PI * 0.25;
+            const fn = new THREE.Mesh(lFinialGeo, sandMat); fn.position.set(px, wy + 3.36, pz);
+            pl.castShadow = sh.castShadow = rf.castShadow = true;
+            gL.add(pl, sh, cl, cr, rf, fn);
+            aveLanterns.add(gL);
+            addLampPool(px, wy + 0.56, pz, 0, { reach: 0, h: 6.0, k: 1.55, warm: true });
+          }
+        }
+        detail.add(aveLanterns);
+        syncSdlNight();
+
         addLampPool(x, y(z0 + 82), z0 + 82, 0, { reach: 0, h: 6.0, k: 1.5, warm: true });
         addLampPool(x, cy, z0 + 11, 0, { reach: 0, h: 4.5, k: 1.4, warm: true });
         addLampPool(x, yc + 1.0, zc - 4, 0, { reach: 0, h: 6.0, k: 1.5, warm: true });
