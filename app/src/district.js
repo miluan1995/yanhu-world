@@ -93,6 +93,7 @@ export async function init(scene, { camera, base }) {
       if (x < ix.x0 || x > ix.x0 + (nx - 1) * S || z < ix.z0 || z > ix.z0 + (nz - 1) * S) return null;
       return hAt(x, z);
     };
+    window.__yhTerrain?.notifyRegionReady?.('district:dem');
     const Hc = (i, j) => H[Math.min(Math.max(i, 0), nz - 1) * nx + Math.min(Math.max(j, 0), nx - 1)];
     const G = window.__slGround, P = window.__slPal, sc = [0, 0, 0], cc = new THREE.Color();
     // landmark chunks keep the full 60 m grid

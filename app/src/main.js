@@ -904,7 +904,7 @@ const ensureSaltlake = () => {
         import('./ring.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('ring', e));
         import('./ridge.js').then(m => m.init(scene, { base: BASE })).catch(e => console.warn('ridge', e));
         import('./xiezhou.js').then(m => m.init(scene, { camera, base: BASE, renderer })).catch(e => console.warn('xiezhou', e));
-        import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => console.warn('district', e));
+        _districtPromise = _districtPromise || import('./district.js').then(m => m.init(scene, { camera, base: BASE })).catch(e => { console.warn('district', e); return null; });
       }
       return slRoot;
     } catch (e) {
@@ -917,6 +917,8 @@ const ensureSaltlake = () => {
   return _slPromise;
 };
 if (typeof window !== 'undefined') window.__yhEnsureSaltlake = ensureSaltlake;
+let _districtPromise = null;
+const ensureDistrict = () => _districtPromise || (_districtPromise = import('./district.js').then((m) => m.init(scene, { camera, base: BASE })).catch((e) => { console.warn('district', e); return null; }));
 if (!_progressiveBoot) {
   await _initCityAndLandmarks();
 }
@@ -1371,9 +1373,18 @@ const SPOT_PLACES = [];
         xzP.then(() => terrainOracle.notifyRegionReady('xiezhou:ensure'));
       }
     }
-    if (sp.needSl || id === 'temple' || wz >= SALTLAKE_LAZY_Z) {
+    if (sp.needSl || id === 'temple' || wz >= SALTLAKE_LAZY_Z || wz < -6500) {
       ensureSaltlake().then(() => {
+        if (id === 'shundi' || id === 'northstation' || id === 'airport' || id === 'college' || wz < -6500) {
+          return ensureDistrict().then(() => {
+            terrainOracle.notifyRegionReady('district:' + id);
+            _forecourtPads?.syncHeights?.();
+            if (id === 'shundi') window.__yhEnsureShundi?.();
+          });
+        }
+      }).then(() => {
         if (id === 'shundi') window.__yhEnsureShundi?.();
+        _forecourtPads?.syncHeights?.();
         if (activeSpot && activeSpot.id === id) {
           const ny = groundAtW(activeSpot.wx, activeSpot.wz) + 0.1;
           pos.y = ny;
@@ -1390,6 +1401,7 @@ const SPOT_PLACES = [];
       window.__syncGlbKitHeights?.();
       window.__syncOuterFurniture?.();
       window.__syncCityAsm?.();
+      _forecourtPads?.syncHeights?.();
       window.__cityLandmarks?.tick?.(id);
       terrainOracle.notifyRegionReady('spot_settle:' + id);
     }, 1200);
