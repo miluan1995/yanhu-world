@@ -67,8 +67,31 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   const root = new THREE.Group();
   root.name = 'forecourt_pads';
   scene.add(root);
+  const padMat = (kind, color, roughness) => {
+    const wetKind = kind === 'asphalt' ? 'asphalt' : kind === 'granite' ? 'paving' : null;
+    if (MAP_FIX) return createUnifiedPadMaterial(kind, { color, roughness, wetKind });
+    const m = new THREE.MeshStandardMaterial({ color, roughness });
+    if (wetKind) m.userData.wetKind = wetKind;
+    return m;
+  };
 
   // 运城学院校区广场地坪托底
+  const parkNightMats = [];
+  const toWorldPad = (spec, lx, lz) => {
+    const r = spec.rot || 0, c = Math.cos(r), s = Math.sin(r);
+    return [spec.cx + lx * c + lz * s, spec.cz - lx * s + lz * c];
+  };
+  const pushBoxF = (arr, w, h, d, x, y, z, ry = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (ry) g.rotateY(ry);
+    g.translate(x, y, z);
+    arr.push(g.index ? g.toNonIndexed() : g);
+  };
+  const pushCylF = (arr, r0, r1, h, seg, x, y, z) => {
+    const g = new THREE.CylinderGeometry(r0, r1, h, seg);
+    g.translate(x, y, z);
+    arr.push(g.index ? g.toNonIndexed() : g);
+  };
   const collegePad = new THREE.Group();
   collegePad.name = 'college_campus_pad';
   const lawnMat = new THREE.MeshStandardMaterial({ color: MAP_FIX ? 0x687556 : 0x5c7550, roughness: 0.96 });
@@ -164,6 +187,124 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
     );
     if (cTrees) collegePad.add(cTrees);
   }
+  // 运城学院前广场精细化：中心喷泉与铜质浑天球、校训石碑、三根礼仪旗杆、12 盏双球校园灯与 10 张座椅
+  const collegeDetail = new THREE.Group();
+  collegeDetail.name = 'college_detail';
+  const colLampGlow = new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffd082, emissiveIntensity: 0.08, roughness: 0.28 });
+  const colFntGlow = new THREE.MeshStandardMaterial({ color: 0xbde8ff, emissive: 0x7fd4ff, emissiveIntensity: 0.06, roughness: 0.28 });
+  parkNightMats.push({ mat: colLampGlow, maxI: 1.9, baseI: 0.08 }, { mat: colFntGlow, maxI: 1.5, baseI: 0.06 });
+  const colDarkG = padMat('granite', 0x6f6c66, 0.86);
+  const colSteel = new THREE.MeshStandardMaterial({ color: 0xc2c8ce, roughness: 0.30, metalness: 0.82 });
+  const colBronze = new THREE.MeshStandardMaterial({ color: 0x9b7a3d, roughness: 0.32, metalness: 0.78 });
+  const colWood = new THREE.MeshStandardMaterial({ color: 0x8d5e37, roughness: 0.74 });
+  const colIron = new THREE.MeshStandardMaterial({ color: 0x2c3035, roughness: 0.45, metalness: 0.68 });
+  // 中心圆形水景喷泉（local 0, +8.5，避开出生点 local 0,+27 与教学楼 -17.7）
+  const fntZ = 8.5;
+  const fntBasin = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 7.9, 0.52, 40), colDarkG);
+  fntBasin.position.set(0, 0.20, fntZ);
+  fntBasin.receiveShadow = true;
+  const fntWater = new THREE.Mesh(new THREE.CylinderGeometry(7.0, 7.0, 0.10, 40), new THREE.MeshStandardMaterial({ color: 0x1e607a, roughness: 0.14, metalness: 0.22 }));
+  fntWater.position.set(0, 0.43, fntZ);
+  const fntRingGlow = new THREE.Mesh(new THREE.RingGeometry(5.8, 6.2, 40), colFntGlow);
+  fntRingGlow.rotation.x = -Math.PI * 0.5;
+  fntRingGlow.position.set(0, 0.49, fntZ);
+  const fntPed = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 1.4, 12), colDarkG);
+  fntPed.position.set(0, 1.0, fntZ);
+  const armGrp = new THREE.Group();
+  armGrp.position.set(0, 2.85, fntZ);
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.92, 16, 12), colBronze);
+  const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.06, 8, 28), colBronze);
+  r1.rotation.x = 0.55;
+  const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.06, 8, 28), colBronze);
+  r2.rotation.y = 1.05;
+  armGrp.add(globe, r1, r2);
+  collegeDetail.add(fntBasin, fntWater, fntRingGlow, fntPed, armGrp);
+  // 4 组围泉花坛 + 10 张座椅
+  const colSoilG = [], colFlwR = [], colFlwY = [], colBnIron = [], colBnWood = [];
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI * 0.5 + Math.PI * 0.25;
+    const fx = Math.sin(a) * 11.4, fz = fntZ + Math.cos(a) * 11.4;
+    pushBoxF(colSoilG, 4.6, 0.40, 2.2, fx, 0.16, fz, a);
+    for (let j = -1; j <= 1; j++) {
+      const sg = new THREE.SphereGeometry(0.55, 7, 5);
+      sg.scale(1.1, 0.65, 1.0);
+      sg.translate(fx + Math.cos(a) * j * 1.25, 0.48, fz - Math.sin(a) * j * 1.25);
+      ((j + k) % 2 === 0 ? colFlwR : colFlwY).push(sg.index ? sg.toNonIndexed() : sg);
+    }
+  }
+  for (const [bx, bz, ry] of [
+    [-9.5, 19, Math.PI * 0.5], [9.5, 19, -Math.PI * 0.5], [-9.5, 31, Math.PI * 0.5], [9.5, 31, -Math.PI * 0.5],
+    [-16, 8.5, Math.PI * 0.5], [16, 8.5, -Math.PI * 0.5], [-16, -2, 0], [16, -2, 0], [-22, 16, 0], [22, 16, 0],
+  ]) {
+    const c = Math.cos(ry), s = Math.sin(ry);
+    pushBoxF(colBnIron, 0.08, 0.44, 0.5, bx - 0.78 * c, 0.22, bz + 0.78 * s, ry);
+    pushBoxF(colBnIron, 0.08, 0.44, 0.5, bx + 0.78 * c, 0.22, bz - 0.78 * s, ry);
+    pushBoxF(colBnWood, 1.85, 0.07, 0.48, bx, 0.46, bz, ry);
+    pushBoxF(colBnWood, 1.85, 0.34, 0.07, bx - 0.24 * s, 0.72, bz - 0.24 * c, ry);
+  }
+  // 校训景石碑「运城学院 · 立德树人 博学笃行」（local x=-14.5, z=+26）
+  const colStele = new THREE.Group();
+  colStele.position.set(-14.5, 0, 26);
+  colStele.rotation.y = 0.24;
+  const stBase = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.46, 1.6), colDarkG);
+  stBase.position.set(0, 0.22, 0);
+  const stBody = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.35, 0.72), new THREE.MeshStandardMaterial({ color: 0x6c2b29, roughness: 0.38, metalness: 0.12 }));
+  stBody.position.set(0, 1.60, 0);
+  colStele.add(stBase, stBody);
+  if (typeof document !== 'undefined') {
+    const cv = document.createElement('canvas'); cv.width = 768; cv.height = 384;
+    const g2 = cv.getContext('2d');
+    g2.fillStyle = '#5c2322'; g2.fillRect(0, 0, 768, 384);
+    g2.strokeStyle = '#d9b563'; g2.lineWidth = 8; g2.strokeRect(18, 18, 732, 348);
+    g2.fillStyle = '#f5d787'; g2.font = 'bold 88px "Microsoft YaHei", "SimHei", serif';
+    g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    g2.fillText('运城学院', 384, 140);
+    g2.fillStyle = '#efd9a0'; g2.font = 'bold 42px "Microsoft YaHei", "SimHei", serif';
+    g2.fillText('立德树人 · 博学笃行', 384, 255);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    const tm = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.06, roughness: 0.38 });
+    parkNightMats.push({ mat: tm, maxI: 0.85, baseI: 0.06 });
+    const fp = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 2.2), tm);
+    fp.position.set(0, 1.60, 0.38);
+    colStele.add(fp);
+  }
+  collegeDetail.add(colStele);
+  // 3 根校园礼仪旗杆 + 12 盏双球校园灯
+  const cPoleG = [], cFlagG = [], cLanPoleG = [], cLanGlowG = [];
+  for (let i = -1; i <= 1; i++) {
+    const fx = 16 + i * 3.8, fh = i === 0 ? 12.6 : 10.8;
+    pushBoxF(cPoleG, 0.6, 0.45, 0.6, fx, 0.22, -2.5);
+    pushCylF(cPoleG, 0.055, 0.095, fh, 8, fx, fh * 0.5 + 0.35, -2.5);
+    pushBoxF(cFlagG, 2.1, 1.35, 0.05, fx + 1.1, fh - 0.5, -2.5);
+  }
+  const colLampPts = [
+    [-9.5, 42], [9.5, 42], [-9.5, 28], [9.5, 28], [-9.5, 16], [9.5, 16],
+    [-19, 8.5], [19, 8.5], [-19, -6], [19, -6], [-28, 16], [28, 16],
+  ];
+  for (const [lx, lz] of colLampPts) {
+    pushCylF(cLanPoleG, 0.09, 0.14, 5.2, 8, lx, 2.6, lz);
+    pushBoxF(cLanPoleG, 1.1, 0.09, 0.09, lx, 5.1, lz);
+    for (const dx of [-0.5, 0.5]) {
+      const gg = new THREE.SphereGeometry(0.22, 8, 6);
+      gg.translate(lx + dx, 5.34, lz);
+      cLanGlowG.push(gg.index ? gg.toNonIndexed() : gg);
+    }
+    const [wx, wz] = toWorldPad(collegePadSpec, lx, lz);
+    addLampPool(wx, collegePadY, wz, 0, { reach: 0, h: 6.5, k: 1.5, warm: true });
+  }
+  collegeDetail.add(
+    new THREE.Mesh(mergeGeometries(colSoilG), colDarkG),
+    new THREE.Mesh(mergeGeometries(colFlwR), new THREE.MeshStandardMaterial({ color: 0xc23e4b, roughness: 0.85 })),
+    new THREE.Mesh(mergeGeometries(colFlwY), new THREE.MeshStandardMaterial({ color: 0xdca030, roughness: 0.85 })),
+    new THREE.Mesh(mergeGeometries(colBnIron), colIron),
+    new THREE.Mesh(mergeGeometries(colBnWood), colWood),
+    new THREE.Mesh(mergeGeometries(cPoleG), colSteel),
+    new THREE.Mesh(mergeGeometries(cFlagG), new THREE.MeshStandardMaterial({ color: 0xc4251c, roughness: 0.72, side: THREE.DoubleSide })),
+    new THREE.Mesh(mergeGeometries(cLanPoleG), colIron),
+    new THREE.Mesh(mergeGeometries(cLanGlowG), colLampGlow),
+  );
+  [colSoilG, colFlwR, colFlwY, colBnIron, colBnWood, cPoleG, cFlagG, cLanPoleG, cLanGlowG].forEach((a) => a.forEach((g) => g.dispose()));
+  collegePad.add(collegeDetail);
   const syncCollegePad = () => {
     collegePadY = computeCollegePadY();
     collegePad.position.set(collegePadSpec.cx, collegePadY, collegePadSpec.cz);
@@ -172,13 +313,6 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   root.add(collegePad);
 
   // 运城市中心医院干爽花岗岩前广场地坪
-  const padMat = (kind, color, roughness) => {
-    const wetKind = kind === 'asphalt' ? 'asphalt' : kind === 'granite' ? 'paving' : null;
-    if (MAP_FIX) return createUnifiedPadMaterial(kind, { color, roughness, wetKind });
-    const m = new THREE.MeshStandardMaterial({ color, roughness });
-    if (wetKind) m.userData.wetKind = wetKind;
-    return m;
-  };
   const hospitalPad = new THREE.Group();
   hospitalPad.name = 'hospital_forecourt_pad';
   const hospBase = new THREE.Mesh(
@@ -209,6 +343,78 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
     const hTrees = createClusteredTreeGroup(hospTreePts, { name: 'hospital_trees', seed: 419, noAO: false, receiveShadow: true });
     if (hTrees) hospitalPad.add(hTrees);
   }
+  // 运城市中心医院前广场：落客车道、白色斑马线、双发光导视牌、4 组花坛、6 张座椅与 8 盏庭院灯
+  const hospitalDetail = new THREE.Group();
+  hospitalDetail.name = 'hospital_detail';
+  const hpAsph = padMat('asphalt', 0x4b4e54, 0.90);
+  const hpWhite = new THREE.MeshStandardMaterial({ color: 0xf1f0ea, roughness: 0.74, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const hpYellow = new THREE.MeshStandardMaterial({ color: 0xe3b133, roughness: 0.76, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const hpDrive = new THREE.Mesh(new THREE.BoxGeometry(58, 0.09, 6.8), hpAsph);
+  hpDrive.position.set(0, 0.015, 7.6);
+  hpDrive.receiveShadow = true;
+  hospitalDetail.add(hpDrive);
+  const hpMkG = [], hpYlG = [];
+  for (let x = -4.2; x <= 4.2; x += 1.2) pushBoxF(hpMkG, 0.56, 0.04, 5.2, x, 0.055, 7.6);
+  for (const dz of [4.35, 10.85]) pushBoxF(hpYlG, 56, 0.04, 0.16, 0, 0.055, dz);
+  // 4 组花岗岩花坛 + 6 张座椅
+  const hpCurb = [], hpFlwR = [], hpFlwY = [], hpBnI = [], hpBnW = [];
+  for (const [fx, fz] of [[-18, 17], [18, 17], [-25, 22], [25, 22]]) {
+    pushBoxF(hpCurb, 5.4, 0.44, 2.8, fx, 0.22, fz);
+    for (let j = -1; j <= 1; j++) {
+      const sg = new THREE.SphereGeometry(0.58, 7, 5);
+      sg.scale(1.15, 0.68, 1.0);
+      sg.translate(fx + j * 1.4, 0.54, fz);
+      ((j + (fx > 0 ? 1 : 0)) % 2 === 0 ? hpFlwR : hpFlwY).push(sg.index ? sg.toNonIndexed() : sg);
+    }
+  }
+  for (const [bx, bz] of [[-12, 21], [12, 21], [-18, 23], [18, 23], [-24, 15], [24, 15]]) {
+    pushBoxF(hpBnI, 0.08, 0.44, 0.5, bx - 0.78, 0.22, bz);
+    pushBoxF(hpBnI, 0.08, 0.44, 0.5, bx + 0.78, 0.22, bz);
+    pushBoxF(hpBnW, 1.85, 0.07, 0.48, bx, 0.46, bz);
+    pushBoxF(hpBnW, 1.85, 0.34, 0.07, bx, 0.72, bz - 0.24);
+  }
+  // 双侧发光医疗导视牌（急诊 / 门诊大厅）
+  if (typeof document !== 'undefined') {
+    for (const [sx, txt, col] of [[-8.6, '门诊大厅', '#1b5fa8'], [8.6, '急诊通道', '#b82e2e']]) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.1, 0.28), colIron);
+      frame.position.set(sx, 1.55, 13.4);
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 384;
+      const g2 = cv.getContext('2d');
+      g2.fillStyle = col; g2.fillRect(0, 0, 256, 384);
+      g2.fillStyle = '#ffffff'; g2.fillRect(108, 42, 40, 120); g2.fillRect(68, 82, 120, 40);
+      g2.font = 'bold 46px "Microsoft YaHei", sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+      g2.fillText(txt, 128, 260);
+      g2.font = '24px "Microsoft YaHei", sans-serif'; g2.fillText('↑ 前方直行', 128, 326);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      const tm = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.12, roughness: 0.32 });
+      parkNightMats.push({ mat: tm, maxI: 1.2, baseI: 0.12 });
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.86), tm);
+      face.position.set(sx, 1.55, 13.55);
+      hospitalDetail.add(frame, face);
+    }
+  }
+  // 8 盏医院庭院灯（严格按 HOSP_ROT 旋转世界坐标落位暖色光池）
+  const hpLampP = [], hpLampG = [];
+  for (const [lx, lz] of [[-7.2, 2], [7.2, 2], [-7.2, 22], [7.2, 22], [-22, 12.5], [22, 12.5], [-29, 2], [29, 2]]) {
+    pushCylF(hpLampP, 0.08, 0.11, 3.8, 8, lx, 1.9, lz);
+    pushCylF(hpLampG, 0.16, 0.16, 0.44, 8, lx, 3.92, lz);
+    pushBoxF(hpLampP, 0.42, 0.08, 0.42, lx, 4.18, lz);
+    const [wx, wz] = toWorldPad(hospitalPadSpec, lx, lz);
+    addLampPool(wx, hospitalPadY, wz, HOSP_ROT, { reach: 0, h: 5.8, k: 1.5, warm: true });
+  }
+  hospitalDetail.add(
+    new THREE.Mesh(mergeGeometries(hpMkG), hpWhite),
+    new THREE.Mesh(mergeGeometries(hpYlG), hpYellow),
+    new THREE.Mesh(mergeGeometries(hpCurb), colDarkG),
+    new THREE.Mesh(mergeGeometries(hpFlwR), new THREE.MeshStandardMaterial({ color: 0xb93c46, roughness: 0.85 })),
+    new THREE.Mesh(mergeGeometries(hpFlwY), new THREE.MeshStandardMaterial({ color: 0xd49a34, roughness: 0.85 })),
+    new THREE.Mesh(mergeGeometries(hpBnI), colIron),
+    new THREE.Mesh(mergeGeometries(hpBnW), colWood),
+    new THREE.Mesh(mergeGeometries(hpLampP), colSteel),
+    new THREE.Mesh(mergeGeometries(hpLampG), colLampGlow),
+  );
+  [hpMkG, hpYlG, hpCurb, hpFlwR, hpFlwY, hpBnI, hpBnW, hpLampP, hpLampG].forEach((a) => a.forEach((g) => g.dispose()));
+  hospitalPad.add(hospitalDetail);
   hospitalPad.rotation.y = HOSP_ROT;
   const syncHospitalPad = () => {
     hospitalPadY = computeHospitalPadY();
@@ -218,7 +424,6 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   root.add(hospitalPad);
 
   // 运城人民公园中式古典景观（门楼牌匾、中心圆广场、荷花池石桥、双廊架、四角花坛、16盏庭院灯、长椅与多环乔木）
-  const parkNightMats = [];
   const peoplesparkPad = new THREE.Group();
   peoplesparkPad.name = 'peoplespark_plaza_pad';
   // 贴合周边建筑退界（西止 -50 避开 B06467，南止 +46 避开南侧建筑，北/东向外延展覆盖原灰地）
@@ -605,6 +810,69 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   busPlatform.position.set(0, 0.02, -22);
   busPlatform.receiveShadow = true;
   busterminalPad.add(busBase, busApron, busPlatform);
+  // 运城中心汽车站前广场：6 条客运发车位标线、斑马线、双玻璃钢候车连廊、排队护栏石球与 8 盏高灯
+  const busDetail = new THREE.Group();
+  busDetail.name = 'busterminal_detail';
+  const bsWhite = [], bsYellow = [], bsSteelG = [], bsGlassG = [], bsWoodG = [], bsGlowG = [], bsCurbG = [], bsFlwG = [];
+  // 6 处城际大巴发车泊位（左右各 3，中轴 x in [-8, +8] 保持通畅）
+  for (const bx of [-34, -24, -14, 14, 24, 34]) {
+    pushBoxF(bsWhite, 0.18, 0.04, 16.0, bx - 3.6, 0.04, 15.0);
+    pushBoxF(bsWhite, 0.18, 0.04, 16.0, bx + 3.6, 0.04, 15.0);
+    pushBoxF(bsYellow, 6.2, 0.04, 0.28, bx, 0.04, 7.2);
+    pushBoxF(bsYellow, 6.2, 0.04, 0.28, bx, 0.04, 22.8);
+  }
+  // 站前人行斑马线
+  for (let x = -6.0; x <= 6.0; x += 1.5) pushBoxF(bsWhite, 0.68, 0.04, 4.6, x, 0.045, 0.5);
+  // 站台边缘安全护栏 + 阻车石球 + 4 组花坛
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const rx = side * (6.2 + i * 5.2);
+      pushCylF(bsSteelG, 0.06, 0.06, 1.05, 6, rx, 0.6, -5.2);
+      if (i < 5) pushBoxF(bsSteelG, 5.2, 0.08, 0.08, rx + side * 2.6, 1.05, -5.2);
+    }
+    for (const sx of [5.8, 12.0]) {
+      const sp = new THREE.SphereGeometry(0.32, 8, 6);
+      sp.translate(side * sx, 0.36, -4.4);
+      bsCurbG.push(sp.index ? sp.toNonIndexed() : sp);
+    }
+    for (const fx of [10.5, 31.5]) {
+      pushBoxF(bsCurbG, 4.2, 0.45, 2.2, side * fx, 0.30, -8.5);
+      for (let j = -1; j <= 1; j++) {
+        const fg = new THREE.SphereGeometry(0.55, 7, 5);
+        fg.scale(1.15, 0.65, 1.0);
+        fg.translate(side * fx + j * 1.15, 0.64, -8.5);
+        bsFlwG.push(fg.index ? fg.toNonIndexed() : fg);
+      }
+    }
+  }
+  // 2 座现代玻璃钢候车连廊（local x=±20, z=-9.5）
+  for (const sx of [-20, 20]) {
+    for (const dx of [-4.2, 0, 4.2]) pushCylF(bsSteelG, 0.12, 0.14, 3.2, 8, sx + dx, 1.65, -9.8);
+    pushBoxF(bsSteelG, 10.2, 0.22, 3.6, sx, 3.30, -9.2);
+    pushBoxF(bsGlassG, 9.6, 0.08, 3.2, sx, 3.44, -9.2);
+    pushBoxF(bsGlowG, 8.8, 0.08, 0.32, sx, 3.16, -9.2);
+    pushBoxF(bsWoodG, 6.8, 0.08, 0.56, sx, 0.54, -9.8);
+  }
+  // 8 盏双臂站前广场高灯（严格按 busterminalPadSpec.rot 旋转世界坐标）
+  for (const [lx, lz] of [[-10, 4], [10, 4], [-28, 4], [28, 4], [-10, 26], [10, 26], [-28, 26], [28, 26]]) {
+    pushCylF(bsSteelG, 0.10, 0.16, 7.2, 8, lx, 3.6, lz);
+    pushBoxF(bsSteelG, 2.2, 0.10, 0.10, lx, 7.05, lz);
+    for (const dx of [-0.95, 0.95]) pushBoxF(bsGlowG, 0.58, 0.16, 0.36, lx + dx, 6.95, lz);
+    const [wx, wz] = toWorldPad(busterminalPadSpec, lx, lz);
+    addLampPool(wx, busterminalPadY, wz, busterminalPadSpec.rot || 0, { reach: 0, h: 8.5, k: 1.7, warm: true });
+  }
+  busDetail.add(
+    new THREE.Mesh(mergeGeometries(bsWhite), hpWhite),
+    new THREE.Mesh(mergeGeometries(bsYellow), hpYellow),
+    new THREE.Mesh(mergeGeometries(bsSteelG), colIron),
+    new THREE.Mesh(mergeGeometries(bsGlassG), new THREE.MeshStandardMaterial({ color: 0x6ea0c4, transparent: true, opacity: 0.45, roughness: 0.18, metalness: 0.3 })),
+    new THREE.Mesh(mergeGeometries(bsWoodG), colWood),
+    new THREE.Mesh(mergeGeometries(bsGlowG), colLampGlow),
+    new THREE.Mesh(mergeGeometries(bsCurbG), colDarkG),
+    new THREE.Mesh(mergeGeometries(bsFlwG), new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.88 })),
+  );
+  [bsWhite, bsYellow, bsSteelG, bsGlassG, bsWoodG, bsGlowG, bsCurbG, bsFlwG].forEach((a) => a.forEach((g) => g.dispose()));
+  busterminalPad.add(busDetail);
   busterminalPad.rotation.y = busterminalPadSpec.rot || 0;
   const syncBusterminalPad = () => {
     busterminalPadY = computeBusterminalPadY();
