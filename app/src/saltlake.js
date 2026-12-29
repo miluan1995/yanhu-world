@@ -2181,6 +2181,44 @@ async function build(scene, ctx) {
         signsGrp.add(sg);
       }
       root.add(signsGrp);
+
+      // 4 brass scenic viewing telescopes along the lakeside rail facing Zhongtiao Mountain
+      const telStandG = [], telTubeG = [];
+      for (const a of [0.65, 1.35, 1.85, 2.45]) {
+        const [bx, bz] = at2(a, 0.90);
+        const outX = tx_ * Math.cos(a) + wx * Math.sin(a);
+        const outZ = tz_ * Math.cos(a) + wz * Math.sin(a);
+        const yaw = Math.atan2(outX, outZ);
+        const base = new THREE.CylinderGeometry(0.18, 0.24, 0.14, 10);
+        base.translate(bx, y0 + 0.07, bz);
+        telStandG.push(base.index ? base.toNonIndexed() : base);
+        const pole = new THREE.CylinderGeometry(0.055, 0.075, 1.28, 8);
+        pole.translate(bx, y0 + 0.72, bz);
+        telStandG.push(pole.index ? pole.toNonIndexed() : pole);
+        const yoke = new THREE.BoxGeometry(0.24, 0.16, 0.10);
+        yoke.rotateY(yaw);
+        yoke.translate(bx, y0 + 1.38, bz);
+        telStandG.push(yoke.index ? yoke.toNonIndexed() : yoke);
+        const tube = new THREE.CylinderGeometry(0.058, 0.088, 0.56, 10);
+        tube.rotateX(Math.PI * 0.46);
+        tube.rotateY(yaw);
+        tube.translate(bx + outX * 0.08, y0 + 1.48, bz + outZ * 0.08);
+        telTubeG.push(tube.index ? tube.toNonIndexed() : tube);
+        const hood = new THREE.CylinderGeometry(0.072, 0.072, 0.08, 10);
+        hood.rotateX(Math.PI * 0.46);
+        hood.rotateY(yaw);
+        hood.translate(bx + outX * 0.36, y0 + 1.50, bz + outZ * 0.36);
+        telTubeG.push(hood.index ? hood.toNonIndexed() : hood);
+      }
+      const telGrp = new THREE.Group();
+      telGrp.name = 'sl-plat-telescopes';
+      telGrp.add(
+        new THREE.Mesh(mergeGeometries(telStandG), postMat),
+        new THREE.Mesh(mergeGeometries(telTubeG), new THREE.MeshStandardMaterial({ color: 0xb8964e, roughness: 0.32, metalness: 0.82 })),
+      );
+      telStandG.forEach((g) => g.dispose()); telTubeG.forEach((g) => g.dispose());
+      telGrp.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      root.add(telGrp);
     }
   }
 
@@ -2278,6 +2316,164 @@ async function build(scene, ctx) {
     }
     const trackMat = new THREE.MeshStandardMaterial({ color: SLV1 ? 0x4f6840 : 0x2f7a46, roughness: SLV1 ? 0.95 : 0.8 }); trackMat.userData.veg = 'dyke';   // green strip seen in the target stills
     const add = (geos, mat) => { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; root.add(m); };
+    if (MAP_FIX && D.sec && Q.get('dsec') !== '0' && D.p?.length >= 2) {
+      // Sample polyline along D.p with exact ribbon() lateral convention: n = (tz, -tx)
+      const segLen = [];
+      let totalL = 0;
+      for (let i = 1; i < D.p.length; i++) {
+        const L = Math.hypot(D.p[i][0] - D.p[i - 1][0], D.p[i][1] - D.p[i - 1][1]);
+        segLen.push([totalL, L, D.p[i - 1], D.p[i]]);
+        totalL += L;
+      }
+      const sampleDyke = (s) => {
+        for (const [s0, L, a, b] of segLen) {
+          if (s <= s0 + L || s >= totalL) {
+            const u = Math.max(0, Math.min(L, s - s0));
+            const tx_ = (b[0] - a[0]) / (L || 1), tz_ = (b[1] - a[1]) / (L || 1);
+            return { x: a[0] + tx_ * u, z: a[1] + tz_ * u, tx: tx_, tz: tz_, nx: tz_, nz: -tx_, yaw: Math.atan2(tx_, tz_) };
+          }
+        }
+        const [s0, L, a, b] = segLen[segLen.length - 1];
+        const tx_ = (b[0] - a[0]) / (L || 1), tz_ = (b[1] - a[1]) / (L || 1);
+        return { x: b[0], z: b[1], tx: tx_, tz: tz_, nx: tz_, nz: -tx_, yaw: Math.atan2(tx_, tz_) };
+      };
+      const pushBoxDyke = (arr, st, nOff, w, h, d, dy) => {
+        const g = new THREE.BoxGeometry(w, h, d);
+        g.rotateY(st.yaw);
+        g.translate(st.x + st.nx * nOff, y + dy, st.z + st.nz * nOff);
+        arr.push(g.index ? g.toNonIndexed() : g);
+      };
+      const archDist = (wx, wz) => Math.hypot(wx - feats.arch.x, wz - feats.arch.z);
+
+      // 1) 花岗岩彩虹门入口观景坪（位于 SPOTS.rainbow 2024.6,2514.7 脚下，告别踩草皮出生）
+      const entryGrp = new THREE.Group();
+      entryGrp.name = 'sl-rainbow-entry-plaza';
+      const epGranite = new THREE.MeshStandardMaterial({ color: 0xc8c2b6, roughness: 0.86, metalness: 0.03, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      const epDark = new THREE.MeshStandardMaterial({ color: 0x6f6c66, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      epGranite.userData.wetKind = 'paving';
+      epDark.userData.wetKind = 'paving';
+      const ep0 = sampleDyke(0);
+      const epSlab = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.24, 24.0), epGranite);
+      epSlab.position.set(ep0.x + ep0.nx * 10.0 + ep0.tx * 2.0, y + 0.02, ep0.z + ep0.nz * 10.0 + ep0.tz * 2.0);
+      epSlab.rotation.y = ep0.yaw;
+      epSlab.receiveShadow = true;
+      entryGrp.add(epSlab);
+      const epCurbG = [], epFlwR = [], epFlwY = [];
+      for (const sSide of [5.55, 14.45]) {
+        const g = new THREE.BoxGeometry(0.32, 0.28, 24.0);
+        g.rotateY(ep0.yaw);
+        g.translate(ep0.x + ep0.nx * sSide + ep0.tx * 2.0, y + 0.06, ep0.z + ep0.nz * sSide + ep0.tz * 2.0);
+        epCurbG.push(g.index ? g.toNonIndexed() : g);
+        for (let k = -2; k <= 2; k++) {
+          const sx = ep0.x + ep0.nx * (sSide + (sSide < 10 ? 1.1 : -1.1)) + ep0.tx * (2.0 + k * 2.2);
+          const sz = ep0.z + ep0.nz * (sSide + (sSide < 10 ? 1.1 : -1.1)) + ep0.tz * (2.0 + k * 2.2);
+          const fb = new THREE.SphereGeometry(0.46, 6, 5);
+          fb.scale(1.15, 0.55, 1.0);
+          fb.translate(sx, y + 0.28, sz);
+          ((k + (sSide < 10 ? 0 : 1)) % 2 === 0 ? epFlwR : epFlwY).push(fb.index ? fb.toNonIndexed() : fb);
+        }
+      }
+      entryGrp.add(
+        new THREE.Mesh(mergeGeometries(epCurbG), epDark),
+        new THREE.Mesh(mergeGeometries(epFlwR), new THREE.MeshStandardMaterial({ color: 0xd14660, roughness: 0.85 })),
+        new THREE.Mesh(mergeGeometries(epFlwY), new THREE.MeshStandardMaterial({ color: 0xe3a830, roughness: 0.85 })),
+      );
+      [epCurbG, epFlwR, epFlwY].forEach((a) => a.forEach((g) => g.dispose()));
+      root.add(entryGrp);
+
+      // 2) 七彩路清晰白色实线/虚线标线 + 中央隔离带花岗岩缘石
+      const maxS = Math.min(totalL - 10, 1100);
+      const mkG = [], curbG = [];
+      for (let s = 4; s < maxS; s += 16) {
+        const len = Math.min(16, maxS - s);
+        const st = sampleDyke(s + len * 0.5);
+        for (const nEdge of [-7.75, 5.25, 14.75, 24.25]) {
+          pushBoxDyke(mkG, st, nEdge, 0.16, 0.03, len, 0.035);
+        }
+        for (const nCurb of [5.55, 14.45]) {
+          pushBoxDyke(curbG, st, nCurb, 0.26, 0.20, len, 0.10);
+        }
+      }
+      for (let s = 6; s < maxS; s += 15) {
+        const st = sampleDyke(s + 3);
+        pushBoxDyke(mkG, st, -1.25, 0.15, 0.03, 6.0, 0.035);
+        pushBoxDyke(mkG, st, 19.50, 0.15, 0.03, 6.0, 0.035);
+      }
+      const mkMat = new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.72, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const mkGrp = new THREE.Group();
+      mkGrp.name = 'sl-dykeroad-markings';
+      mkGrp.add(
+        new THREE.Mesh(mergeGeometries(mkG), mkMat),
+        new THREE.Mesh(mergeGeometries(curbG), epDark),
+      );
+      mkG.forEach((g) => g.dispose()); curbG.forEach((g) => g.dispose());
+      root.add(mkGrp);
+
+      // 3) 七彩花带 + 24 根双臂仿古宫灯（addLampPool 零动态光源） + 临湖观景护栏
+      const flwBuckets = [[], [], [], []];
+      const poleG = [], lanG = [], railG = [];
+      for (let s = 22; s < maxS; s += 18) {
+        const st = sampleDyke(s);
+        if (archDist(st.x + st.nx * 10.0, st.z + st.nz * 10.0) < 10) continue;
+        for (let k = -2; k <= 2; k++) {
+          const fl = new THREE.SphereGeometry(0.62 + (Math.abs(k) % 2) * 0.16, 6, 5);
+          fl.scale(1.4, 0.52, 1.8);
+          fl.translate(st.x + st.nx * (10.0 + k * 0.9) + st.tx * (k * 0.5), y + 0.24, st.z + st.nz * (10.0 + k * 0.9) + st.tz * (k * 0.5));
+          flwBuckets[(Math.floor(s / 18) + k + 4) % 4].push(fl.index ? fl.toNonIndexed() : fl);
+        }
+      }
+      let lampCount = 0;
+      for (let s = 38; s < maxS && lampCount < 24; s += 44) {
+        const st = sampleDyke(s);
+        if (archDist(st.x + st.nx * 10.0, st.z + st.nz * 10.0) < 12) continue;
+        const lx = st.x + st.nx * 10.0, lz = st.z + st.nz * 10.0;
+        const mast = new THREE.CylinderGeometry(0.11, 0.16, 7.0, 8);
+        mast.translate(lx, y + 3.55, lz);
+        poleG.push(mast.index ? mast.toNonIndexed() : mast);
+        pushBoxDyke(poleG, st, 10.0, 3.2, 0.12, 0.12, 6.75);
+        for (const dn of [-1.45, 1.45]) {
+          const gx = st.x + st.nx * (10.0 + dn), gz = st.z + st.nz * (10.0 + dn);
+          const lg = new THREE.CylinderGeometry(0.20, 0.18, 0.56, 8);
+          lg.translate(gx, y + 6.38, gz);
+          lanG.push(lg.index ? lg.toNonIndexed() : lg);
+          pushBoxDyke(poleG, st, 10.0 + dn, 0.54, 0.08, 0.54, 6.68);
+        }
+        addLampPool(lx, y + 0.05, lz, st.yaw, { reach: 0, h: 9.0, k: 1.75, warm: true });
+        lampCount++;
+      }
+      for (let s = 6; s < maxS; s += 6) {
+        const st = sampleDyke(s + 3);
+        for (const nR of [-15.8, 28.0]) {
+          if (archDist(st.x + st.nx * nR, st.z + st.nz * nR) < 8) continue;
+          pushBoxDyke(railG, st, nR, 0.08, 0.92, 0.08, 0.48);
+          pushBoxDyke(railG, st, nR, 0.06, 0.06, 6.0, 0.88);
+          pushBoxDyke(railG, st, nR, 0.05, 0.05, 6.0, 0.48);
+        }
+      }
+      const dykeLanMat = new THREE.MeshStandardMaterial({ color: 0xffe4ad, emissive: 0xffc668, emissiveIntensity: 0.12, roughness: 0.35 });
+      if (SL_NIGHT) platformNightMats.push({ mat: dykeLanMat, maxI: 1.95 });
+      const scenicGrp = new THREE.Group();
+      scenicGrp.name = 'sl-dykeroad-scenic';
+      const flwColors = [0xd14660, 0xe3a830, 0x8f5cb8, 0xb82f3c];
+      flwBuckets.forEach((b, i) => {
+        if (!b.length) return;
+        scenicGrp.add(new THREE.Mesh(mergeGeometries(b), new THREE.MeshStandardMaterial({ color: flwColors[i], roughness: 0.86 })));
+        b.forEach((g) => g.dispose());
+      });
+      if (poleG.length) {
+        scenicGrp.add(new THREE.Mesh(mergeGeometries(poleG), new THREE.MeshStandardMaterial({ color: 0x2f3134, roughness: 0.48, metalness: 0.62 })));
+        poleG.forEach((g) => g.dispose());
+      }
+      if (lanG.length) {
+        scenicGrp.add(new THREE.Mesh(mergeGeometries(lanG), dykeLanMat));
+        lanG.forEach((g) => g.dispose());
+      }
+      if (railG.length) {
+        scenicGrp.add(new THREE.Mesh(mergeGeometries(railG), new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: 0.52, metalness: 0.55 })));
+        railG.forEach((g) => g.dispose());
+      }
+      root.add(scenicGrp);
+    }
     if (D.sec && Q.get('dsec') !== '0') {   // layout-1 (?dsec=0 → v0.24 14 m road): cross-section from the z18 ortho, [n0, n1, kind], n north + of D.p (o = −n)
       const mats = { road: roadMat, lawn: trackMat, median: new THREE.MeshStandardMaterial({ color: SLV1 ? 0x4f6840 : 0x55652f, roughness: 0.95 }),
         track: new THREE.MeshStandardMaterial({ color: SLV1 ? 0x9e5248 : 0x9a4a3c, roughness: SLV1 ? 0.86 : 0.85 }), verge: new THREE.MeshStandardMaterial({ color: SLV1 ? 0x4f6840 : 0x4f5e34, roughness: 0.95 }) };
@@ -3086,7 +3282,13 @@ async function build(scene, ctx) {
     let h = typeof prevSlHeightAt === 'function' ? prevSlHeightAt(x, z) : null;
     if (feats.platform?.p && inPoly(x, z, feats.platform.p)) h = Math.max(h ?? -1e9, feats.platform.y + 0.35);
     if (feats.island?.p && inPoly(x, z, feats.island.p)) h = Math.max(h ?? -1e9, feats.island.y);
-    if (feats.dykeroad?.p) { const dh = nearLineY(x, z, feats.dykeroad.p, feats.dykeroad.y, 26); if (dh !== null) h = Math.max(h ?? -1e9, dh); }
+    if (feats.dykeroad?.p) {
+      const dh = nearLineY(x, z, feats.dykeroad.p, feats.dykeroad.y, 26);
+      if (dh !== null) {
+        const entryBoost = (MAP_FIX && Math.hypot(x - 2027.0, z - 2512.0) < 16) ? 0.14 : 0.05;
+        h = Math.max(h ?? -1e9, dh + entryBoost);
+      }
+    }
     if (cl?.length) { const ch = nearLineY(x, z, cl, cy, (cw.width || 40) * 0.5 + 2); if (ch !== null) h = Math.max(h ?? -1e9, ch); }
     return h;
   };
