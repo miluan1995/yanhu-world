@@ -183,7 +183,24 @@ export const CORRIDOR_LAMP_OWNED_WAYS = new Set([
   'way/296015846', 'way/296015824', 'way/296015825', 'way/296015826',
   'way/376237682', 'way/483337318', 'way/1037863390',
   'way/1183483329', 'way/1183483330', 'way/473467137', // 无名次干/支路
+  'way/484225997', 'way/484226008', // HANDOFF 解放南延—盐湖大道过渡段
 ]);
+
+export const OUTER_HANDOFF_SPECS = {
+  saltlakeLink: {
+    id: 'HANDOFF_jiefang_saltlake',
+    wayA: 'way/484225997',
+    wayB: 'way/484226008',
+    minZ: 1245,
+    maxZ: 1960,
+    junctionCuts: [{ x: 1214, z: 1241, r: 32 }],
+  },
+  gatewayTargets: [
+    { id: 'gw_saltlake', wayId: 'way/484226008', targetX: 1320, targetZ: 1410 },
+    { id: 'gw_hongqi_e', wayId: 'way/357208506', targetX: 2700, targetZ: -1515 },
+    { id: 'gw_zhongyin_n', wayId: 'way/215305019', targetX: 830, targetZ: -2880 },
+  ],
+};
 
 export const ARTERIAL_EXT_SPECS = {
   jiefangSouth: {
@@ -824,6 +841,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   let ydLamps = 0, zyLamps = 0, hqwLamps = 0, hdwLamps = 0, hdwGantries = 0, cypressCount = 0;
   let bhLanternMasts = 0, bhDecks = 0, hdgLamps = 0, secLamps = 0;
   let extBranchLamps = 0, oldTownLanternStrings = 0, oldTownStalls = 0, alleyLamps = 0;
+  let handoffLamps = 0, handoffGantries = 0;
 
   const addGoldAlongRun = (pts, spacing = 2.8, lift = 0.24, yellowBase = false) => {
     const L = runLength(pts);
@@ -1908,6 +1926,50 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     }
   }
 
+  // ==================== PR #132: 解放南延—盐湖大道过渡段 & 3 处出城过渡门架 ====================
+  const slSpec = OUTER_HANDOFF_SPECS.saltlakeLink;
+  const slA = roadById.get(slSpec.wayA), slB = roadById.get(slSpec.wayB);
+  if (slA?.p?.length >= 2 && slB?.p?.length >= 2) {
+    for (const run of pairCenterline(slA.p, [slB.p], { step: 2, minZ: slSpec.minZ, maxZ: slSpec.maxZ, maxPairDist: 28 })) {
+      for (const segRaw of splitRunByCuts(run, slSpec.junctionCuts, 0)) {
+        const seg = smoothRun(segRaw, 2);
+        const L = runLength(seg);
+        if (L < 16) continue;
+        addGoldAlongRun(seg, 2.8, 0.24, true);
+        for (let d = 20; d < L - 16; d += 38) {
+          const st = sampleRunAt(seg, d);
+          const rx = -st.uz, rz = st.ux;
+          for (const s of [-1, 1]) {
+            const lx = st.x + rx * s * 11.5, lz = st.z + rz * s * 11.5;
+            if (hitJunction(lx, lz, slSpec.junctionCuts, 6) || hitsBldg(lx, lz)) continue;
+            addPalaceLanternMast(bhMastG, bhLanternG, lx, sampleY(lx, lz) + 0.24, lz, rx, rz, st.yaw, -s);
+            handoffLamps++;
+          }
+        }
+        addTreesAlongRun(seg, extBranchTreePts, slSpec.junctionCuts, { step: 18, sideOff: 13.8, scMin: 1.44, scMax: 1.80 });
+      }
+    }
+  }
+
+  for (const gw of OUTER_HANDOFF_SPECS.gatewayTargets) {
+    const w = roadById.get(gw.wayId);
+    if (!w?.p?.length || w.p.length < 2) continue;
+    const res = resamplePolyline(w.p, 2);
+    let bi = -1, bd = 45;
+    for (let i = 0; i < res.length; i++) {
+      const d = Math.hypot(res[i][0] - gw.targetX, res[i][1] - gw.targetZ);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    if (bi > 0) {
+      const p0 = res[Math.max(0, bi - 1)], p1 = res[Math.min(res.length - 1, bi + 1)];
+      const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+      const ux = (p1[0] - p0[0]) / L, uz = (p1[1] - p0[1]) / L;
+      const yaw = Math.atan2(ux, uz);
+      addOverheadGantry(hdwGantrySteelG, hdwGantryBlueG, hdwGantryWhiteG, res[bi][0], sampleY(res[bi][0], res[bi][1]), res[bi][1], ux, uz, yaw);
+      handoffGantries++;
+    }
+  }
+
   const root = new THREE.Group();
   root.name = 'street_corridors_s01_s14';
   const po = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
@@ -2054,7 +2116,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     requestAnimationFrame(tickNight);
   }
 
-  const lampPools = rmYLamps + jfYLamps + hdLanterns + ydLamps + zyLamps + hqwLamps + hdwLamps + bhLanternMasts + hdgLamps + secLamps + extBranchLamps + oldTownLanternStrings + alleyLamps;
+  const lampPools = rmYLamps + jfYLamps + hdLanterns + ydLamps + zyLamps + hqwLamps + hdwLamps + bhLanternMasts + hdgLamps + secLamps + extBranchLamps + oldTownLanternStrings + alleyLamps + handoffLamps;
   const stats = {
     id: 'S01_S14_plus_oldtown',
     yLamps: rmYLamps + jfYLamps + ydLamps + zyLamps + hqwLamps + hdwLamps + hdgLamps,
@@ -2076,6 +2138,8 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     oldTownLanternStrings,
     oldTownStalls,
     alleyLamps,
+    handoffLamps,
+    handoffGantries,
     lampPools,
     busBays: rmSpec.busBays.length,
     planeTrees: rmTreePts.length,

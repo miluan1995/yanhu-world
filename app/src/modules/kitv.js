@@ -166,6 +166,7 @@ const CORRIDOR_LAMP_OWNED = new Set([
   'way/296015846', 'way/296015824', 'way/296015825', 'way/296015826',
   'way/376237682', 'way/483337318', 'way/1037863390',
   'way/1183483329', 'way/1183483330', 'way/473467137',
+  'way/484225997', 'way/484226008',
 ]);
 const _corridorLampsOn = () => !(typeof location !== 'undefined' && (new URLSearchParams(location.search).get('scorridor') === '0' || new URLSearchParams(location.search).get('mapfix') === '0'));
 

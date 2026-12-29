@@ -4,13 +4,14 @@
 // and obey synchronized intersection signals from master_plan_pack.json.
 import { clusterSignalIntersections, evalSignalState } from './transit_sim.js';
 
-const PRIORITY_RE = /(红旗|解放|河东|禹都|槐东|中银|滨湖|凤凰|潞村|工农|圣惠|人民|条山|学苑|盬街)/;
+const PRIORITY_RE = /(红旗|解放|河东|禹都|槐东|中银|滨湖|凤凰|潞村|工农|圣惠|人民|条山|学苑)/;
+const NON_VEH_CLS = new Set(['gujie', 'pedestrian', 'footway', 'path', 'cycleway', 'steps']);
 
 export function selectCoreTrafficTracks(roads, { maxTracks = 36 } = {}) {
   if (!Array.isArray(roads) || !roads.length) return [];
   const candidates = [];
   for (const r of roads) {
-    if (!r || !Array.isArray(r.p) || r.p.length < 2) continue;
+    if (!r || NON_VEH_CLS.has(r.c) || !Array.isArray(r.p) || r.p.length < 2) continue;
     const w = Number(r.pw ?? r.w ?? 0);
     if (w < 11) continue;
     const segs = [];
