@@ -53,7 +53,11 @@ car-freeze-1 (2026-12-07), the traffic on 盐湖大道 (`tickCars`, saltlake.js:
 default). The gate therefore renders with no extra (`GATE_EXTRA: ''`); the old `&carsmove=0` still works but is
 not needed. Before that fix two renders of one sha differed by dFLIP up to .067 (eye_noon) on the 2060.
 
-The current baselines (2026-12-15, main 95b82c8 = A1 one-view + A1b defaults, user-approved picture change) are the
+The current baselines (2026-12-29, main 7022857c = PR #137, re-baselined in PR #138) are the
+`shots-1537-0` artifact of Review shots run 52448350429 (push/dispatch main 7022857c, wb-2060s,
+`ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 SUPER ... Direct3D11 ...)`, GATE_EXTRA '', all 12 shots ok, 0 errors).
+
+Previous set (2026-12-15, main 95b82c8 = A1 one-view + A1b defaults, user-approved picture change): the
 `gate-renders-49478032600` artifact of Render gate run 49478032600 (push a1b-defaults 95b82c8, wb-2060s,
 `ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 SUPER ... Direct3D11 ...)`, GATE_EXTRA '', all 12 shots ok); that run's compare
 failed only because the picture changed on purpose (dFLIP .013-.213 vs the 12-07 set).

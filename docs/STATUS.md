@@ -218,3 +218,23 @@
 - **夜间光池体系、悬浮黄球清除、滨湖白片修复与 S11–S14 次干道收官（PR #128，`281088da`）**：为全部走廊 **802 盏**路灯接入 `lightpool.js` `addLampPool` 与昼夜发光曲线（天桥红拱增加柔和夜光，零动态光源）；在 `yctex.js` 默认关闭悬浮 3.2 m 空中黄球（保留 `?ychalo=1`）；在 `roads.js` 对 `way/483338291` 启用中心高程夹紧与 `+0.14 m` 抬升消除滨湖西段三角形白片；新增 `S11 凤凰路`、`S12 潞村街`、`S13 禹都西街`、`S14 工农西街`（避让北侧高架声屏障），至此核心主次干道覆盖 **14/14** 条。
 - **14 街收口与商圈/车流精修（PR #129）**：在 `stmark.js` 同步抬升并夹紧 `way/483338291` 路面标线恢复虚线与双黄线；在 `signs.js` 扩容至 **64 处**实时悬臂红绿灯与 **44 座**F 型指路牌并发布 `window.__yhSignalClock` 供 `core_traffic.js` 同步；`core_traffic.js` 支持单行道合规行驶并扩容至 **36 条赛道 / 48 辆车**（8 公交 + 14 出租 + 26 轿车）；`core_streetscape.js` 增设 **8 大核心商圈节点**（`COMMERCIAL_HUBS`），提高转角竖版刀旗招牌密度与夜间橱窗亮度（`maxBays=2400`，仍合并为 5 个静态绘制批次）。
 - **城区烟火气与 N0 主次路网 100% 收官（PR #130–#132）**：PR #130 新增相机周边动态车流循环回收（`findRecycleSlot`）、120 张木质铸铁休闲长椅与 96 座季节花箱、以及 5 大商圈 10 名懒加载漫步行人；PR #131 补齐解放南延/红旗东延/中银北延 3 条主干道延伸段与 8 条无名次干/支路（主城 N0 主次路网 100% 覆盖），并完成老城 **盬街（避让钟楼 `95 m`）、八一市场、北阜巷、阜巷** 的跨街红灯笼串、三色市集摊棚、暖光巷灯与 6 名老城漫步行人；PR #132 将盬街/步行街设为严格无机动车（`NON_VEH_CLS`）、补齐盬街与 5 条支路/通湖段架空线入地，并在解放南延—盐湖过渡段配置仿古宫灯双臂杆与 3 处出城过渡蓝底门架。
+
+## 18 增量进展（2026-12-28 – 2026-12-29 CST · PR #133–#138 分支整合、重点景区翻新、夜间精修与门禁重基线）
+- **跨分支优选整合（PR #134，`971484cc`，Pages Run `52426558550`；并关闭被取代的旧 PR `#125` / `#126` / `#132`）**：
+  - 合入 PR #126 的 4 个野生鸟兽未量化 GLB（+9 种鸟类/动物，约 `+0.8 MB`），修复 `saltlake.js` 3 处 `ctx.lighting?.register?.(glbRoot)` 调用并补充 `runtime_assets.test.js`。
+  - 合入 PR #132 阶段 1 稳健性改进：`data-loader.js` `createRetryGate`、`json_cache.js` 非污染缓存、`city.js`/`streets.js` `recoverLOD1` 退避重试、`main.js` 地形字节长度校验，以及 `tools/streets/gen_block.py` Muse 冲突隔离测试。
+  - 合入 PR #125（剔除玩具感程序雕像 `gujie_statues.js`）：对齐 `W7_02_GUJIE_NORTH` 盬街北牌楼与四柱碰撞，完善 `gujie.js` 晋南沿街商铺与「河东古戏台」，收束 `street_corridors.js` 跨街灯笼串至屋檐内并避让戏台 `12 m` / 牌楼 `18 m`。
+- **人民公园、南风广场与盐湖干净化（PR #135，`8ac75b6e`，Pages Run `52432350222`）**：
+  - `forecourt_pads.js` 重做 **运城人民公园**（牌楼、荷池木桥、廊架、4 组花坛、12 张长椅、宫灯光池与密林绿篱）；`citylandmarks.js` 重做 **南风广场**（双层喷泉环池、8 组弧形花坛、12 张长椅、8 盏古典高灯、刻字石碑、5 根北侧旗杆），并拆分 `NANFENG_PLAZA_NPC_ANCHORS`（4 名漫步行人）。
+  - 清理公园/广场误入的 4 m 街道路灯，盐湖大道入地电力走廊，并在 `MAP_FIX` 下默认隐藏 `saltlake.js` 裸露水泥电杆（`?slpoles=1` 可恢复）；修复 `main.js` `_pendingHeroLoad` 早传送竞态并接线 `_forecourtPads.update`。
+- **盐湖七彩路与池神庙前庭礼仪广场（PR #136，`0b70da29`，Pages Run `52439496019`）**：
+  - `saltlake.js` 升级彩虹门入口广场、`__slHeightAt` 抬升修复（出生点 `-44.63 m -> -42.51 m`）、七彩路标线/七色花带/24 组双臂宫灯/临湖护栏及 4 台黄铜观景望远镜。
+  - `wave1_hero_buildings.js` 升级 **池神庙三大殿前庭礼仪广场**（`csGroundAt` 贴地解决 `4.12 m` 落差、连续坡道御道、青铜香炉余烬、孔雀蓝琉璃双碑亭、8 盏石宫灯与光池、10 株古柏及汉白玉望栏）。
+- **舜帝陵空天缺陷修复与外围三处前广场翻新（PR #137，`7022857c`，Pages Run `52448350383`）**：
+  - `main.js` 新增单飞 `_districtPromise`/`ensureDistrict()`，传送舜帝陵时等待远郊数据并联动 `__yhEnsureShundi?.()` 与 `_forecourtPads?.syncHeights?.()`；`district.js` 补发 `notifyRegionReady('district:dem')`。
+  - `forecourt_pads.js` 零新增二进制完成 **中心医院**、**中心汽车站** 与 **运城学院** 前广场细部翻新，修复 `padMat` 暂时性死区与只读 `position` 赋值 bug，新增真实运行单测 `outer_forecourts_shundi.test.js`（`338` 项单测全绿）。
+- **夜间精修与 12 镜门禁重基线（PR #138，分支 `feat/night-polish-rebaseline-status`）**：
+  - **门禁基线刷新**：基于 `main @ 7022857c` 的 `Review shots` run `52448350429`（artifact `shots-1537-0`，RTX 2060 SUPER `1024×576`，12/12 `ok`、0 报错）刷新 `tools/cine/baselines/*.png`（替代 2026-12-15 陈旧基线）并更新 `tools/cine/baselines/README.md`。
+  - **夜间玻璃过曝收敛**：`wave1_hero_buildings.js` 为中心医院与运城学院大堂灯带添加缓存铝框窗棂纹理 `makeLobbyGlassTex`（`maxI: 0.55 -> 0.34`）并在 `attachHeroNightWindowShader` 中增加窗框分割与降低发光（`0.42 -> 0.26`，保留 `hero-night-win-v1`）；`night_facade.js` 下调 `glass` 角色 `maxI`（`0.48 -> 0.33`）；`citylandmarks.js` 收敛万达首层 `ShopInteriorWarm` 过曝平白盒为带铝框纵深的暖光商铺橱窗，并增补 6 处广场前景暖光地池。
+  - **舜帝陵神道夜间点亮**：`district.js` 沿神道两侧新增 8 盏雕刻石宫灯（`shundi-avenue-lanterns`，`z0 + 96 / 116 / 136 / 156`，接入 `heroNightMats` `maxI: 1.85`）与 8 处暖光地池（贴合神道石面 `y(pz) + 0.56`），消除暗灰无灯御道。
+  - **回归契约**：新增 `app/test/night_polish_and_baselines.test.js` 校验 12 镜基线 PNG 头完整性与夜间精修参数。

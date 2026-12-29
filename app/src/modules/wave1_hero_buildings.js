@@ -121,12 +121,16 @@ if (uHeroNight > 0.005) {
   float hnDarkGlass = 1.0 - smoothstep(0.15, 0.34, hnLuma);
   float hnRough = 1.0 - smoothstep(0.18, 0.40, roughnessFactor);
   float hnVert = 1.0 - step(0.55, abs(vHNWN.y));
-  vec2 hnCell = floor(vec2((vHNWP.x + vHNWP.z) / 3.4, vHNWP.y / 3.2));
+  vec2 hnLocal = vec2((vHNWP.x + vHNWP.z) / 3.4, vHNWP.y / 3.2);
+  vec2 hnCell = floor(hnLocal);
+  vec2 hnFrac = fract(hnLocal);
+  float hnMull = smoothstep(0.06, 0.14, hnFrac.x) * (1.0 - smoothstep(0.86, 0.94, hnFrac.x))
+               * smoothstep(0.08, 0.18, hnFrac.y) * (1.0 - smoothstep(0.82, 0.92, hnFrac.y));
   float hnH = fract(sin(dot(hnCell, vec2(127.1, 311.7))) * 43758.5453);
   float hnLit = step(0.56, hnH);
-  float hnLobby = (1.0 - smoothstep(0.0, 5.5, max(vHNWP.y, 0.0))) * 0.22;
-  vec3 hnCol = mix(vec3(1.0, 0.80, 0.48), vec3(0.95, 0.94, 0.82), fract(hnH * 17.3));
-  totalEmissiveRadiance += hnCol * (hnDarkGlass * hnRough * hnVert * max(hnLit, hnLobby) * pow(uHeroNight, 0.65) * 0.42);
+  float hnLobby = (1.0 - smoothstep(0.0, 5.5, max(vHNWP.y, 0.0))) * 0.14;
+  vec3 hnCol = mix(vec3(1.0, 0.78, 0.46), vec3(0.94, 0.91, 0.78), fract(hnH * 17.3));
+  totalEmissiveRadiance += hnCol * (hnDarkGlass * hnRough * hnVert * hnMull * max(hnLit, hnLobby) * pow(uHeroNight, 0.65) * 0.26);
 }`
       );
   };
@@ -157,6 +161,50 @@ function makeHeroSignTex(title, { bg = '#133e75', border = '#e8f0fa', fg = '#fff
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   _heroSignTexCache.set(key, tex);
+  return tex;
+}
+
+const _lobbyGlassTexCache = new Map();
+function makeLobbyGlassTex(cols = 6) {
+  if (typeof document === 'undefined') return null;
+  const key = `lobby:${cols}`;
+  if (_lobbyGlassTexCache.has(key)) return _lobbyGlassTexCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  // Subtle dark tinted glass base with warm interior depth gradient
+  ctx.fillStyle = '#182430';
+  ctx.fillRect(0, 0, 256, 128);
+  const paneW = 256 / cols;
+  for (let i = 0; i < cols; i++) {
+    const x0 = i * paneW;
+    const tone = i % 3 === 0 ? 0.88 : i % 3 === 1 ? 0.62 : 0.78;
+    const grad = ctx.createLinearGradient(0, 6, 0, 122);
+    grad.addColorStop(0, `rgba(110, 86, 56, ${0.42 * tone})`);
+    grad.addColorStop(0.28, `rgba(248, 206, 138, ${0.86 * tone})`);
+    grad.addColorStop(0.68, `rgba(220, 168, 98, ${0.68 * tone})`);
+    grad.addColorStop(1, `rgba(92, 70, 48, ${0.45 * tone})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(x0 + 3, 6, paneW - 6, 116);
+    // Soft interior vertical depth pillars inside each bay
+    ctx.fillStyle = 'rgba(28, 32, 38, 0.24)';
+    ctx.fillRect(x0 + paneW * 0.24, 24, paneW * 0.14, 96);
+    ctx.fillStyle = 'rgba(255, 240, 200, 0.22)';
+    ctx.fillRect(x0 + paneW * 0.56, 20, paneW * 0.18, 24);
+  }
+  // Dark aluminum mullions & horizontal transom
+  ctx.fillStyle = '#1d242c';
+  ctx.fillRect(0, 0, 256, 7);
+  ctx.fillRect(0, 120, 256, 8);
+  ctx.fillRect(0, 40, 256, 5);
+  for (let i = 0; i <= cols; i++) {
+    ctx.fillRect(Math.round(i * paneW) - 3, 0, 6, 128);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  _lobbyGlassTexCache.set(key, tex);
   return tex;
 }
 
@@ -303,10 +351,19 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
     hBar.position.set(0, 6.2, 10.92);
     grp.add(vBar, hBar);
 
+    const hospLobbyTex = makeLobbyGlassTex(4);
     const lobbyMat = addEmissive(
-      new THREE.MeshStandardMaterial({ color: 0x223240, emissive: 0xffd89e, emissiveIntensity: 0, roughness: 0.22, metalness: 0.30 }),
+      new THREE.MeshStandardMaterial({
+        color: hospLobbyTex ? 0xffffff : 0x223240,
+        map: hospLobbyTex || undefined,
+        emissiveMap: hospLobbyTex || undefined,
+        emissive: 0xffd89e,
+        emissiveIntensity: 0,
+        roughness: 0.22,
+        metalness: 0.30,
+      }),
       0xffd89e,
-      0.55
+      0.34
     );
     for (const sx of [-7.5, 7.5]) {
       const band = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.2, 0.14), lobbyMat);
@@ -390,10 +447,19 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
     strip.position.set(0, 4.3, 8.28);
     grp.add(strip);
 
+    const colLobbyTex = makeLobbyGlassTex(6);
     const lobbyGlow = addEmissive(
-      new THREE.MeshStandardMaterial({ color: 0x24323f, emissive: 0xffd088, emissiveIntensity: 0, roughness: 0.22, metalness: 0.30 }),
+      new THREE.MeshStandardMaterial({
+        color: colLobbyTex ? 0xffffff : 0x24323f,
+        map: colLobbyTex || undefined,
+        emissiveMap: colLobbyTex || undefined,
+        emissive: 0xffd088,
+        emissiveIntensity: 0,
+        roughness: 0.22,
+        metalness: 0.30,
+      }),
       0xffd088,
-      0.55
+      0.34
     );
     const winBand = new THREE.Mesh(new THREE.BoxGeometry(9.6, 2.1, 0.16), lobbyGlow);
     winBand.position.set(0, 2.2, 8.18);

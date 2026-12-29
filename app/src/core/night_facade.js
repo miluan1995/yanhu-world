@@ -7,7 +7,7 @@ export function classifyNightMaterial(name = '', props = {}) {
 
   const n = String(name || '');
   if (/curtain|glass|window|glaz/i.test(n)) {
-    return { color: 0xffd89e, maxI: 0.48, role: 'glass' };
+    return { color: 0xffd89e, maxI: 0.33, role: 'glass' };
   }
   if (/boldyellow|gold|amber|sign|accent/i.test(n)) {
     return { color: 0xffd070, maxI: 0.22, role: 'accent' };

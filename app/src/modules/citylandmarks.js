@@ -1101,6 +1101,16 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           furn.add(bg);
         }
         grp.add(furn);
+        // 6 warm foreground ground light pools flanking Wanda's granite plaza approach (0 dynamic lights)
+        const cRW = Math.cos(lm.rot || 0), sRW = Math.sin(lm.rot || 0);
+        for (const [lx, lz] of [[-22.0, 44.0], [0, 44.0], [22.0, 44.0], [-18.0, 54.0], [0, 54.0], [18.0, 54.0]]) {
+          addLampPool(lm.x + lx * cRW + lz * sRW, y + baseY, lm.z - lx * sRW + lz * cRW, lm.rot || 0, {
+            reach: 0,
+            h: 10.5,
+            k: 1.75,
+            warm: true,
+          });
+        }
       }
       if (lm.spot === 'wanda' && LM_FIX_ON) {
         const gate1 = grp.getObjectByName('Gate1Sign');
@@ -1115,6 +1125,59 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           cab.receiveShadow = true;
           grp.add(cab);
         }
+        // Soften flat cream-white ground-floor retail interior panels into mullioned warm storefronts
+        let wandaShopTex = null;
+        if (typeof document !== 'undefined') {
+          const cv = document.createElement('canvas');
+          cv.width = 256;
+          cv.height = 128;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#1b222a';
+          ctx.fillRect(0, 0, 256, 128);
+          const cols = 4;
+          const pw = 256 / cols;
+          for (let i = 0; i < cols; i++) {
+            const x0 = i * pw;
+            const tone = i % 2 === 0 ? 0.82 : 0.62;
+            const g = ctx.createLinearGradient(0, 8, 0, 120);
+            g.addColorStop(0, `rgba(115, 92, 62, ${0.42 * tone})`);
+            g.addColorStop(0.28, `rgba(244, 198, 128, ${0.84 * tone})`);
+            g.addColorStop(0.72, `rgba(204, 152, 86, ${0.60 * tone})`);
+            g.addColorStop(1, `rgba(74, 56, 38, ${0.42 * tone})`);
+            ctx.fillStyle = g;
+            ctx.fillRect(x0 + 4, 8, pw - 8, 112);
+            ctx.fillStyle = 'rgba(28, 28, 32, 0.28)';
+            ctx.fillRect(x0 + pw * 0.26, 26, pw * 0.14, 92);
+            ctx.fillStyle = 'rgba(255, 236, 196, 0.20)';
+            ctx.fillRect(x0 + pw * 0.56, 20, pw * 0.20, 20);
+          }
+          ctx.fillStyle = '#1e242c';
+          ctx.fillRect(0, 0, 256, 8);
+          ctx.fillRect(0, 118, 256, 10);
+          ctx.fillRect(0, 38, 256, 5);
+          for (let i = 0; i <= cols; i++) ctx.fillRect(Math.round(i * pw) - 3, 0, 6, 128);
+          wandaShopTex = new THREE.CanvasTexture(cv);
+          wandaShopTex.colorSpace = THREE.SRGBColorSpace;
+          wandaShopTex.anisotropy = 4;
+        }
+        grp.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          const list = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of list) {
+            if (m && m.name === 'ShopInteriorWarm') {
+              m.color.setHex(0xffffff);
+              if (wandaShopTex) {
+                m.map = wandaShopTex;
+                m.emissiveMap = wandaShopTex;
+                m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping;
+              }
+              m.emissive.setHex(0xffd088);
+              m.emissiveIntensity = 0.34;
+              m.roughness = 0.35;
+              m.needsUpdate = true;
+            }
+          }
+        });
       }
       if (lm.spot === 'station' && PLAZA_GREEN_ON) {
         const furn = new THREE.Group();
