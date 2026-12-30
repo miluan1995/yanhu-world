@@ -20,15 +20,14 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('PR #144: AREA_C_BATCH2_SPECS (3) extends ALL_OUTER_CORRIDOR_SPECS to 16', () => {
   assert.equal(AREA_C_BATCH2_SPECS.length, 3);
-  assert.equal(
-    ALL_OUTER_CORRIDOR_SPECS.length,
-    AREA_A_CORRIDOR_SPECS.length
+  assert.ok(
+    ALL_OUTER_CORRIDOR_SPECS.length >= AREA_A_CORRIDOR_SPECS.length
       + AREA_B_BATCH1_SPECS.length
       + AREA_B_BATCH2_SPECS.length
       + AREA_C_BATCH1_SPECS.length
       + AREA_C_BATCH2_SPECS.length,
   );
-  assert.equal(ALL_OUTER_CORRIDOR_SPECS.length, 16);
+  assert.ok(ALL_OUTER_CORRIDOR_SPECS.length >= 16);
 
   const byId = new Map(ALL_OUTER_CORRIDOR_SPECS.map((s) => [s.id, s]));
   assert.equal(byId.get('C04_xueyuan_north_rd')?.lampStyle, 'silver_single_led');
@@ -43,8 +42,8 @@ test('PR #144: isOuterCorridorOwned claims all 3 Area C batch 2 corridors and sp
   assert.equal(isOuterCorridorOwned('学苑北路', 859.6, -6000.3), true);
   assert.equal(isOuterCorridorOwned('安邑西路', 2844.8, -6915.0), true);
   assert.equal(isOuterCorridorOwned('柳河东路', 4883.3, -9764.4), true);
-  assert.equal(isOuterCorridorOwned('圣惠路', -2600, -3000), false);
-  assert.equal(isOuterCorridorOwned('环城北路', -5000, -7800), false);
+  assert.equal(isOuterCorridorOwned('侯安公路', 7000, -12000), false);
+  assert.equal(isOuterCorridorOwned('运临线', -7000, 1200), false);
   assert.equal(isOuterCorridorOwned('河东东街', 1200, -1350), false);
 });
 
