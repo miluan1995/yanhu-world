@@ -968,6 +968,9 @@ export async function init(scene, { camera, lighting, heightAt, base, colGrid, r
           const wz = lm.z - lx * sR + lz * cR;
           addLampPool(wx, y + topY, wz, 0, { reach: 0, h: 11.5, k: 1.85, warm: true });
         }
+        for (const [lx, lz] of [[-10.5, 39.0], [10.5, 39.0]]) {
+          addLampPool(lm.x + lx * cR + lz * sR, y + topY, lm.z - lx * sR + lz * cR, 0, { reach: 0, h: 6.5, k: 0.95, warm: true });
+        }
         tallLamps.add(
           new THREE.Mesh(mergeGeometries(tallPoleG), postMat),
           new THREE.Mesh(mergeGeometries(tallGlobeG), tallGlassMat),

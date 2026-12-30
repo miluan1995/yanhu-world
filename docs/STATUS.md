@@ -238,3 +238,9 @@
   - **夜间玻璃过曝收敛**：`wave1_hero_buildings.js` 为中心医院与运城学院大堂灯带添加缓存铝框窗棂纹理 `makeLobbyGlassTex`（`maxI: 0.55 -> 0.34`）并在 `attachHeroNightWindowShader` 中增加窗框分割与降低发光（`0.42 -> 0.26`，保留 `hero-night-win-v1`）；`night_facade.js` 下调 `glass` 角色 `maxI`（`0.48 -> 0.33`）；`citylandmarks.js` 收敛万达首层 `ShopInteriorWarm` 过曝平白盒为带铝框纵深的暖光商铺橱窗，并增补 6 处广场前景暖光地池。
   - **舜帝陵神道夜间点亮**：`district.js` 沿神道两侧新增 8 盏雕刻石宫灯（`shundi-avenue-lanterns`，`z0 + 96 / 116 / 136 / 156`，接入 `heroNightMats` `maxI: 1.85`）与 8 处暖光地池（贴合神道石面 `y(pz) + 0.56`），消除暗灰无灯御道。
   - **回归契约**：新增 `app/test/night_polish_and_baselines.test.js` 校验 12 镜基线 PNG 头完整性与夜间精修参数。
+- **渲染门禁诊断、医院面板/性能攻坚与全城其余点位夜色收口（PR #139，分支 `feat/night-patrol-hospital-perf-gate`）**：
+  - **渲染门禁 `52479930097` 根因修复**：核验 PR #138 在 `wb-2060s` 上 `10/12` 镜已绿，仅 `aerial_noon`（`dFLIP 0.56`）与 `eye_noon`（`dFLIP 0.19`）因 `tools/shots/shots.mjs` 就绪等待未计入 `window.__yhPending` 抢拍造成盐湖未挂载；现已在等待条件中加入 `(window.__yhPending ?? 0)`。
+  - **中心医院底模白板与光池浮空修复**：`wave1_hero_buildings.js` 将未贴图的占位铭牌材质 `MAT_SIGN_DYNAMIC` 收敛为深蓝灰幕墙饰板（`0x222c38` / `maxI: 0.04`）；`lightpool.js` 新增 `addLampPool` 句柄与 `updateLampPoolY` 并收紧视角偏移上限（`0.45/3.0 m → 0.08/0.35 m`）消除近景光池切入人物与门厅窗；`forecourt_pads.js` 在 4 处前广场 `sync*Pad` 时同步抬升/落回全部光池高度并补强汽车站前广场中轴 2 处暖光地池、`hospital_trees` 开启 `noAO: true`。
+  - **中心医院与外围城区 draw calls 治理**：`core_traffic.js` 剔除远景 NPC 车辆不可见内饰网格、按材质合并原型并合批双侧车灯、限制周围 260 m 内循环车辆上限（`nearCount < 18`）且收紧可见距至 `220 m`；`district.js` 将舜帝陵全部细部与 GLB 归入 `dist-sdl-root` 并按 `2200 m` 视距剔除（医院实拍 `2,588 → 870` calls、`20 → 48 fps`，汽车站 `592 → 382` calls）。
+  - **剩余夜间巡检点位精修**：`landmarks.js` 为鼓楼周边商铺增加晋南木格栅暖光贴图 `makeGulouShopTex`（亮度 `0.85 → 0.36`）并补鼓楼/钟楼中轴暖光地池；`citylandmarks.js` 补南风广场南入口双侧（`±10.5, 39`）暖光地池；`saltlake.js` 补彩虹门入口坪 2 处暖光地池。
+  - **回归契约**：新增 `app/test/night_patrol_hospital_perf_pr139.test.js`。

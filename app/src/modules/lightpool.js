@@ -85,7 +85,7 @@ const mat = new THREE.ShaderMaterial({
       #endif
       vec4 wp = modelMatrix * instanceMatrix * vec4( position, 1.0 );
       vec3 toC = cameraPosition - wp.xyz; float dC = max( length( toC ), 1e-3 );
-      wp.xyz += toC / dC * min( 0.45 / max( abs( toC.y ) / dC, 0.15 ), min( 3.0, dC * 0.5 ) );   // view bias: same pixel, nearer depth
+      wp.xyz += toC / dC * min( 0.08 / max( abs( toC.y ) / dC, 0.25 ), min( 0.35, dC * 0.15 ) );   // view bias: hug kerb steps without slicing across player/walls
       vec4 mvPosition = viewMatrix * wp;
       gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
@@ -145,24 +145,52 @@ const schedule = () => { if (!timer) timer = setTimeout(rebuild, 400); };
 // the pole to the head), h (mount height), k (relative strength), warm (3000 K instead of LED white). double = a second head on
 // the opposite arm. wall: a wall lamp (−x = away from the wall): adds a wash quad on the wall itself.
 export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, double = false, warm = false, wall = false } = {}) {
-  if (!LPOOL_ON) return;
+  if (!LPOOL_ON) return null;
   const dx = -Math.cos(yaw), dz = Math.sin(yaw);                    // toward the road (the arm) / out from the wall
   const ax = dz, az = -dx;                                          // along the road / along the wall
   const col = warm ? LAMP_WARM : LAMP_LED, r = col.r * k, g = col.g * k, b = col.b * k;
+  const pIdxs = [], lIdxs = [];
   for (const s of double ? [1, -1] : [1]) {
     const px = x + s * dx * reach, pz = z + s * dz * reach;
     // look-3: the same lamp registered twice (street kit + city lamp layers on one pole) doubled its pool → skip a head within 3 m of one already here
     const hk = Math.round(px / 3) + ',' + Math.round(pz / 3); if (heads.has(hk)) continue; heads.add(hk);
     // look-4: a wall lamp's pool reaches 3 h out from its wall (was 1.15 h — street_night yards stayed black past 4 m); the half
     // behind the head lies under the building and never shows. Street / garden lamps keep 3.2 h × 2.3 h.
-    if (wall) pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, WALLP * h, WALLP * h, r, g, b, h]);
-    else { const tw = lampPoolThrow(h); pending.push([px + s * dx * tw, y + 0.03, pz + s * dz * tw, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / lampPoolBeam(h)]); }
+    if (wall) { pIdxs.push(pending.length); pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, WALLP * h, WALLP * h, r, g, b, h]); }
+    else { const tw = lampPoolThrow(h); pIdxs.push(pending.length); pending.push([px + s * dx * tw, y + 0.03, pz + s * dz * tw, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / lampPoolBeam(h)]); }
+    lIdxs.push(lamps.length);
     lamps.push([px, y + h, pz, h, r, g, b]);
   }
   // wash on the wall: vertical quad 0.05 m out, centred 1 m under the head, 1.2 h wide × 1.3 h tall (softened in fragment via vIsWall)
   lastAdd = Date.now();
-  if (wall) pending.push([x + dx * 0.05, y + h - 0.85, z + dz * 0.05, 0, 1, 0, dx, 0, dz, 1.2 * h, 1.3 * h, r * 0.34, g * 0.34, b * 0.34, h]);
+  if (wall) { pIdxs.push(pending.length); pending.push([x + dx * 0.05, y + h - 0.85, z + dz * 0.05, 0, 1, 0, dx, 0, dz, 1.2 * h, 1.3 * h, r * 0.34, g * 0.34, b * 0.34, h]); }
   schedule();
+  return { pIdxs, lIdxs, h };
+}
+
+export function updateLampPoolY(handle, y) {
+  if (!LPOOL_ON || !handle || !Number.isFinite(y)) return;
+  let changed = false;
+  if (Array.isArray(handle.pIdxs)) {
+    for (const pi of handle.pIdxs) {
+      if (pending[pi] && Math.abs(pending[pi][1] - (y + 0.03)) > 1e-3) {
+        pending[pi][1] = y + 0.03;
+        changed = true;
+      }
+    }
+  }
+  if (Array.isArray(handle.lIdxs)) {
+    for (const li of handle.lIdxs) {
+      if (lamps[li] && Math.abs(lamps[li][1] - (y + handle.h)) > 1e-3) {
+        lamps[li][1] = y + handle.h;
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    lastAdd = Date.now();
+    schedule();
+  }
 }
 
 // ---- lamp light on props (per instance, CPU) ----

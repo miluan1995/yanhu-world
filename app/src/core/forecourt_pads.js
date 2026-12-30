@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SPOTS, pointInPad, clearGenericBoxes } from './spot_registry.js';
 import { createClusteredTreeGroup } from '../modules/vegetation.js';
 import { createUnifiedPadMaterial } from './suburb_materials.js';
-import { addLampPool } from '../modules/lightpool.js';
+import { addLampPool, updateLampPoolY } from '../modules/lightpool.js';
 
 const MAP_FIX = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mapfix') !== '0' : true;
 
@@ -277,6 +277,7 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
     pushCylF(cPoleG, 0.055, 0.095, fh, 8, fx, fh * 0.5 + 0.35, -2.5);
     pushBoxF(cFlagG, 2.1, 1.35, 0.05, fx + 1.1, fh - 0.5, -2.5);
   }
+  const collegePools = [], hospitalPools = [], peoplesparkPools = [], busterminalPools = [];
   const colLampPts = [
     [-9.5, 42], [9.5, 42], [-9.5, 28], [9.5, 28], [-9.5, 16], [9.5, 16],
     [-19, 8.5], [19, 8.5], [-19, -6], [19, -6], [-28, 16], [28, 16],
@@ -290,7 +291,7 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
       cLanGlowG.push(gg.index ? gg.toNonIndexed() : gg);
     }
     const [wx, wz] = toWorldPad(collegePadSpec, lx, lz);
-    addLampPool(wx, collegePadY, wz, 0, { reach: 0, h: 6.5, k: 1.5, warm: true });
+    collegePools.push(addLampPool(wx, collegePadY, wz, 0, { reach: 0, h: 6.5, k: 1.5, warm: true }));
   }
   collegeDetail.add(
     new THREE.Mesh(mergeGeometries(colSoilG), colDarkG),
@@ -308,6 +309,7 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   const syncCollegePad = () => {
     collegePadY = computeCollegePadY();
     collegePad.position.set(collegePadSpec.cx, collegePadY, collegePadSpec.cz);
+    for (const hp of collegePools) updateLampPoolY(hp, collegePadY);
   };
   syncCollegePad();
   root.add(collegePad);
@@ -340,7 +342,7 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
       [34, 0, -28, 1.00], [34, 0, -14, 1.06], [34, 0, 2, 0.96], [34, 0, 16, 1.02], [34, 0, 28, 0.95],
       [-22, 0, 28, 0.92], [-12, 0, 28, 0.96], [12, 0, 28, 0.94], [22, 0, 28, 1.00],
     ];
-    const hTrees = createClusteredTreeGroup(hospTreePts, { name: 'hospital_trees', seed: 419, noAO: false, receiveShadow: true });
+    const hTrees = createClusteredTreeGroup(hospTreePts, { name: 'hospital_trees', seed: 419, noAO: true, receiveShadow: true });
     if (hTrees) hospitalPad.add(hTrees);
   }
   // 运城市中心医院前广场：落客车道、白色斑马线、双发光导视牌、4 组花坛、6 张座椅与 8 盏庭院灯
@@ -400,7 +402,7 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
     pushCylF(hpLampG, 0.16, 0.16, 0.44, 8, lx, 3.92, lz);
     pushBoxF(hpLampP, 0.42, 0.08, 0.42, lx, 4.18, lz);
     const [wx, wz] = toWorldPad(hospitalPadSpec, lx, lz);
-    addLampPool(wx, hospitalPadY, wz, HOSP_ROT, { reach: 0, h: 5.8, k: 1.5, warm: true });
+    hospitalPools.push(addLampPool(wx, hospitalPadY, wz, HOSP_ROT, { reach: 0, h: 5.8, k: 1.5, warm: true }));
   }
   hospitalDetail.add(
     new THREE.Mesh(mergeGeometries(hpMkG), hpWhite),
@@ -419,6 +421,7 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   const syncHospitalPad = () => {
     hospitalPadY = computeHospitalPadY();
     hospitalPad.position.set(HOSP_CX, hospitalPadY, HOSP_CZ);
+    for (const hp of hospitalPools) updateLampPoolY(hp, hospitalPadY);
   };
   syncHospitalPad();
   root.add(hospitalPad);
@@ -781,10 +784,11 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   const syncPeoplesparkPad = () => {
     peoplesparkPadY = computePeoplesparkPadY();
     peoplesparkPad.position.set(peoplesparkPadSpec.cx, peoplesparkPadY, peoplesparkPadSpec.cz);
+    for (const hp of peoplesparkPools) updateLampPoolY(hp, peoplesparkPadY);
   };
   syncPeoplesparkPad();
   for (const [lx, lz] of lanternCoords) {
-    addLampPool(peoplesparkPadSpec.cx + lx, peoplesparkPadY, peoplesparkPadSpec.cz + lz, 0, { reach: 0, h: 5.5, k: 1.55, warm: true });
+    peoplesparkPools.push(addLampPool(peoplesparkPadSpec.cx + lx, peoplesparkPadY, peoplesparkPadSpec.cz + lz, 0, { reach: 0, h: 5.5, k: 1.55, warm: true }));
   }
   root.add(peoplesparkPad);
 
@@ -859,7 +863,11 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
     pushBoxF(bsSteelG, 2.2, 0.10, 0.10, lx, 7.05, lz);
     for (const dx of [-0.95, 0.95]) pushBoxF(bsGlowG, 0.58, 0.16, 0.36, lx + dx, 6.95, lz);
     const [wx, wz] = toWorldPad(busterminalPadSpec, lx, lz);
-    addLampPool(wx, busterminalPadY, wz, busterminalPadSpec.rot || 0, { reach: 0, h: 8.5, k: 1.7, warm: true });
+    busterminalPools.push(addLampPool(wx, busterminalPadY, wz, busterminalPadSpec.rot || 0, { reach: 0, h: 8.5, k: 1.7, warm: true }));
+  }
+  for (const [lx, lz] of [[0, 26], [0, 34]]) {
+    const [wx, wz] = toWorldPad(busterminalPadSpec, lx, lz);
+    busterminalPools.push(addLampPool(wx, busterminalPadY, wz, busterminalPadSpec.rot || 0, { reach: 0, h: 7.2, k: 1.45, warm: true }));
   }
   busDetail.add(
     new THREE.Mesh(mergeGeometries(bsWhite), hpWhite),
@@ -877,6 +885,7 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   const syncBusterminalPad = () => {
     busterminalPadY = computeBusterminalPadY();
     busterminalPad.position.set(busterminalPadSpec.cx, busterminalPadY, busterminalPadSpec.cz);
+    for (const hp of busterminalPools) updateLampPoolY(hp, busterminalPadY);
   };
   syncBusterminalPad();
   root.add(busterminalPad);

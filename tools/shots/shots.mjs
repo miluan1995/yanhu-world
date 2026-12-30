@@ -114,7 +114,7 @@ for (const s of list) {
     r.frame2 = await waitF(2, 600000); r.first_frames_s = T();
     // city-1 (?city=1): wait until the streamed tiles for this camera are resident (3 idle checks in a row, max 240 s)
     if (!/[?&]city=0/.test(url)) {   // city-2: on by default
-      let idle = 0; const s0 = Date.now(); while (Date.now() - s0 < 240000 && idle < 3) { idle = (await p.evaluate(() => (window.__cityBusy ?? 0) + (window.__streetsBusy ?? 0))) ? 0 : idle + 1; await sleep(1000); } r.city_wait_s = T(); }
+      let idle = 0; const s0 = Date.now(); while (Date.now() - s0 < 240000 && idle < 3) { idle = (await p.evaluate(() => (window.__cityBusy ?? 0) + (window.__streetsBusy ?? 0) + (window.__yhPending ?? 0))) ? 0 : idle + 1; await sleep(1000); } r.city_wait_s = T(); }
     // city-5 (&walktest=walk|car): player physics stepped 200 m along the shot heading on the city tiles (main.js __walkTest),
     // then the player stays at the end with the chase camera; wait for the tiles there before the screenshot
     const wt = (url.match(/[?&]walktest=(\w+)/) || [])[1];

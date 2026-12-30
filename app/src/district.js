@@ -458,6 +458,9 @@ export async function init(scene, { camera, base }) {
         const sdlTrees = createClusteredTreeGroup(sdlPts, { name: 'dist-sdl-trees', seed: 8733, noAO: true, receiveShadow: false });
         if (sdlTrees) { scene.add(sdlTrees); window.__yhRegister?.(sdlTrees); }
 
+        const shundiRoot = new THREE.Group();
+        shundiRoot.name = 'dist-sdl-root';
+        scene.add(shundiRoot);
         const detail = new THREE.Group();
         detail.name = 'dist-sdl-detail';
         const marbleMat = new THREE.MeshStandardMaterial({ color: 0xd8d3c8, roughness: 0.78 });
@@ -544,7 +547,7 @@ export async function init(scene, { camera, base }) {
           makePlaque('舜帝陵', 4.8, 1.6, x, y(z0 + 75) + 8.2, z0 + 75 + 5.75);
           makePlaque('德孝千秋', 4.4, 1.45, x, yc + 9.6, zc - 14 + 7.8);
         } else {
-          mountShundiHeroHalls(scene, base, x, z0, zc, yc, y, heroNightMats);
+          mountShundiHeroHalls(shundiRoot, base, x, z0, zc, yc, y, heroNightMats);
         }
         const syncSdlNight = () => {
           const n = Math.max(0, Math.min(1, uSuburbNight.value));
@@ -552,6 +555,7 @@ export async function init(scene, { camera, base }) {
           for (const pm of plaqueMats) pm.emissiveIntensity = Math.max(0.08, ni);
           const emScale = n > 0.005 ? Math.pow(n, 0.65) : 0;
           for (const e of heroNightMats) e.mat.emissiveIntensity = emScale * e.maxI;
+          if (camera?.position) shundiRoot.visible = Math.hypot(camera.position.x - x, camera.position.z - zc) < 2200;
         };
         syncSdlNight();
         setInterval(syncSdlNight, 500);
@@ -628,7 +632,7 @@ export async function init(scene, { camera, base }) {
         addLampPool(x, cy, z0 + 11, 0, { reach: 0, h: 4.5, k: 1.4, warm: true });
         addLampPool(x, yc + 1.0, zc - 4, 0, { reach: 0, h: 6.0, k: 1.5, warm: true });
 
-        scene.add(detail);
+        shundiRoot.add(detail);
         window.__yhRegister?.(detail);
       }
       console.log('district: 舜帝陵 axis at', x.toFixed(0), z0.toFixed(0)); }
