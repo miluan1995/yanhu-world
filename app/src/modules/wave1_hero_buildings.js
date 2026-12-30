@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { registerClearZones, clearGenericBoxes } from '../core/spot_registry.js';
-import { addLampPool } from './lightpool.js';
+import { addLampPool, updateLampPoolY } from './lightpool.js';
 import { mergeGroupByMaterial } from '../core/mesh_batch.js';
 import { loadGLBCached } from '../core/json_cache.js';
 
@@ -208,7 +208,7 @@ function makeLobbyGlassTex(cols = 6) {
   return tex;
 }
 
-function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
+function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries, poolHandles = null) {
   const grp = new THREE.Group();
   grp.name = `HeroNight_${p.slot_id}`;
 
@@ -237,7 +237,8 @@ function buildHeroNightFixture(spec, p, gy, emissiveEntries, lightEntries) {
     const oz = lz * sz;
     const wx = p.x + ox * c + oz * s;
     const wz = p.z - ox * s + oz * c;
-    addLampPool(wx, gy, wz, p.rot || 0, { reach: 0, h, k, warm });
+    const ph = addLampPool(wx, gy, wz, p.rot || 0, { reach: 0, h, k, warm });
+    if (poolHandles && ph) poolHandles.push(ph);
   };
 
   if (spec.kind === 'temple') {
@@ -842,6 +843,7 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
       node.scale.set(p.sx || 1, p.sy || 1, p.sz || 1);
       node.name = `${p.arch}_${p.slot_id || p.bldg_id || mounted}`;
       node.userData.wave1Hero = p;
+      const poolHandles = [];
       const isChishenHero = p.slot_id === 'W7_01_CHISHENMIAO' && p.file === 'landmarks/chishen_sandadian.glb';
       const isGujieHero = !!(p.slot_id && p.slot_id.startsWith('W7_02_GUJIE_') && p.file === 'landmarks/gujie_paifang.glb');
       if (isChishenHero) {
@@ -1077,20 +1079,21 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
             nightEmissives.push({ mat: m, maxI: 0.22 });
           }
         });
-        addLampPool(p.x, gy, p.z, p.rot || 0, { reach: 0, h: 6.2, k: 0.95, warm: true });
+        const ph = addLampPool(p.x, gy, p.z, p.rot || 0, { reach: 0, h: 6.2, k: 0.95, warm: true });
+        if (ph) poolHandles.push(ph);
         if (typeof window !== 'undefined') window.__gujiePaifangLoaded = true;
         lastNightApplied = -1;
       } else {
         const nightSpec = heroNightOn && p.slot_id ? HERO_NIGHT_SLOTS[p.slot_id] : null;
         if (nightSpec && !nightMountedSlots.has(p.slot_id)) {
           nightMountedSlots.add(p.slot_id);
-          const fix = buildHeroNightFixture(nightSpec, p, gy, nightEmissives, nightLights);
+          const fix = buildHeroNightFixture(nightSpec, p, gy, nightEmissives, nightLights, poolHandles);
           node.add(fix);
           lastNightApplied = -1;
         }
       }
       heroGroup.add(node);
-      mountedNodes.push({ node, p });
+      mountedNodes.push({ node, p, poolHandles });
       mounted++;
     }
   }
@@ -1115,10 +1118,15 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
   const syncHeights = (fn, { skipClear = false, skipInstanced = false } = {}) => {
     if (!skipClear && heroClearZones.length) clearGenericBoxes(scene, heroClearZones, THREE.Matrix4);
     if (typeof fn !== 'function') return;
-    for (const { node, p } of mountedNodes) {
+    for (const { node, p, poolHandles } of mountedNodes) {
       if (p.use_abs_y) continue;
       const ny = sampleY(p, fn);
-      if (Number.isFinite(ny)) node.position.y = ny;
+      if (Number.isFinite(ny)) {
+        node.position.y = ny;
+        if (poolHandles?.length) {
+          for (const ph of poolHandles) updateLampPoolY(ph, ny);
+        }
+      }
     }
     if (skipInstanced) return;
     const dummy = new THREE.Object3D();

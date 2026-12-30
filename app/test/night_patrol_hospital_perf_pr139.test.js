@@ -27,11 +27,14 @@ test('PR #139: forecourt_pads syncs all 4 pad lamp pools on terrain update and l
   assert.match(src, /hospital_trees',\s*seed:\s*419,\s*noAO:\s*true/);
 });
 
-test('PR #139: wave1_hero_buildings darkens untextured MAT_SIGN_DYNAMIC fascia slab', () => {
+test('PR #139: wave1_hero_buildings darkens untextured MAT_SIGN_DYNAMIC fascia slab and syncs hero lamp pool heights', () => {
   const src = read('app/src/modules/wave1_hero_buildings.js');
   assert.match(src, /m\.name === 'MAT_SIGN_DYNAMIC'/);
   assert.match(src, /0x283648/);
   assert.match(src, /signEntries\.push\(\{ mat: m, maxI: 0\.04 \}\)/);
+  assert.match(src, /updateLampPoolY/);
+  assert.match(src, /poolHandles\s*=\s*\[\]/);
+  assert.match(src, /updateLampPoolY\(ph,\s*ny\)/);
 });
 
 test('PR #139: core_traffic batches GLB prototypes by material and caps recycled nearby count', () => {
@@ -55,7 +58,8 @@ test('PR #139: landmarks, citylandmarks, saltlake, and shots.mjs apply night & g
   assert.match(lm, /emissiveMap: shopTex \|\| undefined/);
   assert.match(lm, /shopWinMat\.emissiveIntensity = 0\.36 \* n \* k/);
   assert.match(lm, /\[\[0,\s*15\.0\],\s*\[0,\s*23\.0\]\]/);
-  assert.match(lm, /\[19\.0,\s*28\.0\]/);
+  assert.match(lm, /\[-36\.0,\s*-27\.0,\s*-18\.0,\s*19\.0,\s*28\.0\]/);
+  assert.match(lm, /addLampPool\(sp\.x,\s*L\.y \+ 0\.22,\s*sp\.z/);
 
   const clm = read('app/src/modules/citylandmarks.js');
   assert.match(clm, /\[\[-10\.5,\s*39\.0\],\s*\[10\.5,\s*39\.0\]\]/);

@@ -107,9 +107,9 @@ function towerNight(scene, L, root) {
     }
     const ap = W(0, 0);
     addLampPool(ap.x, L.y, ap.z, 0, { reach: 0, h: 4.2, k: 1.35, warm: true });
-    for (const wzOff of [19.0, 28.0]) {
+    for (const wzOff of [-36.0, -27.0, -18.0, 19.0, 28.0]) {
       const sp = W(0, wzOff);
-      addLampPool(sp.x, L.y + 0.16, sp.z, 0, { reach: 0, h: 5.8, k: 1.25, warm: true });
+      addLampPool(sp.x, L.y + 0.22, sp.z, 0, { reach: 0, h: 5.8, k: 1.35, warm: true });
     }
     return (n, k = 1) => {
       for (const m of mats) m.emissiveIntensity = 0.32 * n * k;
