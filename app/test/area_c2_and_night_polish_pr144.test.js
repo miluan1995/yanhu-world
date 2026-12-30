@@ -42,8 +42,8 @@ test('PR #144: isOuterCorridorOwned claims all 3 Area C batch 2 corridors and sp
   assert.equal(isOuterCorridorOwned('学苑北路', 859.6, -6000.3), true);
   assert.equal(isOuterCorridorOwned('安邑西路', 2844.8, -6915.0), true);
   assert.equal(isOuterCorridorOwned('柳河东路', 4883.3, -9764.4), true);
-  assert.equal(isOuterCorridorOwned('侯安公路', 7000, -12000), false);
-  assert.equal(isOuterCorridorOwned('运临线', -7000, 1200), false);
+  assert.equal(isOuterCorridorOwned('侯风线', 6000, -11000), false);
+  assert.equal(isOuterCorridorOwned('运潼线', -4000, 4000), false);
   assert.equal(isOuterCorridorOwned('河东东街', 1200, -1350), false);
 });
 

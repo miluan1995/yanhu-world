@@ -508,6 +508,80 @@ export const AREA_D_BATCH1_SPECS = [
   },
 ];
 
+export const AREA_D_BATCH2_SPECS = [
+  {
+    id: 'D05_subei_line',
+    roadName: '苏北线',
+    displayName: '苏北线',
+    bounds: { x0: -16952, x1: 5631, z0: -12843, z1: -5678 },
+    medianKind: 'green_fence',
+    sideBeltWidth: 2.2,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'charcoal_single_led',
+    treePalette: 'broadleaf_poplar_cypress',
+    gantries: [
+      { id: 'subei_g209_gantry', x: -4415.8, z: -6306.1, yaw: -1.948, span: 24.0, title: 'G209 苏北线 · 圣惠北路', sub: 'G209 NATIONAL HIGHWAY  ↑' },
+    ],
+    junctionCuts: [
+      [-4185, -6164, 44],
+      [5362, -6172, 44],
+    ],
+  },
+  {
+    id: 'D06_yunlin_line',
+    roadName: '运临线',
+    displayName: '运临线',
+    bounds: { x0: -12217, x1: -1792, z0: -453, z1: 3049 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 2.2,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'broadleaf_dense',
+    streetNameSigns: [
+      { id: 'yunlin_sign', title: '运临线 · 临猗方向', sub: 'YUNLIN RD (LINYI)  ←', x: -2260.0, z: -245.0, yaw: 2.000 },
+    ],
+    junctionCuts: [
+      [-1832, -412, 46],
+    ],
+  },
+  {
+    id: 'D07_houan_hwy',
+    roadName: '侯安公路',
+    displayName: '侯安公路',
+    bounds: { x0: 3858, x1: 9668, z0: -17688, z1: -5410 },
+    medianKind: 'none',
+    sideBeltWidth: 1.4,
+    sideGuardrail: 'silver_wbeam',
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    urbanLampsZ: -9200,
+    treePalette: 'suburban_sparse',
+    junctionCuts: [
+      [5165, -8280, 40],
+      [5306, -8797, 40],
+    ],
+  },
+  {
+    id: 'D08_fudan_ave',
+    roadName: '复旦大街',
+    displayName: '复旦大街',
+    bounds: { x0: -7800, x1: -2744, z0: -12600, z1: -10817 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 2.8,
+    bikeLane: 'none',
+    fudanBollards: true,
+    lampPos: 'side',
+    lampStyle: 'silver_green_accent_single',
+    treePalette: 'cedar_broadleaf',
+    junctionCuts: [
+      [-4531, -11985, 44],
+    ],
+  },
+];
+
 export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_A_CORRIDOR_SPECS,
   ...AREA_B_BATCH1_SPECS,
@@ -516,6 +590,7 @@ export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_C_BATCH2_SPECS,
   ...AREA_C_BATCH3_SPECS,
   ...AREA_D_BATCH1_SPECS,
+  ...AREA_D_BATCH2_SPECS,
 ];
 
 const LANDMARK_PAD_SPECS = [
@@ -1001,8 +1076,9 @@ export function initOuterCorridors(scene, {
         for (let i = 0; i < list.length; i++) {
           const s = list[i];
           if (s[5] && s[5] === ownName) continue;
-          // Ignore parallel frontage/auxiliary segments running alongside the same corridor
-          if (!s[5] && (tx || tz) && Math.abs(s[6] * tx + s[7] * tz) > 0.85) continue;
+          // Ignore parallel frontage/auxiliary segments (both unnamed and named "*辅路" / same-prefix lanes)
+          const isParallel = (tx || tz) && Math.abs(s[6] * tx + s[7] * tz) > 0.82;
+          if (isParallel && (!s[5] || s[5].startsWith(ownName) || /辅路$/.test(s[5]))) continue;
           const lim = s[4] + pad;
           if (segDist2(x, z, s[0], s[1], s[2], s[3]) < lim * lim) return true;
         }
@@ -1058,7 +1134,7 @@ export function initOuterCorridors(scene, {
   const built = new Map();
   let clockTick = 0;
 
-  const pushLampGeo = (lampStyle, isCenter, x, y, z, yaw, xOff, gxP, gyP, gzP, arrPole, arrGlow, poolArr, poolK = 1.48, poolH = 10.6, poolYaw = yaw, doublePool = false, warmOverride = false, centerReach = 0.6, arrLantern = null) => {
+  const pushLampGeo = (lampStyle, isCenter, x, y, z, yaw, xOff, gxP, gyP, gzP, arrPole, arrGlow, poolArr, poolK = 1.48, poolH = 10.6, poolYaw = yaw, doublePool = false, warmOverride = false, centerReach = 0.6, arrLantern = null, arrAccent = null) => {
     const h = isCenter ? 10.2 : 9.6;
     addBox(arrPole, 0.56, 0.34, 0.56, x, y + 0.17, z, yaw);
     addCyl(arrPole, 0.09, 0.15, h, 8, x, y + h * 0.5, z);
@@ -1087,13 +1163,16 @@ export function initOuterCorridors(scene, {
       addBox(arrPole, 0.10, 0.09, 2.2, x + ux * 1.0, armY + 0.32, z + uz * 1.0, Math.atan2(ux, uz));
       addBox(arrGlow, 0.34, 0.10, 0.86, x + ux * 1.95, armY + 0.24, z + uz * 1.95, Math.atan2(ux, uz));
       warm = true;
-    } else if (lampStyle === 'white_single_led' || lampStyle === 'silver_single_led') {
-      // Single-arm upward LED pole pointing inward (安邑东路白杆 / 学苑北路银灰杆)
+    } else if (lampStyle === 'white_single_led' || lampStyle === 'silver_single_led' || lampStyle === 'charcoal_single_led' || lampStyle === 'silver_green_accent_single') {
+      // Single-arm upward LED pole pointing inward (安邑东路 / 学苑北路 / 苏北线 / 运临线 / 复旦大街绿饰臂)
       const dx = gxP - x, dz = gzP - z, dl = Math.hypot(dx, dz) || 1;
       const ux = dx / dl, uz = dz / dl;
       const ayaw = Math.atan2(ux, uz);
       addBox(arrPole, 0.10, 0.09, 2.4, x + ux * 1.1, armY + 0.35, z + uz * 1.1, ayaw);
       addBox(arrGlow, 0.34, 0.10, 0.90, x + ux * 2.15, armY + 0.28, z + uz * 2.15, ayaw);
+      if (lampStyle === 'silver_green_accent_single' && arrAccent) {
+        addBox(arrAccent, 0.08, 0.55, 1.35, x + ux * 0.62, armY - 0.12, z + uz * 0.62, ayaw);
+      }
     } else if (lampStyle === 'charcoal_single_warm' || lampStyle === 'charcoal_single_lantern') {
       // Dark charcoal curved/slanted single-arm pole (迎宾街暖光 / 魏风街红灯笼)
       const dx = gxP - x, dz = gzP - z, dl = Math.hypot(dx, dz) || 1;
@@ -1161,7 +1240,8 @@ export function initOuterCorridors(scene, {
       const { spec, samples } = run;
       const isCharcoal = spec.lampStyle === 'charcoal_y_flat'
         || spec.lampStyle === 'charcoal_single_warm'
-        || spec.lampStyle === 'charcoal_single_lantern';
+        || spec.lampStyle === 'charcoal_single_lantern'
+        || spec.lampStyle === 'charcoal_single_led';
       const isWhitePole = spec.lampStyle === 'white_single_led'
         || spec.lampStyle === 'white_y'
         || spec.lampStyle === 'white_y_lantern';
@@ -1212,6 +1292,15 @@ export function initOuterCorridors(scene, {
               const t = k * (segLen * 0.32);
               const py = ya + (yb - ya) * (0.5 + k * 0.32);
               addBox(gWhiteRail, 0.06, 0.72, 0.06, mx + a.tx * t, py + 0.62, mz + a.tz * t, yaw);
+            }
+          } else if (mk === 'green_fence') {
+            addBox(gCurb, 0.42, 0.18, segLen + 0.35, mx, y + 0.09, mz, yaw, slopePitch);
+            addBox(gGreenRail, 0.12, 0.22, segLen + 0.35, mx, y + 0.84, mz, yaw, slopePitch);
+            addBox(gGreenRail, 0.10, 0.14, segLen + 0.35, mx, y + 0.46, mz, yaw, slopePitch);
+            for (let k = -1; k <= 1; k++) {
+              const t = k * (segLen * 0.32);
+              const py = ya + (yb - ya) * (0.5 + k * 0.32);
+              addBox(gGreenRail, 0.08, 0.78, 0.08, mx + a.tx * t, py + 0.56, mz + a.tz * t, yaw);
             }
           } else if (mk === 'green_belt') {
             const mw = Math.min(2.6, Math.max(1.5, a.sep * 0.24));
@@ -1270,6 +1359,16 @@ export function initOuterCorridors(scene, {
                 addBox(gGold, 0.08, 0.08, segLen + 0.25, rx, y + 0.88, rz, yaw, slopePitch);
                 addBox(gGold, 0.07, 0.07, segLen + 0.25, rx, y + 0.28, rz, yaw, slopePitch);
                 if (i % 2 === 0) addBox(gGold, 0.055, 0.64, 0.055, rx, y + 0.56, rz, yaw);
+              } else if (spec.sideGuardrail === 'silver_wbeam') {
+                const rx = mx + nx * sd * (a.outerOffset + 0.45);
+                const rz = mz + nz * sd * (a.outerOffset + 0.45);
+                addBox(gSilver, 0.08, 0.28, segLen + 0.25, rx, y + 0.62, rz, yaw, slopePitch);
+                if (i % 2 === 0) addBox(gSilver, 0.07, 0.66, 0.07, rx, y + 0.33, rz, yaw);
+              }
+              if (spec.fudanBollards && i % 3 === 0) {
+                const bx = mx + nx * sd * (a.outerOffset + 0.40);
+                const bz = mz + nz * sd * (a.outerOffset + 0.40);
+                addCyl(i % 6 === 0 ? gOrangePost : gBollard, 0.14, 0.16, 0.72, 8, bx, y + 0.36, bz);
               }
               if (spec.orangeBollards && mz > -4621 && i % 3 === 0) {
                 const bx = mx + nx * sd * (a.outerOffset + 0.38);
@@ -1359,16 +1458,17 @@ export function initOuterCorridors(scene, {
         const effLampStyle = spec.lampStyle === 'silver_t_or_single'
           ? (mz > -5200 ? 'silver_t_flat' : 'silver_single_warm')
           : spec.lampStyle;
-        if (useCenterLamp) {
+        const allowLamp = !Number.isFinite(spec.urbanLampsZ) || mz >= spec.urbanLampsZ;
+        if (useCenterLamp && allowLamp) {
           if (i % 4 === 0) {
             const wideCenter = a.sep >= 15;
             const cPoolH = wideCenter ? 12.2 : 11.2;
             const cPoolK = wideCenter ? 1.50 : 1.35;
             const cReach = wideCenter ? Math.min(6.0, Math.max(0.6, a.sep * 0.28)) : 0.6;
-            pushLampGeo(effLampStyle, true, mx, y, mz, yaw, 0.48, mx, y, mz, arrPole, gGlow, poolHandles, cPoolK, cPoolH, yaw, true, !!spec.warmLamp, cReach, gLantern);
+            pushLampGeo(effLampStyle, true, mx, y, mz, yaw, 0.48, mx, y, mz, arrPole, gGlow, poolHandles, cPoolK, cPoolH, yaw, true, !!spec.warmLamp, cReach, gLantern, gGreenRail);
             lampCount++;
           }
-        } else if (i % 4 === 0) {
+        } else if (allowLamp && i % 4 === 0) {
           const latBase = hasSideBelt ? (a.outerOffset + sideW * 0.45 + 0.55) : (a.outerOffset + 1.15);
           const wide = a.paired && a.sep >= 12;
           const poolH = wide ? 11.4 : 10.6;
@@ -1381,14 +1481,14 @@ export function initOuterCorridors(scene, {
               const poolYaw = sd > 0 ? yaw + Math.PI : yaw;
               const gxP = mx + nx * sd * kerbOff;
               const gzP = mz + nz * sd * kerbOff;
-              pushLampGeo(effLampStyle, false, lx, y, lz, yaw, 0.48, gxP, y, gzP, arrPole, gGlow, poolHandles, poolK, poolH, poolYaw, false, !!spec.warmLamp, 0.6, gLantern);
+              pushLampGeo(effLampStyle, false, lx, y, lz, yaw, 0.48, gxP, y, gzP, arrPole, gGlow, poolHandles, poolK, poolH, poolYaw, false, !!spec.warmLamp, 0.6, gLantern, gGreenRail);
               lampCount++;
             }
           }
         }
 
         // 4. Street trees matched to verified real-photo species palettes
-        const treeStride = spec.treePalette === 'park_dense' ? 2 : 3;
+        const treeStride = spec.treePalette === 'suburban_sparse' ? 4 : (spec.treePalette === 'park_dense' ? 2 : 3);
         if (i % treeStride === 1) {
           const treeOff = hasSideBelt ? (a.outerOffset + sideW * 0.55 + 0.55) : (a.outerOffset + 1.8);
           for (const sd of [-1, 1]) {
