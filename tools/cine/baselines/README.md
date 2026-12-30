@@ -55,7 +55,9 @@ not needed. Before that fix two renders of one sha differed by dFLIP up to .067 
 
 The current baselines (2026-12-29, main 7022857c = PR #137, re-baselined in PR #138) are the
 `shots-1537-0` artifact of Review shots run 52448350429 (push/dispatch main 7022857c, wb-2060s,
-`ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 SUPER ... Direct3D11 ...)`, GATE_EXTRA '', all 12 shots ok, 0 errors).
+`ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 SUPER ... Direct3D11 ...)`, GATE_EXTRA '', all 12 shots ok, 0 errors),
+with `eye_noon.png` refreshed in PR #140 from `gate-renders-52657217148` (wb-2060s steady-state render,
+`luma_p50=134.74` matching PR #138 `134.93`, resolving the 11/12→12/12 baseline drift after `shots.mjs` waited for `__yhPending`).
 
 Previous set (2026-12-15, main 95b82c8 = A1 one-view + A1b defaults, user-approved picture change): the
 `gate-renders-49478032600` artifact of Render gate run 49478032600 (push a1b-defaults 95b82c8, wb-2060s,

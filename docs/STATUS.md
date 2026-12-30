@@ -244,3 +244,7 @@
   - **中心医院与外围城区 draw calls 治理**：`core_traffic.js` 剔除远景 NPC 车辆不可见内饰网格、按材质合并原型并合批双侧车灯、限制周围 260 m 内循环车辆上限（`nearCount < 18`）且收紧可见距至 `220 m`；`district.js` 将舜帝陵全部细部与 GLB 归入 `dist-sdl-root` 并按 `2200 m` 视距剔除（医院实拍 `2,588 → 870` calls、`20 → 48 fps`，汽车站 `592 → 382` calls）。
   - **剩余夜间巡检点位精修**：`landmarks.js` 为鼓楼周边商铺增加晋南木格栅暖光贴图 `makeGulouShopTex`（亮度 `0.85 → 0.36`）并补鼓楼/钟楼中轴暖光地池；`citylandmarks.js` 补南风广场南入口双侧（`±10.5, 39`）暖光地池；`saltlake.js` 补彩虹门入口坪 2 处暖光地池。
   - **回归契约**：新增 `app/test/night_patrol_hospital_perf_pr139.test.js`。
+- **医院光池同步与钟楼御道暗区收尾（PR #140，分支 `feat/hospital-pools-zhonglou-runner-clean`）**：
+  - `wave1_hero_buildings.js`：采集 `buildHeroNightFixture` / `isGujieHero` 返回的光池句柄 `poolHandles`，在 `syncHeights` 更新地标/前广场高程时同步调用 `updateLampPoolY(ph, ny)`，消除中心医院大堂窗前残留的横向浮空光带。
+  - `landmarks.js`：核验 `world.spawn` 位于钟楼 `-z` 侧（`W(0, -45)`，`rot = 0.3366`）且 `roads.js` 将盬街石板抬高至 `0.21 m`，在 `towerNight` 以 `L.y + 0.22` 增补 `-36 / -27 / -18 m` 三处北侧中轴暖光地池（保留南侧 `19 / 28 m`），点亮出生点正前方的深色石板御道。
+  - 门禁基线校准：PR #139 门禁 `52657217148` 已 `11/12` 通过（`aerial_noon` `0.55971 → 0.0024`），仅 `eye_noon` 因旧基线偏亮（`155.0` vs 稳态 `134.93/134.74`）未过；以 `gate-renders-52657217148` 刷新 `eye_noon.png` 对齐 `12/12` 稳态基线。
