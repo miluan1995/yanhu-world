@@ -173,7 +173,124 @@ export const AREA_B_BATCH1_SPECS = [
   },
 ];
 
-export const ALL_OUTER_CORRIDOR_SPECS = [...AREA_A_CORRIDOR_SPECS, ...AREA_B_BATCH1_SPECS];
+export const AREA_B_BATCH2_SPECS = [
+  {
+    id: 'B04_jiefang_north_rd',
+    roadName: '解放北路',
+    displayName: '解放北路',
+    bounds: { x0: -4950, x1: -580, z0: -12900, z1: -2290 },
+    medianKind: 'split_sushui_gold_north_yellow',
+    sideBeltWidth: 2.3,
+    bikeLane: 'none',
+    orangeBollards: true,
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    treePalette: 'broadleaf_poplar_cypress',
+    pedOverpass: { id: 'jiefang_n_desheng_bridge', style: 'desheng_wing', x: -1096.8, z: -3547.2, yaw: 0.378, span: 28.0 },
+    junctionCuts: [
+      [-1225, -3851, 40],
+      [-1535, -4621, 44],
+      [-3162, -8595, 42],
+    ],
+  },
+  {
+    id: 'B05_sushui_east_st',
+    roadName: '涑水东街',
+    displayName: '涑水东街',
+    bounds: { x0: -3220, x1: 3780, z0: -7900, z1: -3920 },
+    medianKind: 'auto_green_or_yellow',
+    sideBeltWidth: 2.4,
+    bikeLane: 'full_red',
+    bikePosts: 'stone_bollard',
+    sideGuardrail: 'burgundy_ornate',
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    warmLamp: true,
+    treePalette: 'broadleaf_pine_sphere',
+    islandTotems: [
+      { id: 'sushui_renmin_totem', x: -652, z: -4982, yaw: -1.20 },
+      { id: 'sushui_zhongyin_totem', x: -45, z: -5224, yaw: -1.20 },
+    ],
+    junctionCuts: [
+      [-1535, -4621, 44],
+      [-677, -4961, 42],
+      [-69, -5202, 42],
+      [1012, -5632, 40],
+      [3729, -7852, 42],
+    ],
+  },
+];
+
+export const AREA_C_BATCH1_SPECS = [
+  {
+    id: 'C01_airport_ave',
+    roadName: '机场大道',
+    displayName: '机场大道',
+    bounds: { x0: 780, x1: 5260, z0: -9160, z1: -2950 },
+    medianKind: 'airport_median',
+    sideBeltWidth: 2.6,
+    bikeLane: 'north_red',
+    lampPos: 'center',
+    lampStyle: 'silver_y',
+    treePalette: 'cedar_broadleaf',
+    gantries: [
+      { id: 'airport_gantry_xueyuan', x: 1941.0, z: -4318.0, yaw: 2.410, span: 35.0, title: '机场路 · 关公机场', sub: 'YUNCHENG GUANGONG AIRPORT  ↑' },
+      { id: 'airport_gantry_anyi', x: 3502.4, z: -6774.7, yaw: -0.688, span: 36.0, title: '运城张孝机场 · 空港新区', sub: 'AIRPORT EXPRESSWAY  ↑' },
+    ],
+    junctionCuts: [
+      [1733, -4080, 44],
+      [3204, -6429, 44],
+      [4045, -7445, 44],
+    ],
+  },
+  {
+    id: 'C02_shundi_st',
+    roadName: '舜帝街',
+    displayName: '舜帝街',
+    bounds: { x0: 90, x1: 6030, z0: -11320, z1: -7560 },
+    medianKind: 'shundi_planter_median',
+    sideBeltWidth: 2.2,
+    bikeLane: 'none',
+    lampPos: 'auto',
+    lampStyle: 'charcoal_y_flat',
+    treePalette: 'cedar_broadleaf',
+    gantries: [
+      { id: 'shundi_gantry_airport', x: 3516.7, z: -10550.7, yaw: 1.849, span: 35.0, title: '舜帝街 · 空港新区', sub: 'SHUNDI ST / AIRPORT DISTRICT  ↑' },
+    ],
+    junctionCuts: [
+      [1227, -8601, 42],
+      [2018, -9651, 42],
+      [3830, -10649, 40],
+      [4455, -10810, 40],
+    ],
+  },
+  {
+    id: 'C03_anyi_east_rd',
+    roadName: '安邑东路',
+    displayName: '安邑东路',
+    bounds: { x0: 1200, x1: 7420, z0: -10020, z1: -4020 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 3.0,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'white_single_led',
+    treePalette: 'cedar_plum_broadleaf',
+    hvPylons: true,
+    junctionCuts: [
+      [6448, -5032, 42],
+      [4045, -7445, 44],
+      [3729, -7852, 42],
+      [2018, -9651, 42],
+    ],
+  },
+];
+
+export const ALL_OUTER_CORRIDOR_SPECS = [
+  ...AREA_A_CORRIDOR_SPECS,
+  ...AREA_B_BATCH1_SPECS,
+  ...AREA_B_BATCH2_SPECS,
+  ...AREA_C_BATCH1_SPECS,
+];
 
 const LANDMARK_PAD_SPECS = [
   SPOTS.hospital?.padSpec,
@@ -181,6 +298,8 @@ const LANDMARK_PAD_SPECS = [
   SPOTS.wanda?.padSpec,
   SPOTS.college?.padSpec,
   SPOTS.busterminal?.padSpec,
+  SPOTS.northstation?.padSpec,
+  SPOTS.airport?.padSpec,
 ].filter(Boolean);
 
 function inBounds(x, z, b) {
@@ -533,19 +652,61 @@ export function initOuterCorridors(scene, {
     whitewash: new THREE.MeshStandardMaterial({ color: 0xeae8e2, roughness: 0.90 }),
     redDeck: new THREE.MeshStandardMaterial({ color: 0xc42c26, roughness: 0.72 }),
     bridgeGlow: new THREE.MeshStandardMaterial({ color: 0xffe4b8, emissive: 0xffc878, emissiveIntensity: 0, roughness: 0.3 }),
+    orangePost: new THREE.MeshStandardMaterial({ color: 0xe86b1c, roughness: 0.48 }),
+    burgundyRail: new THREE.MeshStandardMaterial({ color: 0x5c2228, roughness: 0.56, metalness: 0.35 }),
+    cyanBridgeGlow: new THREE.MeshStandardMaterial({ color: 0x4ef2ff, emissive: 0x22d8f0, emissiveIntensity: 0, roughness: 0.25 }),
+    pinkFlower: new THREE.MeshStandardMaterial({ color: 0xe06896, roughness: 0.85 }),
+    blueSculpture: new THREE.MeshStandardMaterial({ color: 0x1b63b8, roughness: 0.35, metalness: 0.2 }),
   };
   mats.redLane.userData.wetKind = 'asphalt';
   const nightMats = [
     { mat: mats.lampGlow, maxI: 2.35 },
     { mat: mats.shelterGlow, maxI: 1.05 },
     { mat: mats.bridgeGlow, maxI: 1.25 },
+    { mat: mats.cyanBridgeGlow, maxI: 1.45 },
   ];
   const staticFeaturesDone = new Set();
+
+  const makeGantryTex = (title, sub) => {
+    if (typeof document === 'undefined') return null;
+    const cv = document.createElement('canvas');
+    cv.width = 1024;
+    cv.height = 192;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#0d569e';
+    ctx.fillRect(0, 0, 1024, 192);
+    ctx.strokeStyle = '#edf4fc';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 1004, 172);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 58px "Microsoft YaHei", "SimHei", sans-serif';
+    ctx.fillText(title, 512, 78, 940);
+    ctx.font = 'bold 30px "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = '#d9eafb';
+    ctx.fillText(sub, 512, 140, 940);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  };
 
   const sampleOuterY = (x, z) => {
     const cy = window.__city?.heightAt?.(x, z);
     if (Number.isFinite(cy)) return cy;
     return null;
+  };
+
+  const samplePoolY = (px, pz, ax, az, fallbackY) => {
+    const y0 = sampleOuterY(px, pz);
+    if (y0 === null) return fallbackY !== null ? fallbackY + 0.06 : null;
+    const yA = sampleOuterY(px + ax * 8, pz + az * 8);
+    const yB = sampleOuterY(px - ax * 8, pz - az * 8);
+    let top = y0;
+    if (yA !== null && yA > top) top = yA;
+    if (yB !== null && yB > top) top = yB;
+    return Math.min(top, y0 + 0.18) + 0.05;
   };
 
   const _probe = new THREE.Vector3();
@@ -628,9 +789,21 @@ export function initOuterCorridors(scene, {
     return false;
   };
 
-  const resolveMedianKind = (spec, x, z) => {
+  const resolveMedianKind = (spec, x, z, sep = 0) => {
     if (spec.medianKind === 'split_wanda_green_south_gold') {
       return z < -2500 ? 'green_belt' : 'gold_fence';
+    }
+    if (spec.medianKind === 'split_sushui_gold_north_yellow') {
+      return z > -4621 ? 'gold_fence' : 'double_yellow';
+    }
+    if (spec.medianKind === 'auto_green_or_yellow') {
+      return sep >= 11 ? 'green_belt' : 'double_yellow';
+    }
+    if (spec.medianKind === 'airport_median') {
+      return sep >= 9.5 ? 'green_belt' : 'curb_median';
+    }
+    if (spec.medianKind === 'shundi_planter_median') {
+      return sep >= 6.5 ? 'planter_median' : 'double_yellow';
     }
     if (spec.medianKind === 'wanda_green_belt') {
       return x >= 2550 && x <= 3600 ? 'green_belt' : 'none';
@@ -641,12 +814,12 @@ export function initOuterCorridors(scene, {
   const built = new Map();
   let clockTick = 0;
 
-  const pushLampGeo = (lampStyle, isCenter, x, y, z, yaw, xOff, gxP, gyP, gzP, arrPole, arrGlow, poolArr, poolK = 1.48, poolH = 10.6, poolYaw = yaw, doublePool = false) => {
+  const pushLampGeo = (lampStyle, isCenter, x, y, z, yaw, xOff, gxP, gyP, gzP, arrPole, arrGlow, poolArr, poolK = 1.48, poolH = 10.6, poolYaw = yaw, doublePool = false, warmOverride = false) => {
     const h = isCenter ? 10.2 : 9.6;
     addBox(arrPole, 0.56, 0.34, 0.56, x, y + 0.17, z, yaw);
     addCyl(arrPole, 0.09, 0.15, h, 8, x, y + h * 0.5, z);
     const armY = y + h - 0.5;
-    let warm = false;
+    let warm = !!warmOverride;
     if (lampStyle === 'charcoal_y_flat') {
       // Deep charcoal Y-forked flat/bent modern LED arms
       for (const sd of [-1, 1]) {
@@ -670,6 +843,13 @@ export function initOuterCorridors(scene, {
       addBox(arrPole, 0.10, 0.09, 2.2, x + ux * 1.0, armY + 0.32, z + uz * 1.0, Math.atan2(ux, uz));
       addBox(arrGlow, 0.34, 0.10, 0.86, x + ux * 1.95, armY + 0.24, z + uz * 1.95, Math.atan2(ux, uz));
       warm = true;
+    } else if (lampStyle === 'white_single_led') {
+      // White single-arm upward LED pole pointing inward (安邑东路)
+      const dx = gxP - x, dz = gzP - z, dl = Math.hypot(dx, dz) || 1;
+      const ux = dx / dl, uz = dz / dl;
+      const ayaw = Math.atan2(ux, uz);
+      addBox(arrPole, 0.10, 0.09, 2.4, x + ux * 1.1, armY + 0.35, z + uz * 1.1, ayaw);
+      addBox(arrGlow, 0.34, 0.10, 0.90, x + ux * 2.15, armY + 0.28, z + uz * 2.15, ayaw);
     } else {
       // Silver-white swept-up Y-arm dual LED lamp
       for (const sd of [-1, 1]) {
@@ -680,17 +860,15 @@ export function initOuterCorridors(scene, {
     }
     const tw = 0.35 * poolH;
     const reach = doublePool ? 0.6 : 0;
+    const alongX = Math.sin(yaw), alongZ = Math.cos(yaw);
     for (const dirSign of (doublePool ? [1, -1] : [1])) {
       const effYaw = dirSign > 0 ? poolYaw : poolYaw + Math.PI;
       const dxT = -Math.cos(effYaw), dzT = Math.sin(effYaw);
       const peakX = gxP + dxT * (reach + tw);
       const peakZ = gzP + dzT * (reach + tw);
-      const yPeak = sampleOuterY(peakX, peakZ);
-      const yOrig = sampleOuterY(gxP, gzP);
-      const baseY = Number.isFinite(yPeak) ? yPeak : (Number.isFinite(yOrig) ? yOrig : gyP);
-      const poolY = baseY + 0.06;
+      const poolY = samplePoolY(peakX, peakZ, alongX, alongZ, gyP) ?? (gyP + 0.06);
       const ph = addLampPool(gxP, poolY, gzP, effYaw, { reach, h: poolH, k: poolK, double: false, warm });
-      if (ph) poolArr.push({ ph, x: peakX, z: peakZ });
+      if (ph) poolArr.push({ ph, x: peakX, z: peakZ, ax: alongX, az: alongZ });
     }
   };
 
@@ -704,6 +882,7 @@ export function initOuterCorridors(scene, {
     const gYellowLine = [], gRedLane = [], gYellowPost = [];
     const gHedge = [], gRedShrub = [], gTrunk = [], gCedar = [], gPlum = [];
     const gSilver = [], gCharcoal = [], gGlow = [], gBollard = [], gWhiteWash = [];
+    const gOrangePost = [], gBurgundyRail = [], gPinkFlower = [];
     const broadleafPts = [];
     const poolHandles = [];
     let probe = null;
@@ -714,7 +893,7 @@ export function initOuterCorridors(scene, {
     for (const run of runs) {
       const { spec, samples } = run;
       const isCharcoal = spec.lampStyle === 'charcoal_y_flat';
-      const arrPole = isCharcoal ? gCharcoal : gSilver;
+      const arrPole = isCharcoal ? gCharcoal : (spec.lampStyle === 'white_single_led' ? gWhiteRail : gSilver);
       const sideW = spec.sideBeltWidth || 2.4;
 
       // Sample continuous y along the run so medians & hedges follow exact road slopes without step lips
@@ -739,7 +918,7 @@ export function initOuterCorridors(scene, {
         segCount++;
 
         const yaw = Math.atan2(b.x - a.x, b.z - a.z);
-        const mk = resolveMedianKind(spec, mx, mz);
+        const mk = resolveMedianKind(spec, mx, mz, a.sep);
         const nx = a.nx, nz = a.nz;
 
         // Raise slightly (+0.26 m) for road-edge green belts; keep center green belt flush & smooth
@@ -758,6 +937,20 @@ export function initOuterCorridors(scene, {
             const hSeg = Math.max(segLen, 8.2);
             addBox(gCurb, mw, 0.22, hSeg + 0.35, mx, y + 0.11, mz, yaw, slopePitch);
             addBox(gHedge, mw - 0.38, 0.56, hSeg + 0.30, mx, y + 0.48, mz, yaw, slopePitch);
+            if (spec.id === 'C01_airport_ave' && i % 4 === 2) {
+              addSphere(gCedar, 0.56, 1.05, 0.85, 1.05, mx, y + 0.98, mz);
+            }
+          } else if (mk === 'curb_median') {
+            addBox(gCurb, 1.6, 0.20, segLen + 0.35, mx, y + 0.10, mz, yaw, slopePitch);
+            for (const dOff of [-0.95, 0.95]) {
+              addBox(gYellowLine, 0.12, 0.03, segLen + 0.35, mx + nx * dOff, y + 0.035, mz + nz * dOff, yaw, slopePitch);
+            }
+          } else if (mk === 'planter_median') {
+            addBox(gCurb, 1.5, 0.22, segLen + 0.35, mx, y + 0.11, mz, yaw, slopePitch);
+            if (i % 3 === 1) {
+              addCyl(gWhiteWash, 0.36, 0.24, 0.72, 8, mx, y + 0.58, mz);
+              addSphere(gPinkFlower, 0.46, 1.0, 0.72, 1.0, mx, y + 1.05, mz);
+            }
           } else if (mk === 'double_yellow') {
             for (const dOff of [-0.14, 0.14]) {
               addBox(gYellowLine, 0.14, 0.03, segLen + 0.35, mx + nx * dOff, y + 0.035, mz + nz * dOff, yaw, slopePitch);
@@ -784,6 +977,16 @@ export function initOuterCorridors(scene, {
                 const rz = mz + nz * sd * (a.outerOffset + 0.50);
                 addBox(gGreenRail, 0.07, 0.68, segLen + 0.25, rx, y + 0.52, rz, yaw, slopePitch);
                 addBox(gWhiteRail, 0.10, 0.08, segLen + 0.25, rx, y + 0.88, rz, yaw, slopePitch);
+              } else if (spec.sideGuardrail === 'burgundy_ornate') {
+                const rx = mx + nx * sd * (a.outerOffset + sideW + 1.05);
+                const rz = mz + nz * sd * (a.outerOffset + sideW + 1.05);
+                addBox(gBurgundyRail, 0.08, 0.72, segLen + 0.25, rx, y + 0.54, rz, yaw, slopePitch);
+                addBox(gGold, 0.10, 0.06, segLen + 0.25, rx, y + 0.92, rz, yaw, slopePitch);
+              }
+              if (spec.orangeBollards && mz > -4621 && i % 3 === 0) {
+                const bx = mx + nx * sd * (a.outerOffset + 0.38);
+                const bz = mz + nz * sd * (a.outerOffset + 0.38);
+                addCyl(gOrangePost, 0.06, 0.07, 0.76, 6, bx, y + 0.38, bz);
               }
               if (i % 5 === 2 && segHash(sx, sz) > 0.55) {
                 addSphere(gRedShrub, 0.44, 1.05, 0.60, 1.0, sx, y + 0.88, sz);
@@ -813,7 +1016,9 @@ export function initOuterCorridors(scene, {
             }
           }
 
-          const wantRedBike = spec.bikeLane === 'full_red' || (spec.bikeLane === 'west_red' && nx * sd < 0);
+          const wantRedBike = spec.bikeLane === 'full_red'
+            || (spec.bikeLane === 'west_red' && nx * sd < 0)
+            || (spec.bikeLane === 'north_red' && mz < -5800);
           if (wantRedBike) {
             const bx = mx + nx * sd * (a.outerOffset - 1.35);
             const bz = mz + nz * sd * (a.outerOffset - 1.35);
@@ -821,19 +1026,43 @@ export function initOuterCorridors(scene, {
             if (spec.bikeLane === 'full_red' && i % 2 === 0) {
               const px = mx + nx * sd * (a.outerOffset - 2.65);
               const pz = mz + nz * sd * (a.outerOffset - 2.65);
-              addCyl(gYellowPost, 0.055, 0.065, 0.72, 6, px, y + 0.36, pz);
+              if (spec.bikePosts === 'stone_bollard') {
+                if (i % 4 === 0) addCyl(gBollard, 0.16, 0.18, 0.68, 8, px, y + 0.34, pz);
+              } else {
+                addCyl(gYellowPost, 0.055, 0.065, 0.72, 6, px, y + 0.36, pz);
+              }
+            }
+          }
+        }
+
+        // 2b. High-voltage steel lattice transmission pylons along 安邑东路 outer setback
+        if (spec.hvPylons && i % 15 === 3) {
+          const px = mx + nx * (a.outerOffset + sideW + 9.0);
+          const pz = mz + nz * (a.outerOffset + sideW + 9.0);
+          if (!hitsBuilding(px, pz, y, 2.2) && !inCrossRoad(px, pz, spec.roadName, 3.0, a.tx, a.tz)) {
+            const py = sampleOuterY(px, pz) ?? y;
+            for (const lx of [-1.8, 1.8]) {
+              for (const lz of [-1.8, 1.8]) {
+                addCyl(gSilver, 0.10, 0.18, 28.0, 4, px + lx * 0.68, py + 14.0, pz + lz * 0.68, lx * 0.04, 0, -lz * 0.04);
+              }
+            }
+            for (const ay of [19.0, 23.0, 26.8]) {
+              addBox(gSilver, ay === 23.0 ? 11.2 : 8.8, 0.32, 0.38, px, py + ay, pz, yaw);
+            }
+            for (const by of [7.0, 13.0, 19.0]) {
+              addBox(gSilver, 2.8, 0.18, 2.8, px, py + by, pz, yaw);
             }
           }
         }
 
         // 3. Street lamps (center dual-arm on green median OR side Y/T/single arms)
-        const useCenterLamp = a.paired && (spec.lampPos === 'center' || (spec.lampPos === 'auto' && mk === 'green_belt'));
+        const useCenterLamp = a.paired && (spec.lampPos === 'center' || (spec.lampPos === 'auto' && (mk === 'green_belt' || mk === 'curb_median' || mk === 'planter_median')));
         const effLampStyle = spec.lampStyle === 'silver_t_or_single'
           ? (mz > -5200 ? 'silver_t_flat' : 'silver_single_warm')
           : spec.lampStyle;
         if (useCenterLamp) {
           if (i % 4 === 0) {
-            pushLampGeo(effLampStyle, true, mx, y, mz, yaw, 0.48, mx, y, mz, arrPole, gGlow, poolHandles, 1.35, 11.2, yaw, true);
+            pushLampGeo(effLampStyle, true, mx, y, mz, yaw, 0.48, mx, y, mz, arrPole, gGlow, poolHandles, 1.35, 11.2, yaw, true, !!spec.warmLamp);
             lampCount++;
           }
         } else if (i % 4 === 0) {
@@ -849,7 +1078,7 @@ export function initOuterCorridors(scene, {
               const poolYaw = sd > 0 ? yaw + Math.PI : yaw;
               const gxP = mx + nx * sd * kerbOff;
               const gzP = mz + nz * sd * kerbOff;
-              pushLampGeo(effLampStyle, false, lx, y, lz, yaw, 0.48, gxP, y, gzP, arrPole, gGlow, poolHandles, poolK, poolH, poolYaw, false);
+              pushLampGeo(effLampStyle, false, lx, y, lz, yaw, 0.48, gxP, y, gzP, arrPole, gGlow, poolHandles, poolK, poolH, poolYaw, false, !!spec.warmLamp);
               lampCount++;
             }
           }
@@ -869,6 +1098,24 @@ export function initOuterCorridors(scene, {
               addCone(gCedar, 2.3, 3.8, 7, tx, y + 4.4, tz);
               addCone(gCedar, 1.8, 3.2, 7, tx, y + 6.4, tz);
               addCone(gCedar, 1.1, 2.6, 6, tx, y + 8.1, tz);
+            } else if (spec.treePalette === 'cedar_plum_broadleaf' && h < 0.32) {
+              addCyl(gTrunk, 0.15, 0.26, 3.2, 6, tx, y + 1.6, tz);
+              addCone(gCedar, 2.1, 3.6, 7, tx, y + 4.1, tz);
+              addCone(gCedar, 1.6, 2.8, 7, tx, y + 5.9, tz);
+            } else if (spec.treePalette === 'cedar_plum_broadleaf' && h > 0.72) {
+              addCyl(gTrunk, 0.10, 0.14, 2.3, 6, tx, y + 1.15, tz);
+              addSphere(gPlum, 1.75, 1.08, 0.84, 1.0, tx, y + 3.3, tz);
+            } else if (spec.treePalette === 'broadleaf_poplar_cypress' && h < 0.30) {
+              addCyl(gTrunk, 0.12, 0.20, 4.2, 6, tx, y + 2.1, tz);
+              addCone(gCedar, 1.25, 6.8, 7, tx, y + 6.2, tz);
+            } else if (spec.treePalette === 'broadleaf_pine_sphere' && h < 0.28) {
+              addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
+              addCyl(gTrunk, 0.14, 0.20, 2.4, 6, tx, y + 1.2, tz);
+              addCone(gCedar, 1.9, 2.8, 7, tx, y + 3.6, tz);
+              addSphere(gHedge, 0.65, 1.1, 0.8, 1.1, tx + a.tx * 1.4, y + 0.65, tz + a.tz * 1.4);
+            } else if (spec.treePalette === 'broadleaf_pine_sphere') {
+              addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
+              broadleafPts.push([tx, y - 0.08, tz, 1.05 + h * 0.22]);
             } else if ((spec.treePalette === 'broadleaf_cypress' || spec.treePalette === 'broadleaf_cypress_plum') && h < 0.30) {
               addCyl(gTrunk, 0.10, 0.16, 1.8, 6, tx, y + 0.9, tz);
               addCone(gCedar, 1.05, 5.2, 7, tx, y + 4.1, tz);
@@ -946,6 +1193,9 @@ export function initOuterCorridors(scene, {
     addMerged(gGlow, mats.lampGlow);
     addMerged(gBollard, mats.stoneBollard);
     addMerged(gWhiteWash, mats.whitewash);
+    addMerged(gOrangePost, mats.orangePost);
+    addMerged(gBurgundyRail, mats.burgundyRail);
+    addMerged(gPinkFlower, mats.pinkFlower);
 
     if (broadleafPts.length) {
       const tg = createClusteredTreeGroup(broadleafPts, {
@@ -965,31 +1215,106 @@ export function initOuterCorridors(scene, {
           const py = sampleOuterY(po.x, po.z);
           if (py !== null) {
             staticFeaturesDone.add(po.id);
+            const span = po.span || 24.0;
+            const halfSpan = span * 0.5;
             const og = new THREE.Group();
             og.name = po.id;
             og.position.set(po.x, py, po.z);
             og.rotation.y = po.yaw || 0;
-            const deck = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.55, 3.6), mats.redDeck);
-            deck.position.y = 5.4;
+            const isWing = po.style === 'desheng_wing';
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(span, 0.55, 3.8), mats.redDeck);
+            deck.position.y = 5.6;
             og.add(deck);
-            for (const sz of [-1.72, 1.72]) {
-              const rail = new THREE.Mesh(new THREE.BoxGeometry(24.0, 1.1, 0.12), mats.charcoalPole);
-              rail.position.set(0, 6.22, sz);
-              const strip = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.08, 0.16), mats.bridgeGlow);
-              strip.position.set(0, 5.15, sz);
+            for (const sz of [-1.82, 1.82]) {
+              const rail = new THREE.Mesh(new THREE.BoxGeometry(span, 1.1, 0.12), isWing ? mats.silverPole : mats.charcoalPole);
+              rail.position.set(0, 6.42, sz);
+              const strip = new THREE.Mesh(new THREE.BoxGeometry(span - 0.4, 0.12, 0.18), isWing ? mats.cyanBridgeGlow : mats.bridgeGlow);
+              strip.position.set(0, 5.32, sz);
               og.add(rail, strip);
+              if (isWing) {
+                const arch = new THREE.Mesh(new THREE.BoxGeometry(span * 0.72, 0.42, 0.24), mats.silverPole);
+                arch.position.set(0, 8.85, sz * 1.15);
+                const archGlow = new THREE.Mesh(new THREE.BoxGeometry(span * 0.70, 0.10, 0.26), mats.cyanBridgeGlow);
+                archGlow.position.set(0, 8.60, sz * 1.15);
+                og.add(arch, archGlow);
+                for (const sd of [-1, 1]) {
+                  const strut = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.34, 0.22), mats.silverPole);
+                  strut.position.set(sd * (span * 0.36 + 1.8), 7.25, sz * 1.08);
+                  strut.rotation.z = sd * -0.52;
+                  og.add(strut);
+                }
+              }
             }
-            for (const sx of [-11.2, 11.2]) {
-              const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 5.4, 8), mats.charcoalPole);
-              pier.position.set(sx, 2.7, 0);
+            for (const sx of [-(halfSpan - 0.9), halfSpan - 0.9]) {
+              const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.54, 5.6, 8), isWing ? mats.silverPole : mats.charcoalPole);
+              pier.position.set(sx, 2.8, 0);
               const stair = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.36, 2.6), mats.redDeck);
-              stair.position.set(sx + (sx < 0 ? -1.0 : 1.0), 2.7, 5.2);
-              stair.rotation.x = Math.atan2(5.4, 10.4);
+              stair.position.set(sx + (sx < 0 ? -1.0 : 1.0), 2.8, 5.2);
+              stair.rotation.x = Math.atan2(5.6, 10.4);
               og.add(pier, stair);
             }
             root.add(og);
           }
         }
+      }
+
+      for (const gt of spec.gantries || []) {
+        if (staticFeaturesDone.has(gt.id)) continue;
+        if (gt.x < x0 || gt.x >= x1 || gt.z < z0 || gt.z >= z1) continue;
+        const gy = sampleOuterY(gt.x, gt.z);
+        if (gy === null) continue;
+        staticFeaturesDone.add(gt.id);
+        const span = gt.span || 35.0;
+        const halfS = span * 0.5;
+        const gg = new THREE.Group();
+        gg.name = gt.id;
+        gg.position.set(gt.x, gy, gt.z);
+        gg.rotation.y = gt.yaw || 0;
+        for (const sx of [-halfS, halfS]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 8.6, 8), mats.silverPole);
+          post.position.set(sx, 4.3, 0);
+          gg.add(post);
+        }
+        const beamTop = new THREE.Mesh(new THREE.BoxGeometry(span + 0.6, 0.34, 0.42), mats.silverPole);
+        beamTop.position.set(0, 8.35, 0);
+        const beamBot = new THREE.Mesh(new THREE.BoxGeometry(span + 0.6, 0.34, 0.42), mats.silverPole);
+        beamBot.position.set(0, 6.75, 0);
+        gg.add(beamTop, beamBot);
+        const tex = makeGantryTex(gt.title, gt.sub);
+        if (tex) {
+          const sm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xdceeff, emissiveIntensity: 0.08, roughness: 0.35 });
+          nightMats.push({ mat: sm, maxI: 0.72 });
+          const board = new THREE.Mesh(new THREE.BoxGeometry(Math.min(18.0, span * 0.56), 2.8, 0.22), [mats.silverPole, mats.silverPole, mats.silverPole, mats.silverPole, sm, sm]);
+          board.position.set(0, 7.55, 0);
+          gg.add(board);
+        }
+        root.add(gg);
+      }
+
+      for (const it of spec.islandTotems || []) {
+        if (staticFeaturesDone.has(it.id)) continue;
+        if (it.x < x0 || it.x >= x1 || it.z < z0 || it.z >= z1) continue;
+        const iy = sampleOuterY(it.x, it.z);
+        if (iy === null) continue;
+        staticFeaturesDone.add(it.id);
+        const ig = new THREE.Group();
+        ig.name = it.id;
+        ig.position.set(it.x, iy, it.z);
+        ig.rotation.y = it.yaw || 0;
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.36, 12), mats.curb);
+        plinth.position.y = 0.18;
+        const lawn = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.18, 12), mats.hedge);
+        lawn.position.y = 0.40;
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 4.2, 1.35), mats.blueSculpture);
+        pillar.position.set(-0.35, 2.4, 0);
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.6, 0.68), mats.whiteRail);
+        ribbon.position.set(0.25, 2.1, 0.25);
+        ribbon.rotation.z = -0.22;
+        const bush = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), mats.cedar);
+        bush.scale.set(1.2, 0.72, 1.0);
+        bush.position.set(1.15, 0.85, -0.55);
+        ig.add(plinth, lawn, pillar, ribbon, bush);
+        root.add(ig);
       }
 
       for (const sh of spec.busShelters || []) {
@@ -1137,8 +1462,8 @@ export function initOuterCorridors(scene, {
           const tileFilled = cur.missedHeights > 0 && curLoads !== cur.builtLoads;
           if (elevSnapped || tileFilled) {
             for (const rec of cur.poolHandles) {
-              const py = sampleOuterY(rec.x, rec.z);
-              if (py !== null) updateLampPoolY(rec.ph, py + 0.06);
+              const py = samplePoolY(rec.x, rec.z, rec.ax, rec.az, null);
+              if (py !== null) updateLampPoolY(rec.ph, py);
             }
             root.remove(cur.grp);
             disposeGroup(cur.grp);

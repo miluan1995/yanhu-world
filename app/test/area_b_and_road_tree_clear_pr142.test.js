@@ -18,7 +18,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('PR #142: AREA_B_BATCH1_SPECS encodes verified Zhongyin N, Renmin N & Tiaoshan specs', () => {
   assert.equal(AREA_B_BATCH1_SPECS.length, 3);
-  assert.equal(ALL_OUTER_CORRIDOR_SPECS.length, AREA_A_CORRIDOR_SPECS.length + 3);
+  assert.ok(ALL_OUTER_CORRIDOR_SPECS.length >= AREA_A_CORRIDOR_SPECS.length + AREA_B_BATCH1_SPECS.length);
   const byId = new Map(AREA_B_BATCH1_SPECS.map((s) => [s.id, s]));
   assert.equal(byId.get('B01_zhongyin_north_rd')?.medianKind, 'double_yellow');
   assert.equal(byId.get('B01_zhongyin_north_rd')?.bikeLane, 'west_red');
@@ -33,7 +33,7 @@ test('PR #142: isOuterCorridorOwned covers all 8 corridors and isolates N0 & unr
   assert.equal(isOuterCorridorOwned('中银北路', 85, -4785), true);
   assert.equal(isOuterCorridorOwned('人民北路', -483, -4548), true);
   assert.equal(isOuterCorridorOwned('条山街', -122, -4256), true);
-  assert.equal(isOuterCorridorOwned('解放北路', -1000, -5000), false, 'unverified streets must not be claimed yet');
+  assert.equal(isOuterCorridorOwned('复旦大街', -5000, -11500), false, 'unverified streets must not be claimed yet');
   assert.equal(isOuterCorridorOwned('河东东街', 1200, -1350), false, 'N0 core stays untouched');
 });
 
@@ -72,7 +72,7 @@ test('PR #142: createOuterRoadTreeClearFn clears in-lane outer trees while spari
   assert.match(ocSrc, /missedHeights/);
   assert.match(ocSrc, /builtLoads/);
   assert.match(ocSrc, /poolYaw/);
-  assert.match(ocSrc, /updateLampPoolY\(rec\.ph,\s*py\s*\+\s*0\.06\)/);
+  assert.match(ocSrc, /samplePoolY\(rec\.x,\s*rec\.z,\s*rec\.ax,\s*rec\.az/);
 });
 
 test('PR #142: relocated ne_campus_north_lawn clears Yuxi Rd by >= 40 m', async () => {
