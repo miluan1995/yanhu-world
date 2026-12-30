@@ -1,0 +1,871 @@
+// modules/outer_corridors.js — Outer-district street-by-street real-photo fidelity engine (MIT, self-authored).
+// Modular declarative specs allow Area A (东城核心新区), B, C, D to be added cleanly with zero new binary assets
+// and zero dynamic PointLight/SpotLight actors. Uses exact city_atlas.json dual-carriageway pairing so medians,
+// guardrails, Y-arm LED lamps, hedges, cedar/cypress groves & brick-red bike lanes hug actual road centerlines.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createClusteredTreeGroup } from './vegetation.js';
+import { addLampPool, updateLampPoolY } from './lightpool.js';
+import { SPOTS, pointInPad } from '../core/spot_registry.js';
+
+const CELL = 500;
+const ACTIVE_R = 2;
+const EVICT_DIST = 1800;
+const MAX_CACHED = 16;
+const BUILDS_PER_TICK = 2;
+
+export const AREA_A_CORRIDOR_SPECS = [
+  {
+    id: 'E01_xueyuan_rd',
+    roadName: '学苑路',
+    displayName: '学苑路',
+    bounds: { x0: 1550, x1: 3250, z0: -4350, z1: -880 },
+    medianKind: 'gold_fence',
+    sideBeltWidth: 2.2,
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    treePalette: 'broadleaf_dense',
+    bikeLane: 'junction_red',
+    junctionCuts: [
+      [2676, -1935, 36],
+      [2828, -1589, 40],
+      [2262, -2890, 36],
+      [2085, -3318, 30],
+      [3105, -1020, 42],
+    ],
+  },
+  {
+    id: 'E02_hedong_east_ext',
+    roadName: '河东东街',
+    displayName: '河东东街东延',
+    bounds: { x0: 2470, x1: 5250, z0: -3700, z1: -1700 },
+    medianKind: 'green_belt',
+    sideBeltWidth: 2.6,
+    lampPos: 'center',
+    lampStyle: 'silver_y',
+    treePalette: 'cedar_broadleaf',
+    bikeLane: 'full_red',
+    busShelters: [
+      { id: 'hosp_bus', x: 3360, z: -2310, side: -1 },
+      { id: 'mus_bus', x: 3120, z: -2175, side: 1 },
+    ],
+    monolith: { id: 'hospital_monolith', text: '运城市中心医院', sub: 'YUNCHENG CENTRAL HOSPITAL', style: 'granite', x: 3420, z: -2300, side: -1, offset: 14.5 },
+    junctionCuts: [
+      [2676, -1935, 38],
+      [3257, -2243, 38],
+      [3845, -2590, 36],
+      [4700, -3072, 34],
+    ],
+  },
+  {
+    id: 'E03_hongqi_east_ext',
+    roadName: '红旗东街',
+    displayName: '红旗东街东延',
+    bounds: { x0: 2770, x1: 5400, z0: -3200, z1: -1480 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 2.8,
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    treePalette: 'park_dense',
+    bikeLane: 'none',
+    sideGuardrail: 'green_white_arch',
+    junctionCuts: [
+      [2828, -1589, 42],
+      [3414, -1909, 38],
+      [4120, -2310, 34],
+    ],
+  },
+  {
+    id: 'E04_yuxi_rd',
+    roadName: '禹西路',
+    displayName: '禹西路',
+    bounds: { x0: 1640, x1: 3460, z0: -4250, z1: -1880 },
+    medianKind: 'split_wanda_green_south_gold',
+    sideBeltWidth: 2.3,
+    lampPos: 'auto',
+    lampStyle: 'charcoal_y_flat',
+    treePalette: 'broadleaf_cypress',
+    bikeLane: 'junction_red',
+    monolith: { id: 'museum_monolith', text: '運城博物館', sub: 'YUNCHENG MUSEUM', style: 'dark_slate', x: 3128, z: -2605, side: 1, offset: 14.5 },
+    streetNameSigns: [
+      { id: 'yuxi_sign_museum', title: '禹西路', sub: 'YU XI LU', x: 3060, z: -2695, side: -1 },
+      { id: 'yuxi_sign_wanda', title: '禹西路', sub: 'YU XI LU', x: 2875, z: -3110, side: 1 },
+    ],
+    junctionCuts: [
+      [3414, -1909, 38],
+      [3257, -2243, 38],
+      [2820, -3217, 42],
+      [1857, -4144, 34],
+    ],
+  },
+  {
+    id: 'E05_puan_st',
+    roadName: '辅安街',
+    displayName: '铺安街',
+    bounds: { x0: 2240, x1: 4650, z0: -4460, z1: -2860 },
+    medianKind: 'wanda_green_belt',
+    sideBeltWidth: 2.4,
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    treePalette: 'broadleaf_cypress_plum',
+    bikeLane: 'junction_red',
+    junctionCuts: [
+      [2262, -2890, 36],
+      [2820, -3217, 42],
+      [3980, -3860, 34],
+    ],
+  },
+];
+
+const LANDMARK_PAD_SPECS = [
+  SPOTS.hospital?.padSpec,
+  SPOTS.museum?.padSpec,
+  SPOTS.wanda?.padSpec,
+  SPOTS.college?.padSpec,
+  SPOTS.busterminal?.padSpec,
+].filter(Boolean);
+
+function inBounds(x, z, b) {
+  return !!b && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
+}
+
+export function isOuterCorridorOwned(roadName, x, z, specs = AREA_A_CORRIDOR_SPECS) {
+  const n = String(roadName || '').trim();
+  if (!n) return false;
+  for (let i = 0; i < specs.length; i++) {
+    const s = specs[i];
+    if (s.roadName === n && inBounds(x, z, s.bounds)) return true;
+  }
+  return false;
+}
+
+function resampleLine(pts, step = 8) {
+  if (!Array.isArray(pts) || pts.length < 2) return [];
+  const out = [[pts[0][0], pts[0][1]]];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1];
+    const [bx, bz] = pts[i];
+    const L = Math.hypot(bx - ax, bz - az);
+    const n = Math.max(1, Math.ceil(L / step));
+    for (let k = 1; k <= n; k++) {
+      out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+    }
+  }
+  return out;
+}
+
+function nearestOnWay(x, z, tx, tz, way) {
+  const p = way.p;
+  let best = 1e9, bx = x, bz = z, bDot = 1;
+  for (let i = 1; i < p.length; i++) {
+    const [ax, az] = p[i - 1];
+    const [cx, cz] = p[i];
+    const dx = cx - ax, dz = cz - az;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.5) continue;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (len * len)));
+    const px = ax + dx * t, pz = az + dz * t;
+    const d = Math.hypot(px - x, pz - z);
+    if (d < best) {
+      best = d;
+      bx = px;
+      bz = pz;
+      bDot = (dx * tx + dz * tz) / len;
+    }
+  }
+  return { d: best, x: bx, z: bz, dot: bDot };
+}
+
+function segHash(x, z) {
+  return Math.abs(Math.sin(x * 0.0173 + z * 0.0231) * 43758.5453) % 1;
+}
+
+export function extractOuterCorridorRuns(atlasRoads, spec, n0Bounds = null) {
+  if (!Array.isArray(atlasRoads) || !spec) return [];
+  const ex0 = n0Bounds ? n0Bounds.x0 - 16 : -836;
+  const ex1 = n0Bounds ? n0Bounds.x1 + 16 : 2479;
+  const ez0 = n0Bounds ? n0Bounds.z0 - 16 : -2314;
+  const ez1 = n0Bounds ? n0Bounds.z1 + 16 : 1713;
+  const inN0 = (x, z) => x >= ex0 && x <= ex1 && z >= ez0 && z <= ez1;
+
+  const ways = atlasRoads.filter((r) => {
+    if (!r || (r.n || '').trim() !== spec.roadName || !Array.isArray(r.p) || r.p.length < 2) return false;
+    return r.p.some(([x, z]) => inBounds(x, z, spec.bounds) && !inN0(x, z));
+  });
+  if (!ways.length) return [];
+
+  const pairedKeys = new Set();
+  const runs = [];
+
+  for (let wi = 0; wi < ways.length; wi++) {
+    const wayA = ways[wi];
+    const hwA = Math.max(3.5, Number(wayA.w || 10) * 0.5);
+    const pts = resampleLine(wayA.p, 8);
+    if (pts.length < 3) continue;
+
+    let cur = null;
+    const flush = () => {
+      if (cur && cur.length >= 2) runs.push({ spec, samples: cur });
+      cur = null;
+    };
+
+    for (let i = 0; i < pts.length; i++) {
+      const [x, z] = pts[i];
+      if (!inBounds(x, z, spec.bounds) || inN0(x, z)) { flush(); continue; }
+      const pPrev = pts[Math.max(0, i - 1)];
+      const pNext = pts[Math.min(pts.length - 1, i + 1)];
+      const dtx = pNext[0] - pPrev[0], dtz = pNext[1] - pPrev[1];
+      const dtl = Math.hypot(dtx, dtz) || 1;
+      const tx = dtx / dtl, tz = dtz / dtl;
+
+      let bestOpp = null;
+      let bestOppIdx = -1;
+      for (let wj = 0; wj < ways.length; wj++) {
+        if (wj === wi) continue;
+        const n = nearestOnWay(x, z, tx, tz, ways[wj]);
+        if (n.dot < -0.35 && n.d >= 5.0 && n.d <= 28.0) {
+          if (!bestOpp || n.d < bestOpp.d) { bestOpp = n; bestOppIdx = wj; }
+        }
+      }
+
+      if (bestOpp) {
+        // Deduplicate opposing way pairs by emitting only from the smaller way index
+        if (bestOppIdx < wi) {
+          const oppKey = `${bestOppIdx}:${Math.round(bestOpp.x / 10)}:${Math.round(bestOpp.z / 10)}`;
+          if (pairedKeys.has(oppKey)) { flush(); continue; }
+        }
+        const mx = (x + bestOpp.x) * 0.5;
+        const mz = (z + bestOpp.z) * 0.5;
+        if (!inBounds(mx, mz, spec.bounds) || inN0(mx, mz)) { flush(); continue; }
+        const hwB = Math.max(3.5, Number(ways[bestOppIdx].w || 10) * 0.5);
+        const outerOffset = bestOpp.d * 0.5 + Math.max(hwA, hwB);
+        pairedKeys.add(`${wi}:${Math.round(x / 10)}:${Math.round(z / 10)}`);
+        if (!cur) cur = [];
+        cur.push({ x: mx, z: mz, tx, tz, nx: -tz, nz: tx, sep: bestOpp.d, outerOffset, paired: true });
+      } else {
+        if (!cur) cur = [];
+        cur.push({ x, z, tx, tz, nx: -tz, nz: tx, sep: 0, outerOffset: hwA, paired: false });
+      }
+    }
+    flush();
+  }
+  return runs;
+}
+
+function addBox(arr, w, h, d, x, y, z, ry = 0, rx = 0, rz = 0) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  if (rx) g.rotateX(rx);
+  if (rz) g.rotateZ(rz);
+  if (ry) g.rotateY(ry);
+  g.translate(x, y, z);
+  arr.push(g.index ? g.toNonIndexed() : g);
+}
+
+function addCyl(arr, rTop, rBot, h, seg, x, y, z, rx = 0, ry = 0, rz = 0) {
+  const g = new THREE.CylinderGeometry(rTop, rBot, h, seg);
+  if (rx) g.rotateX(rx);
+  if (rz) g.rotateZ(rz);
+  if (ry) g.rotateY(ry);
+  g.translate(x, y, z);
+  arr.push(g.index ? g.toNonIndexed() : g);
+}
+
+function addCone(arr, r, h, seg, x, y, z) {
+  const g = new THREE.ConeGeometry(r, h, seg);
+  g.translate(x, y, z);
+  arr.push(g.index ? g.toNonIndexed() : g);
+}
+
+function addSphere(arr, r, sx, sy, sz, x, y, z) {
+  const g = new THREE.SphereGeometry(r, 7, 5);
+  g.scale(sx, sy, sz);
+  g.translate(x, y, z);
+  arr.push(g.index ? g.toNonIndexed() : g);
+}
+
+function disposeGroup(grp) {
+  const geos = new Set();
+  grp.traverse((o) => {
+    if (o.geometry) geos.add(o.geometry);
+  });
+  for (const g of geos) g.dispose?.();
+}
+
+function makeMonolithTex(title, sub, style) {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 192;
+  const ctx = cv.getContext('2d');
+  if (style === 'dark_slate') {
+    ctx.fillStyle = '#263038';
+    ctx.fillRect(0, 0, 512, 192);
+    ctx.strokeStyle = '#9aa8b4';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, 492, 172);
+    ctx.fillStyle = '#e8dec4';
+  } else {
+    ctx.fillStyle = '#c8c3b8';
+    ctx.fillRect(0, 0, 512, 192);
+    ctx.strokeStyle = '#8d887d';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, 492, 172);
+    ctx.fillStyle = '#7a1f1c';
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 54px "Microsoft YaHei", "SimHei", serif';
+  ctx.fillText(title, 256, 82, 460);
+  ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = style === 'dark_slate' ? '#b8c3cc' : '#3a424c';
+  ctx.fillText(sub, 256, 138, 440);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeStreetSignTex(title, sub) {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = 384;
+  cv.height = 128;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#154b8a';
+  ctx.fillRect(0, 0, 384, 128);
+  ctx.strokeStyle = '#e8eff7';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 372, 116);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 48px "Microsoft YaHei", sans-serif';
+  ctx.fillText(title, 192, 52);
+  ctx.font = 'bold 24px "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = '#dce8f6';
+  ctx.fillText(sub, 192, 96);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function initOuterCorridors(scene, {
+  atlas,
+  camera,
+  lighting,
+  placement = null,
+  worldExtent = null,
+  specs = AREA_A_CORRIDOR_SPECS,
+} = {}) {
+  if (!scene || !atlas?.roads?.length || !camera) return null;
+
+  const n0x0 = (worldExtent?.x0 ?? -820) - 16;
+  const n0x1 = (worldExtent?.x1 ?? 2463) + 16;
+  const n0z0 = (worldExtent?.z0 ?? -2298) - 16;
+  const n0z1 = (worldExtent?.z1 ?? 1697) + 16;
+  const inN0 = (x, z) => x >= n0x0 && x <= n0x1 && z >= n0z0 && z <= n0z1;
+
+  // Pre-extract all runs and bucket them into 500 m streaming cells
+  const cellRuns = new Map();
+  let totalRuns = 0;
+  for (const spec of specs) {
+    const runs = extractOuterCorridorRuns(atlas.roads, spec, worldExtent);
+    for (const run of runs) {
+      totalRuns++;
+      const seen = new Set();
+      for (const s of run.samples) {
+        const ck = `${Math.floor(s.x / CELL)},${Math.floor(s.z / CELL)}`;
+        if (seen.has(ck)) continue;
+        seen.add(ck);
+        let arr = cellRuns.get(ck);
+        if (!arr) { arr = []; cellRuns.set(ck, arr); }
+        arr.push(run);
+      }
+    }
+  }
+  if (!totalRuns) return null;
+
+  const root = new THREE.Group();
+  root.name = 'outer-corridors-areaA';
+  scene.add(root);
+
+  // Shared materials (zero per-cell material bloat -> minimal shader programs)
+  const mats = {
+    curb: new THREE.MeshStandardMaterial({ color: 0xb8b3aa, roughness: 0.86 }),
+    goldFence: new THREE.MeshStandardMaterial({ color: 0xd1ad5c, roughness: 0.36, metalness: 0.62 }),
+    fenceBase: new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.72, metalness: 0.32 }),
+    greenRail: new THREE.MeshStandardMaterial({ color: 0x24553d, roughness: 0.56, metalness: 0.35 }),
+    whiteRail: new THREE.MeshStandardMaterial({ color: 0xe6e8ea, roughness: 0.50, metalness: 0.15 }),
+    yellowLine: new THREE.MeshStandardMaterial({ color: 0xdeb238, roughness: 0.76, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    redLane: new THREE.MeshStandardMaterial({ color: 0x8f3a36, roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    yellowPost: new THREE.MeshStandardMaterial({ color: 0xe2b128, roughness: 0.48 }),
+    hedge: new THREE.MeshStandardMaterial({ color: 0x34552b, roughness: 0.92 }),
+    redShrub: new THREE.MeshStandardMaterial({ color: 0x6b282b, roughness: 0.88 }),
+    trunk: new THREE.MeshStandardMaterial({ color: 0x544032, roughness: 0.94 }),
+    cedar: new THREE.MeshStandardMaterial({ color: 0x2c4b30, roughness: 0.92 }),
+    plum: new THREE.MeshStandardMaterial({ color: 0x6b3544, roughness: 0.88 }),
+    silverPole: new THREE.MeshStandardMaterial({ color: 0xc2c8ce, roughness: 0.38, metalness: 0.65 }),
+    charcoalPole: new THREE.MeshStandardMaterial({ color: 0x363b42, roughness: 0.44, metalness: 0.62 }),
+    lampGlow: new THREE.MeshStandardMaterial({ color: 0xfff3dc, emissive: 0xffe4b8, emissiveIntensity: 0, roughness: 0.25 }),
+    shelterRoof: new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.78 }),
+    shelterRed: new THREE.MeshStandardMaterial({ color: 0x7c2620, roughness: 0.58 }),
+    shelterGlow: new THREE.MeshStandardMaterial({ color: 0xfff0d4, emissive: 0xffd592, emissiveIntensity: 0, roughness: 0.3 }),
+    signFrame: new THREE.MeshStandardMaterial({ color: 0x4b3324, roughness: 0.55, metalness: 0.3 }),
+    stoneBollard: new THREE.MeshStandardMaterial({ color: 0xc8c4bc, roughness: 0.82 }),
+  };
+  mats.redLane.userData.wetKind = 'asphalt';
+  const nightMats = [
+    { mat: mats.lampGlow, maxI: 2.35 },
+    { mat: mats.shelterGlow, maxI: 1.05 },
+  ];
+  const staticFeaturesDone = new Set();
+
+  const sampleOuterY = (x, z) => {
+    const cy = window.__city?.heightAt?.(x, z);
+    if (Number.isFinite(cy)) return cy;
+    return null;
+  };
+
+  const _probe = new THREE.Vector3();
+  const hitsBuilding = (x, z, y, r = 0.85) => {
+    const push = window.__city?.pushOut;
+    if (!push) return false;
+    _probe.set(x, 0, z);
+    push(_probe, r, y);
+    return Math.hypot(_probe.x - x, _probe.z - z) > 0.05;
+  };
+
+  const inCut = (spec, x, z) => {
+    if (inN0(x, z)) return true;
+    for (const [cx, cz, cr] of spec.junctionCuts || []) {
+      if ((x - cx) * (x - cx) + (z - cz) * (z - cz) < cr * cr) return true;
+    }
+    for (const pad of LANDMARK_PAD_SPECS) {
+      if (pointInPad(pad, x, z)) return true;
+    }
+    if (placement && placement.inKeepout?.(x, z, 2.0)) return true;
+    return false;
+  };
+
+  const resolveMedianKind = (spec, x, z) => {
+    if (spec.medianKind === 'split_wanda_green_south_gold') {
+      return z < -2500 ? 'green_belt' : 'gold_fence';
+    }
+    if (spec.medianKind === 'wanda_green_belt') {
+      return x >= 2550 && x <= 3600 ? 'green_belt' : 'none';
+    }
+    return spec.medianKind;
+  };
+
+  const built = new Map();
+  let clockTick = 0;
+
+  const pushLampGeo = (isCharcoal, isCenter, x, y, z, yaw, xOff, gxP, gyP, gzP, arrPole, arrGlow, poolArr) => {
+    const h = isCenter ? 10.2 : 9.6;
+    addBox(arrPole, 0.56, 0.34, 0.56, x, y + 0.17, z, yaw);
+    addCyl(arrPole, 0.09, 0.15, h, 8, x, y + h * 0.5, z);
+    const armY = y + h - 0.5;
+    if (isCharcoal) {
+      // Deep charcoal Y-forked flat/bent modern LED arms
+      for (const sd of [-1, 1]) {
+        const ax = x + Math.cos(yaw) * sd * xOff;
+        const az = z - Math.sin(yaw) * sd * xOff;
+        addCyl(arrPole, 0.055, 0.075, 1.35, 6, x + Math.cos(yaw) * sd * 0.42, armY - 0.32, z - Math.sin(yaw) * sd * 0.42, 0, yaw, sd * -0.58);
+        addBox(arrPole, 1.65, 0.08, 0.10, ax + Math.cos(yaw) * sd * 0.38, armY + 0.08, az - Math.sin(yaw) * sd * 0.38, yaw);
+        addBox(arrGlow, 0.86, 0.09, 0.30, ax + Math.cos(yaw) * sd * 0.96, armY + 0.02, az - Math.sin(yaw) * sd * 0.96, yaw);
+      }
+    } else {
+      // Silver-white swept-up Y-arm dual LED lamp
+      for (const sd of [-1, 1]) {
+        const ex = Math.cos(yaw) * sd, ez = -Math.sin(yaw) * sd;
+        addCyl(arrPole, 0.055, 0.075, 2.25, 6, x + ex * 0.88, armY + 0.18, z + ez * 0.88, 0, yaw, sd * -1.24);
+        addBox(arrGlow, 0.92, 0.09, 0.32, x + ex * 1.88, armY + 0.52, z + ez * 1.88, yaw);
+      }
+    }
+    const ph = addLampPool(gxP, gyP, gzP, yaw, { reach: 0, h: h + 1.0, k: 1.05, warm: false });
+    if (ph) poolArr.push(ph);
+  };
+
+  const buildCell = (gx, gz) => {
+    const key = `${gx},${gz}`;
+    const runs = cellRuns.get(key);
+    if (!runs?.length) return null;
+
+    const x0 = gx * CELL, x1 = x0 + CELL, z0 = gz * CELL, z1 = z0 + CELL;
+    const gCurb = [], gGold = [], gBase = [], gGreenRail = [], gWhiteRail = [];
+    const gYellowLine = [], gRedLane = [], gYellowPost = [];
+    const gHedge = [], gRedShrub = [], gTrunk = [], gCedar = [], gPlum = [];
+    const gSilver = [], gCharcoal = [], gGlow = [], gBollard = [];
+    const broadleafPts = [];
+    const poolHandles = [];
+    let probe = null;
+    let sawValidHeight = false;
+    let segCount = 0, lampCount = 0;
+
+    for (const run of runs) {
+      const { spec, samples } = run;
+      const isCharcoal = spec.lampStyle === 'charcoal_y_flat';
+      const arrPole = isCharcoal ? gCharcoal : gSilver;
+      const sideW = spec.sideBeltWidth || 2.4;
+
+      // Sample continuous y along the run so medians & hedges follow exact road slopes without step lips
+      const sampleYs = samples.map((s) => sampleOuterY(s.x, s.z));
+
+      for (let i = 0; i + 1 < samples.length; i++) {
+        const a = samples[i];
+        const b = samples[i + 1];
+        const mx = (a.x + b.x) * 0.5;
+        const mz = (a.z + b.z) * 0.5;
+        if (Math.floor(mx / CELL) !== gx || Math.floor(mz / CELL) !== gz) continue;
+        if (inCut(spec, mx, mz)) continue;
+
+        const segLen = Math.hypot(b.x - a.x, b.z - a.z);
+        if (segLen < 1.5 || segLen > 16) continue;
+        const ya = sampleYs[i], yb = sampleYs[i + 1];
+        if (ya === null || yb === null) continue;
+        const y = (ya + yb) * 0.5;
+        const slopePitch = -Math.atan2(yb - ya, segLen);
+        sawValidHeight = true;
+        if (!probe) probe = [mx, mz, y];
+        segCount++;
+
+        const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+        const mk = resolveMedianKind(spec, mx, mz);
+        const nx = a.nx, nz = a.nz;
+
+        // Raise slightly (+0.26 m) for road-edge green belts; keep center green belt flush & smooth
+        if (a.paired) {
+          if (mk === 'gold_fence') {
+            addBox(gBase, 0.36, 0.14, segLen + 0.35, mx, y + 0.07, mz, yaw, slopePitch);
+            addBox(gGold, 0.10, 0.10, segLen + 0.35, mx, y + 0.96, mz, yaw, slopePitch);
+            addBox(gGold, 0.08, 0.08, segLen + 0.35, mx, y + 0.30, mz, yaw, slopePitch);
+            for (let k = -1; k <= 1; k++) {
+              const t = k * (segLen * 0.32);
+              const py = ya + (yb - ya) * (0.5 + k * 0.32);
+              addBox(gGold, 0.06, 0.72, 0.06, mx + a.tx * t, py + 0.62, mz + a.tz * t, yaw);
+            }
+          } else if (mk === 'green_belt') {
+            const mw = Math.min(2.6, Math.max(1.5, a.sep * 0.24));
+            const hSeg = Math.max(segLen, 8.2);
+            addBox(gCurb, mw, 0.22, hSeg + 0.35, mx, y + 0.11, mz, yaw, slopePitch);
+            addBox(gHedge, mw - 0.38, 0.56, hSeg + 0.30, mx, y + 0.48, mz, yaw, slopePitch);
+          } else if (mk === 'double_yellow') {
+            for (const dOff of [-0.14, 0.14]) {
+              addBox(gYellowLine, 0.14, 0.03, segLen + 0.35, mx + nx * dOff, y + 0.035, mz + nz * dOff, yaw, slopePitch);
+            }
+          }
+        }
+
+        // 2. Side green belts + optional arch rail + brick-red bike lane
+        // Keep side green belts outside the carriageway edge (+1.4 m margin on wide arterials) so city trees stay clear
+        const beltOff = a.outerOffset + sideW * 0.55 + 0.55;
+        for (const sd of [-1, 1]) {
+          const sx = mx + nx * sd * beltOff;
+          const sz = mz + nz * sd * beltOff;
+          if (!hitsBuilding(sx, sz, y, 0.9)) {
+            addBox(gCurb, sideW, 0.24, segLen + 0.35, sx, y + 0.12, sz, yaw, slopePitch);
+            addBox(gHedge, Math.max(0.9, sideW - 0.55), 0.62, segLen + 0.30, sx, y + 0.52, sz, yaw, slopePitch);
+            if (spec.sideGuardrail === 'green_white_arch') {
+              const rx = mx + nx * sd * (a.outerOffset + 0.50);
+              const rz = mz + nz * sd * (a.outerOffset + 0.50);
+              addBox(gGreenRail, 0.07, 0.68, segLen + 0.25, rx, y + 0.52, rz, yaw, slopePitch);
+              addBox(gWhiteRail, 0.10, 0.08, segLen + 0.25, rx, y + 0.88, rz, yaw, slopePitch);
+            }
+            if (i % 5 === 2 && segHash(sx, sz) > 0.55) {
+              addSphere(gRedShrub, 0.44, 1.05, 0.60, 1.0, sx, y + 0.88, sz);
+            }
+          }
+
+          if (spec.bikeLane === 'full_red') {
+            const bx = mx + nx * sd * (a.outerOffset - 1.35);
+            const bz = mz + nz * sd * (a.outerOffset - 1.35);
+            addBox(gRedLane, 2.5, 0.03, segLen + 0.35, bx, y + 0.03, bz, yaw, slopePitch);
+            if (i % 2 === 0) {
+              const px = mx + nx * sd * (a.outerOffset - 2.65);
+              const pz = mz + nz * sd * (a.outerOffset - 2.65);
+              addCyl(gYellowPost, 0.055, 0.065, 0.72, 6, px, y + 0.36, pz);
+            }
+          }
+        }
+
+        // 3. Street lamps (center dual-arm on green median OR side Y-arms in side belts)
+        const useCenterLamp = a.paired && (spec.lampPos === 'center' || (spec.lampPos === 'auto' && mk === 'green_belt'));
+        if (useCenterLamp) {
+          if (i % 4 === 0) {
+            pushLampGeo(isCharcoal, true, mx, y, mz, yaw, 0.48, mx, y, mz, arrPole, gGlow, poolHandles);
+            lampCount++;
+          }
+        } else if (i % 4 === 0) {
+          for (const sd of [-1, 1]) {
+            const lx = mx + nx * sd * (a.outerOffset + sideW * 0.45 + 0.55);
+            const lz = mz + nz * sd * (a.outerOffset + sideW * 0.45 + 0.55);
+            if (!hitsBuilding(lx, lz, y, 0.6)) {
+              pushLampGeo(isCharcoal, false, lx, y, lz, yaw, 0.48, lx, y, lz, arrPole, gGlow, poolHandles);
+              lampCount++;
+            }
+          }
+        }
+
+        // 4. Street trees matched to verified real-photo species palettes (pushed safely outside carriageway edge)
+        const treeStride = spec.treePalette === 'park_dense' ? 2 : 3;
+        if (i % treeStride === 1) {
+          for (const sd of [-1, 1]) {
+            const tx = mx + nx * sd * (a.outerOffset + sideW * 0.55 + 0.55);
+            const tz = mz + nz * sd * (a.outerOffset + sideW * 0.55 + 0.55);
+            if (hitsBuilding(tx, tz, y, 1.1)) continue;
+            const h = segHash(tx, tz);
+            if (spec.treePalette === 'cedar_broadleaf' && h < 0.38) {
+              // Tall evergreen Deodar cedar (雪松) confirmed on 河东东街东段
+              addCyl(gTrunk, 0.16, 0.28, 3.6, 6, tx, y + 1.8, tz);
+              addCone(gCedar, 2.3, 3.8, 7, tx, y + 4.4, tz);
+              addCone(gCedar, 1.8, 3.2, 7, tx, y + 6.4, tz);
+              addCone(gCedar, 1.1, 2.6, 6, tx, y + 8.1, tz);
+            } else if ((spec.treePalette === 'broadleaf_cypress' || spec.treePalette === 'broadleaf_cypress_plum') && h < 0.30) {
+              // Columnar evergreen juniper/cypress (桧柏)
+              addCyl(gTrunk, 0.10, 0.16, 1.8, 6, tx, y + 0.9, tz);
+              addCone(gCedar, 1.05, 5.2, 7, tx, y + 4.1, tz);
+            } else if (spec.treePalette === 'broadleaf_cypress_plum' && h > 0.80) {
+              // Purple-leaf plum accent (紫叶李) confirmed on 铺安街
+              addCyl(gTrunk, 0.10, 0.14, 2.4, 6, tx, y + 1.2, tz);
+              addSphere(gPlum, 1.75, 1.05, 0.82, 1.0, tx, y + 3.4, tz);
+            } else {
+              broadleafPts.push([tx, y - 0.08, tz, spec.treePalette === 'park_dense' ? 1.15 + h * 0.3 : 1.0 + h * 0.22]);
+            }
+          }
+        }
+      }
+    }
+
+    // 5. Special junction treatments (brick-red bike crossings at 禹西路×铺安街 & 学苑路 crossings)
+    const specialJunctions = [[2820, -3217], [2676, -1935], [2828, -1589], [3257, -2243]];
+    for (const [jx, jz] of specialJunctions) {
+      if (jx < x0 || jx >= x1 || jz < z0 || jz >= z1) continue;
+      const jy = sampleOuterY(jx, jz);
+      if (jy === null) continue;
+      sawValidHeight = true;
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI * 0.5 + 0.42;
+        const cx = jx + Math.sin(a) * 18.5;
+        const cz = jz + Math.cos(a) * 18.5;
+        addBox(gRedLane, 3.2, 0.035, 18.0, cx, jy + 0.032, cz, a + Math.PI * 0.5);
+        for (const sd of [-1, 1]) {
+          addCyl(gBollard, 0.22, 0.22, 0.72, 8, cx + Math.cos(a) * sd * 8.2, jy + 0.36, cz - Math.sin(a) * sd * 8.2);
+        }
+      }
+    }
+
+    if (!sawValidHeight || (!segCount && !gRedLane.length)) return null;
+
+    const grp = new THREE.Group();
+    grp.name = `outer-corridor-cell-${key}`;
+    const addMerged = (arr, mat, castShadow = false) => {
+      if (!arr.length) return;
+      const mg = mergeGeometries(arr);
+      arr.forEach((g) => g.dispose());
+      if (!mg) return;
+      const m = new THREE.Mesh(mg, mat);
+      m.castShadow = castShadow;
+      m.receiveShadow = true;
+      grp.add(m);
+    };
+    addMerged(gCurb, mats.curb);
+    addMerged(gGold, mats.goldFence);
+    addMerged(gBase, mats.fenceBase);
+    addMerged(gGreenRail, mats.greenRail);
+    addMerged(gWhiteRail, mats.whiteRail);
+    addMerged(gYellowLine, mats.yellowLine);
+    addMerged(gRedLane, mats.redLane);
+    addMerged(gYellowPost, mats.yellowPost);
+    addMerged(gHedge, mats.hedge);
+    addMerged(gRedShrub, mats.redShrub);
+    addMerged(gTrunk, mats.trunk);
+    addMerged(gCedar, mats.cedar);
+    addMerged(gPlum, mats.plum);
+    addMerged(gSilver, mats.silverPole);
+    addMerged(gCharcoal, mats.charcoalPole);
+    addMerged(gGlow, mats.lampGlow);
+    addMerged(gBollard, mats.stoneBollard);
+
+    if (broadleafPts.length) {
+      const tg = createClusteredTreeGroup(broadleafPts, {
+        name: `outer-corr-trees-${key}`,
+        seed: (Math.abs(gx * 97 + gz * 53) & 65535) || 77,
+        noAO: true,
+        receiveShadow: false,
+      });
+      if (tg) grp.add(tg);
+    }
+
+    // One-time static streetscape props (Chinese bus shelters, monolith walls, backlit street name signs)
+    for (const spec of specs) {
+      for (const sh of spec.busShelters || []) {
+        if (staticFeaturesDone.has(sh.id)) continue;
+        if (sh.x < x0 || sh.x >= x1 || sh.z < z0 || sh.z >= z1) continue;
+        const sy = sampleOuterY(sh.x, sh.z);
+        if (sy === null) continue;
+        staticFeaturesDone.add(sh.id);
+        const sg = new THREE.Group();
+        sg.position.set(sh.x, sy, sh.z);
+        sg.rotation.y = Math.atan2(0.86, -0.50);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, 7.6), mats.shelterRoof);
+        roof.position.y = 3.1;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 6.8), mats.shelterRed);
+        back.position.set(1.0, 1.5, 0);
+        const ad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.5, 3.2), mats.shelterGlow);
+        ad.position.set(0.92, 1.6, 0);
+        sg.add(roof, back, ad);
+        for (const pz of [-3.2, 3.2]) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 3.1, 8), mats.shelterRed);
+          col.position.set(-0.9, 1.55, pz);
+          sg.add(col);
+        }
+        root.add(sg);
+      }
+
+      if (spec.monolith && !staticFeaturesDone.has(spec.monolith.id)) {
+        const mo = spec.monolith;
+        if (mo.x >= x0 && mo.x < x1 && mo.z >= z0 && mo.z < z1) {
+          const my = sampleOuterY(mo.x, mo.z);
+          if (my !== null) {
+            staticFeaturesDone.add(mo.id);
+            const mg = new THREE.Group();
+            mg.position.set(mo.x, my, mo.z);
+            mg.rotation.y = mo.style === 'dark_slate' ? -1.18 : 0.48;
+            const base = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.55, 1.5), mats.curb);
+            base.position.y = 0.25;
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.4, 0.72), mo.style === 'dark_slate' ? mats.charcoalPole : mats.stoneBollard);
+            wall.position.y = 1.65;
+            mg.add(base, wall);
+            const tex = makeMonolithTex(mo.text, mo.sub, mo.style);
+            if (tex) {
+              const faceMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffe8c0, emissiveIntensity: 0.04, roughness: 0.4 });
+              nightMats.push({ mat: faceMat, maxI: 0.55 });
+              const f1 = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.1), faceMat);
+              f1.position.set(0, 1.65, 0.37);
+              const f2 = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.1), faceMat);
+              f2.rotation.y = Math.PI;
+              f2.position.set(0, 1.65, -0.37);
+              mg.add(f1, f2);
+            }
+            root.add(mg);
+          }
+        }
+      }
+
+      for (const sn of spec.streetNameSigns || []) {
+        if (staticFeaturesDone.has(sn.id)) continue;
+        if (sn.x < x0 || sn.x >= x1 || sn.z < z0 || sn.z >= z1) continue;
+        const sy = sampleOuterY(sn.x, sn.z);
+        if (sy === null) continue;
+        staticFeaturesDone.add(sn.id);
+        const sg = new THREE.Group();
+        sg.position.set(sn.x, sy, sn.z);
+        sg.rotation.y = 0.42;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.0, 8), mats.signFrame);
+        pole.position.y = 1.5;
+        sg.add(pole);
+        const tex = makeStreetSignTex(sn.title, sn.sub);
+        if (tex) {
+          const sm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xdceeff, emissiveIntensity: 0.06, roughness: 0.35 });
+          nightMats.push({ mat: sm, maxI: 0.8 });
+          const board = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 0.10), [mats.signFrame, mats.signFrame, mats.signFrame, mats.signFrame, sm, sm]);
+          board.position.set(0.65, 2.8, 0);
+          sg.add(board);
+        }
+        root.add(sg);
+      }
+    }
+
+    root.add(grp);
+    if (grp.children.length) lighting?.register?.(grp);
+
+    const entry = {
+      gx, gz,
+      cx: x0 + CELL * 0.5, cz: z0 + CELL * 0.5,
+      grp, poolHandles,
+      probeX: probe ? probe[0] : (x0 + CELL * 0.5),
+      probeZ: probe ? probe[1] : (z0 + CELL * 0.5),
+      probeY: probe ? probe[2] : 0,
+      hasProbe: !!probe,
+      lastUsed: ++clockTick,
+      segCount, lampCount,
+    };
+    built.set(key, entry);
+    return entry;
+  };
+
+  const updateGlobalStats = () => {
+    let segs = 0, lamps = 0;
+    for (const e of built.values()) { segs += e.segCount; lamps += e.lampCount; }
+    window.__outerCorridorStats = { cells: built.size, runs: totalRuns, segs, lamps };
+  };
+
+  const evictFarIfNeeded = (cx, cz) => {
+    if (built.size <= MAX_CACHED) return;
+    const cands = [];
+    for (const [k, e] of built) {
+      if (Math.hypot(e.cx - cx, e.cz - cz) > EVICT_DIST) cands.push([e.lastUsed, k, e]);
+    }
+    cands.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < cands.length && built.size > MAX_CACHED; i++) {
+      const [, k, e] = cands[i];
+      root.remove(e.grp);
+      disposeGroup(e.grp);
+      built.delete(k);
+    }
+  };
+
+  const tick = () => {
+    clockTick++;
+    const cx = camera.position.x, cz = camera.position.z;
+    const cgx = Math.floor(cx / CELL), cgz = Math.floor(cz / CELL);
+    const wanted = [];
+    for (let dx = -ACTIVE_R; dx <= ACTIVE_R; dx++) {
+      for (let dz = -ACTIVE_R; dz <= ACTIVE_R; dz++) {
+        const gx = cgx + dx, gz = cgz + dz, key = `${gx},${gz}`;
+        if (!cellRuns.has(key)) continue;
+        wanted.push([dx * dx + dz * dz, gx, gz, key]);
+      }
+    }
+    wanted.sort((a, b) => a[0] - b[0]);
+
+    let work = 0;
+    for (const [, gx, gz, key] of wanted) {
+      const cur = built.get(key);
+      if (cur) {
+        cur.lastUsed = clockTick;
+        if (cur.hasProbe && work < BUILDS_PER_TICK) {
+          const ny = sampleOuterY(cur.probeX, cur.probeZ);
+          if (ny !== null && Math.abs(ny - cur.probeY) > 0.25) {
+            // Update lamp pool elevations on LOD0 snap instead of duplicating pools
+            for (const ph of cur.poolHandles) updateLampPoolY(ph, ny);
+            root.remove(cur.grp);
+            disposeGroup(cur.grp);
+            built.delete(key);
+            buildCell(gx, gz);
+            work++;
+          }
+        }
+      } else if (work < BUILDS_PER_TICK) {
+        if (buildCell(gx, gz)) work++;
+      }
+    }
+    evictFarIfNeeded(cx, cz);
+
+    const sunDir = lighting?.su?.sunPosition?.value;
+    if (sunDir) {
+      const el = Math.asin(Math.max(-1, Math.min(1, sunDir.y / (Math.hypot(sunDir.x, sunDir.y, sunDir.z) || 1))));
+      const n = THREE.MathUtils.smoothstep(-el, -0.035, 0.07);
+      const lk = lighting?.lampK ?? 1;
+      for (const e of nightMats) e.mat.emissiveIntensity = n * e.maxI * lk;
+    }
+    updateGlobalStats();
+  };
+
+  window.__syncOuterCorridors = tick;
+  updateGlobalStats();
+  tick();
+  setInterval(tick, 800);
+  return { root, tick };
+}

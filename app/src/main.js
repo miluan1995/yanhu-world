@@ -839,6 +839,9 @@ const _initSlice3 = async () => {
 const _initSlice4 = async () => {
   if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
     (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: n0Bounds, busStops: _busStopIdx });
+    if (_QPLAY.get('ocorridor') !== '0' && _QPLAY.get('mapfix') !== '0') {
+      import('./modules/outer_corridors.js').then((m) => m.initOuterCorridors(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: n0Bounds })).catch((e) => console.warn('outer_corridors', e));
+    }
   }
   if (_WANT_M3ALL) (await import('./modules/walllamps.js')).wallLamps(scene, { colGrid, CG, heightAt, roads, lighting, mobile: isMobile });
   if (_WANT_BGRADE) import('./modules/bgrade_interact.js').then(m => { bgrade = m.initBGradeInteract({ scene, pos, player, camera, heightAt, groundAt: groundAtW, roads, pushOut: (p, r, y) => { pushOut(p, r, y); if (CITY && !(p.x > n0Bounds.x0 && p.x < n0Bounds.x1 && p.z > n0Bounds.z0 && p.z < n0Bounds.z1)) CITY.pushOut(p, r, y); }, getBounds: () => (window.__lmExtendBounds ? window.__lmExtendBounds() : null) || (CITY ? CITY.extent : world.extent), canInteract: () => !(veh && veh.riding), base: BASE, s3Transit: _WANT_S3 }); }).catch(e => console.warn('bgrade_interact', e));
@@ -970,6 +973,9 @@ let bgrade = null, s3campus = null, s4highrises = null, v10estates = null;
 if (!_progressiveBoot) {
   if (_WANT_M3ALL && _CITY_ATLAS?.roads?.length && _WANT_SL) {
     (await import('./modules/outerfurniture.js')).init(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: n0Bounds, busStops: _busStopIdx });   // P1–P10 外围主次干道流式路灯/护栏/阻车桩
+    if (_QPLAY.get('ocorridor') !== '0' && _QPLAY.get('mapfix') !== '0') {
+      import('./modules/outer_corridors.js').then((m) => m.initOuterCorridors(scene, { atlas: _CITY_ATLAS, camera, lighting, placement, worldExtent: n0Bounds })).catch((e) => console.warn('outer_corridors', e));
+    }
   }
   _parkVegProto = await _parkVegPromise;
   if (_parkVegProto && _parkVegMod) {
@@ -1296,6 +1302,7 @@ const SPOT_PLACES = [];
   terrainOracle.registerSync('legacy_layers', () => {
     window.__syncGlbKitHeights?.();
     window.__syncOuterFurniture?.();
+    window.__syncOuterCorridors?.();
     window.__syncCityAsm?.();
     window.__syncBGradeHeights?.();
   });
@@ -1400,6 +1407,7 @@ const SPOT_PLACES = [];
     setTimeout(() => {
       window.__syncGlbKitHeights?.();
       window.__syncOuterFurniture?.();
+      window.__syncOuterCorridors?.();
       window.__syncCityAsm?.();
       _forecourtPads?.syncHeights?.();
       window.__cityLandmarks?.tick?.(id);

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { FurnKit, polyFrame } from './furniture.js';
 import { registerSigns, signF, createDynamicGuideTex } from './signs.js';
+import { isOuterCorridorOwned } from './outer_corridors.js';
 
 const CELL = 500;
 const ROAD_CELL = 64;
@@ -317,7 +318,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
             const [x, , z, tx, tz] = F.at(s), rx = -tz * sd, rz = tx * sd;
             const lx = x + rx * lampOff, lz = z + rz * lampOff;
             if (Math.floor(lx / CELL) !== gx || Math.floor(lz / CELL) !== gz) continue;
-            if (inN0OrSouth(lx, lz) || badZoneOrArea(lx, lz)) continue;
+            if (inN0OrSouth(lx, lz) || badZoneOrArea(lx, lz) || isOuterCorridorOwned(r.n, lx, lz)) continue;
             if (inOuterJuncOrRamp(lx, lz)) continue;
             if (placement && (placement.nearJunction(lx, lz, juncClearR) || placement.inKeepout(lx, lz, 2.0) || placement.inBuilding(lx, lz, 0.85))) continue;
             if (inOtherRoad(lx, lz, rIdx, 0.65) || nearLocalLamp(lx, lz)) continue;
@@ -343,7 +344,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
                 if (Math.floor(mx / CELL) !== gx || Math.floor(mz / CELL) !== gz) continue;
                 const segLen = Math.hypot(bx - ax, bz - az);
                 if (segLen < 0.5 || segLen > 3.5) continue;
-                if (inN0OrSouth(mx, mz) || badZoneOrArea(mx, mz)) continue;
+                if (inN0OrSouth(mx, mz) || badZoneOrArea(mx, mz) || isOuterCorridorOwned(r.n, mx, mz)) continue;
                 if (inOuterJuncOrRamp(ax, az) || inOuterJuncOrRamp(bx, bz) || inOuterJuncOrRamp(mx, mz)) continue;
                 if (placement && (placement.nearJunction(mx, mz, juncClearR) || placement.inKeepout(mx, mz, 2.0) || placement.inBuilding(mx, mz, 0.7))) continue;
                 if (inOtherRoad(ax, az, rIdx, 0.55) || inOtherRoad(bx, bz, rIdx, 0.55) || inOtherRoad(mx, mz, rIdx, 0.55)) continue;
@@ -359,7 +360,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
                 const [x0_, , z0_, tx0, tz0] = F.at(s);
                 const bx = x0_ + (-tz0 * sd) * bolOff, bz = z0_ + (tx0 * sd) * bolOff;
                 if (Math.floor(bx / CELL) !== gx || Math.floor(bz / CELL) !== gz) continue;
-                if (inN0OrSouth(bx, bz) || badZoneOrArea(bx, bz)) continue;
+                if (inN0OrSouth(bx, bz) || badZoneOrArea(bx, bz) || isOuterCorridorOwned(r.n, bx, bz)) continue;
                 if (inOuterJuncOrRamp(bx, bz)) continue;
                 if (placement && (placement.nearJunction(bx, bz, juncClearR) || placement.inKeepout(bx, bz, 2.0) || placement.inBuilding(bx, bz, 0.6))) continue;
                 if (inOtherRoad(bx, bz, rIdx, 0.6)) continue;
@@ -378,7 +379,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
               const [x0_, , z0_, tx0, tz0] = F.at(s);
               const bx = x0_ + (-tz0 * sd) * bolOff, bz = z0_ + (tx0 * sd) * bolOff;
               if (Math.floor(bx / CELL) !== gx || Math.floor(bz / CELL) !== gz) continue;
-              if (inN0OrSouth(bx, bz) || badZoneOrArea(bx, bz)) continue;
+              if (inN0OrSouth(bx, bz) || badZoneOrArea(bx, bz) || isOuterCorridorOwned(r.n, bx, bz)) continue;
               if (inOuterJuncOrRamp(bx, bz)) continue;
               if (placement && (placement.nearJunction(bx, bz, juncClearR) || placement.inKeepout(bx, bz, 2.0) || placement.inBuilding(bx, bz, 0.6))) continue;
               if (inOtherRoad(bx, bz, rIdx, 0.6)) continue;
