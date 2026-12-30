@@ -555,6 +555,7 @@ float rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1
       return false; },
     trees(pts, lod, pitId = null) { if (off || Q.get('ctrees') === '0') return null;
       const P = pts.geometry.attributes.position, C = pts.geometry.attributes.color, n = P.count; if (!n) return null;
+      const clearInRoad = typeof window !== 'undefined' ? window.__yhOuterRoadTreeClear : null;
       // veg-integrate (streetpits.js): world xz of every tree, snapped into the cityassembler 树池 it shares a spot with; tile registered
       const V2M = FT2 && pitId ? v2mOf() : null, SPO = V2M && PITS_ON ? new Int8Array(n).fill(-1) : null;   // v2map: pit species of each snapped tree
       let SXZ = null; if (pitId && PITS_ON) { const v0 = new THREE.Vector3(); SXZ = new Float64Array(n * 2);
@@ -565,31 +566,34 @@ float rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1
         // v2map: species per tree (0 国槐 stays in this tile's impostor mesh; others → veg2 shared pools)
         let spOf = null, lists = null;
         if (V2M) { lists = new Map(); const vv = new THREE.Vector3();
-          spOf = (i) => { if (SPO && SPO[i] >= 0) return SPO[i]; at(vv, i); const h = C ? (C.getY(i) * 7.31) % 1 : 0.5; return tileSpeciesAt(vv.x, vv.z, h); }; }   // -1: stands in drawn water → no tree
+          spOf = (i) => { at(vv, i); if (clearInRoad && clearInRoad(vv.x, vv.z)) return -1; if (SPO && SPO[i] >= 0) return SPO[i]; const h = C ? (C.getY(i) * 7.31) % 1 : 0.5; return tileSpeciesAt(vv.x, vv.z, h); }; }   // -1: stands in drawn water or outer arterial lane → no tree
         const SP = spOf ? new Int8Array(n) : null; let n0 = n;
         if (SP) { n0 = 0; for (let i = 0; i < n; i++) { SP[i] = spOf(i); if (SP[i] === 0) n0++; if (SP[i] < 0) V2MAP_STATS.tileInWater++; else V2MAP_STATS.tile[SP[i]]++; } }
         const I = impostor(), im = new THREE.InstancedMesh(I.geo, ftMat, Math.max(n0, 1)), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
         const vs = new Float32Array(n0); let j = 0;
         for (let i = 0; i < n; i++) { at(v, i);
+          if (!SP && clearInRoad && clearInRoad(v.x, v.z)) continue;
           const s = C ? C.getX(i) : 1, var_ = C ? C.getY(i) : 0.5, forest = C ? C.getZ(i) > 0.5 : false;
           if (SP && SP[i] < 0) continue; if (SP && SP[i] !== 0) { let L = lists.get(SP[i]); if (!L) lists.set(SP[i], L = []); L.push([v.x, v.y, v.z, var_ * 6.283, s * (forest ? 1.15 : 1)]); continue; }
           q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
           M.compose(v, q, sc); im.setMatrixAt(j, M); im.setColorAt(j, farColour(cc, var_).multiplyScalar(forest ? 0.8 : 1)); vs[j] = var_; j++; }
-        im.count = n0;
+        im.count = j;
         im.castShadow = lod === 0; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'city-trees';
-        im.userData.ft = { m: im.instanceMatrix.array, v: vs, n: n0 }; im.userData.noAO = true;   // impostor quads out of the GTAO prepass (alpha ignored there → dark boxes on GPU)
+        im.userData.ft = { m: im.instanceMatrix.array, v: vs, n: j }; im.userData.noAO = true;   // impostor quads out of the GTAO prepass (alpha ignored there → dark boxes on GPU)
         const g = new THREE.Group(); g.name = 'city-trees'; g.add(im);
         if (lists) for (const [sp, L] of lists) { try { const P7 = V2M.m.cityPool7(sp, { renderer: V2M.renderer, camera: V2M.camera, scene: V2M.scene, targetH: TILE_H7[sp] });
           if (P7) g.add(P7.pool.cell('tile:' + pitId + ':' + sp, L, P7.scaleMul)); } catch (err) { console.warn('v2map tile species', sp, err); } }
         return g; }
       const g = new THREE.Group(); g.name = 'city-trees'; const ims = tg.map(geo => new THREE.InstancedMesh(geo, treeMat, n));
       const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+      let j = 0;
       for (let i = 0; i < n; i++) { at(v, i);
+        if (clearInRoad && clearInRoad(v.x, v.z)) continue;
         const s = C ? C.getX(i) : 1, var_ = C ? C.getY(i) : 0.5, forest = C ? C.getZ(i) > 0.5 : false;
         q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
-        M.compose(v, q, sc); ims[0].setMatrixAt(i, M); ims[1].setMatrixAt(i, M);
-        cc.setRGB(0.85 + 0.3 * var_, 0.9 + 0.2 * (1 - var_), 0.8 + 0.2 * var_).multiplyScalar(forest ? 0.8 : 1); ims[1].setColorAt(i, cc); }
-      for (const im of ims) { im.castShadow = lod === 0; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'city-trees'; g.add(im); }
+        M.compose(v, q, sc); ims[0].setMatrixAt(j, M); ims[1].setMatrixAt(j, M);
+        cc.setRGB(0.85 + 0.3 * var_, 0.9 + 0.2 * (1 - var_), 0.8 + 0.2 * var_).multiplyScalar(forest ? 0.8 : 1); ims[1].setColorAt(j, cc); j++; }
+      for (const im of ims) { im.count = j; im.castShadow = lod === 0; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'city-trees'; g.add(im); }
       return g; },
   };
 }

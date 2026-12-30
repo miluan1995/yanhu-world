@@ -116,7 +116,7 @@ export const SEAM_POCKET_PARKS = [
 
 export const CAMPUS_COURTYARD_PARKS = [
   { id: 'ne_campus_front_quad', label: '东北校区中心草坪广场', kind: 'park', x: 2934, z: -2696, yaw: -0.395, w: 50, d: 34, fixedY: 7.13, ringR: [25, 38], ringTrees: 16 },
-  { id: 'ne_campus_north_lawn', label: '东北校区北园林荫绿地', kind: 'park', x: 2982, z: -2808, yaw: -0.395, w: 56, d: 38, fixedY: 6.78, ringR: [27, 46], ringTrees: 18 },
+  { id: 'ne_campus_north_lawn', label: '东北校区北园林荫绿地', kind: 'park', x: 2905, z: -2810, yaw: -0.395, w: 56, d: 38, fixedY: 6.78, ringR: [27, 46], ringTrees: 18 },
 ];
 
 const LOT_BOUNDS = { x0: -810, x1: 2450, z0: -2280, z1: 1680 };
@@ -645,6 +645,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
   // Perimeter landmark groves + whole-city courtyard trees & hedges (BEFORE addMerged → 0 extra draw calls)
   {
     const { bGrid, rGrid } = buildSpatialIndex(buildings, roads);
+    const clearOuterRoad = typeof window !== 'undefined' && typeof window.__yhOuterRoadTreeClear === 'function' ? window.__yhOuterRoadTreeClear : null;
     let ls = 9187;
     const lrnd = () => ((ls = (ls * 16807) % 2147483647) / 2147483647);
     const plantRing = (cx, cz, rMin, rMax, count, scMin, scMax, skipFn = null) => {
@@ -654,7 +655,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
         const wx = cx + Math.cos(ang) * rad;
         const wz = cz + Math.sin(ang) * rad;
         if (skipFn && skipFn(wx, wz)) continue;
-        if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz)) continue;
+        if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz) || (clearOuterRoad && clearOuterRoad(wx, wz))) continue;
         const gy = sampleH(wx, wz);
         if (!Number.isFinite(gy)) continue;
         treePts.push([wx, gy - 0.08, wz, scMin + lrnd() * (scMax - scMin)]);
@@ -679,7 +680,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
         const rad = hp.ringR[0] + lrnd() * (hp.ringR[1] - hp.ringR[0]);
         const wx = hp.x + Math.cos(ang) * rad;
         const wz = hp.z + Math.sin(ang) * rad;
-        if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz)) continue;
+        if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz) || (clearOuterRoad && clearOuterRoad(wx, wz))) continue;
         const gy = Number.isFinite(hp.fixedY) ? hp.fixedY : sampleH(wx, wz);
         if (!Number.isFinite(gy)) continue;
         treePts.push([wx, gy - 0.08, wz, 1.12 + lrnd() * 0.40]);
@@ -741,7 +742,7 @@ export function initUrbanLotInfill(scene, { buildings, roads, heightAt, groundAt
         const ck = cellOf(wx, wz);
         if (treeCell.has(ck)) continue;
         if (hitExclude(DEFAULT_EXCLUDE_ZONES, wx, wz) || hitHull(hulls, wx, wz) || isNearCurated(wx, wz)) continue;
-        if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz)) continue;
+        if (hitBuilding(bGrid, wx, wz) || hitRoad(rGrid, wx, wz) || (clearOuterRoad && clearOuterRoad(wx, wz))) continue;
         const gy = safeH(wx, wz);
         if (!Number.isFinite(gy)) continue;
         treeCell.add(ck);
