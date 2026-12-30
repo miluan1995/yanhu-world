@@ -436,7 +436,65 @@ export function initOuterCorridors(scene, {
     return Math.hypot(_probe.x - x, _probe.z - z) > 0.05;
   };
 
-  const inCut = (spec, x, z) => {
+  // Spatial grid of cross-roads so medians, side hedges, rails & lamps cut cleanly at EVERY minor & major junction
+  const ROAD_CELL = 64;
+  const CROSS_CLASSES = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential']);
+  const otherRoadGrid = new Map();
+  let maxCrossHw = 14;
+  for (const r of atlas.roads) {
+    if (!r || !CROSS_CLASSES.has(r.c) || !Array.isArray(r.p) || r.p.length < 2) continue;
+    const rn = String(r.n || '').trim();
+    const hw = Math.max(3.5, Number(r.w || 8) * 0.5);
+    if (hw > maxCrossHw) maxCrossHw = hw;
+    for (let i = 1; i < r.p.length; i++) {
+      const [ax, az] = r.p[i - 1];
+      const [bx, bz] = r.p[i];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.5) continue;
+      const ux = (bx - ax) / len, uz = (bz - az) / len;
+      const rec = [ax, az, bx, bz, hw, rn, ux, uz];
+      const gx0 = Math.floor((Math.min(ax, bx) - hw - 4) / ROAD_CELL);
+      const gx1 = Math.floor((Math.max(ax, bx) + hw + 4) / ROAD_CELL);
+      const gz0 = Math.floor((Math.min(az, bz) - hw - 4) / ROAD_CELL);
+      const gz1 = Math.floor((Math.max(az, bz) + hw + 4) / ROAD_CELL);
+      for (let gx = gx0; gx <= gx1; gx++) {
+        for (let gz = gz0; gz <= gz1; gz++) {
+          const k = `${gx},${gz}`;
+          let arr = otherRoadGrid.get(k);
+          if (!arr) { arr = []; otherRoadGrid.set(k, arr); }
+          arr.push(rec);
+        }
+      }
+    }
+  }
+  const segDist2 = (x, z, ax, az, bx, bz) => {
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    const ex = x - (ax + dx * t), ez = z - (az + dz * t);
+    return ex * ex + ez * ez;
+  };
+  const inCrossRoad = (x, z, ownName, pad = 2.5, tx = 0, tz = 0) => {
+    const qPad = maxCrossHw + pad + 1;
+    const gx0 = Math.floor((x - qPad) / ROAD_CELL), gx1 = Math.floor((x + qPad) / ROAD_CELL);
+    const gz0 = Math.floor((z - qPad) / ROAD_CELL), gz1 = Math.floor((z + qPad) / ROAD_CELL);
+    for (let gx = gx0; gx <= gx1; gx++) {
+      for (let gz = gz0; gz <= gz1; gz++) {
+        const list = otherRoadGrid.get(`${gx},${gz}`);
+        if (!list) continue;
+        for (let i = 0; i < list.length; i++) {
+          const s = list[i];
+          if (s[5] && s[5] === ownName) continue;
+          // Ignore parallel frontage/auxiliary segments running alongside the same corridor
+          if (!s[5] && (tx || tz) && Math.abs(s[6] * tx + s[7] * tz) > 0.85) continue;
+          const lim = s[4] + pad;
+          if (segDist2(x, z, s[0], s[1], s[2], s[3]) < lim * lim) return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const inCut = (spec, x, z, tx = 0, tz = 0) => {
     if (inN0(x, z)) return true;
     for (const [cx, cz, cr] of spec.junctionCuts || []) {
       if ((x - cx) * (x - cx) + (z - cz) * (z - cz) < cr * cr) return true;
@@ -445,6 +503,7 @@ export function initOuterCorridors(scene, {
       if (pointInPad(pad, x, z)) return true;
     }
     if (placement && placement.inKeepout?.(x, z, 2.0)) return true;
+    if (inCrossRoad(x, z, spec.roadName, 3.0, tx, tz)) return true;
     return false;
   };
 
@@ -483,7 +542,8 @@ export function initOuterCorridors(scene, {
         addBox(arrGlow, 0.92, 0.09, 0.32, x + ex * 1.88, armY + 0.52, z + ez * 1.88, yaw);
       }
     }
-    const ph = addLampPool(gxP, gyP, gzP, yaw, { reach: 0, h: h + 1.0, k: 1.05, warm: false });
+    const kPool = isCenter ? 1.15 : 1.25;
+    const ph = addLampPool(gxP, gyP, gzP, yaw, { reach: 0, h: h + 1.0, k: kPool, warm: false });
     if (ph) poolArr.push(ph);
   };
 
@@ -518,7 +578,7 @@ export function initOuterCorridors(scene, {
         const mx = (a.x + b.x) * 0.5;
         const mz = (a.z + b.z) * 0.5;
         if (Math.floor(mx / CELL) !== gx || Math.floor(mz / CELL) !== gz) continue;
-        if (inCut(spec, mx, mz)) continue;
+        if (inCut(spec, mx, mz, a.tx, a.tz)) continue;
 
         const segLen = Math.hypot(b.x - a.x, b.z - a.z);
         if (segLen < 1.5 || segLen > 16) continue;
@@ -563,7 +623,7 @@ export function initOuterCorridors(scene, {
         for (const sd of [-1, 1]) {
           const sx = mx + nx * sd * beltOff;
           const sz = mz + nz * sd * beltOff;
-          if (!hitsBuilding(sx, sz, y, 0.9)) {
+          if (!hitsBuilding(sx, sz, y, 0.9) && !inCrossRoad(sx, sz, spec.roadName, 2.2, a.tx, a.tz)) {
             addBox(gCurb, sideW, 0.24, segLen + 0.35, sx, y + 0.12, sz, yaw, slopePitch);
             addBox(gHedge, Math.max(0.9, sideW - 0.55), 0.62, segLen + 0.30, sx, y + 0.52, sz, yaw, slopePitch);
             if (spec.sideGuardrail === 'green_white_arch') {
@@ -600,8 +660,11 @@ export function initOuterCorridors(scene, {
           for (const sd of [-1, 1]) {
             const lx = mx + nx * sd * (a.outerOffset + sideW * 0.45 + 0.55);
             const lz = mz + nz * sd * (a.outerOffset + sideW * 0.45 + 0.55);
-            if (!hitsBuilding(lx, lz, y, 0.6)) {
-              pushLampGeo(isCharcoal, false, lx, y, lz, yaw, 0.48, lx, y, lz, arrPole, gGlow, poolHandles);
+            if (!hitsBuilding(lx, lz, y, 0.6) && !inCrossRoad(lx, lz, spec.roadName, 2.2, a.tx, a.tz)) {
+              const laneOff = Math.max(2.0, a.outerOffset - 1.8);
+              const gxP = mx + nx * sd * laneOff;
+              const gzP = mz + nz * sd * laneOff;
+              pushLampGeo(isCharcoal, false, lx, y, lz, yaw, 0.48, gxP, y, gzP, arrPole, gGlow, poolHandles);
               lampCount++;
             }
           }
@@ -613,7 +676,7 @@ export function initOuterCorridors(scene, {
           for (const sd of [-1, 1]) {
             const tx = mx + nx * sd * (a.outerOffset + sideW * 0.55 + 0.55);
             const tz = mz + nz * sd * (a.outerOffset + sideW * 0.55 + 0.55);
-            if (hitsBuilding(tx, tz, y, 1.1)) continue;
+            if (hitsBuilding(tx, tz, y, 1.1) || inCrossRoad(tx, tz, spec.roadName, 2.2, a.tx, a.tz)) continue;
             const h = segHash(tx, tz);
             if (spec.treePalette === 'cedar_broadleaf' && h < 0.38) {
               // Tall evergreen Deodar cedar (雪松) confirmed on 河东东街东段

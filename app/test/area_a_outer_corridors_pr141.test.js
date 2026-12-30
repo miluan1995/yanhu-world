@@ -72,4 +72,8 @@ test('PR #141: outerfurniture.js dedupes owned corridors and main.js wires outer
   const main = read('app/src/main.js');
   assert.match(main, /import\('\.\/modules\/outer_corridors\.js'\)/);
   assert.match(main, /window\.__syncOuterCorridors\?\.\(\)/);
+
+  const oc = read('app/src/modules/outer_corridors.js');
+  assert.match(oc, /otherRoadGrid/);
+  assert.match(oc, /const inCrossRoad =/);
 });
