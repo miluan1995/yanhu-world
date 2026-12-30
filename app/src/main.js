@@ -650,6 +650,14 @@ const _parkVegPromise = _WANT_PVEG
   ? import('./modules/parkveg.js').then(m => { _parkVegMod = m; return m.loadParkVegPrototypes(import.meta.env.BASE_URL, { skip: _V2SKIP }); }).catch(e => { console.warn('parkveg load failed:', e); return null; })
   : Promise.resolve(null);
 const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT) ? await fetchJSONCached(BASE + 'city_atlas.json', { coldOpt: _COLD_OPT, allowNull: true }) : null;
+if (_CITY_ATLAS?.roads?.length && _QPLAY.get('mapfix') !== '0') {
+  try {
+    const _ocMod = await import('./modules/outer_corridors.js');
+    if (typeof window !== 'undefined' && _ocMod.createOuterRoadTreeClearFn) {
+      window.__yhOuterRoadTreeClear = _ocMod.createOuterRoadTreeClearFn(_CITY_ATLAS.roads, n0Bounds);
+    }
+  } catch (e) { console.warn('outer_tree_clear', e); }
+}
 let _gujieStreet = null, _gujieSweep = null;
 if (_gujie?.lots.length) {
   const [_pois, _pool] = await Promise.all([fetchJSON('amap_storefronts.json').catch(() => null), fetchJSON('yanhu_shop_signs_200.json').catch(() => null)]);

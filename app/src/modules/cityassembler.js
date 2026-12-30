@@ -397,9 +397,10 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
 
   // veg-integrate (streetpits.js): the pit trees of one cell (one Group, rebuilt when city tiles register their trees)
   const pitTreeGroup = (key, cand, gx, gz) => {
+    const clearInRoad = typeof window !== 'undefined' ? window.__yhOuterRoadTreeClear : null;
     const buckets = Array.from({ length: NSP }, () => []); let n = 0;
-    for (const c of cand) { if (cityTreeNear(c[0], c[2], PIT_DROP)) continue; buckets[c[5]].push(c); n++; }
-    let sig = 0; cand.forEach((c, i) => { if (!cityTreeNear(c[0], c[2], PIT_DROP)) sig = (sig * 31 + i + 1) >>> 0; });
+    for (const c of cand) { if (cityTreeNear(c[0], c[2], PIT_DROP) || (clearInRoad && clearInRoad(c[0], c[2]))) continue; buckets[c[5]].push(c); n++; }
+    let sig = 0; cand.forEach((c, i) => { if (!cityTreeNear(c[0], c[2], PIT_DROP) && !(clearInRoad && clearInRoad(c[0], c[2]))) sig = (sig * 31 + i + 1) >>> 0; });
     const g = new THREE.Group(); g.name = 'city-asm-pit-trees'; g.userData.n = n; g.userData.sig = sig;
     let seed = (gx * 19349663 ^ gz * 83492791) >>> 0 || 1;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -696,9 +697,10 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       let seed = (gx * 73856093 ^ gz * 19349663) >>> 0 || 1;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
       pitCand = [];
+      const clearInRoad = typeof window !== 'undefined' ? window.__yhOuterRoadTreeClear : null;
       for (let i = 0; i + 2 < T.length; i += 3) {
         const x = T[i] * 0.1, z = T[i + 1] * 0.1, spIdx = spOf(key, i / 3, T[i + 2] & 3);
-        if (z > 1350 || spIdx === V2DROP) continue;   // v2map: pit inside drawn water → no tree
+        if (z > 1350 || spIdx === V2DROP || (clearInRoad && clearInRoad(x, z))) continue;   // v2map: pit inside drawn water or outer arterial lane → no tree
         if (hasExistingTreeNear(existGrid, x, z, 4.6)) continue;
         const y = sampleY(x, z);
         if (y === null) continue;
@@ -719,9 +721,10 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       let seed = (gx * 73856093 ^ gz * 19349663) >>> 0 || 1;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
+      const clearInRoad = typeof window !== 'undefined' ? window.__yhOuterRoadTreeClear : null;
       for (let i = 0; i + 2 < T.length; i += 3) {
         const x = T[i] * 0.1, z = T[i + 1] * 0.1, spIdx = spOf(key, i / 3, T[i + 2] & 3);
-        if (z > 1350 || spIdx === V2DROP) continue;   // v2map: pit inside drawn water → no tree
+        if (z > 1350 || spIdx === V2DROP || (clearInRoad && clearInRoad(x, z))) continue;   // v2map: pit inside drawn water or outer arterial lane → no tree
         if (hasExistingTreeNear(existGrid, x, z, 4.6)) continue;
         const y = sampleY(x, z);
         if (y === null) continue;
