@@ -768,9 +768,10 @@ export function mountWave1HeroBuildings(scene, { base = '', heightAt, placements
           attachHeroNightWindowShader(m, uHeroNight);
         } else if (m.name === 'MAT_SIGN_DYNAMIC' && !signMatSeen.has(m)) {
           signMatSeen.add(m);
-          if (m.emissive) m.emissive.setHex(0xffdfa8);
+          if (m.color) m.color.setHex(0x222c38);
+          if (m.emissive) m.emissive.setHex(0x283648);
           m.emissiveIntensity = 0;
-          signEntries.push({ mat: m, maxI: 0.75 });
+          signEntries.push({ mat: m, maxI: 0.04 });
         }
       }
     });

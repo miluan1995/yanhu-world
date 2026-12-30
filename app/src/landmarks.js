@@ -107,6 +107,10 @@ function towerNight(scene, L, root) {
     }
     const ap = W(0, 0);
     addLampPool(ap.x, L.y, ap.z, 0, { reach: 0, h: 4.2, k: 1.35, warm: true });
+    for (const wzOff of [19.0, 28.0]) {
+      const sp = W(0, wzOff);
+      addLampPool(sp.x, L.y + 0.16, sp.z, 0, { reach: 0, h: 5.8, k: 1.25, warm: true });
+    }
     return (n, k = 1) => {
       for (const m of mats) m.emissiveIntensity = 0.32 * n * k;
       for (const m of wallMats) m.emissiveIntensity = 0.26 * n * k;
@@ -404,9 +408,46 @@ totalEmissiveRadiance += vec3(0.95, 0.72, 0.42) * drWinEmit * uDrumNight * 0.46;
             const roofTileMat = pbr('large_grey_tiles', 1.6, { color: 0x45494e, roughness: 0.82 });
             const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x2d2f33, roughness: 0.82 });
             const pillarMat = new THREE.MeshStandardMaterial({ color: 0x7e251c, roughness: 0.7 });
+            let _gulouShopTex = null;
+            const makeGulouShopTex = () => {
+              if (_gulouShopTex || typeof document === 'undefined') return _gulouShopTex;
+              const cv = document.createElement('canvas');
+              cv.width = 256;
+              cv.height = 128;
+              const ctx = cv.getContext('2d');
+              ctx.fillStyle = '#2a1c14';
+              ctx.fillRect(0, 0, 256, 128);
+              const cols = 4, pw = 256 / cols;
+              for (let i = 0; i < cols; i++) {
+                const x0 = i * pw;
+                const g = ctx.createLinearGradient(0, 10, 0, 118);
+                const tone = i % 2 === 0 ? 0.85 : 0.68;
+                g.addColorStop(0, `rgba(110, 72, 34, ${0.50 * tone})`);
+                g.addColorStop(0.32, `rgba(232, 168, 88, ${0.86 * tone})`);
+                g.addColorStop(0.75, `rgba(182, 116, 52, ${0.62 * tone})`);
+                g.addColorStop(1, `rgba(74, 48, 28, ${0.46 * tone})`);
+                ctx.fillStyle = g;
+                ctx.fillRect(x0 + 5, 10, pw - 10, 108);
+                ctx.fillStyle = '#2a1c14';
+                ctx.fillRect(x0 + pw * 0.5 - 2, 10, 4, 108);
+                ctx.fillRect(x0 + 5, 44, pw - 10, 4);
+                ctx.fillRect(x0 + 5, 78, pw - 10, 4);
+              }
+              ctx.fillStyle = '#2a1c14';
+              ctx.fillRect(0, 0, 256, 10);
+              ctx.fillRect(0, 118, 256, 10);
+              for (let i = 0; i <= cols; i++) ctx.fillRect(Math.round(i * pw) - 4, 0, 8, 128);
+              _gulouShopTex = new THREE.CanvasTexture(cv);
+              _gulouShopTex.colorSpace = THREE.SRGBColorSpace;
+              _gulouShopTex.anisotropy = 4;
+              return _gulouShopTex;
+            };
+            const shopTex = makeGulouShopTex();
             shopWinMat = new THREE.MeshStandardMaterial({
-              color: 0xa47949,
-              emissive: new THREE.Color(0xffb454),
+              color: shopTex ? 0xffffff : 0xa47949,
+              map: shopTex || undefined,
+              emissiveMap: shopTex || undefined,
+              emissive: new THREE.Color(0xffb85c),
               emissiveIntensity: 0,
               roughness: 0.42,
             });
@@ -476,6 +517,10 @@ totalEmissiveRadiance += vec3(0.95, 0.72, 0.42) * drWinEmit * uDrumNight * 0.46;
               sg.add(post, arm, lantern);
               addLampPool(L.x + ox, L.y + gy + 0.03, L.z + oz, 0, { reach: 0, h: 4.5, k: 1.5, warm: true });
             }
+            for (const [ox, oz] of [[0, 15.0], [0, 23.0]]) {
+              const gy = gOff(ox, oz) + 0.08;
+              addLampPool(L.x + ox, L.y + gy + 0.03, L.z + oz, 0, { reach: 0, h: 5.5, k: 1.4, warm: true });
+            }
             const gTrees = createClusteredTreeGroup(treePts, { name: 'gulou_trees', seed: 912, noAO: true, receiveShadow: true });
             if (gTrees) sg.add(gTrees);
             scene.add(sg);
@@ -484,7 +529,7 @@ totalEmissiveRadiance += vec3(0.95, 0.72, 0.42) * drWinEmit * uDrumNight * 0.46;
           L.setNight = (n, k = 1) => {
             baseNight(n, k);
             if (lanternMat) lanternMat.emissiveIntensity = 1.65 * n * k;
-            if (shopWinMat) shopWinMat.emissiveIntensity = 0.85 * n * k;
+            if (shopWinMat) shopWinMat.emissiveIntensity = 0.36 * n * k;
           };
         });
       };

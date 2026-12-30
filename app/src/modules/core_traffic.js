@@ -213,7 +213,9 @@ export async function initCoreTraffic(scene, {
   const THREE = await import('three');
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
   const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+  const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
   const { loadGLBCached } = await import('../core/json_cache.js');
+  const { mergeGroupByMaterial } = await import('../core/mesh_batch.js');
 
   const cleanBase = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -244,13 +246,21 @@ export async function initCoreTraffic(scene, {
     const cx = (fit.min.x + fit.max.x) * 0.5;
     const cz = (fit.min.z + fit.max.z) * 0.5;
     inner.position.set(-cx, -fit.min.y, -cz);
+    const dropInterior = [];
     inner.traverse((o) => {
       if (o.isMesh) {
+        const mn = String(o.material?.name || o.name || '');
+        if (/Carpet|SeatLeather|SeatTeal|DashUI|Rotor|Bus_Floor|SeatBlue|SeatShell|PoleYellow|Scanner|CeilLED|Bus_Disc|CarInterior/i.test(mn)) {
+          dropInterior.push(o);
+          return;
+        }
         o.castShadow = false;
         o.receiveShadow = true;
         if (o.material?.map) o.material.map.anisotropy = 4;
       }
     });
+    for (const o of dropInterior) o.parent?.remove(o);
+    mergeGroupByMaterial(inner, { THREE });
     holder.add(inner);
     return { proto: holder, size: fit.getSize(new THREE.Vector3()) };
   };
@@ -294,14 +304,18 @@ export async function initCoreTraffic(scene, {
     const hz = spec.p.size.z * 0.5 + 0.03;
     const hx = spec.p.size.x * 0.34;
     const hy = Math.min(0.88, spec.p.size.y * 0.42);
-    const hlGeo = new THREE.BoxGeometry(0.28, 0.12, 0.05);
-    const tlGeo = new THREE.BoxGeometry(0.32, 0.12, 0.05);
-    const hlL = new THREE.Mesh(hlGeo, headMat); hlL.position.set(-hx, hy, hz);
-    const hlR = new THREE.Mesh(hlGeo, headMat); hlR.position.set(hx, hy, hz);
-    const tlL = new THREE.Mesh(tlGeo, tailMat); tlL.position.set(-hx, hy, -hz);
-    const tlR = new THREE.Mesh(tlGeo, tailMat); tlR.position.set(hx, hy, -hz);
+    const hlL = new THREE.BoxGeometry(0.28, 0.12, 0.05); hlL.translate(-hx, hy, hz);
+    const hlR = new THREE.BoxGeometry(0.28, 0.12, 0.05); hlR.translate(hx, hy, hz);
+    const headGeo = mergeGeometries([hlL.index ? hlL.toNonIndexed() : hlL, hlR.index ? hlR.toNonIndexed() : hlR]);
+    hlL.dispose(); hlR.dispose();
+    const tlL = new THREE.BoxGeometry(0.32, 0.12, 0.05); tlL.translate(-hx, hy, -hz);
+    const tlR = new THREE.BoxGeometry(0.32, 0.12, 0.05); tlR.translate(hx, hy, -hz);
+    const tailGeo = mergeGeometries([tlL.index ? tlL.toNonIndexed() : tlL, tlR.index ? tlR.toNonIndexed() : tlR]);
+    tlL.dispose(); tlR.dispose();
+    const headMesh = new THREE.Mesh(headGeo, headMat);
+    const tailMesh = new THREE.Mesh(tailGeo, tailMat);
     const lampGrp = new THREE.Group();
-    lampGrp.add(hlL, hlR, tlL, tlR);
+    lampGrp.add(headMesh, tailMesh);
     obj.add(lampGrp);
     root.add(obj);
 
@@ -313,8 +327,7 @@ export async function initCoreTraffic(scene, {
       kind: spec.kind,
       obj,
       lampGrp,
-      tlL,
-      tlR,
+      tailMesh,
       trackIdx,
       s: startS,
       speed: spec.speed * 0.7,
@@ -384,7 +397,11 @@ export async function initCoreTraffic(scene, {
           if (jumped) { lastCamX = ref.x; lastCamZ = ref.z; }
           let budget = jumped ? 14 : 4;
           const minDist = jumped ? 32 : 85;
-          for (let i = 0; i < agents.length && budget > 0; i++) {
+          let nearCount = 0;
+          for (let i = 0; i < agents.length; i++) {
+            if (Math.hypot(agents[i].x - ref.x, agents[i].z - ref.z) <= 260) nearCount++;
+          }
+          for (let i = 0; i < agents.length && budget > 0 && nearCount < 18; i++) {
             const a = agents[i];
             if (Math.hypot(a.x - ref.x, a.z - ref.z) <= 310) continue;
             const slot = findRecycleSlot(tracks, agents, ref.x, ref.z, {
@@ -410,6 +427,7 @@ export async function initCoreTraffic(scene, {
             a.obj.position.set(slot.x, sampleY(slot.x, slot.z) + 0.03, slot.z);
             a.obj.rotation.y = slot.yaw;
             recycled++;
+            nearCount++;
             budget--;
           }
           stats.recycled = recycled;
@@ -431,7 +449,7 @@ export async function initCoreTraffic(scene, {
             a.obj.visible = false;
             continue;
           }
-          a.obj.visible = camD <= 260;
+          a.obj.visible = camD <= 220;
           active++;
 
           let aheadGap = Infinity;
@@ -468,8 +486,7 @@ export async function initCoreTraffic(scene, {
           a.obj.position.set(st.x, sampleY(st.x, st.z) + 0.03, st.z);
           a.obj.rotation.y = st.yaw;
           a.lampGrp.visible = isNight || a.braking;
-          a.tlL.material = a.braking ? brakeMat : tailMat;
-          a.tlR.material = a.braking ? brakeMat : tailMat;
+          if (a.tailMesh) a.tailMesh.material = a.braking ? brakeMat : tailMat;
         }
       }
       stats.active = active;

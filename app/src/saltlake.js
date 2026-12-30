@@ -2380,6 +2380,15 @@ async function build(scene, ctx) {
       );
       [epCurbG, epFlwR, epFlwY].forEach((a) => a.forEach((g) => g.dispose()));
       root.add(entryGrp);
+      for (const sSide of [6.8, 13.2]) {
+        addLampPool(
+          ep0.x + ep0.nx * sSide + ep0.tx * 2.0,
+          y + 0.14,
+          ep0.z + ep0.nz * sSide + ep0.tz * 2.0,
+          ep0.yaw,
+          { reach: 0, h: 6.5, k: 1.45, warm: true }
+        );
+      }
 
       // 2) 七彩路清晰白色实线/虚线标线 + 中央隔离带花岗岩缘石
       const maxS = Math.min(totalL - 10, 1100);
