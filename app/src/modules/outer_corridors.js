@@ -358,12 +358,164 @@ export const AREA_C_BATCH2_SPECS = [
   },
 ];
 
+export const AREA_C_BATCH3_SPECS = [
+  {
+    id: 'C07_yudu_east_ext',
+    roadName: '禹都东街',
+    displayName: '禹都东街东延',
+    bounds: { x0: 1314, x1: 4909, z0: -5759, z1: -2434 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 2.4,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'white_single_led',
+    treePalette: 'plane_whitewash_cedar',
+    junctionCuts: [
+      [2096, -3274, 42],
+      [2465, -3698, 42],
+      [3935, -5397, 42],
+    ],
+  },
+  {
+    id: 'C08_taozhugong_st',
+    roadName: '陶朱公街',
+    displayName: '陶朱公街',
+    bounds: { x0: 4786, x1: 9345, z0: -10652, z1: -8163 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 2.4,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    treePalette: 'cedar_broadleaf',
+    hvPylons: true,
+    streetNameSigns: [
+      { id: 'taozhugong_sign', title: '陶朱公街', sub: 'TAOZHUGONG ST · 柳河东路', x: 5672.0, z: -8582.0, yaw: -1.019 },
+    ],
+    junctionCuts: [
+      [5511, -8495, 42],
+      [4826, -8358, 40],
+    ],
+  },
+  {
+    id: 'C09_yingbin_st',
+    roadName: '迎宾街',
+    displayName: '迎宾街',
+    bounds: { x0: -1844, x1: -498, z0: -9772, z1: -7660 },
+    medianKind: 'auto_green_or_yellow_85',
+    sideBeltWidth: 2.2,
+    bikeLane: 'none',
+    yingbinBollards: true,
+    lampPos: 'side',
+    lampStyle: 'charcoal_single_warm',
+    warmLamp: true,
+    treePalette: 'cedar_broadleaf',
+    junctionCuts: [
+      [-1093, -8904, 44],
+      [-1767, -7700, 42],
+    ],
+  },
+  {
+    id: 'C10_weifeng_st',
+    roadName: '魏风街',
+    displayName: '魏风街',
+    bounds: { x0: 2458, x1: 4533, z0: -3525, z1: -2303 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 2.2,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'charcoal_single_lantern',
+    treePalette: 'broadleaf_plum',
+    junctionCuts: [
+      [2498, -2347, 40],
+      [3064, -2656, 42],
+    ],
+  },
+];
+
+export const AREA_D_BATCH1_SPECS = [
+  {
+    id: 'D01_shenghui_rd',
+    roadName: '圣惠路',
+    displayName: '圣惠路',
+    bounds: { x0: -4233, x1: -1778, z0: -6204, z1: -372 },
+    medianKind: 'auto_green_or_yellow_85',
+    sideBeltWidth: 2.2,
+    bikeLane: 'full_red',
+    bikePosts: 'stone_bollard',
+    lampPos: 'auto',
+    lampStyle: 'charcoal_y_flat',
+    treePalette: 'broadleaf_dense',
+    gantries: [
+      { id: 'shenghui_bridge_gantry', x: -2921.4, z: -3286.2, yaw: -2.779, span: 29.0, title: '圣惠路 · 圣惠桥', sub: 'SHENGHUI RD / SHENGHUI BRIDGE  ↑' },
+    ],
+    junctionCuts: [
+      [-2311, -1680, 44],
+      [-1818, -417, 44],
+      [-2936, -3340, 42],
+      [-3167, -3969, 44],
+    ],
+  },
+  {
+    id: 'D02_shenghui_south_rd',
+    roadName: '圣惠南路',
+    displayName: '圣惠南路',
+    bounds: { x0: -2173, x1: -1354, z0: -457, z1: 2678 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 2.2,
+    bikeLane: 'none',
+    yellowBollards: true,
+    lampPos: 'side',
+    lampStyle: 'white_y',
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [-1818, -417, 44],
+      [-2132, 2637, 44],
+    ],
+  },
+  {
+    id: 'D03_huancheng_north_rd',
+    roadName: '环城北路',
+    displayName: '环城北路',
+    bounds: { x0: -8286, x1: -2892, z0: -8703, z1: -6946 },
+    medianKind: 'white_fence',
+    sideBeltWidth: 2.8,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'white_y_lantern',
+    treePalette: 'plane_whitewash',
+    gantries: [
+      { id: 'huancheng_n_gantry', x: -4709.9, z: -7934.5, yaw: -1.173, span: 30.0, title: '环城北路 · 高铁北站', sub: 'NORTH RING RD / NORTH STATION  ↑' },
+    ],
+    junctionCuts: [
+      [-3162, -8595, 44],
+    ],
+  },
+  {
+    id: 'D04_gongnong_west_st',
+    roadName: '工农西街',
+    displayName: '工农西街',
+    bounds: { x0: -2357, x1: -571, z0: -2374, z1: -1648 },
+    medianKind: 'curb_median',
+    sideBeltWidth: 2.0,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    treePalette: 'broadleaf_pit',
+    junctionCuts: [
+      [-612, -2334, 44],
+      [-2311, -1680, 44],
+    ],
+  },
+];
+
 export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_A_CORRIDOR_SPECS,
   ...AREA_B_BATCH1_SPECS,
   ...AREA_B_BATCH2_SPECS,
   ...AREA_C_BATCH1_SPECS,
   ...AREA_C_BATCH2_SPECS,
+  ...AREA_C_BATCH3_SPECS,
+  ...AREA_D_BATCH1_SPECS,
 ];
 
 const LANDMARK_PAD_SPECS = [
@@ -731,6 +883,7 @@ export function initOuterCorridors(scene, {
     cyanBridgeGlow: new THREE.MeshStandardMaterial({ color: 0x4ef2ff, emissive: 0x22d8f0, emissiveIntensity: 0, roughness: 0.25 }),
     pinkFlower: new THREE.MeshStandardMaterial({ color: 0xe06896, roughness: 0.85 }),
     blueSculpture: new THREE.MeshStandardMaterial({ color: 0x1b63b8, roughness: 0.35, metalness: 0.2 }),
+    lanternRed: new THREE.MeshStandardMaterial({ color: 0xd92626, emissive: 0xff3a24, emissiveIntensity: 0, roughness: 0.42 }),
   };
   mats.redLane.userData.wetKind = 'asphalt';
   const nightMats = [
@@ -738,6 +891,7 @@ export function initOuterCorridors(scene, {
     { mat: mats.shelterGlow, maxI: 1.05 },
     { mat: mats.bridgeGlow, maxI: 1.25 },
     { mat: mats.cyanBridgeGlow, maxI: 1.45 },
+    { mat: mats.lanternRed, maxI: 1.35 },
   ];
   const staticFeaturesDone = new Set();
 
@@ -904,7 +1058,7 @@ export function initOuterCorridors(scene, {
   const built = new Map();
   let clockTick = 0;
 
-  const pushLampGeo = (lampStyle, isCenter, x, y, z, yaw, xOff, gxP, gyP, gzP, arrPole, arrGlow, poolArr, poolK = 1.48, poolH = 10.6, poolYaw = yaw, doublePool = false, warmOverride = false, centerReach = 0.6) => {
+  const pushLampGeo = (lampStyle, isCenter, x, y, z, yaw, xOff, gxP, gyP, gzP, arrPole, arrGlow, poolArr, poolK = 1.48, poolH = 10.6, poolYaw = yaw, doublePool = false, warmOverride = false, centerReach = 0.6, arrLantern = null) => {
     const h = isCenter ? 10.2 : 9.6;
     addBox(arrPole, 0.56, 0.34, 0.56, x, y + 0.17, z, yaw);
     addCyl(arrPole, 0.09, 0.15, h, 8, x, y + h * 0.5, z);
@@ -940,6 +1094,29 @@ export function initOuterCorridors(scene, {
       const ayaw = Math.atan2(ux, uz);
       addBox(arrPole, 0.10, 0.09, 2.4, x + ux * 1.1, armY + 0.35, z + uz * 1.1, ayaw);
       addBox(arrGlow, 0.34, 0.10, 0.90, x + ux * 2.15, armY + 0.28, z + uz * 2.15, ayaw);
+    } else if (lampStyle === 'charcoal_single_warm' || lampStyle === 'charcoal_single_lantern') {
+      // Dark charcoal curved/slanted single-arm pole (迎宾街暖光 / 魏风街红灯笼)
+      const dx = gxP - x, dz = gzP - z, dl = Math.hypot(dx, dz) || 1;
+      const ux = dx / dl, uz = dz / dl;
+      const ayaw = Math.atan2(ux, uz);
+      addBox(arrPole, 0.10, 0.09, 2.3, x + ux * 1.05, armY + 0.32, z + uz * 1.05, ayaw);
+      addBox(arrGlow, 0.34, 0.10, 0.88, x + ux * 2.05, armY + 0.24, z + uz * 2.05, ayaw);
+      if (lampStyle === 'charcoal_single_warm') warm = true;
+      if (lampStyle === 'charcoal_single_lantern' && arrLantern) {
+        addSphere(arrLantern, 0.30, 1.15, 0.92, 1.15, x + ux * 0.45, armY - 1.1, z + uz * 0.45);
+        addSphere(arrLantern, 0.26, 1.15, 0.92, 1.15, x + ux * 0.45, armY - 1.9, z + uz * 0.45);
+      }
+    } else if (lampStyle === 'white_y' || lampStyle === 'white_y_lantern') {
+      // White swept-up Y-arm dual LED lamp (圣惠南路 / 环城北路红灯笼)
+      for (const sd of [-1, 1]) {
+        const ex = Math.cos(yaw) * sd, ez = -Math.sin(yaw) * sd;
+        addCyl(arrPole, 0.055, 0.075, 2.25, 6, x + ex * 0.88, armY + 0.18, z + ez * 0.88, 0, yaw, sd * -1.24);
+        addBox(arrGlow, 0.92, 0.09, 0.32, x + ex * 1.88, armY + 0.52, z + ez * 1.88, yaw);
+      }
+      if (lampStyle === 'white_y_lantern' && arrLantern) {
+        addSphere(arrLantern, 0.32, 1.15, 0.90, 1.15, x, y + 5.8, z);
+        addSphere(arrLantern, 0.28, 1.15, 0.90, 1.15, x, y + 6.7, z);
+      }
     } else {
       // Silver-white swept-up Y-arm dual LED lamp
       for (const sd of [-1, 1]) {
@@ -972,7 +1149,7 @@ export function initOuterCorridors(scene, {
     const gYellowLine = [], gRedLane = [], gYellowPost = [];
     const gHedge = [], gRedShrub = [], gTrunk = [], gCedar = [], gPlum = [];
     const gSilver = [], gCharcoal = [], gGlow = [], gBollard = [], gWhiteWash = [];
-    const gOrangePost = [], gBurgundyRail = [], gPinkFlower = [];
+    const gOrangePost = [], gBurgundyRail = [], gPinkFlower = [], gLantern = [];
     const broadleafPts = [];
     const poolHandles = [];
     let probe = null;
@@ -982,8 +1159,13 @@ export function initOuterCorridors(scene, {
 
     for (const run of runs) {
       const { spec, samples } = run;
-      const isCharcoal = spec.lampStyle === 'charcoal_y_flat';
-      const arrPole = isCharcoal ? gCharcoal : (spec.lampStyle === 'white_single_led' ? gWhiteRail : gSilver);
+      const isCharcoal = spec.lampStyle === 'charcoal_y_flat'
+        || spec.lampStyle === 'charcoal_single_warm'
+        || spec.lampStyle === 'charcoal_single_lantern';
+      const isWhitePole = spec.lampStyle === 'white_single_led'
+        || spec.lampStyle === 'white_y'
+        || spec.lampStyle === 'white_y_lantern';
+      const arrPole = isCharcoal ? gCharcoal : (isWhitePole ? gWhiteRail : gSilver);
       const sideW = spec.sideBeltWidth || 2.4;
 
       // Sample continuous y along the run so medians & hedges follow exact road slopes without step lips
@@ -1021,6 +1203,15 @@ export function initOuterCorridors(scene, {
               const t = k * (segLen * 0.32);
               const py = ya + (yb - ya) * (0.5 + k * 0.32);
               addBox(gGold, 0.06, 0.72, 0.06, mx + a.tx * t, py + 0.62, mz + a.tz * t, yaw);
+            }
+          } else if (mk === 'white_fence') {
+            addBox(gBase, 0.36, 0.14, segLen + 0.35, mx, y + 0.07, mz, yaw, slopePitch);
+            addBox(gWhiteRail, 0.10, 0.10, segLen + 0.35, mx, y + 0.96, mz, yaw, slopePitch);
+            addBox(gWhiteRail, 0.08, 0.08, segLen + 0.35, mx, y + 0.30, mz, yaw, slopePitch);
+            for (let k = -1; k <= 1; k++) {
+              const t = k * (segLen * 0.32);
+              const py = ya + (yb - ya) * (0.5 + k * 0.32);
+              addBox(gWhiteRail, 0.06, 0.72, 0.06, mx + a.tx * t, py + 0.62, mz + a.tz * t, yaw);
             }
           } else if (mk === 'green_belt') {
             const mw = Math.min(2.6, Math.max(1.5, a.sep * 0.24));
@@ -1084,6 +1275,17 @@ export function initOuterCorridors(scene, {
                 const bx = mx + nx * sd * (a.outerOffset + 0.38);
                 const bz = mz + nz * sd * (a.outerOffset + 0.38);
                 addCyl(gOrangePost, 0.06, 0.07, 0.76, 6, bx, y + 0.38, bz);
+              }
+              if (spec.yellowBollards && i % 3 === 0) {
+                const bx = mx + nx * sd * (a.outerOffset + 0.38);
+                const bz = mz + nz * sd * (a.outerOffset + 0.38);
+                addCyl(gYellowPost, 0.06, 0.07, 0.76, 6, bx, y + 0.38, bz);
+              }
+              if (spec.yingbinBollards && i % 2 === 0) {
+                const bx = mx + nx * sd * (a.outerOffset + 0.42);
+                const bz = mz + nz * sd * (a.outerOffset + 0.42);
+                if (i % 4 === 0) addCyl(gYellowPost, 0.065, 0.075, 0.78, 6, bx, y + 0.39, bz);
+                else addSphere(gBollard, 0.24, 1.0, 1.0, 1.0, bx, y + 0.24, bz);
               }
               if (i % 5 === 2 && segHash(sx, sz) > 0.55) {
                 addSphere(gRedShrub, 0.44, 1.05, 0.60, 1.0, sx, y + 0.88, sz);
@@ -1163,7 +1365,7 @@ export function initOuterCorridors(scene, {
             const cPoolH = wideCenter ? 12.2 : 11.2;
             const cPoolK = wideCenter ? 1.50 : 1.35;
             const cReach = wideCenter ? Math.min(6.0, Math.max(0.6, a.sep * 0.28)) : 0.6;
-            pushLampGeo(effLampStyle, true, mx, y, mz, yaw, 0.48, mx, y, mz, arrPole, gGlow, poolHandles, cPoolK, cPoolH, yaw, true, !!spec.warmLamp, cReach);
+            pushLampGeo(effLampStyle, true, mx, y, mz, yaw, 0.48, mx, y, mz, arrPole, gGlow, poolHandles, cPoolK, cPoolH, yaw, true, !!spec.warmLamp, cReach, gLantern);
             lampCount++;
           }
         } else if (i % 4 === 0) {
@@ -1179,7 +1381,7 @@ export function initOuterCorridors(scene, {
               const poolYaw = sd > 0 ? yaw + Math.PI : yaw;
               const gxP = mx + nx * sd * kerbOff;
               const gzP = mz + nz * sd * kerbOff;
-              pushLampGeo(effLampStyle, false, lx, y, lz, yaw, 0.48, gxP, y, gzP, arrPole, gGlow, poolHandles, poolK, poolH, poolYaw, false, !!spec.warmLamp);
+              pushLampGeo(effLampStyle, false, lx, y, lz, yaw, 0.48, gxP, y, gzP, arrPole, gGlow, poolHandles, poolK, poolH, poolYaw, false, !!spec.warmLamp, 0.6, gLantern);
               lampCount++;
             }
           }
@@ -1231,6 +1433,17 @@ export function initOuterCorridors(scene, {
               // Purple-leaf plum avenue accent (中银北路)
               addCyl(gTrunk, 0.10, 0.14, 2.5, 6, tx, y + 1.25, tz);
               addSphere(gPlum, 1.85, 1.08, 0.85, 1.0, tx, y + 3.5, tz);
+            } else if (spec.treePalette === 'plane_whitewash_cedar' && h < 0.26) {
+              addCyl(gTrunk, 0.15, 0.26, 3.2, 6, tx, y + 1.6, tz);
+              addCone(gCedar, 2.1, 3.6, 7, tx, y + 4.1, tz);
+              addCone(gCedar, 1.6, 2.8, 7, tx, y + 5.9, tz);
+            } else if (spec.treePalette === 'plane_whitewash_cedar') {
+              addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
+              addCyl(gWhiteWash, 0.17, 0.21, 1.25, 7, tx, y + 0.625, tz);
+              broadleafPts.push([tx, y - 0.08, tz, 1.12 + h * 0.22]);
+            } else if (spec.treePalette === 'broadleaf_pit') {
+              addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
+              broadleafPts.push([tx, y - 0.08, tz, 1.05 + h * 0.22]);
             } else if (spec.treePalette === 'plane_whitewash') {
               // Square granite pit + 1.25m whitewashed lower trunk (人民北路法桐)
               addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
@@ -1297,6 +1510,7 @@ export function initOuterCorridors(scene, {
     addMerged(gOrangePost, mats.orangePost);
     addMerged(gBurgundyRail, mats.burgundyRail);
     addMerged(gPinkFlower, mats.pinkFlower);
+    addMerged(gLantern, mats.lanternRed);
 
     if (broadleafPts.length) {
       const tg = createClusteredTreeGroup(broadleafPts, {
