@@ -295,3 +295,8 @@
   - **命名辅路误拦修复**：`outer_corridors.js` 的 `inCrossRoad` 放行平行 `*辅路` / 同前缀辅道，彻底恢复 `D02 圣惠南路` 东幅与 `D04 工农西街` 双幅的侧灯、绿篱与警示柱。
   - **片区 D 外环收官 4 街（`AREA_D_BATCH2_SPECS`，外围走廊扩至 28 条）**：`D05 苏北线`（G209 绿色中分波形护栏、深灰单臂 LED、杨树/松柏、`G209 苏北线 · 圣惠北路` 龙门架）、`D06 运临线`（双黄线、银灰单臂 LED、阔叶绿篱与指路牌）、`D07 侯安公路`（城郊银白波形护栏、空港南段单臂灯/乡村北段保持无灯）、`D08 复旦大街`（双黄线、宽绿篱、红白石墩、银灰绿饰弧臂单臂灯、雪松阔叶）。
   - **回归契约**：新增 `app/test/area_d2_and_frontage_fix_pr146.test.js`。
+- **PR #146 门禁全绿、外环最后 3 条连接线收官（31 条）、禹都东街抬高路面贴合与高架灯池同步（PR #147，分支 `feat/area-e-final-corridors-and-deck-lighting`）**：
+  - **PR #146 门禁实证**：`Render gate (repo-internal)` run `52849053510`（`build` / `render` / `compare` 全部 `success`）；Pages run `52850153082` `success`。
+  - **最后 3 条外环连接线收官（`AREA_E_FINAL_SPECS`，累计 31 条外围走廊）**：`E06 运潼线`（城郊两车道红白警示柱、常绿桧柏密植、近城段单臂白灯）、`E07 侯风线`（平顺单幅、刷白法桐、近空港段白杆单臂灯）、`E08 康杰北路`（绿篱中分雪松、红绿双色侧分带、中央银灰 Y 字暖黄灯、刷白法桐与雪松混植）。
+  - **抬高路面与高架桥面照明修复**：`outer_corridors.js` 的 `sampleOuterY` 同步取 `window.__city.heightAt` 与 `window.__yhSurfaceGroundAt` 较高值（根治 `C07 禹都东街` 抬高道路带灯杆与光池埋入路面）；`viaducts.js` 改用 `pooledCells = new Map()` 并在底图后到重建时调用 `updateLampPoolY` 同步刷新桥面光池高度。
+  - **回归契约**：新增 `app/test/area_e_final_and_viaduct_sync_pr147.test.js`。

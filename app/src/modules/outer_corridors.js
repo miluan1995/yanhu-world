@@ -582,6 +582,64 @@ export const AREA_D_BATCH2_SPECS = [
   },
 ];
 
+export const AREA_E_FINAL_SPECS = [
+  {
+    id: 'E06_yuntong_line',
+    roadName: '运潼线',
+    displayName: '运潼线',
+    bounds: { x0: -6696, x1: -2092, z0: 2597, z1: 5832 },
+    medianKind: 'none',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    yuntongPosts: true,
+    lampPos: 'side',
+    lampStyle: 'white_single_led',
+    urbanLampsMaxZ: 3050,
+    treePalette: 'cypress_dense',
+    junctionCuts: [
+      [-2132, 2637, 44],
+    ],
+  },
+  {
+    id: 'E07_houfeng_line',
+    roadName: '侯风线',
+    displayName: '侯风线',
+    bounds: { x0: 5180, x1: 6771, z0: -12968, z1: -9070 },
+    medianKind: 'none',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'white_single_led',
+    urbanLampsZ: -11400,
+    treePalette: 'plane_whitewash_sparse',
+    junctionCuts: [
+      [5220, -9110, 42],
+      [5981, -11248, 42],
+    ],
+  },
+  {
+    id: 'E08_kangjie_north_rd',
+    roadName: '康杰北路',
+    displayName: '康杰北路',
+    bounds: { x0: 3788, x1: 4877, z0: -10689, z1: -8318 },
+    medianKind: 'green_belt',
+    sideBeltWidth: 2.6,
+    bikeLane: 'none',
+    dualToneHedge: true,
+    lampPos: 'center',
+    lampStyle: 'silver_y',
+    warmLamp: true,
+    treePalette: 'plane_whitewash_cedar',
+    junctionCuts: [
+      [3830, -10649, 44],
+      [4826, -8358, 42],
+      [4820, -8380, 42],
+    ],
+  },
+];
+
 export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_A_CORRIDOR_SPECS,
   ...AREA_B_BATCH1_SPECS,
@@ -591,6 +649,7 @@ export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_C_BATCH3_SPECS,
   ...AREA_D_BATCH1_SPECS,
   ...AREA_D_BATCH2_SPECS,
+  ...AREA_E_FINAL_SPECS,
 ];
 
 const LANDMARK_PAD_SPECS = [
@@ -997,8 +1056,9 @@ export function initOuterCorridors(scene, {
 
   const sampleOuterY = (x, z) => {
     const cy = window.__city?.heightAt?.(x, z);
-    if (Number.isFinite(cy)) return cy;
-    return null;
+    if (!Number.isFinite(cy)) return null;
+    const sy = window.__yhSurfaceGroundAt?.(x, z);
+    return Number.isFinite(sy) && sy > cy ? sy : cy;
   };
 
   const samplePoolY = (px, pz, ax, az, fallbackY) => {
@@ -1310,6 +1370,11 @@ export function initOuterCorridors(scene, {
             if ((spec.id === 'C01_airport_ave' || spec.id === 'C04_xueyuan_north_rd' || spec.id === 'C05_anyi_west_rd') && i % 4 === 2) {
               addSphere(gCedar, 0.56, 1.05, 0.85, 1.05, mx, y + 0.98, mz);
             }
+            if (spec.id === 'E08_kangjie_north_rd' && i % 5 === 2) {
+              addCyl(gTrunk, 0.14, 0.24, 2.8, 6, mx, y + 1.4, mz);
+              addCone(gCedar, 1.9, 3.4, 7, mx, y + 3.8, mz);
+              addCone(gCedar, 1.4, 2.6, 7, mx, y + 5.5, mz);
+            }
           } else if (mk === 'curb_median') {
             addBox(gCurb, 1.6, 0.20, segLen + 0.35, mx, y + 0.10, mz, yaw, slopePitch);
             for (const dOff of [-0.95, 0.95]) {
@@ -1386,6 +1451,11 @@ export function initOuterCorridors(scene, {
                 if (i % 4 === 0) addCyl(gYellowPost, 0.065, 0.075, 0.78, 6, bx, y + 0.39, bz);
                 else addSphere(gBollard, 0.24, 1.0, 1.0, 1.0, bx, y + 0.24, bz);
               }
+              if (spec.dualToneHedge && i % 2 === 1) {
+                const rx = mx + nx * sd * (beltOff - sideW * 0.22);
+                const rz = mz + nz * sd * (beltOff - sideW * 0.22);
+                addBox(gRedShrub, 0.65, 0.56, segLen + 0.28, rx, y + 0.54, rz, yaw, slopePitch);
+              }
               if (i % 5 === 2 && segHash(sx, sz) > 0.55) {
                 addSphere(gRedShrub, 0.44, 1.05, 0.60, 1.0, sx, y + 0.88, sz);
               }
@@ -1411,6 +1481,12 @@ export function initOuterCorridors(scene, {
             if (!hitsBuilding(hx, hz, y, 1.2) && !inCrossRoad(hx, hz, spec.roadName, 2.4, a.tx, a.tz)) {
               addBox(gCurb, 2.2, 0.20, segLen + 0.35, hx, y + 0.10, hz, yaw, slopePitch);
               addBox(gHedge, 1.75, 0.56, segLen + 0.30, hx, y + 0.44, hz, yaw, slopePitch);
+            }
+          } else if (spec.yuntongPosts && i % 3 === 0) {
+            const bx = mx + nx * sd * (a.outerOffset + 0.55);
+            const bz = mz + nz * sd * (a.outerOffset + 0.55);
+            if (!hitsBuilding(bx, bz, y, 0.5) && !inCrossRoad(bx, bz, spec.roadName, 2.0, a.tx, a.tz)) {
+              addCyl(i % 6 === 0 ? gOrangePost : gWhiteRail, 0.08, 0.09, 0.78, 6, bx, y + 0.39, bz);
             }
           }
 
@@ -1458,7 +1534,8 @@ export function initOuterCorridors(scene, {
         const effLampStyle = spec.lampStyle === 'silver_t_or_single'
           ? (mz > -5200 ? 'silver_t_flat' : 'silver_single_warm')
           : spec.lampStyle;
-        const allowLamp = !Number.isFinite(spec.urbanLampsZ) || mz >= spec.urbanLampsZ;
+        const allowLamp = (!Number.isFinite(spec.urbanLampsZ) || mz >= spec.urbanLampsZ)
+          && (!Number.isFinite(spec.urbanLampsMaxZ) || mz <= spec.urbanLampsMaxZ);
         if (useCenterLamp && allowLamp) {
           if (i % 4 === 0) {
             const wideCenter = a.sep >= 15;
@@ -1488,7 +1565,9 @@ export function initOuterCorridors(scene, {
         }
 
         // 4. Street trees matched to verified real-photo species palettes
-        const treeStride = spec.treePalette === 'suburban_sparse' ? 4 : (spec.treePalette === 'park_dense' ? 2 : 3);
+        const treeStride = (spec.treePalette === 'suburban_sparse' || spec.treePalette === 'plane_whitewash_sparse')
+          ? 4
+          : ((spec.treePalette === 'park_dense' || spec.treePalette === 'cypress_dense') ? 2 : 3);
         if (i % treeStride === 1) {
           const treeOff = hasSideBelt ? (a.outerOffset + sideW * 0.55 + 0.55) : (a.outerOffset + 1.8);
           for (const sd of [-1, 1]) {
@@ -1533,6 +1612,15 @@ export function initOuterCorridors(scene, {
               // Purple-leaf plum avenue accent (中银北路)
               addCyl(gTrunk, 0.10, 0.14, 2.5, 6, tx, y + 1.25, tz);
               addSphere(gPlum, 1.85, 1.08, 0.85, 1.0, tx, y + 3.5, tz);
+            } else if (spec.treePalette === 'cypress_dense') {
+              addCyl(gTrunk, 0.12, 0.20, 2.2, 6, tx, y + 1.1, tz);
+              addCone(gCedar, 1.6, 3.4, 7, tx, y + 3.4, tz);
+              addCone(gCedar, 1.1, 2.6, 6, tx, y + 5.1, tz);
+              if (i % 4 === 1) addSphere(gHedge, 0.65, 1.1, 0.75, 1.0, tx + a.tx * 1.6, y + 0.55, tz + a.tz * 1.6);
+            } else if (spec.treePalette === 'plane_whitewash_sparse') {
+              addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
+              addCyl(gWhiteWash, 0.17, 0.21, 1.25, 7, tx, y + 0.625, tz);
+              broadleafPts.push([tx, y - 0.08, tz, 1.08 + h * 0.22]);
             } else if (spec.treePalette === 'plane_whitewash_cedar' && h < 0.26) {
               addCyl(gTrunk, 0.15, 0.26, 3.2, 6, tx, y + 1.6, tz);
               addCone(gCedar, 2.1, 3.6, 7, tx, y + 4.1, tz);

@@ -33,7 +33,7 @@ test('PR #142: isOuterCorridorOwned covers all 8 corridors and isolates N0 & unr
   assert.equal(isOuterCorridorOwned('中银北路', 85, -4785), true);
   assert.equal(isOuterCorridorOwned('人民北路', -483, -4548), true);
   assert.equal(isOuterCorridorOwned('条山街', -122, -4256), true);
-  assert.equal(isOuterCorridorOwned('运潼线', -4000, 4000), false, 'unverified streets must not be claimed yet');
+  assert.equal(isOuterCorridorOwned('未核验测试路', -9999, -9999), false, 'unverified streets must not be claimed yet');
   assert.equal(isOuterCorridorOwned('河东东街', 1200, -1350), false, 'N0 core stays untouched');
 });
 
