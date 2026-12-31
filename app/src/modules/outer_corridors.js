@@ -821,6 +821,82 @@ export const AREA_F_BATCH2_SPECS = [
   },
 ];
 
+export const AREA_G_BATCH1_SPECS = [
+  {
+    id: 'G01_juntun_st',
+    roadName: '军屯街',
+    displayName: '军屯街',
+    bounds: { x0: 2240, x1: 3715, z0: -8725, z1: -7635 },
+    medianKind: 'none',
+    sideBeltWidth: 2.2,
+    dualToneHedge: true,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'white_single_led',
+    treePalette: 'broadleaf_dense',
+    hvPylons: true,
+    junctionCuts: [
+      [2288, -7681, 44],
+      [2760, -8022, 40],
+      [3322, -8432, 44],
+    ],
+  },
+  {
+    id: 'G02_baiyuan_east_st',
+    roadName: '柏园东街',
+    displayName: '柏园东街',
+    bounds: { x0: 5475, x1: 7015, z0: -8650, z1: -7670 },
+    medianKind: 'none',
+    sideBeltWidth: 2.0,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'broadleaf_cypress',
+    hvPylons: true,
+    junctionCuts: [
+      [5514, -7710, 42],
+      [5676, -7808, 36],
+      [5864, -7925, 44],
+      [6459, -8292, 42],
+      [6973, -8610, 44],
+    ],
+  },
+  {
+    id: 'G03_kangjie_south_rd',
+    roadName: '康杰南路',
+    displayName: '康杰南路',
+    bounds: { x0: 5125, x1: 6030, z0: -8320, z1: -6925 },
+    medianKind: 'none',
+    sideBeltWidth: 2.2,
+    sideGuardrail: 'charcoal_low_rail',
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [5165, -8280, 44],
+      [5514, -7710, 42],
+    ],
+  },
+  {
+    id: 'G04_huochang_rd',
+    roadName: '货场路',
+    displayName: '货场路',
+    bounds: { x0: -2610, x1: -1205, z0: -2505, z1: -545 },
+    medianKind: 'none',
+    sideBeltWidth: 2.8,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'broadleaf_plum',
+    junctionCuts: [
+      [-2569, -2349, 44],
+      [-1909, -1856, 44],
+      [-1360, -610, 42],
+    ],
+  },
+];
+
 export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_A_CORRIDOR_SPECS,
   ...AREA_B_BATCH1_SPECS,
@@ -833,6 +909,7 @@ export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_E_FINAL_SPECS,
   ...AREA_F_BATCH1_SPECS,
   ...AREA_F_BATCH2_SPECS,
+  ...AREA_G_BATCH1_SPECS,
 ];
 
 export function computeCenterLampPoolParams(sep) {
@@ -843,6 +920,19 @@ export function computeCenterLampPoolParams(sep) {
     ? Math.min(11.0, Math.max(0.6, +(sep * 0.50 - 0.35 * cPoolH).toFixed(2)))
     : 0.6;
   return { cPoolH, cPoolK, cReach };
+}
+
+export function filterCompactKeepouts(keepouts, maxSpan = 180) {
+  if (!Array.isArray(keepouts)) return [];
+  const out = [];
+  for (const k of keepouts) {
+    const bb = k?.bb;
+    if (!Array.isArray(bb) || bb.length !== 4) continue;
+    const x0 = Math.min(bb[0], bb[2]), x1 = Math.max(bb[0], bb[2]);
+    const z0 = Math.min(bb[1], bb[3]), z1 = Math.max(bb[1], bb[3]);
+    if (Math.max(x1 - x0, z1 - z0) <= maxSpan) out.push({ x0, x1, z0, z1 });
+  }
+  return out;
 }
 
 const LANDMARK_PAD_SPECS = [
@@ -1283,7 +1373,15 @@ export function initOuterCorridors(scene, {
 
   // Spatial grid of cross-roads so medians, side hedges, rails & lamps cut cleanly at EVERY minor & major junction
   const ROAD_CELL = 64;
-  const CROSS_CLASSES = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential']);
+  const CROSS_CLASSES = new Set(['motorway', 'motorway_link', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential']);
+  const compactKeepouts = filterCompactKeepouts(atlas.keepouts, 180);
+  const inCompactKeepout = (x, z, pad = 2.0) => {
+    for (let i = 0; i < compactKeepouts.length; i++) {
+      const b = compactKeepouts[i];
+      if (x >= b.x0 - pad && x <= b.x1 + pad && z >= b.z0 - pad && z <= b.z1 + pad) return true;
+    }
+    return false;
+  };
   const otherRoadGrid = new Map();
   let maxCrossHw = 14;
   for (const r of atlas.roads) {
@@ -1348,7 +1446,9 @@ export function initOuterCorridors(scene, {
     for (const pad of LANDMARK_PAD_SPECS) {
       if (pointInPad(pad, x, z)) return true;
     }
-    if (placement && placement.inKeepout?.(x, z, 2.0)) return true;
+    const kpTag = placement?.inKeepout?.(x, z, 2.0);
+    if (kpTag && kpTag !== 'keepout') return true;
+    if (inCompactKeepout(x, z, 2.0)) return true;
     if (inCrossRoad(x, z, spec.roadName, 3.0, tx, tz)) return true;
     return false;
   };
@@ -1713,7 +1813,7 @@ export function initOuterCorridors(scene, {
         }
 
         // 2b. High-voltage steel lattice transmission pylons along outer setback
-        if (spec.hvPylons && (spec.id !== 'C05_anyi_west_rd' || mz < -6200) && (spec.id !== 'F01_gongnong_east_st' || mx > 340) && i % 15 === 3) {
+        if (spec.hvPylons && (spec.id !== 'C05_anyi_west_rd' || mz < -6200) && (spec.id !== 'F01_gongnong_east_st' || mx > 340) && (spec.id !== 'G02_baiyuan_east_st' || mx > 6100) && i % 15 === 3) {
           const px = mx + nx * (a.outerOffset + sideW + 9.0);
           const pz = mz + nz * (a.outerOffset + sideW + 9.0);
           if (!hitsBuilding(px, pz, y, 2.2) && !inCrossRoad(px, pz, spec.roadName, 3.0, a.tx, a.tz)) {
