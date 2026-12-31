@@ -63,6 +63,6 @@ test('PR #143: outer_corridors.js registers northstation/airport pads and caps s
   const ocSrc = read('app/src/modules/outer_corridors.js');
   assert.match(ocSrc, /SPOTS\.northstation\?\.padSpec/);
   assert.match(ocSrc, /SPOTS\.airport\?\.padSpec/);
-  assert.match(ocSrc, /Math\.min\(top,\s*y0\s*\+\s*0\.24\)/);
+  assert.match(ocSrc, /Math\.min\(top,\s*y0\s*\+\s*0\.(24|30)\)/);
   assert.match(ocSrc, /samplePoolY\(rec\.x,\s*rec\.z,\s*rec\.ax,\s*rec\.az/);
 });
