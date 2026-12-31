@@ -971,6 +971,65 @@ export const AREA_G_BATCH2_SPECS = [
   },
 ];
 
+export const AREA_G_FINAL_SPECS = [
+  {
+    id: 'G09_kudong_rd',
+    roadName: '库东路',
+    displayName: '库东路',
+    bounds: { x0: 2165, x1: 2900, z0: -6725, z1: -5770 },
+    medianKind: 'none',
+    sideBeltWidth: 2.0,
+    sideGuardrail: 'charcoal_low_rail',
+    yellowBollards: true,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'charcoal_single_led',
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [2841, -5821, 46],
+      [2208, -6679, 44],
+    ],
+  },
+  {
+    id: 'G10_guanghua_rd',
+    roadName: '光华路',
+    displayName: '光华路',
+    bounds: { x0: 6085, x1: 6980, z0: -5015, z1: -4350 },
+    medianKind: 'none',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [6127, -4394, 42],
+      [6687, -4795, 44],
+    ],
+  },
+  {
+    id: 'G11_mianbei_st',
+    roadName: '棉北街',
+    displayName: '棉北街',
+    bounds: { x0: -1105, x1: -125, z0: -3835, z1: -3400 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    warmLamp: true,
+    treePalette: 'none',
+    gantries: [
+      { id: 'mianbei_huanghe_nightmarket_arch', style: 'nightmarket_red', x: -256.0, z: -3755.3, yaw: 1.953, span: 19.0, title: '黄 河 夜 市', sub: 'HUANGHE NIGHT MARKET · 棉北街' },
+    ],
+    junctionCuts: [
+      [-1056, -3445, 44],
+      [-168, -3791, 44],
+    ],
+  },
+];
+
 export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_A_CORRIDOR_SPECS,
   ...AREA_B_BATCH1_SPECS,
@@ -985,6 +1044,7 @@ export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_F_BATCH2_SPECS,
   ...AREA_G_BATCH1_SPECS,
   ...AREA_G_BATCH2_SPECS,
+  ...AREA_G_FINAL_SPECS,
 ];
 
 export function computeCenterLampPoolParams(sep) {
@@ -1387,24 +1447,25 @@ export function initOuterCorridors(scene, {
   ];
   const staticFeaturesDone = new Set();
 
-  const makeGantryTex = (title, sub) => {
+  const makeGantryTex = (title, sub, style = 'blue') => {
     if (typeof document === 'undefined') return null;
+    const isRedArch = style === 'nightmarket_red';
     const cv = document.createElement('canvas');
     cv.width = 1024;
     cv.height = 192;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#0d569e';
+    ctx.fillStyle = isRedArch ? '#9c1b1b' : '#0d569e';
     ctx.fillRect(0, 0, 1024, 192);
-    ctx.strokeStyle = '#edf4fc';
+    ctx.strokeStyle = isRedArch ? '#f2cc66' : '#edf4fc';
     ctx.lineWidth = 8;
     ctx.strokeRect(10, 10, 1004, 172);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = isRedArch ? '#ffeb9c' : '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 58px "Microsoft YaHei", "SimHei", sans-serif';
     ctx.fillText(title, 512, 78, 940);
     ctx.font = 'bold 30px "Microsoft YaHei", sans-serif';
-    ctx.fillStyle = '#d9eafb';
+    ctx.fillStyle = isRedArch ? '#ffe8c8' : '#d9eafb';
     ctx.fillText(sub, 512, 140, 940);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -1943,7 +2004,7 @@ export function initOuterCorridors(scene, {
         const treeStride = (spec.treePalette === 'suburban_sparse' || spec.treePalette === 'plane_whitewash_sparse')
           ? 4
           : ((spec.treePalette === 'park_dense' || spec.treePalette === 'cypress_dense') ? 2 : 3);
-        if (i % treeStride === 1) {
+        if (spec.treePalette !== 'none' && i % treeStride === 1) {
           const treeOff = hasSideBelt ? (a.outerOffset + sideW * 0.55 + 0.55) : (a.outerOffset + 1.8);
           for (const sd of [-1, 1]) {
             const tx = mx + nx * sd * treeOff;
@@ -2166,8 +2227,9 @@ export function initOuterCorridors(scene, {
         gg.name = gt.id;
         gg.position.set(gt.x, gy, gt.z);
         gg.rotation.y = gt.yaw || 0;
+        const isRedArch = gt.style === 'nightmarket_red';
         for (const sx of [-halfS, halfS]) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 8.6, 8), mats.silverPole);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 8.6, 8), isRedArch ? mats.shelterRed : mats.silverPole);
           post.position.set(sx, 4.3, 0);
           gg.add(post);
         }
@@ -2176,10 +2238,10 @@ export function initOuterCorridors(scene, {
         const beamBot = new THREE.Mesh(new THREE.BoxGeometry(span + 0.6, 0.34, 0.42), mats.silverPole);
         beamBot.position.set(0, 6.75, 0);
         gg.add(beamTop, beamBot);
-        const tex = makeGantryTex(gt.title, gt.sub);
+        const tex = makeGantryTex(gt.title, gt.sub, gt.style);
         if (tex) {
-          const sm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xdceeff, emissiveIntensity: 0.08, roughness: 0.35 });
-          nightMats.push({ mat: sm, maxI: 0.72 });
+          const sm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: isRedArch ? 0xffd28a : 0xdceeff, emissiveIntensity: 0.08, roughness: 0.35 });
+          nightMats.push({ mat: sm, maxI: isRedArch ? 1.05 : 0.72 });
           const board = new THREE.Mesh(new THREE.BoxGeometry(Math.min(18.0, span * 0.56), 2.8, 0.22), [mats.silverPole, mats.silverPole, mats.silverPole, mats.silverPole, sm, sm]);
           board.position.set(0, 7.55, 0);
           gg.add(board);
