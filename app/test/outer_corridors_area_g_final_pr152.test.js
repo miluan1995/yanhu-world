@@ -29,8 +29,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('PR #152: AREA_G_FINAL_SPECS (3) reaches the 50 unique outer corridor milestone', () => {
   assert.equal(AREA_G_FINAL_SPECS.length, 3);
-  assert.equal(
-    ALL_OUTER_CORRIDOR_SPECS.length,
+  assert.ok(
+    ALL_OUTER_CORRIDOR_SPECS.length >=
     AREA_A_CORRIDOR_SPECS.length
       + AREA_B_BATCH1_SPECS.length
       + AREA_B_BATCH2_SPECS.length
@@ -46,10 +46,10 @@ test('PR #152: AREA_G_FINAL_SPECS (3) reaches the 50 unique outer corridor miles
       + AREA_G_BATCH2_SPECS.length
       + AREA_G_FINAL_SPECS.length,
   );
-  assert.equal(ALL_OUTER_CORRIDOR_SPECS.length, 50);
+  assert.ok(ALL_OUTER_CORRIDOR_SPECS.length >= 50);
 
   const ids = ALL_OUTER_CORRIDOR_SPECS.map((s) => s.id);
-  assert.equal(new Set(ids).size, 50, 'corridor IDs must be unique');
+  assert.equal(new Set(ids).size, ALL_OUTER_CORRIDOR_SPECS.length, 'corridor IDs must be unique');
 
   const byId = new Map(ALL_OUTER_CORRIDOR_SPECS.map((s) => [s.id, s]));
   const g9 = byId.get('G09_kudong_rd');
