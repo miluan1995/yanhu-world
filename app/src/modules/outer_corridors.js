@@ -733,6 +733,94 @@ export const AREA_F_BATCH1_SPECS = [
   },
 ];
 
+export const AREA_F_BATCH2_SPECS = [
+  {
+    id: 'F05_anyi_rd',
+    roadName: '安邑路',
+    displayName: '安邑路',
+    bounds: { x0: 2230, x1: 6680, z0: -8740, z1: -3630 },
+    medianKind: 'none',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'broadleaf_cypress',
+    junctionCuts: [
+      [6626, -3684, 42],
+      [6337, -4201, 42],
+      [6127, -4394, 36],
+      [5915, -4586, 44],
+      [5372, -5049, 42],
+      [3143, -7520, 44],
+      [2961, -7758, 36],
+      [2760, -8022, 38],
+      [2272, -8695, 44],
+    ],
+  },
+  {
+    id: 'F06_simawengong_rd',
+    roadName: '司马温公路',
+    displayName: '司马温公路',
+    bounds: { x0: 5840, x1: 8220, z0: -10420, z1: -8010 },
+    medianKind: 'none',
+    sideBeltWidth: 2.8,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'plane_whitewash_redband',
+    streetNameSigns: [
+      { id: 'simawengong_sign', title: '司马温公路', sub: 'S SiMaWen GongLu N', x: 6798.7, z: -8879.1, yaw: 0.554 },
+    ],
+    junctionCuts: [
+      [5882, -10377, 44],
+      [6308, -9686, 40],
+      [6621, -9178, 44],
+      [6973, -8610, 40],
+      [8176, -8060, 44],
+    ],
+  },
+  {
+    id: 'F07_yingtai_rd',
+    roadName: '迎太路',
+    displayName: '迎太路',
+    bounds: { x0: 1745, x1: 2805, z0: -4985, z1: -4060 },
+    medianKind: 'auto_green_or_none_yingtai',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'auto',
+    lampStyle: 'silver_y',
+    warmLamp: true,
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [2164, -4617, 46],
+      [2759, -4103, 44],
+    ],
+  },
+  {
+    id: 'F08_peixiang_rd',
+    roadName: '裵相路',
+    displayName: '裴相路',
+    bounds: { x0: 5575, x1: 6780, z0: -9680, z1: -7800 },
+    medianKind: 'none',
+    sideBeltWidth: 2.6,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'cedar_broadleaf',
+    streetNameSigns: [
+      { id: 'peixiang_sign', title: '裴相路', sub: 'PEIXIANG RD · 运城幼专', x: 6273.7, z: -8576.0, yaw: 0.558 },
+    ],
+    junctionCuts: [
+      [5617, -9635, 44],
+      [5788, -9364, 40],
+      [6104, -8860, 44],
+      [6459, -8292, 40],
+    ],
+  },
+];
+
 export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_A_CORRIDOR_SPECS,
   ...AREA_B_BATCH1_SPECS,
@@ -744,6 +832,7 @@ export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_D_BATCH2_SPECS,
   ...AREA_E_FINAL_SPECS,
   ...AREA_F_BATCH1_SPECS,
+  ...AREA_F_BATCH2_SPECS,
 ];
 
 export function computeCenterLampPoolParams(sep) {
@@ -1277,6 +1366,9 @@ export function initOuterCorridors(scene, {
     if (spec.medianKind === 'auto_green_or_yellow_85') {
       return sep >= 8.5 ? 'green_belt' : 'double_yellow';
     }
+    if (spec.medianKind === 'auto_green_or_none_yingtai') {
+      return sep >= 8.0 ? 'green_belt' : 'none';
+    }
     if (spec.medianKind === 'liuhe_median') {
       return sep >= 8 ? 'curb_median' : 'double_yellow';
     }
@@ -1393,6 +1485,7 @@ export function initOuterCorridors(scene, {
     const gHedge = [], gRedShrub = [], gTrunk = [], gCedar = [], gPlum = [];
     const gSilver = [], gCharcoal = [], gGlow = [], gBollard = [], gWhiteWash = [];
     const gOrangePost = [], gBurgundyRail = [], gPinkFlower = [], gLantern = [];
+    const gRedBand = [];
     const broadleafPts = [];
     const poolHandles = Array.isArray(carryPools) ? carryPools.slice() : [];
     let probe = null;
@@ -1410,7 +1503,7 @@ export function initOuterCorridors(scene, {
         || spec.lampStyle === 'white_y'
         || spec.lampStyle === 'white_y_lantern';
       const arrPole = isCharcoal ? gCharcoal : (isWhitePole ? gWhiteRail : gSilver);
-      const sideW = spec.sideBeltWidth || 2.4;
+      const sideW = Number.isFinite(spec.sideBeltWidth) ? spec.sideBeltWidth : 2.4;
 
       // Sample continuous y along the run so medians & hedges follow exact road slopes without step lips
       const sampleYs = samples.map((s) => sampleOuterY(s.x, s.z));
@@ -1739,6 +1832,12 @@ export function initOuterCorridors(scene, {
             } else if (spec.treePalette === 'broadleaf_pit') {
               addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
               broadleafPts.push([tx, y - 0.08, tz, 1.05 + h * 0.22]);
+            } else if (spec.treePalette === 'plane_whitewash_redband') {
+              // Square granite pit + 1.15m whitewashed lower trunk + crisp red top ring band (司马温公路法桐)
+              addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
+              addCyl(gWhiteWash, 0.17, 0.21, 1.15, 7, tx, y + 0.575, tz);
+              addCyl(gRedBand, 0.175, 0.18, 0.14, 7, tx, y + 1.22, tz);
+              broadleafPts.push([tx, y - 0.08, tz, 1.12 + h * 0.22]);
             } else if (spec.treePalette === 'plane_whitewash') {
               // Square granite pit + 1.25m whitewashed lower trunk (人民北路法桐)
               addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
@@ -1806,6 +1905,7 @@ export function initOuterCorridors(scene, {
     addMerged(gBurgundyRail, mats.burgundyRail);
     addMerged(gPinkFlower, mats.pinkFlower);
     addMerged(gLantern, mats.lanternRed);
+    addMerged(gRedBand, mats.redDeck);
 
     if (broadleafPts.length) {
       const tg = createClusteredTreeGroup(broadleafPts, {
