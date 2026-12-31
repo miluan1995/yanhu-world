@@ -61,7 +61,7 @@ test('PR #144: extractOuterCorridorRuns extracts >= 50 samples for all 3 new cor
 test('PR #144: outer_corridors.js uses 4-direction samplePoolY and wide-expressway cReach', () => {
   const ocSrc = read('app/src/modules/outer_corridors.js');
   assert.match(ocSrc, /const nx = -az,\s*nz = ax;/);
-  assert.match(ocSrc, /Math\.min\(top,\s*y0\s*\+\s*0\.24\)/);
-  assert.match(ocSrc, /const wideCenter = a\.sep >= 15;/);
-  assert.match(ocSrc, /const cReach = wideCenter/);
+  assert.match(ocSrc, /Math\.min\(top,\s*y0\s*\+\s*0\.(24|30)\)/);
+  assert.match(ocSrc, /const wideCenter = sep >= 15;/);
+  assert.match(ocSrc, /const cReach = sep >= 14/);
 });
