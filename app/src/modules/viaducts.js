@@ -2,7 +2,7 @@
 // 数据来源：data/plan/interchanges.geojson → tools/city/build_viaducts.py → public/data/viaducts.json
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { addLampPool } from './lightpool.js';
+import { addLampPool, updateLampPoolY } from './lightpool.js';
 
 const CELL = 1600;
 const LOAD_R = 2600;
@@ -543,7 +543,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     return s;
   };
 
-  const pooledCells = new Set();
+  const pooledCells = new Map();
 
   const disposeCell = (cell) => {
     if (!cell.grp) return;
@@ -840,11 +840,17 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
       imPole.instanceMatrix.needsUpdate = true;
       imHead.instanceMatrix.needsUpdate = true;
       grp.add(imPole, imHead);
-      if (!pooledCells.has(cell.key)) {
-        pooledCells.add(cell.key);
+      const prevPools = pooledCells.get(cell.key);
+      if (!prevPools) {
+        const handles = [];
         for (let i = 0; i < lampPts.length; i++) {
           const [lx, ly, lz, lyaw, poolH, poolReach] = lampPts[i];
-          addLampPool(lx, ly - 0.86, lz, lyaw, { reach: poolReach ?? 1.55, h: poolH || 4.5, k: 1.35 });
+          handles.push(addLampPool(lx, ly - 0.86, lz, lyaw, { reach: poolReach ?? 1.55, h: poolH || 4.5, k: 1.35 }));
+        }
+        pooledCells.set(cell.key, handles);
+      } else {
+        for (let i = 0; i < Math.min(lampPts.length, prevPools.length); i++) {
+          if (prevPools[i]) updateLampPoolY(prevPools[i], lampPts[i][1] - 0.86);
         }
       }
     }

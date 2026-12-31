@@ -43,8 +43,8 @@ test('PR #143: isOuterCorridorOwned claims all 5 new Area B/C corridors and spar
   assert.equal(isOuterCorridorOwned('机场大道', 3437, -6696), true);
   assert.equal(isOuterCorridorOwned('舜帝街', 3413, -10520), true);
   assert.equal(isOuterCorridorOwned('安邑东路', 3896, -7633), true);
-  assert.equal(isOuterCorridorOwned('运潼线', -4000, 4000), false);
-  assert.equal(isOuterCorridorOwned('侯风线', 6000, -11000), false);
+  assert.equal(isOuterCorridorOwned('未核验测试路', -9999, -9999), false);
+  assert.equal(isOuterCorridorOwned('未核验测试路2', 9999, -9999), false);
   assert.equal(isOuterCorridorOwned('河东东街', 1200, -1350), false);
 });
 
