@@ -1030,6 +1030,61 @@ export const AREA_G_FINAL_SPECS = [
   },
 ];
 
+export const AREA_H_SEAM_EXT_SPECS = [
+  {
+    id: 'H01_hongqi_west_ext',
+    roadName: '红旗西街',
+    displayName: '红旗西街西延',
+    bounds: { x0: -2020, x1: -1260, z0: 150, z1: 560 },
+    medianKind: 'double_yellow',
+    forceCenterYellow: true,
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [-1560, 333, 56],
+    ],
+  },
+  {
+    id: 'H02_hedong_west_ext',
+    roadName: '河东西街',
+    displayName: '河东西街西延',
+    bounds: { x0: -1870, x1: -1646, z0: -510, z1: -390 },
+    medianKind: 'gold_fence',
+    sideBeltWidth: 2.2,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'white_y_lantern',
+    treePalette: 'broadleaf_plum',
+    gantries: [
+      { id: 'hedong_west_ext_gantry', x: -1710.0, z: -454.2, yaw: 1.812, span: 28.0, title: '凤凰路 · 解放路 · 人民路  ↑', sub: '城西花园 · 货场西路  →' },
+    ],
+    junctionCuts: [
+      [-1821, -421, 44],
+    ],
+  },
+  {
+    id: 'H03_binhu_east_ext',
+    roadName: '滨湖大道',
+    displayName: '滨湖大道东延',
+    bounds: { x0: 2920, x1: 7220, z0: -2890, z1: -680 },
+    medianKind: 'double_yellow',
+    forceCenterYellow: true,
+    sideBeltWidth: 2.0,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'charcoal_single_warm',
+    warmLamp: true,
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [3181, -910, 44],
+    ],
+  },
+];
+
 export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_A_CORRIDOR_SPECS,
   ...AREA_B_BATCH1_SPECS,
@@ -1045,6 +1100,7 @@ export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_G_BATCH1_SPECS,
   ...AREA_G_BATCH2_SPECS,
   ...AREA_G_FINAL_SPECS,
+  ...AREA_H_SEAM_EXT_SPECS,
 ];
 
 export function computeCenterLampPoolParams(sep) {
@@ -1477,7 +1533,7 @@ export function initOuterCorridors(scene, {
     const cy = window.__city?.heightAt?.(x, z);
     if (!Number.isFinite(cy)) return null;
     const sy = window.__yhSurfaceGroundAt?.(x, z);
-    return Number.isFinite(sy) && sy > cy ? sy : cy;
+    return Number.isFinite(sy) && sy > cy && sy - cy <= 14 ? sy : cy;
   };
 
   const samplePoolY = (px, pz, ax, az, fallbackY) => {
