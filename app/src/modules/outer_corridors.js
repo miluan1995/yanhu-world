@@ -897,6 +897,80 @@ export const AREA_G_BATCH1_SPECS = [
   },
 ];
 
+export const AREA_G_BATCH2_SPECS = [
+  {
+    id: 'G05_huayuan_west_st',
+    roadName: '花园西街',
+    displayName: '花园西街',
+    bounds: { x0: 5395, x1: 6725, z0: -9960, z1: -9105 },
+    medianKind: 'none',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'plane_whitewash_sparse',
+    junctionCuts: [
+      [5435, -9145, 44],
+      [5788, -9364, 42],
+      [6308, -9686, 44],
+    ],
+  },
+  {
+    id: 'G06_weisi_rd',
+    roadName: '纬四路',
+    displayName: '纬四路',
+    bounds: { x0: 2435, x1: 3555, z0: -8195, z1: -7370 },
+    medianKind: 'double_yellow',
+    forceCenterYellow: true,
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [2485, -7415, 44],
+      [2961, -7758, 42],
+      [3513, -8154, 44],
+    ],
+  },
+  {
+    id: 'G07_yongle_st',
+    roadName: '永乐街',
+    displayName: '永乐街',
+    bounds: { x0: 345, x1: 1575, z0: -4490, z1: -3965 },
+    medianKind: 'double_yellow',
+    sideBeltWidth: 2.2,
+    yellowBollards: true,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [392, -4009, 44],
+      [1525, -4442, 44],
+    ],
+  },
+  {
+    id: 'G08_leida_st',
+    roadName: '雷达街',
+    displayName: '雷达街',
+    bounds: { x0: 3480, x1: 4680, z0: -10410, z1: -9865 },
+    medianKind: 'none',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_y',
+    treePalette: 'broadleaf_cypress',
+    junctionCuts: [
+      [4073, -10118, 44],
+      [4629, -10363, 44],
+    ],
+  },
+];
+
 export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_A_CORRIDOR_SPECS,
   ...AREA_B_BATCH1_SPECS,
@@ -910,6 +984,7 @@ export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_F_BATCH1_SPECS,
   ...AREA_F_BATCH2_SPECS,
   ...AREA_G_BATCH1_SPECS,
+  ...AREA_G_BATCH2_SPECS,
 ];
 
 export function computeCenterLampPoolParams(sep) {
