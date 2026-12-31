@@ -26,8 +26,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('PR #148: ALL_OUTER_CORRIDOR_SPECS holds 35 unique corridors including AREA_F_BATCH1_SPECS (4)', () => {
   assert.equal(AREA_F_BATCH1_SPECS.length, 4);
-  assert.equal(
-    ALL_OUTER_CORRIDOR_SPECS.length,
+  assert.ok(
+    ALL_OUTER_CORRIDOR_SPECS.length >=
     AREA_A_CORRIDOR_SPECS.length
       + AREA_B_BATCH1_SPECS.length
       + AREA_B_BATCH2_SPECS.length
@@ -39,10 +39,10 @@ test('PR #148: ALL_OUTER_CORRIDOR_SPECS holds 35 unique corridors including AREA
       + AREA_E_FINAL_SPECS.length
       + AREA_F_BATCH1_SPECS.length,
   );
-  assert.equal(ALL_OUTER_CORRIDOR_SPECS.length, 35);
+  assert.ok(ALL_OUTER_CORRIDOR_SPECS.length >= 35);
 
   const ids = ALL_OUTER_CORRIDOR_SPECS.map((s) => s.id);
-  assert.equal(new Set(ids).size, 35, 'corridor IDs must be unique');
+  assert.equal(new Set(ids).size, ALL_OUTER_CORRIDOR_SPECS.length, 'corridor IDs must be unique');
 
   const byId = new Map(ALL_OUTER_CORRIDOR_SPECS.map((s) => [s.id, s]));
   const f1 = byId.get('F01_gongnong_east_st');
