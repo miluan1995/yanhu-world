@@ -23,6 +23,10 @@ export function isOutsideN0Bounds(x, z) {
   return !(x >= -836 && x <= 2479 && z >= -2314 && z <= 1713);
 }
 
+export function resolveClampRoads(x, z, coreRoads, outerRoads) {
+  return isOutsideN0Bounds(x, z) && Array.isArray(outerRoads) && outerRoads.length ? outerRoads : coreRoads;
+}
+
 export function batchFurnitureProto(relPath, sceneRoot, { enabled = true } = {}) {
   if (!enabled || !sceneRoot || !String(relPath || '').startsWith('models/furniture/')) {
     return { skipped: true, beforeMeshes: 0, afterMeshes: 0, mergedGroups: 0 };
@@ -386,6 +390,7 @@ export function initBGradeInteract({
   const enterableVehicles = new Map();
 
   let pack = null;
+  let outerAtlasRoads = null;
   let s3TransitData = null;
   let signalMetaMap = new Map();
   let allPackBusStops = [];
@@ -398,14 +403,18 @@ export function initBGradeInteract({
   let disposed = false;
 
   const mpPromise = fetchJSONCached(dataBase + 'master_plan_pack.json', { allowNull: true });
+  const atlasPromise = fetchJSONCached(dataBase + 'city_atlas.json', { allowNull: true });
   const s3Promise = s3Transit
     ? fetch(dataBase + 's3_transit_signs.json')
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
     : Promise.resolve(null);
 
-  Promise.all([mpPromise, s3Promise]).then(([j, s3j]) => {
+  Promise.all([mpPromise, s3Promise, atlasPromise]).then(([j, s3j, atlasj]) => {
     if (disposed) return;
+    if (atlasj && Array.isArray(atlasj.roads)) {
+      outerAtlasRoads = atlasj.roads;
+    }
     if (s3j && (Array.isArray(s3j.routes) || Array.isArray(s3j.gantries))) {
       s3TransitData = s3j;
     }
@@ -660,7 +669,8 @@ export function initBGradeInteract({
       g.name = key;
       g.scale.setScalar(scale);
       const halfVehW = halfWb > 2 ? 1.5 : 0.95;
-      const pt = clampVehicleToCarriageway(x, z, halfVehW, roads);
+      const clampRoads = resolveClampRoads(x, z, roads, outerAtlasRoads);
+      const pt = clampVehicleToCarriageway(x, z, halfVehW, clampRoads);
       const pose = computeSlopePose(sampleGround, pt.x, pt.z, rotY, halfWb, halfTr);
       g.position.set(pt.x, pose.y - proto.minY * scale, pt.z);
       g.rotation.order = 'YXZ';
@@ -679,15 +689,17 @@ export function initBGradeInteract({
       g.name = id;
       let startX = x;
       let startZ = z;
+      if (isOutsideN0Bounds(x, z)) {
+        const halfVehW = halfWb > 2 ? 1.5 : 0.95;
+        const pt = clampVehicleToCarriageway(x, z, halfVehW, resolveClampRoads(x, z, roads, outerAtlasRoads));
+        startX = pt.x;
+        startZ = pt.z;
+      }
       let startYaw = rotY;
       let route = null;
       let resolvedLabel = label;
       if (kind === 'bus') {
-        route = buildBusRoute(roads, allPackBusStops, x, z, rotY, roadName);
-        if (route && route.pts.length >= 2) {
-          startX = x;
-          startZ = z;
-        }
+        route = buildBusRoute(roads, allPackBusStops, startX, startZ, rotY, roadName);
         const s3Route = s3Transit ? matchBusRoute(roadName, x, z, s3TransitData?.routes) : null;
         if (s3Route) {
           resolvedLabel = s3Route.termini?.length >= 2
@@ -865,7 +877,7 @@ export function initBGradeInteract({
           for (let i = 0; i + 2 < cell.bs.length; i += 3) {
             const x = cell.bs[i] * 0.1;
             const z = cell.bs[i + 1] * 0.1;
-            const yaw = orientTowardNearestRoad(x, z, cell.bs[i + 2] * 0.01, roads);
+            const yaw = orientTowardNearestRoad(x, z, cell.bs[i + 2] * 0.01, resolveClampRoads(x, z, roads, outerAtlasRoads));
             const d = Math.hypot(pos.x - x, pos.z - z);
             if (d < 180) candStop.push({ key: `bs-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
           }
@@ -875,7 +887,7 @@ export function initBGradeInteract({
           for (let i = 0; i + 2 < cell.b.length; i += 3) {
             const x = cell.b[i] * 0.1;
             const z = cell.b[i + 1] * 0.1;
-            const yaw = orientTowardNearestRoad(x, z, cell.b[i + 2] * 0.01, roads);
+            const yaw = orientTowardNearestRoad(x, z, cell.b[i + 2] * 0.01, resolveClampRoads(x, z, roads, outerAtlasRoads));
             const d = Math.hypot(pos.x - x, pos.z - z);
             if (d < 120) candBin.push({ key: `bin-${x.toFixed(0)}-${z.toFixed(0)}`, x, z, yaw, d });
           }
