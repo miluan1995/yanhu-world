@@ -35,6 +35,14 @@ export const N0_CORE_STREET_SIGNS = [
   { id: 'n0_gongnong_w_sign', title: '工农西街', sub: 'GONGNONG WEST ST',  x: -613.7, z: -2296.1, yaw: 1.896 },
 ];
 
+export const OLD_TOWN_WAYFINDING_SIGNS = [
+  { id: 'old_gujie_sign',       title: '盬街',     sub: 'GUJIE ANCIENT ST', x: 68.7,   z: 162.4,   yaw: 0.374 },
+  { id: 'old_bayi_sign',        title: '八一市场', sub: 'BAYI MARKET',      x: -265.2, z: -1008.7, yaw: 1.529 },
+  { id: 'old_beifu_sign',       title: '北阜巷',   sub: 'BEIFU ALLEY',      x: 335.1,  z: -777.2,  yaw: 0.403 },
+  { id: 'old_fu_sign',          title: '阜巷',     sub: 'FU ALLEY',         x: 511.4,  z: -352.5,  yaw: 0.375 },
+  { id: 'south_yanhu_ave_sign', title: '盐湖大道', sub: 'YANHU AVE',        x: 1278.7, z: 1340.9,  yaw: 0.550 },
+];
+
 function makeN0StreetSignTex(title, sub) {
   if (typeof document === 'undefined') return null;
   const cv = document.createElement('canvas');
@@ -2159,7 +2167,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
           const rx = -st.uz, rz = st.ux;
           for (const s of [-1, 1]) {
             const lx = st.x + rx * s * 11.5, lz = st.z + rz * s * 11.5;
-            if (hitJunction(lx, lz, slSpec.junctionCuts, 6) || hitsBldg(lx, lz)) continue;
+            if (hitJunction(lx, lz, slSpec.junctionCuts, 6) || hitsBldg(lx, lz) || isNearN0Gantry(lx, lz, n0GantryAnchors, 20)) continue;
             addPalaceLanternMast(bhMastG, bhLanternG, lx, sampleY(lx, lz) + 0.24, lz, rx, rz, st.yaw, -s);
             handoffLamps++;
           }
@@ -2324,9 +2332,9 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   const n0SignPoleGeo = new THREE.CylinderGeometry(0.06, 0.08, 3.0, 8);
   const n0SignBoardGeo = new THREE.BoxGeometry(1.5, 0.5, 0.10);
   const n0SignMats = [];
-  for (const sn of N0_CORE_STREET_SIGNS) {
+  const addStreetSign = (sn) => {
     const sy = heightAt(sn.x, sn.z);
-    if (!Number.isFinite(sy)) continue;
+    if (!Number.isFinite(sy)) return;
     const sg = new THREE.Group();
     sg.name = sn.id;
     sg.position.set(sn.x, sy, sn.z);
@@ -2343,7 +2351,9 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       sg.add(board);
     }
     root.add(sg);
-  }
+  };
+  for (const sn of N0_CORE_STREET_SIGNS) addStreetSign(sn);
+  for (const sn of OLD_TOWN_WAYFINDING_SIGNS) addStreetSign(sn);
 
   const n0GantryPanelGeo = new THREE.PlaneGeometry(5.52, 2.34);
   const n0GantryPanelMatCache = new Map();
@@ -2424,7 +2434,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     handoffLamps,
     handoffGantries,
     gantryPanels: gantryPanels.length,
-    streetSigns: N0_CORE_STREET_SIGNS.length,
+    streetSigns: N0_CORE_STREET_SIGNS.length + OLD_TOWN_WAYFINDING_SIGNS.length,
     lampPools,
     busBays: rmSpec.busBays.length,
     planeTrees: rmTreePts.length,
