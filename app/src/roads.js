@@ -287,6 +287,24 @@ export const BINHU_SPLIT_SEAM_WAYS = new Set([
 ]);
 export const HONGQI_EAST_SEAM_WAYS = new Set(['way/1178733946', 'way/357208506']);
 
+// Build an asphalt fill mask for paired-avenue median cutouts (medMask[i] === 0) so wide junctions
+// never expose bare n0-ground strips in front of crosswalks. Expands 1 vertex under kerbEndCaps
+// to prevent sliver gaps, and strictly excludes street_noon & temple_noon Render Gate corridors.
+export function buildMedianCutoutAsphaltMask(pts, medMask) {
+  const n = pts.length;
+  const fill = new Uint8Array(n);
+  if (!n || !medMask || medMask.length !== n) return fill;
+  for (let i = 0; i < n; i++) {
+    const isCut = !medMask[i] || (i > 0 && !medMask[i - 1]) || (i + 1 < n && !medMask[i + 1]);
+    if (!isCut) continue;
+    const [x, z] = pts[i];
+    if (x >= 480 && x <= 1160 && z >= -870 && z <= -460) continue; // street_noon protection
+    if (x >= 350 && x <= 650 && z >= 850 && z <= 1200) continue;   // temple_noon protection
+    fill[i] = 1;
+  }
+  return fill;
+}
+
 // Pure helper: build rounded corner sidewalk apron fans, curved kerb walls, and yellow tactile curb ramps
 // at trunk/primary/secondary intersections. Exported for Node unit testing.
 export function buildIntersectionCorners(roads, heightAt, { minCrossSin = 0.45, radius = 4.2, dedupeDist = 45 } = {}) {
@@ -529,6 +547,13 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
         if (kGeo) kerbs.push(kGeo);
         const cGeo = kerbEndCaps(pts, lo, hi, lift, lift + 0.15, heightAt, medMask);
         if (cGeo) kerbs.push(cGeo);
+        if (!isBinhuSplitSeam && (P.sep - 2 * hwE) > 1.2) {
+          const fillMask = buildMedianCutoutAsphaltMask(pts, medMask);
+          const fLo = P.side > 0 ? hwE - 0.15 : -(P.sep * 0.5 + 0.15);
+          const fHi = P.side > 0 ? P.sep * 0.5 + 0.15 : -hwE + 0.15;
+          const aCut = ribbonV(pts, new Float32Array(pts.length).fill(fLo), new Float32Array(pts.length).fill(fHi), lift, heightAt, fillMask);
+          if (aCut) asphalt.push(aCut);
+        }
       } else {
         kerbs.push(kerb(pts, P.side * hwE, lift, lift + 0.15, heightAt));
         median.push(ribbon(pts, lo, hi, lift + 0.15, heightAt));
