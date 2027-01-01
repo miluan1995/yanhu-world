@@ -2440,14 +2440,16 @@ export function initOuterCorridors(scene, {
           if (wantRedBike) {
             const bx = mx + nx * sd * (a.outerOffset - 1.35);
             const bz = mz + nz * sd * (a.outerOffset - 1.35);
-            addBox(gRedLane, 2.5, 0.03, segLen + 0.35, bx, y + 0.03, bz, yaw, slopePitch);
+            const by = sampleOuterY(bx, bz) ?? y;
+            addBox(gRedLane, 2.5, 0.03, segLen + 0.35, bx, by + 0.035, bz, yaw, slopePitch);
             if (spec.bikeLane === 'full_red' && i % 2 === 0) {
               const px = mx + nx * sd * (a.outerOffset - 2.65);
               const pz = mz + nz * sd * (a.outerOffset - 2.65);
+              const pyP = sampleOuterY(px, pz) ?? by;
               if (spec.bikePosts === 'stone_bollard') {
-                if (i % 4 === 0) addCyl(gBollard, 0.16, 0.18, 0.68, 8, px, y + 0.34, pz);
+                if (i % 4 === 0) addCyl(gBollard, 0.16, 0.18, 0.68, 8, px, pyP + 0.34, pz);
               } else {
-                addCyl(gYellowPost, 0.055, 0.065, 0.72, 6, px, y + 0.36, pz);
+                addCyl(gYellowPost, 0.055, 0.065, 0.72, 6, px, pyP + 0.36, pz);
               }
             }
           }
@@ -2603,9 +2605,13 @@ export function initOuterCorridors(scene, {
         const a = k * Math.PI * 0.5 + 0.42;
         const cx = jx + Math.sin(a) * 18.5;
         const cz = jz + Math.cos(a) * 18.5;
-        addBox(gRedLane, 3.2, 0.035, 18.0, cx, jy + 0.032, cz, a + Math.PI * 0.5);
+        const cjy = sampleOuterY(cx, cz) ?? jy;
+        addBox(gRedLane, 3.2, 0.035, 18.0, cx, cjy + 0.035, cz, a + Math.PI * 0.5);
         for (const sd of [-1, 1]) {
-          addCyl(gBollard, 0.22, 0.22, 0.72, 8, cx + Math.cos(a) * sd * 8.2, jy + 0.36, cz - Math.sin(a) * sd * 8.2);
+          const pxB = cx + Math.cos(a) * sd * 8.2;
+          const pzB = cz - Math.sin(a) * sd * 8.2;
+          const pjy = sampleOuterY(pxB, pzB) ?? cjy;
+          addCyl(gBollard, 0.22, 0.22, 0.72, 8, pxB, pjy + 0.36, pzB);
         }
       }
     }

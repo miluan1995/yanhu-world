@@ -19,6 +19,10 @@ import { mergeGroupByMaterial } from '../core/mesh_batch.js';
 
 export const BGRADE_DYNAMIC_KEEP = /^(SignBoard_[LR]|SignFace_(Left|Right)|Lamp_(Countdown|Red|Green)|Lens_(Top28|MidRed|BotGrn))$/;
 
+export function isOutsideN0Bounds(x, z) {
+  return !(x >= -836 && x <= 2479 && z >= -2314 && z <= 1713);
+}
+
 export function batchFurnitureProto(relPath, sceneRoot, { enabled = true } = {}) {
   if (!enabled || !sceneRoot || !String(relPath || '').startsWith('models/furniture/')) {
     return { skipped: true, beforeMeshes: 0, afterMeshes: 0, mergedGroups: 0 };
@@ -390,6 +394,7 @@ export function initBGradeInteract({
   let elapsed = 0;
   let streamTimer = 0.85;
   let cullTimer = 0.25;
+  let lastCityLoads = typeof window !== 'undefined' ? (window.__cityStats?.loads || 0) : 0;
   let disposed = false;
 
   const mpPromise = fetchJSONCached(dataBase + 'master_plan_pack.json', { allowNull: true });
@@ -642,7 +647,7 @@ export function initBGradeInteract({
         g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
       }
       root.add(g);
-      map.set(key, { group: g, x, z });
+      map.set(key, { group: g, x, z, rotY, scale, protoMinY: proto.minY, useFootprint, fpX, fpZ });
     });
   }
 
@@ -661,7 +666,7 @@ export function initBGradeInteract({
       g.rotation.order = 'YXZ';
       g.rotation.set(pose.pitch, rotY, pose.roll);
       root.add(g);
-      activeStaticVehs.set(key, { group: g, x: pt.x, z: pt.z });
+      activeStaticVehs.set(key, { group: g, x: pt.x, z: pt.z, rotY, scale, halfWb, halfTr, protoMinY: proto.minY });
     });
   }
 
@@ -761,8 +766,46 @@ export function initBGradeInteract({
     }
   }
 
+  function resnapOuterPropsToGround() {
+    if (disposed) return;
+    for (const rec of activeStaticVehs.values()) {
+      if (rec.pending || !rec.group || !isOutsideN0Bounds(rec.x, rec.z)) continue;
+      const pose = computeSlopePose(sampleGround, rec.x, rec.z, rec.rotY || 0, rec.halfWb || 1.5, rec.halfTr || 0.8);
+      rec.group.position.set(rec.x, pose.y - (rec.protoMinY || 0) * (rec.scale || 1), rec.z);
+      rec.group.rotation.order = 'YXZ';
+      rec.group.rotation.set(pose.pitch, rec.rotY || 0, pose.roll);
+    }
+    for (const rec of enterableVehicles.values()) {
+      if (rec.pending || !rec.group || rec === mountedVeh || rec.route || !isOutsideN0Bounds(rec.x, rec.z)) continue;
+      const pose = computeSlopePose(sampleGround, rec.x, rec.z, rec.rotY || 0, rec.halfWb || 1.5, rec.halfTr || 0.8);
+      rec.group.position.set(rec.x, pose.y - (rec.protoMinY || 0), rec.z);
+      rec.group.rotation.order = 'YXZ';
+      rec.group.rotation.set(pose.pitch, rec.rotY || 0, pose.roll);
+    }
+    for (const map of [activeBusStops, activeBins, activeLamps]) {
+      for (const rec of map.values()) {
+        if (rec.pending || !rec.group || !isOutsideN0Bounds(rec.x, rec.z)) continue;
+        const y = rec.useFootprint
+          ? sampleFootprintMinY(sampleGround, rec.x, rec.z, rec.rotY || 0, rec.fpX || 1.15, rec.fpZ || 0.55)
+          : sampleGround(rec.x, rec.z);
+        const yOff = -(rec.protoMinY || 0) * (rec.scale || 1);
+        rec.group.position.y = (Number.isFinite(y) ? y : sampleGround(rec.x, rec.z)) + yOff;
+      }
+    }
+    for (const rec of activeSignals.values()) {
+      if (rec.pending || !rec.group || !isOutsideN0Bounds(rec.x, rec.z)) continue;
+      const y = sampleGround(rec.x, rec.z);
+      if (Number.isFinite(y)) rec.group.position.y = y;
+    }
+  }
+
   function updateCityStreaming() {
     if (!pack || !pack.cells) return;
+    const cityLoads = typeof window !== 'undefined' ? (window.__cityStats?.loads || 0) : lastCityLoads;
+    if (cityLoads !== lastCityLoads) {
+      lastCityLoads = cityLoads;
+      resnapOuterPropsToGround();
+    }
     const roadNames = pack.road_names || [];
     const cgx = Math.floor(pos.x / CELL);
     const cgz = Math.floor(pos.z / CELL);
@@ -1094,6 +1137,11 @@ export function initBGradeInteract({
 
   function update(dt, input = null) {
     if (disposed) return;
+    const cityLoads = typeof window !== 'undefined' ? (window.__cityStats?.loads || 0) : lastCityLoads;
+    if (cityLoads !== lastCityLoads) {
+      lastCityLoads = cityLoads;
+      resnapOuterPropsToGround();
+    }
     elapsed += dt;
     streamTimer += dt;
     if (streamTimer >= 0.9) {
@@ -1257,5 +1305,9 @@ export function initBGradeInteract({
     enterableVehicles,
   };
   window.__bgradeInteract = api;
+  window.__syncBGrade = () => {
+    updateCityStreaming();
+    resnapOuterPropsToGround();
+  };
   return api;
 }
