@@ -1998,7 +1998,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       for (let i = 0; i < nH; i++) {
         for (const s of [-1, 1]) {
           addSlopedRoadsideHedge(seg, i, nH, L, 10.6, s, {
-            curbW: 1.15, curbH: 0.42, hedgeW: 0.92, hedgeH: 0.56, topW: 0.86, topH: 0.06, curbOffY: -0.02, hedgeOffY: 0.38, topOffY: 0.68,
+            curbW: 1.15, curbH: 1.15, hedgeW: 0.92, hedgeH: 0.56, topW: 0.86, topH: 0.06, curbOffY: -0.385, hedgeOffY: 0.38, topOffY: 0.68,
           }, zyN.junctionCuts, 0.96);
         }
       }

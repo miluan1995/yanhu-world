@@ -61,6 +61,8 @@ function junctions(R) {
   });
 }
 
+const HONGQI_EAST_SEAM_WAYS = new Set(['way/1178733946', 'way/357208506']);
+
 export function buildMarkings(scene, roads, heightAt, hwOf) {
   const R = [];
   for (const r of roads) if (MK.includes(r.c) && r.p && r.p.length > 1) { const c = cum(r.p); R.push({ r, p: r.p, c, L: c[c.length - 1], hw: hwOf(r) }); }
@@ -102,7 +104,10 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
     const isBinhuWestCrest = r.id === 'way/483338291';
     const isYuduWestCrest = r.id === 'way/804016833';
     clampCenter = isBinhuWestCrest || isYuduWestCrest;
-    lift = 0.04 + r.w / 1000 + 0.014 + (isBinhuWestCrest ? 0.148 : (isYuduWestCrest ? 0.042 : 0));
+    const isHongqiEastSeam = HONGQI_EAST_SEAM_WAYS.has(r.id);
+    if (isHongqiEastSeam) clampCenter = true;
+    const extraLift = isBinhuWestCrest ? 0.148 : (isHongqiEastSeam ? 0.094 : (isYuduWestCrest ? 0.042 : 0));
+    lift = 0.04 + r.w / 1000 + 0.014 + extraLift;
     if (stub[q]) { stat.stubs = (stat.stubs || 0) + 1; continue; }
     const OCC = R.filter((Y, k) => k !== q && !(cont(R1, Y) && !stub[k]));   // surfaces a crossing band may not lie on (continuations of the same road excluded, flare stubs kept)
     const occ = (s, l0, l1) => { const [x, z, tx, tz] = at(R1.p, R1.c, s); for (let l = l0; l <= l1 + 1e-6; l += Math.max(0.5, (l1 - l0) / 8)) { const px = x - tz * l, pz = z + tx * l; if (OCC.some(Y => inside(Y, px, pz, 0.3, Y.stub ? 0 : tx, Y.stub ? 0 : tz))) return true; } return false; };
