@@ -60,7 +60,7 @@ export const AREA_A_CORRIDOR_SPECS = [
       { id: 'mus_bus', x: 3120, z: -2175, side: 1 },
     ],
     gantries: [
-      { id: 'hedong_east_gateway_gantry', x: 2608.7, z: -1903.8, yaw: 1.921, span: 25.3, title: '河东东街 · 东城新区  ↑', sub: '市中心医院 · 运城博物馆 · 万达广场  ↑' },
+      { id: 'hedong_east_gateway_gantry', x: 2593.6, z: -1898.3, yaw: 1.921, span: 25.3, title: '河东东街 · 东城新区  ↑', sub: '市中心医院 · 运城博物馆 · 万达广场  ↑' },
     ],
     monolith: { id: 'hospital_monolith', text: '运城市中心医院', sub: 'YUNCHENG CENTRAL HOSPITAL', style: 'granite', x: 3420, z: -2300, side: -1, offset: 14.5 },
     junctionCuts: [
@@ -2879,7 +2879,7 @@ export function initOuterCorridors(scene, {
       }
     }
     evictFarIfNeeded(cx, cz);
-    for (const e of built.values()) e.grp.visible = Math.hypot(e.cx - cx, e.cz - cz) <= 1350;
+    for (const e of built.values()) e.grp.visible = Math.hypot(e.cx - cx, e.cz - cz) <= 1050;
     if (outerTraffic) outerTraffic.group.visible = isOuterCam();
 
     const sunDir = lighting?.su?.sunPosition?.value;

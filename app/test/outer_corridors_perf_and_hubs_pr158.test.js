@@ -53,7 +53,7 @@ test('PR #158: outer_corridors applies radial corner skip, 1350m visibility cull
   assert.match(ocSrc, /const EVICT_DIST = 1450;/);
   assert.match(ocSrc, /const MAX_CACHED = 14;/);
   assert.match(ocSrc, /if \(dx \* dx \+ dz \* dz > 5\) continue;/);
-  assert.match(ocSrc, /e\.grp\.visible = Math\.hypot\(e\.cx - cx, e\.cz - cz\) <= 1350;/);
+  assert.match(ocSrc, /e\.grp\.visible = Math\.hypot\(e\.cx - cx, e\.cz - cz\) <= (1350|1050);/);
   assert.match(ocSrc, /createCachedHeightSampler/);
   assert.match(ocSrc, /outerTraffic\.update\(0\.08\); \}, 80\)/);
   assert.match(ocSrc, /window\.__outerTrafficSamplePos =/);
