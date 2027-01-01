@@ -27,6 +27,22 @@ export const BRIDGE_LABELS = {
 
 const ANTI_THROW_ICS = new Set(['IC04', 'IC05', 'IC06', 'IC07', 'IC08', 'IC11']);
 
+export function computeClearanceSignLayout(my, isFoot) {
+  if (isFoot) {
+    return { plaqueY: my - 0.35, plaqueW: 3.4, plaqueH: 0.70 };
+  }
+  return {
+    plaqueY: my + 0.38,
+    plaqueW: 4.8,
+    plaqueH: 1.05,
+    clearanceY: my + 0.36,
+    clearanceW: 2.6,
+    clearanceH: 1.12,
+    bracketY: my + 0.40,
+    bracketH: 1.26,
+  };
+}
+
 export function sampleViaductSurface(spans, x, z, refY, groundY) {
   if (!spans || !spans.length || !Number.isFinite(refY)) return null;
   let best = null;
@@ -256,7 +272,7 @@ function makeMaterials() {
     footDeck: new THREE.MeshStandardMaterial({ map: texFoot, roughness: 0.82, metalness: 0.06 }),
     footGlass: new THREE.MeshStandardMaterial({ color: 0x7c9cb6, transparent: true, opacity: 0.42, side: THREE.DoubleSide, roughness: 0.25, metalness: 0.15 }),
     net: new THREE.MeshStandardMaterial({ map: texNet, transparent: true, opacity: 0.86, depthWrite: false, side: THREE.DoubleSide, roughness: 0.32, metalness: 0.22 }),
-    clearance: new THREE.MeshStandardMaterial({ map: texClr, roughness: 0.55, metalness: 0.08 }),
+    clearance: new THREE.MeshStandardMaterial({ map: texClr, emissiveMap: texClr, emissive: 0xffe6a6, emissiveIntensity: 0.08, roughness: 0.50, metalness: 0.08 }),
     getBridgePlaqueMat,
     lampPole: new THREE.MeshStandardMaterial({ color: 0x454b54, roughness: 0.55, metalness: 0.6 }),
     lampBulb: new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffd792, emissiveIntensity: 0.35, roughness: 0.35 }),
@@ -544,6 +560,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
   };
 
   const pooledCells = new Map();
+  const underPooledCells = new Map();
 
   const disposeCell = (cell) => {
     if (!cell.grp) return;
@@ -570,6 +587,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     const accNet = makeAcc();
     const accClr = makeAcc();
     const lampPts = [];
+    const underLampPts = [];
     const bestPerIc = new Map();
 
     for (const sp of cell.spans) {
@@ -709,6 +727,31 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
           }
           runS += segL;
         }
+        // Under-viaduct soffit LED strips & zero-light ground illumination pools where clearance >= 4.2 m
+        if (sp.kind === 'deck' && sp.w >= 9.0) {
+          let nextUnder = 26;
+          let underS = 0;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1];
+            const segL = Math.hypot(dx, dz);
+            while (underS + segL >= nextUnder) {
+              const t = (nextUnder - underS) / (segL || 1);
+              const zr = pts[i][2] + (pts[i + 1][2] - pts[i][2]) * t;
+              if (zr >= 4.2) {
+                const px = pts[i][0] + dx * t, pz = pts[i][1] + dz * t;
+                const ty = sampleTerrainY(px, pz);
+                const deckY = ys[i] + (ys[i + 1] - ys[i]) * t;
+                const soffitY = deckY - depth;
+                const yaw = Math.atan2(dx, dz);
+                const poolH = Math.max(4.8, Math.min(7.2, zr));
+                underLampPts.push([px, ty + 0.08, pz, yaw, poolH, soffitY]);
+                pushBox(accSteel, px, soffitY - 0.05, pz, yaw, 0.44, 0.09, 1.55);
+              }
+              nextUnder += 32;
+            }
+            underS += segL;
+          }
+        }
       }
     }
 
@@ -772,12 +815,11 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     emit(accAsp, mats.asphalt, 'viaduct-asphalt', false);
     emit(accBar, mats.barrier, 'viaduct-barrier', false);
     emit(accRail, mats.railBed, 'viaduct-railbed', false);
-    emit(accSteel, mats.steel, 'viaduct-steel', false);
     emit(accFoot, mats.footDeck, 'viaduct-footdeck', false);
     emit(accFootGlass, mats.footGlass, 'viaduct-footglass', false);
     emit(accNet, mats.net, 'viaduct-antithrow-net', false);
 
-    // Mount GB 5768 bridge nameplates & merge 4.5m clearance warning signs per cell
+    // Mount GB 5768 bridge nameplates & merge 4.5m clearance warning signs + steel brackets per cell
     for (const [ic, sp] of bestPerIc) {
       const label = BRIDGE_LABELS[ic];
       const isFoot = sp.kind === 'foot';
@@ -791,11 +833,28 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
       const yaw = Math.atan2(dx, dz);
       const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5, mz = (az + bz) * 0.5;
       const half = sp.w * 0.5;
-      const pw = isFoot ? 3.4 : 4.8, ph = isFoot ? 0.85 : 1.2;
-      const py = my - (isFoot ? 0.35 : 0.65);
+      const layout = computeClearanceSignLayout(my, isFoot);
+      const pw = layout.plaqueW, ph = layout.plaqueH, py = layout.plaqueY;
       const pMat = mats.getBridgePlaqueMat(label, isFoot);
       const pGeo = new THREE.PlaneGeometry(pw, ph);
       for (const sg of [-1, 1]) {
+        const pxBack = mx + rx * sg * (half + 0.045);
+        const pzBack = mz + rz * sg * (half + 0.045);
+        pushBox(accSteel, pxBack, py, pzBack, yaw, 0.04, ph + 0.04, pw + 0.04);
+        if (!isFoot) {
+          for (const bs of [-0.38, 0.38]) {
+            pushBox(
+              accSteel,
+              mx + tx * (bs * pw) + rx * sg * (half + 0.02),
+              layout.bracketY,
+              mz + tz * (bs * pw) + rz * sg * (half + 0.02),
+              yaw,
+              0.12,
+              layout.bracketH,
+              0.10,
+            );
+          }
+        }
         const m = new THREE.Mesh(pGeo, pMat);
         m.name = `viaduct-plaque-${ic}`;
         m.position.set(mx + rx * sg * (half + 0.08), py, mz + rz * sg * (half + 0.08));
@@ -803,18 +862,44 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
         m.castShadow = false;
         grp.add(m);
         if (!isFoot && sp.zmax >= 4.5) {
-          const cx = mx + tx * 4.2 + rx * sg * (half + 0.08);
-          const cy = my - 0.72;
-          const cz = mz + tz * 4.2 + rz * sg * (half + 0.08);
-          const u0 = -sg * tx * 1.3, u1 = -sg * tz * 1.3;
-          const a = [cx - u0, cy - 0.65, cz - u1];
-          const b = [cx + u0, cy - 0.65, cz + u1];
-          const c = [cx + u0, cy + 0.65, cz + u1];
-          const d = [cx - u0, cy + 0.65, cz - u1];
+          const cw = layout.clearanceW, ch = layout.clearanceH, cy = layout.clearanceY;
+          const clrBaseX = mx + tx * 4.2;
+          const clrBaseZ = mz + tz * 4.2;
+          pushBox(
+            accSteel,
+            clrBaseX + rx * sg * (half + 0.045),
+            cy,
+            clrBaseZ + rz * sg * (half + 0.045),
+            yaw,
+            0.04,
+            ch + 0.04,
+            cw + 0.04,
+          );
+          for (const bs of [-0.38, 0.38]) {
+            pushBox(
+              accSteel,
+              clrBaseX + tx * (bs * cw) + rx * sg * (half + 0.02),
+              layout.bracketY,
+              clrBaseZ + tz * (bs * cw) + rz * sg * (half + 0.02),
+              yaw,
+              0.12,
+              layout.bracketH,
+              0.10,
+            );
+          }
+          const cx = clrBaseX + rx * sg * (half + 0.10);
+          const cz = clrBaseZ + rz * sg * (half + 0.10);
+          const u0 = sg * tx * (cw * 0.5), u1 = sg * tz * (cw * 0.5);
+          const hh = ch * 0.5;
+          const a = [cx - u0, cy - hh, cz - u1];
+          const b = [cx + u0, cy - hh, cz + u1];
+          const c = [cx + u0, cy + hh, cz + u1];
+          const d = [cx - u0, cy + hh, cz - u1];
           pushQuad(accClr, a, b, c, d, 0, 0, 1, 1);
         }
       }
     }
+    emit(accSteel, mats.steel, 'viaduct-steel', false);
     emit(accClr, mats.clearance, 'viaduct-clearance', false);
 
     if (lampPts.length) {
@@ -855,6 +940,36 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
       }
     }
 
+    if (underLampPts.length) {
+      const underGeo = new THREE.BoxGeometry(0.34, 0.05, 1.38);
+      const imUnder = new THREE.InstancedMesh(underGeo, mats.lampBulb, underLampPts.length);
+      imUnder.castShadow = false;
+      imUnder.name = 'viaduct-underpass-lights';
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < underLampPts.length; i++) {
+        const [ux, , uz, uyaw, , soffitY] = underLampPts[i];
+        dummy.position.set(ux, soffitY - 0.095, uz);
+        dummy.rotation.set(0, uyaw, 0);
+        dummy.updateMatrix();
+        imUnder.setMatrixAt(i, dummy.matrix);
+      }
+      imUnder.instanceMatrix.needsUpdate = true;
+      grp.add(imUnder);
+      const prevUnder = underPooledCells.get(cell.key);
+      if (!prevUnder) {
+        const handles = [];
+        for (let i = 0; i < underLampPts.length; i++) {
+          const [ux, groundY, uz, uyaw, poolH] = underLampPts[i];
+          handles.push(addLampPool(ux, groundY, uz, uyaw, { reach: 0.0, h: poolH, k: 1.15, warm: false }));
+        }
+        underPooledCells.set(cell.key, handles);
+      } else {
+        for (let i = 0; i < Math.min(underLampPts.length, prevUnder.length); i++) {
+          if (prevUnder[i]) updateLampPoolY(prevUnder[i], underLampPts[i][1]);
+        }
+      }
+    }
+
     root.add(grp);
     lighting?.register?.(grp);
     cell.grp = grp;
@@ -878,6 +993,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
   const update = (cam, night = null) => {
     const nVal = Number.isFinite(night) ? night : (typeof window !== 'undefined' ? (window.__yhNight || 0) : 0);
     mats.lampBulb.emissiveIntensity = 0.25 + nVal * 2.2;
+    mats.clearance.emissiveIntensity = 0.08 + nVal * 0.45;
     const p = cam ? cam.getWorldPosition(_camPos) : _camPos.set(0, 0, 0);
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const checkSig = Math.hypot(p.x - _lastCamPos.x, p.z - _lastCamPos.z) > 15 || (now - lastSigCheckAt) > 500;
