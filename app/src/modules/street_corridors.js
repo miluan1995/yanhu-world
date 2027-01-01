@@ -1358,6 +1358,23 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     }
   }
 
+  const addSlopedRoadsideHedge = (seg, i, nH, L, sideOff, s, { curbW, curbH, hedgeW, hedgeH, topW, topH, curbOffY = 0.06, hedgeOffY = 0.38, topOffY = 0.68 }, cuts, lenScale = 0.90) => {
+    const stepL = L / nH;
+    const st0 = sampleRunAt(seg, i * stepL);
+    const st = sampleRunAt(seg, (i + 0.5) * stepL);
+    const st1 = sampleRunAt(seg, (i + 1) * stepL);
+    const rx = -st.uz, rz = st.ux;
+    const hx = st.x + rx * s * sideOff, hz = st.z + rz * s * sideOff;
+    if (hitJunction(hx, hz, cuts, 8) || hitsBldg(hx, hz)) return;
+    const rx0 = -st0.uz, rz0 = st0.ux, rx1 = -st1.uz, rz1 = st1.ux;
+    const hx0 = st0.x + rx0 * s * sideOff, hz0 = st0.z + rz0 * s * sideOff;
+    const hx1 = st1.x + rx1 * s * sideOff, hz1 = st1.z + rz1 * s * sideOff;
+    const hy0 = sampleY(hx0, hz0) + 0.18, hy1 = sampleY(hx1, hz1) + 0.18;
+    addSlopedBox(curbG, curbW, curbH, hx0, hy0 + curbOffY, hz0, hx1, hy1 + curbOffY, hz1, lenScale);
+    addSlopedBox(hedgeG, hedgeW, hedgeH, hx0, hy0 + hedgeOffY, hz0, hx1, hy1 + hedgeOffY, hz1, lenScale * 0.94);
+    addSlopedBox(hedgeTopG, topW, topH, hx0, hy0 + topOffY, hz0, hx1, hy1 + topOffY, hz1, lenScale * 0.92);
+  };
+
   // ==================== S06: 红旗西街全段（中央绿篱+圆锥桧柏+白杆绿翼双臂灯） ====================
   const hqwSpec = HONGQI_WEST_CORRIDOR_SPEC;
   const hqwA = roadById.get(hqwSpec.wayA), hqwB = roadById.get(hqwSpec.wayB);
@@ -1383,16 +1400,10 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
           });
           const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
           for (let i = 0; i < nH; i++) {
-            const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-            const rx = -st.uz, rz = st.ux;
-            const sl = (L / nH) * 0.90;
             for (const s of [-1, 1]) {
-              const hx = st.x + rx * s * 15.2, hz = st.z + rz * s * 15.2;
-              if (hitJunction(hx, hz, hqwSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
-              const hy = sampleY(hx, hz) + 0.18;
-              addOrientedBox(curbG, 1.35, 0.30, sl, hx, hy + 0.06, hz, st.yaw);
-              addOrientedBox(hedgeG, 1.10, 0.62, sl * 0.94, hx, hy + 0.41, hz, st.yaw);
-              addOrientedBox(hedgeTopG, 1.04, 0.07, sl * 0.92, hx, hy + 0.74, hz, st.yaw);
+              addSlopedRoadsideHedge(seg, i, nH, L, 15.2, s, {
+                curbW: 1.35, curbH: 0.30, hedgeW: 1.10, hedgeH: 0.62, topW: 1.04, topH: 0.07, hedgeOffY: 0.41, topOffY: 0.74,
+              }, hqwSpec.junctionCuts, 0.94);
             }
           }
           addTreesAlongRun(seg, hqwTreePts, hqwSpec.junctionCuts, { step: 16, sideOff: 16.2, scMin: 1.50, scMax: 1.86 });
@@ -1417,34 +1428,33 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
         });
         // Narrow curbed side-separation strips (±12.4m) + blue-grey pedestrian rails (±14.6m) + roadside hedges (±15.8m)
         const hStep = 12.0, nH = Math.max(1, Math.floor(L / hStep));
+        const stepL = L / nH;
         for (let i = 0; i < nH; i++) {
-          const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-          const rx = -st.uz, rz = st.ux;
-          const sl = (L / nH) * 0.90;
+          const st0 = sampleRunAt(seg, i * stepL);
+          const st = sampleRunAt(seg, (i + 0.5) * stepL);
+          const st1 = sampleRunAt(seg, (i + 1) * stepL);
+          const rx0 = -st0.uz, rz0 = st0.ux, rx = -st.uz, rz = st.ux, rx1 = -st1.uz, rz1 = st1.ux;
+          const sl = stepL * 0.90;
           for (const s of [-1, 1]) {
-            const sx = st.x + rx * s * 12.4, sz = st.z + rz * s * 12.4;
-            if (!hitJunction(sx, sz, hdwSpec.junctionCuts, 8) && !hitsBldg(sx, sz)) {
-              const sy = sampleY(sx, sz) + 0.18;
-              addOrientedBox(curbG, 0.92, 0.28, sl * 1.02, sx, sy + 0.06, sz, st.yaw);
-              addOrientedBox(hedgeG, 0.78, 0.44, sl * 0.94, sx, sy + 0.34, sz, st.yaw);
-              addOrientedBox(hedgeTopG, 0.72, 0.06, sl * 0.92, sx, sy + 0.58, sz, st.yaw);
-            }
+            addSlopedRoadsideHedge(seg, i, nH, L, 12.4, s, {
+              curbW: 0.92, curbH: 0.28, hedgeW: 0.78, hedgeH: 0.44, topW: 0.72, topH: 0.06, hedgeOffY: 0.34, topOffY: 0.58,
+            }, hdwSpec.junctionCuts, 0.96);
             const rlx = st.x + rx * s * 14.6, rlz = st.z + rz * s * 14.6;
             if (!hitJunction(rlx, rlz, hdwSpec.junctionCuts, 8) && !hitsBldg(rlx, rlz)) {
-              const ry = sampleY(rlx, rlz) + 0.22;
-              addOrientedBox(hdwRailG, 0.06, 0.06, sl, rlx, ry + 0.92, rlz, st.yaw);
-              addOrientedBox(hdwRailG, 0.06, 0.06, sl, rlx, ry + 0.34, rlz, st.yaw);
+              const rlx0 = st0.x + rx0 * s * 14.6, rlz0 = st0.z + rz0 * s * 14.6;
+              const rlx1 = st1.x + rx1 * s * 14.6, rlz1 = st1.z + rz1 * s * 14.6;
+              const ry0 = sampleY(rlx0, rlz0) + 0.22;
+              const ry1 = sampleY(rlx1, rlz1) + 0.22;
+              addSlopedBox(hdwRailG, 0.06, 0.06, rlx0, ry0 + 0.92, rlz0, rlx1, ry1 + 0.92, rlz1, 0.96);
+              addSlopedBox(hdwRailG, 0.06, 0.06, rlx0, ry0 + 0.34, rlz0, rlx1, ry1 + 0.34, rlz1, 0.96);
               for (const fr of [-0.36, -0.12, 0.12, 0.36]) {
+                const ry = ry0 + (ry1 - ry0) * (0.5 + fr);
                 addOrientedBox(hdwRailG, 0.045, 0.62, 0.045, rlx + st.ux * sl * fr, ry + 0.63, rlz + st.uz * sl * fr, st.yaw);
               }
             }
-            const hx = st.x + rx * s * 15.8, hz = st.z + rz * s * 15.8;
-            if (!hitJunction(hx, hz, hdwSpec.junctionCuts, 8) && !hitsBldg(hx, hz)) {
-              const hy = sampleY(hx, hz) + 0.18;
-              addOrientedBox(curbG, 1.25, 0.28, sl, hx, hy + 0.06, hz, st.yaw);
-              addOrientedBox(hedgeG, 1.00, 0.56, sl * 0.94, hx, hy + 0.38, hz, st.yaw);
-              addOrientedBox(hedgeTopG, 0.94, 0.06, sl * 0.92, hx, hy + 0.68, hz, st.yaw);
-            }
+            addSlopedRoadsideHedge(seg, i, nH, L, 15.8, s, {
+              curbW: 1.25, curbH: 0.28, hedgeW: 1.00, hedgeH: 0.56, topW: 0.94, topH: 0.06, hedgeOffY: 0.38, topOffY: 0.68,
+            }, hdwSpec.junctionCuts, 0.94);
           }
         }
         // Slender silver-white T-shaped symmetric twin-arm lamps on side-separation strips
@@ -1609,16 +1619,10 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
         const treeOff = Math.max(14.2, avgGap * 0.5 + 9.6);
         const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
         for (let i = 0; i < nH; i++) {
-          const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-          const rx = -st.uz, rz = st.ux;
-          const sl = (L / nH) * 0.90;
           for (const s of [-1, 1]) {
-            const hx = st.x + rx * s * hedgeOff, hz = st.z + rz * s * hedgeOff;
-            if (hitJunction(hx, hz, hdgSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
-            const hy = sampleY(hx, hz) + 0.18;
-            addOrientedBox(curbG, 1.32, 0.30, sl, hx, hy + 0.06, hz, st.yaw);
-            addOrientedBox(hedgeG, 1.06, 0.58, sl * 0.94, hx, hy + 0.39, hz, st.yaw);
-            addOrientedBox(hedgeTopG, 1.00, 0.07, sl * 0.92, hx, hy + 0.70, hz, st.yaw);
+            addSlopedRoadsideHedge(seg, i, nH, L, hedgeOff, s, {
+              curbW: 1.32, curbH: 0.30, hedgeW: 1.06, hedgeH: 0.58, topW: 1.00, topH: 0.07, hedgeOffY: 0.39, topOffY: 0.70,
+            }, hdgSpec.junctionCuts, 0.94);
           }
         }
         addTreesAlongRun(seg, hdgTreePts, hdgSpec.junctionCuts, { step: 17, sideOff: treeOff, scMin: 1.48, scMax: 1.85 });
@@ -1648,15 +1652,10 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       }
       const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
       for (let i = 0; i < nH; i++) {
-        const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-        const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.90;
         for (const s of [-1, 1]) {
-          const hx = st.x + rx * s * 10.6, hz = st.z + rz * s * 10.6;
-          if (hitJunction(hx, hz, fhSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
-          const hy = sampleY(hx, hz) + 0.18;
-          addOrientedBox(curbG, 1.15, 0.28, sl, hx, hy + 0.06, hz, st.yaw);
-          addOrientedBox(hedgeG, 0.92, 0.56, sl * 0.94, hx, hy + 0.38, hz, st.yaw);
-          addOrientedBox(hedgeTopG, 0.86, 0.06, sl * 0.92, hx, hy + 0.68, hz, st.yaw);
+          addSlopedRoadsideHedge(seg, i, nH, L, 10.6, s, {
+            curbW: 1.15, curbH: 0.28, hedgeW: 0.92, hedgeH: 0.56, topW: 0.86, topH: 0.06,
+          }, fhSpec.junctionCuts, 0.94);
         }
       }
       addTreesAlongRun(seg, fhTreePts, fhSpec.junctionCuts, { step: 17, sideOff: 11.4, scMin: 1.44, scMax: 1.78 });
@@ -1685,15 +1684,10 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       }
       const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
       for (let i = 0; i < nH; i++) {
-        const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-        const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.90;
         for (const s of [-1, 1]) {
-          const hx = st.x + rx * s * 8.4, hz = st.z + rz * s * 8.4;
-          if (hitJunction(hx, hz, lcSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
-          const hy = sampleY(hx, hz) + 0.18;
-          addOrientedBox(curbG, 1.05, 0.26, sl, hx, hy + 0.06, hz, st.yaw);
-          addOrientedBox(hedgeG, 0.82, 0.52, sl * 0.94, hx, hy + 0.36, hz, st.yaw);
-          addOrientedBox(hedgeTopG, 0.78, 0.06, sl * 0.92, hx, hy + 0.64, hz, st.yaw);
+          addSlopedRoadsideHedge(seg, i, nH, L, 8.4, s, {
+            curbW: 1.05, curbH: 0.26, hedgeW: 0.82, hedgeH: 0.52, topW: 0.78, topH: 0.06, hedgeOffY: 0.36, topOffY: 0.64,
+          }, lcSpec.junctionCuts, 0.94);
         }
       }
       addTreesAlongRun(seg, lcTreePts, lcSpec.junctionCuts, { step: 17, sideOff: 9.2, scMin: 1.40, scMax: 1.74 });
@@ -1723,15 +1717,10 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       }
       const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
       for (let i = 0; i < nH; i++) {
-        const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-        const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.90;
         for (const s of [-1, 1]) {
-          const hx = st.x + rx * s * 10.6, hz = st.z + rz * s * 10.6;
-          if (hitJunction(hx, hz, ydwSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
-          const hy = sampleY(hx, hz) + 0.18;
-          addOrientedBox(curbG, 1.15, 0.28, sl, hx, hy + 0.06, hz, st.yaw);
-          addOrientedBox(hedgeG, 0.92, 0.56, sl * 0.94, hx, hy + 0.38, hz, st.yaw);
-          addOrientedBox(hedgeTopG, 0.86, 0.06, sl * 0.92, hx, hy + 0.68, hz, st.yaw);
+          addSlopedRoadsideHedge(seg, i, nH, L, 10.6, s, {
+            curbW: 1.15, curbH: 0.28, hedgeW: 0.92, hedgeH: 0.56, topW: 0.86, topH: 0.06,
+          }, ydwSpec.junctionCuts, 0.94);
         }
       }
       addTreesAlongRun(seg, ydwTreePts, ydwSpec.junctionCuts, { step: 16, sideOff: 11.4, scMin: 1.42, scMax: 1.76 });
@@ -1757,14 +1746,9 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       }
       const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
       for (let i = 0; i < nH; i++) {
-        const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-        const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.92;
-        const hx = st.x + rx * 8.8, hz = st.z + rz * 8.8;
-        if (hitJunction(hx, hz, gnwSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
-        const hy = sampleY(hx, hz) + 0.18;
-        addOrientedBox(curbG, 1.25, 0.30, sl, hx, hy + 0.06, hz, st.yaw);
-        addOrientedBox(hedgeG, 1.00, 0.60, sl * 0.94, hx, hy + 0.40, hz, st.yaw);
-        addOrientedBox(hedgeTopG, 0.94, 0.07, sl * 0.92, hx, hy + 0.72, hz, st.yaw);
+        addSlopedRoadsideHedge(seg, i, nH, L, 8.8, 1, {
+          curbW: 1.25, curbH: 0.30, hedgeW: 1.00, hedgeH: 0.60, topW: 0.94, topH: 0.07, hedgeOffY: 0.40, topOffY: 0.72,
+        }, gnwSpec.junctionCuts, 0.96);
       }
       addTreesAlongRun(seg, gnwTreePts, gnwSpec.junctionCuts, { step: 16, sideOff: 9.8, sides: [1], scMin: 1.48, scMax: 1.84 });
     }
