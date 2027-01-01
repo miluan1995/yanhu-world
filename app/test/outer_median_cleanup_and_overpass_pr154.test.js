@@ -41,7 +41,7 @@ test('PR #154: outer_corridors adds asphaltPatch cover, wide green_belt turf bed
   const ocSrc = read('app/src/modules/outer_corridors.js');
   assert.match(ocSrc, /asphaltPatch:\s*new THREE\.MeshStandardMaterial\(\{\s*color:\s*0x4a4b4e/);
   assert.match(ocSrc, /mats\.asphaltPatch\.userData\.wetKind = 'asphalt';/);
-  assert.match(ocSrc, /if \(innerGap > 2\.6\)/);
+  assert.match(ocSrc, /if \((innerGap|greenGap) > 2\.6\)/);
   assert.match(ocSrc, /new THREE\.BoxGeometry\(2\.2,\s*0\.32,\s*11\.8\)/);
   assert.match(ocSrc, /const landing = new THREE\.Mesh\(new THREE\.BoxGeometry\(2\.6,\s*0\.44,\s*3\.6\)/);
   assert.match(ocSrc, /const midPier = new THREE\.Mesh\(new THREE\.CylinderGeometry\(0\.24,\s*0\.28,\s*2\.8,\s*8\)/);
