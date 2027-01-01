@@ -1475,6 +1475,40 @@ export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_I_COMMUNITY_SPECS,
 ];
 
+const CORRIDOR_WAYFINDING_SIGNS_PR168 = {
+  E02_hedong_east_ext:    { id: 'e02_hedong_east_ext_sign',    title: '河东东街', sub: 'HEDONG EAST ST',     x: 8887.9,   z: -7764.1,  yaw: 2.452 },
+  C02_shundi_st:          { id: 'c02_shundi_st_sign',          title: '舜帝街',   sub: 'SHUNDI ST',          x: 3731.1,   z: -10592.7, yaw: 1.855 },
+  C03_anyi_east_rd:       { id: 'c03_anyi_east_rd_sign',       title: '安邑东路', sub: 'ANYI EAST RD',       x: 3795.0,   z: -7744.2,  yaw: 0.624 },
+  C05_anyi_west_rd:       { id: 'c05_anyi_west_rd_sign',       title: '安邑西路', sub: 'ANYI WEST RD',       x: 2937.3,   z: -6814.3,  yaw: -2.515 },
+  C07_yudu_east_ext:      { id: 'c07_yudu_east_ext_sign',      title: '禹都东街', sub: 'YUDU EAST ST',       x: 4537.3,   z: -5713.8,  yaw: -1.524 },
+  C09_yingbin_st:         { id: 'c09_yingbin_st_sign',         title: '迎宾街',   sub: 'YINGBIN ST',         x: -1227.8,  z: -8694.3,  yaw: 2.543 },
+  C10_weifeng_st:         { id: 'c10_weifeng_st_sign',         title: '魏风街',   sub: 'WEIFENG ST',         x: 3599.4,   z: -2951.5,  yaw: 2.079 },
+  D03_huancheng_north_rd: { id: 'd03_huancheng_north_rd_sign', title: '环城北路', sub: 'HUANCHENG NORTH RD', x: -5629.6,  z: -7537.8,  yaw: 1.918 },
+  D04_gongnong_west_st:   { id: 'd04_gongnong_west_st_sign',   title: '工农西街', sub: 'GONGNONG WEST ST',   x: -1506.1,  z: -1984.4,  yaw: 1.919 },
+  D05_subei_line:         { id: 'd05_subei_line_sign',         title: '苏北线',   sub: 'SUBEI LINE',         x: -11494.4, z: -8673.4,  yaw: -2.114 },
+  D07_houan_hwy:          { id: 'd07_houan_hwy_sign',          title: '侯安公路', sub: 'HOUAN HWY',          x: 8963.0,   z: -15501.6, yaw: 2.695 },
+  D08_fudan_ave:          { id: 'd08_fudan_ave_sign',          title: '复旦大街', sub: 'FUDAN AVE',          x: -5352.0,  z: -11734.0, yaw: -1.250 },
+  E06_yuntong_line:       { id: 'e06_yuntong_line_sign',       title: '运潼线',   sub: 'YUNTONG LINE',       x: -2371.8,  z: 2846.2,   yaw: 2.272 },
+  E07_houfeng_line:       { id: 'e07_houfeng_line_sign',       title: '侯风线',   sub: 'HOUFENG LINE',       x: 5613.4,   z: -10194.5, yaw: 2.800 },
+  F01_gongnong_east_st:   { id: 'f01_gongnong_east_st_sign',   title: '工农东街', sub: 'GONGNONG EAST ST',   x: 422.0,    z: -2671.3,  yaw: 1.913 },
+  F02_hanxin_rd:          { id: 'f02_hanxin_rd_sign',          title: '韩信路',   sub: 'HANXIN RD',          x: 4532.6,   z: -3423.6,  yaw: -2.645 },
+  F03_zhouxi_rd:          { id: 'f03_zhouxi_rd_sign',          title: '周西路',   sub: 'ZHOUXI RD',          x: 3700.9,   z: -2876.9,  yaw: -2.619 },
+  F07_yingtai_rd:         { id: 'f07_yingtai_rd_sign',         title: '迎太路',   sub: 'YINGTAI RD',         x: 2046.7,   z: -4733.3,  yaw: -2.282 },
+  G01_juntun_st:          { id: 'g01_juntun_st_sign',          title: '军屯街',   sub: 'JUNTUN ST',          x: 3006.1,   z: -8190.6,  yaw: 2.205 },
+  G02_baiyuan_east_st:    { id: 'g02_baiyuan_east_st_sign',    title: '柏园东街', sub: 'BAIYUAN EAST ST',    x: 6300.8,   z: -8185.4,  yaw: 2.124 },
+  G03_kangjie_south_rd:   { id: 'g03_kangjie_south_rd_sign',   title: '康杰南路', sub: 'KANGJIE SOUTH RD',   x: 5898.5,   z: -7069.9,  yaw: 0.555 },
+  G04_huochang_rd:        { id: 'g04_huochang_rd_sign',        title: '货场路',   sub: 'HUOCHANG RD',        x: -1980.3,  z: -1979.2,  yaw: -2.545 },
+  G07_yongle_st:          { id: 'g07_yongle_st_sign',          title: '永乐街',   sub: 'YONGLE ST',          x: 962.9,    z: -4211.2,  yaw: 1.953 },
+  G09_kudong_rd:          { id: 'g09_kudong_rd_sign',          title: '库东路',   sub: 'KUDONG RD',          x: 2523.9,   z: -6253.8,  yaw: -2.518 },
+  G11_mianbei_st:         { id: 'g11_mianbei_st_sign',         title: '棉北街',   sub: 'MIANBEI ST',         x: -605.0,   z: -3608.5,  yaw: 1.943 },
+  H03_binhu_east_ext:     { id: 'h03_binhu_east_ext_sign',     title: '滨湖大道', sub: 'BINHU AVE',          x: 5000.7,   z: -2035.2,  yaw: -1.133 },
+};
+for (const sp of ALL_OUTER_CORRIDOR_SPECS) {
+  if (!sp.streetNameSigns?.length && CORRIDOR_WAYFINDING_SIGNS_PR168[sp.id]) {
+    sp.streetNameSigns = [CORRIDOR_WAYFINDING_SIGNS_PR168[sp.id]];
+  }
+}
+
 export function computeCenterLampPoolParams(sep) {
   const wideCenter = sep >= 15;
   const cPoolH = wideCenter ? 12.8 : 11.2;
