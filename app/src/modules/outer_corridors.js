@@ -2435,6 +2435,9 @@ export function initOuterCorridors(scene, {
             }
           }
         } else if (mk === 'double_yellow' && (a.outerOffset >= 6.5 || (spec.forceCenterYellow && a.outerOffset >= 4.5))) {
+          if (spec.forceCenterYellow) {
+            addBox(gAsphaltPatch, 0.24, 0.022, segLen + 0.12, mx, y + 0.032, mz, yaw, slopePitch);
+          }
           for (const dOff of [-0.14, 0.14]) {
             addBox(gYellowLine, 0.14, 0.028, segLen + 0.08, mx + nx * dOff, y + 0.045, mz + nz * dOff, yaw, slopePitch);
           }

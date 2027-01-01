@@ -463,15 +463,16 @@ function streetKit(Q, v2mOf = () => null, mapFix = true) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;
 float vCityRut = 0.0; float vCityPaint = 0.0;
-float rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1.0 - smoothstep(hw - fw * 0.5, hw + fw * 0.5, abs(x - c)); }`)
+float rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1.0 - smoothstep(hw - fw * 0.5, hw + fw * 0.5, abs(x - c)); }
+float rdDash(float s, float onLen, float per){ float fw = clamp(fwidth(s), 0.01, per * 0.25); float a = mod(s, per); float d = smoothstep(0.0, fw, a) * (1.0 - smoothstep(onLen - fw, onLen, a)); return mix(d, onLen / per, smoothstep(per * 0.15, per * 0.45, fw)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { const float RDD = ${RDD.toFixed(1)}; float x = vRdU.x, s = vRdU.y, w = vRdA.x, lanes = mod(vRdA.y, 16.0), ow = step(15.5, vRdA.y), rk = vRdB.x, jd = vRdB.y;
+      { const float RDD = ${RDD.toFixed(1)}; float x = vRdU.x, s = vRdU.y, w = vRdA.x, rdCode = floor(vRdA.y + 0.5), lanes = mod(rdCode, 16.0), ow = step(15.5, rdCode), rk = floor(vRdB.x + 0.5), jd = vRdB.y;
         float vd = length(vViewPosition);   // city-5: lane lines / fine wear only within RDD m (sub-pixel beyond; the loop was paid on every far road pixel)
         float n = stN(vStW.xz * 0.35) * 0.6 + (vd < RDD ? stN(vStW.xz * 2.1) : 0.5) * 0.4; diffuseColor.rgb *= (0.82 + 0.36 * n) * 0.6;   // c3 citystreet: asphalt read light grey → ×0.6 【估】
         if (vd < RDD) {
         float on = (rk < 8.5 ? 1.0 : 0.0) * smoothstep(0.0, 1.5, jd) * (1.0 - smoothstep(RDD * 0.7, RDD, vd));
         float fZ = (1.0 - smoothstep(140.0, 220.0, vd));
-        float per = ow > 0.5 ? max(lanes, 1.0) : max(floor(lanes * 0.5), 1.0);
+        float per = ow > 0.5 ? max(lanes, 1.0) : max(floor(lanes * 0.5 + 0.01), 1.0);
         float lw = (ow > 0.5 ? w : w * 0.5) / per;
         // Wheel-path polish + subtle transverse crack seal every 18 m
         float lanePos = fract((ow > 0.5 ? x : (x < w * 0.5 ? x : x - w * 0.5)) / max(lw, 1.0)) * lw - lw * 0.5;
@@ -486,13 +487,13 @@ float rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1
           diffuseColor.rgb *= 1.0 - 0.22 * seal;
         }
         float isGuide = step(7.2, jd) * step(jd, 28.0) * step(rk, 7.4);
-        float dash = max(step(fract(s / 15.0), 0.4), isGuide);
+        float dash = max(rdDash(s, 6.0, 15.0), isGuide);
         float white = 0.0, yel = 0.0;
-        if (rk < 7.5 && w > 6.0) white = max(rdL(x, 0.45, 0.08), rdL(x, w - 0.45, 0.08));
-        if (ow < 0.5 && lanes >= 2.0) { if (rk < 5.5) yel = max(rdL(x, w * 0.5 - 0.15, 0.075), rdL(x, w * 0.5 + 0.15, 0.075)); else white = max(white, rdL(x, w * 0.5, 0.075) * max(step(fract(s / 6.0), 0.33), isGuide)); }
-        for (int k = 1; k < 4; k++) { if (float(k) >= per) break; float c = float(k) * lw; white = max(white, rdL(x, c, 0.075) * dash); if (ow < 0.5) white = max(white, rdL(x, w - c, 0.075) * dash); }
+        if (rk < 7.5 && w > 6.05) white = max(rdL(x, 0.45, 0.08), rdL(x, w - 0.45, 0.08));
+        if (ow < 0.5 && lanes >= 1.5) { if (rk < 5.5) yel = max(rdL(x, w * 0.5 - 0.15, 0.075), rdL(x, w * 0.5 + 0.15, 0.075)); else white = max(white, rdL(x, w * 0.5, 0.075) * max(rdDash(s, 2.0, 6.0), isGuide)); }
+        for (int k = 1; k < 4; k++) { if (float(k) >= per - 0.5) break; float c = float(k) * lw; white = max(white, rdL(x, c, 0.075) * dash); if (ow < 0.5) white = max(white, rdL(x, w - c, 0.075) * dash); }
         // Intersection crosswalk (jd 1.8..5.8 m) + stop line (jd 6.8..7.2 m)
-        if (rk < 7.5 && w >= 7.0 && fZ > 0.01) {
+        if (rk < 7.5 && w >= 6.95 && fZ > 0.01) {
           float inCw = step(1.8, jd) * step(jd, 5.8) * step(0.5, x) * step(x, w - 0.5);
           float fwX = max(fwidth(x), 0.015);
           float barP = abs(fract((x + 50.0) / 1.05) - 0.5) * 1.05;
