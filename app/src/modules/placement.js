@@ -86,6 +86,47 @@ function lookupPoly(list, x, z) {
   return null;
 }
 
+// Extract geometric crossings of different named arterial roads (trunk/primary/secondary) that
+// pass straight through each other without splitting into >= 3 ways (missed by deg >= 3 heuristic),
+// while strictly sparing street_noon & temple_noon Render Gate corridors.
+export function extractArterialCrossings(roads = []) {
+  const out = [];
+  if (!Array.isArray(roads) || !roads.length) return out;
+  const art = roads.filter(
+    (r) => r && (r.c === 'trunk' || r.c === 'primary' || r.c === 'secondary') && Array.isArray(r.p) && r.p.length >= 2,
+  );
+  for (let i = 0; i < art.length; i++) {
+    const A = art[i];
+    for (let j = i + 1; j < art.length; j++) {
+      const B = art[j];
+      if (A.n && B.n && A.n === B.n) continue;
+      for (let ia = 0; ia + 1 < A.p.length; ia++) {
+        const [ax, az] = A.p[ia], [bx, bz] = A.p[ia + 1];
+        const rx = bx - ax, rz = bz - az;
+        const la = Math.hypot(rx, rz);
+        if (la < 1e-4) continue;
+        for (let ib = 0; ib + 1 < B.p.length; ib++) {
+          const [cx, cz] = B.p[ib], [dx, dz] = B.p[ib + 1];
+          const sx = dx - cx, sz = dz - cz;
+          const den = rx * sz - rz * sx;
+          if (Math.abs(den) < 1e-9) continue;
+          const qx = cx - ax, qz = cz - az;
+          const t = (qx * sz - qz * sx) / den;
+          const u = (qx * rz - qz * rx) / den;
+          if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+          const lb = Math.hypot(sx, sz) || 1;
+          if (Math.abs(den) / (la * lb) < 0.45) continue;
+          const jx = ax + t * rx, jz = az + t * rz;
+          if (jx >= 480 && jx <= 1160 && jz >= -870 && jz <= -460) continue; // street_noon protection
+          if (jx >= 350 && jx <= 650 && jz >= 850 && jz <= 1200) continue;   // temple_noon protection
+          if (!out.some((q) => Math.hypot(q[0] - jx, q[1] - jz) < 6)) out.push([jx, jz]);
+        }
+      }
+    }
+  }
+  return out;
+}
+
 export function createPlacement({
   roads = [],
   colGrid = null,
@@ -120,6 +161,7 @@ export function createPlacement({
         addJunction(ix * 3, iz * 3);
       }
     }
+    for (const [jx, jz] of extractArterialCrossings(roads)) addJunction(jx, jz);
   }
   if (Array.isArray(atlas?.nodes)) {
     for (const pt of atlas.nodes) addJunction(pt[0], pt[1]);
