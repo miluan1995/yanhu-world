@@ -113,7 +113,7 @@ export const AREA_A_CORRIDOR_SPECS = [
     id: 'E05_puan_st',
     roadName: '辅安街',
     displayName: '铺安街',
-    bounds: { x0: 2240, x1: 8220, z0: -8100, z1: -2860 },
+    bounds: { x0: 1600, x1: 8220, z0: -8100, z1: -2510 },
     medianKind: 'wanda_green_belt',
     sideBeltWidth: 2.4,
     lampPos: 'side',
@@ -121,6 +121,7 @@ export const AREA_A_CORRIDOR_SPECS = [
     treePalette: 'broadleaf_cypress_plum',
     bikeLane: 'junction_red',
     junctionCuts: [
+      [1632, -2533, 40],
       [2262, -2890, 36],
       [2820, -3217, 42],
       [3980, -3860, 34],
@@ -1100,6 +1101,101 @@ export const AREA_H_SEAM_EXT_SPECS = [
   },
 ];
 
+export const AREA_H_FINAL_SPECS = [
+  {
+    id: 'H04_gongnong_st',
+    roadName: '工农街',
+    displayName: '工农街',
+    bounds: { x0: -1032, x1: -253, z0: -2475, z1: -2142 },
+    medianKind: 'green_belt',
+    sideBeltWidth: 2.4,
+    bikeLane: 'none',
+    lampPos: 'center',
+    lampStyle: 'silver_y',
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [-997, -2187, 42],
+      [-628, -2318, 44],
+      [-293, -2440, 40],
+    ],
+    viaductCuts: [
+      [-355, -2409, -875, -2224, 18],
+    ],
+  },
+  {
+    id: 'H05_laoyunlin_rd',
+    roadName: '老运临路',
+    displayName: '老运临路',
+    bounds: { x0: -2126, x1: -956, z0: -3653, z1: -2142 },
+    medianKind: 'double_yellow',
+    forceCenterYellow: true,
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'plane_whitewash',
+    junctionCuts: [
+      [-997, -2187, 44],
+      [-1318, -2807, 36],
+      [-2090, -3617, 44],
+    ],
+  },
+  {
+    id: 'H06_buqing_rd',
+    roadName: '步青路',
+    displayName: '步青路',
+    bounds: { x0: 2509, x1: 3155, z0: -3091, z1: -1711 },
+    medianKind: 'none',
+    sideBeltWidth: 0,
+    fudanBollards: true,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'silver_single_led',
+    treePalette: 'broadleaf_dense',
+    junctionCuts: [
+      [3120, -1747, 42],
+      [2973, -2076, 40],
+      [2789, -2488, 38],
+      [2547, -3048, 40],
+    ],
+  },
+  {
+    id: 'H07_gangcai_mid_rd',
+    roadName: '钢材中路',
+    displayName: '钢材中路',
+    bounds: { x0: 5289, x1: 5711, z0: -8415, z1: -7773 },
+    medianKind: 'none',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'charcoal_single_led',
+    treePalette: 'none',
+    junctionCuts: [
+      [5676, -7808, 40],
+      [5325, -8379, 40],
+    ],
+  },
+  {
+    id: 'H08_xingyuan_st',
+    roadName: '兴源街',
+    displayName: '兴源街',
+    bounds: { x0: -1353, x1: -833, z0: -3018, z1: -2772 },
+    medianKind: 'none',
+    sideBeltWidth: 0,
+    oneSlabBollards: false,
+    bikeLane: 'none',
+    lampPos: 'side',
+    lampStyle: 'white_single_led',
+    treePalette: 'none',
+    junctionCuts: [
+      [-881, -2978, 40],
+      [-1318, -2807, 36],
+    ],
+  },
+];
+
 export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_A_CORRIDOR_SPECS,
   ...AREA_B_BATCH1_SPECS,
@@ -1116,6 +1212,7 @@ export const ALL_OUTER_CORRIDOR_SPECS = [
   ...AREA_G_BATCH2_SPECS,
   ...AREA_G_FINAL_SPECS,
   ...AREA_H_SEAM_EXT_SPECS,
+  ...AREA_H_FINAL_SPECS,
 ];
 
 export function computeCenterLampPoolParams(sep) {
@@ -1917,8 +2014,8 @@ export function initOuterCorridors(scene, {
             const gz = mz + (a.gapDz || 0);
             if (greenGap > 2.6) {
               const curbW = Math.min(greenGap + 0.45, 12.6);
-              addBox(gCurb, curbW, 0.14, hSeg + 0.35, gx, y + 0.07, gz, yaw, slopePitch);
-              addBox(gHedge, Math.max(1.2, curbW - 0.36), 0.16, hSeg + 0.32, gx, y + 0.14, gz, yaw, slopePitch);
+              addBox(gCurb, curbW, 0.18, hSeg + 0.35, gx, y + 0.09, gz, yaw, slopePitch);
+              addBox(gHedge, Math.max(1.2, curbW - 0.36), 0.18, hSeg + 0.32, gx, y + 0.19, gz, yaw, slopePitch);
               const mw = Math.min(2.8, Math.max(1.8, greenGap * 0.38));
               addBox(gHedge, mw, 0.56, hSeg + 0.30, gx, y + 0.48, gz, yaw, slopePitch);
             } else {
