@@ -225,6 +225,9 @@ export function createClusteredTreeGroup(pts, {
   chunkSize = 600,
 } = {}) {
   if (!pts?.length) return null;
+  const fo = globalThis.__yhOuterRoadTreeClear;
+  if (fo) pts = pts.filter((pt) => !fo(pt[0], pt[2]));
+  if (!pts.length) return null;
   const { trunkGeo, crownGeo, trunkMat, crownMat } = getClusterTreeAssets();
   const grp = new THREE.Group();
   grp.name = name;
