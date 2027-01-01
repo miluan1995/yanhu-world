@@ -45,6 +45,33 @@ export function isFlatCanalCulvertViaduct(item) {
   return false;
 }
 
+export const OUTER_FLAT_CULVERT_ICS = new Set(['WB06', 'WB14', 'WB15']);
+
+const OUTER_FLAT_CULVERT_ZONES = [
+  [605, -9030, 760, -8920],   // WB06 安邑西路
+  [4795, -5795, 4945, -5705], // WB14 禹都东街 × 苏北线
+  [3595, -5225, 3695, -5115], // WB15 禹都东街东段
+];
+
+// Skip outer artificially elevated 2.6 m flat canal culverts with T-bone crossing concrete walls
+// (WB06 安邑西路, WB14 禹都东街×苏北线, WB15 禹都东街) where ground-level roads already cross cleanly.
+export function isOuterFlatCulvertViaduct(item) {
+  if (!item) return false;
+  if (item.ic && OUTER_FLAT_CULVERT_ICS.has(item.ic)) return true;
+  if ((item.kind === 'approach' || item.kind === 'foot') && Array.isArray(item.bb) && item.bb.length === 4) {
+    const [x0, z0, x1, z1] = item.bb;
+    const zmax = Number.isFinite(item.zmax)
+      ? item.zmax
+      : (Array.isArray(item.pts) ? Math.max(...item.pts.map((p) => p[2] || 0)) : 99);
+    if (zmax <= 2.65) {
+      for (const [zx0, zz0, zx1, zz1] of OUTER_FLAT_CULVERT_ZONES) {
+        if (x0 >= zx0 && x1 <= zx1 && z0 >= zz0 && z1 <= zz1) return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function computeClearanceSignLayout(my, isFoot) {
   if (isFoot) {
     return { plaqueY: my - 0.35, plaqueW: 3.4, plaqueH: 0.70 };
@@ -494,6 +521,9 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
   const spans = data.spans.filter((sp) => !isFlatCanalCulvertViaduct(sp));
   const piers = (data.piers || []).filter((p) => !isFlatCanalCulvertViaduct(p));
   const abutments = (data.abutments || []).filter((a) => !isFlatCanalCulvertViaduct(a));
+  spans.splice(0, spans.length, ...spans.filter((sp) => !isOuterFlatCulvertViaduct(sp)));
+  piers.splice(0, piers.length, ...piers.filter((p) => !isOuterFlatCulvertViaduct(p)));
+  abutments.splice(0, abutments.length, ...abutments.filter((a) => !isOuterFlatCulvertViaduct(a)));
 
   // Build spatial hash of spans for fast O(1) sampleDeck height physics
   const spanHash = new Map();
