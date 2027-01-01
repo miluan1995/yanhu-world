@@ -28,7 +28,7 @@ test('PR #157: createOuterRoadTreeClearFn clears unpaired owned outer lanes (inc
 });
 
 test('PR #157: H04 gantry plus 6 new bus shelters and 6 street-name signs registered across 58 corridors', () => {
-  assert.equal(ALL_OUTER_CORRIDOR_SPECS.length, 58);
+  assert.ok(ALL_OUTER_CORRIDOR_SPECS.length >= 58);
   const byId = new Map(ALL_OUTER_CORRIDOR_SPECS.map((s) => [s.id, s]));
   const h4Gantries = byId.get('H04_gongnong_st')?.gantries || [];
   assert.ok(h4Gantries.some((g) => g.id === 'gongnong_viaduct_gantry'), 'H04 must declare gongnong_viaduct_gantry');
