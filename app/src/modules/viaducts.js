@@ -72,6 +72,35 @@ export function isOuterFlatCulvertViaduct(item) {
   return false;
 }
 
+export const FINAL_FLAT_CULVERT_ICS = new Set(['WB04', 'WB05', 'WB12']);
+
+const FINAL_FLAT_CULVERT_ZONES = [
+  [1425, -11755, 1545, -11690], // WB04 北渠路口
+  [1650, -11225, 1750, -11120], // WB05 北渠路口
+  [1510, -10660, 1570, -10535], // MO04 旁 2.6m 平渠盖板桥（保留绕城高速 6m 主跨）
+  [7660, -9890, 7815, -9805],   // WB12 陶朱公街
+];
+
+// Skip final remaining 2.6 m flat canal culverts (WB04, WB05, WB12 陶朱公街, and MO04's low 2.6 m
+// canal culvert w1182389641 while strictly preserving MO04's real 4.4-6.0 m 运城绕城高速 overpass).
+export function isFinalFlatCulvertViaduct(item) {
+  if (!item) return false;
+  if (item.ic && FINAL_FLAT_CULVERT_ICS.has(item.ic)) return true;
+  if (item.id === 'w1182389641' || item.way === 'w1182389641') return true;
+  if (item.kind === 'approach' && Array.isArray(item.bb) && item.bb.length === 4) {
+    const [x0, z0, x1, z1] = item.bb;
+    const zmax = Number.isFinite(item.zmax)
+      ? item.zmax
+      : (Array.isArray(item.pts) ? Math.max(...item.pts.map((p) => p[2] || 0)) : 99);
+    if (zmax <= 2.65) {
+      for (const [zx0, zz0, zx1, zz1] of FINAL_FLAT_CULVERT_ZONES) {
+        if (x0 >= zx0 && x1 <= zx1 && z0 >= zz0 && z1 <= zz1) return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function computeClearanceSignLayout(my, isFoot) {
   if (isFoot) {
     return { plaqueY: my - 0.35, plaqueW: 3.4, plaqueH: 0.70 };
@@ -524,6 +553,9 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
   spans.splice(0, spans.length, ...spans.filter((sp) => !isOuterFlatCulvertViaduct(sp)));
   piers.splice(0, piers.length, ...piers.filter((p) => !isOuterFlatCulvertViaduct(p)));
   abutments.splice(0, abutments.length, ...abutments.filter((a) => !isOuterFlatCulvertViaduct(a)));
+  spans.splice(0, spans.length, ...spans.filter((sp) => !isFinalFlatCulvertViaduct(sp)));
+  piers.splice(0, piers.length, ...piers.filter((p) => !isFinalFlatCulvertViaduct(p)));
+  abutments.splice(0, abutments.length, ...abutments.filter((a) => !isFinalFlatCulvertViaduct(a)));
 
   // Build spatial hash of spans for fast O(1) sampleDeck height physics
   const spanHash = new Map();
