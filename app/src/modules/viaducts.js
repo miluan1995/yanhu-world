@@ -27,6 +27,24 @@ export const BRIDGE_LABELS = {
 
 const ANTI_THROW_ICS = new Set(['IC04', 'IC05', 'IC06', 'IC07', 'IC08', 'IC11']);
 
+export const FLAT_CANAL_CULVERT_ICS = new Set(['WB07', 'WB08', 'WB09']);
+
+// Skip artificially elevated 2.6 m flat canal culvert bridges (WB07 槐东路 / WB08 / WB09 中银南路)
+// and their colliding approach ramps along 禹都东街 (Yaoxian Canal), where ground-level roads already
+// span the flat intersections cleanly without concrete F-barrier walls blocking traffic.
+export function isFlatCanalCulvertViaduct(item) {
+  if (!item) return false;
+  if (item.ic && FLAT_CANAL_CULVERT_ICS.has(item.ic)) return true;
+  if (item.kind === 'approach' && Array.isArray(item.bb) && item.bb.length === 4) {
+    const [x0, z0, x1, z1] = item.bb;
+    const zmax = Number.isFinite(item.zmax)
+      ? item.zmax
+      : (Array.isArray(item.pts) ? Math.max(...item.pts.map((p) => p[2] || 0)) : 99);
+    if (zmax <= 2.65 && x0 >= 1050 && x1 <= 1610 && z0 >= -2785 && z1 <= -2160) return true;
+  }
+  return false;
+}
+
 export function computeClearanceSignLayout(my, isFoot) {
   if (isFoot) {
     return { plaqueY: my - 0.35, plaqueW: 3.4, plaqueH: 0.70 };
@@ -473,9 +491,9 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     return Number.isFinite(gy) ? gy : 0;
   };
 
-  const spans = data.spans;
-  const piers = data.piers || [];
-  const abutments = data.abutments || [];
+  const spans = data.spans.filter((sp) => !isFlatCanalCulvertViaduct(sp));
+  const piers = (data.piers || []).filter((p) => !isFlatCanalCulvertViaduct(p));
+  const abutments = (data.abutments || []).filter((a) => !isFlatCanalCulvertViaduct(a));
 
   // Build spatial hash of spans for fast O(1) sampleDeck height physics
   const spanHash = new Map();
