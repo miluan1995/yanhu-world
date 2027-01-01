@@ -9,8 +9,8 @@ import { isOuterCorridorOwned } from './outer_corridors.js';
 const CELL = 500;
 const ROAD_CELL = 64;
 const ACTIVE_R = 2;      // 相机周围 ±2 格（约 1 km）
-const EVICT_DIST = 1600; // 超出 1.6 km 淘汰 LRU 缓存
-const MAX_CACHED = 14;
+const EVICT_DIST = 1450; // 超出 1.45 km 淘汰 LRU 缓存
+const MAX_CACHED = 12;
 const BUILDS_PER_TICK = 2;
 
 function segDist2(x, z, ax, az, bx, bz) {
@@ -254,8 +254,9 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
   let clockTick = 0;
 
   const updateGlobalStats = () => {
-    let lamps = 0, railBays = 0, bollards = 0, signals = 0, guideSigns = 0;
+    let lamps = 0, railBays = 0, bollards = 0, signals = 0, guideSigns = 0, visibleCells = 0;
     for (const e of built.values()) {
+      if (e.grp.visible) visibleCells++;
       lamps += e.lamps;
       railBays += e.railBays;
       bollards += e.bollards;
@@ -263,6 +264,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
       guideSigns += e.guideSigns || 0;
     }
     stats.cells = built.size;
+    stats.visibleCells = visibleCells;
     stats.lamps = lamps;
     stats.railBays = railBays;
     stats.bollards = bollards;
@@ -493,6 +495,7 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
         const key = gx + ',' + gz;
         if (!cellRoads.has(key)) continue;
         const dist2 = dx * dx + dz * dz;
+        if (dist2 > 5) continue;
         wanted.push([dist2, gx, gz, key]);
       }
     }
@@ -519,10 +522,11 @@ export function init(scene, { atlas, camera, lighting, placement, worldExtent, b
     }
 
     evictFarIfNeeded(cx, cz);
+    for (const e of built.values()) e.grp.visible = Math.hypot(e.cx - cx, e.cz - cz) <= 1050;
 
     const sunDir = lighting?.su?.sunPosition?.value;
     if (sunDir) {
-      for (const e of built.values()) e.lampKit.night(sunDir);
+      for (const e of built.values()) if (e.grp.visible) e.lampKit.night(sunDir);
     }
     updateGlobalStats();
   };
