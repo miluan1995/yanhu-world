@@ -232,7 +232,7 @@ function makeMaterials() {
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.08 });
+    const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xd8ecff, emissiveIntensity: 0.06, roughness: 0.55, metalness: 0.08 });
     plaqueCache.set(key, mat);
     return mat;
   };
@@ -274,6 +274,7 @@ function makeMaterials() {
     net: new THREE.MeshStandardMaterial({ map: texNet, transparent: true, opacity: 0.86, depthWrite: false, side: THREE.DoubleSide, roughness: 0.32, metalness: 0.22 }),
     clearance: new THREE.MeshStandardMaterial({ map: texClr, emissiveMap: texClr, emissive: 0xffe6a6, emissiveIntensity: 0.08, roughness: 0.50, metalness: 0.08 }),
     getBridgePlaqueMat,
+    plaqueMats: plaqueCache,
     lampPole: new THREE.MeshStandardMaterial({ color: 0x454b54, roughness: 0.55, metalness: 0.6 }),
     lampBulb: new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffd792, emissiveIntensity: 0.35, roughness: 0.35 }),
   };
@@ -994,6 +995,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     const nVal = Number.isFinite(night) ? night : (typeof window !== 'undefined' ? (window.__yhNight || 0) : 0);
     mats.lampBulb.emissiveIntensity = 0.25 + nVal * 2.2;
     mats.clearance.emissiveIntensity = 0.08 + nVal * 0.45;
+    for (const pm of mats.plaqueMats.values()) pm.emissiveIntensity = 0.06 + nVal * 0.34;
     const p = cam ? cam.getWorldPosition(_camPos) : _camPos.set(0, 0, 0);
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const checkSig = Math.hypot(p.x - _lastCamPos.x, p.z - _lastCamPos.z) > 15 || (now - lastSigCheckAt) > 500;

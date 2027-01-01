@@ -100,8 +100,9 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
   for (let q = 0; q < R.length; q++) {
     const R1 = R[q], r = R1.r, hw = R1.hw, fast = (ST3_SPEED[r.c] ?? 40) >= 60, lw = fast ? 0.15 : 0.10, dl = fast ? 6 : 2, dg = fast ? 9 : 4;
     const isBinhuWestCrest = r.id === 'way/483338291';
-    clampCenter = isBinhuWestCrest;
-    lift = 0.04 + r.w / 1000 + 0.014 + (isBinhuWestCrest ? 0.148 : 0);
+    const isYuduWestCrest = r.id === 'way/804016833';
+    clampCenter = isBinhuWestCrest || isYuduWestCrest;
+    lift = 0.04 + r.w / 1000 + 0.014 + (isBinhuWestCrest ? 0.148 : (isYuduWestCrest ? 0.042 : 0));
     if (stub[q]) { stat.stubs = (stat.stubs || 0) + 1; continue; }
     const OCC = R.filter((Y, k) => k !== q && !(cont(R1, Y) && !stub[k]));   // surfaces a crossing band may not lie on (continuations of the same road excluded, flare stubs kept)
     const occ = (s, l0, l1) => { const [x, z, tx, tz] = at(R1.p, R1.c, s); for (let l = l0; l <= l1 + 1e-6; l += Math.max(0.5, (l1 - l0) / 8)) { const px = x - tz * l, pz = z + tx * l; if (OCC.some(Y => inside(Y, px, pz, 0.3, Y.stub ? 0 : tx, Y.stub ? 0 : tz))) return true; } return false; };
