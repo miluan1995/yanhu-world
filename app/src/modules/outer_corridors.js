@@ -1415,6 +1415,7 @@ export const AREA_I_COMMUNITY_SPECS = [
     medianKind: 'none',
     sideBeltWidth: 0,
     sideTreeClear: 1.4,
+    sidePlanters: true,
     oneSlabBollards: false,
     bikeLane: 'none',
     lampPos: 'side',
@@ -1437,6 +1438,7 @@ export const AREA_I_COMMUNITY_SPECS = [
     medianKind: 'none',
     sideBeltWidth: 0,
     sideTreeClear: 1.4,
+    sidePlanters: true,
     oneSlabBollards: false,
     bikeLane: 'none',
     lampPos: 'side',
@@ -2399,7 +2401,7 @@ export function initOuterCorridors(scene, {
           }
         } else if (mk === 'double_yellow' && (a.outerOffset >= 6.5 || (spec.forceCenterYellow && a.outerOffset >= 4.5))) {
           for (const dOff of [-0.14, 0.14]) {
-            addBox(gYellowLine, 0.14, 0.03, segLen + 0.35, mx + nx * dOff, y + 0.035, mz + nz * dOff, yaw, slopePitch);
+            addBox(gYellowLine, 0.14, 0.028, segLen + 0.08, mx + nx * dOff, y + 0.045, mz + nz * dOff, yaw, slopePitch);
           }
         }
 
@@ -2499,6 +2501,18 @@ export function initOuterCorridors(scene, {
             const bz = mz + nz * sd * (a.outerOffset + 0.55);
             if (!hitsBuilding(bx, bz, y, 0.5) && !inCrossRoad(bx, bz, spec.roadName, 2.0, a.tx, a.tz)) {
               addCyl(i % 6 === 0 ? gOrangePost : gWhiteRail, 0.08, 0.09, 0.78, 6, bx, y + 0.39, bz);
+            }
+          } else if (spec.sidePlanters && i % 2 === 0) {
+            const px = mx + nx * sd * (a.outerOffset + 1.45);
+            const pz = mz + nz * sd * (a.outerOffset + 1.45);
+            const pyPl = sampleOuterY(px, pz) ?? y;
+            if (!hitsBuilding(px, pz, pyPl, 0.75) && !inCrossRoad(px, pz, spec.roadName, 2.4, a.tx, a.tz)) {
+              addBox(gCurb, 0.72, 0.46, 1.85, px, pyPl + 0.23, pz, yaw, slopePitch);
+              addBox(gHedge, 0.56, 0.34, 1.65, px, pyPl + 0.54, pz, yaw, slopePitch);
+              const flowerArr = (i % 4 === 0) ? gPinkFlower : gRedShrub;
+              for (const fOff of [-0.46, 0.46]) {
+                addSphere(flowerArr, 0.22, 1.15, 0.72, 1.15, px + a.tx * fOff, pyPl + 0.74, pz + a.tz * fOff);
+              }
             }
           }
 
