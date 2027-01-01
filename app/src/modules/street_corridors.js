@@ -18,6 +18,48 @@ import { createClusteredTreeGroup } from './vegetation.js';
 import { pointInPoly2D } from '../core/v10_hull.js';
 import { addLampPool } from './lightpool.js';
 
+export const N0_CORE_STREET_SIGNS = [
+  { id: 'n0_renmin_s_sign',   title: '人民南路', sub: 'RENMIN SOUTH RD',   x: 758.9,  z: -1349.5, yaw: -2.747 },
+  { id: 'n0_jiefang_sign',    title: '解放路',   sub: 'JIEFANG RD',        x: -132.3, z: -1187.2, yaw: -2.752 },
+  { id: 'n0_hedong_e_sign',   title: '河东东街', sub: 'HEDONG EAST ST',    x: 1076.9, z: -1318.2, yaw: 1.931 },
+  { id: 'n0_hongqi_e_sign',   title: '红旗东街', sub: 'HONGQI EAST ST',    x: 1824.1, z: -1070.4, yaw: 1.975 },
+  { id: 'n0_yudu_e_sign',     title: '禹都东街', sub: 'YUDU EAST ST',      x: 983.6,  z: -2061.9, yaw: 2.373 },
+  { id: 'n0_hongqi_w_sign',   title: '红旗西街', sub: 'HONGQI WEST ST',    x: -422.9, z: -166.9,  yaw: -1.169 },
+  { id: 'n0_hedong_w_sign',   title: '河东西街', sub: 'HEDONG WEST ST',    x: -453.4, z: -745.0,  yaw: 1.794 },
+  { id: 'n0_binhu_sign',      title: '滨湖大道', sub: 'BINHU AVE',         x: 1605.5, z: 459.7,   yaw: -0.864 },
+  { id: 'n0_huaidong_sign',   title: '槐东路',   sub: 'HUAIDONG RD',       x: 2084.8, z: -1467.8, yaw: 0.407 },
+  { id: 'n0_zhongyin_s_sign', title: '中银南路', sub: 'ZHONGYIN SOUTH RD', x: 1493.6, z: -1194.4, yaw: 0.383 },
+  { id: 'n0_fenghuang_sign',  title: '凤凰路',   sub: 'FENGHUANG RD',      x: -270.9, z: -764.3,  yaw: 0.658 },
+  { id: 'n0_lucun_sign',      title: '潞村街',   sub: 'LUCUN ST',          x: 96.9,   z: -1523.0, yaw: -1.317 },
+  { id: 'n0_yudu_w_sign',     title: '禹都西街', sub: 'YUDU WEST ST',      x: -198.2, z: -907.9,  yaw: -0.749 },
+  { id: 'n0_gongnong_w_sign', title: '工农西街', sub: 'GONGNONG WEST ST',  x: -613.7, z: -2296.1, yaw: 1.896 },
+];
+
+function makeN0StreetSignTex(title, sub) {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = 384;
+  cv.height = 128;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#154b8a';
+  ctx.fillRect(0, 0, 384, 128);
+  ctx.strokeStyle = '#e8eff7';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 372, 116);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 48px "Microsoft YaHei", sans-serif';
+  ctx.fillText(title, 192, 52);
+  ctx.font = 'bold 24px "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = '#dce8f6';
+  ctx.fillText(sub, 192, 96);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 export const RENMIN_CORRIDOR_SPEC = {
   id: 'S01_renmin_south_rd',
   name: '人民南路',
@@ -2098,6 +2140,31 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     if (tGrp15) root.add(tGrp15);
   }
 
+  const n0SignFrameMat = new THREE.MeshStandardMaterial({ color: 0x4b3324, roughness: 0.55, metalness: 0.3 });
+  const n0SignPoleGeo = new THREE.CylinderGeometry(0.06, 0.08, 3.0, 8);
+  const n0SignBoardGeo = new THREE.BoxGeometry(1.5, 0.5, 0.10);
+  const n0SignMats = [];
+  for (const sn of N0_CORE_STREET_SIGNS) {
+    const sy = heightAt(sn.x, sn.z);
+    if (!Number.isFinite(sy)) continue;
+    const sg = new THREE.Group();
+    sg.name = sn.id;
+    sg.position.set(sn.x, sy, sn.z);
+    sg.rotation.y = sn.yaw;
+    const pole = new THREE.Mesh(n0SignPoleGeo, n0SignFrameMat);
+    pole.position.y = 1.5;
+    sg.add(pole);
+    const tex = makeN0StreetSignTex(sn.title, sn.sub);
+    if (tex) {
+      const sm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xdceeff, emissiveIntensity: 0.06, roughness: 0.35 });
+      n0SignMats.push(sm);
+      const board = new THREE.Mesh(n0SignBoardGeo, [n0SignFrameMat, n0SignFrameMat, n0SignFrameMat, n0SignFrameMat, sm, sm]);
+      board.position.set(0.65, 2.8, 0);
+      sg.add(board);
+    }
+    root.add(sg);
+  }
+
   scene.add(root);
   lighting?.register?.(root);
 
@@ -2113,6 +2180,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     bhLanternMat.emissiveIntensity = 0.35 + 2.35 * n;
     hdLanternMat.emissiveIntensity = 0.30 + 1.95 * n;
     ovArchMat.emissiveIntensity = 0.55 * n;
+    for (const sm of n0SignMats) sm.emissiveIntensity = 0.06 + 0.74 * n;
   };
   updateNight();
   if (typeof requestAnimationFrame === 'function') {
@@ -2144,6 +2212,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     alleyLamps,
     handoffLamps,
     handoffGantries,
+    streetSigns: N0_CORE_STREET_SIGNS.length,
     lampPools,
     busBays: rmSpec.busBays.length,
     planeTrees: rmTreePts.length,
