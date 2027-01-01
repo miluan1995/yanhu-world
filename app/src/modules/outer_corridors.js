@@ -1353,6 +1353,7 @@ export const AREA_I_COMMUNITY_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'suburban_sparse',
+    treeExtraOffset: 1.1,
     streetNameSigns: [
       { id: 'harvard_ave_sign', title: '哈佛大道', sub: 'HARVARD AVE', x: 4039.7, z: -9471.7, yaw: 1.983 },
     ],
@@ -1365,12 +1366,13 @@ export const AREA_I_COMMUNITY_SPECS = [
     bounds: { x0: 4219, x1: 4497, z0: -10788, z1: -10252 },
     medianKind: 'none',
     sideBeltWidth: 0,
+    sideTreeClear: 1.4,
     oneSlabBollards: false,
     bikeLane: 'none',
     lampPos: 'side',
     lampStyle: 'pool_only',
     warmLamp: true,
-    treePalette: 'broadleaf_dense',
+    treePalette: 'none',
     streetNameSigns: [
       { id: 'shangye_st_sign', title: '商业街', sub: 'SHANGYE ST', x: 4374.2, z: -10499.0, yaw: 0.419 },
     ],
@@ -1386,12 +1388,13 @@ export const AREA_I_COMMUNITY_SPECS = [
     bounds: { x0: 4087, x1: 4372, z0: -10750, z1: -10196 },
     medianKind: 'none',
     sideBeltWidth: 0,
+    sideTreeClear: 1.4,
     oneSlabBollards: false,
     bikeLane: 'none',
     lampPos: 'side',
     lampStyle: 'pool_only',
     warmLamp: true,
-    treePalette: 'broadleaf_dense',
+    treePalette: 'none',
     streetNameSigns: [
       { id: 'shangye_w_sign', title: '商业西街', sub: 'SHANGYE WEST ST', x: 4245.2, z: -10455.5, yaw: 0.414 },
     ],
@@ -1454,6 +1457,19 @@ export function computeEffectiveGreenGap(sep, outerOffset) {
   const raw = computePairedMedianGap(sep, outerOffset);
   if (!(sep >= 10.5)) return raw;
   return Math.max(raw, +(sep - 6.0).toFixed(2));
+}
+
+export function isNearOuterGantry(spec, x, z, clearRadius = 22) {
+  const list = spec?.gantries;
+  if (!Array.isArray(list) || !list.length) return false;
+  const r2 = clearRadius * clearRadius;
+  for (let i = 0; i < list.length; i++) {
+    const g = list[i];
+    const dx = x - g.x;
+    const dz = z - g.z;
+    if (dx * dx + dz * dz <= r2) return true;
+  }
+  return false;
 }
 
 const LANDMARK_PAD_SPECS = [
@@ -1745,7 +1761,11 @@ export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null, specs = 
           const hwMed = Math.min(Math.max(3.6, a.outerOffset - 1.2), Math.max(4.0, a.sep * 0.5 + 1.5));
           addSeg(a.x, a.z, b.x, b.z, hwMed);
         } else {
-          const hwLane = Math.max(3.6, a.outerOffset + 0.3);
+          const sideClear = Math.max(
+            spec.sideTreeClear || 0,
+            spec.sideBeltWidth > 0 ? Math.min(1.6, spec.sideBeltWidth * 0.85) : 0.3,
+          );
+          const hwLane = Math.max(3.6, a.outerOffset + sideClear);
           addSeg(a.x, a.z, b.x, b.z, hwLane);
         }
       }
@@ -2438,13 +2458,13 @@ export function initOuterCorridors(scene, {
             || (spec.bikeLane === 'west_red' && nx * sd < 0)
             || (spec.bikeLane === 'north_red' && mz < -5800);
           if (wantRedBike) {
-            const bx = mx + nx * sd * (a.outerOffset - 1.35);
-            const bz = mz + nz * sd * (a.outerOffset - 1.35);
+            const bx = mx + nx * sd * (a.outerOffset - 1.10);
+            const bz = mz + nz * sd * (a.outerOffset - 1.10);
             const by = sampleOuterY(bx, bz) ?? y;
-            addBox(gRedLane, 2.5, 0.03, segLen + 0.35, bx, by + 0.035, bz, yaw, slopePitch);
+            addBox(gRedLane, 2.1, 0.03, segLen + 0.35, bx, by + 0.035, bz, yaw, slopePitch);
             if (spec.bikeLane === 'full_red' && i % 2 === 0) {
-              const px = mx + nx * sd * (a.outerOffset - 2.65);
-              const pz = mz + nz * sd * (a.outerOffset - 2.65);
+              const px = mx + nx * sd * (a.outerOffset - 2.20);
+              const pz = mz + nz * sd * (a.outerOffset - 2.20);
               const pyP = sampleOuterY(px, pz) ?? by;
               if (spec.bikePosts === 'stone_bollard') {
                 if (i % 4 === 0) addCyl(gBollard, 0.16, 0.18, 0.68, 8, px, pyP + 0.34, pz);
@@ -2477,9 +2497,10 @@ export function initOuterCorridors(scene, {
 
         // 3. Street lamps (center dual-arm on green median OR side Y/T/single arms)
         const useCenterLamp = a.paired && (spec.lampPos === 'center' || (spec.lampPos === 'auto' && (mk === 'green_belt' || mk === 'curb_median' || mk === 'planter_median')));
-        const effLampStyle = spec.lampStyle === 'silver_t_or_single'
+        const baseLampStyle = spec.lampStyle === 'silver_t_or_single'
           ? (mz > -5200 ? 'silver_t_flat' : 'silver_single_warm')
           : spec.lampStyle;
+        const effLampStyle = isNearOuterGantry(spec, mx, mz, 28) ? 'pool_only' : baseLampStyle;
         const allowLamp = (!Number.isFinite(spec.urbanLampsZ) || mz >= spec.urbanLampsZ)
           && (!Number.isFinite(spec.urbanLampsMaxZ) || mz <= spec.urbanLampsMaxZ);
         if (useCenterLamp && allowLamp) {
@@ -2512,7 +2533,7 @@ export function initOuterCorridors(scene, {
           ? 4
           : ((spec.treePalette === 'park_dense' || spec.treePalette === 'cypress_dense') ? 2 : 3);
         if (spec.treePalette !== 'none' && i % treeStride === 1) {
-          const treeOff = hasSideBelt ? (a.outerOffset + sideW * 0.55 + 0.55) : (a.outerOffset + 1.8);
+          const treeOff = (hasSideBelt ? (a.outerOffset + sideW * 0.55 + 0.55) : (a.outerOffset + 1.8)) + (spec.treeExtraOffset || 0);
           for (const sd of [-1, 1]) {
             const tx = mx + nx * sd * treeOff;
             const tz = mz + nz * sd * treeOff;
