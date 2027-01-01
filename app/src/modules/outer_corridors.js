@@ -33,6 +33,9 @@ export const AREA_A_CORRIDOR_SPECS = [
       [2085, -3318, 30],
       [3105, -1020, 42],
     ],
+    viaductCuts: [
+      [1585, -4322, 2008, -3470, 16],
+    ],
   },
   {
     id: 'E02_hedong_east_ext',
@@ -58,6 +61,9 @@ export const AREA_A_CORRIDOR_SPECS = [
       [5297, -3838, 42],
       [6448, -5032, 42],
       [7866, -6539, 42],
+    ],
+    viaductCuts: [
+      [4975, -3410, 5212, -3651, 16],
     ],
   },
   {
@@ -362,6 +368,12 @@ export const AREA_C_BATCH2_SPECS = [
       [5195, -9040, 44],
       [4455, -10810, 44],
     ],
+    viaductCuts: [
+      [5059, -9334, 5140, -9143, 18],
+      [5140, -9143, 5227, -8963, 18],
+      [5227, -8963, 5340, -8778, 18],
+      [5340, -8778, 5447, -8601, 18],
+    ],
   },
 ];
 
@@ -477,6 +489,9 @@ export const AREA_D_BATCH1_SPECS = [
     junctionCuts: [
       [-1818, -417, 44],
       [-2132, 2637, 44],
+    ],
+    viaductCuts: [
+      [-1798, -342, -1569, 311, 18],
     ],
   },
   {
@@ -1131,6 +1146,12 @@ export function computePairedMedianGap(sep, outerOffset) {
   return Math.max(0, +(2 * sep - 2 * outerOffset).toFixed(2));
 }
 
+export function computeEffectiveGreenGap(sep, outerOffset) {
+  const raw = computePairedMedianGap(sep, outerOffset);
+  if (!(sep >= 10.5)) return raw;
+  return Math.max(raw, +(sep - 6.0).toFixed(2));
+}
+
 const LANDMARK_PAD_SPECS = [
   SPOTS.hospital?.padSpec,
   SPOTS.museum?.padSpec,
@@ -1255,9 +1276,12 @@ export function extractOuterCorridorRuns(atlasRoads, spec, n0Bounds = null) {
         if (!inBounds(mx, mz, spec.bounds) || inN0(mx, mz)) { flush(); continue; }
         const hwB = Math.max(3.5, Number(ways[bestOppIdx].w || 10) * 0.5);
         const outerOffset = bestOpp.d * 0.5 + Math.max(hwA, hwB);
+        const gapShift = bestOpp.d > 0 ? (0.5 * (hwA - hwB)) / bestOpp.d : 0;
+        const gapDx = +((bestOpp.x - x) * gapShift).toFixed(2);
+        const gapDz = +((bestOpp.z - z) * gapShift).toFixed(2);
         pairedKeys.add(`${wi}:${Math.round(x / 10)}:${Math.round(z / 10)}`);
         if (!cur) cur = [];
-        cur.push({ x: mx, z: mz, tx, tz, nx: -tz, nz: tx, sep: bestOpp.d, outerOffset, paired: true });
+        cur.push({ x: mx, z: mz, tx, tz, nx: -tz, nz: tx, sep: bestOpp.d, outerOffset, gapDx, gapDz, paired: true });
       } else {
         if (!cur) cur = [];
         cur.push({ x, z, tx, tz, nx: -tz, nz: tx, sep: 0, outerOffset: hwA, paired: false });
@@ -1659,6 +1683,9 @@ export function initOuterCorridors(scene, {
     for (const [cx, cz, cr] of spec.junctionCuts || []) {
       if ((x - cx) * (x - cx) + (z - cz) * (z - cz) < cr * cr) return true;
     }
+    for (const [ax, az, bx, bz, r] of spec.viaductCuts || []) {
+      if (segDist2(x, z, ax, az, bx, bz) < r * r) return true;
+    }
     for (const pad of LANDMARK_PAD_SPECS) {
       if (pointInPad(pad, x, z)) return true;
     }
@@ -1849,9 +1876,12 @@ export function initOuterCorridors(scene, {
         // Raise slightly (+0.26 m) for road-edge green belts; keep center green belt flush & smooth
         if (a.paired) {
           const innerGap = computePairedMedianGap(a.sep, a.outerOffset);
-          if (innerGap >= 0.8 && (mk === 'gold_fence' || mk === 'white_fence' || mk === 'green_fence' || mk === 'double_yellow')) {
+          const isCurbOrPlanter = mk === 'curb_median' || mk === 'planter_median';
+          if (innerGap >= 0.8 && (mk === 'gold_fence' || mk === 'white_fence' || mk === 'green_fence' || mk === 'double_yellow' || isCurbOrPlanter)) {
             const patchW = Math.min(innerGap + 0.55, 11.5);
-            addBox(gAsphaltPatch, patchW, 0.04, segLen + 0.40, mx, y + 0.02, mz, yaw, slopePitch);
+            const patchY = isCurbOrPlanter ? y + 0.11 : y + 0.02;
+            const patchH = isCurbOrPlanter ? 0.08 : 0.04;
+            addBox(gAsphaltPatch, patchW, patchH, segLen + 0.40, mx, patchY, mz, yaw, slopePitch);
           }
           if (mk === 'gold_fence') {
             addBox(gBase, 0.36, 0.14, segLen + 0.35, mx, y + 0.07, mz, yaw, slopePitch);
@@ -1882,16 +1912,19 @@ export function initOuterCorridors(scene, {
             }
           } else if (mk === 'green_belt') {
             const hSeg = Math.max(segLen, 8.2);
-            if (innerGap > 2.6) {
-              const curbW = Math.min(innerGap + 0.45, 12.6);
-              addBox(gCurb, curbW, 0.14, hSeg + 0.35, mx, y + 0.07, mz, yaw, slopePitch);
-              addBox(gHedge, Math.max(1.2, curbW - 0.36), 0.16, hSeg + 0.32, mx, y + 0.14, mz, yaw, slopePitch);
-              const mw = Math.min(2.8, Math.max(1.8, innerGap * 0.38));
-              addBox(gHedge, mw, 0.56, hSeg + 0.30, mx, y + 0.48, mz, yaw, slopePitch);
+            const greenGap = computeEffectiveGreenGap(a.sep, a.outerOffset);
+            const gx = mx + (a.gapDx || 0);
+            const gz = mz + (a.gapDz || 0);
+            if (greenGap > 2.6) {
+              const curbW = Math.min(greenGap + 0.45, 12.6);
+              addBox(gCurb, curbW, 0.14, hSeg + 0.35, gx, y + 0.07, gz, yaw, slopePitch);
+              addBox(gHedge, Math.max(1.2, curbW - 0.36), 0.16, hSeg + 0.32, gx, y + 0.14, gz, yaw, slopePitch);
+              const mw = Math.min(2.8, Math.max(1.8, greenGap * 0.38));
+              addBox(gHedge, mw, 0.56, hSeg + 0.30, gx, y + 0.48, gz, yaw, slopePitch);
             } else {
               const mw = Math.min(2.6, Math.max(1.5, a.sep * 0.24));
-              addBox(gCurb, mw, 0.22, hSeg + 0.35, mx, y + 0.11, mz, yaw, slopePitch);
-              addBox(gHedge, mw - 0.38, 0.56, hSeg + 0.30, mx, y + 0.48, mz, yaw, slopePitch);
+              addBox(gCurb, mw, 0.22, hSeg + 0.35, gx, y + 0.11, gz, yaw, slopePitch);
+              addBox(gHedge, mw - 0.38, 0.56, hSeg + 0.30, gx, y + 0.48, gz, yaw, slopePitch);
             }
             if ((spec.id === 'C01_airport_ave' || spec.id === 'C04_xueyuan_north_rd' || spec.id === 'C05_anyi_west_rd') && i % 4 === 2) {
               addSphere(gCedar, 0.56, 1.05, 0.85, 1.05, mx, y + 0.98, mz);
@@ -1903,8 +1936,9 @@ export function initOuterCorridors(scene, {
             }
           } else if (mk === 'curb_median') {
             addBox(gCurb, 1.6, 0.20, segLen + 0.35, mx, y + 0.10, mz, yaw, slopePitch);
+            const cLineY = innerGap >= 0.8 ? y + 0.165 : y + 0.035;
             for (const dOff of [-0.95, 0.95]) {
-              addBox(gYellowLine, 0.12, 0.03, segLen + 0.35, mx + nx * dOff, y + 0.035, mz + nz * dOff, yaw, slopePitch);
+              addBox(gYellowLine, 0.12, 0.03, segLen + 0.35, mx + nx * dOff, cLineY, mz + nz * dOff, yaw, slopePitch);
             }
           } else if (mk === 'planter_median') {
             addBox(gCurb, 1.5, 0.22, segLen + 0.35, mx, y + 0.11, mz, yaw, slopePitch);
