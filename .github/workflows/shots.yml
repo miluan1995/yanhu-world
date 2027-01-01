@@ -69,7 +69,7 @@ jobs:
         shell: node {0}
         env: { PUPPETEER_SKIP_DOWNLOAD: "${{ runner.environment == 'self-hosted' && 'true' || 'false' }}" }
         run: |
-          require('child_process').execSync('npm install --no-audit --no-fund', { stdio: 'inherit' });
+          require('child_process').execSync('node ensure_deps.mjs', { stdio: 'inherit' });
       - name: serve dist + shots
         working-directory: tools/shots
         shell: node {0}
