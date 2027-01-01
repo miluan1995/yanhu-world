@@ -1126,6 +1126,11 @@ export function filterCompactKeepouts(keepouts, maxSpan = 180) {
   return out;
 }
 
+export function computePairedMedianGap(sep, outerOffset) {
+  if (!(sep > 0) || !(outerOffset > 0)) return 0;
+  return Math.max(0, +(2 * sep - 2 * outerOffset).toFixed(2));
+}
+
 const LANDMARK_PAD_SPECS = [
   SPOTS.hospital?.padSpec,
   SPOTS.museum?.padSpec,
@@ -1361,7 +1366,7 @@ function makeStreetSignTex(title, sub) {
   return tex;
 }
 
-export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null) {
+export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null, specs = ALL_OUTER_CORRIDOR_SPECS) {
   if (!Array.isArray(atlasRoads) || !atlasRoads.length) return () => false;
   const ex0 = n0Bounds ? n0Bounds.x0 - 16 : -836;
   const ex1 = n0Bounds ? n0Bounds.x1 + 16 : 2479;
@@ -1371,29 +1376,46 @@ export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null) {
   const CLASSES = new Set(['trunk', 'primary', 'secondary']);
   const grid = new Map();
   let maxHw = 14;
+  const addSeg = (ax, az, bx, bz, hw) => {
+    if (hw > maxHw) maxHw = hw;
+    const rec = [ax, az, bx, bz, hw];
+    const gx0 = Math.floor((Math.min(ax, bx) - hw - 1) / ROAD_CELL);
+    const gx1 = Math.floor((Math.max(ax, bx) + hw + 1) / ROAD_CELL);
+    const gz0 = Math.floor((Math.min(az, bz) - hw - 1) / ROAD_CELL);
+    const gz1 = Math.floor((Math.max(az, bz) + hw + 1) / ROAD_CELL);
+    for (let gx = gx0; gx <= gx1; gx++) {
+      for (let gz = gz0; gz <= gz1; gz++) {
+        const k = `${gx},${gz}`;
+        let arr = grid.get(k);
+        if (!arr) { arr = []; grid.set(k, arr); }
+        arr.push(rec);
+      }
+    }
+  };
   for (const r of atlasRoads) {
     if (!r || !CLASSES.has(r.c) || !Array.isArray(r.p) || r.p.length < 2) continue;
     if (/高速/.test(r.n || '')) continue;
     if (!r.p.some(([px, pz]) => pz <= 1350 && !(px >= ex0 && px <= ex1 && pz >= ez0 && pz <= ez1))) continue;
     // Strict interior half-width + slight shoulder margin for wide outer dual arterials
     const hw = Math.max(3.6, Number(r.w || 10) * 0.5 + 0.3);
-    if (hw > maxHw) maxHw = hw;
     for (let i = 1; i < r.p.length; i++) {
       const [ax, az] = r.p[i - 1];
       const [bx, bz] = r.p[i];
       if (az > 1360 && bz > 1360) continue;
-      const rec = [ax, az, bx, bz, hw];
-      const gx0 = Math.floor((Math.min(ax, bx) - hw - 1) / ROAD_CELL);
-      const gx1 = Math.floor((Math.max(ax, bx) + hw + 1) / ROAD_CELL);
-      const gz0 = Math.floor((Math.min(az, bz) - hw - 1) / ROAD_CELL);
-      const gz1 = Math.floor((Math.max(az, bz) + hw + 1) / ROAD_CELL);
-      for (let gx = gx0; gx <= gx1; gx++) {
-        for (let gz = gz0; gz <= gz1; gz++) {
-          const k = `${gx},${gz}`;
-          let arr = grid.get(k);
-          if (!arr) { arr = []; grid.set(k, arr); }
-          arr.push(rec);
-        }
+      addSeg(ax, az, bx, bz, hw);
+    }
+  }
+  // Clear stray base-tile median trees inside paired dual-carriageway gaps across all owned corridors
+  for (const spec of specs || []) {
+    const runs = extractOuterCorridorRuns(atlasRoads, spec, n0Bounds);
+    for (const run of runs) {
+      const pts = run.samples;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        if (!a.paired || !b.paired || a.sep < 5) continue;
+        if (a.z > 1360 && b.z > 1360) continue;
+        const hwMed = Math.min(Math.max(3.6, a.outerOffset - 1.2), Math.max(4.0, a.sep * 0.5 + 1.5));
+        addSeg(a.x, a.z, b.x, b.z, hwMed);
       }
     }
   }
@@ -1469,6 +1491,7 @@ export function initOuterCorridors(scene, {
     whiteRail: new THREE.MeshStandardMaterial({ color: 0xe6e8ea, roughness: 0.50, metalness: 0.15 }),
     yellowLine: new THREE.MeshStandardMaterial({ color: 0xdeb238, roughness: 0.76, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
     redLane: new THREE.MeshStandardMaterial({ color: 0x8f3a36, roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    asphaltPatch: new THREE.MeshStandardMaterial({ color: 0x4a4b4e, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     yellowPost: new THREE.MeshStandardMaterial({ color: 0xe2b128, roughness: 0.48 }),
     hedge: new THREE.MeshStandardMaterial({ color: 0x34552b, roughness: 0.92 }),
     redShrub: new THREE.MeshStandardMaterial({ color: 0x6b282b, roughness: 0.88 }),
@@ -1494,6 +1517,7 @@ export function initOuterCorridors(scene, {
     lanternRed: new THREE.MeshStandardMaterial({ color: 0xd92626, emissive: 0xff3a24, emissiveIntensity: 0, roughness: 0.42 }),
   };
   mats.redLane.userData.wetKind = 'asphalt';
+  mats.asphaltPatch.userData.wetKind = 'asphalt';
   const nightMats = [
     { mat: mats.lampGlow, maxI: 2.35 },
     { mat: mats.shelterGlow, maxI: 1.05 },
@@ -1773,7 +1797,7 @@ export function initOuterCorridors(scene, {
 
     const x0 = gx * CELL, x1 = x0 + CELL, z0 = gz * CELL, z1 = z0 + CELL;
     const gCurb = [], gGold = [], gBase = [], gGreenRail = [], gWhiteRail = [];
-    const gYellowLine = [], gRedLane = [], gYellowPost = [];
+    const gYellowLine = [], gRedLane = [], gYellowPost = [], gAsphaltPatch = [];
     const gHedge = [], gRedShrub = [], gTrunk = [], gCedar = [], gPlum = [];
     const gSilver = [], gCharcoal = [], gGlow = [], gBollard = [], gWhiteWash = [];
     const gOrangePost = [], gBurgundyRail = [], gPinkFlower = [], gLantern = [];
@@ -1824,6 +1848,11 @@ export function initOuterCorridors(scene, {
 
         // Raise slightly (+0.26 m) for road-edge green belts; keep center green belt flush & smooth
         if (a.paired) {
+          const innerGap = computePairedMedianGap(a.sep, a.outerOffset);
+          if (innerGap >= 0.8 && (mk === 'gold_fence' || mk === 'white_fence' || mk === 'green_fence' || mk === 'double_yellow')) {
+            const patchW = Math.min(innerGap + 0.55, 11.5);
+            addBox(gAsphaltPatch, patchW, 0.04, segLen + 0.40, mx, y + 0.02, mz, yaw, slopePitch);
+          }
           if (mk === 'gold_fence') {
             addBox(gBase, 0.36, 0.14, segLen + 0.35, mx, y + 0.07, mz, yaw, slopePitch);
             addBox(gGold, 0.10, 0.10, segLen + 0.35, mx, y + 0.96, mz, yaw, slopePitch);
@@ -1852,10 +1881,18 @@ export function initOuterCorridors(scene, {
               addBox(gGreenRail, 0.08, 0.78, 0.08, mx + a.tx * t, py + 0.56, mz + a.tz * t, yaw);
             }
           } else if (mk === 'green_belt') {
-            const mw = Math.min(2.6, Math.max(1.5, a.sep * 0.24));
             const hSeg = Math.max(segLen, 8.2);
-            addBox(gCurb, mw, 0.22, hSeg + 0.35, mx, y + 0.11, mz, yaw, slopePitch);
-            addBox(gHedge, mw - 0.38, 0.56, hSeg + 0.30, mx, y + 0.48, mz, yaw, slopePitch);
+            if (innerGap > 2.6) {
+              const curbW = Math.min(innerGap + 0.45, 12.6);
+              addBox(gCurb, curbW, 0.14, hSeg + 0.35, mx, y + 0.07, mz, yaw, slopePitch);
+              addBox(gHedge, Math.max(1.2, curbW - 0.36), 0.16, hSeg + 0.32, mx, y + 0.14, mz, yaw, slopePitch);
+              const mw = Math.min(2.8, Math.max(1.8, innerGap * 0.38));
+              addBox(gHedge, mw, 0.56, hSeg + 0.30, mx, y + 0.48, mz, yaw, slopePitch);
+            } else {
+              const mw = Math.min(2.6, Math.max(1.5, a.sep * 0.24));
+              addBox(gCurb, mw, 0.22, hSeg + 0.35, mx, y + 0.11, mz, yaw, slopePitch);
+              addBox(gHedge, mw - 0.38, 0.56, hSeg + 0.30, mx, y + 0.48, mz, yaw, slopePitch);
+            }
             if ((spec.id === 'C01_airport_ave' || spec.id === 'C04_xueyuan_north_rd' || spec.id === 'C05_anyi_west_rd') && i % 4 === 2) {
               addSphere(gCedar, 0.56, 1.05, 0.85, 1.05, mx, y + 0.98, mz);
             }
@@ -1876,8 +1913,9 @@ export function initOuterCorridors(scene, {
               addSphere(gPinkFlower, 0.46, 1.0, 0.72, 1.0, mx, y + 1.05, mz);
             }
           } else if (mk === 'double_yellow') {
+            const yLineY = innerGap >= 0.8 ? y + 0.055 : y + 0.035;
             for (const dOff of [-0.14, 0.14]) {
-              addBox(gYellowLine, 0.14, 0.03, segLen + 0.35, mx + nx * dOff, y + 0.035, mz + nz * dOff, yaw, slopePitch);
+              addBox(gYellowLine, 0.14, 0.03, segLen + 0.35, mx + nx * dOff, yLineY, mz + nz * dOff, yaw, slopePitch);
             }
           }
         } else if (mk === 'double_yellow' && (a.outerOffset >= 6.5 || (spec.forceCenterYellow && a.outerOffset >= 4.5))) {
@@ -2182,6 +2220,7 @@ export function initOuterCorridors(scene, {
     addMerged(gWhiteRail, mats.whiteRail);
     addMerged(gYellowLine, mats.yellowLine);
     addMerged(gRedLane, mats.redLane);
+    addMerged(gAsphaltPatch, mats.asphaltPatch);
     addMerged(gYellowPost, mats.yellowPost);
     addMerged(gHedge, mats.hedge);
     addMerged(gRedShrub, mats.redShrub);
@@ -2258,13 +2297,27 @@ export function initOuterCorridors(scene, {
                 }
               }
             }
+            const railMat = (isWing || isGlass) ? mats.silverPole : mats.charcoalPole;
+            const stairSlope = Math.atan2(5.6, 10.4);
             for (const sx of [-(halfSpan - 0.9), halfSpan - 0.9]) {
+              const sideSign = sx < 0 ? -1 : 1;
+              const stairX = sx + sideSign * 1.3;
               const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.54, 5.6, 8), isWing ? mats.silverPole : mats.charcoalPole);
               pier.position.set(sx, 2.8, 0);
-              const stair = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.36, 2.6), mats.redDeck);
-              stair.position.set(sx + (sx < 0 ? -1.0 : 1.0), 2.8, 5.2);
-              stair.rotation.x = Math.atan2(5.6, 10.4);
-              og.add(pier, stair);
+              const landing = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.44, 3.6), mats.redDeck);
+              landing.position.set(stairX, 5.6, 0);
+              const stair = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.32, 11.8), mats.redDeck);
+              stair.position.set(stairX, 2.8, 6.8);
+              stair.rotation.x = stairSlope;
+              const midPier = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 2.8, 8), isWing ? mats.silverPole : mats.charcoalPole);
+              midPier.position.set(stairX, 1.4, 6.8);
+              og.add(pier, landing, stair, midPier);
+              for (const rx of [-1.04, 1.04]) {
+                const hRail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.96, 11.8), railMat);
+                hRail.position.set(stairX + rx, 3.35, 6.8);
+                hRail.rotation.x = stairSlope;
+                og.add(hRail);
+              }
             }
             root.add(og);
           }
