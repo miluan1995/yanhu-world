@@ -47,3 +47,8 @@ test('PR #154: outer_corridors adds asphaltPatch cover, wide green_belt turf bed
   assert.match(ocSrc, /const midPier = new THREE\.Mesh\(new THREE\.CylinderGeometry\(0\.24,\s*0\.28,\s*2\.8,\s*8\)/);
   assert.match(ocSrc, /new THREE\.BoxGeometry\(0\.10,\s*0\.96,\s*11\.8\)/);
 });
+
+test('PR #154: main.js pins fixed summer preset year to 2026 to avoid New Year Render Gate shadow drift', () => {
+  const mainSrc = read('app/src/main.js');
+  assert.match(mainSrc, /d\.setUTCFullYear\(2026,\s*SL_DATE\[0\] - 1,\s*SL_DATE\[1\]\)/);
+});

@@ -1483,7 +1483,7 @@ function simDate() {
   // review cameras freeze the sim clock like the wind (wind.js FROZEN): a live sun creeps ~7e-5 rad per wall-clock second and CSM's texel snapping then shifts the shadow grid a whole texel between two frames of the same shot
   const d = beijingNow(FROZEN ? (simEpoch ??= Date.now()) : undefined);
   if (FROZEN) d.setUTCMilliseconds(0);
-  if (SL_DATE && timeMode !== 'auto') { d.setUTCMonth(SL_DATE[0] - 1, SL_DATE[1]); if (timeMode === 'dusk') { d.setUTCHours(19, 40, 0); return d; } }
+  if (SL_DATE && timeMode !== 'auto') { d.setUTCFullYear(2026, SL_DATE[0] - 1, SL_DATE[1]); if (timeMode === 'dusk') { d.setUTCHours(19, 40, 0); return d; } }
   if (timeMode === 'noon') d.setUTCHours(12, 30, 0); // 12:30 北京
   if (timeMode === 'dusk') d.setUTCHours(17, 20, 0); // 17:20 北京
   if (timeMode === 'night') d.setUTCHours(21, 30, 0); // 21:30 北京
