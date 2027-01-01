@@ -195,6 +195,9 @@ export const AREA_B_BATCH1_SPECS = [
     busShelters: [
       { id: 'renmin_n_bus', x: -445, z: -4460, side: 1, yaw: 0.42 },
     ],
+    streetNameSigns: [
+      { id: 'renmin_n_sign', title: '人民北路', sub: 'RENMIN NORTH RD', x: -1286.4, z: -6461.9, yaw: 0.375 },
+    ],
     junctionCuts: [
       [-677, -4961, 38],
       [-320, -4190, 38],
@@ -210,6 +213,12 @@ export const AREA_B_BATCH1_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_y',
     treePalette: 'cypress_plum_broadleaf',
+    busShelters: [
+      { id: 'tiaoshan_west_bus', x: -2901.5, z: -3365.4, yaw: 1.857 },
+    ],
+    streetNameSigns: [
+      { id: 'tiaoshan_st_sign', title: '条山街', sub: 'TIAOSHAN ST', x: -2894.7, z: -3342.0, yaw: 1.857 },
+    ],
     junctionCuts: [
       [235, -4391, 38],
       [-320, -4190, 38],
@@ -548,6 +557,12 @@ export const AREA_D_BATCH1_SPECS = [
     lampPos: 'side',
     lampStyle: 'white_y',
     treePalette: 'broadleaf_dense',
+    busShelters: [
+      { id: 'shenghui_s_bus', x: -1396.7, z: 1122.0, yaw: -0.051 },
+    ],
+    streetNameSigns: [
+      { id: 'shenghui_s_sign', title: '圣惠南路', sub: 'SHENGHUI SOUTH RD', x: -1424.9, z: 1120.5, yaw: -0.051 },
+    ],
     junctionCuts: [
       [-1818, -417, 44],
       [-2132, 2637, 44],
@@ -716,6 +731,9 @@ export const AREA_E_FINAL_SPECS = [
     lampStyle: 'silver_y',
     warmLamp: true,
     treePalette: 'plane_whitewash_cedar',
+    streetNameSigns: [
+      { id: 'kangjie_n_sign', title: '康杰北路', sub: 'KANGJIE NORTH RD', x: 4261.5, z: -9625.0, yaw: 0.409 },
+    ],
     junctionCuts: [
       [3830, -10649, 44],
       [4826, -8358, 42],
@@ -1151,6 +1169,9 @@ export const AREA_H_SEAM_EXT_SPECS = [
     gantries: [
       { id: 'hedong_west_ext_gantry', x: -1710.0, z: -454.2, yaw: 1.812, span: 28.0, title: '凤凰路 · 解放路 · 人民路  ↑', sub: '城西花园 · 货场西路  →' },
     ],
+    streetNameSigns: [
+      { id: 'hedong_w_sign', title: '河东西街', sub: 'HEDONG WEST ST', x: -1740.7, z: -428.2, yaw: 1.805 },
+    ],
     junctionCuts: [
       [-1821, -421, 44],
     ],
@@ -1214,6 +1235,9 @@ export const AREA_H_FINAL_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'plane_whitewash',
+    streetNameSigns: [
+      { id: 'laoyunlin_rd_sign', title: '老运临路', sub: 'LAOYUNLIN RD', x: -1483.1, z: -3111.2, yaw: 0.624 },
+    ],
     junctionCuts: [
       [-997, -2187, 44],
       [-1318, -2807, 36],
@@ -1763,7 +1787,7 @@ export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null, specs = 
         } else {
           const sideClear = Math.max(
             spec.sideTreeClear || 0,
-            spec.sideBeltWidth > 0 ? Math.min(1.6, spec.sideBeltWidth * 0.85) : 0.3,
+            spec.sideBeltWidth > 0 ? Math.min(1.6, spec.sideBeltWidth * 0.85) : (a.outerOffset <= 5.5 ? 1.4 : 0.3),
           );
           const hwLane = Math.max(3.6, a.outerOffset + sideClear);
           addSeg(a.x, a.z, b.x, b.z, hwLane);
