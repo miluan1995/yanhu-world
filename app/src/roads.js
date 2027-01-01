@@ -282,6 +282,11 @@ function kerbEndCaps(pts, lo, hi, lift0, lift1, heightAt, mask) {
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
+export const BINHU_SPLIT_SEAM_WAYS = new Set([
+  'way/1159577961', 'way/1178733955', 'way/1178733956', 'way/1178733957',
+]);
+export const HONGQI_EAST_SEAM_WAYS = new Set(['way/1178733946', 'way/357208506']);
+
 // Pure helper: build rounded corner sidewalk apron fans, curved kerb walls, and yellow tactile curb ramps
 // at trunk/primary/secondary intersections. Exported for Node unit testing.
 export function buildIntersectionCorners(roads, heightAt, { minCrossSin = 0.45, radius = 4.2, dedupeDist = 45 } = {}) {
@@ -363,6 +368,8 @@ export function buildIntersectionCorners(roads, heightAt, { minCrossSin = 0.45, 
         // Skip ghost corner fans on missing legs of northern T-junctions & north side of 工农西街 under IC05 viaduct
         if (J.z < -2200 && (!hasLeg(J.A, J.x, J.z, outAx, outAz) || !hasLeg(J.B, J.x, J.z, outBx, outBz))) continue;
         if (J.z < -2200 && (J.A.n === '工农西街' || J.B.n === '工农西街') && cz < J.z - 0.5) continue;
+        // Skip ghost corner fans inside the split-diamond 解放路 × 滨湖大道 junction (> 450 m east of temple_noon)
+        if (J.x > 980 && J.x < 1100 && J.z > 880 && J.z < 1020) continue;
 
         // Build fillet arc between point A = V + outA*r and point B = V + outB*r
         // Skip acute/obtuse degenerate corners so fans/tactile strips never poke into intersection center
@@ -496,9 +503,16 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
     const isBinhuWestCrest = r.id === 'way/483338291';
     const isYuduWestCrest = r.id === 'way/804016833';
     const isCrestRoad = isBinhuWestCrest || isYuduWestCrest;
-    const lift = 0.04 + (r.w / 1000) + (isBinhuWestCrest ? 0.14 : (isYuduWestCrest ? 0.04 : 0));
+    const isBinhuSplitSeam = BINHU_SPLIT_SEAM_WAYS.has(r.id);
+    const isHongqiEastSeam = HONGQI_EAST_SEAM_WAYS.has(r.id);
+    const isClampedRoad = isCrestRoad || isHongqiEastSeam;
+    const extraLift = isBinhuWestCrest ? 0.14 : (isHongqiEastSeam ? 0.09 : (isYuduWestCrest ? 0.04 : 0));
+    const lift = 0.04 + (r.w / 1000) + extraLift;
     const P = PAIR && PAIR.get(r.id), hwE = P ? Math.min(hw, P.sep / 2 - 0.3) : hw;
-    asphalt.push(ribbon(pts, -hwE, hwE, lift, heightAt, false, isCrestRoad));
+    const fullHw = r.w / 2;
+    const aL = isBinhuSplitSeam ? (P && P.side < 0 ? -(P.sep * 0.5 + 0.15) : -Math.max(hwE, fullHw)) : -hwE;
+    const aR = isBinhuSplitSeam ? (P && P.side > 0 ? (P.sep * 0.5 + 0.15) : Math.max(hwE, fullHw)) : hwE;
+    asphalt.push(ribbon(pts, aL, aR, lift, heightAt, false, isClampedRoad));
     if (P) {   // ST1 (a): pair layout — carriageway clamped to the gap, inner kerb + half median strip cut cleanly at intersections
       const lo = P.side > 0 ? hwE : -P.sep / 2;
       const hi = P.side > 0 ? P.sep / 2 : -hwE;
@@ -538,8 +552,8 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
       }
     }
     if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
-      if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true, isCrestRoad));
-      else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true, isCrestRoad));
+      if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true, isClampedRoad));
+      else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true, isClampedRoad));
     }
   }
   let cornerArcs = 0;

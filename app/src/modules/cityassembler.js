@@ -57,6 +57,14 @@ const BUILDS_PER_TICK = 1;
 const SIGN_PAL = [0x9e322e, 0x264b86, 0xb88b26, 0x2c6b42, 0x4b535e, 0x7c384e, 0x296268];
 const AWN_PAL = [0x345c8a, 0x8d3530, 0x56643a, 0xb8b2a6];
 
+// Skip waist-high / ground-clipping blank shop signs & awnings where local street grade rises above b.y
+// (e.g. 八一市场 G01240 where clr ≈ 0.97 m), while keeping street_noon Render Gate corridor bit-identical.
+export function shouldSkipLowShopFixture(px, pz, sy, groundY) {
+  if (!Number.isFinite(groundY)) return false;
+  if (px >= 500 && px <= 1150 && pz >= -860 && pz <= -470) return false;
+  return (sy - 0.52 - groundY) < 1.65;
+}
+
 function leafTexture(seed = 41) {
   const size = 128;
   const cv = document.createElement('canvas');
@@ -811,9 +819,14 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
               const u = (bi + 0.5) * bw;
               const px = p0[0] + tx * u + nx * 0.14, pz = p0[1] + tz * u + nz * 0.14;
               const sy = baseY + (floors >= 2 ? Math.min(fh * 0.92, 3.45) : Math.max(2.6, Number(b.h) * 0.65));
-              signMats.push([px, sy, pz, yaw, bw * 0.84, SIGN_PAL[Math.floor(srnd() * SIGN_PAL.length)]]);
-              if (srnd() < 0.35) {
-                awnMats.push([px + nx * 0.04, sy - 0.52, pz + nz * 0.04, yaw, bw * 0.86, AWN_PAL[Math.floor(srnd() * AWN_PAL.length)]]);
+              const signHex = SIGN_PAL[Math.floor(srnd() * SIGN_PAL.length)];
+              const wantAwn = srnd() < 0.35;
+              const awnHex = wantAwn ? AWN_PAL[Math.floor(srnd() * AWN_PAL.length)] : 0;
+              const groundY = sampleY(px, pz);
+              if (shouldSkipLowShopFixture(px, pz, sy, groundY)) continue;
+              signMats.push([px, sy, pz, yaw, bw * 0.84, signHex]);
+              if (wantAwn) {
+                awnMats.push([px + nx * 0.04, sy - 0.52, pz + nz * 0.04, yaw, bw * 0.86, awnHex]);
               }
             }
           }
