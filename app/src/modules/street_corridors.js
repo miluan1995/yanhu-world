@@ -60,6 +60,108 @@ function makeN0StreetSignTex(title, sub) {
   return tex;
 }
 
+export const N0_GANTRY_PANEL_SPECS = {
+  S07_hedong_west: {
+    forwardDir: [1, 0],
+    fwd: {
+      left: { arrow: '↑', title: '解放路 · 人民南路', sub: 'JIEFANG RD · RENMIN S. RD' },
+      right: { arrow: '↗', title: '凤凰路 · 南风广场', sub: 'FENGHUANG RD · NANFENG PLAZA' },
+    },
+    rev: {
+      left: { arrow: '↑', title: '圣惠南路 · 客运西站', sub: 'SHENGHUI S. RD · WEST STATION' },
+      right: { arrow: '↖', title: '禹都西街 · 盐湖西', sub: 'YUDU WEST ST · WEST YANHU' },
+    },
+  },
+  gw_saltlake: {
+    forwardDir: [0, 1],
+    fwd: {
+      left: { arrow: '↑', title: '盐湖大道 · 中国死海', sub: 'YANHU AVE · SALT LAKE' },
+      right: { arrow: '→', title: '滨湖大道 · 池神庙', sub: 'BINHU AVE · CHISHEN TEMPLE' },
+    },
+    rev: {
+      left: { arrow: '↑', title: '解放南路 · 鼓楼', sub: 'JIEFANG S. RD · GULOU' },
+      right: { arrow: '↗', title: '红旗东街 · 人民南路', sub: 'HONGQI E. ST · RENMIN S. RD' },
+    },
+  },
+  gw_hongqi_e: {
+    forwardDir: [1, 0],
+    fwd: {
+      left: { arrow: '↑', title: '机场大道 · 运城机场', sub: 'AIRPORT AVE · YUNCHENG AIRPORT' },
+      right: { arrow: '→', title: '学苑南路 · 东城区', sub: 'XUEYUAN S. RD · EAST DISTRICT' },
+    },
+    rev: {
+      left: { arrow: '↑', title: '红旗东街 · 市中心', sub: 'HONGQI E. ST · DOWNTOWN' },
+      right: { arrow: '↗', title: '槐东路 · 河东东街', sub: 'HUAIDONG RD · HEDONG E. ST' },
+    },
+  },
+  gw_zhongyin_n: {
+    forwardDir: [0, -1],
+    fwd: {
+      left: { arrow: '↑', title: '中银大道 · 运城北站', sub: 'ZHONGYIN AVE · NORTH STATION' },
+      right: { arrow: '→', title: '禹都大道 · 工农东街', sub: 'YUDU AVE · GONGNONG E. ST' },
+    },
+    rev: {
+      left: { arrow: '↑', title: '中银南路 · 南风广场', sub: 'ZHONGYIN S. RD · NANFENG PLAZA' },
+      right: { arrow: '↗', title: '禹都东街 · 河东东街', sub: 'YUDU E. ST · HEDONG E. ST' },
+    },
+  },
+};
+
+export function resolveGantryFacePanels(spec, ux, uz) {
+  if (!spec) return null;
+  const dot = ux * spec.forwardDir[0] + uz * spec.forwardDir[1];
+  const plusU = dot >= 0 ? spec.fwd : spec.rev;
+  const minusU = dot >= 0 ? spec.rev : spec.fwd;
+  return {
+    '-1': { '-1': plusU.left, '1': plusU.right },
+    '1': { '-1': minusU.right, '1': minusU.left },
+  };
+}
+
+export function makeN0GantryPanelTex(panel) {
+  if (typeof document === 'undefined' || !panel) return null;
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 256;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#124f96';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = '#f2f6fb';
+  ctx.lineWidth = 5;
+  if (ctx.roundRect) {
+    ctx.beginPath();
+    ctx.roundRect(10, 10, 492, 236, 12);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(242,246,251,0.45)';
+    ctx.beginPath();
+    ctx.roundRect(18, 18, 476, 220, 8);
+    ctx.stroke();
+  } else {
+    ctx.strokeRect(10, 10, 492, 236);
+  }
+  ctx.strokeStyle = 'rgba(242,246,251,0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(116, 44);
+  ctx.lineTo(116, 212);
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 74px "Microsoft YaHei", "SimHei", sans-serif';
+  ctx.fillText(panel.arrow || '↑', 68, 124);
+  ctx.font = 'bold 42px "Microsoft YaHei", "SimHei", sans-serif';
+  ctx.fillText(panel.title || '', 306, 104, 366);
+  ctx.fillStyle = '#d7e6f7';
+  ctx.font = 'bold 19px "Microsoft YaHei", "SimHei", sans-serif';
+  ctx.fillText(panel.sub || '', 306, 172, 366);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 export const RENMIN_CORRIDOR_SPEC = {
   id: 'S01_renmin_south_rd',
   name: '人民南路',
@@ -699,7 +801,7 @@ function addTSilverLamp(poleBucket, glowBucket, px, py, pz, ux, uz, yaw) {
   addLampPool(px, py, pz, Math.atan2(rz, -rx), { reach: 1.45, h: 8.0, k: 1.0, double: true, warm: false });
 }
 
-function addOverheadGantry(steelBucket, boardBucket, stripeBucket, cx, cy, cz, ux, uz, yaw) {
+function addOverheadGantry(steelBucket, boardBucket, stripeBucket, cx, cy, cz, ux, uz, yaw, panelSpec = null, panelSink = null) {
   const rx = -uz, rz = ux;
   const halfSpan = 12.5;
   for (const s of [-1, 1]) {
@@ -713,21 +815,30 @@ function addOverheadGantry(steelBucket, boardBucket, stripeBucket, cx, cy, cz, u
   for (let k = -4; k <= 4; k++) {
     addOrientedBox(steelBucket, 0.16, 0.72, 0.22, cx + rx * (k * 2.8), cy + 6.60, cz + rz * (k * 2.8), yaw);
   }
-  // Two highway-blue guide signboards facing both directions along street axis
+  const resolvedPanels = panelSpec && panelSink ? resolveGantryFacePanels(panelSpec, ux, uz) : null;
+  // Two highway-blue guide signboards mounted on BOTH outer faces of the truss (clear of chord beams at ±0.15 m)
   for (const s of [-1, 1]) {
     const bx = cx + rx * s * 4.4, bz = cz + rz * s * 4.4;
-    addOrientedBox(boardBucket, 5.8, 2.5, 0.16, bx, cy + 6.75, bz, yaw);
     for (const face of [-1, 1]) {
-      const fx = bx + ux * face * 0.10, fz = bz + uz * face * 0.10;
+      const px = bx + ux * face * 0.26, pz = bz + uz * face * 0.26;
+      addOrientedBox(boardBucket, 5.8, 2.5, 0.08, px, cy + 6.75, pz, yaw);
+      const fx = bx + ux * face * 0.315, fz = bz + uz * face * 0.315;
       addOrientedBox(stripeBucket, 5.5, 0.08, 0.04, fx, cy + 7.88, fz, yaw);
       addOrientedBox(stripeBucket, 5.5, 0.08, 0.04, fx, cy + 5.62, fz, yaw);
       addOrientedBox(stripeBucket, 0.08, 2.34, 0.04, fx - rx * 2.71, cy + 6.75, fz - rz * 2.71, yaw);
       addOrientedBox(stripeBucket, 0.08, 2.34, 0.04, fx + rx * 2.71, cy + 6.75, fz + rz * 2.71, yaw);
-      // Simplified text & arrow bars representing Fenghuang/Jiefang/Renmin guide panels
-      addOrientedBox(stripeBucket, 3.2, 0.16, 0.04, fx + rx * 0.3, cy + 7.25, fz + rz * 0.3, yaw);
-      addOrientedBox(stripeBucket, 2.8, 0.16, 0.04, fx + rx * 0.3, cy + 6.75, fz + rz * 0.3, yaw);
-      addOrientedBox(stripeBucket, 3.0, 0.16, 0.04, fx + rx * 0.3, cy + 6.25, fz + rz * 0.3, yaw);
-      addOrientedBox(stripeBucket, 0.18, 1.30, 0.04, fx - rx * 1.9, cy + 6.75, fz - rz * 1.9, yaw);
+      if (resolvedPanels) {
+        const pData = resolvedPanels[String(face)]?.[String(s)];
+        if (pData) {
+          panelSink.push({
+            x: bx + ux * face * 0.310,
+            y: cy + 6.75,
+            z: bz + uz * face * 0.310,
+            ry: face < 0 ? Math.atan2(-ux, -uz) : Math.atan2(ux, uz),
+            panel: pData,
+          });
+        }
+      }
     }
   }
 }
@@ -888,6 +999,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   const cypressTrunkG = [], cypressFoliageG = [], ydRoseG = [];
   const hqwWhitePoleG = [], hqwGreenWingG = [], hdwRailG = [];
   const hdwGantrySteelG = [], hdwGantryBlueG = [], hdwGantryWhiteG = [];
+  const gantryPanels = [];
   const bhRainbowRedG = [], bhRainbowYelG = [], bhRainbowBlueG = [];
   const bhLakeRailG = [], bhDeckTimberG = [], bhMastG = [], bhLanternG = [];
   const rmTreePts = [], jfTreePts = [], hdTreePts = [], hqTreePts = [];
@@ -1477,7 +1589,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
           }
           if (bi > 0) {
             const st = sampleRunAt(seg, bi * 2);
-            addOverheadGantry(hdwGantrySteelG, hdwGantryBlueG, hdwGantryWhiteG, seg[bi][0], sampleY(seg[bi][0], seg[bi][1]), seg[bi][1], st.ux, st.uz, st.yaw);
+            addOverheadGantry(hdwGantrySteelG, hdwGantryBlueG, hdwGantryWhiteG, seg[bi][0], sampleY(seg[bi][0], seg[bi][1]), seg[bi][1], st.ux, st.uz, st.yaw, N0_GANTRY_PANEL_SPECS.S07_hedong_west, gantryPanels);
             gantryDone = true;
             hdwGantries++;
           }
@@ -2033,7 +2145,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
       const ux = (p1[0] - p0[0]) / L, uz = (p1[1] - p0[1]) / L;
       const yaw = Math.atan2(ux, uz);
-      addOverheadGantry(hdwGantrySteelG, hdwGantryBlueG, hdwGantryWhiteG, res[bi][0], sampleY(res[bi][0], res[bi][1]), res[bi][1], ux, uz, yaw);
+      addOverheadGantry(hdwGantrySteelG, hdwGantryBlueG, hdwGantryWhiteG, res[bi][0], sampleY(res[bi][0], res[bi][1]), res[bi][1], ux, uz, yaw, N0_GANTRY_PANEL_SPECS[gw.id], gantryPanels);
       handoffGantries++;
     }
   }
@@ -2187,6 +2299,35 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     root.add(sg);
   }
 
+  const n0GantryPanelGeo = new THREE.PlaneGeometry(5.52, 2.34);
+  const n0GantryPanelMatCache = new Map();
+  const n0GantryPanelMats = [];
+  for (const gp of gantryPanels) {
+    const key = `${gp.panel.arrow}|${gp.panel.title}|${gp.panel.sub}`;
+    let gm = n0GantryPanelMatCache.get(key);
+    if (!gm) {
+      const tex = makeN0GantryPanelTex(gp.panel);
+      if (!tex) continue;
+      gm = new THREE.MeshStandardMaterial({
+        map: tex,
+        emissiveMap: tex,
+        emissive: 0xdceeff,
+        emissiveIntensity: 0.08,
+        roughness: 0.36,
+        metalness: 0.06,
+      });
+      n0GantryPanelMatCache.set(key, gm);
+      n0GantryPanelMats.push(gm);
+    }
+    const pm = new THREE.Mesh(n0GantryPanelGeo, gm);
+    pm.name = 'n0_gantry_panel';
+    pm.position.set(gp.x, gp.y, gp.z);
+    pm.rotation.set(0, gp.ry, 0);
+    pm.castShadow = false;
+    pm.receiveShadow = false;
+    root.add(pm);
+  }
+
   scene.add(root);
   lighting?.register?.(root);
 
@@ -2203,6 +2344,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     hdLanternMat.emissiveIntensity = 0.30 + 1.95 * n;
     ovArchMat.emissiveIntensity = 0.55 * n;
     for (const sm of n0SignMats) sm.emissiveIntensity = 0.06 + 0.74 * n;
+    for (const gm of n0GantryPanelMats) gm.emissiveIntensity = 0.08 + 0.72 * n;
   };
   updateNight();
   if (typeof requestAnimationFrame === 'function') {
@@ -2235,6 +2377,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     alleyLamps,
     handoffLamps,
     handoffGantries,
+    gantryPanels: gantryPanels.length,
     streetSigns: N0_CORE_STREET_SIGNS.length,
     lampPools,
     busBays: rmSpec.busBays.length,
