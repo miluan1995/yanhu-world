@@ -847,6 +847,12 @@ export const AREA_F_BATCH2_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'broadleaf_cypress',
+    busShelters: [
+      { id: 'anyi_rd_bus', x: 6185.9, z: -4354.0, yaw: 0.833 },
+    ],
+    streetNameSigns: [
+      { id: 'anyi_rd_sign', title: '安邑路', sub: 'ANYI RD', x: 6172.6, z: -4339.3, yaw: 0.833 },
+    ],
     junctionCuts: [
       [6626, -3684, 42],
       [6337, -4201, 42],
@@ -1011,6 +1017,9 @@ export const AREA_G_BATCH2_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'plane_whitewash_sparse',
+    streetNameSigns: [
+      { id: 'huayuan_w_sign', title: '花园西街', sub: 'HUAYUAN WEST ST', x: 6088.6, z: -9557.0, yaw: -1.018 },
+    ],
     junctionCuts: [
       [5435, -9145, 44],
       [5788, -9364, 42],
@@ -1030,6 +1039,9 @@ export const AREA_G_BATCH2_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'broadleaf_dense',
+    streetNameSigns: [
+      { id: 'weisi_rd_sign', title: '纬四路', sub: 'WEISI RD', x: 3048.9, z: -7828.2, yaw: -0.949 },
+    ],
     junctionCuts: [
       [2485, -7415, 44],
       [2961, -7758, 42],
@@ -1065,6 +1077,9 @@ export const AREA_G_BATCH2_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_y',
     treePalette: 'broadleaf_cypress',
+    streetNameSigns: [
+      { id: 'leida_st_sign', title: '雷达街', sub: 'LEIDA ST', x: 3990.6, z: -10091.8, yaw: -1.204 },
+    ],
     junctionCuts: [
       [4073, -10118, 44],
       [4629, -10363, 44],
@@ -1103,6 +1118,9 @@ export const AREA_G_FINAL_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'broadleaf_dense',
+    streetNameSigns: [
+      { id: 'guanghua_rd_sign', title: '光华路', sub: 'GUANGHUA RD', x: 6508.6, z: -4661.1, yaw: 2.194 },
+    ],
     junctionCuts: [
       [6127, -4394, 42],
       [6687, -4795, 44],
@@ -1278,6 +1296,9 @@ export const AREA_H_FINAL_SPECS = [
     lampPos: 'side',
     lampStyle: 'charcoal_single_led',
     treePalette: 'none',
+    streetNameSigns: [
+      { id: 'gangcai_mid_sign', title: '钢材中路', sub: 'GANGCAI MID RD', x: 5498.0, z: -8085.8, yaw: 0.551 },
+    ],
     junctionCuts: [
       [5676, -7808, 40],
       [5325, -8379, 40],
@@ -1295,6 +1316,9 @@ export const AREA_H_FINAL_SPECS = [
     lampPos: 'side',
     lampStyle: 'white_single_led',
     treePalette: 'none',
+    streetNameSigns: [
+      { id: 'xingyuan_st_sign', title: '兴源街', sub: 'XINGYUAN ST', x: -1095.8, z: -2886.1, yaw: 1.951 },
+    ],
     junctionCuts: [
       [-881, -2978, 40],
       [-1318, -2807, 36],
