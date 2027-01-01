@@ -1291,6 +1291,9 @@ export const AREA_I_COMMUNITY_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'broadleaf_plum',
+    streetNameSigns: [
+      { id: 'huochang_w_sign', title: '货场西路', sub: 'HUOCHANG WEST RD', x: -1515.4, z: -549.0, yaw: 1.963 },
+    ],
     junctionCuts: [
       [-1675, -472, 38],
       [-1393, -567, 38],
@@ -1311,6 +1314,9 @@ export const AREA_I_COMMUNITY_SPECS = [
     lampPos: 'side',
     lampStyle: 'charcoal_single_led',
     treePalette: 'broadleaf_dense',
+    streetNameSigns: [
+      { id: 'xingyi_rd_sign', title: '形意路', sub: 'XINGYI RD', x: 4020.5, z: -3575.1, yaw: -2.649 },
+    ],
     junctionCuts: [
       [4169, -3319, 38],
       [3897, -3822, 40],
@@ -1328,6 +1334,9 @@ export const AREA_I_COMMUNITY_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'broadleaf_dense',
+    streetNameSigns: [
+      { id: 'chenguang_rd_sign', title: '晨光路', sub: 'CHENGUANG RD', x: 4040.1, z: -2936.2, yaw: 0.538 },
+    ],
     junctionCuts: [
       [3893, -3132, 38],
       [4130, -2757, 40],
@@ -1344,6 +1353,9 @@ export const AREA_I_COMMUNITY_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'suburban_sparse',
+    streetNameSigns: [
+      { id: 'harvard_ave_sign', title: '哈佛大道', sub: 'HARVARD AVE', x: 4039.7, z: -9471.7, yaw: 1.983 },
+    ],
     junctionCuts: [],
   },
   {
@@ -1356,9 +1368,12 @@ export const AREA_I_COMMUNITY_SPECS = [
     oneSlabBollards: false,
     bikeLane: 'none',
     lampPos: 'side',
-    lampStyle: 'silver_single_led',
+    lampStyle: 'pool_only',
     warmLamp: true,
     treePalette: 'broadleaf_dense',
+    streetNameSigns: [
+      { id: 'shangye_st_sign', title: '商业街', sub: 'SHANGYE ST', x: 4374.2, z: -10499.0, yaw: 0.419 },
+    ],
     junctionCuts: [
       [4259, -10741, 40],
       [4461, -10287, 36],
@@ -1374,9 +1389,12 @@ export const AREA_I_COMMUNITY_SPECS = [
     oneSlabBollards: false,
     bikeLane: 'none',
     lampPos: 'side',
-    lampStyle: 'silver_single_led',
+    lampStyle: 'pool_only',
     warmLamp: true,
     treePalette: 'broadleaf_dense',
+    streetNameSigns: [
+      { id: 'shangye_w_sign', title: '商业西街', sub: 'SHANGYE WEST ST', x: 4245.2, z: -10455.5, yaw: 0.414 },
+    ],
     junctionCuts: [
       [4128, -10703, 40],
       [4336, -10231, 36],
@@ -2092,11 +2110,12 @@ export function initOuterCorridors(scene, {
 
   const pushLampGeo = (lampStyle, isCenter, x, y, z, yaw, xOff, gxP, gyP, gzP, arrPole, arrGlow, poolArr, poolK = 1.48, poolH = 10.6, poolYaw = yaw, doublePool = false, warmOverride = false, centerReach = 0.6, arrLantern = null, arrAccent = null) => {
     const h = isCenter ? 10.2 : 9.6;
-    addBox(arrPole, 0.56, 0.34, 0.56, x, y + 0.17, z, yaw);
-    addCyl(arrPole, 0.09, 0.15, h, 8, x, y + h * 0.5, z);
-    const armY = y + h - 0.5;
     let warm = !!warmOverride;
-    if (lampStyle === 'charcoal_y_flat') {
+    if (lampStyle !== 'pool_only') {
+      addBox(arrPole, 0.56, 0.34, 0.56, x, y + 0.17, z, yaw);
+      addCyl(arrPole, 0.09, 0.15, h, 8, x, y + h * 0.5, z);
+      const armY = y + h - 0.5;
+      if (lampStyle === 'charcoal_y_flat') {
       // Deep charcoal Y-forked flat/bent modern LED arms
       for (const sd of [-1, 1]) {
         const ax = x + Math.cos(yaw) * sd * xOff;
@@ -2159,6 +2178,7 @@ export function initOuterCorridors(scene, {
         addCyl(arrPole, 0.055, 0.075, 2.25, 6, x + ex * 0.88, armY + 0.18, z + ez * 0.88, 0, yaw, sd * -1.24);
         addBox(arrGlow, 0.92, 0.09, 0.32, x + ex * 1.88, armY + 0.52, z + ez * 1.88, yaw);
       }
+    }
     }
     const tw = 0.35 * poolH;
     const reach = doublePool ? centerReach : 0;
