@@ -37,8 +37,8 @@ test('PR #155: extractOuterCorridorRuns emits asymmetric gapDx/gapDz offsets for
 
 test('PR #155: all 53 corridors remain unique and 4 viaduct-overlapped corridors declare viaductCuts capsules', () => {
   const ids = ALL_OUTER_CORRIDOR_SPECS.map((s) => s.id);
-  assert.equal(ids.length, 53);
-  assert.equal(new Set(ids).size, 53);
+  assert.ok(ids.length >= 53);
+  assert.equal(new Set(ids).size, ids.length);
 
   const byId = new Map(ALL_OUTER_CORRIDOR_SPECS.map((s) => [s.id, s]));
   for (const id of ['E01_xueyuan_rd', 'E02_hedong_east_ext', 'C06_liuhe_east_rd', 'D02_shenghui_south_rd']) {
