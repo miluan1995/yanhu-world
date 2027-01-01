@@ -27,6 +27,7 @@ import { V2MAP, loadMap, tileSpeciesAt, V2MAP_STATS } from './modules/v2map.js';
 import { clearGenericBoxes } from './core/spot_registry.js';
 import { fetchArrayBuffer, createRetryGate } from './data-loader.js';
 import { fetchJSONCached } from './core/json_cache.js';
+import { LAMPN } from './modules/lightpool.js';
 
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
@@ -458,11 +459,13 @@ function streetKit(Q, v2mOf = () => null, mapFix = true) {
   // dashed 6 / 9 m lane lines, faded inside junctions 【估 GB 5768 practice】
   const road = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   road.onBeforeCompile = (sh) => { worldPos(sh);
+    sh.uniforms.uCityLampN = LAMPN;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRdU; attribute vec2 aRdA; attribute vec2 aRdB; varying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRdU = aRdU; vRdA = aRdA; vRdB = aRdB;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uCityLampN;
 varying vec2 vRdU; varying vec2 vRdA; varying vec2 vRdB;
-float vCityRut = 0.0; float vCityPaint = 0.0;
+float vCityRut = 0.0; float vCityPaint = 0.0; vec3 vCityMarkEm = vec3(0.0);
 float rdL(float x, float c, float hw){ float fw = max(fwidth(x), 1e-3); return 1.0 - smoothstep(hw - fw * 0.5, hw + fw * 0.5, abs(x - c)); }
 float rdDash(float s, float onLen, float per){ float fw = clamp(fwidth(s), 0.01, per * 0.25); float a = mod(s, per); float d = smoothstep(0.0, fw, a) * (1.0 - smoothstep(onLen - fw, onLen, a)); return mix(d, onLen / per, smoothstep(per * 0.15, per * 0.45, fw)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -504,8 +507,11 @@ float rdDash(float s, float onLen, float per){ float fw = clamp(fwidth(s), 0.01,
         }
         float wear = 0.75 + 0.25 * stN(vStW.xz * 1.3);
         vCityPaint = max(white, yel) * on * wear;
+        vCityMarkEm = (vec3(0.26, 0.26, 0.25) * white + vec3(0.32, 0.21, 0.025) * yel) * on * wear * (1.0 - smoothstep(90.0, 180.0, vd));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.72, 0.68), white * on * wear);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.44, 0.08), yel * on * wear); } }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uCityLampN > 0.0) totalEmissiveRadiance += vCityMarkEm * uCityLampN;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = mix(roughnessFactor, 0.76, vCityRut);
       roughnessFactor = mix(roughnessFactor, 0.55, vCityPaint);`); };

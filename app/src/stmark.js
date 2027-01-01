@@ -7,6 +7,7 @@
 //  paint: linear albedo 0.40 × dirt 0.85–1.0 → 0.34–0.40; wear = world-space value noise eating alpha (no texture, one draw).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LAMPN } from './modules/lightpool.js';
 
 const MK = ['primary', 'secondary', 'trunk', 'tertiary'];
 export const ST3_SPEED = { trunk: 60, primary: 50, secondary: 40, tertiary: 30 };   // km/h 【估】
@@ -210,8 +211,10 @@ export function buildMarkings(scene, roads, heightAt, hwOf) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, side: THREE.DoubleSide });
   m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4;
   m.onBeforeCompile = (s) => {
+    s.uniforms.uMkLampN = LAMPN;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMkW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvMkW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uMkLampN;
 varying vec3 vMkW;
 float mkH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float mkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -221,7 +224,9 @@ float mkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   float dirt = mkN(w / 3.1) * 0.6 + mkN(w / 0.7) * 0.4;                 // 0..1
   diffuseColor.rgb *= 0.85 + 0.15 * dirt;                              // linear .40 → .34–.40
   float wear = mkN(w / 0.23) * 0.45 + mkN(w / 1.3) * 0.55;               // grain + patches
-  diffuseColor.a *= 1.0 - 0.75 * smoothstep(0.58, 0.82, wear); }`);
+  diffuseColor.a *= 1.0 - 0.75 * smoothstep(0.58, 0.82, wear); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uMkLampN > 0.0) totalEmissiveRadiance += diffuseColor.rgb * (0.45 * uMkLampN);`);
   };
   m.customProgramCacheKey = () => 'st3-markings';
   const mesh = new THREE.Mesh(mergeGeometries([g]), m); mesh.receiveShadow = true; mesh.renderOrder = 3; mesh.name = 'st3-markings'; scene.add(mesh);
