@@ -11,8 +11,8 @@ import { SPOTS, pointInPad } from '../core/spot_registry.js';
 
 const CELL = 500;
 const ACTIVE_R = 2;
-const EVICT_DIST = 1800;
-const MAX_CACHED = 16;
+const EVICT_DIST = 1450;
+const MAX_CACHED = 14;
 const BUILDS_PER_TICK = 2;
 
 export const AREA_A_CORRIDOR_SPECS = [
@@ -58,6 +58,9 @@ export const AREA_A_CORRIDOR_SPECS = [
     busShelters: [
       { id: 'hosp_bus', x: 3360, z: -2310, side: -1 },
       { id: 'mus_bus', x: 3120, z: -2175, side: 1 },
+    ],
+    gantries: [
+      { id: 'hedong_east_gateway_gantry', x: 2608.7, z: -1903.8, yaw: 1.921, span: 25.3, title: '河东东街 · 东城新区  ↑', sub: '市中心医院 · 运城博物馆 · 万达广场  ↑' },
     ],
     monolith: { id: 'hospital_monolith', text: '运城市中心医院', sub: 'YUNCHENG CENTRAL HOSPITAL', style: 'granite', x: 3420, z: -2300, side: -1, offset: 14.5 },
     junctionCuts: [
@@ -110,6 +113,9 @@ export const AREA_A_CORRIDOR_SPECS = [
     lampStyle: 'charcoal_y_flat',
     treePalette: 'broadleaf_cypress',
     bikeLane: 'junction_red',
+    busShelters: [
+      { id: 'yuxi_wanda_bus', x: 2909.1, z: -2999.7, yaw: -2.727 },
+    ],
     monolith: { id: 'museum_monolith', text: '運城博物館', sub: 'YUNCHENG MUSEUM', style: 'dark_slate', x: 3128, z: -2605, side: 1, offset: 14.5 },
     streetNameSigns: [
       { id: 'yuxi_sign_museum', title: '禹西路', sub: 'YU XI LU', x: 3060, z: -2695, side: -1 },
@@ -135,6 +141,9 @@ export const AREA_A_CORRIDOR_SPECS = [
     bikeLane: 'junction_red',
     busShelters: [
       { id: 'puan_wanda_bus', x: 3057.7, z: -3359.5, yaw: 2.085 },
+    ],
+    streetNameSigns: [
+      { id: 'puan_st_sign', title: '铺安街', sub: 'PUAN ST', x: 3044.0, z: -3351.8, yaw: 2.085 },
     ],
     junctionCuts: [
       [1632, -2533, 40],
@@ -223,6 +232,15 @@ export const AREA_B_BATCH2_SPECS = [
     lampStyle: 'silver_y',
     treePalette: 'broadleaf_poplar_cypress',
     pedOverpass: { id: 'jiefang_n_desheng_bridge', style: 'desheng_wing', x: -1096.8, z: -3547.2, yaw: 0.378, span: 28.0 },
+    gantries: [
+      { id: 'jiefang_n_northstation_gantry', x: -1365.7, z: -4234.3, yaw: 0.404, span: 22.7, title: '解放北路 · 运城北站  ↑', sub: '涑水东街  ←   条山街  →' },
+    ],
+    busShelters: [
+      { id: 'jiefang_n_station_bus', x: -1347.7, z: -4153.0, yaw: -2.786 },
+    ],
+    streetNameSigns: [
+      { id: 'jiefang_n_sign', title: '解放北路', sub: 'JIEFANG NORTH RD', x: -1342.1, z: -4138.2, yaw: -2.786 },
+    ],
     junctionCuts: [
       [-1225, -3851, 40],
       [-1535, -4621, 44],
@@ -246,6 +264,12 @@ export const AREA_B_BATCH2_SPECS = [
     islandTotems: [
       { id: 'sushui_renmin_totem', x: -652, z: -4982, yaw: -1.20 },
       { id: 'sushui_zhongyin_totem', x: -45, z: -5224, yaw: -1.20 },
+    ],
+    busShelters: [
+      { id: 'sushui_e_bus', x: 419.5, z: -5409.7, yaw: 1.948 },
+    ],
+    streetNameSigns: [
+      { id: 'sushui_e_sign', title: '涑水东街', sub: 'SUSHUI EAST ST', x: 434.3, z: -5415.5, yaw: 1.948 },
     ],
     junctionCuts: [
       [-1535, -4621, 44],
@@ -272,6 +296,12 @@ export const AREA_C_BATCH1_SPECS = [
     gantries: [
       { id: 'airport_gantry_xueyuan', x: 1941.0, z: -4318.0, yaw: 2.410, span: 35.0, title: '机场路 · 关公机场', sub: 'YUNCHENG GUANGONG AIRPORT  ↑' },
       { id: 'airport_gantry_anyi', x: 3502.4, z: -6774.7, yaw: -0.688, span: 36.0, title: '运城张孝机场 · 空港新区', sub: 'AIRPORT EXPRESSWAY  ↑' },
+    ],
+    busShelters: [
+      { id: 'airport_ave_bus', x: 2636.5, z: -5322.1, yaw: 2.770 },
+    ],
+    streetNameSigns: [
+      { id: 'airport_ave_sign', title: '机场大道', sub: 'AIRPORT AVE', x: 2628.1, z: -5300.7, yaw: 2.770 },
     ],
     junctionCuts: [
       [1733, -4080, 44],
@@ -768,6 +798,12 @@ export const AREA_F_BATCH1_SPECS = [
     gantries: [
       { id: 'dayu_east_signal_gantry', x: 2049.9, z: -8535.2, yaw: 2.195, span: 28.0, title: '大禹街 · 东延主干道', sub: 'DAYU ST / AN-YI WEST RD  ↑' },
     ],
+    busShelters: [
+      { id: 'dayu_st_bus', x: 2153.6, z: -8590.3, yaw: -0.947 },
+    ],
+    streetNameSigns: [
+      { id: 'dayu_st_sign', title: '大禹街', sub: 'DAYU ST', x: 2160.0, z: -8594.9, yaw: -0.947 },
+    ],
     junctionCuts: [
       [-2182, -6237, 44],
       [-1319, -6569, 44],
@@ -1091,6 +1127,12 @@ export const AREA_H_SEAM_EXT_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_y',
     treePalette: 'broadleaf_dense',
+    busShelters: [
+      { id: 'hongqi_w_ext_bus', x: -1684.0, z: 373.0, yaw: 1.966 },
+    ],
+    streetNameSigns: [
+      { id: 'hongqi_w_ext_sign', title: '红旗西街', sub: 'HONGQI WEST ST', x: -1669.3, z: 366.9, yaw: 1.966 },
+    ],
     junctionCuts: [
       [-1560, 333, 56],
     ],
@@ -1604,6 +1646,24 @@ export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null, specs = 
       }
     }
     return false;
+  };
+}
+
+export function createCachedHeightSampler(sampleFn, gridStep = 16, getGen = () => 0) {
+  const cache = new Map();
+  let lastGen = getGen();
+  return (x, z) => {
+    const gen = getGen();
+    if (gen !== lastGen) {
+      cache.clear();
+      lastGen = gen;
+    }
+    const key = `${Math.round(x / gridStep)},${Math.round(z / gridStep)}`;
+    if (cache.has(key)) return cache.get(key);
+    const val = sampleFn(x, z);
+    if (cache.size > 4096) cache.clear();
+    cache.set(key, val);
+    return val;
   };
 }
 
@@ -2710,12 +2770,17 @@ export function initOuterCorridors(scene, {
     const cx = camera.position.x, cz = camera.position.z;
     return cz <= 1350 && !(cx >= n0x0 && cx <= n0x1 && cz >= n0z0 && cz <= n0z1);
   };
+  const trafficHeightAt = createCachedHeightSampler(
+    (wx, wz) => sampleOuterY(wx, wz) ?? (typeof window !== 'undefined' ? (window.__yhCityGroundAt?.(wx, wz) ?? 0) : 0),
+    16,
+    () => (typeof window !== 'undefined' ? (window.__cityStats?.loads || 0) : 0),
+  );
   const outerTrafficTracks = buildOuterCorridorTrafficTracks(atlas.roads, specs, worldExtent, { maxTracks: 20 });
   const outerTraffic = outerTrafficTracks.length
     ? buildSuburbTraffic({
       tracks: outerTrafficTracks,
       count: 128,
-      heightAt: (wx, wz) => sampleOuterY(wx, wz) ?? (typeof window !== 'undefined' ? (window.__yhCityGroundAt?.(wx, wz) ?? 0) : 0),
+      heightAt: trafficHeightAt,
       lift: 0.22,
       name: 'outer-corridor-traffic',
       seed: 9157,
@@ -2724,15 +2789,32 @@ export function initOuterCorridors(scene, {
   if (outerTraffic) {
     outerTraffic.group.visible = isOuterCam();
     root.add(outerTraffic.group);
+    if (typeof window !== 'undefined') {
+      window.__outerTrafficSamplePos = () => {
+        const bodies = outerTraffic.group.children[0];
+        if (!bodies?.isInstancedMesh || !bodies.instanceMatrix) return [];
+        const arr = bodies.instanceMatrix.array;
+        const out = [];
+        for (let i = 0; i < bodies.count; i++) {
+          const o = i * 16;
+          out.push([arr[o + 12], arr[o + 13], arr[o + 14], Math.atan2(arr[o + 8], arr[o + 10])]);
+        }
+        return out;
+      };
+    }
     if (typeof setInterval !== 'undefined') {
-      setInterval(() => { if (outerTraffic.group.visible) outerTraffic.update(0.05); }, 50);
+      setInterval(() => { if (outerTraffic.group.visible) outerTraffic.update(0.08); }, 80);
     }
   }
 
   const updateGlobalStats = () => {
-    let segs = 0, lamps = 0;
-    for (const e of built.values()) { segs += e.segCount; lamps += e.lampCount; }
-    window.__outerCorridorStats = { cells: built.size, runs: totalRuns, segs, lamps, traffic: outerTraffic ? 128 : 0 };
+    let segs = 0, lamps = 0, visibleCells = 0;
+    for (const e of built.values()) {
+      segs += e.segCount;
+      lamps += e.lampCount;
+      if (e.grp.visible) visibleCells++;
+    }
+    window.__outerCorridorStats = { cells: built.size, visibleCells, runs: totalRuns, segs, lamps, traffic: outerTraffic ? 128 : 0 };
   };
 
   const evictFarIfNeeded = (cx, cz) => {
@@ -2757,6 +2839,7 @@ export function initOuterCorridors(scene, {
     const wanted = [];
     for (let dx = -ACTIVE_R; dx <= ACTIVE_R; dx++) {
       for (let dz = -ACTIVE_R; dz <= ACTIVE_R; dz++) {
+        if (dx * dx + dz * dz > 5) continue;
         const gx = cgx + dx, gz = cgz + dz, key = `${gx},${gz}`;
         if (!cellRuns.has(key)) continue;
         wanted.push([dx * dx + dz * dz, gx, gz, key]);
@@ -2796,6 +2879,7 @@ export function initOuterCorridors(scene, {
       }
     }
     evictFarIfNeeded(cx, cz);
+    for (const e of built.values()) e.grp.visible = Math.hypot(e.cx - cx, e.cz - cz) <= 1350;
     if (outerTraffic) outerTraffic.group.visible = isOuterCam();
 
     const sunDir = lighting?.su?.sunPosition?.value;
