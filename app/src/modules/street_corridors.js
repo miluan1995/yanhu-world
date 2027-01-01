@@ -471,6 +471,23 @@ function addOrientedBox(bucket, w, h, d, wx, wy, wz, yaw, rotX = 0) {
   bucket.push(g);
 }
 
+export function computeSlopedBoxParams(ax, ay, az, bx, by, bz, lenScale = 1.02) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az;
+  const horizLen = Math.hypot(dx, dz);
+  if (horizLen < 1e-4) return null;
+  const yaw = Math.atan2(dx, dz);
+  const rawRotX = dy === 0 ? 0 : -Math.atan2(dy, horizLen);
+  const rotX = Math.max(-0.32, Math.min(0.32, rawRotX));
+  const slopeLen = Math.hypot(horizLen, dy) * lenScale;
+  return { mx: (ax + bx) * 0.5, my: (ay + by) * 0.5, mz: (az + bz) * 0.5, yaw, rotX, slopeLen };
+}
+
+function addSlopedBox(bucket, w, h, ax, ay, az, bx, by, bz, lenScale = 1.02) {
+  const p = computeSlopedBoxParams(ax, ay, az, bx, by, bz, lenScale);
+  if (!p) return;
+  addOrientedBox(bucket, w, h, p.slopeLen, p.mx, p.my, p.mz, p.yaw, p.rotX);
+}
+
 function addSegmentCyl(bucket, ax, ay, az, bx, by, bz, rt, rb, segs = 6) {
   const dir = new THREE.Vector3(bx - ax, by - ay, bz - az);
   const len = dir.length();
@@ -880,7 +897,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   const extBranchTreePts = [];
   const stallWoodG = [], stallCounterG = [], stallRedG = [], stallIndigoG = [], stallOchreG = [], otWireG = [];
   let rmYLamps = 0, jfYLamps = 0, hdLanterns = 0, hqOverpasses = 0;
-  let ydLamps = 0, zyLamps = 0, hqwLamps = 0, hdwLamps = 0, hdwGantries = 0, cypressCount = 0;
+  let ydLamps = 0, ydBikePools = 0, zyLamps = 0, hqwLamps = 0, hdwLamps = 0, hdwGantries = 0, cypressCount = 0;
   let bhLanternMasts = 0, bhDecks = 0, hdgLamps = 0, secLamps = 0;
   let extBranchLamps = 0, oldTownLanternStrings = 0, oldTownStalls = 0, alleyLamps = 0;
   let handoffLamps = 0, handoffGantries = 0;
@@ -1260,15 +1277,28 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
         });
         // Brick-red non-motorized lane strips + roadside granite low hedges + grey bollards
         const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
+        const stepL = L / nH;
         for (let i = 0; i < nH; i++) {
-          const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
+          const st0 = sampleRunAt(seg, i * stepL);
+          const st = sampleRunAt(seg, (i + 0.5) * stepL);
+          const st1 = sampleRunAt(seg, (i + 1) * stepL);
+          const rx0 = -st0.uz, rz0 = st0.ux;
           const rx = -st.uz, rz = st.ux;
-          const sl = (L / nH) * 0.90;
+          const rx1 = -st1.uz, rz1 = st1.ux;
+          const sl = stepL * 0.90;
           for (const s of [-1, 1]) {
             const laneOff = Math.min(13.2, Math.max(9.8, st.gap * 0.5 + 4.4));
+            const laneOff0 = Math.min(13.2, Math.max(9.8, st0.gap * 0.5 + 4.4));
+            const laneOff1 = Math.min(13.2, Math.max(9.8, st1.gap * 0.5 + 4.4));
             const lx = st.x + rx * s * laneOff, lz = st.z + rz * s * laneOff;
             if (!hitJunction(lx, lz, ydSpec.junctionCuts, 8) && !hitsBldg(lx, lz)) {
-              addOrientedBox(busRedG, 1.65, 0.035, (L / nH) * 1.04, lx, sampleY(lx, lz) + 0.255, lz, st.yaw);
+              const lx0 = st0.x + rx0 * s * laneOff0, lz0 = st0.z + rz0 * s * laneOff0;
+              const lx1 = st1.x + rx1 * s * laneOff1, lz1 = st1.z + rz1 * s * laneOff1;
+              addSlopedBox(busRedG, 1.65, 0.035, lx0, sampleY(lx0, lz0) + 0.255, lz0, lx1, sampleY(lx1, lz1) + 0.255, lz1, 1.02);
+              if (i % 3 === 1) {
+                addLampPool(lx, sampleY(lx, lz) + 0.28, lz, Math.atan2(rz * s, -rx * s), { reach: 0.4, h: 7.4, k: 0.95, double: false, warm: true });
+                ydBikePools++;
+              }
             }
             const hx = st.x + rx * s * 14.8, hz = st.z + rz * s * 14.8;
             if (hitJunction(hx, hz, ydSpec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
@@ -1472,22 +1502,30 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
         const gStep = 10.0, nG = Math.max(1, Math.floor(L / gStep));
         const sl = L / nG;
         for (let i = 0; i < nG; i++) {
+          const st0 = sampleRunAt(seg, i * sl);
           const st = sampleRunAt(seg, (i + 0.5) * sl);
+          const st1 = sampleRunAt(seg, (i + 1) * sl);
+          const rx0 = -st0.uz, rz0 = st0.ux;
           const rx = -st.uz, rz = st.ux;
-          // Brick-red cycleway / slow lane
-          const bx = st.x + rx * lakeSide * 10.6, bz = st.z + rz * lakeSide * 10.6;
-          addOrientedBox(busRedG, 2.1, 0.04, sl * 1.04, bx, sampleY(bx, bz) + 0.25, bz, st.yaw);
-          // Rainbow 3-stripe greenway ribbons (red / yellow / sky-blue)
+          const rx1 = -st1.uz, rz1 = st1.ux;
+          // Brick-red cycleway / slow lane (continuous sloped ribbon)
+          const bx0 = st0.x + rx0 * lakeSide * 10.6, bz0 = st0.z + rz0 * lakeSide * 10.6;
+          const bx1 = st1.x + rx1 * lakeSide * 10.6, bz1 = st1.z + rz1 * lakeSide * 10.6;
+          addSlopedBox(busRedG, 2.1, 0.04, bx0, sampleY(bx0, bz0) + 0.25, bz0, bx1, sampleY(bx1, bz1) + 0.25, bz1, 1.02);
+          // Rainbow 3-stripe greenway ribbons (red / yellow / sky-blue, continuous sloped)
           for (const [off, bucket] of [[9.25, bhRainbowRedG], [9.48, bhRainbowYelG], [9.71, bhRainbowBlueG]]) {
-            const gx = st.x + rx * lakeSide * off, gz = st.z + rz * lakeSide * off;
-            addOrientedBox(bucket, 0.22, 0.045, sl * 1.04, gx, sampleY(gx, gz) + 0.262, gz, st.yaw);
+            const gx0 = st0.x + rx0 * lakeSide * off, gz0 = st0.z + rz0 * lakeSide * off;
+            const gx1 = st1.x + rx1 * lakeSide * off, gz1 = st1.z + rz1 * lakeSide * off;
+            addSlopedBox(bucket, 0.22, 0.045, gx0, sampleY(gx0, gz0) + 0.262, gz0, gx1, sampleY(gx1, gz1) + 0.262, gz1, 1.02);
           }
-          // Dark bronze lakeside viewing railing with stone kerb base
-          const rlx = st.x + rx * lakeSide * 12.1, rlz = st.z + rz * lakeSide * 12.1;
-          const ry = sampleY(rlx, rlz) + 0.22;
-          addOrientedBox(curbG, 0.34, 0.26, sl * 1.03, rlx, ry + 0.04, rlz, st.yaw);
-          addOrientedBox(bhLakeRailG, 0.08, 0.07, sl * 1.03, rlx, ry + 1.04, rlz, st.yaw);
-          addOrientedBox(bhLakeRailG, 0.06, 0.05, sl * 1.03, rlx, ry + 0.56, rlz, st.yaw);
+          // Dark bronze lakeside viewing railing with stone kerb base (continuous sloped)
+          const rlx0 = st0.x + rx0 * lakeSide * 12.1, rlz0 = st0.z + rz0 * lakeSide * 12.1;
+          const rlx1 = st1.x + rx1 * lakeSide * 12.1, rlz1 = st1.z + rz1 * lakeSide * 12.1;
+          const ry0 = sampleY(rlx0, rlz0) + 0.22;
+          const ry1 = sampleY(rlx1, rlz1) + 0.22;
+          addSlopedBox(curbG, 0.34, 0.26, rlx0, ry0 + 0.04, rlz0, rlx1, ry1 + 0.04, rlz1, 1.02);
+          addSlopedBox(bhLakeRailG, 0.08, 0.07, rlx0, ry0 + 1.04, rlz0, rlx1, ry1 + 1.04, rlz1, 1.02);
+          addSlopedBox(bhLakeRailG, 0.06, 0.05, rlx0, ry0 + 0.56, rlz0, rlx1, ry1 + 0.56, rlz1, 1.02);
           // Cityward raised granite-kerb evergreen hedge
           const hx = st.x - rx * lakeSide * 11.6, hz = st.z - rz * lakeSide * 11.6;
           if (!hitJunction(hx, hz, bhSpec.junctionCuts, 8) && !hitsBldg(hx, hz)) {
@@ -2188,7 +2226,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     requestAnimationFrame(tickNight);
   }
 
-  const lampPools = rmYLamps + jfYLamps + hdLanterns + ydLamps + zyLamps + hqwLamps + hdwLamps + bhLanternMasts + hdgLamps + secLamps + extBranchLamps + oldTownLanternStrings + alleyLamps + handoffLamps;
+  const lampPools = rmYLamps + jfYLamps + hdLanterns + ydLamps + ydBikePools + zyLamps + hqwLamps + hdwLamps + bhLanternMasts + hdgLamps + secLamps + extBranchLamps + oldTownLanternStrings + alleyLamps + handoffLamps;
   const stats = {
     id: 'S01_S14_plus_oldtown',
     yLamps: rmYLamps + jfYLamps + ydLamps + zyLamps + hqwLamps + hdwLamps + hdgLamps,
@@ -2197,6 +2235,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     hdLanterns,
     hqOverpasses,
     ydLamps,
+    ydBikePools,
     zyLamps,
     hqwLamps,
     hdwLamps,
