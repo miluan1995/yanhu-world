@@ -4,7 +4,7 @@
 // guardrails, Y-arm LED lamps, hedges, cedar/cypress groves & brick-red bike lanes hug actual road centerlines.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createClusteredTreeGroup } from './vegetation.js';
+import { createClusteredTreeGroup, createConiferTreeGroup } from './vegetation.js';
 import { addLampPool, updateLampPoolY } from './lightpool.js';
 import { buildSuburbTraffic } from './suburb_traffic.js';
 import { SPOTS, pointInPad } from '../core/spot_registry.js';
@@ -2020,6 +2020,37 @@ export function initOuterCorridors(scene, {
     blueSculpture: new THREE.MeshStandardMaterial({ color: 0x1b63b8, roughness: 0.35, metalness: 0.2 }),
     lanternRed: new THREE.MeshStandardMaterial({ color: 0xd92626, emissive: 0xff3a24, emissiveIntensity: 0, roughness: 0.42 }),
   };
+  const attachHedgeFoliageShader = (mat, hookKey) => {
+    mat.userData.hookKey = hookKey;
+    mat.customProgramCacheKey = () => hookKey;
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vHfW;\nvarying vec3 vHfN;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvHfW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvHfN = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+varying vec3 vHfW;
+varying vec3 vHfN;
+float hfH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hfH(i), hfH(i + vec3(1,0,0)), f.x), mix(hfH(i + vec3(0,1,0)), hfH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hfH(i + vec3(0,0,1)), hfH(i + vec3(1,0,1)), f.x), mix(hfH(i + vec3(0,1,1)), hfH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec3 p = vHfW;
+  float fw = max(max(fwidth(p.x), fwidth(p.y)), fwidth(p.z));
+  float fLeaf = 1.0 - smoothstep(0.05, 0.28, fw);
+  float cMac = hfN(p * 1.4);
+  float cLeaf = hfN(p * 6.5 + 3.7);
+  float topLight = mix(0.84, 1.12, smoothstep(-0.2, 0.85, vHfN.y));
+  vec3 hueJit = mix(vec3(0.92, 0.98, 0.88), vec3(1.10, 1.04, 0.84), cMac);
+  float dapple = 0.86 + 0.28 * mix(0.5, cLeaf, fLeaf);
+  diffuseColor.rgb *= hueJit * topLight * dapple;
+}`);
+    };
+  };
+  attachHedgeFoliageShader(mats.hedge, 'outer-hedge-foliage-v1');
+  attachHedgeFoliageShader(mats.redShrub, 'outer-redshrub-foliage-v1');
   mats.redLane.userData.wetKind = 'asphalt';
   mats.asphaltPatch.userData.wetKind = 'asphalt';
   const nightMats = [
@@ -2312,7 +2343,7 @@ export function initOuterCorridors(scene, {
     const gSilver = [], gCharcoal = [], gGlow = [], gBollard = [], gWhiteWash = [];
     const gOrangePost = [], gBurgundyRail = [], gPinkFlower = [], gLantern = [];
     const gRedBand = [];
-    const broadleafPts = [];
+    const broadleafPts = [], coniferPts = [], plumPts = [];
     const poolHandles = Array.isArray(carryPools) ? carryPools.slice() : [];
     let probe = null;
     let sawValidHeight = false;
@@ -2410,12 +2441,10 @@ export function initOuterCorridors(scene, {
               addBox(gHedge, mw - 0.38, 0.56, hSeg + 0.30, gx, y + 0.48, gz, yaw, slopePitch);
             }
             if ((spec.id === 'C01_airport_ave' || spec.id === 'C04_xueyuan_north_rd' || spec.id === 'C05_anyi_west_rd') && i % 4 === 2) {
-              addSphere(gCedar, 0.56, 1.05, 0.85, 1.05, mx, y + 0.98, mz);
+              addSphere(gHedge, 0.56, 1.05, 0.85, 1.05, mx, y + 0.98, mz);
             }
             if (spec.id === 'E08_kangjie_north_rd' && i % 5 === 2) {
-              addCyl(gTrunk, 0.14, 0.24, 2.8, 6, mx, y + 1.4, mz);
-              addCone(gCedar, 1.9, 3.4, 7, mx, y + 3.8, mz);
-              addCone(gCedar, 1.4, 2.6, 7, mx, y + 5.5, mz);
+              coniferPts.push([mx, y - 0.06, mz, 0.88, 0.95]);
             }
           } else if (mk === 'curb_median') {
             addBox(gCurb, 1.6, 0.20, segLen + 0.35, mx, y + 0.10, mz, yaw, slopePitch);
@@ -2576,22 +2605,44 @@ export function initOuterCorridors(scene, {
           }
         }
 
-        // 2b. High-voltage steel lattice transmission pylons along outer setback
+        // 2b. High-voltage steel lattice transmission pylons along outer setback (inward-tapered open lattice)
         if (spec.hvPylons && (spec.id !== 'C05_anyi_west_rd' || mz < -6200) && (spec.id !== 'F01_gongnong_east_st' || mx > 340) && (spec.id !== 'G02_baiyuan_east_st' || mx > 6100) && i % 15 === 3) {
           const px = mx + nx * (a.outerOffset + sideW + 9.0);
           const pz = mz + nz * (a.outerOffset + sideW + 9.0);
           if (!hitsBuilding(px, pz, y, 2.2) && !inCrossRoad(px, pz, spec.roadName, 3.0, a.tx, a.tz)) {
             const py = sampleOuterY(px, pz) ?? y;
-            for (const lx of [-1.8, 1.8]) {
-              for (const lz of [-1.8, 1.8]) {
-                addCyl(gSilver, 0.10, 0.18, 28.0, 4, px + lx * 0.68, py + 14.0, pz + lz * 0.68, lx * 0.04, 0, -lz * 0.04);
+            const towerH = 27.0, rBot = 1.75, rTop = 0.55;
+            const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+            const legMid = (rBot + rTop) * 0.5;
+            const leanAng = Math.atan2(rBot - rTop, towerH);
+            const legLen = Math.hypot(towerH, rBot - rTop);
+            // 4 inward-tapering corner legs aligned to tower yaw (forms crisp pyramid lattice)
+            for (const sx of [-1, 1]) {
+              for (const sz of [-1, 1]) {
+                const lx = sx * legMid, lz = sz * legMid;
+                const wx = px + lx * cosY + lz * sinY;
+                const wz = pz - lx * sinY + lz * cosY;
+                addCyl(gSilver, 0.08, 0.14, legLen, 4, wx, py + towerH * 0.5, wz, sz * -leanAng, yaw, sx * leanAng);
               }
             }
-            for (const ay of [19.0, 23.0, 26.8]) {
-              addBox(gSilver, ay === 23.0 ? 11.2 : 8.8, 0.32, 0.38, px, py + ay, pz, yaw);
+            // Open 4-bar steel perimeter lattice rings (replaces solid tabletop slabs)
+            for (const by of [6.5, 12.5, 18.5, 24.0]) {
+              const rw = rBot + (rTop - rBot) * (by / towerH);
+              const span = rw * 2;
+              for (const sd of [-1, 1]) {
+                const wxZ = px + sd * rw * sinY, wzZ = pz + sd * rw * cosY;
+                addBox(gSilver, span, 0.13, 0.13, wxZ, py + by, wzZ, yaw);
+                const wxX = px + sd * rw * cosY, wzX = pz - sd * rw * sinY;
+                addBox(gSilver, 0.13, 0.13, span, wxX, py + by, wzX, yaw);
+              }
             }
-            for (const by of [7.0, 13.0, 19.0]) {
-              addBox(gSilver, 2.8, 0.18, 2.8, px, py + by, pz, yaw);
+            // Slender tapered cross-arms + hanging insulator stubs
+            for (const [ay, armLen] of [[18.8, 8.6], [22.8, 10.6], [26.4, 8.2]]) {
+              addBox(gSilver, armLen, 0.22, 0.24, px, py + ay, pz, yaw);
+              for (const sd of [-1, 1]) {
+                const tip = armLen * 0.48 * sd;
+                addCyl(gSilver, 0.06, 0.06, 0.85, 5, px + tip * cosY, py + ay - 0.52, pz - tip * sinY);
+              }
             }
           }
         }
@@ -2641,55 +2692,39 @@ export function initOuterCorridors(scene, {
             if (hitsBuilding(tx, tz, y, 1.1) || inCrossRoad(tx, tz, spec.roadName, 2.2, a.tx, a.tz)) continue;
             const h = segHash(tx, tz);
             if (spec.treePalette === 'cedar_broadleaf' && h < 0.38) {
-              addCyl(gTrunk, 0.16, 0.28, 3.6, 6, tx, y + 1.8, tz);
-              addCone(gCedar, 2.3, 3.8, 7, tx, y + 4.4, tz);
-              addCone(gCedar, 1.8, 3.2, 7, tx, y + 6.4, tz);
-              addCone(gCedar, 1.1, 2.6, 6, tx, y + 8.1, tz);
+              coniferPts.push([tx, y - 0.08, tz, 1.05 + h * 0.22, 1.02 + h * 0.25]);
             } else if (spec.treePalette === 'cedar_plum_broadleaf' && h < 0.32) {
-              addCyl(gTrunk, 0.15, 0.26, 3.2, 6, tx, y + 1.6, tz);
-              addCone(gCedar, 2.1, 3.6, 7, tx, y + 4.1, tz);
-              addCone(gCedar, 1.6, 2.8, 7, tx, y + 5.9, tz);
+              coniferPts.push([tx, y - 0.08, tz, 0.96 + h * 0.20, 0.96 + h * 0.22]);
             } else if (spec.treePalette === 'cedar_plum_broadleaf' && h > 0.72) {
-              addCyl(gTrunk, 0.10, 0.14, 2.3, 6, tx, y + 1.15, tz);
-              addSphere(gPlum, 1.75, 1.08, 0.84, 1.0, tx, y + 3.3, tz);
+              plumPts.push([tx, y - 0.08, tz, 0.86 + h * 0.16]);
             } else if (spec.treePalette === 'broadleaf_poplar_cypress' && h < 0.30) {
-              addCyl(gTrunk, 0.12, 0.20, 4.2, 6, tx, y + 2.1, tz);
-              addCone(gCedar, 1.25, 6.8, 7, tx, y + 6.2, tz);
+              coniferPts.push([tx, y - 0.08, tz, 0.58 + h * 0.14, 1.05 + h * 0.20]);
             } else if (spec.treePalette === 'broadleaf_pine_sphere' && h < 0.28) {
               addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
-              addCyl(gTrunk, 0.14, 0.20, 2.4, 6, tx, y + 1.2, tz);
-              addCone(gCedar, 1.9, 2.8, 7, tx, y + 3.6, tz);
+              coniferPts.push([tx, y - 0.08, tz, 0.86 + h * 0.16, 0.72 + h * 0.15]);
               addSphere(gHedge, 0.65, 1.1, 0.8, 1.1, tx + a.tx * 1.4, y + 0.65, tz + a.tz * 1.4);
             } else if (spec.treePalette === 'broadleaf_pine_sphere') {
               addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
               broadleafPts.push([tx, y - 0.08, tz, 1.05 + h * 0.22]);
             } else if ((spec.treePalette === 'broadleaf_cypress' || spec.treePalette === 'broadleaf_cypress_plum') && h < 0.30) {
-              addCyl(gTrunk, 0.10, 0.16, 1.8, 6, tx, y + 0.9, tz);
-              addCone(gCedar, 1.05, 5.2, 7, tx, y + 4.1, tz);
+              coniferPts.push([tx, y - 0.08, tz, 0.52 + h * 0.12, 0.88 + h * 0.18]);
             } else if (spec.treePalette === 'cypress_plum_broadleaf' && h < 0.42) {
               // Prominent spire juniper/cypress rows (条山街)
-              addCyl(gTrunk, 0.12, 0.18, 1.8, 6, tx, y + 0.9, tz);
-              addCone(gCedar, 1.25, 6.2, 7, tx, y + 4.6, tz);
+              coniferPts.push([tx, y - 0.08, tz, 0.58 + h * 0.14, 1.02 + h * 0.20]);
             } else if ((spec.treePalette === 'broadleaf_cypress_plum' || spec.treePalette === 'cypress_plum_broadleaf') && h > 0.72) {
-              addCyl(gTrunk, 0.10, 0.14, 2.4, 6, tx, y + 1.2, tz);
-              addSphere(gPlum, 1.75, 1.05, 0.82, 1.0, tx, y + 3.4, tz);
+              plumPts.push([tx, y - 0.08, tz, 0.86 + h * 0.16]);
             } else if (spec.treePalette === 'broadleaf_plum' && h > 0.58) {
               // Purple-leaf plum avenue accent (中银北路)
-              addCyl(gTrunk, 0.10, 0.14, 2.5, 6, tx, y + 1.25, tz);
-              addSphere(gPlum, 1.85, 1.08, 0.85, 1.0, tx, y + 3.5, tz);
+              plumPts.push([tx, y - 0.08, tz, 0.86 + h * 0.16]);
             } else if (spec.treePalette === 'cypress_dense') {
-              addCyl(gTrunk, 0.12, 0.20, 2.2, 6, tx, y + 1.1, tz);
-              addCone(gCedar, 1.6, 3.4, 7, tx, y + 3.4, tz);
-              addCone(gCedar, 1.1, 2.6, 6, tx, y + 5.1, tz);
+              coniferPts.push([tx, y - 0.08, tz, 0.68 + h * 0.16, 0.85 + h * 0.18]);
               if (i % 4 === 1) addSphere(gHedge, 0.65, 1.1, 0.75, 1.0, tx + a.tx * 1.6, y + 0.55, tz + a.tz * 1.6);
             } else if (spec.treePalette === 'plane_whitewash_sparse') {
               addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
               addCyl(gWhiteWash, 0.17, 0.21, 1.25, 7, tx, y + 0.625, tz);
               broadleafPts.push([tx, y - 0.08, tz, 1.08 + h * 0.22]);
             } else if (spec.treePalette === 'plane_whitewash_cedar' && h < 0.26) {
-              addCyl(gTrunk, 0.15, 0.26, 3.2, 6, tx, y + 1.6, tz);
-              addCone(gCedar, 2.1, 3.6, 7, tx, y + 4.1, tz);
-              addCone(gCedar, 1.6, 2.8, 7, tx, y + 5.9, tz);
+              coniferPts.push([tx, y - 0.08, tz, 0.96 + h * 0.20, 0.96 + h * 0.22]);
             } else if (spec.treePalette === 'plane_whitewash_cedar') {
               addBox(gCurb, 1.6, 0.14, 1.6, tx, y + 0.07, tz, yaw);
               addCyl(gWhiteWash, 0.17, 0.21, 1.25, 7, tx, y + 0.625, tz);
@@ -2785,6 +2820,26 @@ export function initOuterCorridors(scene, {
         receiveShadow: false,
       });
       if (tg) grp.add(tg);
+    }
+    if (coniferPts.length) {
+      const cg = createConiferTreeGroup(coniferPts, {
+        name: `outer-corr-conifers-${key}`,
+        seed: (Math.abs(gx * 131 + gz * 71) & 65535) || 211,
+        noAO: true,
+        receiveShadow: false,
+      });
+      if (cg) grp.add(cg);
+    }
+    if (plumPts.length) {
+      const pg = createClusteredTreeGroup(plumPts, {
+        name: `outer-corr-plums-${key}`,
+        scaleMul: 0.78,
+        tones: [0x5e2b3a, 0x6d3344, 0x4f2330, 0x7a3b4c],
+        seed: (Math.abs(gx * 157 + gz * 89) & 65535) || 307,
+        noAO: true,
+        receiveShadow: false,
+      });
+      if (pg) grp.add(pg);
     }
 
     // One-time static streetscape props (Chinese bus shelters, monolith walls, red ped overpass, street name signs)
