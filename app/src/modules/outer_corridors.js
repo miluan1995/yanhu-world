@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createClusteredTreeGroup } from './vegetation.js';
 import { addLampPool, updateLampPoolY } from './lightpool.js';
+import { buildSuburbTraffic } from './suburb_traffic.js';
 import { SPOTS, pointInPad } from '../core/spot_registry.js';
 
 const CELL = 500;
@@ -26,6 +27,12 @@ export const AREA_A_CORRIDOR_SPECS = [
     lampStyle: 'silver_y',
     treePalette: 'broadleaf_dense',
     bikeLane: 'junction_red',
+    busShelters: [
+      { id: 'xueyuan_hosp_w_bus', x: 2730.4, z: -1786.9, yaw: -2.732 },
+    ],
+    streetNameSigns: [
+      { id: 'xueyuan_rd_sign', title: '学苑路', sub: 'XUEYUAN RD', x: 2724.0, z: -1801.6, yaw: -2.732 },
+    ],
     junctionCuts: [
       [2676, -1935, 36],
       [2828, -1589, 40],
@@ -78,6 +85,12 @@ export const AREA_A_CORRIDOR_SPECS = [
     treePalette: 'park_dense',
     bikeLane: 'none',
     sideGuardrail: 'green_white_arch',
+    busShelters: [
+      { id: 'hongqi_e_yudu_bus', x: 3570.5, z: -1971.4, yaw: -1.065 },
+    ],
+    streetNameSigns: [
+      { id: 'hongqi_e_sign', title: '红旗东街', sub: 'HONGQI EAST ST', x: 3563.5, z: -1967.5, yaw: -1.065 },
+    ],
     junctionCuts: [
       [2828, -1589, 42],
       [3414, -1909, 38],
@@ -120,6 +133,9 @@ export const AREA_A_CORRIDOR_SPECS = [
     lampStyle: 'silver_y',
     treePalette: 'broadleaf_cypress_plum',
     bikeLane: 'junction_red',
+    busShelters: [
+      { id: 'puan_wanda_bus', x: 3057.7, z: -3359.5, yaw: 2.085 },
+    ],
     junctionCuts: [
       [1632, -2533, 40],
       [2262, -2890, 36],
@@ -143,6 +159,12 @@ export const AREA_B_BATCH1_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_y',
     treePalette: 'broadleaf_plum',
+    busShelters: [
+      { id: 'zhongyin_n_bus', x: 312.9, z: -4164.5, yaw: -2.763 },
+    ],
+    streetNameSigns: [
+      { id: 'zhongyin_n_sign', title: '中银北路', sub: 'ZHONGYIN NORTH RD', x: 318.8, z: -4149.8, yaw: -2.763 },
+    ],
     junctionCuts: [
       [-82, -5197, 38],
       [235, -4391, 38],
@@ -270,6 +292,9 @@ export const AREA_C_BATCH1_SPECS = [
     treePalette: 'cedar_broadleaf',
     gantries: [
       { id: 'shundi_gantry_airport', x: 3516.7, z: -10550.7, yaw: 1.849, span: 35.0, title: '舜帝街 · 空港新区', sub: 'SHUNDI ST / AIRPORT DISTRICT  ↑' },
+    ],
+    busShelters: [
+      { id: 'shundi_airport_bus', x: 2861.4, z: -10340.4, yaw: -1.297 },
     ],
     junctionCuts: [
       [1227, -8601, 42],
@@ -467,6 +492,12 @@ export const AREA_D_BATCH1_SPECS = [
     treePalette: 'broadleaf_dense',
     gantries: [
       { id: 'shenghui_bridge_gantry', x: -2921.4, z: -3286.2, yaw: -2.779, span: 29.0, title: '圣惠路 · 圣惠桥', sub: 'SHENGHUI RD / SHENGHUI BRIDGE  ↑' },
+    ],
+    busShelters: [
+      { id: 'shenghui_west_bus', x: -2383.6, z: -1839.6, yaw: 0.357 },
+    ],
+    streetNameSigns: [
+      { id: 'shenghui_rd_sign', title: '圣惠路', sub: 'SHENGHUI RD', x: -2378.4, z: -1825.6, yaw: 0.357 },
     ],
     junctionCuts: [
       [-2311, -1680, 44],
@@ -1113,6 +1144,12 @@ export const AREA_H_FINAL_SPECS = [
     lampPos: 'center',
     lampStyle: 'silver_y',
     treePalette: 'broadleaf_dense',
+    gantries: [
+      { id: 'gongnong_viaduct_gantry', x: -915.0, z: -2209.5, yaw: -1.242, span: 22.0, title: '工农街高架 · 解放北路  ↑', sub: '老运临路 · 工农西街  ←   河东东街  →' },
+    ],
+    streetNameSigns: [
+      { id: 'gongnong_st_sign', title: '工农街', sub: 'GONGNONG ST', x: -947.5, z: -2213.5, yaw: 1.900 },
+    ],
     junctionCuts: [
       [-997, -2187, 42],
       [-628, -2318, 44],
@@ -1153,6 +1190,9 @@ export const AREA_H_FINAL_SPECS = [
     lampPos: 'side',
     lampStyle: 'silver_single_led',
     treePalette: 'broadleaf_dense',
+    streetNameSigns: [
+      { id: 'buqing_rd_sign', title: '步青路', sub: 'BUQING RD', x: 2853.5, z: -2360.2, yaw: 0.420 },
+    ],
     junctionCuts: [
       [3120, -1747, 42],
       [2973, -2076, 40],
@@ -1526,17 +1566,21 @@ export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null, specs = 
       addSeg(ax, az, bx, bz, hw);
     }
   }
-  // Clear stray base-tile median trees inside paired dual-carriageway gaps across all owned corridors
+  // Clear stray base-tile trees inside both paired medians and unpaired lanes across all owned corridors
   for (const spec of specs || []) {
     const runs = extractOuterCorridorRuns(atlasRoads, spec, n0Bounds);
     for (const run of runs) {
       const pts = run.samples;
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i];
-        if (!a.paired || !b.paired || a.sep < 5) continue;
         if (a.z > 1360 && b.z > 1360) continue;
-        const hwMed = Math.min(Math.max(3.6, a.outerOffset - 1.2), Math.max(4.0, a.sep * 0.5 + 1.5));
-        addSeg(a.x, a.z, b.x, b.z, hwMed);
+        if (a.paired && b.paired && a.sep >= 5) {
+          const hwMed = Math.min(Math.max(3.6, a.outerOffset - 1.2), Math.max(4.0, a.sep * 0.5 + 1.5));
+          addSeg(a.x, a.z, b.x, b.z, hwMed);
+        } else {
+          const hwLane = Math.max(3.6, a.outerOffset + 0.3);
+          addSeg(a.x, a.z, b.x, b.z, hwLane);
+        }
       }
     }
   }
@@ -1561,6 +1605,55 @@ export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null, specs = 
     }
     return false;
   };
+}
+
+export function buildOuterCorridorTrafficTracks(atlasRoads, specs = ALL_OUTER_CORRIDOR_SPECS, n0Bounds = null, { maxTracks = 20 } = {}) {
+  if (!Array.isArray(atlasRoads) || !atlasRoads.length) return [];
+  const ex0 = n0Bounds ? n0Bounds.x0 - 16 : -836;
+  const ex1 = n0Bounds ? n0Bounds.x1 + 16 : 2479;
+  const ez0 = n0Bounds ? n0Bounds.z0 - 16 : -2314;
+  const ez1 = n0Bounds ? n0Bounds.z1 + 16 : 1713;
+  const CLASSES = new Set(['trunk', 'primary', 'secondary']);
+  const viaductCapsules = [];
+  for (const sp of specs || []) {
+    for (const c of sp.viaductCuts || []) viaductCapsules.push(c);
+  }
+  const inViaduct = (x, z) => {
+    for (let i = 0; i < viaductCapsules.length; i++) {
+      const [ax, az, bx, bz, rad] = viaductCapsules[i];
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+      const ex = x - (ax + dx * t), ez = z - (az + dz * t);
+      if (ex * ex + ez * ez < rad * rad) return true;
+    }
+    return false;
+  };
+  const candidates = [];
+  for (const r of atlasRoads) {
+    if (!r || !CLASSES.has(r.c) || !Array.isArray(r.p) || r.p.length < 2) continue;
+    const name = (r.n || '').trim();
+    if (!name || /高速/.test(name)) continue;
+    const w = Math.min(12, Math.max(7, Number(r.w || 9)));
+    let cur = null;
+    const flush = () => {
+      if (cur && cur.len >= 360 && cur.segs.length) candidates.push(cur);
+      cur = null;
+    };
+    for (let i = 1; i < r.p.length; i++) {
+      const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i];
+      const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+      if (mx < -4200 || mx > 7200 || mz < -10800 || mz > 1250 || (mx >= ex0 && mx <= ex1 && mz >= ez0 && mz <= ez1)) { flush(); continue; }
+      if (!isOuterCorridorOwned(name, mx, mz, specs) || inViaduct(mx, mz)) { flush(); continue; }
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 2) continue;
+      if (!cur) cur = { segs: [], len: 0, w };
+      cur.segs.push([ax, az, bx, bz, L, cur.len]);
+      cur.len += L;
+    }
+    flush();
+  }
+  candidates.sort((a, b) => b.len - a.len);
+  return candidates.slice(0, maxTracks);
 }
 
 export function initOuterCorridors(scene, {
@@ -2613,10 +2706,33 @@ export function initOuterCorridors(scene, {
     return entry;
   };
 
+  const isOuterCam = () => {
+    const cx = camera.position.x, cz = camera.position.z;
+    return cz <= 1350 && !(cx >= n0x0 && cx <= n0x1 && cz >= n0z0 && cz <= n0z1);
+  };
+  const outerTrafficTracks = buildOuterCorridorTrafficTracks(atlas.roads, specs, worldExtent, { maxTracks: 20 });
+  const outerTraffic = outerTrafficTracks.length
+    ? buildSuburbTraffic({
+      tracks: outerTrafficTracks,
+      count: 128,
+      heightAt: (wx, wz) => sampleOuterY(wx, wz) ?? (typeof window !== 'undefined' ? (window.__yhCityGroundAt?.(wx, wz) ?? 0) : 0),
+      lift: 0.22,
+      name: 'outer-corridor-traffic',
+      seed: 9157,
+    })
+    : null;
+  if (outerTraffic) {
+    outerTraffic.group.visible = isOuterCam();
+    root.add(outerTraffic.group);
+    if (typeof setInterval !== 'undefined') {
+      setInterval(() => { if (outerTraffic.group.visible) outerTraffic.update(0.05); }, 50);
+    }
+  }
+
   const updateGlobalStats = () => {
     let segs = 0, lamps = 0;
     for (const e of built.values()) { segs += e.segCount; lamps += e.lampCount; }
-    window.__outerCorridorStats = { cells: built.size, runs: totalRuns, segs, lamps };
+    window.__outerCorridorStats = { cells: built.size, runs: totalRuns, segs, lamps, traffic: outerTraffic ? 128 : 0 };
   };
 
   const evictFarIfNeeded = (cx, cz) => {
@@ -2680,6 +2796,7 @@ export function initOuterCorridors(scene, {
       }
     }
     evictFarIfNeeded(cx, cz);
+    if (outerTraffic) outerTraffic.group.visible = isOuterCam();
 
     const sunDir = lighting?.su?.sunPosition?.value;
     if (sunDir) {

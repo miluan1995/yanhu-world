@@ -317,7 +317,7 @@ export function ftKit(renderer = null) {
 
 const _M = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 // streets that own their frontage (gujie.js) veto trees at the source — the near pools refill themselves, so hiding afterwards cannot work
-const clearPts = (pts) => { const f = globalThis.__yhStreetClear; return f ? pts.filter(([x, , z]) => !f(x, z)) : pts; };
+const clearPts = (pts) => { const f = globalThis.__yhStreetClear, fo = globalThis.__yhOuterRoadTreeClear; return (f || fo) ? pts.filter(([x, , z]) => !(f && f(x, z)) && !(fo && fo(x, z))) : pts; };
 function matsOf(K, pts, mul) {
   const n = pts.length, allM = new Float32Array(n * 16), allC = new Float32Array(n * 3), allCn = K.vcNear ? new Float32Array(n * 3) : allC;
   pts.forEach(([x, y, z, yaw, sc], i) => { const f = sc * mul, v = (i * 0.618034) % 1; _q.setFromAxisAngle(_Y, yaw); _M.compose(_p.set(x, y, z), _q, _s.set(f, f, f)); _M.toArray(allM, i * 16);
