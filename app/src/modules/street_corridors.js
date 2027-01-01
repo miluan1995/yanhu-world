@@ -2312,7 +2312,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
         map: tex,
         emissiveMap: tex,
         emissive: 0xdceeff,
-        emissiveIntensity: 0.08,
+        emissiveIntensity: 0.06,
         roughness: 0.36,
         metalness: 0.06,
       });
@@ -2344,7 +2344,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     hdLanternMat.emissiveIntensity = 0.30 + 1.95 * n;
     ovArchMat.emissiveIntensity = 0.55 * n;
     for (const sm of n0SignMats) sm.emissiveIntensity = 0.06 + 0.74 * n;
-    for (const gm of n0GantryPanelMats) gm.emissiveIntensity = 0.08 + 0.72 * n;
+    for (const gm of n0GantryPanelMats) gm.emissiveIntensity = 0.06 + 0.44 * n;
   };
   updateNight();
   if (typeof requestAnimationFrame === 'function') {

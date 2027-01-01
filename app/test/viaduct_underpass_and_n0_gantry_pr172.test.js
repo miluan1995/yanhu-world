@@ -75,6 +75,6 @@ test('PR #172: street_corridors.js replaces white placeholder bars with Chinese 
   assert.match(scSrc, /pm\.name = 'n0_gantry_panel';/);
   assert.match(scSrc, /bx \+ ux \* face \* 0\.26/);
   assert.match(scSrc, /x: bx \+ ux \* face \* 0\.310/);
-  assert.match(scSrc, /for \(const gm of n0GantryPanelMats\) gm\.emissiveIntensity = 0\.08 \+ 0\.72 \* n;/);
+  assert.match(scSrc, /for \(const gm of n0GantryPanelMats\) gm\.emissiveIntensity = 0\.06 \+ 0\.44 \* n;/);
   assert.match(scSrc, /gantryPanels: gantryPanels\.length/);
 });

@@ -99,6 +99,19 @@ const DET2 = DET && Q.get('det2') !== '0';
 // faces that meet the brine: dyke sides (mud), causeway wall (concrete), riprap (rock). Off → this block adds nothing.
 const WAT2 = Q.get('wat2') !== '0';
 const MAP_FIX = Q.get('mapfix') !== '0';
+
+// Suppress WorldCover village boxes encroaching onto the Salt Lake Ave north approach (z <= 1650,
+// strictly north of the z > 2000 Render Gate corridor and > 700 m east of temple_noon).
+export function isVillageOnSaltlakeApproach(vx, vz, vw = 0, vd = 0) {
+  if (!Number.isFinite(vx) || !Number.isFinite(vz)) return false;
+  if (vz < 1220 || vz > 1650) return false;
+  const ax = 1204, az = 1242, bx = 1461, bz = 1642;
+  const dx = bx - ax, dz = bz - az;
+  const l2 = dx * dx + dz * dz;
+  const t = Math.max(0, Math.min(1, ((vx - ax) * dx + (vz - az) * dz) / l2));
+  const d = Math.hypot(vx - (ax + t * dx), vz - (az + t * dz));
+  return d < 28 + Math.max(vw || 0, vd || 0) * 0.5;
+}
 function shoreWet(mat, wl, poro, salt) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uSwWL = { value: wl };
@@ -945,8 +958,14 @@ async function build(scene, ctx) {
           const im = new THREE.InstancedMesh(bg, vm, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
           const PAL = [['#f4f2ec', 0.58], ['#d6d4cd', 0.2], ['#b49a80', 0.1], ['#9a9994', 0.07], ['#7c97b3', 0.05]];
           let sd = 5; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
-          for (let i = 0; i < n; i++) { const o = i * 7; M.compose(new THREE.Vector3(V[o], V[o + 1], V[o + 2]), q.setFromAxisAngle(Y, V[o + 6]), new THREE.Vector3(V[o + 3], V[o + 5], V[o + 4]));
-            im.setMatrixAt(i, M); let x = r(), hx = PAL[0][0]; for (const [h, w] of PAL) { if ((x -= w) <= 0) { hx = h; break; } } im.setColorAt(i, c.set(hx)); }
+          for (let i = 0; i < n; i++) { const o = i * 7;
+            let x = r(), hx = PAL[0][0]; for (const [h, w] of PAL) { if ((x -= w) <= 0) { hx = h; break; } }
+            if (MAP_FIX && isVillageOnSaltlakeApproach(V[o], V[o + 2], V[o + 3], V[o + 4])) {
+              M.makeScale(0, 0, 0);
+            } else {
+              M.compose(new THREE.Vector3(V[o], V[o + 1], V[o + 2]), q.setFromAxisAngle(Y, V[o + 6]), new THREE.Vector3(V[o + 3], V[o + 5], V[o + 4]));
+            }
+            im.setMatrixAt(i, M); im.setColorAt(i, c.set(hx)); }
           im.castShadow = false; im.receiveShadow = false; im.name = 'sl-villages'; im.computeBoundingSphere(); root.add(im);
           // r9 (?vshad= opacity, 0 = off): villages sit far beyond the 420 m shadow cascades, so they read as pale floating
           // boxes in the aerial view where the target has dark cast shadows / dark lanes between houses. One instanced draw of
@@ -956,8 +975,14 @@ async function build(scene, ctx) {
           if (VSH > 0) { const sg = new THREE.PlaneGeometry(1, 1); sg.rotateX(-Math.PI / 2);
             const sm = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: VSH, depthWrite: false, fog: true });
             const si = new THREE.InstancedMesh(sg, sm, n), off = new THREE.Vector3();
-            for (let i = 0; i < n; i++) { const o = i * 7, h = V[o + 5]; q.setFromAxisAngle(Y, V[o + 6]); off.set(0, 0, -0.3 * h);
-              M.compose(new THREE.Vector3(V[o], V[o + 1] + 0.4, V[o + 2]).add(off), q, new THREE.Vector3(V[o + 3] + 3, 1, V[o + 4] + 3)); si.setMatrixAt(i, M); }
+            for (let i = 0; i < n; i++) { const o = i * 7, h = V[o + 5];
+              if (MAP_FIX && isVillageOnSaltlakeApproach(V[o], V[o + 2], V[o + 3], V[o + 4])) {
+                M.makeScale(0, 0, 0);
+              } else {
+                q.setFromAxisAngle(Y, V[o + 6]); off.set(0, 0, -0.3 * h);
+                M.compose(new THREE.Vector3(V[o], V[o + 1] + 0.4, V[o + 2]).add(off), q, new THREE.Vector3(V[o + 3] + 3, 1, V[o + 4] + 3));
+              }
+              si.setMatrixAt(i, M); }
             si.castShadow = si.receiveShadow = false; si.name = 'sl-villages-shadow'; si.renderOrder = 1; si.computeBoundingSphere(); root.add(si); }
         }
       }

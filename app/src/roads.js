@@ -313,11 +313,22 @@ export function buildIntersectionCorners(roads, heightAt, { minCrossSin = 0.45, 
           const hit = segX(A.p[ia], A.p[ia + 1], B.p[ib], B.p[ib + 1]);
           if (!hit) continue;
           if (juncs.some(q => Math.hypot(q.x - hit.x, q.z - hit.z) < dedupeDist)) continue;
-          juncs.push({ ...hit, hwA, hwB, lift: 0.04 + (Math.max(hwA, hwB) * 2) / 1000 });
+          juncs.push({ ...hit, A, B, hwA, hwB, lift: 0.04 + (Math.max(hwA, hwB) * 2) / 1000 });
         }
       }
     }
   }
+
+  const hasLeg = (road, jx, jz, ox, oz) => {
+    const tx = jx + ox * 3, tz = jz + oz * 3;
+    for (let i = 1; i < road.p.length; i++) {
+      const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i];
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((tx - ax) * dx + (tz - az) * dz) / l2));
+      if (Math.hypot(tx - ax - t * dx, tz - az - t * dz) < 1.2) return true;
+    }
+    return false;
+  };
 
   const walkGeos = [], kerbGeos = [], tactileGeos = [];
   let cornerArcs = 0;
@@ -349,6 +360,9 @@ export function buildIntersectionCorners(roads, heightAt, { minCrossSin = 0.45, 
         const outAz = (J.az * ((vx * J.ax + vz * J.az) >= 0 ? 1 : -1));
         const outBx = (J.bx * ((vx * J.bx + vz * J.bz) >= 0 ? 1 : -1));
         const outBz = (J.bz * ((vx * J.bx + vz * J.bz) >= 0 ? 1 : -1));
+        // Skip ghost corner fans on missing legs of northern T-junctions & north side of 工农西街 under IC05 viaduct
+        if (J.z < -2200 && (!hasLeg(J.A, J.x, J.z, outAx, outAz) || !hasLeg(J.B, J.x, J.z, outBx, outBz))) continue;
+        if (J.z < -2200 && (J.A.n === '工农西街' || J.B.n === '工农西街') && cz < J.z - 0.5) continue;
 
         // Build fillet arc between point A = V + outA*r and point B = V + outB*r
         // Skip acute/obtuse degenerate corners so fans/tactile strips never poke into intersection center
@@ -480,9 +494,11 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
     if (r.c === 'gujie') { stone.push(ribbon(pts, -hw, hw, YCTEX ? 0.21 : LIFT.gujie, heightAt)); continue; }
     if (['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track'].includes(r.c)) { (YCTEX ? stone : walk).push(ribbon(pts, -hw, hw, LIFT[r.c] ?? 0.06, heightAt)); continue; }
     const isBinhuWestCrest = r.id === 'way/483338291';
-    const lift = 0.04 + (r.w / 1000) + (isBinhuWestCrest ? 0.14 : 0);
+    const isYuduWestCrest = r.id === 'way/804016833';
+    const isCrestRoad = isBinhuWestCrest || isYuduWestCrest;
+    const lift = 0.04 + (r.w / 1000) + (isBinhuWestCrest ? 0.14 : (isYuduWestCrest ? 0.04 : 0));
     const P = PAIR && PAIR.get(r.id), hwE = P ? Math.min(hw, P.sep / 2 - 0.3) : hw;
-    asphalt.push(ribbon(pts, -hwE, hwE, lift, heightAt, false, isBinhuWestCrest));
+    asphalt.push(ribbon(pts, -hwE, hwE, lift, heightAt, false, isCrestRoad));
     if (P) {   // ST1 (a): pair layout — carriageway clamped to the gap, inner kerb + half median strip cut cleanly at intersections
       const lo = P.side > 0 ? hwE : -P.sep / 2;
       const hi = P.side > 0 ? P.sep / 2 : -hwE;
@@ -522,8 +538,8 @@ export function buildRoads(scene, roads, heightAt, lay = null) {
       }
     }
     if (['primary', 'secondary', 'trunk', 'tertiary'].includes(r.c)) {
-      if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true, isBinhuWestCrest));
-      else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true, isBinhuWestCrest));
+      if (r.oneway) dash.push(ribbon(pts, -0.08, 0.08, lift + 0.012, heightAt, true, isCrestRoad));
+      else dbl.push(ribbon(pts, -0.2, 0.2, lift + 0.012, heightAt, true, isCrestRoad));
     }
   }
   let cornerArcs = 0;
