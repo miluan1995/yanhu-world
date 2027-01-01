@@ -167,27 +167,27 @@ export function createSuburbRoadMaterial({
       float hw = rw * 0.5;
       float fwX = max(fwidth(xM), 0.015);
       float fMark = 1.0 - smoothstep(200.0, 320.0, vd);
-      if (rw >= 6.0 && vd < 340.0) {
+      if (rw >= 5.95 && vd < 340.0) {
         // Subtle hardened gravel shoulder outside edge line
         float shMask = smoothstep(hw - 0.45 - fwX, hw - 0.45 + fwX, absX);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.16, 1.13, 1.08), shMask * 0.55 * fMark);
         // Subtle darker wheel-path wear in lane halves
-        float laneRef = rw >= 11.0 ? mod(absX, 3.5) - 1.75 : absX - rw * 0.25;
+        float laneRef = rw >= 10.95 ? mod(absX, 3.5) - 1.75 : absX - rw * 0.25;
         float rut = exp(-pow((abs(laneRef) - 0.85) / 0.34, 2.0));
         diffuseColor.rgb *= 1.0 - 0.10 * rut * fMark;
         float wear = 0.78 + 0.22 * smNoise(p * 1.15 + 2.9);
         float wLine = 0.0, yLine = 0.0;
         // White solid edge lines
         wLine = max(wLine, srLine(abs(absX - (hw - 0.42)), 0.075, fwX));
-        if (rw >= 11.0) {
+        if (rw >= 10.95) {
           // Arterial: double solid yellow centreline + white lane dashes (6 m / 9 m)
           yLine = max(yLine, max(srLine(abs(xM - 0.16), 0.075, fwX), srLine(abs(xM + 0.16), 0.075, fwX)));
           float dash = step(fract(s / 15.0), 0.40);
-          float lOff = rw >= 16.0 ? 3.5 : 3.25;
+          float lOff = rw >= 15.95 ? 3.5 : 3.25;
           if (hw - lOff > 1.2) {
             wLine = max(wLine, srLine(abs(absX - lOff), 0.075, fwX) * dash);
           }
-          if (rw >= 20.0 && hw - 7.0 > 1.2) {
+          if (rw >= 19.95 && hw - 7.0 > 1.2) {
             wLine = max(wLine, srLine(abs(absX - 7.0), 0.075, fwX) * dash);
           }
         } else {
