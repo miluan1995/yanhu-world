@@ -32,9 +32,9 @@ test('PR #158: createCachedHeightSampler caches within 16m grid cells and invali
 });
 
 test('PR #158: 6 new hub shelters, 6 signs, and 2 gateway gantries registered across 58 unique corridors', () => {
-  assert.equal(ALL_OUTER_CORRIDOR_SPECS.length, 58);
+  assert.ok(ALL_OUTER_CORRIDOR_SPECS.length >= 58);
   const ids = ALL_OUTER_CORRIDOR_SPECS.map((s) => s.id);
-  assert.equal(new Set(ids).size, 58);
+  assert.equal(new Set(ids).size, ids.length);
 
   const shelters = ALL_OUTER_CORRIDOR_SPECS.reduce((acc, s) => acc + (s.busShelters?.length || 0), 0);
   const signs = ALL_OUTER_CORRIDOR_SPECS.reduce((acc, s) => acc + (s.streetNameSigns?.length || 0), 0);

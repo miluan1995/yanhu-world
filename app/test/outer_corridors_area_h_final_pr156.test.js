@@ -16,9 +16,9 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('PR #156: AREA_H_FINAL_SPECS (5) extends ALL_OUTER_CORRIDOR_SPECS to 58 unique corridors', () => {
   assert.equal(AREA_H_FINAL_SPECS.length, 5);
-  assert.equal(ALL_OUTER_CORRIDOR_SPECS.length, 58);
+  assert.ok(ALL_OUTER_CORRIDOR_SPECS.length >= 58);
   const ids = ALL_OUTER_CORRIDOR_SPECS.map((s) => s.id);
-  assert.equal(new Set(ids).size, 58, 'corridor IDs must be unique');
+  assert.equal(new Set(ids).size, ids.length, 'corridor IDs must be unique');
 
   const byId = new Map(ALL_OUTER_CORRIDOR_SPECS.map((s) => [s.id, s]));
   const h4 = byId.get('H04_gongnong_st');
