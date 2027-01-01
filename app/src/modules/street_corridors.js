@@ -330,6 +330,18 @@ export const CORRIDOR_LAMP_OWNED_WAYS = new Set([
   'way/484225997', 'way/484226008', // HANDOFF 解放南延—盐湖大道过渡段
 ]);
 
+export function isNearN0Gantry(x, z, gantries = [], radius = 20) {
+  if (!Array.isArray(gantries) || !gantries.length) return false;
+  const r2 = radius * radius;
+  for (let i = 0; i < gantries.length; i++) {
+    const g = gantries[i];
+    if (!g) continue;
+    const dx = x - g.x, dz = z - g.z;
+    if (dx * dx + dz * dz < r2) return true;
+  }
+  return false;
+}
+
 export const OUTER_HANDOFF_SPECS = {
   saltlakeLink: {
     id: 'HANDOFF_jiefang_saltlake',
@@ -341,7 +353,7 @@ export const OUTER_HANDOFF_SPECS = {
   },
   gatewayTargets: [
     { id: 'gw_saltlake', wayId: 'way/484226008', targetX: 1320, targetZ: 1410 },
-    { id: 'gw_hongqi_e', wayId: 'way/357208506', targetX: 2700, targetZ: -1515 },
+    { id: 'gw_hongqi_e', wayId: 'way/357208506', pairWayId: 'way/1178733946', targetX: 2430, targetZ: -1366 },
     { id: 'gw_zhongyin_n', wayId: 'way/215305019', targetX: 830, targetZ: -2880 },
   ],
 };
@@ -969,6 +981,33 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   const roadById = new Map();
   for (const r of roads || []) if (r?.id) roadById.set(r.id, r);
 
+  // Precompute N0 gantry anchors (centering dual-carriageway gateways like gw_hongqi_e) for 20 m lamp-pole clearance
+  const n0GantryAnchors = [];
+  if (HEDONG_WEST_CORRIDOR_SPEC.gantryTarget) {
+    n0GantryAnchors.push({ x: HEDONG_WEST_CORRIDOR_SPEC.gantryTarget.x, z: HEDONG_WEST_CORRIDOR_SPEC.gantryTarget.z });
+  }
+  for (const gw of OUTER_HANDOFF_SPECS.gatewayTargets) {
+    const w = roadById.get(gw.wayId);
+    if (!w?.p?.length || w.p.length < 2) continue;
+    const res = resamplePolyline(w.p, 2);
+    let bi = -1, bd = 45;
+    for (let i = 0; i < res.length; i++) {
+      const d = Math.hypot(res[i][0] - gw.targetX, res[i][1] - gw.targetZ);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    if (bi > 0) {
+      let gx = res[bi][0], gz = res[bi][1];
+      if (gw.pairWayId) {
+        const pw = roadById.get(gw.pairWayId);
+        if (pw?.p?.length >= 2) {
+          const [pd, qx, qz] = nearestOnWays(gx, gz, [pw.p]);
+          if (pd < 24) { gx = (gx + qx) * 0.5; gz = (gz + qz) * 0.5; }
+        }
+      }
+      n0GantryAnchors.push({ x: gx, z: gz });
+    }
+  }
+
   // Spatial filter for buildings near S01 (人民南路) + S02 (解放路)
   const localBldgs = [];
   for (const b of buildings || []) {
@@ -1575,7 +1614,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
           const rx = -st.uz, rz = st.ux;
           for (const s of [-1, 1]) {
             const lx = st.x + rx * s * 12.4, lz = st.z + rz * s * 12.4;
-            if (hitJunction(lx, lz, hdwSpec.junctionCuts, 6) || hitsBldg(lx, lz)) continue;
+            if (hitJunction(lx, lz, hdwSpec.junctionCuts, 6) || hitsBldg(lx, lz) || isNearN0Gantry(lx, lz, n0GantryAnchors, 20)) continue;
             addTSilverLamp(jfPoleG, jfGlowG, lx, sampleY(lx, lz) + 0.24, lz, st.ux, st.uz, st.yaw);
             hdwLamps++;
           }
@@ -1893,25 +1932,34 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
         addGoldAlongRun(seg, 2.8, 0.24, true);
         for (let d = 20; d < L - 16; d += 36) {
           const st = sampleRunAt(seg, d);
+          if (isNearN0Gantry(st.x, st.z, n0GantryAnchors, 20)) continue;
           addYDoubleLamp(jfPoleG, jfGlowG, null, st.x, sampleY(st.x, st.z) + 0.24, st.z, st.ux, st.uz, st.yaw);
           extBranchLamps++;
         }
         const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
         for (let i = 0; i < nH; i++) {
-          const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-          const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.90;
+          const stepL = L / nH;
+          const st0 = sampleRunAt(seg, i * stepL);
+          const st = sampleRunAt(seg, (i + 0.5) * stepL);
+          const st1 = sampleRunAt(seg, (i + 1) * stepL);
+          const rx0 = -st0.uz, rz0 = st0.ux;
+          const rx = -st.uz, rz = st.ux;
+          const rx1 = -st1.uz, rz1 = st1.ux;
+          const sl = stepL * 0.90;
           for (const s of [-1, 1]) {
-            const hx = st.x + rx * s * 14.6, hz = st.z + rz * s * 14.6;
-            if (hitJunction(hx, hz, hqE.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
-            const hy = sampleY(hx, hz) + 0.18;
-            addOrientedBox(curbG, 1.35, 0.30, sl, hx, hy + 0.06, hz, st.yaw);
-            addOrientedBox(hedgeG, 1.10, 0.60, sl * 0.94, hx, hy + 0.40, hz, st.yaw);
-            addOrientedBox(hedgeTopG, 1.04, 0.07, sl * 0.92, hx, hy + 0.72, hz, st.yaw);
-            const fx = hx - rx * s * 0.78, fz = hz - rz * s * 0.78;
-            addOrientedBox(hqRailGreenG, 0.05, 0.05, sl, fx, hy + 0.62, fz, st.yaw);
-            addOrientedBox(hqRailGreenG, 0.05, 0.05, sl, fx, hy + 0.22, fz, st.yaw);
+            addSlopedRoadsideHedge(seg, i, nH, L, 14.6, s, {
+              curbW: 1.35, curbH: 0.40, hedgeW: 1.10, hedgeH: 0.60, topW: 1.04, topH: 0.07, curbOffY: 0.0, hedgeOffY: 0.40, topOffY: 0.72,
+            }, hqE.junctionCuts, 0.96);
+            const fx = st.x + rx * s * 13.82, fz = st.z + rz * s * 13.82;
+            if (hitJunction(fx, fz, hqE.junctionCuts, 8) || hitsBldg(fx, fz)) continue;
+            const fx0 = st0.x + rx0 * s * 13.82, fz0 = st0.z + rz0 * s * 13.82;
+            const fx1 = st1.x + rx1 * s * 13.82, fz1 = st1.z + rz1 * s * 13.82;
+            const fy0 = sampleY(fx0, fz0) + 0.18, fy1 = sampleY(fx1, fz1) + 0.18;
+            addSlopedBox(hqRailGreenG, 0.05, 0.05, fx0, fy0 + 0.62, fz0, fx1, fy1 + 0.62, fz1, 0.96);
+            addSlopedBox(hqRailGreenG, 0.05, 0.05, fx0, fy0 + 0.22, fz0, fx1, fy1 + 0.22, fz1, 0.96);
             for (const fr of [-0.36, -0.12, 0.12, 0.36]) {
-              addOrientedBox(hqRailWhiteG, 0.04, 0.44, 0.04, fx + st.ux * sl * fr, hy + 0.42, fz + st.uz * sl * fr, st.yaw);
+              const fy = fy0 + (fy1 - fy0) * (0.5 + fr);
+              addOrientedBox(hqRailWhiteG, 0.04, 0.44, 0.04, fx + st.ux * sl * fr, fy + 0.42, fz + st.uz * sl * fr, st.yaw);
             }
           }
         }
@@ -1933,22 +1981,17 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
         const rx = -st.uz, rz = st.ux;
         for (const s of [-1, 1]) {
           const lx = st.x + rx * s * 9.2, lz = st.z + rz * s * 9.2;
-          if (hitJunction(lx, lz, zyN.junctionCuts, 6) || hitsBldg(lx, lz)) continue;
+          if (hitJunction(lx, lz, zyN.junctionCuts, 6) || hitsBldg(lx, lz) || isNearN0Gantry(lx, lz, n0GantryAnchors, 20)) continue;
           addSingleUrbanLamp(jfPoleG, jfGlowG, lx, sampleY(lx, lz) + 0.24, lz, rx, rz, st.yaw, -s);
           extBranchLamps++;
         }
       }
       const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
       for (let i = 0; i < nH; i++) {
-        const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-        const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.90;
         for (const s of [-1, 1]) {
-          const hx = st.x + rx * s * 10.6, hz = st.z + rz * s * 10.6;
-          if (hitJunction(hx, hz, zyN.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
-          const hy = sampleY(hx, hz) + 0.18;
-          addOrientedBox(curbG, 1.15, 0.28, sl, hx, hy + 0.06, hz, st.yaw);
-          addOrientedBox(hedgeG, 0.92, 0.56, sl * 0.94, hx, hy + 0.38, hz, st.yaw);
-          addOrientedBox(hedgeTopG, 0.86, 0.06, sl * 0.92, hx, hy + 0.68, hz, st.yaw);
+          addSlopedRoadsideHedge(seg, i, nH, L, 10.6, s, {
+            curbW: 1.15, curbH: 0.42, hedgeW: 0.92, hedgeH: 0.56, topW: 0.86, topH: 0.06, curbOffY: -0.02, hedgeOffY: 0.38, topOffY: 0.68,
+          }, zyN.junctionCuts, 0.96);
         }
       }
       addTreesAlongRun(seg, extBranchTreePts, zyN.junctionCuts, { step: 17, sideOff: 11.6, scMin: 1.44, scMax: 1.80 });
@@ -1980,15 +2023,10 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       }
       const hStep = 14.0, nH = Math.max(1, Math.floor(L / hStep));
       for (let i = 0; i < nH; i++) {
-        const st = sampleRunAt(seg, (i + 0.5) * (L / nH));
-        const rx = -st.uz, rz = st.ux, sl = (L / nH) * 0.90;
         for (const s of [-1, 1]) {
-          const hx = st.x + rx * s * hedgeOff, hz = st.z + rz * s * hedgeOff;
-          if (hitJunction(hx, hz, spec.junctionCuts, 8) || hitsBldg(hx, hz)) continue;
-          const hy = sampleY(hx, hz) + 0.18;
-          addOrientedBox(curbG, 1.05, 0.26, sl, hx, hy + 0.06, hz, st.yaw);
-          addOrientedBox(hedgeG, 0.82, 0.52, sl * 0.94, hx, hy + 0.36, hz, st.yaw);
-          addOrientedBox(hedgeTopG, 0.78, 0.06, sl * 0.92, hx, hy + 0.64, hz, st.yaw);
+          addSlopedRoadsideHedge(seg, i, nH, L, hedgeOff, s, {
+            curbW: 1.05, curbH: 0.34, hedgeW: 0.82, hedgeH: 0.52, topW: 0.78, topH: 0.06, curbOffY: 0.02, hedgeOffY: 0.36, topOffY: 0.64,
+          }, spec.junctionCuts, 0.96);
         }
       }
       addTreesAlongRun(seg, extBranchTreePts, spec.junctionCuts, { step: 18, sideOff: treeOff, scMin: 1.40, scMax: 1.76 });
@@ -2145,7 +2183,15 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
       const ux = (p1[0] - p0[0]) / L, uz = (p1[1] - p0[1]) / L;
       const yaw = Math.atan2(ux, uz);
-      addOverheadGantry(hdwGantrySteelG, hdwGantryBlueG, hdwGantryWhiteG, res[bi][0], sampleY(res[bi][0], res[bi][1]), res[bi][1], ux, uz, yaw, N0_GANTRY_PANEL_SPECS[gw.id], gantryPanels);
+      let gx = res[bi][0], gz = res[bi][1];
+      if (gw.pairWayId) {
+        const pw = roadById.get(gw.pairWayId);
+        if (pw?.p?.length >= 2) {
+          const [pd, qx, qz] = nearestOnWays(gx, gz, [pw.p]);
+          if (pd < 24) { gx = (gx + qx) * 0.5; gz = (gz + qz) * 0.5; }
+        }
+      }
+      addOverheadGantry(hdwGantrySteelG, hdwGantryBlueG, hdwGantryWhiteG, gx, sampleY(gx, gz), gz, ux, uz, yaw, N0_GANTRY_PANEL_SPECS[gw.id], gantryPanels);
       handoffGantries++;
     }
   }
