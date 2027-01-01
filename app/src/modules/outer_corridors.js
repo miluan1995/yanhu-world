@@ -1513,7 +1513,7 @@ for (const sp of ALL_OUTER_CORRIDOR_SPECS) {
 export function computeCenterLampPoolParams(sep) {
   const wideCenter = sep >= 15;
   const cPoolH = wideCenter ? 12.8 : 11.2;
-  const cPoolK = wideCenter ? 1.55 : 1.35;
+  const cPoolK = wideCenter ? 1.05 : 0.95;
   const cReach = sep >= 14
     ? Math.min(11.0, Math.max(0.6, +(sep * 0.50 - 0.35 * cPoolH).toFixed(2)))
     : 0.6;
@@ -1993,7 +1993,7 @@ export function initOuterCorridors(scene, {
     fenceBase: new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.72, metalness: 0.32 }),
     greenRail: new THREE.MeshStandardMaterial({ color: 0x24553d, roughness: 0.56, metalness: 0.35 }),
     whiteRail: new THREE.MeshStandardMaterial({ color: 0xe6e8ea, roughness: 0.50, metalness: 0.15 }),
-    yellowLine: new THREE.MeshStandardMaterial({ color: 0xdeb238, roughness: 0.76, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    yellowLine: new THREE.MeshStandardMaterial({ color: 0xdeb238, emissive: 0xdeb238, emissiveIntensity: 0, roughness: 0.76, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
     redLane: new THREE.MeshStandardMaterial({ color: 0x8f3a36, roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     asphaltPatch: new THREE.MeshStandardMaterial({ color: 0x4a4b4e, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     yellowPost: new THREE.MeshStandardMaterial({ color: 0xe2b128, roughness: 0.48 }),
@@ -2028,6 +2028,7 @@ export function initOuterCorridors(scene, {
     { mat: mats.bridgeGlow, maxI: 1.25 },
     { mat: mats.cyanBridgeGlow, maxI: 1.45 },
     { mat: mats.lanternRed, maxI: 1.35 },
+    { mat: mats.yellowLine, maxI: 0.28 },
   ];
   const staticFeaturesDone = new Set();
 
@@ -2613,7 +2614,7 @@ export function initOuterCorridors(scene, {
           const latBase = hasSideBelt ? (a.outerOffset + sideW * 0.45 + 0.55) : (a.outerOffset + 1.15);
           const wide = a.paired && a.sep >= 12;
           const poolH = wide ? 11.4 : 10.6;
-          const poolK = wide ? 1.45 : 1.35;
+          const poolK = wide ? 1.0 : 0.92;
           const kerbOff = Math.max(2.2, a.outerOffset - 0.6);
           for (const sd of [-1, 1]) {
             const lx = mx + nx * sd * latBase;

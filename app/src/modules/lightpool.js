@@ -35,7 +35,7 @@ export const LPOOL_ON = Q.get('lpool') !== '0';
 export const LPOOL_BOOST = Q.get('lpool_boost') !== '0';
 const LP_OPT = Q.get('lpopt') !== '0';
 export function lampPoolStrength(boost = LPOOL_BOOST) {
-  return boost ? 0.22 : 0.12;
+  return boost ? 0.13 : 0.12;
 }
 export function lampPoolBeam(h, boost = LPOOL_BOOST) {
   return boost && h >= 7.5 ? 1.65 : 2.2;
@@ -101,6 +101,8 @@ const mat = new THREE.ShaderMaterial({
       if ( vIsWall > 0.5 ) {
         float ew = max( 1.0 - r2, 0.0 );
         f = 0.42 * pow( 1.0 + dot( rho * vec2( 1.4, 2.2 ), rho * vec2( 1.4, 2.2 ) ), -1.2 ) * ew * ew;
+      } else {
+        f *= 0.45;
       }
       float T = 1.0;
       #ifdef USE_FOG
