@@ -65,6 +65,12 @@ export function shouldSkipLowShopFixture(px, pz, sy, groundY) {
   return (sy - 0.52 - groundY) < 1.65;
 }
 
+// Skip hollow grates & sunken pit trees placed on >2.5 m elevated embankment/bridge slabs outside N0
+export function shouldSkipElevatedTreePit(x, z, y, cy, n0 = { x0: -820, x1: 2463, z0: -2298, z1: 1697 }, maxLift = 2.5) {
+  if (x >= n0.x0 && x <= n0.x1 && z >= n0.z0 && z <= n0.z1) return false;
+  return Number.isFinite(y) && Number.isFinite(cy) && Math.abs(y - cy) > maxLift;
+}
+
 function leafTexture(seed = 41) {
   const size = 128;
   const cv = document.createElement('canvas');
@@ -495,6 +501,7 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         [-82, -1029, 1565, -2695],
         [1721, -674, 1100, -2220],
         [-90, -290, -1210, 185],
+        [-1210, 185, -1985, 520], // PR #192: 红旗西街西延架空线入地，清除双黄线电线杆
         [-40, -905, -860, -660],
         [2476, -783, 1555, -2718],
         [2900, -715, 1127, 897],
@@ -712,6 +719,8 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         if (hasExistingTreeNear(existGrid, x, z, 4.6)) continue;
         const y = sampleY(x, z);
         if (y === null) continue;
+        const cy = typeof window !== 'undefined' ? window.__city?.heightAt?.(x, z) : NaN;
+        if (shouldSkipElevatedTreePit(x, z, y, cy, { x0: n0x0, x1: n0x1, z0: n0z0, z1: n0z1 })) continue;
         sawValidY = true;
         if (!probe) probe = [x, z, y];
         const sc = 0.88 + rnd() * 0.24;
@@ -736,6 +745,8 @@ float caHn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         if (hasExistingTreeNear(existGrid, x, z, 4.6)) continue;
         const y = sampleY(x, z);
         if (y === null) continue;
+        const cy = typeof window !== 'undefined' ? window.__city?.heightAt?.(x, z) : NaN;
+        if (shouldSkipElevatedTreePit(x, z, y, cy, { x0: n0x0, x1: n0x1, z0: n0z0, z1: n0z1 })) continue;
         sawValidY = true;
         if (!probe) probe = [x, z, y];
         const sc = 0.88 + rnd() * 0.24;
