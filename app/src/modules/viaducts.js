@@ -166,7 +166,7 @@ function mkCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
 
 function makeMaterials() {
   const texAsphalt = mkCanvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#33363b';
+    g.fillStyle = '#44484e';
     g.fillRect(0, 0, w, h);
     let seed = 137;
     for (let i = 0; i < 4200; i++) {
@@ -174,7 +174,7 @@ function makeMaterials() {
       const x = seed % w;
       seed = (seed * 16807) % 2147483647;
       const y = seed % h;
-      const v = 42 + (seed % 26);
+      const v = 56 + (seed % 28);
       g.fillStyle = `rgb(${v},${v + 1},${v + 3})`;
       g.fillRect(x, y, 2, 2);
     }
@@ -434,7 +434,7 @@ function computeRightVectors(pts) {
 
 // Extrude a closed or open cross-section profile along polyline pts/ys.
 // profile: array of [uOffsetFromCenter, dyOffset] ordered so successive pairs (p[k] -> p[k+1]) face outward in CCW.
-function extrudeRibbon(acc, pts, ys, right, x0, x1, dy0, dy1, uScale = 0.12, vScale = 0.08, flip = false) {
+function extrudeRibbon(acc, pts, ys, right, x0, x1, dy0, dy1, uScale = 0.12, vScale = 0.08, flip = false, uOffset = 0) {
   let s = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const ax = pts[i][0], az = pts[i][1], ay = ys[i];
@@ -447,7 +447,7 @@ function extrudeRibbon(acc, pts, ys, right, x0, x1, dy0, dy1, uScale = 0.12, vSc
     const pB0 = [bx + rx1 * x0, by + dy0, bz + rz1 * x0];
     const pB1 = [bx + rx1 * x1, by + dy1, bz + rz1 * x1];
     const v0 = s * vScale, v1 = (s + segL) * vScale;
-    const u0 = x0 * uScale, u1 = x1 * uScale;
+    const u0 = x0 * uScale + uOffset, u1 = x1 * uScale + uOffset;
     if (flip) pushQuad(acc, pA1, pA0, pB0, pB1, u1, v0, u0, v1);
     else pushQuad(acc, pA0, pA1, pB1, pB0, u0, v0, u1, v1);
     s += segL;
@@ -668,6 +668,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     const accNet = makeAcc();
     const accClr = makeAcc();
     const lampPts = [];
+    const lampSlopes = [];
     const underLampPts = [];
     const bestPerIc = new Map();
 
@@ -730,7 +731,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
           pushQuad(accConc, [ax - rx0 * half, ay, az - rz0 * half], [ax + rx0 * half, ay, az + rz0 * half], [bx + rx1 * half, by, bz + rz1 * half], [bx - rx1 * half, by, bz - rz1 * half], 0, v0, 1, v1);
           s += segL;
         }
-        extrudeRibbon(accAsp, pts, ys, right, -(half - 0.35), half - 0.35, 0.03, 0.03, 1 / Math.max(sp.w - 0.7, 1), 0.09, false);
+        extrudeRibbon(accAsp, pts, ys, right, -(half - 0.35), half - 0.35, 0.03, 0.03, 1 / Math.max(sp.w - 0.7, 1), 0.09, false, 0.5);
         extrudeRibbon(accConc, pts, ys, right, -half - 0.08, -half + 0.02, 0.03, 0.03, 0.2, 0.2, false);
         extrudeRibbon(accConc, pts, ys, right, half - 0.02, half + 0.08, 0.03, 0.03, 0.2, 0.2, false);
         // Continuous F-barriers only along elevated approach segments (zrel >= 0.7 m)
@@ -745,7 +746,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
         // Road deck or ramp box girder + asphalt top + F-barriers + anti-throw nets + deck lamps
         const depth = sp.w <= 9.0 ? 1.15 : 1.50;
         buildBoxGirder(accConc, pts, ys, right, half, depth);
-        extrudeRibbon(accAsp, pts, ys, right, -(half - 0.38), half - 0.38, 0.03, 0.03, 1 / Math.max(sp.w - 0.76, 1), 0.09, false);
+        extrudeRibbon(accAsp, pts, ys, right, -(half - 0.38), half - 0.38, 0.03, 0.03, 1 / Math.max(sp.w - 0.76, 1), 0.09, false, 0.5);
         extrudeFBarrier(accBar, pts, ys, right, -(half - 0.18), -1, 1.05);
         extrudeFBarrier(accBar, pts, ys, right, half - 0.18, 1, 1.05);
         if (!sp.oneway && sp.w >= 18.0) {
@@ -776,16 +777,17 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
             }
           }
         }
-        // Deck streetlamps every ~38 m where zrel >= 3.0 m
+        // Deck streetlamps every ~26 m where zrel >= 2.2 m
         let nextLamp = 18;
         let runS = 0;
         for (let i = 0; i < pts.length - 1; i++) {
           const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1];
           const segL = Math.hypot(dx, dz);
+          const segSlope = Math.max(-0.15, Math.min(0.15, (ys[i + 1] - ys[i]) / (segL || 1)));
           while (runS + segL >= nextLamp) {
             const t = (nextLamp - runS) / (segL || 1);
             const zr = pts[i][2] + (pts[i + 1][2] - pts[i][2]) * t;
-            if (zr >= 3.0) {
+            if (zr >= 2.2) {
               const px = pts[i][0] + dx * t, pz = pts[i][1] + dz * t;
               const py = ys[i] + (ys[i + 1] - ys[i]) * t + 0.9;
               const yaw = Math.atan2(dx, dz);
@@ -802,9 +804,13 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
                 poolReach = Math.max(1.5, Math.min(sideX - 0.5, 0.5 * half) - 0.1 * poolH);
               }
               lampPts.push([px + rx * sideX, py, pz + rz * sideX, yaw + Math.PI, poolH, poolReach]);
-              if (sp.w >= 15.0) lampPts.push([px - rx * sideX, py, pz - rz * sideX, yaw, poolH, poolReach]);
+              lampSlopes.push(-segSlope);
+              if (sp.w >= 15.0) {
+                lampPts.push([px - rx * sideX, py, pz - rz * sideX, yaw, poolH, poolReach]);
+                lampSlopes.push(segSlope);
+              }
             }
-            nextLamp += 38;
+            nextLamp += 26;
           }
           runS += segL;
         }
@@ -1011,7 +1017,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
         const handles = [];
         for (let i = 0; i < lampPts.length; i++) {
           const [lx, ly, lz, lyaw, poolH, poolReach] = lampPts[i];
-          handles.push(addLampPool(lx, ly - 0.86, lz, lyaw, { reach: poolReach ?? 1.55, h: poolH || 4.5, k: 1.35 }));
+          handles.push(addLampPool(lx, ly - 0.86, lz, lyaw, { reach: poolReach ?? 1.55, h: poolH || 4.5, k: 1.60, slope: lampSlopes[i] || 0 }));
         }
         pooledCells.set(cell.key, handles);
       } else {

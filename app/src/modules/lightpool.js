@@ -115,7 +115,7 @@ const mat = new THREE.ShaderMaterial({
       #endif
       gl_FragColor = vec4( vK * ( uI * f * T ), 1.0 );
     }`,
-  fog: true, transparent: true, depthWrite: false, depthTest: true,
+  fog: true, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   // look-4: MAX instead of additive — where pools overlap the ground takes the brighter one, never their sum (the summed
   // overlaps were what turned a row of lanterns into one sheet); the night ground under them is ~0, so max ≈ add elsewhere
@@ -146,10 +146,24 @@ const schedule = () => { if (!timer) timer = setTimeout(rebuild, 400); };
 // lamp: base (x, y, z), yaw (FurnKit convention: local −x → world (−cos yaw, 0, sin yaw) = the arm over the road), reach (m from
 // the pole to the head), h (mount height), k (relative strength), warm (3000 K instead of LED white). double = a second head on
 // the opposite arm. wall: a wall lamp (−x = away from the wall): adds a wash quad on the wall itself.
-export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, double = false, warm = false, wall = false } = {}) {
+export function computeLampPoolBasis(yaw, slope = 0) {
+  const dx = -Math.cos(yaw), dz = Math.sin(yaw); // toward the road (the arm) / out from the wall
+  const ax0 = dz, az0 = -dx;                     // horizontal along-road axis
+  const sl = Number.isFinite(slope) ? Math.max(-0.25, Math.min(0.25, slope)) : 0;
+  if (Math.abs(sl) <= 1e-4) {
+    return { dx, dz, ax: ax0, ay: 0, az: az0, nx: 0, ny: 1, nz: 0 };
+  }
+  const invL = 1 / Math.hypot(1, sl);
+  return {
+    dx, dz,
+    ax: ax0 * invL, ay: sl * invL, az: az0 * invL,
+    nx: -ax0 * sl * invL, ny: invL, nz: -az0 * sl * invL,
+  };
+}
+
+export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, double = false, warm = false, wall = false, slope = 0 } = {}) {
   if (!LPOOL_ON) return null;
-  const dx = -Math.cos(yaw), dz = Math.sin(yaw);                    // toward the road (the arm) / out from the wall
-  const ax = dz, az = -dx;                                          // along the road / along the wall
+  const { dx, dz, ax, ay, az, nx, ny, nz } = computeLampPoolBasis(yaw, wall ? 0 : slope);
   const col = warm ? LAMP_WARM : LAMP_LED, r = col.r * k, g = col.g * k, b = col.b * k;
   const pIdxs = [], lIdxs = [];
   for (const s of double ? [1, -1] : [1]) {
@@ -159,7 +173,7 @@ export function addLampPool(x, y, z, yaw, { reach = 2.45, h = 10.7, k = 1, doubl
     // look-4: a wall lamp's pool reaches 3 h out from its wall (was 1.15 h — street_night yards stayed black past 4 m); the half
     // behind the head lies under the building and never shows. Street / garden lamps keep 3.2 h × 2.3 h.
     if (wall) { pIdxs.push(pending.length); pending.push([px, y + 0.03, pz, ax, 0, az, 0, 1, 0, WALLP * h, WALLP * h, r, g, b, h]); }
-    else { const tw = lampPoolThrow(h); pIdxs.push(pending.length); pending.push([px + s * dx * tw, y + 0.03, pz + s * dz * tw, ax, 0, az, 0, 1, 0, 3.2 * h, 2.3 * h, r, g, b, h / lampPoolBeam(h)]); }
+    else { const tw = lampPoolThrow(h); pIdxs.push(pending.length); pending.push([px + s * dx * tw, y + 0.03, pz + s * dz * tw, ax, ay, az, nx, ny, nz, 3.2 * h, 2.3 * h, r, g, b, h / lampPoolBeam(h)]); }
     lIdxs.push(lamps.length);
     lamps.push([px, y + h, pz, h, r, g, b]);
   }

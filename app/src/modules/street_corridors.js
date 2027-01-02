@@ -1178,7 +1178,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   if (rmSouthWay?.p?.length >= 2) {
     const southPts = resamplePolyline(rmSouthWay.p, 2);
     for (const seg of splitRunByCuts(southPts, rmSpec.junctionCuts, 0)) {
-      addGoldAlongRun(seg, 2.8, 0.24);
+      addGoldAlongRun(seg, 2.8, 0.07);
       const L = runLength(seg);
       for (let d = 6; d < L - 6; d += 6.5) {
         const st = sampleRunAt(seg, d);
@@ -1390,7 +1390,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       const L = runLength(seg);
       if (L < 14) continue;
       // Continuous champagne-gold central guardrail with yellow square bases (matches step_14)
-      addGoldAlongRun(seg, 2.8, 0.24, true);
+      addGoldAlongRun(seg, 2.8, 0.06, true);
       // Continuous roadside clipped hedges + green-frame white U-arch low rails (matches step_35)
       const hStep = 12.0, nH = Math.max(1, Math.floor(L / hStep));
       for (let i = 0; i < nH; i++) {
@@ -1506,7 +1506,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       if (L < 14) continue;
       const midPt = sampleRunAt(seg, L * 0.5);
       if (midPt.z < -970) {
-        addGoldAlongRun(seg, 2.8, 0.24, true);
+        addGoldAlongRun(seg, 2.8, 0.07, true);
         addTreesAlongRun(seg, zyTreePts, zySpec.junctionCuts, { step: 17, sideOff: 22.0, scMin: 1.48, scMax: 1.84 });
       } else {
         addTreesAlongRun(seg, zyTreePts, zySpec.junctionCuts, { step: 17, sideOff: 15.5, scMin: 1.46, scMax: 1.80 });
@@ -1678,7 +1678,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
         const L = runLength(seg);
         if (L < 16) continue;
         // Center champagne-gold guardrail with yellow bases
-        addGoldAlongRun(seg, 2.8, 0.26, true);
+        addGoldAlongRun(seg, 2.8, 0.06, true);
         // Lakeward brick-red slow lane + 3-stripe rainbow greenway + dark lakeside viewing rail
         const gStep = 10.0, nG = Math.max(1, Math.floor(L / gStep));
         const sl = L / nG;
@@ -1810,7 +1810,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       const seg = smoothRun(segRaw, 2);
       const L = runLength(seg);
       if (L < 14) continue;
-      addGoldAlongRun(seg, 2.8, 0.24, true);
+      addGoldAlongRun(seg, 2.8, 0.06, true);
       for (let d = 18; d < L - 14; d += 34) {
         const st = sampleRunAt(seg, d);
         const rx = -st.uz, rz = st.ux;
@@ -1875,7 +1875,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       const seg = smoothRun(segRaw, 2);
       const L = runLength(seg);
       if (L < 14) continue;
-      addGoldAlongRun(seg, 2.8, 0.24, true);
+      addGoldAlongRun(seg, 2.8, 0.06, true);
       for (let d = 16; d < L - 14; d += 32) {
         const st = sampleRunAt(seg, d);
         const rx = -st.uz, rz = st.ux;
@@ -2030,7 +2030,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       const seg = smoothRun(segRaw, 2);
       const L = runLength(seg);
       if (L < 16) continue;
-      if (spec.goldMedian) addGoldAlongRun(seg, 2.8, 0.24, true);
+      if (spec.goldMedian) addGoldAlongRun(seg, 2.8, 0.06, true);
       for (let d = 18; d < L - 14; d += 36) {
         const st = sampleRunAt(seg, d);
         const rx = -st.uz, rz = st.ux;
