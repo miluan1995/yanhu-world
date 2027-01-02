@@ -1615,6 +1615,21 @@ export function isFlatAtGradeJunction(cy, sy, cornerYs = [], { maxLift = 1.5, ma
   return (hi - lo) <= maxRelief;
 }
 
+export function shouldEmitCutNightPool({
+  inN0 = false,
+  inJunction = false,
+  inViaduct = false,
+  inCompactKeepout = false,
+  inLandmarkPad = false,
+  underpassLampPools = false,
+  hasHardKeepout = false,
+} = {}) {
+  if (inN0 || inJunction || hasHardKeepout) return null;
+  if (underpassLampPools && !inLandmarkPad && (inViaduct || inCompactKeepout)) return 'underpass';
+  if (inLandmarkPad && !inViaduct) return 'frontage';
+  return null;
+}
+
 export function filterCompactKeepouts(keepouts, maxSpan = 180) {
   if (!Array.isArray(keepouts)) return [];
   const out = [];
@@ -2325,6 +2340,20 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     return false;
   };
 
+  const inJunctionCut = (spec, x, z) => {
+    for (const [cx, cz, cr] of spec.junctionCuts || []) {
+      if ((x - cx) * (x - cx) + (z - cz) * (z - cz) < cr * cr) return true;
+    }
+    return false;
+  };
+
+  const inLandmarkPad = (x, z) => {
+    for (const pad of LANDMARK_PAD_SPECS) {
+      if (pointInPad(pad, x, z)) return true;
+    }
+    return false;
+  };
+
   const inNonViaductCut = (spec, x, z, tx = 0, tz = 0) => {
     if (inN0(x, z)) return true;
     for (const [cx, cz, cr] of spec.junctionCuts || []) {
@@ -2509,27 +2538,44 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         const mz = (a.z + b.z) * 0.5;
         if (Math.floor(mx / CELL) !== gx || Math.floor(mz / CELL) !== gz) continue;
         if (inCut(spec, mx, mz, a.tx, a.tz)) {
-          if (spec.underpassLampPools && i % 4 === 0 && inViaductCut(spec, mx, mz) && !inNonViaductCut(spec, mx, mz, a.tx, a.tz)) {
-            const allowUp = (!Number.isFinite(spec.urbanLampsZ) || mz >= spec.urbanLampsZ)
-              && (!Number.isFinite(spec.urbanLampsMaxZ) || mz <= spec.urbanLampsMaxZ);
-            const cy = window.__city?.heightAt?.(mx, mz);
-            if (allowUp && Number.isFinite(cy)) {
+          if (i % 3 === 0) {
+            const kpTag = placement?.inKeepout?.(mx, mz, 2.0);
+            const cutPoolKind = shouldEmitCutNightPool({
+              inN0: inN0(mx, mz),
+              inJunction: inJunctionCut(spec, mx, mz),
+              inViaduct: inViaductCut(spec, mx, mz),
+              inCompactKeepout: inCompactKeepout(mx, mz, 2.0),
+              inLandmarkPad: inLandmarkPad(mx, mz),
+              underpassLampPools: !!spec.underpassLampPools,
+              hasHardKeepout: !!(kpTag && kpTag !== 'keepout'),
+            });
+            const allowCutPool = cutPoolKind === 'underpass'
+              || (cutPoolKind === 'frontage'
+                && (!Number.isFinite(spec.urbanLampsZ) || mz >= spec.urbanLampsZ)
+                && (!Number.isFinite(spec.urbanLampsMaxZ) || mz <= spec.urbanLampsMaxZ));
+            const baseY = cutPoolKind === 'underpass'
+              ? window.__city?.heightAt?.(mx, mz)
+              : (cutPoolKind === 'frontage' ? sampleOuterY(mx, mz) : NaN);
+            if (cutPoolKind && allowCutPool && Number.isFinite(baseY)) {
+              const isUnder = cutPoolKind === 'underpass';
+              const ySampler = isUnder ? sampleUnderpassPoolY : samplePoolY;
               const upYaw = Math.atan2(b.x - a.x, b.z - a.z);
               const alongX = Math.sin(upYaw), alongZ = Math.cos(upYaw);
-              if (a.paired && spec.lampPos === 'center') {
+              const useCenterCut = a.paired && (spec.lampPos === 'center' || (spec.lampPos === 'auto' && resolveMedianKind(spec, mx, mz, a.sep) === 'green_belt'));
+              if (useCenterCut) {
                 const { cPoolH, cPoolK, cReach } = computeCenterLampPoolParams(a.sep);
                 const tw = 0.35 * cPoolH;
                 for (const dirSign of [1, -1]) {
                   const effYaw = dirSign > 0 ? upYaw : upYaw + Math.PI;
                   const peakX = mx + -Math.cos(effYaw) * (cReach + tw);
                   const peakZ = mz + Math.sin(effYaw) * (cReach + tw);
-                  const py = sampleUnderpassPoolY(peakX, peakZ, alongX, alongZ, cy) ?? (cy + 0.08);
+                  const py = ySampler(peakX, peakZ, alongX, alongZ, baseY) ?? (baseY + 0.08);
                   const ph = addLampPool(mx, py, mz, effYaw, { reach: cReach, h: cPoolH, k: cPoolK, double: false, warm: !!spec.warmLamp });
-                  if (ph) poolHandles.push({ ph, x: peakX, z: peakZ, ax: alongX, az: alongZ, underpass: true });
+                  if (ph) poolHandles.push({ ph, x: peakX, z: peakZ, ax: alongX, az: alongZ, underpass: isUnder });
                 }
               } else {
                 const kerbOff = Math.max(2.2, a.outerOffset - 0.6);
-                const upH = 10.6;
+                const upH = ((a.paired && a.sep >= 12) || a.outerOffset >= 12.0) ? 11.4 : 10.6;
                 const tw = 0.35 * upH;
                 for (const sd of [-1, 1]) {
                   const gxP = mx + a.nx * sd * kerbOff;
@@ -2537,9 +2583,9 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
                   const effYaw = sd > 0 ? upYaw + Math.PI : upYaw;
                   const peakX = gxP + -Math.cos(effYaw) * tw;
                   const peakZ = gzP + Math.sin(effYaw) * tw;
-                  const py = sampleUnderpassPoolY(peakX, peakZ, alongX, alongZ, cy) ?? (cy + 0.08);
+                  const py = ySampler(peakX, peakZ, alongX, alongZ, baseY) ?? (baseY + 0.08);
                   const ph = addLampPool(gxP, py, gzP, effYaw, { reach: 0, h: upH, k: 1.0, double: false, warm: !!spec.warmLamp });
-                  if (ph) poolHandles.push({ ph, x: peakX, z: peakZ, ax: alongX, az: alongZ, underpass: true });
+                  if (ph) poolHandles.push({ ph, x: peakX, z: peakZ, ax: alongX, az: alongZ, underpass: isUnder });
                 }
               }
             }

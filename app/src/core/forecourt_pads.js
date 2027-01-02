@@ -8,6 +8,13 @@ import { addLampPool, updateLampPoolY } from '../modules/lightpool.js';
 
 const MAP_FIX = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mapfix') !== '0' : true;
 
+export const COLLEGE_ACCENT_POOL_SPECS = [
+  { lx: 0, lz: 22, h: 10.5, k: 1.35 },    // 入口主干道中轴
+  { lx: 0, lz: 8.5, h: 11.5, k: 1.45 },   // 中心喷泉广场
+  { lx: 0, lz: -6, h: 10.5, k: 1.40 },    // 主教学楼入口台阶前坪
+  { lx: -14.5, lz: 26, h: 8.2, k: 1.30 }, // 校训石碑前坪
+];
+
 export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   const sampleY = (x, z) => {
     const by = window.__yhBaseGroundAt?.(x, z);
@@ -291,7 +298,11 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
       cLanGlowG.push(gg.index ? gg.toNonIndexed() : gg);
     }
     const [wx, wz] = toWorldPad(collegePadSpec, lx, lz);
-    collegePools.push(addLampPool(wx, collegePadY, wz, 0, { reach: 0, h: 6.5, k: 1.5, warm: true }));
+    collegePools.push(addLampPool(wx, collegePadY + 0.06, wz, 0, { reach: 0, h: 8.8, k: 1.45, warm: true }));
+  }
+  for (const ap of COLLEGE_ACCENT_POOL_SPECS) {
+    const [wx, wz] = toWorldPad(collegePadSpec, ap.lx, ap.lz);
+    collegePools.push(addLampPool(wx, collegePadY + 0.06, wz, 0, { reach: 0, h: ap.h, k: ap.k, warm: true }));
   }
   collegeDetail.add(
     new THREE.Mesh(mergeGeometries(colSoilG), colDarkG),
@@ -309,7 +320,7 @@ export function initForecourtPads(scene, { heightAt, lighting } = {}) {
   const syncCollegePad = () => {
     collegePadY = computeCollegePadY();
     collegePad.position.set(collegePadSpec.cx, collegePadY, collegePadSpec.cz);
-    for (const hp of collegePools) updateLampPoolY(hp, collegePadY);
+    for (const hp of collegePools) updateLampPoolY(hp, collegePadY + 0.06);
   };
   syncCollegePad();
   root.add(collegePad);
