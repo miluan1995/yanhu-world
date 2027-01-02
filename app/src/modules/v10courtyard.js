@@ -12,7 +12,76 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { cityPool7, ballGroup, cityHedge } from './veg2.js';
 import { addLampPool } from './lightpool.js';
 import { mergeGroupByMaterial } from '../core/mesh_batch.js';
-import { loadGLBCached } from '../core/json_cache.js';
+import { loadGLBCached, fetchJSONCached } from '../core/json_cache.js';
+
+const CAR_ROAD_CLASSES = new Set([
+  'motorway', 'trunk', 'primary', 'secondary', 'tertiary',
+  'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link',
+  'unclassified', 'residential', 'living_street',
+]);
+
+/**
+ * Pure spatial-hash road clearance index over motor carriageways from city_atlas.json + roads.json.
+ * Internal community footways/paths are intentionally excluded so courtyard interiors stay intact.
+ */
+export function buildRoadClearanceIndex(atlasData, roadsData) {
+  const segs = [];
+  const pushList = (raw) => {
+    const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.roads) ? raw.roads : []);
+    for (const r of list) {
+      if (!r || !CAR_ROAD_CLASSES.has(r.c) || !Array.isArray(r.p) || r.p.length < 2) continue;
+      const hw = (Number(r.w) || 10) * 0.5;
+      for (let i = 1; i < r.p.length; i++) {
+        const a = r.p[i - 1], b = r.p[i];
+        if (!Array.isArray(a) || !Array.isArray(b)) continue;
+        const ax = Number(a[0]), az = Number(a[1]);
+        const bx = Number(b[0]), bz = Number(b[1]);
+        if (!Number.isFinite(ax) || !Number.isFinite(az) || !Number.isFinite(bx) || !Number.isFinite(bz)) continue;
+        segs.push([ax, az, bx, bz, hw]);
+      }
+    }
+  };
+  pushList(atlasData);
+  pushList(roadsData);
+
+  const CS = 40;
+  const maxPad = 3.0;
+  const grid = new Map();
+  for (let idx = 0; idx < segs.length; idx++) {
+    const [ax, az, bx, bz, hw] = segs[idx];
+    const m = hw + maxPad;
+    const gx0 = Math.floor((Math.min(ax, bx) - m) / CS);
+    const gx1 = Math.floor((Math.max(ax, bx) + m) / CS);
+    const gz0 = Math.floor((Math.min(az, bz) - m) / CS);
+    const gz1 = Math.floor((Math.max(az, bz) + m) / CS);
+    for (let gx = gx0; gx <= gx1; gx++) {
+      for (let gz = gz0; gz <= gz1; gz++) {
+        const k = gx + ',' + gz;
+        let bucket = grid.get(k);
+        if (!bucket) { bucket = []; grid.set(k, bucket); }
+        bucket.push(idx);
+      }
+    }
+  }
+
+  return {
+    segCount: segs.length,
+    isOnRoad(wx, wz, pad = 0.8) {
+      if (!Number.isFinite(wx) || !Number.isFinite(wz)) return false;
+      const bucket = grid.get(Math.floor(wx / CS) + ',' + Math.floor(wz / CS));
+      if (!bucket) return false;
+      for (let i = 0; i < bucket.length; i++) {
+        const [ax, az, bx, bz, hw] = segs[bucket[i]];
+        const dx = bx - ax, dz = bz - az;
+        const l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((wx - ax) * dx + (wz - az) * dz) / l2));
+        const d = Math.hypot(wx - (ax + t * dx), wz - (az + t * dz));
+        if (d < hw + pad) return true;
+      }
+      return false;
+    },
+  };
+}
 
 const V10_OPT = (() => {
   try {
@@ -338,7 +407,7 @@ function buildPlazaGeometry(comm, plaza, sampleGround, yLift = 0.24, skirtDrop =
   return g;
 }
 
-function buildLawnsGeometry(comm, lawns, sampleGround, yLift = 0.035) {
+export function buildLawnsGeometry(comm, lawns, sampleGround, yLift = 0.035, isOnRoad = null) {
   const pos = [];
   const uvs = [];
   const idx = [];
@@ -359,7 +428,12 @@ function buildLawnsGeometry(comm, lawns, sampleGround, yLift = 0.035) {
     }
     const stride = nx + 1;
     for (let iz = 0; iz < nz; iz++) {
+      const cellCz = comm.cz + cz - hz + ((iz + 0.5) / nz) * (hz * 2);
       for (let ix = 0; ix < nx; ix++) {
+        if (isOnRoad) {
+          const cellCx = comm.cx + cx - hx + ((ix + 0.5) / nx) * (hx * 2);
+          if (isOnRoad(cellCx, cellCz, 0.8)) continue;
+        }
         const a = base + iz * stride + ix;
         const b = a + 1;
         const c = a + stride;
@@ -427,7 +501,7 @@ function buildWaterAndCoping(comm, water, sampleGround) {
   return { wg, cg };
 }
 
-function buildWalkwaysGeometry(comm, paths, sampleGround, yLift = 0.068, curbDrop = 0.35) {
+export function buildWalkwaysGeometry(comm, paths, sampleGround, yLift = 0.068, curbDrop = 0.35, isOnRoad = null) {
   const pos = [];
   const uvs = [];
   const idx = [];
@@ -487,6 +561,27 @@ function buildWalkwaysGeometry(comm, paths, sampleGround, yLift = 0.068, curbDro
     for (let i = 0; i < dense.length - 1; i++) {
       const a = baseV + i * 4;
       const b = a + 4;
+      if (isOnRoad) {
+        const lx0 = pos[(a + 1) * 3], lz0 = pos[(a + 1) * 3 + 2];
+        const rx0 = pos[(a + 2) * 3], rz0 = pos[(a + 2) * 3 + 2];
+        const lx1 = pos[(b + 1) * 3], lz1 = pos[(b + 1) * 3 + 2];
+        const rx1 = pos[(b + 2) * 3], rz1 = pos[(b + 2) * 3 + 2];
+        const mx = comm.cx + (lx0 + rx0 + lx1 + rx1) * 0.25;
+        const mz = comm.cz + (lz0 + rz0 + lz1 + rz1) * 0.25;
+        const mlx = comm.cx + (lx0 + lx1) * 0.5;
+        const mlz = comm.cz + (lz0 + lz1) * 0.5;
+        const mrx = comm.cx + (rx0 + rx1) * 0.5;
+        const mrz = comm.cz + (rz0 + rz1) * 0.5;
+        if (
+          isOnRoad(mx, mz, 1.0)
+          || isOnRoad(mlx, mlz, 0.5)
+          || isOnRoad(mrx, mrz, 0.5)
+          || isOnRoad(comm.cx + lx0, comm.cz + lz0, 0.5)
+          || isOnRoad(comm.cx + rx0, comm.cz + rz0, 0.5)
+          || isOnRoad(comm.cx + lx1, comm.cz + lz1, 0.5)
+          || isOnRoad(comm.cx + rx1, comm.cz + rz1, 0.5)
+        ) continue;
+      }
       idx.push(a + 1, a + 2, b + 1, b + 1, a + 2, b + 2);
       idx.push(a + 0, a + 1, b + 0, b + 0, a + 1, b + 1);
       idx.push(a + 2, a + 3, b + 2, b + 2, a + 3, b + 3);
@@ -801,11 +896,20 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     }
   }
 
+  let isOnRoad = () => false;
   const packPromise = enabled
-    ? fetch(dataBase + 'v10_courtyards_pack.json')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j) => {
-          if (disposed || !j || !Array.isArray(j.communities)) return;
+    ? Promise.all([
+        fetch(dataBase + 'v10_courtyards_pack.json').then((r) => (r.ok ? r.json() : null)),
+        fetchJSONCached(dataBase + 'city_atlas.json').catch(() => null),
+        fetchJSONCached(dataBase + 'roads.json').catch(() => null),
+      ])
+        .then(([j, atlasData, roadsData]) => {
+          if (disposed) return;
+          if (atlasData || roadsData) {
+            const idx = buildRoadClearanceIndex(atlasData, roadsData);
+            if (idx.segCount > 0) isOnRoad = idx.isOnRoad;
+          }
+          if (!j || !Array.isArray(j.communities)) return;
           for (const c of j.communities) byId.set(c.id, c);
           packLoaded = true;
           publishStats();
@@ -823,6 +927,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       if (!bySp.has(sp)) bySp.set(sp, []);
       const wx = rec.comm.cx + dx;
       const wz = rec.comm.cz + dz;
+      if (isOnRoad(wx, wz, 0.8)) continue;
       const gy = sampleGround(wx, wz);
       bySp.get(sp).push([wx, gy, wz, detYaw(i + 17 + dx * 0.13 + dz * 0.07), sc]);
     }
@@ -856,6 +961,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       if (!byKind.has(kd)) byKind.set(kd, []);
       const wx = rec.comm.cx + dx;
       const wz = rec.comm.cz + dz;
+      if (isOnRoad(wx, wz, 0.8)) continue;
       const gy = sampleGround(wx, wz);
       byKind.get(kd).push([wx, gy, wz, detYaw(i * 3.1 + dx * 0.2), sc]);
     }
@@ -885,9 +991,10 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     for (const [ax, az, bx, bz] of segs) {
       const wax = rec.comm.cx + ax, waz = rec.comm.cz + az;
       const wbx = rec.comm.cx + bx, wbz = rec.comm.cz + bz;
+      if (isOnRoad((wax + wbx) * 0.5, (waz + wbz) * 0.5, 0.8) || isOnRoad(wax, waz, 0.8) || isOnRoad(wbx, wbz, 0.8)) continue;
       rows.push([wax, sampleGround(wax, waz), waz, wbx, sampleGround(wbx, wbz), wbz]);
     }
-    ctrl.add(rec.comm.id, rows);
+    if (rows.length) ctrl.add(rec.comm.id, rows);
   }
 
   async function populatePavilion(rec, sampleGround) {
@@ -924,6 +1031,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       else if (kind === 1) proto = await loadMpProto('models/s3_microprops/fu_mp_notice_board.glb');
       else if (kind === 2) proto = await loadCampusProto('models/s3/s3_ebike_shed.glb');
       if (!proto || disposed || !mounted.has(rec.comm.id)) return;
+      if (isOnRoad(rec.comm.cx + dx, rec.comm.cz + dz, 0.8)) return;
       const inPlaza = plaza && Math.abs(dx - plaza.cx) <= plaza.hx && Math.abs(dz - plaza.cz) <= plaza.hz;
       const lift = inPlaza ? 0.24 : 0.02;
       const gy = sampleGround(rec.comm.cx + dx, rec.comm.cz + dz);
@@ -953,7 +1061,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
 
     // 0) Feathered courtyard green-belt lawn pads (below walkways & light pools)
     if (rec.data.lawns?.length) {
-      const lg = buildLawnsGeometry(rec.comm, rec.data.lawns, sampleGround);
+      const lg = buildLawnsGeometry(rec.comm, rec.data.lawns, sampleGround, 0.035, isOnRoad);
       if (lg.attributes.position.count > 0) {
         const lm = new THREE.Mesh(lg, lawnMat);
         lm.receiveShadow = true;
@@ -990,7 +1098,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
 
     // 2) Slate-asphalt walkways ribbon with stone curbs
     if (rec.data.paths?.length) {
-      const wg = buildWalkwaysGeometry(rec.comm, rec.data.paths, sampleGround);
+      const wg = buildWalkwaysGeometry(rec.comm, rec.data.paths, sampleGround, 0.068, 0.35, isOnRoad);
       if (wg.attributes.position.count > 0) {
         const wm = new THREE.Mesh(wg, walkMat);
         wm.receiveShadow = true;
@@ -1003,7 +1111,13 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     }
 
     // 3) Clipped hedge core boxes (visible at mid/aerial range; leaf sprigs layer on ≤ 55m)
-    const hedges = rec.data.hedges || [];
+    const hedges = (rec.data.hedges || []).filter(([ax, az, bx, bz]) => {
+      const wax = rec.comm.cx + ax, waz = rec.comm.cz + az;
+      const wbx = rec.comm.cx + bx, wbz = rec.comm.cz + bz;
+      return !isOnRoad((wax + wbx) * 0.5, (waz + wbz) * 0.5, 0.8)
+        && !isOnRoad(wax, waz, 0.8)
+        && !isOnRoad(wbx, wbz, 0.8);
+    });
     if (hedges.length) {
       const imH = new THREE.InstancedMesh(hedgeCoreGeo, hedgeCoreMat, hedges.length);
       imH.castShadow = true;
@@ -1030,7 +1144,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
     }
 
     // 4) Bollard night lamps (instanced body + warm emissive head) + warmer/wider lightpool.js registration (once)
-    const lamps = rec.data.lamps || [];
+    const lamps = (rec.data.lamps || []).filter(([dx, dz]) => !isOnRoad(rec.comm.cx + dx, rec.comm.cz + dz, 0.8));
     if (lamps.length) {
       const imBody = new THREE.InstancedMesh(bollardBodyGeo, bollardBodyMat, lamps.length);
       const imHead = new THREE.InstancedMesh(bollardHeadGeo, bollardHeadMat, lamps.length);
