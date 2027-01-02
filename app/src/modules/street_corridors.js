@@ -14,7 +14,7 @@
 //   PR #131:             3 条主干道延伸段 + 8 条无名次干/支路（主城 N0 主次路网 100%） + 老城盬街/八一市场/北阜巷/阜巷灯笼市集与暖灯
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createClusteredTreeGroup } from './vegetation.js';
+import { createClusteredTreeGroup, createConiferTreeGroup } from './vegetation.js';
 import { pointInPoly2D } from '../core/v10_hull.js';
 import { addLampPool } from './lightpool.js';
 
@@ -789,24 +789,6 @@ function addPedOverpass(beamBucket, archBucket, glassBucket, cx, cy, cz, ux, uz,
   }
 }
 
-function addConicalCypress(trunkBucket, foliageBucket, px, py, pz, h = 3.2, r = 0.65) {
-  addSegmentCyl(trunkBucket, px, py, pz, px, py + 0.78, pz, 0.075, 0.105, 6);
-  // 5 layered organic splayed tiers with rotated 6-gon silhouettes so close-ups read as cypress, not smooth cones
-  const tiers = [
-    { rt: 0.28, rb: r * 1.06, ch: h * 0.28, cy: py + 0.96 + h * 0.06, rot: 0.0, ox: 0.02, oz: -0.02 },
-    { rt: 0.24, rb: r * 0.90, ch: h * 0.27, cy: py + 0.96 + h * 0.21, rot: 0.52, ox: -0.03, oz: 0.02 },
-    { rt: 0.19, rb: r * 0.74, ch: h * 0.26, cy: py + 0.96 + h * 0.36, rot: 0.18, ox: 0.02, oz: 0.03 },
-    { rt: 0.13, rb: r * 0.56, ch: h * 0.25, cy: py + 0.96 + h * 0.51, rot: 0.78, ox: -0.02, oz: -0.02 },
-    { rt: 0.05, rb: r * 0.36, ch: h * 0.26, cy: py + 0.96 + h * 0.66, rot: 0.35, ox: 0.0, oz: 0.0 },
-  ];
-  for (const t of tiers) {
-    const cg = new THREE.CylinderGeometry(t.rt, t.rb, t.ch, 6);
-    cg.rotateY(t.rot);
-    cg.translate(px + t.ox, t.cy, pz + t.oz);
-    foliageBucket.push(cg);
-  }
-}
-
 function addGreenWingYLamp(whitePoleBucket, greenWingBucket, glowBucket, px, py, pz, ux, uz, yaw) {
   const rx = -uz, rz = ux;
   addSegmentCyl(whitePoleBucket, px, py, pz, px, py + 7.1, pz, 0.09, 0.14, 8);
@@ -1055,7 +1037,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   const hdLanternPoleG = [], hdLanternG = [], stoneBallG = [];
   const hqRailWhiteG = [], hqRailGreenG = [], ovBeamG = [], ovArchG = [], ovGlassG = [];
   const busRedG = [], busWhiteG = [], busYelG = [];
-  const cypressTrunkG = [], cypressFoliageG = [], ydRoseG = [];
+  const cypressPts = [], ydRoseG = [];
   const hqwWhitePoleG = [], hqwGreenWingG = [], hdwRailG = [];
   const hdwGantrySteelG = [], hdwGantryBlueG = [], hdwGantryWhiteG = [];
   const gantryPanels = [];
@@ -1149,7 +1131,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       for (let d = leadGap + 8; d < L - leadGap - 6; d += cypressStep) {
         if (lampDs.some((ld) => Math.abs(ld - d) < 4.5)) continue;
         const st = sampleRunAt(smooth, d);
-        addConicalCypress(cypressTrunkG, cypressFoliageG, st.x, sampleY(st.x, st.z) + lift, st.z, 3.1 + (d % 5) * 0.12, 0.62);
+        cypressPts.push([st.x, sampleY(st.x, st.z) + lift, st.z, 0.34 + (d % 5) * 0.015, 0.48 + (d % 5) * 0.025]);
         cypressCount++;
       }
     }
@@ -1778,7 +1760,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
             medWMin: 1.15, medWMax: 2.05, gapOffset: 5.8, cypressStep: 20,
           });
         } else {
-          addGoldAlongRun(seg, 2.8, 0.24, true);
+          addGoldAlongRun(seg, 2.8, 0.08, true);
           for (let d = 22; d < L - 16; d += 36) {
             const st = sampleRunAt(seg, d);
             addYDoubleLamp(jfPoleG, jfGlowG, null, st.x, sampleY(st.x, st.z) + 0.24, st.z, st.ux, st.uz, st.yaw);
@@ -2256,8 +2238,19 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
   addM(busRedG, po(new THREE.MeshStandardMaterial({ color: 0x8c2d30, roughness: 0.86, metalness: 0.0 }), -3), false, 3, 'renmin_bus_bay_red');
   addM(busWhiteG, po(new THREE.MeshStandardMaterial({ color: 0xe6e6e2, roughness: 0.65, metalness: 0.0 }), -4), false, 4, 'renmin_bus_bay_white');
   addM(busYelG, po(new THREE.MeshStandardMaterial({ color: 0xdca428, roughness: 0.68, metalness: 0.0 }), -4), false, 4, 'renmin_bus_bay_yellow');
-  addM(cypressTrunkG, new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.94, metalness: 0.0 }), false, 2, 'corridor_cypress_trunks');
-  addM(cypressFoliageG, new THREE.MeshStandardMaterial({ color: 0x284725, roughness: 0.92, metalness: 0.0 }), false, 2, 'corridor_cypress_foliage');
+  if (cypressPts.length) {
+    const cGrp = createConiferTreeGroup(cypressPts, {
+      name: 'corridor_cypress',
+      trunkName: 'corridor_cypress_trunks',
+      foliageName: 'corridor_cypress_foliage',
+      seed: 1241,
+      tones: [0x244224, 0x2d4e2a, 0x1e381f, 0x355931],
+      noAO: true,
+      receiveShadow: true,
+      skipRoadClear: true,
+    });
+    if (cGrp) root.add(cGrp);
+  }
   addM(ydRoseG, new THREE.MeshStandardMaterial({ color: 0xc24c70, roughness: 0.88, metalness: 0.0 }), false, 2, 'yudu_rose_blossoms');
   addM(hqwWhitePoleG, new THREE.MeshStandardMaterial({ color: 0xe6e8ea, roughness: 0.42, metalness: 0.45 }), false, 2, 'hongqi_west_white_poles');
   addM(hqwGreenWingG, new THREE.MeshStandardMaterial({ color: 0x2a8f58, roughness: 0.48, metalness: 0.35 }), false, 2, 'hongqi_west_green_wings');

@@ -165,7 +165,7 @@ function mkCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
 }
 
 function makeMaterials() {
-  const texAsphalt = mkCanvasTex(256, 256, (g, w, h) => {
+  const makeAsphaltTex = (oneway = false) => mkCanvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#44484e';
     g.fillRect(0, 0, w, h);
     let seed = 137;
@@ -200,9 +200,11 @@ function makeMaterials() {
       g.closePath();
       g.fill();
     };
-    drawArrow(68, 74, -1);
+    drawArrow(68, 74, oneway ? 1 : -1);
     drawArrow(188, 182, 1);
   });
+  const texAsphalt = makeAsphaltTex(false);
+  const texAsphaltOneway = makeAsphaltTex(true);
 
   const texConcrete = mkCanvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#adb1b6';
@@ -339,6 +341,7 @@ function makeMaterials() {
 
   return {
     asphalt: Object.assign(new THREE.MeshStandardMaterial({ map: texAsphalt, roughness: 0.90, metalness: 0.04 }), { userData: { wetKind: 'asphalt' } }),
+    asphaltOneway: Object.assign(new THREE.MeshStandardMaterial({ map: texAsphaltOneway, roughness: 0.90, metalness: 0.04 }), { userData: { wetKind: 'asphalt' } }),
     concrete: new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.88, metalness: 0.05 }),
     barrier: new THREE.MeshStandardMaterial({ map: texBarrier, roughness: 0.84, metalness: 0.05 }),
     railBed: new THREE.MeshStandardMaterial({ map: texRail, roughness: 0.92, metalness: 0.06 }),
@@ -659,6 +662,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     const grp = new THREE.Group();
     grp.name = `viaduct-cell-${cell.key}`;
     const accAsp = makeAcc();
+    const accAspOne = makeAcc();
     const accConc = makeAcc();
     const accBar = makeAcc();
     const accRail = makeAcc();
@@ -731,7 +735,8 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
           pushQuad(accConc, [ax - rx0 * half, ay, az - rz0 * half], [ax + rx0 * half, ay, az + rz0 * half], [bx + rx1 * half, by, bz + rz1 * half], [bx - rx1 * half, by, bz - rz1 * half], 0, v0, 1, v1);
           s += segL;
         }
-        extrudeRibbon(accAsp, pts, ys, right, -(half - 0.35), half - 0.35, 0.03, 0.03, 1 / Math.max(sp.w - 0.7, 1), 0.09, false, 0.5);
+        if (sp.oneway) extrudeRibbon(accAspOne, pts, ys, right, -(half - 0.35), half - 0.35, 0.03, 0.03, 1 / Math.max(sp.w - 0.7, 1), 0.09, false, 0.5);
+        else extrudeRibbon(accAsp, pts, ys, right, -(half - 0.35), half - 0.35, 0.03, 0.03, 1 / Math.max(sp.w - 0.7, 1), 0.09, false, 0.5);
         extrudeRibbon(accConc, pts, ys, right, -half - 0.08, -half + 0.02, 0.03, 0.03, 0.2, 0.2, false);
         extrudeRibbon(accConc, pts, ys, right, half - 0.02, half + 0.08, 0.03, 0.03, 0.2, 0.2, false);
         // Continuous F-barriers only along elevated approach segments (zrel >= 0.7 m)
@@ -746,7 +751,8 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
         // Road deck or ramp box girder + asphalt top + F-barriers + anti-throw nets + deck lamps
         const depth = sp.w <= 9.0 ? 1.15 : 1.50;
         buildBoxGirder(accConc, pts, ys, right, half, depth);
-        extrudeRibbon(accAsp, pts, ys, right, -(half - 0.38), half - 0.38, 0.03, 0.03, 1 / Math.max(sp.w - 0.76, 1), 0.09, false, 0.5);
+        if (sp.oneway) extrudeRibbon(accAspOne, pts, ys, right, -(half - 0.38), half - 0.38, 0.03, 0.03, 1 / Math.max(sp.w - 0.76, 1), 0.09, false, 0.5);
+        else extrudeRibbon(accAsp, pts, ys, right, -(half - 0.38), half - 0.38, 0.03, 0.03, 1 / Math.max(sp.w - 0.76, 1), 0.09, false, 0.5);
         extrudeFBarrier(accBar, pts, ys, right, -(half - 0.18), -1, 1.05);
         extrudeFBarrier(accBar, pts, ys, right, half - 0.18, 1, 1.05);
         if (!sp.oneway && sp.w >= 18.0) {
@@ -900,6 +906,7 @@ export async function init(scene, { base = './data/', lighting = null, camera = 
     };
     cell.concMesh = emit(accConc, mats.concrete, 'viaduct-concrete', false);
     emit(accAsp, mats.asphalt, 'viaduct-asphalt', false);
+    emit(accAspOne, mats.asphaltOneway, 'viaduct-asphalt-oneway', false);
     emit(accBar, mats.barrier, 'viaduct-barrier', false);
     emit(accRail, mats.railBed, 'viaduct-railbed', false);
     emit(accFoot, mats.footDeck, 'viaduct-footdeck', false);
