@@ -223,9 +223,12 @@ export function createClusteredTreeGroup(pts, {
   castShadow = false,
   receiveShadow = true,
   chunkSize = 600,
+  skipRoadClear = false,
+  trunkName = '',
+  foliageName = '',
 } = {}) {
   if (!pts?.length) return null;
-  const fo = globalThis.__yhOuterRoadTreeClear;
+  const fo = skipRoadClear ? null : globalThis.__yhOuterRoadTreeClear;
   if (fo) pts = pts.filter((pt) => !fo(pt[0], pt[2]));
   if (!pts.length) return null;
   const { trunkGeo, crownGeo, trunkMat, crownMat } = getClusterTreeAssets();
@@ -255,6 +258,8 @@ export function createClusteredTreeGroup(pts, {
     trk.castShadow = crw.castShadow = castShadow;
     trk.receiveShadow = crw.receiveShadow = receiveShadow;
     trk.userData.noAO = crw.userData.noAO = noAO;
+    if (trunkName) trk.name = trunkName;
+    if (foliageName) crw.name = foliageName;
     grp.add(trk, crw);
     return grp;
   }
@@ -315,6 +320,11 @@ export function createClusteredTreeGroup(pts, {
     trk.computeBoundingSphere();
     crw.computeBoundingSphere();
     crwFar.computeBoundingSphere();
+    if (trunkName) trk.name = trunkName;
+    if (foliageName) {
+      crw.name = foliageName;
+      crwFar.name = foliageName + '_far';
+    }
 
     const lvl0 = new THREE.Group();
     lvl0.add(trk, crw);
@@ -507,9 +517,12 @@ export function createConiferTreeGroup(pts, {
   castShadow = false,
   receiveShadow = true,
   chunkSize = 600,
+  skipRoadClear = false,
+  trunkName = '',
+  foliageName = '',
 } = {}) {
   if (!pts?.length) return null;
-  const fo = globalThis.__yhOuterRoadTreeClear;
+  const fo = skipRoadClear ? null : globalThis.__yhOuterRoadTreeClear;
   if (fo) pts = pts.filter((pt) => !fo(pt[0], pt[2]));
   if (!pts.length) return null;
   const { trunkGeo, crownGeo, trunkMat, crownMat } = getConiferTreeAssets();
@@ -540,6 +553,8 @@ export function createConiferTreeGroup(pts, {
     trk.castShadow = crw.castShadow = castShadow;
     trk.receiveShadow = crw.receiveShadow = receiveShadow;
     trk.userData.noAO = crw.userData.noAO = noAO;
+    if (trunkName) trk.name = trunkName;
+    if (foliageName) crw.name = foliageName;
     grp.add(trk, crw);
     return grp;
   }
@@ -599,6 +614,11 @@ export function createConiferTreeGroup(pts, {
     trk.computeBoundingSphere();
     crw.computeBoundingSphere();
     crwFar.computeBoundingSphere();
+    if (trunkName) trk.name = trunkName;
+    if (foliageName) {
+      crw.name = foliageName;
+      crwFar.name = foliageName + '_far';
+    }
 
     const lvl0 = new THREE.Group();
     lvl0.add(trk, crw);
