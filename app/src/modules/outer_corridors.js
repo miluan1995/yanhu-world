@@ -43,6 +43,7 @@ export const AREA_A_CORRIDOR_SPECS = [
     viaductCuts: [
       [1585, -4322, 2008, -3470, 16],
     ],
+    underpassLampPools: true,
   },
   {
     id: 'E02_hedong_east_ext',
@@ -75,6 +76,7 @@ export const AREA_A_CORRIDOR_SPECS = [
     viaductCuts: [
       [4975, -3410, 5212, -3651, 16],
     ],
+    underpassLampPools: true,
   },
   {
     id: 'E03_hongqi_east_ext',
@@ -287,6 +289,9 @@ export const AREA_B_BATCH2_SPECS = [
       [1012, -5632, 40],
       [3729, -7852, 42],
     ],
+    viaductCuts: [
+      [1632, -6170, 2007, -6513, 20],
+    ],
   },
 ];
 
@@ -317,6 +322,11 @@ export const AREA_C_BATCH1_SPECS = [
       [3204, -6429, 44],
       [4045, -7445, 44],
     ],
+    viaductCuts: [
+      [4525, -8018, 4563, -7985, 22],
+      [5140, -9143, 5227, -8963, 22],
+    ],
+    underpassLampPools: true,
   },
   {
     id: 'C02_shundi_st',
@@ -440,6 +450,7 @@ export const AREA_C_BATCH2_SPECS = [
       [5227, -8963, 5340, -8778, 18],
       [5340, -8778, 5447, -8601, 18],
     ],
+    underpassLampPools: true,
   },
 ];
 
@@ -571,6 +582,7 @@ export const AREA_D_BATCH1_SPECS = [
     viaductCuts: [
       [-1798, -342, -1569, 311, 18],
     ],
+    underpassLampPools: true,
   },
   {
     id: 'D03_huancheng_north_rd',
@@ -1240,6 +1252,7 @@ export const AREA_H_FINAL_SPECS = [
     viaductCuts: [
       [-355, -2409, -875, -2224, 18],
     ],
+    underpassLampPools: true,
   },
   {
     id: 'H05_laoyunlin_rd',
@@ -1350,6 +1363,7 @@ export const AREA_I_COMMUNITY_SPECS = [
     viaductCuts: [
       [-1572, -488, -1340, -545, 22],
     ],
+    underpassLampPools: true,
   },
   {
     id: 'I02_xingyi_rd',
@@ -1518,6 +1532,40 @@ export function computeCenterLampPoolParams(sep) {
     ? Math.min(11.0, Math.max(0.6, +(sep * 0.50 - 0.35 * cPoolH).toFixed(2)))
     : 0.6;
   return { cPoolH, cPoolK, cReach };
+}
+
+export function computeJunctionLampPoolPositions(cx, cz, cr) {
+  if (!(cr >= 36)) return [];
+  const r = Math.min(28, Math.max(16, +(cr * 0.58).toFixed(2)));
+  const d = +(r * Math.SQRT1_2).toFixed(2);
+  const out = [
+    { x: cx, z: cz, yaw: 0, h: 15.0, k: 1.05, double: true },
+  ];
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const ux = -sx * Math.SQRT1_2;
+    const uz = -sz * Math.SQRT1_2;
+    out.push({
+      x: +(cx + sx * d).toFixed(2),
+      z: +(cz + sz * d).toFixed(2),
+      yaw: +Math.atan2(uz, -ux).toFixed(4),
+      h: 14.0,
+      k: 1.05,
+      double: false,
+    });
+  }
+  return out;
+}
+
+export function isFlatAtGradeJunction(cy, sy, cornerYs = [], { maxLift = 1.5, maxRelief = 1.2 } = {}) {
+  if (!Number.isFinite(cy)) return false;
+  if (Number.isFinite(sy) && Math.abs(sy - cy) > maxLift) return false;
+  let lo = cy, hi = cy;
+  for (const qy of cornerYs) {
+    if (!Number.isFinite(qy)) return false;
+    if (qy < lo) lo = qy;
+    if (qy > hi) hi = qy;
+  }
+  return (hi - lo) <= maxRelief;
 }
 
 export function filterCompactKeepouts(keepouts, maxSpan = 180) {
@@ -2076,6 +2124,7 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     { mat: mats.yellowLine, maxI: 0.28 },
   ];
   const staticFeaturesDone = new Set();
+  const emittedJunctionPools = [];
 
   const makeGantryTex = (title, sub, style = 'blue') => {
     if (typeof document === 'undefined') return null;
@@ -2126,6 +2175,24 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       if (qy !== null && qy > top) top = qy;
     }
     return Math.min(top, y0 + 0.30) + 0.08;
+  };
+
+  // Sample ground height directly (bypassing overhead viaduct decks returned by __yhSurfaceGroundAt)
+  const sampleUnderpassPoolY = (px, pz, ax, az, fallbackY) => {
+    const cy = window.__city?.heightAt?.(px, pz);
+    if (!Number.isFinite(cy)) return fallbackY !== null ? fallbackY + 0.08 : null;
+    const nx = -az, nz = ax;
+    let top = cy;
+    for (const [qx, qz] of [
+      [px + ax * 8, pz + az * 8],
+      [px - ax * 8, pz - az * 8],
+      [px + nx * 5, pz + nz * 5],
+      [px - nx * 5, pz - nz * 5],
+    ]) {
+      const qy = window.__city?.heightAt?.(qx, qz);
+      if (Number.isFinite(qy) && qy > top) top = qy;
+    }
+    return Math.min(top, cy + 0.30) + 0.08;
   };
 
   const _probe = new THREE.Vector3();
@@ -2204,13 +2271,17 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     return false;
   };
 
-  const inCut = (spec, x, z, tx = 0, tz = 0) => {
+  const inViaductCut = (spec, x, z) => {
+    for (const [ax, az, bx, bz, r] of spec.viaductCuts || []) {
+      if (segDist2(x, z, ax, az, bx, bz) < r * r) return true;
+    }
+    return false;
+  };
+
+  const inNonViaductCut = (spec, x, z, tx = 0, tz = 0) => {
     if (inN0(x, z)) return true;
     for (const [cx, cz, cr] of spec.junctionCuts || []) {
       if ((x - cx) * (x - cx) + (z - cz) * (z - cz) < cr * cr) return true;
-    }
-    for (const [ax, az, bx, bz, r] of spec.viaductCuts || []) {
-      if (segDist2(x, z, ax, az, bx, bz) < r * r) return true;
     }
     for (const pad of LANDMARK_PAD_SPECS) {
       if (pointInPad(pad, x, z)) return true;
@@ -2220,6 +2291,11 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     if (inCompactKeepout(x, z, 2.0)) return true;
     if (inCrossRoad(x, z, spec.roadName, 3.0, tx, tz)) return true;
     return false;
+  };
+
+  const inCut = (spec, x, z, tx = 0, tz = 0) => {
+    if (inViaductCut(spec, x, z)) return true;
+    return inNonViaductCut(spec, x, z, tx, tz);
   };
 
   const resolveMedianKind = (spec, x, z, sep = 0) => {
@@ -2385,7 +2461,44 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         const mx = (a.x + b.x) * 0.5;
         const mz = (a.z + b.z) * 0.5;
         if (Math.floor(mx / CELL) !== gx || Math.floor(mz / CELL) !== gz) continue;
-        if (inCut(spec, mx, mz, a.tx, a.tz)) continue;
+        if (inCut(spec, mx, mz, a.tx, a.tz)) {
+          if (spec.underpassLampPools && i % 4 === 0 && inViaductCut(spec, mx, mz) && !inNonViaductCut(spec, mx, mz, a.tx, a.tz)) {
+            const allowUp = (!Number.isFinite(spec.urbanLampsZ) || mz >= spec.urbanLampsZ)
+              && (!Number.isFinite(spec.urbanLampsMaxZ) || mz <= spec.urbanLampsMaxZ);
+            const cy = window.__city?.heightAt?.(mx, mz);
+            if (allowUp && Number.isFinite(cy)) {
+              const upYaw = Math.atan2(b.x - a.x, b.z - a.z);
+              const alongX = Math.sin(upYaw), alongZ = Math.cos(upYaw);
+              if (a.paired && spec.lampPos === 'center') {
+                const { cPoolH, cPoolK, cReach } = computeCenterLampPoolParams(a.sep);
+                const tw = 0.35 * cPoolH;
+                for (const dirSign of [1, -1]) {
+                  const effYaw = dirSign > 0 ? upYaw : upYaw + Math.PI;
+                  const peakX = mx + -Math.cos(effYaw) * (cReach + tw);
+                  const peakZ = mz + Math.sin(effYaw) * (cReach + tw);
+                  const py = sampleUnderpassPoolY(peakX, peakZ, alongX, alongZ, cy) ?? (cy + 0.08);
+                  const ph = addLampPool(mx, py, mz, effYaw, { reach: cReach, h: cPoolH, k: cPoolK, double: false, warm: !!spec.warmLamp });
+                  if (ph) poolHandles.push({ ph, x: peakX, z: peakZ, ax: alongX, az: alongZ, underpass: true });
+                }
+              } else {
+                const kerbOff = Math.max(2.2, a.outerOffset - 0.6);
+                const upH = 10.6;
+                const tw = 0.35 * upH;
+                for (const sd of [-1, 1]) {
+                  const gxP = mx + a.nx * sd * kerbOff;
+                  const gzP = mz + a.nz * sd * kerbOff;
+                  const effYaw = sd > 0 ? upYaw + Math.PI : upYaw;
+                  const peakX = gxP + -Math.cos(effYaw) * tw;
+                  const peakZ = gzP + Math.sin(effYaw) * tw;
+                  const py = sampleUnderpassPoolY(peakX, peakZ, alongX, alongZ, cy) ?? (cy + 0.08);
+                  const ph = addLampPool(gxP, py, gzP, effYaw, { reach: 0, h: upH, k: 1.0, double: false, warm: !!spec.warmLamp });
+                  if (ph) poolHandles.push({ ph, x: peakX, z: peakZ, ax: alongX, az: alongZ, underpass: true });
+                }
+              }
+            }
+          }
+          continue;
+        }
 
         const segLen = Math.hypot(b.x - a.x, b.z - a.z);
         if (segLen < 1.5 || segLen > 22) continue;
@@ -2677,7 +2790,7 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           }
         } else if (allowLamp && i % 4 === 0) {
           const latBase = hasSideBelt ? (a.outerOffset + sideW * 0.45 + 0.55) : (a.outerOffset + 1.15);
-          const wide = a.paired && a.sep >= 12;
+          const wide = (a.paired && a.sep >= 12) || a.outerOffset >= 12.0;
           const poolH = wide ? 11.4 : 10.6;
           const poolK = wide ? 1.0 : 0.92;
           const kerbOff = Math.max(2.2, a.outerOffset - 0.6);
@@ -3068,6 +3181,32 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         }
         root.add(sg);
       }
+
+      for (const [cx, cz, cr] of spec.junctionCuts || []) {
+        if (!(cr >= 36) || inN0(cx, cz)) continue;
+        if (cx < x0 || cx >= x1 || cz < z0 || cz >= z1) continue;
+        if (emittedJunctionPools.some(([ex, ez]) => Math.hypot(cx - ex, cz - ez) < 36)) continue;
+        const jy = sampleOuterY(cx, cz);
+        if (jy === null) continue;
+        const jCy = window.__city?.heightAt?.(cx, cz);
+        const jSy = window.__yhSurfaceGroundAt?.(cx, cz);
+        const jPools = computeJunctionLampPoolPositions(cx, cz, cr);
+        const cornerYs = jPools.slice(1).map((jp) => sampleOuterY(jp.x, jp.z));
+        emittedJunctionPools.push([cx, cz]);
+        if (!isFlatAtGradeJunction(jCy, jSy, cornerYs)) continue;
+        for (const jp of jPools) {
+          const tw = 0.35 * jp.h;
+          for (const dirSign of (jp.double ? [1, -1] : [1])) {
+            const effYaw = dirSign > 0 ? jp.yaw : jp.yaw + Math.PI;
+            const alongX = Math.sin(effYaw), alongZ = Math.cos(effYaw);
+            const peakX = jp.x + -Math.cos(effYaw) * tw;
+            const peakZ = jp.z + Math.sin(effYaw) * tw;
+            const py = samplePoolY(peakX, peakZ, alongX, alongZ, jy) ?? (jy + 0.08);
+            const ph = addLampPool(jp.x, py, jp.z, effYaw, { reach: 0, h: jp.h, k: jp.k, double: false, warm: !!spec.warmLamp });
+            if (ph) poolHandles.push({ ph, x: peakX, z: peakZ, ax: alongX, az: alongZ });
+          }
+        }
+      }
     }
 
     root.add(grp);
@@ -3184,7 +3323,9 @@ float hfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           const loadsChanged = curLoads !== cur.builtLoads;
           if (loadsChanged || elevSnapped || tileFilled) {
             for (const rec of cur.poolHandles) {
-              const py = samplePoolY(rec.x, rec.z, rec.ax, rec.az, null);
+              const py = rec.underpass
+                ? sampleUnderpassPoolY(rec.x, rec.z, rec.ax, rec.az, null)
+                : samplePoolY(rec.x, rec.z, rec.ax, rec.az, null);
               if (py !== null) updateLampPoolY(rec.ph, py);
             }
             cur.builtLoads = curLoads;

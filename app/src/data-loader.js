@@ -1,7 +1,8 @@
 // Shared bounded loader for generated world data. Retry ownership lives here so
 // region schedulers can apply a later cooldown without nesting immediate retries.
 const DEFAULT_ATTEMPTS = 3;
-const DEFAULT_TIMEOUT_MS = 15000;
+// Raised from 15s -> 45s so cold WebGL shader-compile stalls on real GPU runners do not abort boot fetches.
+export const DEFAULT_TIMEOUT_MS = 45000;
 const BASE_DELAY_MS = 300;
 
 function abortError() {
