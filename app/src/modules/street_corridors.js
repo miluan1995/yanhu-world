@@ -18,6 +18,23 @@ import { createClusteredTreeGroup } from './vegetation.js';
 import { pointInPoly2D } from '../core/v10_hull.js';
 import { addLampPool } from './lightpool.js';
 
+export const N0_CORRIDOR_BOUNDS = { x0: -819.63, x1: 2462.53, z0: -2297.62, z1: 1696.31 };
+
+export function resolveCorridorSampleY(x, z, { heightAt, groundAt, n0Bounds = N0_CORRIDOR_BOUNDS } = {}) {
+  const h = typeof heightAt === 'function' ? heightAt(x, z) : NaN;
+  const inN0 = x >= n0Bounds.x0 && x <= n0Bounds.x1 && z >= n0Bounds.z0 && z <= n0Bounds.z1;
+  if (inN0 || z > n0Bounds.z1) {
+    const g = typeof groundAt === 'function' ? groundAt(x, z) : NaN;
+    if (Number.isFinite(g)) return g;
+    return Number.isFinite(h) ? h : 0;
+  }
+  // Outside N0 north/east/west (z <= n0Bounds.z1), roads.js drapes roads.json ribbons on heightAt(x, z);
+  // avoid boot-time groundAt(x, z) falling through to saltlake_far's -50.25 m pit rim / coarse overshoot.
+  if (Number.isFinite(h)) return h;
+  const g = typeof groundAt === 'function' ? groundAt(x, z) : NaN;
+  return Number.isFinite(g) ? g : 0;
+}
+
 export const N0_CORE_STREET_SIGNS = [
   { id: 'n0_renmin_s_sign',   title: '人民南路', sub: 'RENMIN SOUTH RD',   x: 758.9,  z: -1349.5, yaw: -2.747 },
   { id: 'n0_jiefang_sign',    title: '解放路',   sub: 'JIEFANG RD',        x: -132.3, z: -1187.2, yaw: -2.752 },
@@ -980,12 +997,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
     const qp = new URLSearchParams(location.search);
     if (qp.get('scorridor') === '0' || qp.get('mapfix') === '0') return null;
   }
-  const sampleY = (x, z) => {
-    const g = typeof groundAt === 'function' ? groundAt(x, z) : NaN;
-    if (Number.isFinite(g)) return g;
-    const h = typeof heightAt === 'function' ? heightAt(x, z) : NaN;
-    return Number.isFinite(h) ? h : 0;
-  };
+  const sampleY = (x, z) => resolveCorridorSampleY(x, z, { heightAt, groundAt });
   const roadById = new Map();
   for (const r of roads || []) if (r?.id) roadById.set(r.id, r);
 
@@ -1983,14 +1995,14 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
       const seg = smoothRun(segRaw, 2);
       const L = runLength(seg);
       if (L < 16) continue;
-      addGoldAlongRun(seg, 2.8, 0.24, true);
+      addGoldAlongRun(seg, 2.8, 0.06, true);
       for (let d = 18; d < L - 14; d += 34) {
         const st = sampleRunAt(seg, d);
         const rx = -st.uz, rz = st.ux;
         for (const s of [-1, 1]) {
           const lx = st.x + rx * s * 10.25, lz = st.z + rz * s * 10.25;
           if (hitJunction(lx, lz, zyN.junctionCuts, 6) || hitsBldg(lx, lz) || isNearN0Gantry(lx, lz, n0GantryAnchors, 20)) continue;
-          addSingleUrbanLamp(jfPoleG, jfGlowG, lx, sampleY(lx, lz) + 0.24, lz, rx, rz, st.yaw, -s);
+          addSingleUrbanLamp(jfPoleG, jfGlowG, lx, sampleY(lx, lz) + 0.21, lz, rx, rz, st.yaw, -s);
           extBranchLamps++;
         }
       }

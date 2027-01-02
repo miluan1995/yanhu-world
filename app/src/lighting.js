@@ -166,6 +166,7 @@ export const ATMO_ON = SL && QS.get('atmo') !== '0';
 // blue, not the pale horizon colour): 60 % → 100 % — the horizon's grey in the in-scatter was the far range's red floor
 const FARHUE = new THREE.Color(0.0094, 0.288, 0.443), VHUE = 1;
 const NIGHT_FILL = 0.3, NIGHT_MOON = 0.34;   // night-fill: hemisphere / moon floor × lampK (were 1.9 / 0.85, constructor comment)
+const NIGHT_FILL_DEEP = 0.24, NIGHT_MOON_DEEP = 0.20;   // PR #187: deep-night only (el < 0° via nightK) lift for dark gaps; 0.0 at dusk/noon
 const NEV = 3;   // look-4: night exposure compensation, stops at sun −10° (exposure() below)
 export const ATMO = { on: ATMO_ON, horizon: { value: new THREE.Color(0.6, 0.65, 0.7) }, farTint: { value: new THREE.Color(0.24, 0.27, 0.28) },
   sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunScat: { value: new THREE.Color(0, 0, 0) }, scatG: { value: +(QS.get('ascatg') ?? 6) },
@@ -486,7 +487,7 @@ export class Lighting {
         for (const k of ['sharp', 'con', 'pivot', 'shoulder', 'crush', 'lift', 'cool', 'olive', 'sat', 'vib', 'grain']) {
           const q = QS.get('g' + k); if (q !== null) g.uniforms[k].value = +q; else if (D[k] !== undefined) g.uniforms[k].value = D[k];
         }
-        this.gradeBase = { sat: g.uniforms.sat.value, vib: g.uniforms.vib.value, olive: g.uniforms.olive.value };
+        this.gradeBase = { sat: g.uniforms.sat.value, vib: g.uniforms.vib.value, olive: g.uniforms.olive.value, con: g.uniforms.con.value };
         comp.addPass(g);
       }
       if (ATMO_ON && QS.get('agrade') !== '0') {
@@ -640,8 +641,8 @@ export class Lighting {
     this.renderer.toneMappingExposure = this.exposure;
     this.su.skyNight.value = nightK / Math.max(this.exposure, 1.0);
     this.lampK = 1.2 / this.exposure;   // artificial lights/emissives are display-referred: tuned at exposure ≈1.2 【估】
-    if (this.nightFill) this.nightFill.intensity = THREE.MathUtils.smoothstep(4 - el, 0, 8) * NIGHT_FILL * this.lampK;
-    if (this.nightMoon) this.nightMoon.intensity = THREE.MathUtils.smoothstep(2 - el, 0, 8) * NIGHT_MOON * this.lampK;
+    if (this.nightFill) this.nightFill.intensity = (THREE.MathUtils.smoothstep(4 - el, 0, 8) * NIGHT_FILL + nightK * NIGHT_FILL_DEEP) * this.lampK;
+    if (this.nightMoon) this.nightMoon.intensity = (THREE.MathUtils.smoothstep(2 - el, 0, 8) * NIGHT_MOON + nightK * NIGHT_MOON_DEEP) * this.lampK;
     // fog
     const k = 3.912 / Math.max(vis, 50);
     this.scene.fog.density = k;
@@ -664,6 +665,7 @@ export class Lighting {
     // grade strength follows daylight: low sun is already warm and saturated, the full day push turned dusk mustard (r2)
     if (this.grade) { const w = THREE.MathUtils.smoothstep(el, 3, 20), g = this.grade.uniforms, B = this.gradeBase;
       g.sat.value = 1 + (B.sat - 1) * (0.25 + 0.75 * w); g.vib.value = B.vib * w; g.olive.value = B.olive * w;
+      g.con.value = THREE.MathUtils.lerp(B.con, 1.0, nightK);
       g.lift.value = THREE.MathUtils.lerp(0.035, 0.004, nightK); }
     // atmo-grade-2: the AtmoGrade fit is a noon salt-lake look (8 屿境 pairs). In the city it drained the sky/facades (citywide
     // sat .25 → .16) and at dusk it washed out the warm light (sat .23 → .14), so its strength follows the camera into the

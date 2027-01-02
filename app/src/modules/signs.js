@@ -403,7 +403,7 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
   };
   const DENY_Z = new Set(['WATER', 'SALT', 'AIR']);
   const lampKit = registerSigns(new FurnKit({ name: 'city-m3', chunk: 800, shadows: false }));
-  const railKit = new FurnKit({ name: 'city-m3-rail', chunk: 600, shadows: false });
+  const railKit = registerSigns(new FurnKit({ name: 'city-m3-rail', chunk: 600, shadows: false }));
   const lamp10 = lampKit.item('cobra', { h: 10 });
   const lamp8 = lampKit.item('cobra', { h: 8 });
   const lampDbl = lampKit.item('cobra', { h: 10, double: true });
@@ -616,7 +616,8 @@ export function cityStreetFurniture(root, roads, heightAt, lighting, placement =
       const liftRoad = 0.04 + rw / 1000;
       const W = polyFrame(pts, pts.map(([x, z]) => heightAt(x, z) + liftRoad));
 
-      if (!r.oneway && rw >= 13 && medianBays < 420 && W.len > 90) {
+      const skipCorridorMedian = _corridorLampsOn() && (CORRIDOR_LAMP_OWNED.has(r.id) || r.id === 'way/1179993477');
+      if (!skipCorridorMedian && !r.oneway && rw >= 13 && medianBays < 420 && W.len > 90) {
         for (let s = 28; s + 2.5 <= W.len - 28 && medianBays < 420; s += 2.5) {
           const [x0, y0, z0] = W.at(s);
           const [x1, , z1] = W.at(s + 2.5);
