@@ -1795,7 +1795,7 @@ function makeStreetSignTex(title, sub) {
   return tex;
 }
 
-export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null, specs = ALL_OUTER_CORRIDOR_SPECS) {
+export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null, specs = ALL_OUTER_CORRIDOR_SPECS, viaductSpans = null) {
   if (!Array.isArray(atlasRoads) || !atlasRoads.length) return () => false;
   const ex0 = n0Bounds ? n0Bounds.x0 - 16 : -836;
   const ex1 = n0Bounds ? n0Bounds.x1 + 16 : 2479;
@@ -1853,6 +1853,20 @@ export function createOuterRoadTreeClearFn(atlasRoads, n0Bounds = null, specs = 
           const hwLane = Math.max(3.6, a.outerOffset + sideClear);
           addSeg(a.x, a.z, b.x, b.z, hwLane);
         }
+      }
+    }
+  }
+  // Clear stray base-tile and community trees encroaching on elevated viaduct decks & noise barriers
+  if (Array.isArray(viaductSpans)) {
+    for (const s of viaductSpans) {
+      if (!s || (Number(s.zmax) || 0) < 3.5 || !Array.isArray(s.pts) || s.pts.length < 2) continue;
+      const hw = Math.max(4.5, (Number(s.w) || 10) * 0.5 + 3.4);
+      for (let i = 1; i < s.pts.length; i++) {
+        const a = s.pts[i - 1], b = s.pts[i];
+        if (!Array.isArray(a) || !Array.isArray(b)) continue;
+        if (Math.max(Number(a[2]) || 0, Number(b[2]) || 0) < 1.0) continue;
+        if (a[1] > 1360 && b[1] > 1360) continue;
+        addSeg(a[0], a[1], b[0], b[1], hw);
       }
     }
   }

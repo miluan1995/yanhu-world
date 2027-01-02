@@ -24,7 +24,7 @@ const CAR_ROAD_CLASSES = new Set([
  * Pure spatial-hash road clearance index over motor carriageways from city_atlas.json + roads.json.
  * Internal community footways/paths are intentionally excluded so courtyard interiors stay intact.
  */
-export function buildRoadClearanceIndex(atlasData, roadsData) {
+export function buildRoadClearanceIndex(atlasData, roadsData, viaductData = null) {
   const segs = [];
   const pushList = (raw) => {
     const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.roads) ? raw.roads : []);
@@ -64,14 +64,60 @@ export function buildRoadClearanceIndex(atlasData, roadsData) {
     }
   }
 
+  const viaductSegs = [];
+  const viaductGrid = new Map();
+  const vdList = Array.isArray(viaductData) ? viaductData : (Array.isArray(viaductData?.spans) ? viaductData.spans : []);
+  for (const s of vdList) {
+    if (!s || (Number(s.zmax) || 0) < 3.5 || !Array.isArray(s.pts) || s.pts.length < 2) continue;
+    const hw = (Number(s.w) || 10) * 0.5;
+    for (let i = 1; i < s.pts.length; i++) {
+      const a = s.pts[i - 1], b = s.pts[i];
+      if (!Array.isArray(a) || !Array.isArray(b)) continue;
+      if (Math.max(Number(a[2]) || 0, Number(b[2]) || 0) < 1.0) continue;
+      const ax = Number(a[0]), az = Number(a[1]);
+      const bx = Number(b[0]), bz = Number(b[1]);
+      if (!Number.isFinite(ax) || !Number.isFinite(az) || !Number.isFinite(bx) || !Number.isFinite(bz)) continue;
+      const id = viaductSegs.length;
+      viaductSegs.push([ax, az, bx, bz, hw]);
+      const m = hw + 4.5;
+      const gx0 = Math.floor((Math.min(ax, bx) - m) / CS);
+      const gx1 = Math.floor((Math.max(ax, bx) + m) / CS);
+      const gz0 = Math.floor((Math.min(az, bz) - m) / CS);
+      const gz1 = Math.floor((Math.max(az, bz) + m) / CS);
+      for (let gx = gx0; gx <= gx1; gx++) {
+        for (let gz = gz0; gz <= gz1; gz++) {
+          const k = gx + ',' + gz;
+          let bucket = viaductGrid.get(k);
+          if (!bucket) { bucket = []; viaductGrid.set(k, bucket); }
+          bucket.push(id);
+        }
+      }
+    }
+  }
+
   return {
     segCount: segs.length,
+    viaductSegCount: viaductSegs.length,
     isOnRoad(wx, wz, pad = 0.8) {
       if (!Number.isFinite(wx) || !Number.isFinite(wz)) return false;
       const bucket = grid.get(Math.floor(wx / CS) + ',' + Math.floor(wz / CS));
       if (!bucket) return false;
       for (let i = 0; i < bucket.length; i++) {
         const [ax, az, bx, bz, hw] = segs[bucket[i]];
+        const dx = bx - ax, dz = bz - az;
+        const l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((wx - ax) * dx + (wz - az) * dz) / l2));
+        const d = Math.hypot(wx - (ax + t * dx), wz - (az + t * dz));
+        if (d < hw + pad) return true;
+      }
+      return false;
+    },
+    isNearViaduct(wx, wz, pad = 3.4) {
+      if (!viaductSegs.length || !Number.isFinite(wx) || !Number.isFinite(wz)) return false;
+      const bucket = viaductGrid.get(Math.floor(wx / CS) + ',' + Math.floor(wz / CS));
+      if (!bucket) return false;
+      for (let i = 0; i < bucket.length; i++) {
+        const [ax, az, bx, bz, hw] = viaductSegs[bucket[i]];
         const dx = bx - ax, dz = bz - az;
         const l2 = dx * dx + dz * dz || 1;
         const t = Math.max(0, Math.min(1, ((wx - ax) * dx + (wz - az) * dz) / l2));
@@ -897,17 +943,20 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
   }
 
   let isOnRoad = () => false;
+  let isNearViaduct = () => false;
   const packPromise = enabled
     ? Promise.all([
         fetch(dataBase + 'v10_courtyards_pack.json').then((r) => (r.ok ? r.json() : null)),
         fetchJSONCached(dataBase + 'city_atlas.json').catch(() => null),
         fetchJSONCached(dataBase + 'roads.json').catch(() => null),
+        fetchJSONCached(dataBase + 'viaducts.json').catch(() => null),
       ])
-        .then(([j, atlasData, roadsData]) => {
+        .then(([j, atlasData, roadsData, viaductData]) => {
           if (disposed) return;
-          if (atlasData || roadsData) {
-            const idx = buildRoadClearanceIndex(atlasData, roadsData);
+          if (atlasData || roadsData || viaductData) {
+            const idx = buildRoadClearanceIndex(atlasData, roadsData, viaductData);
             if (idx.segCount > 0) isOnRoad = idx.isOnRoad;
+            if (idx.viaductSegCount > 0) isNearViaduct = idx.isNearViaduct;
           }
           if (!j || !Array.isArray(j.communities)) return;
           for (const c of j.communities) byId.set(c.id, c);
@@ -927,7 +976,7 @@ export function initV10Courtyards({ scene, parent, camera = null, renderer = nul
       if (!bySp.has(sp)) bySp.set(sp, []);
       const wx = rec.comm.cx + dx;
       const wz = rec.comm.cz + dz;
-      if (isOnRoad(wx, wz, 0.8)) continue;
+      if (isOnRoad(wx, wz, 0.8) || isNearViaduct(wx, wz, 3.4)) continue;
       const gy = sampleGround(wx, wz);
       bySp.get(sp).push([wx, gy, wz, detYaw(i + 17 + dx * 0.13 + dz * 0.07), sc]);
     }

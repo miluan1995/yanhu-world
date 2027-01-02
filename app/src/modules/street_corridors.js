@@ -1988,7 +1988,7 @@ export function initStreetCorridors(scene, { buildings = [], roads = [], heightA
         const st = sampleRunAt(seg, d);
         const rx = -st.uz, rz = st.ux;
         for (const s of [-1, 1]) {
-          const lx = st.x + rx * s * 9.2, lz = st.z + rz * s * 9.2;
+          const lx = st.x + rx * s * 10.25, lz = st.z + rz * s * 10.25;
           if (hitJunction(lx, lz, zyN.junctionCuts, 6) || hitsBldg(lx, lz) || isNearN0Gantry(lx, lz, n0GantryAnchors, 20)) continue;
           addSingleUrbanLamp(jfPoleG, jfGlowG, lx, sampleY(lx, lz) + 0.24, lz, rx, rz, st.yaw, -s);
           extBranchLamps++;
