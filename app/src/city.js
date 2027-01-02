@@ -29,6 +29,11 @@ import { fetchArrayBuffer, createRetryGate } from './data-loader.js';
 import { fetchJSONCached } from './core/json_cache.js';
 import { LAMPN } from './modules/lightpool.js';
 
+export function isBuriedUnderElevatedDeck(x, y, z, surfY, n0 = { x0: -820, x1: 2463, z0: -2298, z1: 1697 }) {
+  if (x >= n0.x0 && x <= n0.x1 && z >= n0.z0 && z <= n0.z1) return false;
+  return Number.isFinite(surfY) && Number.isFinite(y) && (surfY - y) > 2.5 && (surfY - y) <= 12.0;
+}
+
 export async function init(scene, ctx) {
   try { return await build(scene, ctx); } catch (e) { console.error('city init failed', e); window.__cityBusy = 0; return null; }
 }
@@ -563,6 +568,8 @@ float rdDash(float s, float onLen, float per){ float fw = clamp(fwidth(s), 0.01,
     trees(pts, lod, pitId = null) { if (off || Q.get('ctrees') === '0') return null;
       const P = pts.geometry.attributes.position, C = pts.geometry.attributes.color, n = P.count; if (!n) return null;
       const clearInRoad = typeof window !== 'undefined' ? window.__yhOuterRoadTreeClear : null;
+      const surfGround = typeof window !== 'undefined' ? window.__yhSurfaceGroundAt : null;
+      const isBuried = (v) => !!(surfGround && isBuriedUnderElevatedDeck(v.x, v.y, v.z, surfGround(v.x, v.z)));
       // veg-integrate (streetpits.js): world xz of every tree, snapped into the cityassembler 树池 it shares a spot with; tile registered
       const V2M = FT2 && pitId ? v2mOf() : null, SPO = V2M && PITS_ON ? new Int8Array(n).fill(-1) : null;   // v2map: pit species of each snapped tree
       let SXZ = null; if (pitId && PITS_ON) { const v0 = new THREE.Vector3(); SXZ = new Float64Array(n * 2);
@@ -573,13 +580,13 @@ float rdDash(float s, float onLen, float per){ float fw = clamp(fwidth(s), 0.01,
         // v2map: species per tree (0 国槐 stays in this tile's impostor mesh; others → veg2 shared pools)
         let spOf = null, lists = null;
         if (V2M) { lists = new Map(); const vv = new THREE.Vector3();
-          spOf = (i) => { at(vv, i); if (clearInRoad && clearInRoad(vv.x, vv.z)) return -1; if (SPO && SPO[i] >= 0) return SPO[i]; const h = C ? (C.getY(i) * 7.31) % 1 : 0.5; return tileSpeciesAt(vv.x, vv.z, h); }; }   // -1: stands in drawn water or outer arterial lane → no tree
+          spOf = (i) => { at(vv, i); if ((clearInRoad && clearInRoad(vv.x, vv.z)) || isBuried(vv)) return -1; if (SPO && SPO[i] >= 0) return SPO[i]; const h = C ? (C.getY(i) * 7.31) % 1 : 0.5; return tileSpeciesAt(vv.x, vv.z, h); }; }   // -1: stands in drawn water or outer arterial lane → no tree
         const SP = spOf ? new Int8Array(n) : null; let n0 = n;
         if (SP) { n0 = 0; for (let i = 0; i < n; i++) { SP[i] = spOf(i); if (SP[i] === 0) n0++; if (SP[i] < 0) V2MAP_STATS.tileInWater++; else V2MAP_STATS.tile[SP[i]]++; } }
         const I = impostor(), im = new THREE.InstancedMesh(I.geo, ftMat, Math.max(n0, 1)), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
         const vs = new Float32Array(n0); let j = 0;
         for (let i = 0; i < n; i++) { at(v, i);
-          if (!SP && clearInRoad && clearInRoad(v.x, v.z)) continue;
+          if (!SP && ((clearInRoad && clearInRoad(v.x, v.z)) || isBuried(v))) continue;
           const s = C ? C.getX(i) : 1, var_ = C ? C.getY(i) : 0.5, forest = C ? C.getZ(i) > 0.5 : false;
           if (SP && SP[i] < 0) continue; if (SP && SP[i] !== 0) { let L = lists.get(SP[i]); if (!L) lists.set(SP[i], L = []); L.push([v.x, v.y, v.z, var_ * 6.283, s * (forest ? 1.15 : 1)]); continue; }
           q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
@@ -595,7 +602,7 @@ float rdDash(float s, float onLen, float per){ float fw = clamp(fwidth(s), 0.01,
       const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), cc = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
       let j = 0;
       for (let i = 0; i < n; i++) { at(v, i);
-        if (clearInRoad && clearInRoad(v.x, v.z)) continue;
+        if ((clearInRoad && clearInRoad(v.x, v.z)) || isBuried(v)) continue;
         const s = C ? C.getX(i) : 1, var_ = C ? C.getY(i) : 0.5, forest = C ? C.getZ(i) > 0.5 : false;
         q.setFromAxisAngle(Y, var_ * 6.283); const k = s * (forest ? 1.25 : 1); sc.set(k, k * (0.85 + 0.3 * var_), k);
         M.compose(v, q, sc); ims[0].setMatrixAt(j, M); ims[1].setMatrixAt(j, M);

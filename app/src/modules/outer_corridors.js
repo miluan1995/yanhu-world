@@ -38,6 +38,7 @@ export const AREA_A_CORRIDOR_SPECS = [
       [2828, -1589, 40],
       [2262, -2890, 36],
       [2085, -3318, 30],
+      [2096, -3274, 52],
       [3105, -1020, 42],
     ],
     viaductCuts: [
@@ -75,6 +76,7 @@ export const AREA_A_CORRIDOR_SPECS = [
     ],
     viaductCuts: [
       [4975, -3410, 5212, -3651, 16],
+      [7362, -5968, 7462, -5969, 22],
     ],
     underpassLampPools: true,
   },
@@ -103,6 +105,10 @@ export const AREA_A_CORRIDOR_SPECS = [
       [4897, -2723, 42],
       [5802, -3227, 42],
     ],
+    viaductCuts: [
+      [3202, -1805, 3240, -1785, 20],
+    ],
+    underpassLampPools: true,
   },
   {
     id: 'E04_yuxi_rd',
@@ -129,6 +135,11 @@ export const AREA_A_CORRIDOR_SPECS = [
       [2820, -3217, 42],
       [1857, -4144, 34],
     ],
+    viaductCuts: [
+      [1802, -4186, 1841, -4167, 22],
+      [1645, -4226, 1665, -4216, 20],
+    ],
+    underpassLampPools: true,
   },
   {
     id: 'E05_puan_st',
@@ -257,6 +268,13 @@ export const AREA_B_BATCH2_SPECS = [
       [-1535, -4621, 44],
       [-3162, -8595, 42],
     ],
+    viaductCuts: [
+      [-2937, -7942, -2893, -8026, 22],
+      [-2660, -7405, -2600, -7272, 22],
+      [-1865, -5435, -1840, -5405, 18],
+      [-640, -2345, -600, -2320, 18],
+    ],
+    underpassLampPools: true,
   },
   {
     id: 'B05_sushui_east_st',
@@ -325,6 +343,9 @@ export const AREA_C_BATCH1_SPECS = [
     viaductCuts: [
       [4525, -8018, 4563, -7985, 22],
       [5140, -9143, 5227, -8963, 22],
+      [5165, -9032, 5178, -9020, 20],
+      [1795, -4185, 1830, -4145, 22],
+      [1640, -4018, 1685, -3970, 28],
     ],
     underpassLampPools: true,
   },
@@ -449,6 +470,7 @@ export const AREA_C_BATCH2_SPECS = [
       [5140, -9143, 5227, -8963, 18],
       [5227, -8963, 5340, -8778, 18],
       [5340, -8778, 5447, -8601, 18],
+      [5042, -9370, 5062, -9332, 20],
     ],
     underpassLampPools: true,
   },
@@ -556,6 +578,11 @@ export const AREA_D_BATCH1_SPECS = [
       [-2936, -3340, 42],
       [-3167, -3969, 44],
     ],
+    viaductCuts: [
+      [-4178, -6101, -4128, -6131, 22],
+      [-4030, -5858, -3950, -5906, 28],
+    ],
+    underpassLampPools: true,
   },
   {
     id: 'D02_shenghui_south_rd',
@@ -617,6 +644,10 @@ export const AREA_D_BATCH1_SPECS = [
       [-612, -2334, 44],
       [-2311, -1680, 44],
     ],
+    viaductCuts: [
+      [-355, -2409, -875, -2224, 20],
+    ],
+    underpassLampPools: true,
   },
 ];
 
@@ -675,6 +706,11 @@ export const AREA_D_BATCH2_SPECS = [
       [5165, -8280, 40],
       [5306, -8797, 40],
     ],
+    viaductCuts: [
+      [4752, -7781, 4859, -7688, 26],
+      [5305, -8855, 5335, -8825, 20],
+    ],
+    underpassLampPools: true,
   },
   {
     id: 'D08_fudan_ave',
@@ -730,6 +766,9 @@ export const AREA_E_FINAL_SPECS = [
       [5220, -9110, 42],
       [5981, -11248, 42],
     ],
+    viaductCuts: [
+      [6228, -11944, 6309, -12145, 22],
+    ],
   },
   {
     id: 'E08_kangjie_north_rd',
@@ -774,6 +813,10 @@ export const AREA_F_BATCH1_SPECS = [
       [272, -2633, 44],
       [768, -2938, 46],
     ],
+    viaductCuts: [
+      [-355, -2409, -875, -2224, 20],
+    ],
+    underpassLampPools: true,
   },
   {
     id: 'F02_hanxin_rd',
@@ -794,6 +837,10 @@ export const AREA_F_BATCH1_SPECS = [
       [4484, -3479, 42],
       [4019, -3888, 44],
     ],
+    viaductCuts: [
+      [4357, -3675, 4411, -3650, 20],
+    ],
+    underpassLampPools: true,
   },
   {
     id: 'F03_zhouxi_rd',
