@@ -125,7 +125,7 @@ export function buildSuburbTraffic({
       const t = Math.max(0, Math.min(1, (car.s - sg[5]) / sg[4]));
       const dx = sg[2] - sg[0], dz = sg[3] - sg[1];
       const nx_ = -dz / sg[4], nz_ = dx / sg[4];
-      const laneOff = car.dir * Math.min(3.4, car.tr.w * 0.22);
+      const laneOff = car.dir * Math.min(3.4, car.tr.w * 0.22, Math.max(1.2, car.tr.w * 0.5 - 1.45));
       const wx = sg[0] + dx * t + nx_ * laneOff;
       const wz = sg[1] + dz * t + nz_ * laneOff;
       const yaw = Math.atan2(dx * car.dir, dz * car.dir);

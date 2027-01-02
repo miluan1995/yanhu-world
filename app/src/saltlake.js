@@ -110,7 +110,7 @@ export function isVillageOnSaltlakeApproach(vx, vz, vw = 0, vd = 0) {
   const l2 = dx * dx + dz * dz;
   const t = Math.max(0, Math.min(1, ((vx - ax) * dx + (vz - az) * dz) / l2));
   const d = Math.hypot(vx - (ax + t * dx), vz - (az + t * dz));
-  return d < 28 + Math.max(vw || 0, vd || 0) * 0.5;
+  return d < 52 + Math.max(vw || 0, vd || 0) * 0.5;
 }
 function shoreWet(mat, wl, poro, salt) {
   const prev = mat.onBeforeCompile;

@@ -3,12 +3,15 @@
 // with zero new binary assets. Vehicles accelerate, follow leading traffic, yield to the player,
 // and obey synchronized intersection signals from master_plan_pack.json.
 import { clusterSignalIntersections, evalSignalState } from './transit_sim.js';
+import { computeOnewayPairs } from './road_pairs.js';
+import { resolveCorridorSampleY } from './street_corridors.js';
 
 const PRIORITY_RE = /(红旗|解放|河东|禹都|槐东|中银|滨湖|凤凰|潞村|工农|圣惠|人民|条山|学苑)/;
 const NON_VEH_CLS = new Set(['gujie', 'pedestrian', 'footway', 'path', 'cycleway', 'steps']);
 
 export function selectCoreTrafficTracks(roads, { maxTracks = 36 } = {}) {
   if (!Array.isArray(roads) || !roads.length) return [];
+  const pairs = computeOnewayPairs(roads);
   const candidates = [];
   for (const r of roads) {
     if (!r || NON_VEH_CLS.has(r.c) || !Array.isArray(r.p) || r.p.length < 2) continue;
@@ -33,9 +36,11 @@ export function selectCoreTrafficTracks(roads, { maxTracks = 36 } = {}) {
   const tracks = [];
   for (const c of candidates) {
     if (tracks.length >= maxTracks) break;
+    const pair = pairs.get(c.id);
+    const effHw = pair ? Math.min(c.w * 0.5, pair.sep * 0.5 - 0.3) : c.w * 0.5;
     const laneOff = c.oneway
-      ? Math.max(1.4, Math.min(3.2, c.w * 0.22))
-      : Math.max(2.0, Math.min(4.8, c.w * 0.5 * 0.46));
+      ? Math.max(0.6, Math.min(effHw - 1.65, effHw * 0.42))
+      : Math.max(1.8, Math.min(4.8, effHw - 1.65, effHw * 0.48));
     for (const dir of (c.oneway ? [1] : [1, -1])) {
       if (tracks.length >= maxTracks) break;
       const dSegs = [];
@@ -63,7 +68,7 @@ export function selectCoreTrafficTracks(roads, { maxTracks = 36 } = {}) {
         });
         sAcc += sg.len;
       }
-      tracks.push({ id: `${c.id}:${dir}`, name: c.name, w: c.w, len: sAcc, segs: dSegs, dir });
+      tracks.push({ id: `${c.id}:${dir}`, name: c.name, w: c.w, effHw, laneOff, len: sAcc, segs: dSegs, dir });
     }
   }
   return tracks;
@@ -281,10 +286,7 @@ export async function initCoreTraffic(scene, {
   ];
 
   const agents = [];
-  const sampleY = (x, z) => {
-    const gy = typeof groundAt === 'function' ? groundAt(x, z) : (typeof heightAt === 'function' ? heightAt(x, z) : 0);
-    return Number.isFinite(gy) ? gy : 0;
-  };
+  const sampleY = (x, z) => resolveCorridorSampleY(x, z, { heightAt, groundAt });
 
   fleetSpecs.forEach((spec, idx) => {
     const trackIdx = idx % tracks.length;
