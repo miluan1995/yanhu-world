@@ -652,9 +652,12 @@ const _parkVegPromise = _WANT_PVEG
 const _CITY_ATLAS = (_WANT_MAP || _WANT_BUS || _WANT_YCTEX || _WANT_GLBKIT) ? await fetchJSONCached(BASE + 'city_atlas.json', { coldOpt: _COLD_OPT, allowNull: true }) : null;
 if (_CITY_ATLAS?.roads?.length && _QPLAY.get('mapfix') !== '0') {
   try {
-    const _ocMod = await import('./modules/outer_corridors.js');
+    const [_ocMod, _vdData] = await Promise.all([
+      import('./modules/outer_corridors.js'),
+      fetchJSONCached(BASE + 'viaducts.json', { coldOpt: _COLD_OPT, allowNull: true }).catch(() => null),
+    ]);
     if (typeof window !== 'undefined' && _ocMod.createOuterRoadTreeClearFn) {
-      window.__yhOuterRoadTreeClear = _ocMod.createOuterRoadTreeClearFn(_CITY_ATLAS.roads, n0Bounds);
+      window.__yhOuterRoadTreeClear = _ocMod.createOuterRoadTreeClearFn(_CITY_ATLAS.roads, n0Bounds, undefined, _vdData?.spans || null);
     }
   } catch (e) { console.warn('outer_tree_clear', e); }
 }
